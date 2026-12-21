@@ -476,10 +476,17 @@ const fiskForm = (() => {
   const f = new THREE.Shape(); f.moveTo(.08, .2); f.quadraticCurveTo(-.02, .36, -.16, .3); f.lineTo(-.14, .16);
   return [s, f];
 })();
-const fisk = new THREE.Mesh(new THREE.ShapeGeometry(fiskForm), new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, fog: false }));
-const glod = new THREE.Sprite(new THREE.SpriteMaterial({ map: prick, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
-fisk.add(glod); glod.scale.setScalar(2.4); glod.position.z = -.01;
-fisk.visible = false; scene.add(fisk);
+// en siluett per fisk på kroken (flera fiskar flyger upp efter varandra, den finaste först, som i 2D-vyn)
+const fiskG = new THREE.ShapeGeometry(fiskForm);
+const FISKAR = Array.from({ length: 6 }, () => {
+  const m = new THREE.Mesh(fiskG, new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, fog: false }));
+  const g = new THREE.Sprite(new THREE.SpriteMaterial({ map: prick, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+  g.material.opacity = .55; m.add(g); g.scale.setScalar(2.2); g.position.z = -.01; m.userData.glod = g;
+  m.visible = false; scene.add(m);
+  return m;
+});
+let uppFran = null;
+const gomFiskar = () => { FISKAR.forEach(m => { m.visible = false; m.userData.ute = false; }); uppFran = null; };
 
 // bojarna vid barriären ute till havs
 const bojG = new THREE.SphereGeometry(.45, 16, 10);
@@ -617,7 +624,7 @@ function uppdatera(t, dt) {
       const m = new THREE.Matrix4(); b.bojar.forEach((o, i) => { m.makeTranslation(o.x * U, .1, o.y * U); bojM.setMatrixAt(i, m); });
       bojM.count = Math.min(600, b.bojar.length); bojM.instanceMatrix.needsUpdate = true; bojarKlara = true;
     }
-    laseStod(false); fisk.visible = false;
+    laseStod(false); gomFiskar();
     const bn = b.batNu(); if (bn.bild !== batId) byggBat(bn);
     lage = 'zoom'; zoomT = 0;
   } else if (vill && fas === 'siktar' && nyFas && lage !== 'zoom') laseStod(true);   // nytt kast: kanske åt andra sidan
@@ -724,23 +731,33 @@ function uppdatera(t, dt) {
 
   // fisken dras upp och flyger mot kameran
   if (fas === 'upp') {
-    if (!fisk.visible) {
-      fisk.visible = true; fisk.userData.fran = fp ? fp.clone() : V3(fx, 0, fz);
-      plaska(fisk.userData.fran.x, 0, fisk.userData.fran.z, 40, 1.6);
-      const n = klamp(f.niva || 0, 0, 6);
-      fisk.userData.n = n;
-      if (SIL_FARG[n]) fisk.material.color.set(SIL_FARG[n]);
-      glod.visible = n >= 3; if (SIL_FARG[n]) glod.material.color.set(SIL_FARG[n]);
+    const alla = f.fangster && f.fangster.length > 1 ? f.fangster.slice().reverse() : [{ n: f.niva || 0 }];
+    if (!uppFran) {
+      uppFran = fp ? fp.clone() : V3(fx, 0, fz);
+      plaska(uppFran.x, 0, uppFran.z, 40, 1.6);
     }
-    const q = klamp(fasT / 2, 0, 1), e = mjuk(q), fran = fisk.userData.fran;
     const mal = lokalt(V3(0, -.05, -1.6));
-    fisk.position.set(lerp(fran.x, mal.x, e), lerp(0, mal.y, e) + Math.sin(q * Math.PI) * 1.1, lerp(fran.z, mal.z, e));
-    fisk.quaternion.copy(kamera.quaternion);
-    fisk.rotateZ(Math.sin(t * 18) * .35 * (1 - q * .6) + .3);
-    fisk.scale.setScalar(.55 * (1 + Math.sin(q * Math.PI) * .25));
-    if (fisk.userData.n === 6) { const c = new THREE.Color().setHSL((t * .66) % 1, .95, .58); fisk.material.color.copy(c); glod.material.color.copy(c); glod.visible = true; }
-    if (Math.random() < dt * 25 * (1 - q)) plaska(fisk.position.x, fisk.position.y, fisk.position.z, 1, .2);
-  } else if (!kort) fisk.visible = false;
+    // alla hinner upp innan fångstkortet kommer (bat.js: 2 s)
+    const N = Math.min(alla.length, FISKAR.length), glapp = N > 1 ? Math.min(.3, .9 / (N - 1)) : 0, D = 2 - glapp * (N - 1);
+    alla.slice(0, FISKAR.length).forEach((fx0, j) => {
+      const m = FISKAR[j], g = m.userData.glod, n = klamp(fx0.n || 0, 0, 6);
+      // fisk nummer j kommer en stund efter den förra, på samma bana, lite åt sidan
+      const q = klamp((fasT - j * glapp) / D, 0, 1), e = mjuk(q);
+      m.visible = fasT >= j * glapp;
+      if (!m.visible) return;
+      if (!m.userData.ute) { m.userData.ute = true; if (j) plaska(uppFran.x, 0, uppFran.z, 18, 1.2); }
+      const sida = j ? (j % 2 ? 1 : -1) * (.25 + .08 * j) : 0;
+      m.position.set(lerp(uppFran.x, mal.x, e), lerp(0, mal.y, e) + Math.sin(q * Math.PI) * 1.1, lerp(uppFran.z, mal.z, e));
+      m.position.add(tmp.set(sida * (1 - e * .4), 0, 0).applyQuaternion(kamera.quaternion));
+      m.quaternion.copy(kamera.quaternion);
+      m.rotateZ(Math.sin(t * 18 + j) * .35 * (1 - q * .6) + .3);
+      m.scale.setScalar(.55 * (j ? .85 : 1) * (1 + Math.sin(q * Math.PI) * .25));
+      m.renderOrder = 10 - j;
+      if (n === 6) { const c = new THREE.Color().setHSL((t * .66 + j * .2) % 1, .95, .58); m.material.color.copy(c); g.material.color.copy(c); g.visible = true; }
+      else { m.material.color.set(SIL_FARG[n]); g.material.color.set(SIL_FARG[n]); g.visible = n >= 3; }
+      if (Math.random() < dt * 25 * (1 - q)) plaska(m.position.x, m.position.y, m.position.z, 1, .2);
+    });
+  } else if (!kort && uppFran) gomFiskar();
 
   // stänk
   for (let i = 0; i < STANK; i++) {

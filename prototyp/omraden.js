@@ -270,7 +270,6 @@ function visaKort(s) {
   kort.querySelector('[data-a=stang]').onclick = () => { avvisad[o.id] = 1; stangKort(); };
   kort.querySelector('[data-a=kop]').onclick = () => kop(s);
   scen.appendChild(kort); kortFor = s;
-  document.getElementById('batTips')?.classList.add('borta');
 }
 function stangKort() { if (kort) kort.remove(); kort = null; kortFor = null; }
 function seg(x, y, s) {    // avstånd från (x, y) till bommens linje
@@ -371,24 +370,11 @@ if (testa) {
       <button class="knapp vit-bla" data-a="las" style="flex:1"><span>Lås alla igen</span></button>
     </div>
   </div>`);
-  k.querySelector('[data-a=alla]').onclick = () => { const St = S(); St.omraden = {}; OMR.forEach(o => { if (o.arter) St.omraden[o.id] = Date.now(); }); SPEL.spara(); sparrar.forEach(s => s.oppen = 1); byggLas(); ritaKnapp(); SPEL.toast('Alla områden är upplåsta'); };
-  k.querySelector('[data-a=las]').onclick = () => { S().omraden = {}; SPEL.spara(); sparrar.forEach(s => s.oppen = 0); lastOm(); ritaKnapp(); SPEL.toast('Alla områden är låsta igen'); };
+  k.querySelector('[data-a=alla]').onclick = () => { const St = S(); St.omraden = {}; OMR.forEach(o => { if (o.arter) St.omraden[o.id] = Date.now(); }); SPEL.spara(); sparrar.forEach(s => s.oppen = 1); byggLas(); ritaKnapp(); };
+  k.querySelector('[data-a=las]').onclick = () => { S().omraden = {}; SPEL.spara(); sparrar.forEach(s => s.oppen = 0); lastOm(); ritaKnapp(); };
   const sista = testa.lastElementChild;
   testa.insertBefore(k, sista);
 }
-
-// ---------------- namnet på området man är i (från kartans window.omradeVid) ----------------
-const namnEl = el(`<p class="omr-namn borta" aria-live="polite"></p>`);
-scen.appendChild(namnEl);
-let iOmrade = null, namnTimer = 0;
-setInterval(() => {
-  if (!window.omradeVid || !B.redo || !document.getElementById('vy-bat').classList.contains('aktiv')) { iOmrade = null; return; }
-  const o = window.omradeVid(B.bat.x, B.bat.y), n = o && o.namn;
-  if (!n || n === iOmrade) return;
-  iOmrade = n;
-  namnEl.textContent = n; namnEl.classList.remove('borta');
-  clearTimeout(namnTimer); namnTimer = setTimeout(() => namnEl.classList.add('borta'), 3500);
-}, 400);
 
 window.UPPLASNING = { lista: OMR, upplast: id => { const o = OMR.find(x => x.id === id || x.namn === id); return o ? upplast(o) : false; }, get sparrar() { return sparrar; }, byggOm: byggSparrar, visaKort: id => { const s = sparrar.find(x => x.o.id === id); if (s) visaKort(s); } };
 })();

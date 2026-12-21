@@ -153,8 +153,6 @@ button{font-family:inherit}
 .multi{font-size:16px;color:var(--ink2);margin:-6px 16px 12px}
 .fangst .knappar{display:flex;gap:14px;padding:0 18px 20px}
 .fangst .knappar .knapp{flex:1}
-.toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 22px;border-radius:20px;font-size:19px;z-index:70;animation:toast 2.6s forwards;white-space:nowrap;max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis}
-@keyframes toast{0%{opacity:0;transform:translate(-50%,-20px)}10%,80%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
 
 .fv-hallare{position:relative}
 .taggar{position:absolute;top:4px;left:14px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;z-index:5}

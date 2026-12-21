@@ -379,7 +379,6 @@ async function visaFangst(f, n, nya) {
   el.className = 'skym fangst-skym' + (n >= 5 ? ' mork' : '');
   LJ.kort();
   const bandKlass = n === 6 ? 'regn' : n === 5 ? 'gul' : '';
-  const nyTxt = [nya.storlek && ST[f.storlek].r && ST[f.storlek].n, nya.look && UT[f.look].r && UT[f.look].n, nya.orig && UR[f.orig].r && UR[f.orig].n].filter(Boolean);
   el.innerHTML = (n >= 4 ? `<div class="stralfalt ${n === 6 ? 'regn' : ''}" style="--sf:${n === 5 ? 'rgba(255,215,90,.32)' : 'rgba(255,150,60,.28)'}"></div>` : '') +
     (n === 5 || n === 6 ? `<div class="ljusstrale ${n === 6 ? 'regn' : ''}"></div>` : '') +
     `<div class="ikonfalt"></div><div class="fangst n${n} ${n >= 3 ? 'ljus' : ''}" role="dialog" aria-label="Fångst">
@@ -409,7 +408,6 @@ async function visaFangst(f, n, nya) {
     if (nya.art) { LJ.nyart(); burst(x, y, 40, { farger: ['#f2b630', '#fff1a8', '#ffffff'], form: 'stjarna', fart: 7, g: 0.05, st: 8, liv: 60 }); }
     else { LJ.nykombo(); burst(x, y, 20, { farger: ['#c9a0ff', '#ffffff'], form: 'stjarna', fart: 5, g: 0.04, st: 6, liv: 50 }); }
   }, 650);
-  if (nyTxt.length && !nya.art) setTimeout(() => toast('Nytt i indexet: ' + nyTxt.join(', ') + ' ' + sp.namn.toLowerCase()), 900);
   // räkna upp värdet
   const vtal = el.querySelector('.vtal');
   const tid = Math.min(1800, 500 + n * 220);
@@ -549,7 +547,6 @@ function firaNiva(n, fvEl) {
   }, 500 + k * (n === 6 ? 420 : 550));
 }
 
-function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2700); }
 
 // ================= SÄLJA =================
 function saljEffekt(fran, belopp) {
@@ -610,13 +607,14 @@ function ritaHink() {
   const b = $('#saljAlla'); b.disabled = !n;
   b.classList.toggle('monster-guld', !!n);
   const lista = [...S.hink].sort((a, b) => b.pris - a.pris);
+  const fullt = !!window.akvFullt && window.akvFullt();   // akvarium.js
   $('#hinkLista').innerHTML = n ? lista.map(f => `<div class="post ${postKlass(f)}" data-uid="${f.uid}">
       ${fiskbild(f, { mini: true })}
       <h3>${esc(SP[f.sp].namn)}</h3>
       <div class="chips">${chips(f)}</div>
       <div class="rad"><span>${vikt(f.kg)}</span><strong>${kr(f.pris)}</strong></div>
       <button class="knapp guld liten monster-guld" data-salj="${f.uid}"><span>Sälj</span></button>
-      <button class="knapp turkos liten" data-akv="${f.uid}"><span>Till akvariet</span></button>
+      <button class="knapp turkos liten" data-akv="${f.uid}"${fullt ? ' disabled' : ''}><span>${fullt ? 'Akvariet är fullt' : 'Till akvariet'}</span></button>
     </div>`).join('') : '<div class="tom"><b>Hinken är tom</b>Här hamnar fiskarna du behåller.<br>Åk ut med båten och tryck på Kasta.</div>';
 }
 let idxFilter = 'alla';
@@ -755,7 +753,6 @@ const ljudIkon = () => $('#ljudKnapp').innerHTML = S.ljud
 $('#ljudKnapp').onclick = () => { S.ljud = !S.ljud; spara(); ljudIkon(); };
 ljudIkon();
 
-try { if (sessionStorage.getItem('fiske-aterstalld')) { sessionStorage.removeItem('fiske-aterstalld'); setTimeout(() => toast('Spelet är återställt'), 400); } } catch (e) {}
 
 // ================= ÖPPET FÖR ANDRA FILER (bat.js m.fl.) =================
 window.Fiske = {
@@ -767,10 +764,10 @@ window.Fiske = {
   niva, SP,
   visaFangst: f => fanga(f),                // visar fångstkortet (Behåll / Sälj); löser när kortet stängts
   get upptagen() { return upptagen; },
-  get S() { return S; }, spara, ritaAllt, toast, LJ,
+  get S() { return S; }, spara, ritaAllt, LJ,
 };
 // för andra filer (utrustning.js, butik.js, omraden.js m.fl.): sparat läge, pengar och små hjälpfunktioner
-window.SPEL = { get S() { return S; }, spara, saljEffekt, fiskbild, chips, postKlass, ritaPengar, ritaHink, ritaAllt, toast, kr, vikt, esc, SP, LJ, burst, centrum };
+window.SPEL = { get S() { return S; }, spara, saljEffekt, fiskbild, chips, postKlass, ritaPengar, ritaHink, ritaAllt, kr, vikt, esc, SP, LJ, burst, centrum };
 
 ritaAllt();
 }

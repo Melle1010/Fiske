@@ -12,6 +12,7 @@ const $ = s => vy.querySelector(s);
 const tank = $('#akvTank'), simLager = $('#akvSim');
 
 const lista = () => { const S = SPEL().S; return S.akv || (S.akv = []); };
+window.akvFullt = () => lista().length >= PLATSER;   // Hinken gråar ut "Till akvariet" när det är fullt
 const perMin = f => f.pris * RANTA;
 const totalPerMin = () => lista().reduce((a, f) => a + perMin(f), 0);
 const krMin = v => (v < 10 ? v.toLocaleString('sv-SE', { maximumFractionDigits: v < 1 ? 2 : 1 }) : Math.round(v).toLocaleString('sv-SE')) + ' kr';
@@ -19,14 +20,13 @@ const krMin = v => (v < 10 ? v.toLocaleString('sv-SE', { maximumFractionDigits: 
 // ---------- flytta fiskar ----------
 function tillAkvariet(uid, knapp) {
   const S = SPEL().S, f = S.hink.find(x => x.uid === uid); if (!f) return;
-  if (lista().length >= PLATSER) { SPEL().toast(`Akvariet är fullt (${PLATSER} fiskar)`); return; }
+  if (lista().length >= PLATSER) return;
   S.hink = S.hink.filter(x => x.uid !== uid);
   lista().push(f); SPEL().spara();
   const post = knapp && knapp.closest('.post');
   if (post) post.classList.add('ut');
   const flik = document.querySelector('[data-v=akvarium]');
   flik.classList.remove('studs'); void flik.offsetWidth; flik.classList.add('studs');
-  SPEL().toast(`${SPEL().SP[f.sp].namn} simmar nu i akvariet`);
   setTimeout(() => { SPEL().ritaHink(); rita(); }, 340);
 }
 function tillHinken(uid) {
@@ -154,12 +154,12 @@ function raknaTid() {
   const sek = S.akvTid ? Math.max(0, (nu - S.akvTid) / 1000) : 0;
   S.akvTid = nu;
   const borta = sek > 60;
-  const v = Math.floor(tjana(Math.min(BORTA_MAX, sek), borta));
-  if (borta && v >= 1) setTimeout(() => SPEL().toast(`Akvariet har tjänat ${v.toLocaleString('sv-SE')} kr. Hämta dem i Akvariet!`), 800);
+  tjana(Math.min(BORTA_MAX, sek), borta);
   ritaHamta();
   if (borta) SPEL().spara();
 }
 if (!document.hidden) raknaTid();
+if (window.akvFullt()) SPEL().ritaHink();        // hinken ritades innan den här filen var inläst
 document.addEventListener('visibilitychange', () => {
   raknaTid();                                   // på väg ut: räkna fram till nu. På väg in: räkna bortavaron
   if (document.hidden) SPEL().spara();

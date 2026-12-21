@@ -370,7 +370,7 @@ function gubbeTillVarld(px, py, t) {
 const NAPP_TID = 3.5;          // så länge man hinner trycka när det nappar (generöst)
 const knapp = document.getElementById('batKasta'), knappTxt = knapp && knapp.querySelector('span');
 const API = () => window.Fiske;
-let kortOppet = false, slappTimer = 0;
+let kortOppet = false;
 // fiskeplatsen där båten ligger (platser.js): vanlig, guld eller diamant. Syns som ringar på vattnet och på Kasta-knappen
 const platsHar = () => window.Platser ? window.Platser.vid(bat.x, bat.y) : null;
 function nappVantan() {
@@ -389,9 +389,9 @@ function kasta() {
   const oppet = (x, y) => strand(x, y) > 12 && !(window.vassVid && window.vassVid(x, y) > .55);
   const vatten = r => { FISK_POS.r = r; const p = gubbeTillVarld(...FLOTE), q = gubbeTillVarld(215, 118); return oppet(p.x, p.y) && oppet(q.x, q.y); };
   const forr = FISK_POS.r;
-  if (!vatten(forr) && !vatten(-forr)) { FISK_POS.r = forr; visaTips('För nära land eller vass. Åk lite längre ut och kasta igen.'); return; }
+  if (!vatten(forr) && !vatten(-forr)) { FISK_POS.r = forr; nekaKast(); return; }
   fiske.plats = platsHar();          // platsen gäller hela kastet
-  gomTips(); byt('siktar', .7);
+  byt('siktar', .7);
 }
 function hugg() {               // spelaren trycker när det nappar
   if (fiske.fas !== 'napp') return false;
@@ -419,10 +419,6 @@ async function visaKort() {
   kortOppet = true;
   try {
     const lista = F && fiske.fangster ? fiske.fangster : null;
-    if (lista && lista.length > 1) {
-      visaTips(`${['', '', 'Två', 'Tre', 'Fyra', 'Fem'][lista.length]} fiskar på en gång!`);
-      if (F.toast) F.toast(`${lista.length} fiskar på kroken!`);
-    }
     if (lista) for (const x of lista) await F.visaFangst(x.f);   // ett fångstkort per fisk, den finaste sist
     else if (F && fiske.fangst) await F.visaFangst(fiske.fangst);
     else await new Promise(r => setTimeout(r, 1500));
@@ -453,7 +449,7 @@ function uppdateraFiske(dt, t) {
     case 'kastar': if (f.t > f.langd) { byt('vantar', nappVantan()); f.flote.landat = true; f.flote.t0 = t; const F = API(); if (F && F.LJ) F.LJ.plopp(); } break;
     case 'vantar': if (f.t > f.langd) { byt('napp', NAPP_TID); const F = API(); if (F && F.LJ) F.LJ.napp(); if (navigator.vibrate) navigator.vibrate(150); } break;
     case 'napp': if (f.t > f.langd) {     // för sent: fisken slapp, men flötet ligger kvar och det nappar snart igen
-      byt('vantar', nappVantan()); f.flote.t0 = t; visaSlapp(); const F = API(); if (F && F.LJ && F.LJ.slapp) F.LJ.slapp(); } break;
+      byt('vantar', nappVantan()); f.flote.t0 = t; const F = API(); if (F && F.LJ && F.LJ.slapp) F.LJ.slapp(); } break;
     case 'upp': if (f.t > f.langd) { f.upp = null; byt('sitter'); const F = API(); if (F && F.LJ && F.LJ.landar) F.LJ.landar(); visaKort(); } break;
     case 'drillar':
       if (f.t > f.langd) {
@@ -486,12 +482,9 @@ function ritaKnapp() {
   knapp.setAttribute('aria-hidden', lage === 'dold');
   knapp.tabIndex = lage === 'dold' ? -1 : 0;
 }
-function visaSlapp() { visaTips('Den slapp! Vänta, det nappar snart igen.'); }
-function visaTips(text) {
-  if (!tips) return;
-  tips.textContent = text;
-  tips.classList.remove('borta'); clearTimeout(slappTimer);
-  slappTimer = setTimeout(gomTips, 3500);
+// för nära land eller vass: knappen skakar lite på "huvudet" (inga textpopups i spelet, Melvin 2026-12-21)
+function nekaKast() {
+  if (knapp && knapp.animate) knapp.animate([0, -9, 9, -6, 6, 0].map(x => ({ translate: x + 'px 0' })), { duration: 380, easing: 'ease-out' });
 }
 if (knapp) knapp.addEventListener('click', e => {
   e.preventDefault(); knapp.blur();               // ingen kvarhängande fokusring
@@ -794,10 +787,6 @@ let redo = false;
 new ResizeObserver(() => { redo = storlek(); }).observe(cv);
 
 // ---------------- tryck och håll ----------------
-const tips = document.getElementById('batTips');
-const TIPS = tips ? tips.textContent : '';
-let tipsTimer = 0;
-const gomTips = () => tips && tips.classList.add('borta');
 const skarm = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
 let ner = null, hallTimer = 0;
 const startaHall = () => { if (ner) { hall = { sx: ner.sx, sy: ner.sy }; mal = null; vag = []; } };
@@ -809,7 +798,7 @@ function planera(p) {
   fast = 0;
 }
 cv.addEventListener('pointerdown', e => {
-  e.preventDefault(); gomTips();
+  e.preventDefault();
   kastaSen = false;                                // nytt mål: inget kast när båten stannar
   if (hugg()) return;                              // nappar det räcker det att trycka var som helst
   if (window.POV3D && window.POV3D.aktiv) { window.POV3D.tryck(); return; }  // i 3D-vyn (pov3d.js) åker båten inte när man trycker
@@ -846,7 +835,7 @@ let fore = performance.now(), varAktiv = false;
 function slinga(n) {
   const dt = Math.min(.05, (n - fore) / 1000); fore = n;
   const aktiv = vy.classList.contains('aktiv');
-  if (aktiv && !varAktiv) { redo = storlek(); if (tips) { tips.textContent = TIPS; tips.classList.remove('borta'); clearTimeout(tipsTimer); tipsTimer = setTimeout(gomTips, 7000); } }
+  if (aktiv && !varAktiv) redo = storlek();
   varAktiv = aktiv;
   if (aktiv) {
     if (!redo) redo = storlek();

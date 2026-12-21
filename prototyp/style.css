@@ -356,3 +356,28 @@ button{font-family:inherit}
 .flikar button[data-v]{flex:1 1 0;min-width:0}
 @media (max-width:440px){.flikar .flik-text{font-size:14px;letter-spacing:-.01em}}
 @media (max-width:440px){.flikar button[data-v=akvarium] .flik-text{font-size:12.5px}.flikar button[data-v]{padding:4px 1px}}
+
+/* guldigt indexkort: alla 660 kombinationer fångade */
+.ruta.guldig{position:relative;overflow:hidden;color:#3d2600;background:linear-gradient(145deg,#fff3b8 0%,#f7cf4d 30%,#e9a91a 58%,#f9d65e 80%,#fff0a6 100%);box-shadow:0 4px 0 #9a6a08,0 0 0 3px #c98d12 inset,0 6px 18px rgba(233,169,26,.45)}
+.ruta.guldig::after{content:"";position:absolute;inset:-40% -60%;background:linear-gradient(105deg,transparent 42%,rgba(255,255,255,.75) 50%,transparent 58%);transform:translateX(-60%);animation:guldglans 3.2s ease-in-out infinite;pointer-events:none}
+.ruta.guldig .nr{color:#6b4500;font-weight:900}
+.ruta.guldig .namn{color:#3d2600;text-shadow:0 1px 0 rgba(255,250,220,.7)}
+.ruta.guldig .bild img{filter:drop-shadow(0 3px 4px rgba(120,80,0,.35))}
+.ruta.guldig .minibar{background:rgba(120,80,0,.25)}
+.ruta.guldig .minibar i{background:linear-gradient(90deg,#fff6c9,#fffdf0,#fff6c9);width:100%!important}
+.ruta.guldig .bild::before{content:"";position:absolute;width:110px;height:110px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.7),transparent 65%);z-index:0}
+.ruta.guldig .bild{position:relative}
+.ruta.guldig .bild img{position:relative;z-index:1}
+@keyframes guldglans{0%,35%{transform:translateX(-60%)}75%,100%{transform:translateX(60%)}}
+.blad.guldblad{background:linear-gradient(180deg,#fff6cf 0%,#fff 38%);box-shadow:0 0 0 4px #e9a91a inset,0 30px 80px rgba(0,0,0,.35)}
+@media (prefers-reduced-motion:reduce){.ruta.guldig::after{animation:none;opacity:0}}
+
+/* statistik i fiskeindex-kortet */
+.idx-stat{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-bottom:4px}
+.idx-stat:empty{display:none}
+.idx-stat div{background:#eef3f8;border-radius:18px;padding:10px 14px;min-width:0;position:relative}
+.idx-stat small{display:block;font-size:15px;color:var(--ink2);font-weight:800}
+.idx-stat b{display:block;font-size:22px;font-weight:900;color:var(--ink);line-height:1.2;overflow-wrap:anywhere}
+.idx-stat span{display:block;font-size:15px;color:var(--ink2);line-height:1.25;margin-top:2px;overflow-wrap:anywhere}
+@media (max-width:440px){.idx-stat{grid-template-columns:1fr 1fr}.idx-stat b{font-size:19px}.idx-stat div:last-child:nth-child(odd){grid-column:1/-1}}
+.blad.guldblad .prog i{background:linear-gradient(90deg,#e9a91a,#f9d65e,#e9a91a)}

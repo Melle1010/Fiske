@@ -299,7 +299,8 @@ function registrera(f) {
   const nya = { art: e.antal === 0, storlek: !e.storlek[f.storlek], look: !e.look[f.look], orig: !e.orig[f.orig], kombo: !S.kombo[kNyckel(f)] };
   S.kombo[kNyckel(f)] = 1;
   e.antal++; e.storlek[f.storlek] = 1; e.look[f.look] = 1; e.orig[f.orig] = 1;
-  if (f.kg > e.tyngst) e.tyngst = f.kg;
+  if (f.kg > e.tyngst) { e.tyngst = f.kg; e.tyngstF = { storlek: f.storlek, look: f.look, orig: f.orig }; }
+  S.totKg = (S.totKg || 0) + f.kg;
   if (f.pris > e.bast) { e.bast = f.pris; e.bastF = { sp: f.sp, storlek: f.storlek, look: f.look, orig: f.orig }; }
   spara();
   return nya;
@@ -621,6 +622,34 @@ function ritaHink() {
     </div>`).join('') : '<div class="tom"><b>Hinken är tom</b>Här hamnar fiskarna du behåller.<br>Åk ut med båten och tryck på Kasta.</div>';
 }
 let idxFilter = 'alla';
+// t.ex. "Kunglig guldig gädda" (Normal/Vanlig hoppas över)
+function fullNamn(id, v) {
+  const ord = v ? [v.storlek !== 'normal' && ST[v.storlek]?.n, v.look !== 'vanlig' && UT[v.look]?.n, v.orig !== 'vanlig' && URSPRUNG.find(x => x.id === v.orig)?.n].filter(Boolean) : [];
+  const t = [...ord, SP[id].namn].map((w, i) => i ? w.toLowerCase() : w).join(' ');
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+function ritaIdxStat() {
+  const poster = Object.entries(S.idx);
+  const el = $('#idxStat');
+  $('#idxStatRubrik').hidden = !poster.length;
+  if (!poster.length) { el.innerHTML = ''; return; }
+  let tot = 0, tung = null, dyr = null, mest = null;
+  for (const [id, e] of poster) {
+    tot += e.antal;
+    if (!tung || e.tyngst > tung[1].tyngst) tung = [id, e];
+    if (!dyr || e.bast > dyr[1].bast) dyr = [id, e];
+    if (!mest || e.antal > mest[1].antal) mest = [id, e];
+  }
+  const kPerArt = {};
+  for (const k of Object.keys(S.kombo)) { const id = k.slice(0, k.indexOf('|')); kPerArt[id] = (kPerArt[id] || 0) + 1; }
+  const guld = Object.values(kPerArt).filter(n => n >= KOMBO_ART).length;
+  const ruta = (titel, varde, under = '') => `<div><small>${titel}</small><b>${varde}</b>${under ? `<span>${esc(under)}</span>` : ''}</div>`;
+  el.innerHTML = ruta('Största fisken', vikt(tung[1].tyngst), fullNamn(tung[0], tung[1].tyngstF))
+    + ruta('Mest värdefulla', kr(dyr[1].bast), fullNamn(dyr[0], dyr[1].bastF))
+    + ruta('Fångade fiskar', tot.toLocaleString('sv-SE'), S.totKg ? 'Totalt ' + vikt(S.totKg) : '')
+    + ruta('Mest fångad', esc(SP[mest[0]].namn), mest[1].antal.toLocaleString('sv-SE') + ' st')
+    + ruta('Guldiga arter', `${guld} av ${ARTER.length}`, 'Alla kombinationer');
+}
 function ritaIndex() {
   const antal = Object.keys(S.idx).length;
   $('#idxTal').textContent = `${antal} av ${ARTER.length} arter`;
@@ -628,13 +657,16 @@ function ritaIndex() {
   $('#idxBar').style.width = antal / ARTER.length * 100 + '%';
   const kAnt = Object.keys(S.kombo).length;
   $('#idxKombo').textContent = `${kAnt.toLocaleString('sv-SE')} av ${KOMBO_ALLA.toLocaleString('sv-SE')} kombinationer`;
+  ritaIdxStat();
   const sett = { storlek: new Set(), look: new Set(), orig: new Set() };
   for (const e of Object.values(S.idx)) { Object.keys(e.storlek).forEach(k => sett.storlek.add(k)); Object.keys(e.look).forEach(k => sett.look.add(k)); Object.keys(e.orig).forEach(k => sett.orig.add(k)); }
   const vc = (x, har) => har ? chip(x) : `<span class="chip av">${x.n}</span>`;
   $('#idxVarianter').innerHTML = STORLEK.filter(x => x.r).map(x => vc(x, sett.storlek.has(x.id))).join('') + UTSEENDE.filter(x => x.r).map(x => vc(x, sett.look.has(x.id))).join('') + URSPRUNG.filter(x => x.r).map(x => vc(x, sett.orig.has(x.id))).join('');
+  const kPerArt = {};
+  for (const k of Object.keys(S.kombo)) { const id = k.slice(0, k.indexOf('|')); kPerArt[id] = (kPerArt[id] || 0) + 1; }
   $('#idxGrid').innerHTML = ARTER.filter(a => idxFilter === 'alla' || (idxFilter === 'fangade') === !!S.idx[a.id]).map(a => {
-    const e = S.idx[a.id], h = hittade(e);
-    return `<button class="ruta ${e ? '' : 'okand'} ${h === TOTAL_VAR ? 'komplett' : ''}" data-art="${a.id}">
+    const e = S.idx[a.id], h = hittade(e), guldig = e && kPerArt[a.id] >= KOMBO_ART;
+    return `<button class="ruta ${e ? '' : 'okand'} ${h === TOTAL_VAR && !guldig ? 'komplett' : ''} ${guldig ? 'guldig' : ''}" data-art="${a.id}">
       <span class="nr">Nr ${a.nr}</span>
       <span class="bild"><img src="${a.img}" alt="" loading="lazy"></span>
       <span class="namn">${e ? esc(a.namn) : '???'}</span>
@@ -658,7 +690,7 @@ function visaArt(id) {
   };
   const rita = () => {
     const h = hittade(e);
-    el.innerHTML = `<div class="blad" role="dialog" aria-label="${esc(a.namn)}">
+    el.innerHTML = `<div class="blad ${e && kombosFor(id) >= KOMBO_ART ? 'guldblad' : ''}" role="dialog" aria-label="${esc(a.namn)}">
       <button class="rund stang" aria-label="Stäng"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       <h3>${e ? esc(a.namn) : '???'}</h3>
       <p class="latin">Nr ${a.nr}${e ? ' · ' + esc(a.latin) : ''}</p>
@@ -672,7 +704,7 @@ function visaArt(id) {
         <div><small>Varianter</small><b>${h} av ${TOTAL_VAR}</b></div>
         <div><small>Först fångad</small><b>${new Date(e.forst).toLocaleDateString('sv-SE', { day: 'numeric', month: 'short' })}</b></div></div>
         <div class="prog"><i style="width:${h / TOTAL_VAR * 100}%"></i></div>
-        ${h === TOTAL_VAR ? '<div class="klar">Komplett! Du har hittat alla varianter.</div>' : ''}
+        ${kombosFor(id) >= KOMBO_ART ? '<div class="klar">Guldig! Du har fångat alla kombinationer.</div>' : h === TOTAL_VAR ? '<div class="klar">Komplett! Du har hittat alla varianter.</div>' : ''}
         <p class="meta" style="margin-top:12px">Tryck på en variant du har hittat för att se hur den ser ut.</p>
         ${sektion('Storlek', STORLEK, 'storlek')}${sektion('Utseende', UTSEENDE, 'look')}${sektion('Ursprung', URSPRUNG, 'orig')}`
       : '<p class="sub" style="text-align:center">Du har inte fångat den här arten än.</p>'}

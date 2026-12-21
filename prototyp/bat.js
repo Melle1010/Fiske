@@ -1,19 +1,24 @@
-// ================= BÅT v3: helskärm, realistiskt vatten (WebGL), kamera följer båten =================
+// ================= BÅT v4: helskärm, realistiskt vatten (WebGL), kamera följer båten, stor världskarta =================
 // Kort tryck = liten splash + båten åker dit. Håll inne = båten åker åt det hållet.
 (() => {
 const gl0 = document.getElementById('batGL');
 const cv = document.getElementById('batCanvas');
 if (!cv || !gl0) return;
 const ctx = cv.getContext('2d');
-const SJO_R = 1600;          // sjöns radie (världsenheter), mitten i (0,0)
+// Världskartan: img/karta.png (vit = vatten, svart = land), ritad av karta/rita_karta.py.
+// 1 pixel i kartan = VE världsenheter. Kartan blir ett avståndsfält (avstånd till stranden, + i vatten, - på land).
+const VE = 20;
+const START = { x: 700 * 10, y: 1560 * 10 };   // mitt i Hemsjön
+const BARR = 40 * VE;        // barriären (bojlinjen) ute till havs ligger så här långt in från kartans kant
+const BOJ_AVST = 520;        // avstånd mellan bojarna
 const KANT = 100;            // båtens avstånd till stranden
 const SYN = 875;             // zoom: (bredd + höjd) / 2 delat med SYN, så att stående och liggande skärm får samma zoom
 const VMAX = 190, SVANG = 2.6;
 const HALL_MS = 200, HALL_PX = 14;
 const SPAR_N = 40, SPAR_DT = .08;   // kölvattnets minnespunkter
 
-const bat = { x: 0, y: 0, h: -Math.PI / 2, v: 0 };
-const kam = { x: 0, y: 0 };
+const bat = { x: START.x, y: START.y, h: -Math.PI / 2, v: 0 };
+const kam = { x: START.x, y: START.y };
 let mal = null, hall = null;
 let spar = [], sparT = 0, splash = [];
 let S = 1, W = 0, H = 0, DPR = 1, GDPR = 1, CY = 0;
@@ -25,7 +30,9 @@ precision highp float;
 #else
 precision mediump float;
 #endif
-uniform vec2 uRes,uCtr,uCam;uniform float uS,uT,uR;uniform vec4 uTr[${SPAR_N}];uniform vec4 uBoat;uniform sampler2D uN;
+uniform vec2 uRes,uCtr,uCam,uKS;uniform float uS,uT;uniform vec4 uTr[${SPAR_N}];uniform vec4 uBoat;uniform sampler2D uN,uD;
+// avstånd till stranden (världsenheter), lagrat i två kanaler (16 bitar)
+float sdf(vec2 p){vec4 t=texture2D(uD,p/uKS);return (t.r*65280.+t.g*255.-32768.)*.5;}
 // brus från en slumptextur (stabilt även på mobilers grafikkort, ingen sin/fract-hash)
 float tx(vec2 i){return texture2D(uN,(mod(i,256.)+.5)/256.).x;}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);vec2 u=f*f*(3.-2.*f);
@@ -54,9 +61,8 @@ float foam(vec2 p){float f=0.;
 void main(){
  vec2 fc=gl_FragCoord.xy;
  vec2 p=vec2(uCam.x+(fc.x-uCtr.x)/uS,uCam.y-(fc.y-uCtr.y)/uS);
- float edge=uR-length(p);
- float ang=atan(p.y,p.x);
- float swash=sin(uT*.8+ang*40.)*2.+sin(uT*.55-ang*23.)*3.+(noise(p*.03+uT*.08)-.5)*16.;
+ float edge=sdf(p);
+ float swash=(noise(p*.02+vec2(uT*.35,0.))-.5)*6.+(noise(p*.03+uT*.08)-.5)*16.;
  float e2=edge+swash;
  vec3 sun=normalize(vec3(-.42,-.52,.74));
  vec3 v=normalize(vec3(uCam-p,1100.));
@@ -120,7 +126,7 @@ if (gl) {
     const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     const a = gl.getAttribLocation(prog, 'a'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
-    for (const n of ['uRes', 'uCtr', 'uCam', 'uS', 'uT', 'uR', 'uTr', 'uBoat', 'uN']) U[n] = gl.getUniformLocation(prog, n);
+    for (const n of ['uRes', 'uCtr', 'uCam', 'uKS', 'uS', 'uT', 'uTr', 'uBoat', 'uN', 'uD']) U[n] = gl.getUniformLocation(prog, n);
     // 256×256 slumptextur för bruset (upprepas, interpoleras i shadern för full precision)
     const N = 256, data = new Uint8Array(N * N * 4);
     let sd = 12345; for (let i = 0; i < data.length; i++) { sd = (sd * 1103515245 + 12345) >>> 0; data[i] = sd >>> 24; }
@@ -131,6 +137,80 @@ if (gl) {
     gl.uniform1i(U.uN, 0);
   }
 }
+
+// ---------------- världskartan: avståndsfält ----------------
+let KW = 0, KH = 0, D = null;      // D[i] = avstånd till stranden i världsenheter
+function edt1(f, n, d, v, z) {     // Felzenszwalb: 1D kvadratiskt avståndsfält
+  let k = 0; v[0] = 0; z[0] = -1e20; z[1] = 1e20;
+  for (let q = 1; q < n; q++) {
+    let s = ((f[q] + q * q) - (f[v[k]] + v[k] * v[k])) / (2 * q - 2 * v[k]);
+    while (s <= z[k]) { k--; s = ((f[q] + q * q) - (f[v[k]] + v[k] * v[k])) / (2 * q - 2 * v[k]); }
+    k++; v[k] = q; z[k] = s; z[k + 1] = 1e20;
+  }
+  k = 0;
+  for (let q = 0; q < n; q++) { while (z[k + 1] < q) k++; d[q] = (q - v[k]) * (q - v[k]) + f[v[k]]; }
+}
+function edt(mal) {                // avstånd (i pixlar, i kvadrat) till närmaste pixel där mal = 1
+  const n = Math.max(KW, KH), f = new Float64Array(n), d = new Float64Array(n), v = new Int32Array(n), z = new Float64Array(n + 1);
+  const g = new Float64Array(KW * KH);
+  for (let i = 0; i < g.length; i++) g[i] = mal[i] ? 0 : 1e20;
+  for (let x = 0; x < KW; x++) { for (let y = 0; y < KH; y++) f[y] = g[y * KW + x]; edt1(f, KH, d, v, z); for (let y = 0; y < KH; y++) g[y * KW + x] = d[y]; }
+  for (let y = 0; y < KH; y++) { for (let x = 0; x < KW; x++) f[x] = g[y * KW + x]; edt1(f, KW, d, v, z); for (let x = 0; x < KW; x++) g[y * KW + x] = d[x]; }
+  return g;
+}
+const KARTA = new Image();
+KARTA.onload = () => {
+  KW = KARTA.naturalWidth; KH = KARTA.naturalHeight;
+  const c = document.createElement('canvas'); c.width = KW; c.height = KH;
+  const cx = c.getContext('2d'); cx.drawImage(KARTA, 0, 0);
+  const px = cx.getImageData(0, 0, KW, KH).data;
+  const vatten = new Uint8Array(KW * KH), land = new Uint8Array(KW * KH);
+  for (let i = 0; i < vatten.length; i++) { vatten[i] = px[i * 4] > 127 ? 1 : 0; land[i] = 1 - vatten[i]; }
+  const tillLand = edt(land), tillVatten = edt(vatten);
+  D = new Float32Array(KW * KH);
+  const tex = new Uint8Array(KW * KH * 4);
+  for (let i = 0; i < D.length; i++) {
+    const d = vatten[i] ? (Math.sqrt(tillLand[i]) - .5) * VE : -(Math.sqrt(tillVatten[i]) - .5) * VE;
+    D[i] = d;
+    const k = Math.max(0, Math.min(65535, Math.round(d * 2) + 32768));
+    tex[i * 4] = k >> 8; tex[i * 4 + 1] = k & 255; tex[i * 4 + 3] = 255;
+  }
+  if (prog) {
+    const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, KW, KH, 0, gl.RGBA, gl.UNSIGNED_BYTE, tex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.uniform1i(U.uD, 1); gl.uniform2f(U.uKS, KW * VE, KH * VE);
+    gl.activeTexture(gl.TEXTURE0);
+  }
+  bojar = [];
+  const x0 = BARR, y0 = BARR, x1 = KW * VE - BARR, y1 = KH * VE - BARR;
+  const kant = [[x0, y0, x1, y0], [x1, y0, x1, y1], [x1, y1, x0, y1], [x0, y1, x0, y0]];
+  for (const [ax, ay, bx, by] of kant) {
+    const n = Math.round(Math.hypot(bx - ax, by - ay) / BOJ_AVST);
+    for (let i = 0; i < n; i++) { const x = ax + (bx - ax) * i / n, y = ay + (by - ay) * i / n; if (strand(x, y) > 60) bojar.push({ x, y, f: bojar.length }); }
+  }
+};
+KARTA.src = 'img/karta.png';
+let bojar = [];
+// avstånd till stranden i (x, y), interpolerat
+function strand(x, y) {
+  if (!D) return 1e4;
+  const gx = Math.max(0, Math.min(KW - 1.001, x / VE - .5)), gy = Math.max(0, Math.min(KH - 1.001, y / VE - .5));
+  const ix = gx | 0, iy = gy | 0, fx = gx - ix, fy = gy - iy, i = iy * KW + ix;
+  return (D[i] * (1 - fx) + D[i + 1] * fx) * (1 - fy) + (D[i + KW] * (1 - fx) + D[i + KW + 1] * fx) * fy;
+}
+// fritt avstånd för båten: stranden eller barriären ute till havs, det som är närmast
+const fritt = (x, y) => Math.min(strand(x, y), x - BARR, KW * VE - BARR - x, y - BARR, KH * VE - BARR - y);
+function lutning(x, y) {
+  const h = VE, gx = fritt(x + h, y) - fritt(x - h, y), gy = fritt(x, y + h) - fritt(x, y - h), l = Math.hypot(gx, gy) || 1;
+  return [gx / l, gy / l];
+}
+// skjut ut en punkt så att den ligger minst m från land/barriär
+function utOm(x, y, m) {
+  for (let i = 0; i < 80; i++) { const f = fritt(x, y); if (f >= m) break; const [gx, gy] = lutning(x, y); const s = Math.min(m - f + 2, 400); x += gx * s; y += gy * s; }
+  return { x, y };
+}
 const trData = new Float32Array(SPAR_N * 4);
 function ritaVatten(t) {
   if (!prog) return;
@@ -140,7 +220,6 @@ function ritaVatten(t) {
   gl.uniform2f(U.uCam, kam.x, kam.y);
   gl.uniform1f(U.uS, S * GDPR);
   gl.uniform1f(U.uT, t % 1000);
-  gl.uniform1f(U.uR, SJO_R);
   trData.fill(0);
   spar.forEach((q, i) => { trData.set([q.x, q.y, t - q.t0, q.s], i * 4); });
   gl.uniform4fv(U.uTr, trData);
@@ -173,7 +252,7 @@ function ritaBat(t) {
 
 // ---------------- rörelse ----------------
 const vinkel = a => { while (a > Math.PI) a -= 6.2832; while (a < -Math.PI) a += 6.2832; return a; };
-const innanfor = (x, y) => { const d = Math.hypot(x, y), m = SJO_R - KANT; return d <= m ? { x, y } : { x: x / d * m, y: y / d * m }; };
+const innanfor = (x, y) => utOm(x, y, KANT);
 const tillVarld = (sx, sy) => ({ x: kam.x + (sx - W / 2) / S, y: kam.y + (sy - CY) / S });
 function styrMot(px, py, dt, full) {
   const dx = px - bat.x, dy = py - bat.y, d = Math.hypot(dx, dy);
@@ -187,8 +266,10 @@ function uppdatera(dt, t) {
   else if (mal) { if (Math.hypot(mal.x - bat.x, mal.y - bat.y) < 7) mal = null; else vMal = styrMot(mal.x, mal.y, dt, false); }
   bat.v += (vMal - bat.v) * Math.min(1, dt * (vMal > bat.v ? 1.8 : 2.6));
   let nx = bat.x + Math.cos(bat.h) * bat.v * dt, ny = bat.y + Math.sin(bat.h) * bat.v * dt;
-  const d = Math.hypot(nx, ny), m = SJO_R - KANT;
-  if (d > m) { nx = nx / d * m; ny = ny / d * m; bat.v = Math.min(bat.v, Math.hypot(nx - bat.x, ny - bat.y) / Math.max(dt, 1e-4)); }
+  if (fritt(nx, ny) < KANT) {   // glid längs stranden / barriären
+    const p = utOm(nx, ny, KANT); nx = p.x; ny = p.y;
+    bat.v = Math.min(bat.v, Math.hypot(nx - bat.x, ny - bat.y) / Math.max(dt, 1e-4));
+  }
   bat.x = nx; bat.y = ny;
   const k = Math.min(1, dt * 3.5);
   kam.x += (bat.x - kam.x) * k; kam.y += (bat.y - kam.y) * k;
@@ -221,7 +302,32 @@ function ritaOverlay(t) {
     }
   }
   ctx.globalAlpha = 1;
+  ritaBojar(t);
   ritaBat(t);
+}
+
+// ---------------- bojlinjen (barriären ute till havs) ----------------
+function ritaBojar(t) {
+  const mx = W / 2 / S + 300, my = H / S + 300;
+  const syns = b => Math.abs(b.x - kam.x) < mx && Math.abs(b.y - kam.y) < my;
+  // rep mellan bojarna
+  ctx.strokeStyle = 'rgba(250,245,230,.75)'; ctx.lineWidth = 3;
+  for (let i = 0; i < bojar.length; i++) {
+    const a = bojar[i], b = bojar[(i + 1) % bojar.length];
+    if (Math.hypot(b.x - a.x, b.y - a.y) > BOJ_AVST * 1.5 || !(syns(a) || syns(b))) continue;
+    ctx.beginPath(); ctx.moveTo(a.x, a.y);
+    const sx = (a.x + b.x) / 2 + Math.sin(t * .9 + a.f) * 14, sy = (a.y + b.y) / 2 + Math.cos(t * .7 + a.f) * 14;
+    ctx.quadraticCurveTo(sx, sy, b.x, b.y); ctx.stroke();
+  }
+  for (const b of bojar) {
+    if (!syns(b)) continue;
+    const g = Math.sin(t * 2 + b.f * 1.7) * 2;
+    ctx.fillStyle = 'rgba(0,20,40,.3)'; ctx.beginPath(); ctx.arc(b.x + 9, b.y + 11, 24, 0, 6.3); ctx.fill();
+    ctx.fillStyle = '#e8eef2'; ctx.beginPath(); ctx.arc(b.x, b.y + g, 24, 0, 6.3); ctx.fill();
+    ctx.fillStyle = '#d9342b'; ctx.beginPath(); ctx.arc(b.x, b.y + g, 24, -1.1, .7); ctx.lineTo(b.x, b.y + g); ctx.fill();
+    ctx.beginPath(); ctx.arc(b.x, b.y + g, 24, 2.05, 3.85); ctx.lineTo(b.x, b.y + g); ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(b.x, b.y + g, 24, 0, 6.3); ctx.stroke();
+  }
 }
 
 // ---------------- storlek ----------------
@@ -265,7 +371,7 @@ cv.addEventListener('pointerup', () => {
   if (hall) { hall = null; mal = null; }
   else {
     const p = tillVarld(ner.sx, ner.sy);
-    if (Math.hypot(p.x, p.y) < SJO_R) splash.push({ x: p.x, y: p.y, t: 0, a: Math.random() * 6.28 });
+    if (strand(p.x, p.y) > 0) splash.push({ x: p.x, y: p.y, t: 0, a: Math.random() * 6.28 });
     mal = innanfor(p.x, p.y);
   }
   ner = null;
@@ -283,10 +389,10 @@ function slinga(n) {
   varAktiv = aktiv;
   if (aktiv) {
     if (!redo) redo = storlek();
-    if (redo) { const t = n / 1000; uppdatera(dt, t); ritaVatten(t); ritaOverlay(t); }
+    if (redo && D) { const t = n / 1000; uppdatera(dt, t); ritaVatten(t); ritaOverlay(t); }
   }
   requestAnimationFrame(slinga);
 }
 requestAnimationFrame(slinga);
-window.__bat = { bat, kam, get spar() { return spar; }, set spar(v) { spar = v; }, get mal() { return mal; }, get hall() { return hall; }, get splash() { return splash.length; }, gl: !!prog };
+window.__bat = { bat, kam, strand, fritt, get bojar() { return bojar; }, get spar() { return spar; }, set spar(v) { spar = v; }, get mal() { return mal; }, get hall() { return hall; }, get splash() { return splash.length; }, gl: !!prog };
 })();

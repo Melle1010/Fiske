@@ -1,5 +1,5 @@
-// ================= UTRUSTNING OCH BYAR (data) =================
-// Allt som går att köpa i byarnas butiker, med tydliga effekter.
+// ================= UTRUSTNING (data) =================
+// Allt som går att köpa i Butik-fliken (butik.js), med tydliga effekter.
 // Spelarens ägodelar sparas i det vanliga sparade läget (S.utr), se window.utrustning nedan.
 //
 // Effekter, så att fiske-koden vet vad den ska göra:
@@ -56,26 +56,10 @@ const BATAR = [
     text: 'Stor motor. Snabb även på långa sträckor.' },
 ];
 
-// Byarna. land = en punkt på land nära stranden (världsenheter); bryggan läggs ut mot närmaste vatten.
-const BYAR = [
-  { id: 'hemby', namn: 'Hemby', vid: 'Hemsjön', land: { x: 7200, y: 17900 }, farg: '#c9302c',
-    salj: ['glasfiber', 'majs', 'spinnare'],
-    halsning: 'Välkommen till Hemby! Här kan du sälja fisk och köpa det du behöver för att komma igång.' },
-  { id: 'skogsby', namn: 'Skogsby', vid: 'Storsjön', land: { x: 15200, y: 9200 }, farg: '#d0611b',
-    salj: ['kastspo', 'kolfiber', 'spinnare', 'fluga', 'plast'],
-    halsning: 'Välkommen till Skogsby! Vi har bättre spön och en båt med motor.' },
-  { id: 'fjallby', namn: 'Fjällby', vid: 'Fjällsjön', land: { x: 3000, y: 3000 }, farg: '#7a3fb0',
-    salj: ['fluga', 'kolfiber', 'guldspo'],
-    halsning: 'Välkommen upp till Fjällby! Här finns flugor för fjällets fiskar, och Guldspöet.' },
-  { id: 'hamnen', namn: 'Hamnen', vid: 'havet', land: { x: 27700, y: 13000 }, farg: '#1f5f99',
-    salj: ['havsspo', 'rakor', 'pirk', 'sillbit', 'plast', 'alu'],
-    halsning: 'Välkommen till Hamnen! Allt för havsfiske, och de största båtarna.' },
-];
-
 const typer = { spo: SPON, bete: BETEN, bat: BATAR };
 const hitta = (typ, id) => typer[typ].find(x => x.id === id);
 const typAv = id => Object.keys(typer).find(t => hitta(t, id));
-window.UTRUSTNING = { spon: SPON, beten: BETEN, batar: BATAR, byar: BYAR, hitta, typAv };
+window.UTRUSTNING = { spon: SPON, beten: BETEN, batar: BATAR, hitta, typAv };
 
 // ---------- spelarens ägodelar (sparas i S.utr av app.js) ----------
 const START = () => ({ ager: ['bambu', 'mask', 'traeka'], spo: 'bambu', bete: 'mask', bat: 'traeka' });

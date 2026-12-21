@@ -735,14 +735,14 @@ window.Fiske = {
   rollCatch, vantetid, OMRADEN, SPON, BETEN,
   // området där båten är: från kartan (karta.js) om den finns, annars null = alla arter
   omradeVid: (x, y) => window.arterVid ? { id: window.omradeVid ? (window.omradeVid(x, y) || {}).id : null, lista: window.arterVid(x, y) } : null,
-  // spö och bete köps i byarna (utrustning.js); utan den: S.spo / S.bete
+  // spö och bete köps i Butik-fliken (utrustning.js, butik.js); utan den: S.spo / S.bete
   utrustning: () => window.utrustning ? { spo: window.utrustning.spo().id, bete: window.utrustning.bete().id } : { spo: S.spo || 'start', bete: S.bete || 'mask' },
   niva, SP,
   visaFangst: f => fanga(f),                // visar fångstkortet (Behåll / Sälj); löser när kortet stängts
   get upptagen() { return upptagen; },
   get S() { return S; }, spara, ritaAllt, toast, LJ,
 };
-// för andra filer (utrustning.js, by.js, omraden.js m.fl.): sparat läge, pengar och små hjälpfunktioner
+// för andra filer (utrustning.js, butik.js, omraden.js m.fl.): sparat läge, pengar och små hjälpfunktioner
 window.SPEL = { get S() { return S; }, spara, ritaPengar, ritaHink, ritaAllt, toast, kr, vikt, esc, SP, LJ, burst, centrum };
 
 ritaAllt();

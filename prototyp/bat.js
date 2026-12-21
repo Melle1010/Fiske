@@ -303,7 +303,7 @@ function ritaVatten(t) {
 const bild = src => { const i = new Image(); i.src = src; return i; };
 const BAT_L = 200;                   // träekans längd i världsenheter
 const CM = BAT_L / 510;              // världsenheter per cm
-// båten spelaren använder (köps i byarna, se utrustning.js); bilderna laddas första gången de behövs
+// båten spelaren använder (köps i Butik-fliken, se utrustning.js); bilderna laddas första gången de behövs
 const BATBILDER = {};
 const batBild = src => src && (BATBILDER[src] || (BATBILDER[src] = bild(src)));
 const TRAEKA = { id: 'traeka', fart: 1, motor: false, bild: 'img/bat.png', ror: 'img/bat-ror.png', lang: 510, mitt: 272 };
@@ -588,7 +588,6 @@ function ritaOverlay(t) {
   ctx.globalAlpha = 1;
   ritaBojar(t);
   if (window.batRita) window.batRita(ctx, t);   // spärrar mellan områdena (omraden.js)
-  if (window.BY) window.BY.rita(ctx, t);   // byar och bryggor (by.js)
   ritaBat(t);
   if (fiske.fas === 'kastar' || fiske.fas === 'vantar' || fiske.fas === 'napp' || fiske.fas === 'drillar') ritaLinaOchFlote(t);
 }
@@ -696,6 +695,4 @@ requestAnimationFrame(slinga);
 window.__bat = { bat, kam, fiske, kasta, hugg, get kortOppet() { return kortOppet; }, strand, fritt, get bojar() { return bojar; }, get spar() { return spar; }, set spar(v) { spar = v; }, get mal() { return mal; }, get vag() { return vag; }, planera, steg: (dt, t) => uppdatera(dt, t), get hall() { return hall; }, get splash() { return splash.length; }, gl: !!prog };
 // för omraden.js (spärrarna mellan områdena)
 Object.defineProperties(window.__bat, { skala: { get: () => S }, W: { get: () => W }, H: { get: () => H }, CY: { get: () => CY }, redo: { get: () => !!D }, varld: { get: () => [KW * VE, KH * VE] }, tillVarld: { value: tillVarld } });
-// för by.js (byar och butiker)
-Object.defineProperties(window.__bat, { S: { get: () => S }, DPR: { get: () => DPR }, akTill: { value: (x, y) => { hall = null; planera({ x, y }); } } });
 })();

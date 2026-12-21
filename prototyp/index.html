@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="fx.css">
 <link rel="stylesheet" href="bat.css">
 <link rel="stylesheet" href="omraden.css">
-<link rel="stylesheet" href="by.css">
+<link rel="stylesheet" href="butik.css">
 </head>
 <body>
 <div id="app">
@@ -33,6 +33,20 @@
         <p class="bat-tips" id="batTips">Tryck på vattnet så åker båten dit. Står båten still kan du fiska.</p>
         <button class="knapp bat-kasta dold" id="batKasta" aria-hidden="true" tabindex="-1"><span></span></button>
       </div>
+    </section>
+
+    <!-- BUTIK -->
+    <section id="vy-butik" class="vy">
+      <div class="kort butik-topp">
+        <h2>Butik</h2>
+        <p class="sub">Köp bättre spön, beten och båtar. Det du köper sparas.</p>
+        <div class="seg" id="butikFlikar">
+          <button data-f="spo" class="vald">Spön</button>
+          <button data-f="bete">Beten</button>
+          <button data-f="bat">Båtar</button>
+        </div>
+      </div>
+      <div id="butikLista"></div>
     </section>
 
     <!-- HINKEN -->
@@ -92,6 +106,7 @@
 
   <nav class="flikar" id="flikar">
     <button data-v="bat" class="vald">Båt</button>
+    <button data-v="butik">Butik</button>
     <button data-v="hinken">Hinken <b id="hinkAntal"></b></button>
     <button data-v="index">Index</button>
     <button data-v="testa">Testa</button>
@@ -109,6 +124,6 @@
 <script src="vag.js"></script>
 <script src="bat.js"></script>
 <script src="omraden.js"></script>
-<script src="by.js"></script>
+<script src="butik.js"></script>
 </body>
 </html>

@@ -63,3 +63,6 @@
 .fangst-skym .fakta{flex-wrap:nowrap}
 .fangst-skym .fakta div{flex:1 1 0;min-width:0;max-width:220px}
 @media (max-width:520px){#lager .skym.fangst-skym{padding:10px}.fangst-skym .fakta b{font-size:24px}}
+
+/* värdet växer medan det räknas upp */
+.fangst .fakta .varde b.vtal{display:inline-block;white-space:nowrap;position:relative;z-index:2;transform-origin:50% 60%;will-change:transform}

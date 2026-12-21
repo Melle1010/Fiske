@@ -170,7 +170,14 @@ function rita() {
   if (P.length) requestAnimationFrame(rita); else { loopar = false; cx.clearRect(0, 0, innerWidth, innerHeight); }
 }
 function blixt(styrka = 0.8, ms = 350) { $('#blixt').animate([{ opacity: styrka }, { opacity: 0 }], { duration: ms, easing: 'ease-out' }); }
-function skaka(n) { const a = $('#app'), l = $('#lager'); for (const el of [a, l]) { el.classList.remove('skak1', 'skak2', 'skak3'); void el.offsetWidth; el.classList.add('skak' + n); } }
+// Skakar bara korten i popupen (inte #app/#lager): transform på en förälder gör att
+// position:fixed-lager (båtvyn, den suddiga bakgrunden) hoppar och klipps under skakningen.
+function skaka(n) {
+  const st = [0, 3, 7, 12][n] || 3, vr = [0, 0, .6, 1.1][n] || 0, tid = [0, 400, 600, 900][n] || 400;
+  const ram = [];
+  for (let i = 0; i <= 8; i++) { const t = i % 2 ? 1 : -1, d = i === 0 || i === 8 ? 0 : 1 - i / 10; ram.push({ translate: `${t * st * d}px ${-t * st * .6 * d}px`, rotate: `${t * vr * d}deg` }); }
+  document.querySelectorAll('#lager .skym > *').forEach(el => { if (el.animate) el.animate(ram, { duration: tid, easing: 'linear' }); });
+}
 function centrum(el) { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }
 
 // ================= FISKBILD =================
@@ -301,7 +308,7 @@ const hittade = e => e ? Object.keys(e.storlek).length + Object.keys(e.look).len
 
 // ================= FISKA =================
 let upptagen = false;
-function anim(ms, fn) { return new Promise(res => { const t0 = performance.now(); const steg = t => { const k = Math.min(1, (t - t0) / ms); fn(k); k < 1 ? requestAnimationFrame(steg) : res(); }; requestAnimationFrame(steg); }); }
+function anim(ms, fn) { return new Promise(res => { const t0 = performance.now(); const steg = t => { const k = Math.max(0, Math.min(1, (t - t0) / ms)); fn(k); k < 1 ? requestAnimationFrame(steg) : res(); }; requestAnimationFrame(steg); }); }
 
 // visar en fångst: förväntan (episk+), ny art och fångstkortet. Fisket sker i båten (bat.js).
 async function fanga(f) {
@@ -410,7 +417,13 @@ async function visaFangst(f, n, nya) {
   const vtal = el.querySelector('.vtal');
   const tid = Math.min(1800, 500 + n * 220);
   let sista = 0;
-  anim(tid, k => { const v = Math.round(f.pris * (1 - Math.pow(1 - k, 3))); vtal.textContent = kr(v); if (v !== sista && Math.random() < 0.35) LJ.tick(); sista = v; });
+  // ju högre värde, desto mer växer siffran medan den räknar (sedan krymper den tillbaka)
+  const topp = 1 + Math.min(1.3, Math.max(0.08, Math.log10(Math.max(1, f.pris) / 40) * 0.38));
+  anim(tid, k => {
+    const v = Math.round(f.pris * (1 - Math.pow(1 - k, 3))); vtal.textContent = kr(v);
+    vtal.style.transform = `scale(${1 + (topp - 1) * Math.pow(Math.sin(Math.PI * k), 0.6)})`;
+    if (v !== sista && Math.random() < 0.35) LJ.tick(); sista = v;
+  }).then(() => { vtal.style.transform = ''; });
   if (f.storlek === 'astronomisk') { setTimeout(() => skaka(3), 300); }
   return new Promise(res => {
     el.querySelector('[data-a=behall]').onclick = () => {

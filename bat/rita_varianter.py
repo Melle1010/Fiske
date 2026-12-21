@@ -167,13 +167,14 @@ if VAR == 'A':
     for sg in (1, -1):
         d, t = kapsel(-130, sg * 50, 110, sg * 36)
         rad = 2.1
-        lagg((d < rad) & (t < .76), 47 + rad * rund(d, rad), lack * 1.15, .65, 70, .06, tj=4.2)
+        aror = not os.environ.get('UTAN_AROR')   # UTAN_AROR=1: årorna är i gubbens händer (rodd)
+        lagg((d < rad) & (t < .76) & aror, 47 + rad * rund(d, rad), lack * 1.15, .65, 70, .06, tj=4.2)
         bb = 1.8 + 5.5 * ss(.73, .8, t)
-        lagg((t >= .73) & (d < bb), 47.2 + .8 * (1 - d / 7.3), lack * 1.15, .6, 70, .06, tj=2)
+        lagg((t >= .73) & (d < bb) & aror, 47.2 + .8 * (1 - d / 7.3), lack * 1.15, .6, 70, .06, tj=2)
         ox = -9; oy = sg * (hb(ox) - 4)
         dl = np.hypot(X - ox, Y - oy)
         lagg((dl < 2.3) & (dl > 1.1), 64 + .6 * rund(dl - 1.7, .6), srgb(176, 136, 60), 1.2, 110, .6)
-    belys('bat-variant-1-traeka.png')
+    belys('bat-variant-1-traeka-utan-aror.png' if os.environ.get('UTAN_AROR') else 'bat-variant-1-traeka.png')
 
 elif VAR == 'B':
     # Vit plastbåt: blank gelcoat, ljusgrå halkfri durk, gjutna bänkar, liten svart utombordare.

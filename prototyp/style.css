@@ -346,3 +346,18 @@ button{font-family:inherit}
 .flikar .flik-ikon{width:28px;height:24px;flex:none}
 .flikar .flik-text{font-size:18px;line-height:1.1}
 @media (max-width:440px){.flikar .flik-ikon{width:24px;height:21px}.flikar .flik-text{font-size:15px}}
+/* flikarna: egen färg och design per flik (ikonen i flikens färg, vald flik fylld med mönster) */
+.flikar button[data-v=bat]{--fc:#1f5f99;--fk:#133f68;--ft:#fff}
+.flikar button[data-v=butik]{--fc:#f2b630;--fk:#b9851a;--ft:#14243d;--fi:#b9851a}
+.flikar button[data-v=hinken]{--fc:#2a8f48;--fk:#1c6532;--ft:#fff}
+.flikar button[data-v=akvarium]{--fc:#13808f;--fk:#0c5a65;--ft:#fff}
+.flikar button[data-v=index]{--fc:#7a3fb0;--fk:#522a78;--ft:#fff}
+.flikar button[data-v=testa]{--fc:#d0611b;--fk:#8f410f;--ft:#fff}
+.flikar button[data-v]{background:color-mix(in srgb,var(--fc) 9%,#fff);color:var(--ink2);transition:transform .08s,background .2s}
+.flikar button[data-v] .flik-ikon{color:var(--fi,var(--fc))}
+.flikar button[data-v].vald{background-color:var(--fc);color:var(--ft);box-shadow:0 4px 0 var(--fk);transform:translateY(-3px);
+  background-image:radial-gradient(circle at 18% 28%,rgba(255,255,255,.22) 0 3px,transparent 3.5px),radial-gradient(circle at 84% 70%,rgba(255,255,255,.18) 0 4px,transparent 4.5px),radial-gradient(circle at 76% 22%,rgba(255,255,255,.16) 0 2px,transparent 2.5px),radial-gradient(circle at 26% 80%,rgba(255,255,255,.14) 0 2px,transparent 2.5px)}
+.flikar button[data-v].vald .flik-ikon{color:var(--ft)}
+.flikar button[data-v]:active{transform:translateY(1px)}
+.flikar button[data-v]{flex:1 1 0;min-width:0}
+@media (max-width:440px){.flikar .flik-text{font-size:14px;letter-spacing:-.01em}}

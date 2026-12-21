@@ -12,7 +12,7 @@ const START = { x: 700 * 10, y: 1560 * 10 };   // mitt i Hemsjön
 const BARR = 40 * VE;        // barriären (bojlinjen) ute till havs ligger så här långt in från kartans kant
 const BOJ_AVST = 520;        // avstånd mellan bojarna
 const KANT = 100;            // båtens avstånd till stranden
-const SYN = 1641;            // zoom (875, sedan 25 % och 50 % utzoomad): (bredd + höjd) / 2 delat med SYN, så att stående och liggande skärm får samma zoom
+const SYN = 4923;            // zoom (875, sedan 25 %, 50 % och 3 gånger utzoomad, "mega utzoomad"): (bredd + höjd) / 2 delat med SYN, så att stående och liggande skärm får samma zoom
 const VMAX = 190, SVANG = 2.6;
 const HALL_MS = 200, HALL_PX = 14;
 const SPAR_N = 40, SPAR_DT = .08;   // kölvattnets minnespunkter
@@ -43,13 +43,13 @@ float wake(vec2 p){float w=0.;
   vec2 d=p-q.xy;float r=length(d);float R=q.z*60.+12.;if(r>R+30.)continue;
   w+=sin((r-R)*.24)*exp(-q.z*1.0)*q.w*smoothstep(R+30.,R-10.,r)*smoothstep(0.,R*.6,r)*1.4;}
  return w;}
-float hgt(vec2 p){float t=uT,w=0.;
+float hgt(vec2 p){float t=uT,w=0.;float lod=clamp(uS*1.4-.15,0.,1.); // små vågor tonas bort när man zoomar ut (annars flimmer)
  w+=sin(dot(p,vec2(.8,.6))*.035+t*1.0)*1.2;
  w+=sin(dot(p,vec2(-.55,.83))*.052+t*1.35)*.8;
  w+=sin(dot(p,vec2(.96,-.28))*.083+t*1.8)*.5;
- w+=sin(dot(p,vec2(.2,.98))*.13+t*2.4)*.28;
+ w+=sin(dot(p,vec2(.2,.98))*.13+t*2.4)*.28*lod;
  w+=(fbm(p*.018+vec2(t*.04,t*.025))-.5)*3.2;
- w+=(noise(p*.07+vec2(-t*.25,t*.16))-.5)*.35;
+ w+=(noise(p*.07+vec2(-t*.25,t*.16))-.5)*.35*lod;
  return w+wake(p);}
 float foam(vec2 p){float f=0.;
  for(int i=0;i<${SPAR_N};i++){vec4 q=uTr[i];if(q.w<=0.)continue;
@@ -65,7 +65,7 @@ void main(){
  float swash=(noise(p*.02+vec2(uT*.35,0.))-.5)*6.+(noise(p*.03+uT*.08)-.5)*16.;
  float e2=edge+swash;
  vec3 sun=normalize(vec3(-.42,-.52,.74));
- vec3 v=normalize(vec3(uCam-p,1100.));
+ vec3 v=normalize(vec3((uCam-p)*uS,1250.));   // blickriktning i skärmpixlar, så att reflexen ser likadan ut vid alla zoomnivåer
  vec3 col;
  if(e2<0.){
   float n1=fbm(p*.035);
@@ -81,7 +81,7 @@ void main(){
   col*=.78+.38*max(dot(nn,sun),0.);
   col=mix(col,vec3(.97,.98,1.),smoothstep(-6.,0.,e2)*.5*(.5+noise(p*.1+uT*.4)));
  }else{
-  float e=1.5;float h0=hgt(p),hx=hgt(p+vec2(e,0.)),hy=hgt(p+vec2(0.,e));
+  float e=max(1.5,.8/uS);float h0=hgt(p),hx=hgt(p+vec2(e,0.)),hy=hgt(p+vec2(0.,e));
   float damp=mix(.3,1.,smoothstep(0.,140.,edge));
   float k=4.2*damp;
   vec3 n=normalize(vec3(-(hx-h0)/e*k,-(hy-h0)/e*k,1.));

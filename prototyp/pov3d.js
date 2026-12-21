@@ -21,7 +21,7 @@ const knapp = document.getElementById('batKasta');
 scen.insertBefore(cv, knapp);                 // ovanpå 2D-vyn men under Kasta-knappen
 const sluta = document.createElement('button');
 sluta.className = 'knapp pov-sluta'; sluta.textContent = 'Sluta fiska';
-sluta.addEventListener('click', e => { e.preventDefault(); B() && B().slutaFiska(); });
+sluta.addEventListener('click', e => { e.preventDefault(); const b = B(); if (b) { b.slutaFiska(); b.avbrytVanta && b.avbrytVanta(); } });
 scen.appendChild(sluta);
 
 let R;
@@ -302,47 +302,67 @@ const batGrupp = new THREE.Group(); scene.add(batGrupp);
 let batId = null;
 const bildCache = {};
 function byggBat(info) {
+  // Båten byggs av själva båtbilden (samma som i 2D-vyn): bilden läggs uppifrån på ett skrov där relingen
+  // ligger högt och den inre bordläggningen sluttar ner mot durken. Rakt ovanifrån ser den därför ut precis
+  // som 2D-båten, och från gubbens ögon hänger relingen, sidorna och durken ihop med bilden.
   batId = info.bild;
   while (batGrupp.children.length) { const c = batGrupp.children.pop(); c.geometry.dispose(); }
   const p = bildCache[info.bild] || (bildCache[info.bild] = laddaPixlar(info.bild));
   p.then(px => {
     if (!px || batId !== info.bild) return;
-    const L = info.lang / 100, BR = 2, mitt = info.mitt / 100;           // meter
+    const L = info.lang / 100, BR = 2, mitt = info.mitt / 100;           // meter (bilden är 200 cm bred)
     const tex = new THREE.Texture(px.im); tex.needsUpdate = true; tex.anisotropy = 4;
-    const durk = new THREE.Mesh(new THREE.PlaneGeometry(L, BR).rotateX(-Math.PI / 2).translate(L / 2 - mitt, .1, 0),
-      new THREE.MeshLambertMaterial({ map: tex, alphaTest: .5, transparent: false }));
-    batGrupp.add(durk);
-    // konturen: halva bredden i varje kolumn (där bilden inte är genomskinlig)
-    const N = 48, kont = [];
-    let medel = [0, 0, 0], nm = 0;
+    // halva bredden i varje kolumn (där bilden inte är genomskinlig)
+    const N = 140, kol = [];
+    let kant = [0, 0, 0], nk = 0;
     for (let i = 0; i <= N; i++) {
-      const u = .01 + .98 * i / N, x = Math.round(u * (px.w - 1));
+      const x = Math.round(i / N * (px.w - 1));
       let topp = -1;
       for (let y = 0; y < px.h / 2; y++) if (px.d[(y * px.w + x) * 4 + 3] > 128) { topp = y; break; }
       if (topp < 0) continue;
-      const hb = (px.h / 2 - topp) / px.h * BR;
-      kont.push([u * L - mitt, hb]);
-      const k = ((topp + 3) * px.w + x) * 4; medel[0] += px.d[k]; medel[1] += px.d[k + 1]; medel[2] += px.d[k + 2]; nm++;
+      kol.push([i / N * L - mitt, (px.h / 2 - topp) / px.h * BR]);
+      const k = ((topp + 4) * px.w + x) * 4; kant[0] += px.d[k]; kant[1] += px.d[k + 1]; kant[2] += px.d[k + 2]; nk++;
     }
-    medel = medel.map(v => v / nm / 255);
-    // sidorna: från strax under vattnet upp till relingen, som stiger lite mot fören
-    const pos = [], nor = [], col = [];
-    const ytter = new THREE.Color(...medel), inner = new THREE.Color(...medel).multiplyScalar(.72), reling = new THREE.Color(...medel).multiplyScalar(.55);
-    const topp = x => .46 + Math.pow(klamp((x + mitt - L * .55) / (L * .45), 0, 1), 2) * .2;
-    const fyra = (a, b, c, d, f, n) => { for (const v of [a, b, c, a, c, d]) { pos.push(...v); col.push(f.r, f.g, f.b); nor.push(...n); } };
-    for (const sida of [1, -1]) for (let i = 0; i < kont.length - 1; i++) {
-      const [x0, w0] = kont[i], [x1, w1] = kont[i + 1], t0 = topp(x0), t1 = topp(x1);
-      const nx = -(w1 - w0) * sida, n = new THREE.Vector3(nx, 0, sida * (x1 - x0)).normalize().toArray();
-      const ut = (x, w, y, e) => [x, y, (w + e) * sida];
-      fyra(ut(x0, w0, -.08, .02), ut(x1, w1, -.08, .02), ut(x1, w1, t1, .03), ut(x0, w0, t0, .03), ytter, n);          // utsidan
-      fyra(ut(x0, w0, .1, -.03), ut(x0, w0, t0, -.03), ut(x1, w1, t1, -.03), ut(x1, w1, .1, -.03), inner, n.map(v => -v)); // insidan
-      fyra(ut(x0, w0, t0, -.035), ut(x0, w0, t0, .035), ut(x1, w1, t1, .035), ut(x1, w1, t1, -.035), reling, [0, 1, 0]); // relingen
+    kant = kant.map(v => v / nk / 255);
+    const relH = x => .46 + Math.pow(klamp((x + mitt - L * .55) / (L * .45), 0, 1), 2) * .2;   // relingen stiger mot fören
+    // avstånd in från kanten (m): relingen (6 cm), sedan sluttar bordläggningen ner till durken
+    const D = [0, .02, .04, .06, .08, .1, .12, .15, .18, .21, .26, .34, .45, .6, .8, 1];
+    const hojd = (x, d) => d <= .06 ? relH(x) : lerp(relH(x), .1, klamp((d - .06) / .16, 0, 1));
+    const R = D.length * 2 - 1, pos = [], uv = [], idx = [];
+    for (const [x, w] of kol) {
+      const rad = [];
+      for (let j = 0; j < D.length; j++) rad.push(-(w - Math.min(D[j], w)));                 // från ena kanten in mot mitten
+      for (let j = D.length - 2; j >= 0; j--) rad.push(w - Math.min(D[j], w));               // och ut till andra kanten
+      rad.forEach((z, j) => {
+        const d = w - Math.abs(z);
+        pos.push(x, hojd(x, d), z);
+        uv.push((x + mitt) / L, 1 - (z + BR / 2) / BR);
+      });
+    }
+    for (let i = 0; i < kol.length - 1; i++) for (let j = 0; j < R - 1; j++) {
+      const a = i * R + j, b = a + 1, c = a + R, d = c + 1;
+      idx.push(a, b, c, b, d, c);
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-    batGrupp.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setIndex(idx); g.computeVertexNormals();
+    batGrupp.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: tex, alphaTest: .5, side: THREE.DoubleSide })));   // bilden har redan ljus och skuggor
+    // utsidan: lodräta sidor från relingen ner under vattnet, i relingens färg (syns inte ovanifrån)
+    const yp = [], yn = [];
+    const ytter = new THREE.Color(...kant).multiplyScalar(.8);
+    const fyra = (a, b, c, d, n) => { for (const v of [a, b, c, a, c, d]) { yp.push(...v); yn.push(...n); } };
+    for (const sida of [1, -1]) for (let i = 0; i < kol.length - 1; i++) {
+      const [x0, w0] = kol[i], [x1, w1] = kol[i + 1];
+      const n = new THREE.Vector3(-(w1 - w0) * sida, 0, sida * (x1 - x0)).normalize().toArray();
+      fyra([x0, -.08, w0 * sida], [x1, -.08, w1 * sida], [x1, relH(x1), w1 * sida], [x0, relH(x0), w0 * sida], n);
+    }
+    const [xa, wa] = kol[0];                 // akterspegeln
+    fyra([xa, -.08, -wa], [xa, -.08, wa], [xa, relH(xa), wa], [xa, relH(xa), -wa], [-1, 0, 0]);
+    const yg = new THREE.BufferGeometry();
+    yg.setAttribute('position', new THREE.Float32BufferAttribute(yp, 3));
+    yg.setAttribute('normal', new THREE.Float32BufferAttribute(yn, 3));
+    batGrupp.add(new THREE.Mesh(yg, new THREE.MeshLambertMaterial({ color: ytter, side: THREE.DoubleSide })));
   });
 }
 
@@ -470,9 +490,11 @@ let bojarKlara = false;
 // ---------- läge ----------
 const POV = { aktiv: false, tacker: false };
 window.POV3D = POV;
-let p = 0, alfa = 0, inne = false, ut = false, fore = 0, fasFore = '', fasT = 0;
+// lage: 'av' (bara 2D), 'zoom' (2D-vyn zoomar in, 3D förbereds), 'dyk' (kameran dyker ner), 'inne' (gubbens ögon), 'upp' (kameran stiger upp igen)
+let lage = 'av', p = 0, alfa = 0, zoomT = 0, fore = 0, fasFore = '', fasT = 0, stodMal = null;
 let stod = null;                            // där gubben sitter och åt vilket håll han tittar, låst under hela kastet
 let floteMal = null, sanktFlote = 0;
+const vinkel = a => { while (a > Math.PI) a -= 6.2832; while (a < -Math.PI) a += 6.2832; return a; };
 const FISKE = { siktar: 1, kastar: 1, vantar: 1, napp: 1, drillar: 1, upp: 1 };
 
 function storlek() {
@@ -494,14 +516,37 @@ const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3();
 function lokalt(v) { return v.clone().applyQuaternion(kamera.quaternion).add(kamera.position); }
 
-function laseStod() {
+// ---------- fotot av 2D-vyn: gör bytet mellan 2D och 3D osynligt ----------
+// I bytet ritas exakt det som 2D-vyn visar på en platt bild i vattenytan, och 3D-kameran står rakt ovanför
+// på den höjd där bilden fyller skärmen. Då ser 3D-vyn i början (och slutet) ut precis som 2D-vyn, och
+// bilden tonas bort medan kameran dyker ner, så att 3D-världen (träd, båtens sidor) växer fram ur den.
+const fotoCv = document.createElement('canvas'), fotoX = fotoCv.getContext('2d');
+const fotoTex = new THREE.CanvasTexture(fotoCv);
+fotoTex.minFilter = THREE.LinearFilter; fotoTex.generateMipmaps = false;
+const foto = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: fotoTex, transparent: true, depthTest: false, depthWrite: false, fog: false }));
+foto.renderOrder = 999; foto.frustumCulled = false; foto.visible = false; scene.add(foto);
+let fotoMitt = null;
+function taFoto() {
+  const b = B(), g = document.getElementById('batGL'), o = document.getElementById('batCanvas');
+  if (!g.width || !g.height) return;
+  if (fotoCv.width !== g.width || fotoCv.height !== g.height) { fotoCv.width = g.width; fotoCv.height = g.height; fotoTex.dispose(); }
+  fotoX.drawImage(g, 0, 0); fotoX.drawImage(o, 0, 0, g.width, g.height);
+  fotoTex.needsUpdate = true;
+  // världsrektangeln som 2D-vyn visar just nu (bat.js: skärmpunkt -> värld)
+  const S = b.skala, c = b.tillVarld(b.W / 2, b.H / 2);
+  const w = b.W / S * U, h = b.H / S * U;
+  fotoMitt = { x: c.x * U, y: c.y * U, hM: h / 2 / Math.tan(THREE.MathUtils.degToRad(kamera.fov) / 2) };
+  foto.position.set(fotoMitt.x, 0, fotoMitt.y); foto.scale.set(w, 1, h);
+}
+function laseStod(mjukt) {      // mjukt: kameran vrider sig dit (nytt kast medan man redan är i 3D-vyn)
   const b = B(), fp = b.fiskPos, bat = b.bat, CMm = b.CM * U;   // meter per cm
   const c = Math.cos(bat.h), s = Math.sin(bat.h);
   const lx = fp.x * CMm, ly = fp.y * CMm;
   const x = bat.x * U + c * lx - s * ly, y = bat.y * U + s * lx + c * ly;
   const a = bat.h + fp.r;
   // ögonen lite in mot båtens mitt (han sitter på toften), så att relingen syns nertill
-  stod = { x: x - Math.cos(a) * .2, y: y - Math.sin(a) * .2, a, yaw: Math.atan2(-Math.cos(a), -Math.sin(a)) };
+  stodMal = { x: x - Math.cos(a) * .2, y: y - Math.sin(a) * .2, a };
+  if (!mjukt || !stod) stod = { ...stodMal };
   // flötet landar en bit ut (längre än i 2D-vyn så att det syns bra mot horisonten), men aldrig på land
   let avst = 9;
   while (avst > 3 && b.strand((x + Math.cos(a) * avst) / U, (y + Math.sin(a) * avst) / U) * U < 1.2) avst -= 1;
@@ -561,55 +606,71 @@ function uppdateraSpo(t, f, fas, ft) {
 
 function uppdatera(t, dt) {
   const b = B(), f = b.fiske, fas = f.fas, kort = b.kortOppet;
-  if (fas !== fasFore) { fasFore = fas; fasT = 0; } else fasT += dt;
-  const vill = !!FISKE[fas] || (inne && kort);
-  if (vill && !inne) {                       // kastet börjar: dyk ner i gubbens huvud
+  const nyFas = fas !== fasFore;
+  if (nyFas) { fasFore = fas; fasT = 0; } else fasT += dt;
+  // 3D-vyn gäller hela kastet, fångstkortet och 3 sekunder efteråt (då kan man kasta igen utan att kameran far upp)
+  const vill = !!FISKE[fas] || kort || (fas === 'sitter' && b.zoomKvar > 0 && lage !== 'av');
+  if (vill && lage === 'av') {               // kastet börjar: 2D-vyn zoomar in medan 3D-världen förbereds
     if (!terrang && PIX.terrang && b.redo) byggTerrang();
-    if (!terrang) return;
+    if (!terrang) return false;
     if (!bojarKlara && b.bojar.length) {
       const m = new THREE.Matrix4(); b.bojar.forEach((o, i) => { m.makeTranslation(o.x * U, .1, o.y * U); bojM.setMatrixAt(i, m); });
       bojM.count = Math.min(600, b.bojar.length); bojM.instanceMatrix.needsUpdate = true; bojarKlara = true;
     }
-    laseStod(); inne = true; ut = false; fisk.visible = false;
+    laseStod(false); fisk.visible = false;
     const bn = b.batNu(); if (bn.bild !== batId) byggBat(bn);
+    lage = 'zoom'; zoomT = 0;
+  } else if (vill && fas === 'siktar' && nyFas && lage !== 'zoom') laseStod(true);   // nytt kast: kanske åt andra sidan
+  if (lage === 'zoom') {
+    zoomT += dt;
+    if (!vill) lage = 'av';
+    else if (b.zoom > 9.4 || zoomT > 1.8) { taFoto(); lage = 'dyk'; p = 0; }   // 2D-vyn är inzoomad: byt till 3D, som ser exakt likadan ut
   }
-  if (!vill && inne) { inne = false; ut = true; }
-  // p: 0 = ovanifrån (som 2D-vyn), 1 = gubbens ögon. alfa: hur mycket 3D-vyn syns.
-  if (inne) { p = Math.min(1, p + dt / 2.1); alfa = Math.max(alfa, sstep(.1, .3, p)); }
-  else if (ut) { p = Math.max(0, p - dt / (fas === 'ror' ? .7 : 1.25)); if (p < .12) alfa = Math.max(0, alfa - dt / .25); if (alfa <= 0) { ut = false; p = 0; } }
-  POV.aktiv = inne || (ut && alfa > 0);
-  POV.tacker = alfa >= 1 && p > .02;
+  if (!vill && (lage === 'dyk' || lage === 'inne')) lage = 'upp';
+  if (vill && lage === 'upp') lage = 'dyk';
+  if (lage === 'dyk') { p = Math.min(1, p + dt / 1.9); if (p >= 1) lage = 'inne'; }
+  if (lage === 'upp') {
+    p = Math.max(0, p - dt / (fas === 'ror' ? .9 : 1.6));
+    if (p < .4) taFoto();                    // 2D-vyn ritas igen under 3D-vyn: fotot följer den, så att bytet blir osynligt
+    if (p <= 0) lage = 'av';
+  }
+  alfa = lage === 'dyk' || lage === 'inne' || lage === 'upp' ? 1 : 0;
+  POV.aktiv = lage !== 'av';
+  POV.tacker = lage === 'dyk' || lage === 'inne';
   cv.style.opacity = alfa;
   cv.style.visibility = alfa > 0 ? 'visible' : 'hidden';
-  sluta.classList.toggle('syns', inne && p > .9 && (fas === 'vantar' || fas === 'napp') && !kort);
-  if (alfa <= 0 || !stod) return false;
+  sluta.classList.toggle('syns', lage === 'inne' && (fas === 'vantar' || fas === 'napp') && !kort);
+  if (alfa <= 0 || !stod || !fotoMitt) return false;
+  // gubben vrider sig mjukt om nästa kast går åt andra hållet
+  const km = Math.min(1, dt * 2.5);
+  stod.x += (stodMal.x - stod.x) * km; stod.y += (stodMal.y - stod.y) * km; stod.a += vinkel(stodMal.a - stod.a) * km;
 
   // ---------- kameran ----------
   const bat = b.bat, k = mjuk(p);
-  // båten gungar (samma rytm som i 2D-vyn)
   const gung = Math.sin(t * 1.9) * .018, rull = Math.sin(t * 1.3) * .025 + Math.sin(t * 2.7) * .01, hiv = Math.sin(t * 2.3) * .035;
-  // höjden ovanifrån som motsvarar 2D-vyns zoom
-  const synH = mat.h / (b.skala || 1) * U;
-  const hTopp = synH / 2 / Math.tan(THREE.MathUtils.degToRad(kamera.fov) / 2);
-  const hNu = Math.exp(lerp(Math.log(hTopp), Math.log(OGA), Math.pow(k, .8))) + hiv * k;
   const k2 = sstep(.25, 1, p);              // vridningen kommer lite efter dyket
-  const kx = lerp(b.kam.x * U, stod.x, sstep(0, .6, p)), kz = lerp(b.kam.y * U, stod.y, sstep(0, .6, p));
-  kamera.position.set(kx, hNu, kz);
-  let dyaw = stod.yaw; while (dyaw > Math.PI) dyaw -= 6.2832; while (dyaw < -Math.PI) dyaw += 6.2832;
-  kamera.rotation.set(lerp(-Math.PI / 2, -.13, k2), lerp(0, dyaw, k2), rull * k2);
+  // p = 0: rakt ovanför mitten av 2D-vyn, på höjden där fotot fyller skärmen (exakt samma bild som 2D-vyn)
+  const hNu = Math.exp(lerp(Math.log(fotoMitt.hM), Math.log(OGA), Math.pow(k, .8))) + hiv * k2;
+  const kh = sstep(0, .6, p);
+  kamera.position.set(lerp(fotoMitt.x, stod.x, kh), hNu, lerp(fotoMitt.y, stod.y, kh));
+  const yaw = vinkel(Math.atan2(-Math.cos(stod.a), -Math.sin(stod.a)));
+  kamera.rotation.set(lerp(-Math.PI / 2, -.13, k2), lerp(0, yaw, k2), rull * k2);
   kamera.updateMatrixWorld();
   himmel.position.copy(kamera.position);
   himmel.material.uniforms.uT.value = t;
+  // fotot tonas bort medan kameran dyker (och in igen när den stiger)
+  const fa = 1 - sstep(.02, .34, p);
+  foto.visible = fa > .002; foto.material.opacity = fa;
 
   // båten
-  batGrupp.position.set(bat.x * U, hiv * .9, bat.y * U);
-  batGrupp.rotation.set(0, -(bat.h + gung), 0);
-  batGrupp.rotateX(rull * .9);
+  batGrupp.position.set(bat.x * U, hiv * .9 * k2, bat.y * U);
+  batGrupp.rotation.set(0, -(bat.h + gung), 0);   // samma gungning som båtbilden i 2D-vyn
+  batGrupp.rotateX(rull * .9 * k2);
   // gubben ovanifrån syns bara högt upp
   const gk = fas === 'napp' || fas === 'upp' ? 'vantar' : GUBBE[fas] ? fas : 'sitter';
   stallGubbe(gk);
-  gubbe.position.set(stod.x, .75, stod.y); gubbe.rotation.set(0, -stod.a, 0);
-  gubbe.material.opacity = sstep(6, 14, hNu); gubbe.visible = gubbe.material.opacity > .01;
+  gubbe.position.set(stod.x + Math.cos(stod.a) * .2, .75, stod.y + Math.sin(stod.a) * .2); gubbe.rotation.set(0, -stod.a, 0);
+  gubbe.material.opacity = 1 - sstep(.25, .5, p); gubbe.visible = gubbe.material.opacity > .01;
   // spöet, handen och linan syns när man är nere
   const nere = p > .8;
   spo.visible = rulle.visible = arm.visible = nere;
@@ -635,12 +696,12 @@ function uppdatera(t, dt) {
     if (fas === 'napp' && Math.random() < dt * 6 * dopp) plaska(x, 0, z, 2, .6);
   }
   if (fas !== 'kastar' && fas !== 'vantar' && fas !== 'napp' && fas !== 'drillar') sanktFlote = 0;
-  flote.visible = !!fp && fas !== 'drillar';
+  flote.visible = !!fp && fas !== 'drillar' && p > .7;
   if (fp) { flote.position.copy(fp); flote.rotation.set(Math.sin(t * 1.7) * .12 + dopp * .2, 0, Math.cos(t * 1.3) * .12); }
   // ringar runt flötet
   ringar.forEach((r, i) => {
     const syns = fp && (fas === 'vantar' || fas === 'napp' || fas === 'drillar');
-    r.visible = !!syns; if (!syns) return;
+    r.visible = !!syns && p > .7; if (!r.visible) return;
     const fart = fas === 'vantar' ? .35 : 1.1, q = (t * fart + i / ringar.length) % 1;
     r.position.set(fp.x, .01, fp.z);
     r.scale.setScalar(.08 + q * (fas === 'drillar' ? 1.6 : .8));
@@ -649,8 +710,7 @@ function uppdatera(t, dt) {
   // linan: från spötoppen till flötet (eller fisken), slak när man väntar, sträckt när man drillar
   const lp = lina.geometry.attributes.position.array;
   let slut = fp;
-  if (fas === 'upp' && fisk.visible) slut = fisk.position;
-  lina.visible = !!slut && nere;
+  lina.visible = !!slut && nere && fas !== 'upp';   // ingen lina till fisken när den dras upp (som i 2D-vyn)
   if (slut) {
     const slak = fas === 'drillar' || fas === 'upp' ? .02 : fas === 'kastar' ? .1 : .5;
     for (let i = 0; i < 40; i++) {
@@ -701,7 +761,8 @@ function uppdatera(t, dt) {
 
 function rita() {
   // spegelbilden: hela världen speglad i vattenytan, ritad från samma kamera (halv upplösning)
-  vatten.visible = false; gubbe.visible = false;
+  const fv = foto.visible;
+  vatten.visible = false; gubbe.visible = false; foto.visible = false;
   const dolda = [spo, rulle, arm, lina];
   const synligt = dolda.map(o => o.visible); dolda.forEach(o => { o.visible = false; });
   scene.scale.y = -1; scene.updateMatrixWorld();
@@ -710,7 +771,7 @@ function rita() {
   R.setRenderTarget(null); R.clippingPlanes = [];
   scene.scale.y = 1; scene.updateMatrixWorld();
   dolda.forEach((o, i) => { o.visible = synligt[i]; });
-  vatten.visible = true; gubbe.visible = gubbe.material.opacity > .01;
+  vatten.visible = true; gubbe.visible = gubbe.material.opacity > .01; foto.visible = fv;
   R.render(scene, kamera);
 }
 
@@ -718,11 +779,13 @@ function slinga(n) {
   requestAnimationFrame(slinga);
   const dt = Math.min(.05, (n - fore) / 1000); fore = n;
   const b = B();
-  if (!b || !b.redo || !document.getElementById('vy-bat').classList.contains('aktiv')) { if (alfa > 0) { alfa = 0; inne = ut = false; p = 0; cv.style.visibility = 'hidden'; POV.aktiv = POV.tacker = false; sluta.classList.remove('syns'); } return; }
+  if (!b || !b.redo || !document.getElementById('vy-bat').classList.contains('aktiv')) { if (lage !== 'av') { alfa = 0; lage = 'av'; p = 0; cv.style.visibility = 'hidden'; POV.aktiv = POV.tacker = false; sluta.classList.remove('syns'); } return; }
   if (uppdatera(n / 1000, dt)) rita();
 }
 requestAnimationFrame(slinga);
 // för test: stega fram utan requestAnimationFrame
 POV.steg = (t, dt) => { if (uppdatera(t, dt)) rita(); };
-POV.lage = () => ({ p, alfa, inne, ut });
+POV.lage = () => ({ p, alfa, lage });
+// tryck på skärmen i 3D-vyn: under de 3 sekunderna efter fångstkortet går man ur 3D-vyn direkt
+POV.tryck = () => { const b = B(); if (b && b.fiske.fas === 'sitter' && !b.kortOppet && b.avbrytVanta) b.avbrytVanta(); };
 }

@@ -13,7 +13,7 @@ const K = vm.runInContext(`(()=>{${del(P('karta.js'), 'const VIKT', '// gör om'
 for (const o of K.OMRADEN) o.lista = Object.entries(o.arter).filter(([id]) => SP[id]).map(([id, r]) => ({ id, r, vikt: K.VIKT[r] }));
 const U = vm.runInContext(`(()=>{${del(P('utrustning.js'), 'const SPON', 'const typer')}; return { SPON, BETEN, BATAR }; })()`, ctx);
 const OMR = vm.runInContext(`(()=>{${del(P('omraden.js'), 'const OMR = [', 'const NARA')}; return OMR; })()`, ctx);
-const PL = vm.runInContext(`(()=>{${del(P('platser.js'), 'const NIVAER', 'const SUMMA')}; return NIVAER; })()`, ctx);
+const PL = vm.runInContext(`(()=>{${del(P('platser.js'), 'const NIVAER', 'const RADIE')}; return NIVAER; })()`, ctx);
 const AKV = { platser: +(/const PLATSER = (\d+)/.exec(P('akvarium.js'))[1]), ranta: process.env.RANTA ? +process.env.RANTA : +(/const RANTA = ([\d.]+)/.exec(P('akvarium.js'))[1]) };
 
 // ---------- samma fångstlogik som app.js rollCatch/skapaFisk/niva ----------
@@ -35,8 +35,9 @@ function fanga(om, spo, bete, plats) {
   return { sp: art.id, pris, n };
 }
 const antalFiskar = spo => { let n = 1; const f = spo.fler; if (!f) return 1; while (n < f.max && Math.random() < f.chans) n++; return n; };
-const PL_SUM = PL.reduce((s, x) => s + (x ? x.p : 0), 0);
-const slumpPlats = () => { let r = Math.random() * PL_SUM; for (let i = 1; i < PL.length; i++) { r -= PL[i].p; if (r <= 0) return PL[i]; } return PL[2]; };
+// andel av kasten på guld- och diamantplatser (platser.js): en vanlig spelare åker till ringarna när de dyker upp
+const ANDEL = { guld: +(process.env.GULD || .25), diamant: +(process.env.DIAMANT || .04) };
+const slumpPlats = () => { const r = Math.random(); return r < ANDEL.diamant ? PL.diamant : r < ANDEL.diamant + ANDEL.guld ? PL.guld : PL.vanlig; };
 // sekunder för ett kast: sikta + kasta + vänta + reagera + drill + siluett + kort(en per fisk)
 const KORT = [2.6, 2.8, 3.2, 3.6, 5.2, 6.2, 7.5];
 function kastTid(spo, plats, fiskar) {

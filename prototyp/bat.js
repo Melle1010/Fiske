@@ -364,7 +364,7 @@ const NAPP_TID = 3.5;          // så länge man hinner trycka när det nappar (
 const knapp = document.getElementById('batKasta'), knappTxt = knapp && knapp.querySelector('span');
 const API = () => window.Fiske;
 let kortOppet = false, slappTimer = 0;
-// fiskeplatsen där båten ligger (platser.js): nivå 1–5, visas bara genom Kasta-knappens utseende
+// fiskeplatsen där båten ligger (platser.js): vanlig, guld eller diamant. Syns som ringar på vattnet och på Kasta-knappen
 const platsHar = () => window.Platser ? window.Platser.vid(bat.x, bat.y) : null;
 function nappVantan() {
   const F = API(), u = F ? F.utrustning() : {};
@@ -396,6 +396,7 @@ function hugg() {               // spelaren trycker när det nappar
     fiske.fangster = Array.from({ length: antal }, () => F.rollCatch(om, u.spo, u.bete, fiske.plats))
       .map(x => ({ f: x, n: F.niva(x) })).sort((a, b) => a.n - b.n || a.f.pris - b.f.pris);   // bästa fisken sist
     fiske.fangst = fiske.fangster[fiske.fangster.length - 1].f;
+    if (window.Platser && window.Platser.fangat) window.Platser.fangat(fiske.plats);   // guld-/diamantplatsen räcker till 1–5 fångster
     fiske.fisk = F.SP[fiske.fangst.sp];
   } else { const ar = window.ARTER || []; fiske.fangst = null; fiske.fangster = null; fiske.fisk = ar[Math.floor(Math.random() * ar.length)]; }
   const n = F && fiske.fangst ? F.niva(fiske.fangst) : 0;
@@ -464,12 +465,12 @@ function ritaKnapp() {
   const f = fiske.fas;
   const lage = kortOppet || f === 'fangst' || f === 'drillar' || f === 'upp' ? 'dold' : f === 'ror' || f === 'sitter' ? 'kasta' : f === 'napp' ? 'napp' : 'vantar';
   const pl = lage === 'kasta' ? platsHar() : null;
-  const niva = pl ? pl.niva : 2;
+  const niva = pl ? pl.niva : 'vanlig';
   if (lage + niva === knappLage) return;
   // Kasta-knappen byter utseende för att platsen blev bättre/sämre: ett lågt, diskret ljud för den nya looken
   if (lage === 'kasta' && knappLage.startsWith('kasta')) { const F = API(); if (F && F.LJ && F.LJ.plats) F.LJ.plats(niva); }
   knappLage = lage + niva;
-  knapp.className = 'knapp bat-kasta ' + lage + (lage === 'kasta' ? ' plats' + niva : '');
+  knapp.className = 'knapp bat-kasta ' + lage + (lage === 'kasta' ? ' plats-' + niva : '');
   if (lage === 'napp') knappTxt.innerHTML = FISKIKON;   // "Dra upp!" visas som en fisk
   else knappTxt.textContent = { dold: '', kasta: 'Kasta', vantar: 'Vänta' }[lage];
   knapp.setAttribute('aria-label', { dold: '', kasta: 'Kasta', vantar: 'Vänta', napp: 'Dra upp' }[lage]);
@@ -705,6 +706,7 @@ function ritaOverlay(t) {
   }
   ctx.globalAlpha = 1;
   ritaBojar(t);
+  if (window.Platser && window.Platser.rita) window.Platser.rita(ctx, t);   // guld- och diamantplatser på vattnet
   if (window.batRita) window.batRita(ctx, t);   // spärrar mellan områdena (omraden.js)
   ritaBat(t);
   if (fiske.fas === 'kastar' || fiske.fas === 'vantar' || fiske.fas === 'napp' || fiske.fas === 'drillar') ritaLinaOchFlote(t);
@@ -808,7 +810,7 @@ function slinga(n) {
   varAktiv = aktiv;
   if (aktiv) {
     if (!redo) redo = storlek();
-    if (redo && D) { const t = n / 1000; VMAX = VMAX0 * batNu().fart; uppdatera(dt, t); uppdateraFiske(dt, t);
+    if (redo && D) { const t = n / 1000; VMAX = VMAX0 * batNu().fart; uppdatera(dt, t); if (window.Platser && window.Platser.uppdatera) window.Platser.uppdatera(dt, window.__bat); uppdateraFiske(dt, t);
       // 3D-vyn från gubbens ögon (pov3d.js) täcker hela skärmen medan man fiskar: då behöver 2D-vyn inte ritas
       if (!(window.POV3D && window.POV3D.tacker)) { ritaVatten(t); ritaOverlay(t); } }
   }

@@ -221,15 +221,18 @@
       not(0.5, 1047, 1.2, 0.14); not(0.5, 1319, 1.2, 0.08);
       metall(0.5, 2093, 0.05, 1.2, [1, 2.76, 5.4]);
     }),
-    // Kasta-knappen byter utseende (fiskeplatsens nivå 1–5): lågt och diskret, ljusare och rikare ju bättre plats
+    // Kasta-knappen byter utseende (vanlig, guld eller diamant): lågt och diskret, rikare ju finare plats
     plats: kor(n => {
       const v = 0.035;
-      if (n <= 1) { tonP(0, 330, 300, 0.25, 'sine', v * 1.6); return; }                                   // grå: ett dovt litet ljud
-      if (n === 2) { not(0, 523, 0.35, v); not(0.09, 659, 0.45, v * 0.8); return; }                 // grön: två mjuka toner
-      if (n === 3) { [523, 659, 784].forEach((f, i) => not(i * 0.08, f, 0.5, v)); bubbla(0.05, 700, v * 0.6); return; }   // blå: lite vatten
-      if (n === 4) { [587, 740, 880, 1175].forEach((f, i) => not(i * 0.07, f, 0.55, v)); metall(0.3, 2349, v * 0.5, 0.6, [1, 2.76, 5.4]); return; }  // lila: glitter
-      [523, 659, 784, 1047, 1319].forEach((f, i) => not(i * 0.07, f, 0.6, v));                      // guld: liten klockslinga
-      metall(0.32, 2093, v * 0.7, 0.9, [1, 2.76, 5.4]); metall(0.42, 2637, v * 0.5, 0.8, [1, 2.76, 5.4]);
+      if (n === 'guld') {                                                                             // guld: liten klockslinga
+        [523, 659, 784, 1047, 1319].forEach((f, i) => not(i * 0.07, f, 0.6, v));
+        metall(0.32, 2093, v * 0.7, 0.9, [1, 2.76, 5.4]); metall(0.42, 2637, v * 0.5, 0.8, [1, 2.76, 5.4]); return;
+      }
+      if (n === 'diamant') {                                                                          // diamant: högt glitter
+        [784, 988, 1175, 1568, 1976, 2349].forEach((f, i) => not(i * 0.06, f, 0.7, v));
+        [0.3, 0.42, 0.55, 0.7].forEach((t, i) => metall(t, 2637 + i * 440, v * 0.6, 1, [1, 2.76, 5.4])); return;
+      }
+      not(0, 523, 0.35, v); not(0.09, 659, 0.45, v * 0.8);                                            // vanlig: två mjuka toner
     }),
     // ny kombination
     nykombo: kor(() => { not(0, 1319, 0.4, 0.08); not(0.1, 1760, 0.6, 0.07); }),

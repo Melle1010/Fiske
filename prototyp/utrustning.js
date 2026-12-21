@@ -11,7 +11,7 @@
 //   båt:  fart     – båtens fart gånger detta (1 = träekan)
 (() => {
 // spö: fler = { max, chans } – ibland nappar flera fiskar samtidigt (upp till max). Varje extra fisk kommer med chansen
-//       chans, så oftast blir det ändå bara en eller två.
+//       chans, så det blir oftast en fisk; flera är sällsynt och kräver de bättre spöna.
 const SPON = [
   { id: 'bambu', namn: 'Bambuspö', pris: 0, storlek: 1, sallsynt: 1, napp: 1, farg: '#c9a25a',
     text: 'Ett enkelt spö att börja med.' },
@@ -21,20 +21,20 @@ const SPON = [
     text: 'Kastar längre. Större fiskar och fler ovanliga.' },
   { id: 'haspel', namn: 'Haspelspö', pris: 4500, storlek: 1.45, sallsynt: 1.4, napp: .8, farg: '#0f7c80',
     text: 'Smidig rulle som aldrig trasslar. Snabbare napp.' },
-  { id: 'kolfiber', namn: 'Kolfiberspö', pris: 12000, storlek: 1.6, sallsynt: 1.6, napp: .76, fler: { max: 2, chans: .15 }, farg: '#2b2f38',
-    text: 'Lätt och känsligt. Ibland får du två fiskar på en gång.' },
-  { id: 'havsspo', namn: 'Havsspö', pris: 30000, storlek: 1.85, sallsynt: 1.8, napp: .72, fler: { max: 2, chans: .25 }, farg: '#c9302c',
-    text: 'Grovt och starkt. För de riktigt stora fiskarna.' },
-  { id: 'trolling', namn: 'Trollingspö', pris: 60000, storlek: 2.05, sallsynt: 2.1, napp: .68, fler: { max: 3, chans: .3 }, farg: '#d0611b',
-    text: 'Flera krokar på samma lina. Upp till tre fiskar åt gången.' },
-  { id: 'mastare', namn: 'Mästarspöet', pris: 140000, storlek: 2.3, sallsynt: 2.5, napp: .64, fler: { max: 3, chans: .4 }, farg: '#7a3fb0',
-    text: 'Byggt för proffs. Fler sällsynta fiskar och ofta flera på kroken.' },
-  { id: 'storm', namn: 'Stormspöet', pris: 330000, storlek: 2.6, sallsynt: 3, napp: .6, fler: { max: 4, chans: .42 }, farg: '#3d5a80',
-    text: 'Klarar vilka fiskar som helst. Upp till fyra fiskar åt gången.' },
-  { id: 'guldspo', namn: 'Guldspöet', pris: 700000, storlek: 2.9, sallsynt: 3.6, napp: .56, fler: { max: 4, chans: .5 }, farg: '#e5a910',
+  { id: 'kolfiber', namn: 'Kolfiberspö', pris: 12000, storlek: 1.6, sallsynt: 1.6, napp: .76, farg: '#2b2f38',
+    text: 'Lätt och känsligt. Mycket fler sällsynta fiskar.' },
+  { id: 'havsspo', namn: 'Havsspö', pris: 30000, storlek: 1.85, sallsynt: 1.8, napp: .72, fler: { max: 2, chans: .06 }, farg: '#c9302c',
+    text: 'Grovt och starkt. Någon gång får du två fiskar på en gång.' },
+  { id: 'trolling', namn: 'Trollingspö', pris: 60000, storlek: 2.05, sallsynt: 2.1, napp: .68, fler: { max: 2, chans: .1 }, farg: '#d0611b',
+    text: 'Två krokar på samma lina. Ibland två fiskar åt gången.' },
+  { id: 'mastare', namn: 'Mästarspöet', pris: 140000, storlek: 2.3, sallsynt: 2.5, napp: .64, fler: { max: 3, chans: .13 }, farg: '#7a3fb0',
+    text: 'Byggt för proffs. Fler sällsynta fiskar och ibland flera på kroken.' },
+  { id: 'storm', namn: 'Stormspöet', pris: 330000, storlek: 2.6, sallsynt: 3, napp: .6, fler: { max: 3, chans: .17 }, farg: '#3d5a80',
+    text: 'Klarar vilka fiskar som helst. Ibland tre fiskar åt gången.' },
+  { id: 'guldspo', namn: 'Guldspöet', pris: 700000, storlek: 2.9, sallsynt: 3.6, napp: .56, fler: { max: 4, chans: .21 }, farg: '#e5a910',
     text: 'Ett spö av rent guld. Allt blir lite magiskt.' },
-  { id: 'legend', namn: 'Legendspöet', pris: 1600000, storlek: 3.2, sallsynt: 4.3, napp: .52, fler: { max: 5, chans: .55 }, farg: '#e0457b',
-    text: 'Det bästa spöet som finns. Upp till fem fiskar på en gång!' },
+  { id: 'legend', namn: 'Legendspöet', pris: 1600000, storlek: 3.2, sallsynt: 4.3, napp: .52, fler: { max: 5, chans: .26 }, farg: '#e0457b',
+    text: 'Det bästa spöet som finns. Med tur upp till fem fiskar på en gång!' },
 ];
 const KARPFISK = ['mort', 'braxen', 'karp', 'ruda', 'sutare', 'id', 'sarv', 'bjorkna', 'faren', 'silverruda', 'vimma', 'farna', 'stam', 'gronling'];
 const BETEN = [

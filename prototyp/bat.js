@@ -20,6 +20,7 @@ const SPAR_N = 40, SPAR_DT = .08;   // kölvattnets minnespunkter
 const bat = { x: START.x, y: START.y, h: -Math.PI / 2, v: 0 };
 const kam = { x: START.x, y: START.y };
 let mal = null, hall = null;
+let vag = [], fast = 0;   // vag: punkterna båten åker via till målet (se vag.js), fast: hur länge båten inte kommit närmare
 let spar = [], sparT = 0, splash = [];
 let S = 1, W = 0, H = 0, DPR = 1, GDPR = 1, CY = 0;
 
@@ -399,7 +400,17 @@ function styrMot(px, py, dt, full) {
 function uppdatera(dt, t) {
   let vMal = 0;
   if (hall) { const p = tillVarld(hall.sx, hall.sy); if (Math.hypot(p.x - bat.x, p.y - bat.y) > 24) vMal = styrMot(p.x, p.y, dt, true); }
-  else if (mal) { if (Math.hypot(mal.x - bat.x, mal.y - bat.y) < 7) mal = null; else vMal = styrMot(mal.x, mal.y, dt, false); }
+  else if (mal) {
+    // åk via vägens punkter; byt till nästa punkt när båten är nära
+    while (vag.length > 1 && Math.hypot(vag[0].x - bat.x, vag[0].y - bat.y) < 90) vag.shift();
+    const p = vag[0] || mal, d = Math.hypot(p.x - bat.x, p.y - bat.y);
+    if (vag.length <= 1 && d < 7) { mal = null; vag = []; }
+    else {
+      vMal = styrMot(p.x, p.y, dt, vag.length > 1);
+      // fastnat (t.ex. mot en udde)? räkna ut vägen igen
+      if (d < (p.d || Infinity) - 1) { p.d = d; fast = 0; } else if ((fast += dt) > 1.5) { fast = 0; planera(mal); }
+    }
+  }
   bat.v += (vMal - bat.v) * Math.min(1, dt * (vMal > bat.v ? 1.8 : 2.6));
   let nx = bat.x + Math.cos(bat.h) * bat.v * dt, ny = bat.y + Math.sin(bat.h) * bat.v * dt;
   if (fritt(nx, ny) < KANT) {   // glid längs stranden / barriären
@@ -489,7 +500,14 @@ let tipsTimer = 0;
 const gomTips = () => tips && tips.classList.add('borta');
 const skarm = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
 let ner = null, hallTimer = 0;
-const startaHall = () => { if (ner) { hall = { sx: ner.sx, sy: ner.sy }; mal = null; } };
+const startaHall = () => { if (ner) { hall = { sx: ner.sx, sy: ner.sy }; mal = null; vag = []; } };
+// räkna ut vägen till p runt öar och uddar (vag.js). Spärrar och land är det som fritt() räknar som hinder.
+function planera(p) {
+  const v = window.Vagsok && D ? window.Vagsok.hitta(fritt, KW * VE, KH * VE, bat, p, KANT) : null;
+  if (v && v.length) { vag = v; mal = v[v.length - 1]; }
+  else { mal = innanfor(p.x, p.y); vag = [mal]; }
+  fast = 0;
+}
 cv.addEventListener('pointerdown', e => {
   e.preventDefault(); cv.setPointerCapture(e.pointerId); gomTips();
   const [sx, sy] = skarm(e);
@@ -505,15 +523,16 @@ cv.addEventListener('pointermove', e => {
 cv.addEventListener('pointerup', () => {
   clearTimeout(hallTimer);
   if (!ner) return;
-  if (hall) { hall = null; mal = null; }
+  if (hall) { hall = null; mal = null; vag = []; }
   else {
     const p = tillVarld(ner.sx, ner.sy);
     if (strand(p.x, p.y) > 0) splash.push({ x: p.x, y: p.y, t: 0, a: Math.random() * 6.28 });
-    mal = innanfor(p.x, p.y);
+    planera(p);
   }
   ner = null;
 });
 cv.addEventListener('pointercancel', () => { clearTimeout(hallTimer); ner = null; hall = null; });
+window.addEventListener('spärrar-ändrade', () => { if (window.Vagsok) window.Vagsok.glom(); if (mal) planera(mal); });   // en spärr öppnades eller stängdes
 cv.addEventListener('contextmenu', e => e.preventDefault());
 
 // ---------------- slinga (bara när fliken syns) ----------------
@@ -531,5 +550,5 @@ function slinga(n) {
   requestAnimationFrame(slinga);
 }
 requestAnimationFrame(slinga);
-window.__bat = { bat, kam, fiske, strand, fritt, get bojar() { return bojar; }, get spar() { return spar; }, set spar(v) { spar = v; }, get mal() { return mal; }, get hall() { return hall; }, get splash() { return splash.length; }, gl: !!prog };
+window.__bat = { bat, kam, fiske, strand, fritt, get bojar() { return bojar; }, get spar() { return spar; }, set spar(v) { spar = v; }, get mal() { return mal; }, get vag() { return vag; }, planera, steg: (dt, t) => uppdatera(dt, t), get hall() { return hall; }, get splash() { return splash.length; }, gl: !!prog };
 })();

@@ -31,7 +31,7 @@ precision highp float;
 #else
 precision mediump float;
 #endif
-uniform vec2 uRes,uCtr,uCam,uKS;uniform float uS,uT;uniform vec4 uTr[${SPAR_N}];uniform vec4 uBoat;uniform sampler2D uN,uD;
+uniform vec2 uRes,uCtr,uCam,uKS;uniform float uS,uT;uniform vec4 uTr[${SPAR_N}];uniform vec4 uBoat;uniform sampler2D uN,uD,uTer,uVat;
 // avstånd till stranden (världsenheter), lagrat i två kanaler (16 bitar)
 float sdf(vec2 p){vec4 t=texture2D(uD,p/uKS);return (t.r*65280.+t.g*255.-32768.)*.5;}
 // brus från en slumptextur (stabilt även på mobilers grafikkort, ingen sin/fract-hash)
@@ -39,6 +39,21 @@ float tx(vec2 i){return texture2D(uN,(mod(i,256.)+.5)/256.).x;}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);vec2 u=f*f*(3.-2.*f);
  return mix(mix(tx(i),tx(i+vec2(1,0)),u.x),mix(tx(i+vec2(0,1)),tx(i+vec2(1,1)),u.x),u.y);}
 float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*noise(p);p=mat2(1.6,1.2,-1.2,1.6)*p;a*=.5;}return s;}
+// terräng (karta/rita_karta.py): uTer = skog, berg (0,5 häll, 1 snö), myr; uVat = vass, djup, salt
+vec3 ter(vec2 p){return texture2D(uTer,p/uKS).rgb;}
+vec3 vat(vec2 p){return texture2D(uVat,p/uKS).rgb;}
+float rnd(vec2 c,float k){return tx(c*7.+vec2(k*31.,k*17.));}
+// trädkronor uppifrån: x = täckning, y = ljus, z = höjd
+vec3 trad(vec2 p,float tat,vec3 sun){vec3 b=vec3(0.,0.,-1.);
+ vec2 c0=floor(p/46.);
+ for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 c=c0+vec2(i,j);
+  if(rnd(c,1.)>tat*1.15)continue;
+  vec2 m=(c+.15+.7*vec2(rnd(c,2.),rnd(c,3.)))*46.;float r=17.+15.*rnd(c,4.);
+  vec2 d=(p-m)/r;float L=dot(d,d);if(L>=1.)continue;
+  float h=sqrt(1.-L)*r*(.8+.4*rnd(c,5.));if(h<=b.z)continue;
+  vec3 n=normalize(vec3(d*1.1,sqrt(1.-L)));
+  b=vec3(1.,.42+.75*max(dot(n,sun),0.),h);}
+ return b;}
 float wake(vec2 p){float w=0.;
  for(int i=0;i<${SPAR_N};i++){vec4 q=uTr[i];if(q.w<=0.)continue;
   vec2 d=p-q.xy;float r=length(d);float R=q.z*60.+12.;if(r>R+30.)continue;
@@ -75,25 +90,48 @@ void main(){
   sand=mix(sand,sand*vec3(.66,.62,.55),wet);
   vec3 grass=mix(vec3(.24,.45,.18),vec3(.40,.60,.26),fbm(p*.02+3.))*(.9+.14*noise(p*.2));
   grass=mix(grass,vec3(.18,.36,.15),smoothstep(.62,.8,fbm(p*.012+7.))*.8);
-  float g=smoothstep(-100.,-150.,e2+(n1-.5)*80.);
-  col=mix(sand,grass,g);
+  vec3 T=ter(p);float berg=T.g,myr=T.b;
+  float g=smoothstep(-60.,-110.,e2+(n1-.5)*80.);
+  // myr: gulbrun starr med mörka gölar
+  vec3 myrc=mix(vec3(.55,.52,.30),vec3(.42,.45,.24),fbm(p*.03+9.))*(.9+.15*noise(p*.25));
+  myrc=mix(myrc,vec3(.16,.17,.12),smoothstep(.66,.7,fbm(p*.02+4.))*.9);
+  grass=mix(grass,myrc,smoothstep(.15,.6,myr));
+  // berghällar (granit) och fjäll, snö högst upp
+  float sp=fbm(p*.05+2.);
+  vec3 rock=mix(vec3(.55,.52,.50),vec3(.70,.64,.60),sp)*(.85+.2*noise(p*.4));
+  rock*=1.-.35*smoothstep(.04,0.,abs(fbm(p*.018+5.)-.5))*smoothstep(.2,.45,berg);   // sprickor
+  float rk=smoothstep(.22,.42,berg+(sp-.5)*.25);
+  vec3 land=mix(grass,rock,rk);
+  float sno=smoothstep(.72,.82,berg+(fbm(p*.01)-.5)*.15);
+  land=mix(land,vec3(.93,.95,.98)*(.92+.08*noise(p*.1)),sno);
+  // strand: sand på slätt land, våt sten vid berg
+  sand=mix(sand,rock*.85,rk);
+  col=mix(sand,land,g);
+  // skog
+  vec3 tr=trad(p,T.r*smoothstep(-40.,-90.,e2)*(1.-sno),sun);
+  vec3 lov=mix(vec3(.13,.30,.12),vec3(.20,.38,.14),rnd(floor(p/46.),6.));
+  col=mix(col,col*.72,smoothstep(.2,.7,T.r)*smoothstep(-40.,-90.,e2)*.6);
+  col=mix(col,lov*tr.y,tr.x);
   float hx=fbm((p+vec2(3,0))*.035)-n1,hy=fbm((p+vec2(0,3))*.035)-n1;
   vec3 nn=normalize(vec3(-hx*25.,-hy*25.,1.));
-  col*=.78+.38*max(dot(nn,sun),0.);
+  col*=mix(.78+.38*max(dot(nn,sun),0.),1.,tr.x);
   col=mix(col,vec3(.97,.98,1.),smoothstep(-6.,0.,e2)*.5*(.5+noise(p*.1+uT*.4)));
  }else{
+  vec3 V=vat(p);float myrv=ter(p).b;
   float e=max(1.5,.8/uS);float h0=hgt(p),hx=hgt(p+vec2(e,0.)),hy=hgt(p+vec2(0.,e));
   float damp=mix(.3,1.,smoothstep(0.,140.,edge));
-  float k=4.2*damp;
+  float k=4.2*damp*(1.+V.b*.5);
   vec3 n=normalize(vec3(-(hx-h0)/e*k,-(hy-h0)/e*k,1.));
-  float depth=smoothstep(0.,520.,edge);
-  vec3 shallow=vec3(.24,.62,.62),deep=vec3(.05,.27,.43);
+  float depth=clamp(V.g*1.25,0.,1.);
+  vec3 shallow=mix(vec3(.24,.62,.62),vec3(.20,.58,.56),V.b),deep=mix(vec3(.05,.27,.43),vec3(.03,.17,.33),V.b);
+  shallow=mix(shallow,vec3(.36,.36,.20),myrv*.8);deep=mix(deep,vec3(.16,.13,.06),myrv*.85);
   vec3 body=mix(shallow,deep,pow(depth,.65));
   vec2 rp=p+n.xy*14.;
   float c1=noise(rp*.045+vec2(uT*.12,uT*.07)),c2=noise(rp*.045*1.37-vec2(uT*.09,-uT*.11));
   float ca=pow(1.-abs(c1-c2),12.);
   vec3 bed=vec3(.80,.72,.52)*(.75+.35*fbm(rp*.04))+ca*.45;
-  float sh=smoothstep(0.,200.,edge);
+  float sh=smoothstep(.0,.28,V.g);
+  bed=mix(bed,vec3(.30,.24,.12),myrv*.75);
   body=mix(bed*vec3(.62,.86,.84),body,sh);
   body*=.62+.55*max(dot(n,sun),0.);
   float ndv=max(dot(n,v),0.);
@@ -110,6 +148,22 @@ void main(){
   float sf=smoothstep(16.,0.,e2)*(.55+.6*noise(p*.11+uT*.35));
   sf+=smoothstep(40.,24.,e2)*smoothstep(10.,24.,e2)*.35*noise(p*.2-uT*.3);
   col=mix(col,vec3(.97,.99,1.),clamp(sf,0.,1.)*.85);
+  // vass: täta strån som vajar lite
+  float va=V.r+(fbm(p*.045+1.)-.5)*.6+(noise(p*.12)-.5)*.25;
+  float vs=smoothstep(.3,.42,va);
+  if(vs>0.){vec2 q=p+vec2(sin(uT*1.3+p.y*.02),cos(uT*1.1+p.x*.02))*1.2;
+   float st=noise(q*.6)*.55+noise(q*1.5)*.45;
+   vec3 vc=mix(vec3(.26,.38,.13),vec3(.58,.60,.30),st)*(.8+.3*noise(q*.1));
+   vc*=.6+.5*smoothstep(.3,.75,va);
+   col=mix(col,vc,vs*smoothstep(.2,.4,st+vs*.25));}
+  // näckrosblad i lugna, söta vikar
+  float nk=smoothstep(.08,.22,V.r)*(1.-smoothstep(.32,.45,va))*(1.-V.b);
+  if(nk>0.){vec2 c=floor(p/56.);vec2 m=(c+.25+.5*vec2(rnd(c,7.),rnd(c,8.)))*56.;float r=13.+9.*rnd(c,9.);
+   vec2 d=p-m;float L=length(d);float ang=atan(d.y,d.x)-rnd(c,10.)*6.28;
+   float hack=step(.35,abs(mod(ang+3.14,6.28)-3.14));
+   if(rnd(c,11.)<nk*.9&&L<r&&hack>0.){vec3 lc=mix(vec3(.22,.45,.16),vec3(.35,.58,.22),L/r);
+    if(rnd(c,12.)>.85&&L<r*.4)lc=vec3(1.,.97,.9);
+    col=mix(col,lc*(.8+.3*sun.z),.95);}}
  }
  vec2 q=(fc-uRes*.5)/uRes;col*=1.-.35*dot(q,q);
  gl_FragColor=vec4(pow(col,vec3(.98)),1.);
@@ -127,7 +181,7 @@ if (gl) {
     const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     const a = gl.getAttribLocation(prog, 'a'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
-    for (const n of ['uRes', 'uCtr', 'uCam', 'uKS', 'uS', 'uT', 'uTr', 'uBoat', 'uN', 'uD']) U[n] = gl.getUniformLocation(prog, n);
+    for (const n of ['uRes', 'uCtr', 'uCam', 'uKS', 'uS', 'uT', 'uTr', 'uBoat', 'uN', 'uD', 'uTer', 'uVat']) U[n] = gl.getUniformLocation(prog, n);
     // 256×256 slumptextur för bruset (upprepas, interpoleras i shadern för full precision)
     const N = 256, data = new Uint8Array(N * N * 4);
     let sd = 12345; for (let i = 0; i < data.length; i++) { sd = (sd * 1103515245 + 12345) >>> 0; data[i] = sd >>> 24; }
@@ -136,6 +190,18 @@ if (gl) {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
     gl.uniform1i(U.uN, 0);
+    // terräng och vatten (karta/rita_karta.py), texturenhet 2 och 3. Svart tills bilderna laddats.
+    const tomTex = (enhet, uni, src) => {
+      const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + enhet); gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255]));
+      for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+      gl.uniform1i(U[uni], enhet);
+      const im = new Image();
+      im.onload = () => { gl.activeTexture(gl.TEXTURE0 + enhet); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.activeTexture(gl.TEXTURE0); };
+      im.src = src;
+    };
+    tomTex(2, 'uTer', 'img/terrang.png'); tomTex(3, 'uVat', 'img/vatten.png');
+    gl.activeTexture(gl.TEXTURE0);
   }
 }
 

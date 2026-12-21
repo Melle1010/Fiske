@@ -232,8 +232,8 @@ berg *= 1 - myr
 # ------------------------------------------------------------------ vatten: djup, vass, salt
 MAXD = {1: .55, 2: .45, 3: .9, 4: .22, 5: .8, 6: 1.0, 7: .6, 8: 1.0}
 SKALA = {1: 80, 2: 60, 3: 140, 4: 60, 5: 90, 6: 70, 7: 70, 8: 160}
-maxd = np.vectorize(MAXD.get)(omr).astype(np.float32)
-skala = np.vectorize(SKALA.get)(omr).astype(np.float32)
+maxd = np.array([0] + [MAXD[i] for i in range(1, 9)], np.float32)[omr]
+skala = np.array([0] + [SKALA[i] for i in range(1, 9)], np.float32)[omr]
 djup = maxd * (1 - np.exp(-avst_land / skala))
 djup *= np.where(rivm & ~hav, .45, 1)
 djup *= .75 + .5 * brus(120, 31, 3)
@@ -245,9 +245,9 @@ for (cx, cy, r, sd) in [(1450, 1180, 60, 901), (1150, 1200, 40, 902), (1340, 560
 djup = np.clip(mjuk(djup, 6), 0, 1) * water
 
 VASS = {1: .9, 2: .6, 3: .5, 4: 1.0, 5: .25, 6: 0, 7: .35, 8: 0}
-vmax = np.vectorize(VASS.get)(omr).astype(np.float32)
-band = np.clip(1.4 - np.abs(avst_land - 18) / 14, 0, 1)
-flack = np.clip((brus(110, 41) - .3) * 4, 0, 1)
+vmax = np.array([0] + [VASS[i] for i in range(1, 9)], np.float32)[omr]
+band = np.clip(1.3 - np.abs(avst_land - 13) / 10, 0, 1)
+flack = np.clip((brus(90, 41, 3) - .5) * 6, 0, 1)
 vass = band * flack * vmax * water * (1 - berg)
 vass = np.clip(mjuk(vass, 3, ned=2) * 1.3, 0, 1)
 

@@ -88,44 +88,11 @@ function valjVikt(lista, tur, nyckel = 'p') {
 }
 
 // ================= LJUD =================
-let AC = null;
-function ton(f, start, dur, typ = 'sine', vol = 0.15) {
-  if (!S.ljud) return;
-  try {
-    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
-    const t = AC.currentTime + start, o = AC.createOscillator(), g = AC.createGain();
-    o.type = typ; o.frequency.setValueAtTime(f, t);
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.015); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-    o.connect(g).connect(AC.destination); o.start(t); o.stop(t + dur + 0.05);
-  } catch (e) {}
-}
-function glid(f1, f2, start, dur, typ = 'sine', vol = 0.12) {
-  if (!S.ljud) return;
-  try {
-    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
-    const t = AC.currentTime + start, o = AC.createOscillator(), g = AC.createGain();
-    o.type = typ; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + dur);
-    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-    o.connect(g).connect(AC.destination); o.start(t); o.stop(t + dur + 0.05);
-  } catch (e) {}
-}
-const LJ = {
-  kast: () => glid(900, 300, 0, 0.35, 'sine', 0.08),
-  plask: () => { glid(500, 120, 0, 0.25, 'triangle', 0.12); glid(1200, 400, 0.02, 0.15, 'sine', 0.05); },
-  napp: () => { ton(660, 0, 0.12, 'square', 0.07); ton(880, 0.1, 0.18, 'square', 0.07); },
-  niva: n => {
-    const skalor = [[523, 659], [523, 659, 784], [523, 659, 784, 1047], [587, 740, 880, 1175, 1480], [523, 659, 784, 1047, 1319, 1568],
-      [392, 523, 659, 784, 1047, 1319, 1568, 2093], [523, 659, 784, 1047, 784, 1047, 1319, 1568, 2093, 2637]];
-    const s = skalor[n], typ = n >= 4 ? 'triangle' : 'sine';
-    s.forEach((f, i) => ton(f, i * (n >= 5 ? 0.09 : 0.08), 0.35, typ, 0.12));
-    if (n >= 5) s.forEach((f, i) => ton(f * 2, 0.8 + i * 0.05, 0.4, 'sine', 0.05));
-  },
-  forvantan: dur => { glid(120, 900, 0, dur, 'sawtooth', 0.04); glid(240, 1800, 0, dur, 'sine', 0.05); },
-  nyart: () => { [392, 523, 659, 784].forEach((f, i) => ton(f, i * 0.12, 0.5, 'triangle', 0.12)); ton(1047, 0.5, 0.9, 'triangle', 0.14); ton(1319, 0.5, 0.9, 'sine', 0.08); },
-  mynt: i => ton(1300 + (i % 5) * 140, 0, 0.12, 'square', 0.035),
-  tick: () => ton(1800, 0, 0.03, 'square', 0.02),
-  behall: () => { ton(440, 0, 0.12, 'triangle', 0.1); ton(587, 0.08, 0.18, 'triangle', 0.1); },
-};
+// enkla toner till effekterna (går genom samma ljudmotor som resten, se ljud.js)
+const ton = (f, start, dur, typ = 'sine', vol = 0.15) => LJUD.ton(f, start, dur, typ, vol);
+const glid = (f1, f2, start, dur, typ = 'sine', vol = 0.12) => LJUD.glid(f1, f2, start, dur, typ, vol);
+// ljuden byggs i ljud.js (window.LJUD); LJ finns kvar som namn så att andra filer kan använda det
+const LJ = window.LJUD || {};
 
 // ================= PARTIKLAR =================
 const cv = $('#fx'), cx = cv.getContext('2d');
@@ -382,6 +349,7 @@ async function visaFangst(f, n, nya) {
   const sp = SP[f.sp], niv = NIVAER[n];
   const el = document.createElement('div');
   el.className = 'skym fangst-skym' + (n >= 5 ? ' mork' : '');
+  LJ.kort();
   const bandKlass = n === 6 ? 'regn' : n === 5 ? 'gul' : '';
   const nyTxt = [nya.storlek && ST[f.storlek].r && ST[f.storlek].n, nya.look && UT[f.look].r && UT[f.look].n, nya.orig && UR[f.orig].r && UR[f.orig].n].filter(Boolean);
   el.innerHTML = (n >= 4 ? `<div class="stralfalt ${n === 6 ? 'regn' : ''}" style="--sf:${n === 5 ? 'rgba(255,215,90,.32)' : 'rgba(255,150,60,.28)'}"></div>` : '') +
@@ -411,7 +379,7 @@ async function visaFangst(f, n, nya) {
     const t = el.querySelector('.tagg'); if (!t) return;
     const [x, y] = centrum(t);
     if (nya.art) { LJ.nyart(); burst(x, y, 40, { farger: ['#f2b630', '#fff1a8', '#ffffff'], form: 'stjarna', fart: 7, g: 0.05, st: 8, liv: 60 }); }
-    else { ton(1319, 0, 0.25, 'triangle', 0.08); ton(1760, 0.1, 0.3, 'triangle', 0.07); burst(x, y, 20, { farger: ['#c9a0ff', '#ffffff'], form: 'stjarna', fart: 5, g: 0.04, st: 6, liv: 50 }); }
+    else { LJ.nykombo(); burst(x, y, 20, { farger: ['#c9a0ff', '#ffffff'], form: 'stjarna', fart: 5, g: 0.04, st: 6, liv: 50 }); }
   }, 650);
   if (nyTxt.length && !nya.art) setTimeout(() => toast('Nytt i indexet: ' + nyTxt.join(', ') + ' ' + sp.namn.toLowerCase()), 900);
   // räkna upp värdet
@@ -547,7 +515,7 @@ function firaNiva(n, fvEl) {
   for (let k = 0; k < antal; k++) setTimeout(() => {
     const fx = slump(innerWidth * 0.15, innerWidth * 0.85), fy = slump(innerHeight * 0.12, innerHeight * 0.45);
     burst(fx, fy, 60, { farger: n === 6 ? [REGN[k % REGN.length], '#fff'] : farger, form: 'gnista', fart: 9, g: 0.08, st: 5, liv: 70, drag: 0.96 });
-    glid(200, 900, 0, 0.25, 'triangle', 0.05); ton(1200 + k * 120, 0.05, 0.2, 'sine', 0.05);
+    LJ.fyrverkeri();
     if (n === 6) blixt(0.25, 200);
   }, 500 + k * (n === 6 ? 420 : 550));
 }
@@ -557,6 +525,7 @@ function toast(t) { const d = document.createElement('div'); d.className = 'toas
 // ================= SÄLJA =================
 function saljEffekt(fran, belopp) {
   const [x, y] = centrum(fran), mal = $('#pengar');
+  LJ.kaching(belopp);
   const [mx, my] = centrum(mal);
   const antal = Math.min(16, 4 + Math.round(Math.log10(belopp + 1) * 3));
   // mynten flyger raka vägen till pengabrickan (lite utspridda i början, samlas vid målet)

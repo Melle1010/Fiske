@@ -398,7 +398,7 @@ function hugg() {               // spelaren trycker när det nappar
   fiske.niva = n;
   byt('drillar', 1.3 + n * .25 + Math.random() * .5);
   const p = gubbeTillVarld(215, 118); fiske.flote.x = p.x; fiske.flote.y = p.y;
-  if (F && F.LJ) F.LJ.plask();
+  if (F && F.LJ) { F.LJ.hugg(); F.LJ.drill(fiske.langd, n); }
   return true;
 }
 async function visaKort() {
@@ -427,17 +427,17 @@ function uppdateraFiske(dt, t) {
     case 'ror': byt('sitter'); break;
     case 'sitter': if (kastaSen) { kastaSen = false; kasta(); } break;
     case 'siktar': if (f.t > f.langd) { byt('kastar', .55); const p = gubbeTillVarld(...FLOTE); f.flote = { x: p.x, y: p.y, t0: t, landat: false }; const F = API(); if (F && F.LJ) F.LJ.kast(); } break;
-    case 'kastar': if (f.t > f.langd) { byt('vantar', nappVantan()); f.flote.landat = true; f.flote.t0 = t; const F = API(); if (F && F.LJ) F.LJ.plask(); } break;
+    case 'kastar': if (f.t > f.langd) { byt('vantar', nappVantan()); f.flote.landat = true; f.flote.t0 = t; const F = API(); if (F && F.LJ) F.LJ.plopp(); } break;
     case 'vantar': if (f.t > f.langd) { byt('napp', NAPP_TID); const F = API(); if (F && F.LJ) F.LJ.napp(); if (navigator.vibrate) navigator.vibrate(150); } break;
     case 'napp': if (f.t > f.langd) {     // för sent: fisken slapp, men flötet ligger kvar och det nappar snart igen
-      byt('vantar', nappVantan()); f.flote.t0 = t; visaSlapp(); } break;
-    case 'upp': if (f.t > f.langd) { f.upp = null; byt('sitter'); visaKort(); } break;
+      byt('vantar', nappVantan()); f.flote.t0 = t; visaSlapp(); const F = API(); if (F && F.LJ && F.LJ.slapp) F.LJ.slapp(); } break;
+    case 'upp': if (f.t > f.langd) { f.upp = null; byt('sitter'); const F = API(); if (F && F.LJ && F.LJ.landar) F.LJ.landar(); visaKort(); } break;
     case 'drillar':
       if (f.t > f.langd) {
         // fisken dras upp ur vattnet som en siluett i sällsynthetens färg; när den landar hos gubben kommer fångstkortet
         f.upp = { x: f.flote.x, y: f.flote.y }; f.flote = null; byt('upp', UPP_TID);
         splash.push({ x: f.upp.x, y: f.upp.y, t: 0, a: Math.random() * 6.28 });
-        const F = API(); if (F && F.LJ) F.LJ.plask();
+        const F = API(); if (F && F.LJ) F.LJ.upp(f.niva);
       } break;
   }
   ritaKnapp();

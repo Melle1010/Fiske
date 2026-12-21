@@ -315,19 +315,9 @@ function kop(s) {
   fira(o);
   ritaKnapp();
 }
-let AC = null;
-function fanfar() {
-  if (!S().ljud) return;
-  try {
-    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
-    const t0 = AC.currentTime + .05;
-    [523, 659, 784, 1047, 784, 1047].forEach((f, i) => {
-      const o = AC.createOscillator(), g = AC.createGain(), st = t0 + (i < 4 ? i * .13 : .52 + (i - 4) * .2), d = i === 5 ? .7 : .2;
-      o.type = 'triangle'; o.frequency.value = f;
-      g.gain.setValueAtTime(0, st); g.gain.linearRampToValueAtTime(.16, st + .02); g.gain.exponentialRampToValueAtTime(.001, st + d);
-      o.connect(g).connect(AC.destination); o.start(st); o.stop(st + d + .05);
-    });
-  } catch (e) {}
+function fanfar() {               // ljudet byggs i ljud.js
+  if (!S().ljud || !window.LJUD) return;
+  [523, 659, 784, 1047, 784, 1047].forEach((f, i) => LJUD.not(f, .05 + (i < 4 ? i * .13 : .52 + (i - 4) * .2), i === 5 ? 1.1 : .35, .15));
 }
 function fira(o) {
   const f = el(`<div class="omr-fest" role="status">

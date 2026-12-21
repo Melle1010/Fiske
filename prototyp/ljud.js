@@ -1,0 +1,231 @@
+// ================= LJUDMOTOR =================
+// Alla ljud byggs i webbläsaren (Web Audio) av brus och toner, inga ljudfiler.
+// Vatten = filtrerat brus + "bubbelploppar" (en ton som glider uppåt, så låter en riktig droppe),
+// rullen = korta mekaniska klick, mynt = metalliska övertoner som inte ligger jämnt (som riktig metall).
+// app.js använder window.LJUD via LJ; ljud av/på styrs av SPEL.S.ljud.
+(function () {
+  let AC = null, ut = null, brus = null;
+  const pa = () => { try { return !window.SPEL || SPEL.S.ljud !== false; } catch (e) { return true; } };
+  const r = (a, b) => a + Math.random() * (b - a);
+
+  function ctx() {
+    if (!AC) {
+      AC = new (window.AudioContext || window.webkitAudioContext)();
+      // kompressor så att många ljud samtidigt inte blir för starka
+      const k = AC.createDynamicsCompressor();
+      k.threshold.value = -16; k.knee.value = 12; k.ratio.value = 4; k.attack.value = 0.003; k.release.value = 0.2;
+      ut = AC.createGain(); ut.gain.value = 0.9;
+      ut.connect(k).connect(AC.destination);
+      const n = AC.sampleRate * 2; brus = AC.createBuffer(1, n, AC.sampleRate);
+      const d = brus.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    }
+    if (AC.state === 'suspended') { const p = AC.resume(); if (p && p.catch) p.catch(() => {}); }
+    return AC;
+  }
+  // iPad/iPhone: ljudet måste låsas upp av en tryckning
+  const las = () => { if (pa()) { try { ctx(); } catch (e) {} } };
+  addEventListener('pointerdown', las, { passive: true }); addEventListener('touchend', las, { passive: true });
+
+  // kör bara om ljudet är på; t = sekunder från nu
+  const kor = fn => (...a) => { if (!pa()) return; try { ctx(); fn(...a); } catch (e) { (window.__ljudFel = window.__ljudFel || []).push(String(e)); } };
+  const nu = s => AC.currentTime + (s || 0);
+
+  // ---- byggstenar ----
+  // brus genom ett filter, med valfritt svep av filtrets frekvens
+  function brusP(t, dur, o) {
+    const s = AC.createBufferSource(); s.buffer = brus; s.loop = true;
+    const f = AC.createBiquadFilter(); f.type = o.typ || 'bandpass'; f.Q.value = o.q ?? 1;
+    const t0 = nu(t);
+    f.frequency.setValueAtTime(o.f1, t0);
+    if (o.fm) f.frequency.exponentialRampToValueAtTime(o.fm, t0 + dur * (o.mitt ?? 0.4));
+    if (o.f2) f.frequency.exponentialRampToValueAtTime(o.f2, t0 + dur);
+    const g = AC.createGain(), a = o.a ?? 0.005, v = o.vol ?? 0.2;
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(v, t0 + a);
+    if (o.hall) g.gain.setValueAtTime(v, t0 + a + o.hall);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    let sista = g;
+    if (o.pan && AC.createStereoPanner) { const p = AC.createStereoPanner(); p.pan.value = o.pan; g.connect(p); sista = p; }
+    s.connect(f).connect(g); sista.connect(ut);
+    s.start(t0, Math.random() * 1.5); s.stop(t0 + dur + 0.05);
+  }
+  // ton, valfritt glidande, med snabb attack och mjuk avklingning
+  function tonP(t, f1, f2, dur, typ, vol, a) {
+    const o = AC.createOscillator(), g = AC.createGain(), t0 = nu(t);
+    o.type = typ || 'sine'; o.frequency.setValueAtTime(f1, t0);
+    if (f2 && f2 !== f1) o.frequency.exponentialRampToValueAtTime(f2, t0 + dur * 0.9);
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + (a || 0.004));
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g).connect(ut); o.start(t0); o.stop(t0 + dur + 0.05);
+  }
+  // en vattenbubbla/droppe: tonen stiger snabbt (så låter en riktig droppe i vatten)
+  function bubbla(t, f, vol) {
+    tonP(t, f, f * r(1.8, 2.6), r(0.05, 0.09), 'sine', vol);
+  }
+  // mekaniskt klick (rullens spärr)
+  function klick(t, f, vol) {
+    brusP(t, 0.02, { typ: 'bandpass', f1: f, q: 2, vol: vol * 9, a: 0.0008 });
+    tonP(t, f * 0.5, f * 0.45, 0.012, 'square', vol * 0.3, 0.0005);
+  }
+  // plask: dov duns + väsande vatten + droppar som faller tillbaka. s = 0..1 storlek
+  function plaskP(t, s) {
+    brusP(t, 0.12 + s * 0.15, { typ: 'lowpass', f1: 700 + s * 300, f2: 180, q: 0.8, vol: 0.25 + s * 0.3, a: 0.003 });
+    brusP(t, 0.25 + s * 0.45, { typ: 'bandpass', f1: 2500, fm: 1600, f2: 900, q: 0.7, vol: 0.12 + s * 0.22, a: 0.006 });
+    brusP(t + 0.01, 0.15 + s * 0.2, { typ: 'highpass', f1: 5000, f2: 3500, q: 0.5, vol: 0.05 + s * 0.08, a: 0.004 });
+    tonP(t, 160 + s * 40, 60, 0.12 + s * 0.08, 'sine', 0.12 + s * 0.15);
+    const antal = 3 + Math.round(s * 9);
+    for (let i = 0; i < antal; i++) bubbla(t + r(0.04, 0.25 + s * 0.6), r(500, 1500) * (1.15 - s * 0.3), r(0.02, 0.06));
+  }
+  // susande rörelse genom luften (spöet, fisken)
+  function sus(t, dur, f1, fm, f2, vol) {
+    brusP(t, dur, { typ: 'bandpass', f1, fm, f2, q: 1.4, vol, a: dur * 0.35, mitt: 0.45 });
+  }
+  // metallisk klang: övertonerna ligger ojämnt, som ett riktigt mynt eller en klocka
+  function metall(t, f, vol, langd, kvoter) {
+    (kvoter || [1, 1.47, 2.09, 2.56, 3.42]).forEach((k, i) => tonP(t, f * k * r(0.995, 1.005), 0, langd * (1 - i * 0.14), 'sine', vol / (1 + i * 0.6), 0.001));
+    brusP(t, 0.02, { typ: 'highpass', f1: 6000, q: 0.5, vol: vol * 0.8, a: 0.0006 });
+  }
+  // mjuk marimba-klang till fanfarerna (grundton + svaga höga övertoner som klingar av fort)
+  function not(t, f, dur, vol) {
+    tonP(t, f, 0, dur, 'sine', vol, 0.004);
+    tonP(t, f * 2, 0, dur * 0.5, 'triangle', vol * 0.25, 0.003);
+    tonP(t, f * 4, 0, dur * 0.18, 'sine', vol * 0.18, 0.002);
+  }
+
+  const LJUD = {
+    ctx: () => (pa() ? ctx() : null),
+    // spöet svischar och linan rusar ut från rullen
+    kast: kor(() => {
+      sus(0, 0.32, 350, 2600, 700, 0.22);
+      brusP(0.12, 0.55, { typ: 'highpass', f1: 7000, f2: 4000, q: 0.6, vol: 0.05, a: 0.03 });
+      let t = 0.14, d = 0.012;
+      while (t < 0.75) { klick(t, r(3600, 4400), 0.035 * (1 - (t - 0.14) / 0.7)); t += d; d *= 1.09; }
+    }),
+    // flötet och betet landar i vattnet: litet plopp
+    plopp: kor(() => {
+      bubbla(0, r(380, 460), 0.3);
+      brusP(0, 0.08, { typ: 'bandpass', f1: 1800, f2: 800, q: 1, vol: 0.1, a: 0.002 });
+      bubbla(r(0.08, 0.14), r(900, 1200), 0.08);
+      bubbla(r(0.16, 0.26), r(1200, 1600), 0.05);
+    }),
+    plask: kor(s => plaskP(0, s ?? 0.5)),
+    // det nappar: flötet dras under (blubb) + en tydlig liten klocka så att man hör det
+    napp: kor(() => {
+      tonP(0, 110, 70, 0.14, 'sine', 0.18);
+      bubbla(0.02, 320, 0.14); bubbla(0.1, 420, 0.1); bubbla(0.17, 560, 0.06);
+      metall(0.05, 1320, 0.07, 0.7, [1, 2.76, 5.4]);
+      metall(0.25, 1760, 0.06, 0.8, [1, 2.76, 5.4]);
+    }),
+    // man drar till: spöet svischar uppåt och det skvätter
+    hugg: kor(() => {
+      sus(0, 0.2, 600, 3200, 1200, 0.2);
+      plaskP(0.06, 0.45);
+    }),
+    // drillning: rullen vevas (spärrklick), bromsen gnisslar när fisken drar, vattnet skvätter
+    drill: kor((dur, n) => {
+      n = n || 0;
+      let t = 0;
+      while (t < dur) {
+        const fas = (t * 2.4) % 1;                       // ett varv på veven
+        klick(t, 2400 + fas * 900, 0.05);
+        t += 0.045 + Math.random() * 0.012;
+      }
+      // fisken drar ut lina: bromsen surrar (snabba klick) några gånger
+      const drag = 1 + Math.min(4, n);
+      for (let i = 0; i < drag; i++) {
+        let tt = r(0.15, Math.max(0.2, dur - 0.45)); const slut = tt + r(0.18, 0.3);
+        while (tt < slut) { klick(tt, r(4500, 5200), 0.03); tt += 0.016; }
+      }
+      // linan sjunger av spänningen
+      brusP(0, dur, { typ: 'bandpass', f1: 2200, fm: 2600, f2: 2000, q: 18, vol: 0.02, a: 0.2, hall: Math.max(0, dur - 0.5) });
+      // fisken slåss i vattenytan
+      const skvatt = 3 + n * 2;
+      for (let i = 0; i < skvatt; i++) plaskP(r(0.05, dur - 0.1), r(0.12, 0.3 + n * 0.05));
+    }),
+    // fisken slipper: linan slaknar och det plaskar lite
+    slapp: kor(() => { sus(0, 0.18, 1500, 900, 500, 0.08); plaskP(0.05, 0.2); }),
+    // fisken flyger upp ur vattnet: stort plask, sus uppåt, droppar som regnar ner
+    upp: kor(n => {
+      n = n || 0;
+      plaskP(0, 0.75 + Math.min(0.25, n * 0.05));
+      sus(0.05, 0.7, 300, 1400, 2200, 0.13);
+      for (let i = 0; i < 14; i++) bubbla(r(0.3, 1.4), r(700, 2200), r(0.015, 0.04));
+      brusP(0.25, 1.1, { typ: 'highpass', f1: 4500, f2: 6000, q: 0.4, vol: 0.03, a: 0.2 });   // vatten som rinner av
+    }),
+    // fisken landar i båten: blöt smäll och några sprattel
+    landar: kor(() => {
+      tonP(0, 150, 60, 0.13, 'sine', 0.25);
+      brusP(0, 0.09, { typ: 'lowpass', f1: 2200, f2: 400, q: 0.7, vol: 0.3, a: 0.002 });
+      [0.22, 0.38, 0.5].forEach((t, i) => { brusP(t, 0.06, { typ: 'bandpass', f1: 1400, f2: 600, q: 0.9, vol: 0.12 / (i + 1), a: 0.002 }); tonP(t, 130, 70, 0.06, 'sine', 0.08 / (i + 1)); });
+    }),
+    // fångstkortet glider fram (papperssus + litet tapp)
+    kort: kor(() => {
+      sus(0, 0.22, 1500, 4200, 2500, 0.14);
+      tonP(0.2, 220, 120, 0.06, 'sine', 0.1);
+    }),
+    // fisken läggs i hinken: vatten skvalpar
+    behall: kor(() => {
+      tonP(0, 140, 70, 0.14, 'sine', 0.16);
+      brusP(0, 0.45, { typ: 'lowpass', f1: 400, fm: 1100, f2: 300, q: 2, vol: 0.35, a: 0.02 });
+      bubbla(0.05, 500, 0.08); bubbla(0.13, 760, 0.06); bubbla(0.22, 1000, 0.04); bubbla(0.3, 1300, 0.03);
+    }),
+    // ett mynt som klingar mot de andra
+    mynt: kor(i => { metall(0, r(2300, 2900) + ((i || 0) % 4) * 60, 0.1, 0.35); }),
+    // försäljning: kassaapparatens lucka (klonk) + klocka (pling) + mynt som skramlar
+    kaching: kor(belopp => {
+      const stor = (belopp || 0) >= 500;
+      brusP(0, 0.05, { typ: 'bandpass', f1: 900, q: 2, vol: 0.18, a: 0.001 });
+      tonP(0, 180, 90, 0.1, 'sine', 0.16);
+      klick(0.07, 1800, 0.12);
+      metall(0.12, 1975, 0.13, 1.3, [1, 2.0, 2.76, 3.5, 5.4]);
+      if (stor) metall(0.3, 2637, 0.08, 1.1, [1, 2.0, 2.76, 5.4]);
+      const n = stor ? 9 : 5;
+      for (let i = 0; i < n; i++) metall(0.16 + r(0, 0.4), r(2400, 3400), 0.025, 0.22);
+    }),
+    // köp i butiken
+    kop: kor(() => {
+      for (let i = 0; i < 4; i++) metall(r(0, 0.18), r(2400, 3200), 0.035, 0.25);
+      klick(0.22, 1600, 0.1); tonP(0.22, 160, 90, 0.08, 'sine', 0.1);
+    }),
+    // värdet räknas upp: mjukt mekaniskt tick (som ett räkneverk)
+    tick: kor(() => klick(0, r(2800, 3300), 0.03)),
+    // fyrverkeri: visslande raket och en smäll med gnistor
+    fyrverkeri: kor(() => {
+      tonP(0, 900, 2400, 0.45, 'sine', 0.025, 0.05);
+      brusP(0, 0.45, { typ: 'bandpass', f1: 1500, f2: 3500, q: 6, vol: 0.03, a: 0.1 });
+      brusP(0.45, 0.5, { typ: 'lowpass', f1: 1800, f2: 150, q: 0.7, vol: 0.28, a: 0.002 });
+      for (let i = 0; i < 10; i++) brusP(0.5 + r(0, 0.6), 0.02, { typ: 'highpass', f1: 5000, q: 0.5, vol: 0.04, a: 0.001 });
+    }),
+    // förväntan: trumvirvel som växer + stigande ton
+    forvantan: kor(dur => {
+      let t = 0;
+      while (t < dur) {
+        const k = t / dur;
+        brusP(t, 0.07, { typ: 'bandpass', f1: 220, q: 1.2, vol: 0.05 + k * 0.2, a: 0.002 });
+        tonP(t, 95, 80, 0.06, 'sine', 0.03 + k * 0.08);
+        t += 0.045;
+      }
+      tonP(0, 180, 720, dur, 'triangle', 0.03, dur * 0.8);
+      metall(dur, 1047, 0.12, 1.4, [1, 2.0, 2.76, 5.4]);    // cymbal-pling när det avslöjas
+      brusP(dur, 1.2, { typ: 'highpass', f1: 6000, f2: 4000, q: 0.5, vol: 0.12, a: 0.003 });
+    }),
+    // fanfarer per nivå (samma melodier som förut, men med mjukare klang)
+    niva: kor(n => {
+      const skalor = [[523, 659], [523, 659, 784], [523, 659, 784, 1047], [587, 740, 880, 1175, 1480], [523, 659, 784, 1047, 1319, 1568],
+        [392, 523, 659, 784, 1047, 1319, 1568, 2093], [523, 659, 784, 1047, 784, 1047, 1319, 1568, 2093, 2637]];
+      const s = skalor[n], steg = n >= 5 ? 0.09 : 0.08;
+      s.forEach((f, i) => not(i * steg, f, i === s.length - 1 ? 0.9 : 0.4, 0.13));
+      if (n >= 5) s.forEach((f, i) => metall(0.8 + i * 0.05, f * 2, 0.03, 0.6, [1, 2.76, 5.4]));
+    }),
+    nyart: kor(() => {
+      [392, 523, 659, 784].forEach((f, i) => not(i * 0.12, f, 0.5, 0.12));
+      not(0.5, 1047, 1.2, 0.14); not(0.5, 1319, 1.2, 0.08);
+      metall(0.5, 2093, 0.05, 1.2, [1, 2.76, 5.4]);
+    }),
+    // ny kombination
+    nykombo: kor(() => { not(0, 1319, 0.4, 0.08); not(0.1, 1760, 0.6, 0.07); }),
+    not: kor((f, t, dur, vol) => not(t || 0, f, dur || 0.4, vol || 0.1)),
+    ton: kor((f, start, dur, typ, vol) => tonP(start, f, 0, dur, typ, vol, 0.015)),
+    glid: kor((f1, f2, start, dur, typ, vol) => tonP(start, f1, f2, dur, typ, vol, 0.004)),
+  };
+  window.LJUD = LJUD;
+})();

@@ -16,10 +16,12 @@
 .akv-fisk img{display:block;width:100%;height:auto}
 .akv-namn{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);background:#fff;color:var(--ink);border-radius:14px;padding:4px 12px;font-size:17px;font-weight:900;white-space:nowrap;box-shadow:0 3px 0 var(--kant);opacity:0;transition:opacity .2s;pointer-events:none}
 .akv-fisk.visa .akv-namn{opacity:1}
-.akv-plus{position:absolute;transform:translateX(-50%);color:#fff7c2;font-size:22px;font-weight:900;text-shadow:0 2px 0 #8a5d00,0 0 6px rgba(0,0,0,.35);pointer-events:none;animation:akvplus 1.6s ease-out forwards}
+.akv-plus{position:absolute;white-space:nowrap;transform:translateX(-50%);color:#fff7c2;font-size:22px;font-weight:900;text-shadow:0 2px 0 #8a5d00,0 0 6px rgba(0,0,0,.35);pointer-events:none;animation:akvplus 1.6s ease-out forwards}
 @keyframes akvplus{from{opacity:0;margin-top:0}15%{opacity:1}to{opacity:0;margin-top:-60px}}
-.akv-tjanat{position:absolute;left:14px;top:12px;background:rgba(255,255,255,.9);color:var(--ink);border-radius:16px;padding:6px 14px;font-size:17px;z-index:3}
-.akv-tjanat b{font-size:19px}
+.akv-hamta{position:absolute;left:14px;top:12px;z-index:3;min-width:180px}
+.akv-hamta:disabled{background:rgba(255,255,255,.85);color:var(--ink2);box-shadow:0 5px 0 rgba(0,40,80,.25);font-size:18px}
+.akv-hamta:not(:disabled){animation:akvhamta 1.8s ease-in-out infinite}
+@keyframes akvhamta{50%{transform:scale(1.05)}}
 .akv-bild{height:90px;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#bfe6f3,#7cc0dc);border-radius:18px}
 .akv-bild img{max-width:86%;max-height:80px}
 .akv-ger{font-size:17px;color:var(--tur);font-weight:900}

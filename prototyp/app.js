@@ -766,7 +766,7 @@ window.Fiske = {
   get S() { return S; }, spara, ritaAllt, toast, LJ,
 };
 // för andra filer (utrustning.js, butik.js, omraden.js m.fl.): sparat läge, pengar och små hjälpfunktioner
-window.SPEL = { get S() { return S; }, spara, fiskbild, chips, postKlass, ritaPengar, ritaHink, ritaAllt, toast, kr, vikt, esc, SP, LJ, burst, centrum };
+window.SPEL = { get S() { return S; }, spara, saljEffekt, fiskbild, chips, postKlass, ritaPengar, ritaHink, ritaAllt, toast, kr, vikt, esc, SP, LJ, burst, centrum };
 
 ritaAllt();
 }

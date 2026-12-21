@@ -124,24 +124,36 @@ function mynt(belopp) {
   simLager.appendChild(d); setTimeout(() => d.remove(), 1600);
 }
 let sparT = 0;
+// pengarna samlas i akvariet (S.akvKassa) tills man trycker på "Hämta"
 function tjana(sek, borta) {
   const S = SPEL().S, v = totalPerMin() / 60 * sek;
   if (!v) return 0;
+  const fore = Math.floor(S.akvKassa || 0);
   S.akvKassa = (S.akvKassa || 0) + v;
-  const hela = Math.floor(S.akvKassa);
-  if (hela >= 1) {
-    S.akvKassa -= hela; S.pengar += hela; S.akvTjanat = (S.akvTjanat || 0) + hela;
-    SPEL().ritaPengar(); if (!borta) mynt(hela);
-  }
+  const nya = Math.floor(S.akvKassa) - fore;
+  if (nya >= 1 && !borta) mynt(nya);
   return v;
 }
+function ritaHamta() {
+  const hela = Math.floor(SPEL().S.akvKassa || 0), b = $('#akvHamta');
+  b.disabled = hela < 1;
+  b.classList.toggle('monster-guld', hela >= 1);
+  b.firstElementChild.textContent = hela < 1 ? 'Samlar pengar …' : `Hämta ${hela.toLocaleString('sv-SE')} kr`;
+}
+$('#akvHamta').addEventListener('click', e => {
+  const S = SPEL().S, hela = Math.floor(S.akvKassa || 0);
+  if (hela < 1) return;
+  S.akvKassa -= hela; S.akvTjanat = (S.akvTjanat || 0) + hela;
+  SPEL().saljEffekt(e.currentTarget, hela);   // mynt flyger till pengarna och sparar
+  ritaHamta();
+});
 // räkna in tiden medan spelet var stängt (högst BORTA_MAX)
 (() => {
   const S = SPEL().S, nu = Date.now();
   if (S.akvTid && lista().length) {
     const sek = Math.min(BORTA_MAX, Math.max(0, (nu - S.akvTid) / 1000));
     const v = Math.floor(tjana(sek, true));
-    if (v >= 1) setTimeout(() => SPEL().toast(`Akvariet tjänade ${v.toLocaleString('sv-SE')} kr medan du var borta`), 800);
+    if (v >= 1) setTimeout(() => SPEL().toast(`Akvariet har tjänat ${v.toLocaleString('sv-SE')} kr. Hämta dem i Akvariet!`), 800);
   }
   S.akvTid = nu; SPEL().spara();
 })();
@@ -149,7 +161,7 @@ setInterval(() => {
   const S = SPEL().S;
   tjana(1);
   S.akvTid = Date.now();
-  $('#akvTjanat').textContent = (S.akvTjanat || 0).toLocaleString('sv-SE') + ' kr';
+  ritaHamta();
   if (++sparT % 10 === 0) SPEL().spara();
   if (sim.length !== lista().length) rita();   // t.ex. efter "Nollställ allt"
 }, 1000);

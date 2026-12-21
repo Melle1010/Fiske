@@ -10,9 +10,12 @@ const ART_RAR = {
   l: { n: 'Legendarisk art', w: 1, p: 400 },
 };
 // färg per sällsynthet
-const RC = { vanlig: '#6b7c93', ovanlig: '#2a8f48', sallsynt: '#1f5f99', msallsynt: '#7a3fb0', episk: '#d0611b', legend: 'legend' };
-const RN = { vanlig: 'vanlig', ovanlig: 'ovanlig', sallsynt: 'sällsynt', msallsynt: 'mycket sällsynt', episk: 'episk', legend: 'legendarisk' };
+const RC = { vanlig: '#6b7c93', ovanlig: '#2a8f48', sallsynt: '#1f5f99', msallsynt: '#7a3fb0', episk: '#d0611b', legend: 'legend', omojlig: 'omojlig' };
+const RN = { vanlig: 'vanlig', ovanlig: 'ovanlig', sallsynt: 'sällsynt', msallsynt: 'mycket sällsynt', episk: 'episk', legend: 'legendarisk', omojlig: 'nästan omöjlig' };
 
+// chans = nästan omöjlig bonusvariant: lottas för sig (se valjModif), 1 på 250 000 per fisk med startutrustningen.
+// De räknas inte in i "Komplett", "Guldig" eller antalet kombinationer, så att de målen går att nå och gamla sparade spel inte tappar något.
+const NASTAN_ALDRIG = 1 / 250000;
 const STORLEK = [
   { id: 'liten', n: 'Liten', m: 0.7, r: 'vanlig', p: 22, s: 0.72 },
   { id: 'normal', n: 'Normal', m: 1, r: null, p: 52.6, s: 0.9 },
@@ -20,6 +23,7 @@ const STORLEK = [
   { id: 'gigantisk', n: 'Gigantisk', m: 3, r: 'sallsynt', p: 6, s: 1.08 },
   { id: 'kolossal', n: 'Kolossal', m: 6, r: 'msallsynt', p: 2.6, s: 1.16 },
   { id: 'astronomisk', n: 'Astronomisk', m: 15, r: 'legend', p: 0.8, s: 1.3 },
+  { id: 'galaktisk', n: 'Galaktisk', m: 40, r: 'omojlig', p: 0, chans: NASTAN_ALDRIG, s: 1.42 },
 ];
 const UTSEENDE = [
   { id: 'vanlig', n: 'Vanlig', m: 1, r: null, p: 70 },
@@ -33,6 +37,7 @@ const UTSEENDE = [
   { id: 'glodande', n: 'Glödande', m: 6, r: 'msallsynt', p: 1.1 },
   { id: 'regnbage', n: 'Regnbåge', m: 8, r: 'episk', p: 0.4 },
   { id: 'diamant', n: 'Diamant', m: 12, r: 'legend', p: 0.1 },
+  { id: 'norrsken', n: 'Norrsken', m: 50, r: 'omojlig', p: 0, chans: NASTAN_ALDRIG },
 ];
 const URSPRUNG = [
   { id: 'vanlig', n: 'Vanlig', m: 1, r: null, p: 80.3 },
@@ -45,15 +50,19 @@ const URSPRUNG = [
   { id: 'stormfodd', n: 'Stormfödd', m: 12, r: 'episk', p: 0.3 },
   { id: 'mytisk', n: 'Mytisk', m: 25, r: 'legend', p: 0.08 },
   { id: 'kunglig', n: 'Kunglig', m: 40, r: 'legend', p: 0.02 },
+  { id: 'gudomlig', n: 'Gudomlig', m: 150, r: 'omojlig', p: 0, chans: NASTAN_ALDRIG },
 ];
 const ST = Object.fromEntries(STORLEK.map(x => [x.id, x]));
 const UT = Object.fromEntries(UTSEENDE.map(x => [x.id, x]));
 const UR = Object.fromEntries(URSPRUNG.map(x => [x.id, x]));
-const TOTAL_VAR = STORLEK.length + UTSEENDE.length + URSPRUNG.length; // 27 per art
-const KOMBO_ART = STORLEK.length * UTSEENDE.length * URSPRUNG.length; // 660 per art
+const ordinarie = lista => lista.filter(x => !x.chans);   // utan de nästan omöjliga bonusvarianterna
+const TOTAL_VAR = ordinarie(STORLEK).length + ordinarie(UTSEENDE).length + ordinarie(URSPRUNG).length; // 27 per art
+const KOMBO_ART = ordinarie(STORLEK).length * ordinarie(UTSEENDE).length * ordinarie(URSPRUNG).length; // 660 per art
 const KOMBO_ALLA = KOMBO_ART * 124;
 const kNyckel = f => `${f.sp}|${f.storlek}|${f.look}|${f.orig}`;
-const kombosFor = id => Object.keys(S.kombo).filter(k => k.startsWith(id + '|')).length;
+const arBonus = f => !!(ST[f.storlek].chans || UT[f.look].chans || UR[f.orig].chans);
+const ordKombos = () => Object.keys(S.kombo).filter(k => { const [, storlek, look, orig] = k.split('|'); return !(ST[storlek]?.chans || UT[look]?.chans || UR[orig]?.chans); });
+const kombosFor = id => ordKombos().filter(k => k.startsWith(id + '|')).length;
 const NIVAER = [
   { n: 'Vanlig fångst', c: '#6b7c93' },
   { n: 'Ovanlig fångst!', c: '#2a8f48' },
@@ -159,7 +168,8 @@ function bakgrund(o, mini) {
   if (o === 'uraldrig') { const id = 'rc' + Math.random().toString(36).slice(2, 8); h += `<svg class="runor" viewBox="0 0 200 200"><defs><path id="${id}" d="M100 100 m-80 0 a80 80 0 1 1 160 0 a80 80 0 1 1 -160 0"/></defs><circle cx="100" cy="100" r="92" fill="none" stroke="#5c4420" stroke-width="3"/><circle cx="100" cy="100" r="68" fill="none" stroke="#5c4420" stroke-width="2"/><text font-size="17" fill="#5c4420" font-weight="900" letter-spacing="4"><textPath href="#${id}">ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗᛚᛜᛞᛟᚠᚢᚦᚨ</textPath></text></svg>`; }
   if (o === 'manfisk') { h += '<i class="mane"></i>'; for (let i = 0; i < 16 * n; i++) h += `<i class="stjarna" style="left:${slump(3, 97)}%;top:${slump(3, 95)}%;animation-delay:${-slump(0, 2)}s;transform:scale(${slump(.5, 1.3)})"></i>`; }
   if (o === 'stormfodd') h += `<i class="moln" style="left:10%;width:30%"></i><i class="moln" style="left:58%;width:34%"></i><svg class="blixtpil" viewBox="0 0 40 100"><path d="M24 0 L6 52 H20 L10 100 L36 40 H22 L32 0Z" fill="#fff59d"/></svg>`;
-  if (o === 'mytisk' || o === 'kunglig') h += '<i class="stralar2"></i>';
+  if (o === 'mytisk' || o === 'kunglig' || o === 'gudomlig') h += '<i class="stralar2"></i>';
+  if (o === 'gudomlig') h += '<i class="himmelsmoln" style="left:-8%"></i><i class="himmelsmoln" style="right:-10%;animation-delay:-4s"></i>';
   if (o === 'mytisk') for (let i = 0; i < 8 * n; i++) h += `<i class="glyf" style="left:${slump(5, 92)}%;top:${slump(10, 80)}%;--b:${slump(14, 24)}px;--t:${slump(3, 5)}s;animation-delay:${-slump(0, 5)}s">${'✦✧❂☾✶⚝'[(Math.random() * 6) | 0]}</i>`;
   return h;
 }
@@ -167,9 +177,10 @@ function framfor(o, look, mini) {
   let h = '';
   if (o === 'frusen') h += '<i class="is"></i>';
   if (o === 'kunglig') h += '<svg class="krona" viewBox="0 0 84 56" aria-hidden="true"><path d="M6 50 L2 12 L22 30 L42 4 L62 30 L82 12 L78 50Z" fill="#f7c948"/><rect x="6" y="44" width="72" height="10" rx="3" fill="#e5a910"/><circle cx="42" cy="22" r="5" fill="#c9302c"/><circle cx="22" cy="38" r="4" fill="#1f5f99"/><circle cx="62" cy="38" r="4" fill="#2a8f48"/><circle cx="2" cy="12" r="4" fill="#f7c948"/><circle cx="42" cy="4" r="4" fill="#f7c948"/><circle cx="82" cy="12" r="4" fill="#f7c948"/></svg>';
-  if (!mini && ['glittrig', 'diamant', 'guldig', 'glodande', 'regnbage', 'kristall'].includes(look)) {
-    const n = look === 'diamant' ? 14 : look === 'glittrig' ? 12 : 6;
-    const col = { guldig: '#ffe27a', glodande: '#9dffe0', regnbage: '#fff', kristall: '#dff6ff' }[look] || '#fff';
+  if (o === 'gudomlig') h += '<i class="gloria"></i>';
+  if (!mini && ['glittrig', 'diamant', 'guldig', 'glodande', 'regnbage', 'kristall', 'norrsken'].includes(look)) {
+    const n = look === 'diamant' || look === 'norrsken' ? 14 : look === 'glittrig' ? 12 : 6;
+    const col = { guldig: '#ffe27a', glodande: '#9dffe0', regnbage: '#fff', kristall: '#dff6ff', norrsken: '#c8ffe9' }[look] || '#fff';
     for (let i = 0; i < n; i++) h += `<i class="gnista" style="left:${slump(8, 90)}%;top:${slump(15, 80)}%;--g:${slump(10, 24)}px;animation-delay:${-slump(0, 1.6)}s;background:${col}"></i>`;
   }
   return h;
@@ -177,14 +188,15 @@ function framfor(o, look, mini) {
 function fiskbild(f, opt = {}) {
   const sp = SP[f.sp], st = ST[f.storlek] || ST.normal;
   return `<div class="fv ${opt.mini ? 'mini' : ''} look-${f.look} orig-${f.orig} storlek-${st.id}" style="--img:url('${sp.img}');--s:${opt.mini ? Math.min(st.s, 1.05) : st.s}">
-    <div class="fv-back">${bakgrund(f.orig, opt.mini)}</div>
+    <div class="fv-back">${bakgrund(f.orig, opt.mini)}${st.id === 'galaktisk' ? '<i class="galax"></i>' : ''}</div>
     <div class="fv-fish"><img src="${sp.img}" alt="${esc(sp.namn)}" draggable="false"><div class="fv-ov"></div><div class="fv-ov2"></div></div>
     <div class="fv-front">${framfor(f.orig, f.look, opt.mini)}</div></div>`;
 }
+const chipKlass = x => x.r === 'legend' || x.r === 'omojlig' ? x.r : '';
 function chip(x, ny) {
   if (!x || !x.r) return '';
   const c = RC[x.r];
-  return `<span class="chip ${c === 'legend' ? 'legend' : ''}" style="--c:${c}">${x.n}${ny ? '<span class="ny">NY</span>' : ''}</span>`;
+  return `<span class="chip ${chipKlass(x)}" style="--c:${c}">${x.n}${ny ? '<span class="ny">NY</span>' : ''}</span>`;
 }
 function chips(f, nya = {}) {
   return chip(ST[f.storlek], nya.storlek) + chip(UT[f.look], nya.look) + chip(UR[f.orig], nya.orig);
@@ -221,6 +233,13 @@ function valjVar(lista, nyckel, faktor) {      // viktat val där faktor(x) mult
   for (let i = 0; i < lista.length; i++) { r -= v[i]; if (r <= 0) return lista[i]; }
   return lista[lista.length - 1];
 }
+// Bonusvarianterna lottas först och för sig. Bättre utrustning och platser hjälper, men bara lite (roten ur turen),
+// annars skulle de bli vanliga för den som har Legendspöet på en diamantplats.
+function valjModif(lista, faktor, tur) {
+  const bonus = lista.find(x => x.chans);
+  if (bonus && Math.random() < bonus.chans * Math.sqrt(Math.max(1, tur))) return bonus;
+  return valjVar(ordinarie(lista), 'p', faktor);
+}
 // plats (valfri): fiskeplatsens nivå från platser.js, { tur, storlek, napp }
 function rollCatch(omrade, spo, bete, plats) {
   const om = omrade && typeof omrade === 'object' ? omrade : OMRADEN[omrade];
@@ -239,9 +258,9 @@ function rollCatch(omrade, spo, bete, plats) {
   if (!kandidater.length) kandidater = ARTER.map(a => ({ id: a.id, p: ART_RAR[a.r].w, r: a.r === 'v' ? 'vanlig' : 'x' }));
   const art = valjVar(kandidater, 'p', sallsynt);
   const stor = (sp.storlek || 1) * (bt.storlek || 1) * (pl.storlek || 1);
-  const st = valjVar(STORLEK, 'p', x => sallsynt(x) * (x.m > 1 ? stor : x.m < 1 ? 1 / stor : 1));
-  const ut = valjVar(UTSEENDE, 'p', sallsynt);
-  let ur = valjVar(URSPRUNG, 'p', sallsynt);
+  const st = valjModif(STORLEK, x => sallsynt(x) * (x.m > 1 ? stor : x.m < 1 ? 1 / stor : 1), tur);
+  const ut = valjModif(UTSEENDE, sallsynt, tur);
+  let ur = valjModif(URSPRUNG, sallsynt, tur);
   if (ur.id === 'kunglig' && S.idx[art.id]?.orig?.kunglig) ur = UR.vanlig; // en kunglig per art
   const f = skapaFisk(art.id, st.id, ut.id, ur.id);
   if (om && om.varde && om.varde !== 1) f.pris = Math.max(1, Math.round(f.pris * om.varde));   // fiskar längre bort är värda mer (karta.js varde)
@@ -263,6 +282,7 @@ function niva(f) {
   const m = (ST[f.storlek].m > 1 ? ST[f.storlek].m : 1) * UT[f.look].m * UR[f.orig].m;
   let n = m < 1.5 ? 0 : m < 3 ? 1 : m < 6 ? 2 : m < 15 ? 3 : m < 60 ? 4 : m < 500 ? 5 : 6;
   const r = [ST[f.storlek].r, UT[f.look].r, UR[f.orig].r];
+  if (r.includes('omojlig')) n = 6;
   if (r.includes('legend')) n = Math.max(n, 5);
   if (r.includes('episk')) n = Math.max(n, 4);
   const ar = SP[f.sp].r;
@@ -280,7 +300,7 @@ function registrera(f) {
   spara();
   return nya;
 }
-const hittade = e => e ? Object.keys(e.storlek).length + Object.keys(e.look).length + Object.keys(e.orig).length : 0;
+const hittade = e => e ? [[e.storlek, ST], [e.look, UT], [e.orig, UR]].reduce((n, [har, tab]) => n + Object.keys(har).filter(k => !tab[k]?.chans).length, 0) : 0;
 
 // ================= FISKA =================
 let upptagen = false;
@@ -354,7 +374,7 @@ function nyArt(f) {
 }
 
 async function visaFangst(f, n, nya) {
-  const sp = SP[f.sp], niv = NIVAER[n];
+  const sp = SP[f.sp], bonus = arBonus(f), niv = bonus ? { n: 'NÄSTAN OMÖJLIG!!!', c: NIVAER[6].c } : NIVAER[n];
   const el = document.createElement('div');
   el.className = 'skym fangst-skym' + (n >= 5 ? ' mork' : '');
   LJ.kort();
@@ -368,11 +388,11 @@ async function visaFangst(f, n, nya) {
     <h3>Du fick en ${esc(sp.namn.toLowerCase())}!</h3>
     <p class="latin">${esc(sp.latin)} · ${ART_RAR[sp.r].n.toLowerCase()}</p>
     <div class="chips">${chips(f, { storlek: nya.storlek && !nya.art, look: nya.look && !nya.art, orig: nya.orig && !nya.art })}</div>
-    <div class="fakta"><div><small>Vikt</small><b>${vikt(f.kg)}</b></div><div class="varde"><small>Värd</small><b class="vtal">0 kr</b></div></div>
+    <div class="fakta"><div><small>Vikt</small><b>${vikt(f.kg)}</b></div><div class="varde"><small>Värd</small><b class="vtal ${f.pris >= 1e6 ? 'lang' : ''}">0 kr</b></div></div>
     <div class="raknare">
       <div class="${nya.art ? 'okade' : ''}"><small>Arter i indexet</small><b>${Object.keys(S.idx).length} av ${ARTER.length}</b></div>
-      <div class="${nya.kombo ? 'okade' : ''}"><small>${esc(sp.namn)}: kombinationer</small><b>${kombosFor(f.sp)} av ${KOMBO_ART}</b></div>
-      <div class="${nya.kombo ? 'okade' : ''}"><small>Alla kombinationer</small><b>${Object.keys(S.kombo).length.toLocaleString('sv-SE')} av ${KOMBO_ALLA.toLocaleString('sv-SE')}</b></div>
+      <div class="${nya.kombo && !bonus ? 'okade' : ''}"><small>${esc(sp.namn)}: kombinationer</small><b>${kombosFor(f.sp)} av ${KOMBO_ART}</b></div>
+      <div class="${nya.kombo && !bonus ? 'okade' : ''}"><small>Alla kombinationer</small><b>${ordKombos().length.toLocaleString('sv-SE')} av ${KOMBO_ALLA.toLocaleString('sv-SE')}</b></div>
     </div>
     <div class="knappar">
       <button class="knapp gron monster-gron" data-a="behall"><span>Behåll</span></button>
@@ -401,7 +421,7 @@ async function visaFangst(f, n, nya) {
     vtal.style.transform = `scale(${1 + (topp - 1) * Math.pow(Math.sin(Math.PI * k), 0.6)})`;
     if (v !== sista && Math.random() < 0.35) LJ.tick(); sista = v;
   }).then(() => { vtal.style.transform = ''; });
-  if (f.storlek === 'astronomisk') { setTimeout(() => skaka(3), 300); }
+  if (f.storlek === 'astronomisk' || f.storlek === 'galaktisk') { setTimeout(() => skaka(3), 300); }
   return new Promise(res => {
     el.querySelector('[data-a=behall]').onclick = () => {
       LJ.behall();
@@ -434,6 +454,7 @@ function ikoner(n, f, kort, falt) {
   const typer = [['stjarna', nivaFarg]];
   if (n >= 4 || f.look === 'guldig') typer.push(['mynt']);
   if (f.orig === 'kunglig') typer.push(['krona'], ['krona']);
+  if (f.orig === 'gudomlig' || f.look === 'norrsken' || f.storlek === 'galaktisk') typer.push(['stjarna', '#fff6cf'], ['stjarna', '#a8ffe0']);
   if (f.look === 'diamant' || f.look === 'kristall') typer.push(['diamant'], ['diamant']);
   if (f.orig === 'frusen') typer.push(['flinga'], ['flinga']);
   if (f.orig === 'manfisk') typer.push(['mane'], ['stjarna', '#fff6cf']);
@@ -618,7 +639,7 @@ function ritaIdxStat() {
     if (!mest || e.antal > mest[1].antal) mest = [id, e];
   }
   const kPerArt = {};
-  for (const k of Object.keys(S.kombo)) { const id = k.slice(0, k.indexOf('|')); kPerArt[id] = (kPerArt[id] || 0) + 1; }
+  for (const k of ordKombos()) { const id = k.slice(0, k.indexOf('|')); kPerArt[id] = (kPerArt[id] || 0) + 1; }
   const guld = Object.values(kPerArt).filter(n => n >= KOMBO_ART).length;
   const ruta = (titel, varde, under = '') => `<div><small>${titel}</small><b>${varde}</b>${under ? `<span>${esc(under)}</span>` : ''}</div>`;
   el.innerHTML = ruta('Största fisken', vikt(tung[1].tyngst), fullNamn(tung[0], tung[1].tyngstF))
@@ -632,15 +653,15 @@ function ritaIndex() {
   $('#idxTal').textContent = `${antal} av ${ARTER.length} arter`;
   $('#idxPct').textContent = Math.round(antal / ARTER.length * 100) + ' %';
   $('#idxBar').style.width = antal / ARTER.length * 100 + '%';
-  const kAnt = Object.keys(S.kombo).length;
+  const kAnt = ordKombos().length;
   $('#idxKombo').textContent = `${kAnt.toLocaleString('sv-SE')} av ${KOMBO_ALLA.toLocaleString('sv-SE')} kombinationer`;
   ritaIdxStat();
   const sett = { storlek: new Set(), look: new Set(), orig: new Set() };
   for (const e of Object.values(S.idx)) { Object.keys(e.storlek).forEach(k => sett.storlek.add(k)); Object.keys(e.look).forEach(k => sett.look.add(k)); Object.keys(e.orig).forEach(k => sett.orig.add(k)); }
-  const vc = (x, har) => har ? chip(x) : `<span class="chip av">${x.n}</span>`;
+  const vc = (x, har) => har ? chip(x) : `<span class="chip av">${x.chans ? '???' : x.n}</span>`;   // bonusvarianterna är hemliga tills man fångat en
   $('#idxVarianter').innerHTML = STORLEK.filter(x => x.r).map(x => vc(x, sett.storlek.has(x.id))).join('') + UTSEENDE.filter(x => x.r).map(x => vc(x, sett.look.has(x.id))).join('') + URSPRUNG.filter(x => x.r).map(x => vc(x, sett.orig.has(x.id))).join('');
   const kPerArt = {};
-  for (const k of Object.keys(S.kombo)) { const id = k.slice(0, k.indexOf('|')); kPerArt[id] = (kPerArt[id] || 0) + 1; }
+  for (const k of ordKombos()) { const id = k.slice(0, k.indexOf('|')); kPerArt[id] = (kPerArt[id] || 0) + 1; }
   $('#idxGrid').innerHTML = ARTER.filter(a => idxFilter === 'alla' || (idxFilter === 'fangade') === !!S.idx[a.id]).map(a => {
     const e = S.idx[a.id], h = hittade(e), guldig = e && kPerArt[a.id] >= KOMBO_ART;
     return `<button class="ruta ${e ? '' : 'okand'} ${h === TOTAL_VAR && !guldig ? 'komplett' : ''} ${guldig ? 'guldig' : ''}" data-art="${a.id}">
@@ -660,9 +681,9 @@ function visaArt(id) {
   el.className = 'skym';
   let vy = e ? { sp: id, ...(e.bastF || {}), storlek: e.bastF?.storlek || 'normal', look: e.bastF?.look || 'vanlig', orig: e.bastF?.orig || 'vanlig' } : null;
   const sektion = (titel, lista, typ) => {
-    const har = lista.filter(x => e?.[typ]?.[x.id]).length;
-    return `<h4>${titel} <span>${har} av ${lista.length}</span></h4><div class="chips">${lista.map(x => e?.[typ]?.[x.id]
-      ? `<button class="chip knappchip ${RC[x.r] === 'legend' ? 'legend' : ''} ${vy[typ] === x.id ? 'vald' : ''}" style="--c:${x.r ? RC[x.r] : '#14243d'}" data-typ="${typ}" data-id="${x.id}">${x.n}</button>`
+    const har = ordinarie(lista).filter(x => e?.[typ]?.[x.id]).length;
+    return `<h4>${titel} <span>${har} av ${ordinarie(lista).length}</span></h4><div class="chips">${lista.filter(x => !x.chans || e?.[typ]?.[x.id]).map(x => e?.[typ]?.[x.id]
+      ? `<button class="chip knappchip ${chipKlass(x)} ${vy[typ] === x.id ? 'vald' : ''}" style="--c:${x.r ? RC[x.r] : '#14243d'}" data-typ="${typ}" data-id="${x.id}">${x.n}</button>`
       : `<span class="chip av">${x.n}</span>`).join('')}</div>`;
   };
   const rita = () => {

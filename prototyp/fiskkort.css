@@ -37,6 +37,9 @@
 .tema-kunglig{--txt:#ffd970;--ring:#6e0a10;--bgk:#360205;background:radial-gradient(circle at 50% 25%,#c41f28,#7a0a10 60%,#3d0306);--bgk:#260204}
 .tema-kunglig::before{opacity:.35;background:radial-gradient(circle,#ffd970 0 1.5px,transparent 2.5px) 0 0/24px 24px}
 
+.tema-gudomlig{--txt:#6b4700;--ring:#d9a327;--bgk:#9a6d0c;background:radial-gradient(circle at 50% 22%,#ffffff,#fff3c9 45%,#f5cf6e)}
+.tema-gudomlig::before{opacity:.55;background:repeating-conic-gradient(from 0deg at 50% 22%,rgba(255,255,255,.95) 0 7deg,transparent 7deg 20deg)}
+
 .post{--glow:0 0 0 transparent;box-shadow:0 0 0 4px var(--ring,#c9d6e4),0 7px 0 4px var(--bgk),var(--glow)}
 
 /* mörk bakgrund: ljus text */

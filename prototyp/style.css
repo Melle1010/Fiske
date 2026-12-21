@@ -84,6 +84,7 @@ button{font-family:inherit}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;font-size:16px;font-weight:900;color:#fff;background:var(--c,#6b7c93);line-height:1.2;position:relative}
 .chip.legend{background:linear-gradient(100deg,#f7d046,#fff3b0 40%,#e5a910 60%,#f7d046);background-size:250% 100%;color:var(--ink);animation:glans 2.4s linear infinite}
+.chip.omojlig{background:linear-gradient(100deg,#0b1c4a,#0f8f7a 30%,#6a35c9 60%,#0b1c4a);background-size:250% 100%;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6);box-shadow:0 0 0 2px #fff2b8,0 0 12px rgba(90,255,200,.7);animation:glans 2.4s linear infinite}
 @keyframes glans{to{background-position:-250% 0}}
 .chip.av{background:#eef3f8;color:#8a9ab0;border:2px dashed #c3cfdc;padding:3px 10px}
 .chip .ny{background:#fff;color:#c9302c;border-radius:999px;padding:0 6px;font-size:13px}
@@ -226,7 +227,7 @@ button{font-family:inherit}
 .fv-fish{position:relative;z-index:1;width:86%;height:86%;transform:scale(var(--s,1));transition:transform .4s}
 .fv-fish img,.fv-ov,.fv-ov2{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .fv-ov,.fv-ov2{-webkit-mask:var(--img) center/contain no-repeat;mask:var(--img) center/contain no-repeat;opacity:0}
-.fv.storlek-astronomisk .fv-fish{animation:andas 2.4s ease-in-out infinite}
+.fv.storlek-astronomisk .fv-fish,.fv.storlek-galaktisk .fv-fish{animation:andas 2.4s ease-in-out infinite}
 @keyframes andas{50%{transform:scale(calc(var(--s) * 1.04))}}
 
 /* utseende */
@@ -263,6 +264,12 @@ button{font-family:inherit}
 .look-diamant .fv-ov2{opacity:1;background:linear-gradient(120deg,transparent 30%,#fff 44%,transparent 50%,transparent 60%,rgba(255,255,255,.8) 66%,transparent 72%) 0 0/300% 100%;mix-blend-mode:screen;animation:svep 1.8s linear infinite}
 .look-diamant .fv-fish{filter:drop-shadow(0 0 14px rgba(200,240,255,1)) drop-shadow(0 0 4px #fff)}
 @keyframes prisma{to{filter:hue-rotate(360deg)}}
+/* norrsken: mörk natthimmel i fisken med gröna och lila ljusridåer som böljar */
+.look-norrsken img{filter:grayscale(.5) brightness(.62) contrast(1.35) sepia(.5) hue-rotate(150deg) saturate(2.2)}
+.look-norrsken .fv-ov{opacity:.95;background:repeating-linear-gradient(97deg,transparent 0 5%,rgba(60,255,170,.95) 11%,rgba(40,220,230,.6) 16%,transparent 23%,rgba(170,80,255,.95) 31%,rgba(255,90,200,.55) 36%,transparent 43%) 0 0/200% 100%;mix-blend-mode:screen;animation:norrsken 7s ease-in-out infinite alternate}
+.look-norrsken .fv-ov2{opacity:.9;background:radial-gradient(circle,#fff 0 1px,transparent 1.8px) 0 0/29px 23px,radial-gradient(circle,#d8fff2 0 1.3px,transparent 2.2px) 11px 8px/43px 37px;mix-blend-mode:screen;animation:pulsop 2.4s ease-in-out infinite}
+.look-norrsken .fv-fish{filter:drop-shadow(0 0 10px rgba(60,255,180,.95)) drop-shadow(0 0 20px rgba(160,80,255,.85))}
+@keyframes norrsken{to{background-position:100% 0}}
 
 /* gnistor (glitter, diamant, glödande) */
 .gnista{position:absolute;width:var(--g,16px);height:var(--g,16px);background:#fff;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);animation:gnista 1.6s ease-in-out infinite;filter:drop-shadow(0 0 4px #fff)}
@@ -311,8 +318,21 @@ button{font-family:inherit}
 .krona{position:absolute;left:50%;top:-8px;width:84px;margin-left:-42px;filter:drop-shadow(0 3px 0 #8a5d00) drop-shadow(0 0 10px rgba(255,220,100,.9));animation:krona 2.4s ease-in-out infinite;z-index:3}
 @keyframes krona{50%{transform:translateY(-5px) rotate(3deg)}}
 .orig-kunglig .fv-fish{filter:drop-shadow(0 0 14px rgba(255,210,80,.9))}
+.orig-gudomlig .fv-back{background:radial-gradient(circle at 50% 45%,#fffdf2,#ffedb0 45%,#f3c75e 100%)}
+.orig-gudomlig .stralar2{--sc:rgba(255,255,255,.85)}
+.orig-gudomlig .fv-fish{filter:drop-shadow(0 0 10px #fff) drop-shadow(0 0 20px rgba(255,190,40,.95))}
+.himmelsmoln{position:absolute;bottom:-22px;width:58%;height:60px;border-radius:40px;background:#fff;box-shadow:34px -16px 0 -6px #fff,-30px -10px 0 -10px #fff;filter:blur(3px);opacity:.9;animation:himmelsmoln 8s ease-in-out infinite alternate}
+@keyframes himmelsmoln{to{transform:translateX(14px)}}
+.gloria{position:absolute;left:50%;top:0;width:104px;height:28px;margin-left:-52px;border-radius:50%;border:7px solid #ffd84d;box-shadow:0 0 0 2px #b97f0a,inset 0 0 0 2px #b97f0a,0 0 18px 4px rgba(255,240,170,.95);animation:krona 2.4s ease-in-out infinite;z-index:3}
+/* galaktisk storlek: en vintergata som snurrar bakom fisken */
+.galax{position:absolute;left:50%;top:50%;width:420px;height:420px;margin:-210px 0 0 -210px;border-radius:50%;background:radial-gradient(circle,#fff 0,rgba(255,235,190,.9) 5%,transparent 20%),conic-gradient(rgba(120,80,255,.85),transparent 22%,rgba(40,170,255,.8) 45%,transparent 62%,rgba(255,90,200,.8) 82%,rgba(120,80,255,.85)),radial-gradient(circle,rgba(20,14,70,.9),rgba(20,14,70,.6));-webkit-mask:radial-gradient(circle,#000 25%,transparent 68%);mask:radial-gradient(circle,#000 25%,transparent 68%);animation:snurr 16s linear infinite}
+
+.storlek-galaktisk.orig-vanlig .fv-back{background:radial-gradient(circle,#fff 0 1px,transparent 1.8px) 0 0/37px 31px,radial-gradient(circle,#cfe0ff 0 1.2px,transparent 2px) 15px 12px/61px 47px,radial-gradient(circle,#2a1f6b,#0a0a2a 75%)}
 
 /* små versioner */
+.fv.mini .gloria{width:50px;height:14px;margin-left:-25px;top:-2px;border-width:4px}
+.fv.mini .galax{width:210px;height:210px;margin:-105px 0 0 -105px}
+.fv.mini .himmelsmoln{height:30px;bottom:-14px}
 .fv.mini .krona{width:40px;margin-left:-20px;top:-6px}
 .fv.mini .runor{width:140px;height:140px;margin:-70px 0 0 -70px}
 .fv.mini .mane{width:26px;height:26px;box-shadow:-7px 4px 0 0 #fff6cf}
@@ -393,3 +413,6 @@ button{font-family:inherit}
 /* pengabrickan i mitten: mindre rubrik på smala skärmar, ingen rubrik på de smalaste */
 @media (max-width:440px){.top h1{font-size:24px}}
 @media (max-width:370px){.top h1{display:none}.top{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}}
+
+/* värden på en miljon och uppåt ska få plats i rutan på en smal telefon */
+@media (max-width:520px){.fangst .varde b.lang{font-size:21px;white-space:nowrap}}

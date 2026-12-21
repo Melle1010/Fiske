@@ -62,7 +62,7 @@ function rita() {
 function bredd(f) {
   const sp = SPEL().SP[f.sp];
   const b = 70 + 32 * Math.log10(Math.max(1, sp.max / 0.05));    // större arter blir större
-  const s = { liten: .8, normal: 1, stor: 1.15, gigantisk: 1.3, kolossal: 1.42, astronomisk: 1.55 }[f.storlek] || 1;
+  const s = { liten: .8, normal: 1, stor: 1.15, gigantisk: 1.3, kolossal: 1.42, astronomisk: 1.55, galaktisk: 1.7 }[f.storlek] || 1;
   return Math.min(230, b * s);
 }
 function byggSim() {

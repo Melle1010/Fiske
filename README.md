@@ -26,9 +26,11 @@ Designen är inte spikad än. Just nu finns en prototyp för att prova fiskarna,
 
 Varje fisk kan få upp till tre sorters modifieringar, som multiplicerar priset:
 
-- **Storlek**: Liten, Stor, Gigantisk, Kolossal, Astronomisk.
-- **Utseende**: Mörk, Albino, Silvrig, Fläckig, Glittrig, Kristall, Guldig, Glödande, Regnbåge, Diamant.
-- **Ursprung**: Vild, Djuphavs, Frusen, Spöklik, Uråldrig, Månfisk, Stormfödd, Mytisk, Kunglig.
+- **Storlek**: Liten, Stor, Gigantisk, Kolossal, Astronomisk, Galaktisk.
+- **Utseende**: Mörk, Albino, Silvrig, Fläckig, Glittrig, Kristall, Guldig, Glödande, Regnbåge, Diamant, Norrsken.
+- **Ursprung**: Vild, Djuphavs, Frusen, Spöklik, Uråldrig, Månfisk, Stormfödd, Mytisk, Kunglig, Gudomlig.
+
+Den sista i varje grupp är nästan omöjlig att få (1 på 250 000 fiskar med startutrustningen). De är en bonus: de visas som ??? i indexet tills man fångat en och räknas inte in i kombinationerna eller det som krävs för ett guldigt artkort.
 
 ## Stil
 

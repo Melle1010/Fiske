@@ -8,7 +8,7 @@ const del = (txt, fran, till) => { const a = txt.indexOf(fran), b = txt.indexOf(
 const ctx = { window: {}, console }; vm.createContext(ctx);
 vm.runInContext(P('data.js'), ctx);
 const ARTER = ctx.window.ARTER, SP = Object.fromEntries(ARTER.map(a => [a.id, a]));
-const T = vm.runInContext(`(()=>{${del(P('app.js'), 'const ART_RAR', 'const TOTAL_VAR')}; return { ART_RAR, STORLEK, UTSEENDE, URSPRUNG, ST, UT, UR }; })()`, ctx);
+const T = vm.runInContext(`(()=>{${del(P('app.js'), 'const ART_RAR', 'const ordinarie')}; return { ART_RAR, STORLEK, UTSEENDE, URSPRUNG, ST, UT, UR }; })()`, ctx);
 const K = vm.runInContext(`(()=>{${del(P('karta.js'), 'const VIKT', '// gör om')}; return { VIKT, OMRADEN }; })()`, ctx);
 for (const o of K.OMRADEN) o.lista = Object.entries(o.arter).filter(([id]) => SP[id]).map(([id, r]) => ({ id, r, vikt: K.VIKT[r] }));
 const U = vm.runInContext(`(()=>{${del(P('utrustning.js'), 'const SPON', 'const typer')}; return { SPON, BETEN, BATAR }; })()`, ctx);

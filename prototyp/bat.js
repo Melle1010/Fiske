@@ -560,7 +560,9 @@ function ritaSiluett(t) {
   const mal = gubbeTillVarld(55, 0, t);                       // landar i famnen på gubben
   const x = f.upp.x + (mal.x - f.upp.x) * e, y = f.upp.y + (mal.y - f.upp.y) * e;
   const hojd = Math.sin(k * Math.PI) * 55;                     // fisken flyger upp i en båge
-  const L = 44 * (1 + Math.sin(k * Math.PI) * .5);
+  // mindre siluett (Melvin), men större fiskar blir ändå lite större
+  const SIL_STORLEK = { liten: .75, normal: .9, stor: 1, gigantisk: 1.15, kolossal: 1.3, astronomisk: 1.5 };
+  const L = 26 * (SIL_STORLEK[f.fangst && f.fangst.storlek] || .9) * (1 + Math.sin(k * Math.PI) * .3);
   const vinkelR = Math.atan2(mal.y - f.upp.y, mal.x - f.upp.x) + Math.sin(t * 18) * .35 * (1 - k * .6);
   // en enda lina: från spötoppen (bakom gubben, spöet är bakåtsvingat) till fiskens mun
   const topp = gubbeTillVarld(...TOPP.siktar, t);

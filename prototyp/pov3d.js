@@ -5,7 +5,7 @@
 // Läser båtens och fiskets läge från window.__bat (bat.js) varje bild. Själva fisket (napp, drillning, fångst)
 // sköts fortfarande av bat.js, den här filen ritar det bara i 3D.
 // Världen byggs från samma kartor som 2D-vyn: img/karta.png (via strand()), img/terrang.png, img/vatten.png, img/nyans.png.
-import * as THREE from './lib/three.min.js';
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js';   // three.js r188 (MIT)
 
 const B = () => window.__bat;
 const scen = document.querySelector('.bat-scen');

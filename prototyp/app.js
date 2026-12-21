@@ -380,7 +380,6 @@ async function visaFangst(f, n, nya) {
   el.className = 'skym fangst-skym' + (n >= 5 ? ' mork' : '');
   LJ.kort();
   const bandKlass = n === 6 ? 'regn' : n === 5 ? 'gul' : '';
-  const nyTxt = [nya.storlek && ST[f.storlek].r && ST[f.storlek].n, nya.look && UT[f.look].r && UT[f.look].n, nya.orig && UR[f.orig].r && UR[f.orig].n].filter(Boolean);
   el.innerHTML = (n >= 4 ? `<div class="stralfalt ${n === 6 ? 'regn' : ''}" style="--sf:${n === 5 ? 'rgba(255,215,90,.32)' : 'rgba(255,150,60,.28)'}"></div>` : '') +
     (n === 5 || n === 6 ? `<div class="ljusstrale ${n === 6 ? 'regn' : ''}"></div>` : '') +
     `<div class="ikonfalt"></div><div class="fangst n${n} ${n >= 3 ? 'ljus' : ''}" role="dialog" aria-label="Fångst">
@@ -410,7 +409,6 @@ async function visaFangst(f, n, nya) {
     if (nya.art) { LJ.nyart(); burst(x, y, 40, { farger: ['#f2b630', '#fff1a8', '#ffffff'], form: 'stjarna', fart: 7, g: 0.05, st: 8, liv: 60 }); }
     else { LJ.nykombo(); burst(x, y, 20, { farger: ['#c9a0ff', '#ffffff'], form: 'stjarna', fart: 5, g: 0.04, st: 6, liv: 50 }); }
   }, 650);
-  if (nyTxt.length && !nya.art) setTimeout(() => toast('Nytt i indexet: ' + nyTxt.join(', ') + ' ' + sp.namn.toLowerCase()), 900);
   // räkna upp värdet
   const vtal = el.querySelector('.vtal');
   const tid = Math.min(1800, 500 + n * 220);
@@ -550,7 +548,9 @@ function firaNiva(n, fvEl) {
   }, 500 + k * (n === 6 ? 420 : 550));
 }
 
-function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2700); }
+
+// Används BARA till "Akvariet är fullt" och "Du köpte …". Utöver dem och områdesnamnet (omraden.js) vill Melvin inte ha några textpopups (2026-12-21).
+function toast(t) { document.querySelectorAll('.toast').forEach(x => x.remove()); const d = document.createElement('div'); d.className = 'toast'; d.setAttribute('role', 'status'); d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2700); }
 
 // ================= SÄLJA =================
 function saljEffekt(fran, belopp) {
@@ -774,7 +774,6 @@ const ljudIkon = () => $('#ljudKnapp').innerHTML = S.ljud
 $('#ljudKnapp').onclick = () => { S.ljud = !S.ljud; spara(); ljudIkon(); };
 ljudIkon();
 
-try { if (sessionStorage.getItem('fiske-aterstalld')) { sessionStorage.removeItem('fiske-aterstalld'); setTimeout(() => toast('Spelet är återställt'), 400); } } catch (e) {}
 
 // ================= ÖPPET FÖR ANDRA FILER (bat.js m.fl.) =================
 window.Fiske = {
@@ -786,7 +785,7 @@ window.Fiske = {
   niva, SP,
   visaFangst: f => fanga(f),                // visar fångstkortet (Behåll / Sälj); löser när kortet stängts
   get upptagen() { return upptagen; },
-  get S() { return S; }, spara, ritaAllt, toast, LJ,
+  get S() { return S; }, spara, ritaAllt, LJ,
 };
 // för andra filer (utrustning.js, butik.js, omraden.js m.fl.): sparat läge, pengar och små hjälpfunktioner
 window.SPEL = { get S() { return S; }, spara, saljEffekt, fiskbild, chips, postKlass, ritaPengar, ritaHink, ritaAllt, toast, kr, vikt, esc, SP, LJ, burst, centrum };

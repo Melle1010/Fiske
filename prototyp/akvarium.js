@@ -4,7 +4,7 @@
 (() => {
 const SPEL = () => window.SPEL;
 const PLATSER = 8;            // så många fiskar får plats
-const RANTA = 0.02;           // 2 % av fiskens värde per minut
+const RANTA = 0.01;           // 1 % av fiskens värde per minut
 const BORTA_MAX = 3 * 3600;   // när man inte är inne i spelet tjänar fiskarna i högst 3 timmar (Melvin)
 const vy = document.getElementById('vy-akvarium');
 if (!vy) return;
@@ -14,7 +14,7 @@ const tank = $('#akvTank'), simLager = $('#akvSim');
 const lista = () => { const S = SPEL().S; return S.akv || (S.akv = []); };
 const perMin = f => f.pris * RANTA;
 const totalPerMin = () => lista().reduce((a, f) => a + perMin(f), 0);
-const krMin = v => (v < 10 ? v.toLocaleString('sv-SE', { maximumFractionDigits: 1 }) : Math.round(v).toLocaleString('sv-SE')) + ' kr';
+const krMin = v => (v < 10 ? v.toLocaleString('sv-SE', { maximumFractionDigits: v < 1 ? 2 : 1 }) : Math.round(v).toLocaleString('sv-SE')) + ' kr';
 
 // ---------- flytta fiskar ----------
 function tillAkvariet(uid, knapp) {
@@ -26,7 +26,6 @@ function tillAkvariet(uid, knapp) {
   if (post) post.classList.add('ut');
   const flik = document.querySelector('[data-v=akvarium]');
   flik.classList.remove('studs'); void flik.offsetWidth; flik.classList.add('studs');
-  SPEL().toast(`${SPEL().SP[f.sp].namn} simmar nu i akvariet`);
   setTimeout(() => { SPEL().ritaHink(); rita(); }, 340);
 }
 function tillHinken(uid) {
@@ -154,8 +153,7 @@ function raknaTid() {
   const sek = S.akvTid ? Math.max(0, (nu - S.akvTid) / 1000) : 0;
   S.akvTid = nu;
   const borta = sek > 60;
-  const v = Math.floor(tjana(Math.min(BORTA_MAX, sek), borta));
-  if (borta && v >= 1) setTimeout(() => SPEL().toast(`Akvariet har tjänat ${v.toLocaleString('sv-SE')} kr. Hämta dem i Akvariet!`), 800);
+  tjana(Math.min(BORTA_MAX, sek), borta);
   ritaHamta();
   if (borta) SPEL().spara();
 }

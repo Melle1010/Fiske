@@ -43,6 +43,11 @@ let flik = 'spo';
 function sakKort(typ, s) {
   const u = window.utrustning, ager = u.ager(s.id), anv = u[typ]().id === s.id, pengar = SPEL().S.pengar;
   let knapp;
+  const last = !ager && !u.upplast(typ, s);
+  if (last) {
+    const fore = u.foregaende(typ, s);
+    return `<div class="sak last"><div class="sak-bild">${bildFor(typ, s)}<span class="las" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="12" rx="3" fill="currentColor"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.6"/></svg></span></div><div class="sak-text"><h4>${esc(s.namn)}</h4><p>Låst. Köp ${esc(fore ? fore.namn : '')} först.</p></div><div class="sak-knapp"><button class="knapp liten" disabled><span>Låst · ${kr(s.pris)}</span></button></div></div>`;
+  }
   if (anv) knapp = `<div class="anvands">Används nu</div>`;
   else if (ager) knapp = `<button class="knapp gron liten" data-anvand="${s.id}"><span>Använd</span></button>`;
   else if (pengar >= s.pris) knapp = `<button class="knapp guld liten" data-kop="${s.id}"><span>Köp för ${kr(s.pris)}</span></button>`;

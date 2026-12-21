@@ -9,6 +9,7 @@
 //   bete: lockar   – arter (id) som blir lockar gånger vanligare med betet
 //         faktor   – hur mycket vanligare de lockade arterna blir
 //   båt:  fart     – båtens fart gånger detta (1 = träekan)
+// Ordningen i listorna är också ordningen man låser upp sakerna i: bara nästa sak går att köpa.
 (() => {
 // spö: fler = { max, chans } – ibland nappar flera fiskar samtidigt (upp till max). Varje extra fisk kommer med chansen
 //       chans, så det blir oftast en fisk; flera är sällsynt och kräver de bättre spöna.
@@ -117,11 +118,19 @@ window.utrustning = {
   rangordnat: typ => RANGORDNAT.includes(typ),
   // kan köpas = bättre än det bästa man redan har (för spön och båtar)
   bättreAn: (typ, s) => !RANGORDNAT.includes(typ) || s.pris > basta(typ, lage().ager).pris,
+  // Allt i butiken är låst utom nästa sak (Melvin): i varje kategori måste man köpa saken före för att låsa upp nästa.
+  // (Räknas från det dyraste man äger, så att gamla sparade spel med överhoppade saker inte låser fast något.)
+  upplast(typ, s) {
+    const L = typer[typ], i = L.indexOf(s), ager = lage().ager;
+    const hogsta = L.reduce((m, x, j) => ager.includes(x.id) ? j : m, 0);
+    return i <= hogsta + 1;
+  },
+  foregaende: (typ, s) => typer[typ][typer[typ].indexOf(s) - 1] || null,
   // hur mycket vanligare en art blir med betet som används (för att vikta valet av art)
   artVikt: artId => { const b = window.utrustning.bete(); return b.lockar.includes(artId) ? b.faktor : 1; },
   kop(id) {
     const typ = typAv(id), sak = hitta(typ, id), S = window.SPEL.S, u = lage();
-    if (u.ager.includes(id) || S.pengar < sak.pris || !this.bättreAn(typ, sak)) return false;
+    if (u.ager.includes(id) || S.pengar < sak.pris || !this.bättreAn(typ, sak) || !this.upplast(typ, sak)) return false;
     S.pengar -= sak.pris; u.ager.push(id); u[typ] = id;
     window.SPEL.spara(); window.SPEL.ritaPengar(); this.meddela();
     return true;

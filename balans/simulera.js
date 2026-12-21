@@ -65,7 +65,7 @@ function spela(utskrift) {
     const val = [];
     const nSpo = U.SPON[U.SPON.indexOf(S.spo) + 1]; if (nSpo) val.push({ pris: nSpo.pris, namn: nSpo.namn, gor: () => S.spo = nSpo });
     const nBat = U.BATAR[U.BATAR.indexOf(S.bat) + 1]; if (nBat) val.push({ pris: nBat.pris, namn: nBat.namn, gor: () => S.bat = nBat });
-    for (const b of U.BETEN) if (!S.beten.has(b.id)) val.push({ pris: b.pris, namn: b.namn, gor: () => S.beten.add(b.id) });
+    const nBete = U.BETEN.find(b => !S.beten.has(b.id)); if (nBete) val.push({ pris: nBete.pris, namn: nBete.namn, gor: () => S.beten.add(nBete.id) });   // låst: bara nästa bete
     for (const o of OMR) if (o.arter && !S.omr.has(o.id) && S.omr.has(o.fran) && S.arter.size >= o.arter && (!o.bat || U.BATAR.indexOf(S.bat) >= U.BATAR.findIndex(b => b.id === o.bat)))
       val.push({ pris: o.kr, namn: 'Fiskekort ' + o.namn, gor: () => S.omr.add(o.id) });
     if (!val.length && !OMR.some(o => o.arter && !S.omr.has(o.id))) break;

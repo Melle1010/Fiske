@@ -63,12 +63,16 @@ float wake(vec2 p){float w=0.;
   vec2 d=p-q.xy;float r=length(d);float R=q.z*60.+12.;if(r>R+30.)continue;
   w+=sin((r-R)*.24)*exp(-q.z*1.0)*q.w*smoothstep(R+30.,R-10.,r)*smoothstep(0.,R*.6,r)*1.4;}
  return w;}
+// vind i stora fläckar (byar och lugna stråk) och en mjuk förvrängning av vågornas riktning, räknas en gång per pixel i main.
+// Utan dem blir vågorna ett jämnt rutmönster som syns tydligt när man zoomar ut.
+float gV=1.;vec2 gW=vec2(0.);
 float hgt(vec2 p){float t=uT,w=0.;float lod=clamp(uS*1.4-.15,0.,1.); // små vågor tonas bort när man zoomar ut (annars flimmer)
- w+=sin(dot(p,vec2(.8,.6))*.035+t*1.0)*1.2;
- w+=sin(dot(p,vec2(-.55,.83))*.052+t*1.35)*.8;
- w+=sin(dot(p,vec2(.96,-.28))*.083+t*1.8)*.5;
- w+=sin(dot(p,vec2(.2,.98))*.13+t*2.4)*.28*lod;
- w+=(fbm(p*.018+vec2(t*.04,t*.025))-.5)*3.2;
+ vec2 q=p+gW;float a=.25+1.35*gV;
+ w+=sin(dot(q,vec2(.8,.6))*.035+t*1.0)*1.2*a;
+ w+=sin(dot(q,vec2(-.55,.83))*.052+t*1.35)*.8*a;
+ w+=sin(dot(q,vec2(.96,-.28))*.083+t*1.8)*.5*a;
+ w+=sin(dot(q,vec2(.2,.98))*.13+t*2.4)*.28*lod*a;
+ w+=(fbm(p*.018+vec2(t*.04,t*.025))-.5)*(2.2+1.8*gV);
  w+=(noise(p*.07+vec2(-t*.25,t*.16))-.5)*.35*lod;
  return w+wake(p);}
 float foam(vec2 p){float f=0.;
@@ -122,6 +126,8 @@ void main(){
   col=mix(col,vec3(.97,.98,1.),smoothstep(-6.,0.,e2)*.5*(.5+noise(p*.1+uT*.4)));
  }else{
   vec3 V=vat(p);float myrv=ter(p).b;
+  gV=smoothstep(.25,.75,fbm(p*.0011+vec2(uT*.012,uT*.007)));
+  gW=vec2(fbm(p*.0016+4.),fbm(p*.0016+9.))*520.-260.;
   float e=max(1.5,.8/uS);float h0=hgt(p),hx=hgt(p+vec2(e,0.)),hy=hgt(p+vec2(0.,e));
   float damp=mix(.3,1.,smoothstep(0.,140.,edge));
   float k=4.2*damp*(1.+V.b*.5);
@@ -144,9 +150,10 @@ void main(){
   vec3 r=reflect(-v,n);
   vec3 sky=mix(vec3(.86,.93,.98),vec3(.36,.60,.90),clamp(r.z*1.3-.2,0.,1.));
   sky=mix(sky,vec3(1.),smoothstep(.5,.75,fbm(r.xy/max(r.z,.2)*1.6+vec2(uT*.006,0.)))*.55);
+  body*=.9+.22*fbm(p*.0007+2.)+.08*(gV-.5);
   col=mix(body,sky,clamp(fr*2.2+.05,0.,.85));
   float sp=max(dot(r,sun),0.);
-  col+=vec3(1.,.96,.86)*(pow(sp,600.)*1.6+pow(sp,50.)*.16);
+  col+=vec3(1.,.96,.86)*(pow(sp,600.)*1.6*(.2+1.1*gV)+pow(sp,50.)*.16);
   float f=foam(p);
   f*=smoothstep(.15,.75,f*.6+fbm(p*.07+vec2(uT*.3,0.))*.8);
   col=mix(col,vec3(.94,.97,1.),clamp(f,0.,1.)*.9);

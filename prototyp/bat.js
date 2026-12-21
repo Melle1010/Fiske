@@ -459,7 +459,7 @@ function uppdateraFiske(dt, t) {
 }
 let knappLage = '';
 // fiskikon på knappen när det nappar (siluett av en fisk som hoppar)
-const FISKIKON = '<svg class="fiskikon" viewBox="0 0 120 80" aria-hidden="true"><g transform="rotate(-14 60 40)"><path d="M104 40 C92 16 58 12 36 30 L14 14 C18 26 18 34 16 40 C18 46 18 54 14 66 L36 50 C58 68 92 64 104 40Z" fill="currentColor"/><path d="M58 22 C62 10 74 6 82 10 L74 24Z" fill="currentColor"/><circle cx="88" cy="35" r="4.5" fill="#f2b630"/></g></svg>';
+const FISKIKON = '<svg class="fiskikon" viewBox="0 0 120 80" aria-hidden="true"><g transform="rotate(-12 60 40)" fill="currentColor"><path d="M110 41 C104 27 90 19 72 18 C66 12 56 8 46 9 C50 13 52 18 52 22 C42 25 34 30 27 35 L9 21 C13 32 13 49 9 60 L27 46 C38 56 56 64 76 62 C94 60 106 52 110 41Z"/><path d="M58 58 C58 66 54 70 48 72 C52 66 52 62 50 57Z"/><circle cx="94" cy="36" r="4.5" fill="#f2b630"/></g></svg>';
 function ritaKnapp() {
   if (!knapp) return;
   const f = fiske.fas;

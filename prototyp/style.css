@@ -355,7 +355,9 @@ button{font-family:inherit}
 .flikar button[data-v]:active{transform:translateY(1px)}
 .flikar button[data-v]{flex:1 1 0;min-width:0}
 @media (max-width:440px){.flikar .flik-text{font-size:14px;letter-spacing:-.01em}}
-@media (max-width:440px){.flikar button[data-v=akvarium] .flik-text{font-size:12.5px}.flikar button[data-v]{padding:4px 1px}}
+@media (max-width:440px){.flikar button[data-v]{padding:4px 1px}}
+/* texten får radbrytas (vid mjukt bindestreck) om den inte får plats */
+.flikar .flik-text{white-space:normal;hyphens:manual;-webkit-hyphens:manual;text-align:center;max-width:100%;overflow-wrap:normal}
 
 /* guldigt indexkort: alla 660 kombinationer fångade */
 .ruta.guldig{position:relative;overflow:hidden;color:#3d2600;background:linear-gradient(145deg,#fff3b8 0%,#f7cf4d 30%,#e9a91a 58%,#f9d65e 80%,#fff0a6 100%);box-shadow:0 4px 0 #9a6a08,0 0 0 3px #c98d12 inset,0 6px 18px rgba(233,169,26,.45)}

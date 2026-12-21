@@ -1,7 +1,7 @@
 // ================= FISKEPLATSER: vanligt vatten, guldplatser och diamantplatser =================
-// Överallt är det vanligt vatten (grön Kasta-knapp). Här och där dyker det upp en GULDPLATS (guldglittrande ring på
-// vattnet) och mycket sällan en DIAMANTPLATS (glittrande vit-blå ring). De syns på kartan i båtvyn. Kastar man inne i
-// ringen blir Kasta-knappen guldig eller diamantig och fångsten bättre. En plats räcker till 1–5 fångster (slumpat,
+// Överallt är det vanligt vatten (grön Kasta-knapp). Här och där dyker det upp en GULDPLATS (diskret guldsken med glitter på
+// vattnet) och mycket sällan en DIAMANTPLATS (vit-blått sken med glitter, ingen ring). De syns på kartan i båtvyn. Kastar man i
+// skenet blir Kasta-knappen guldig eller diamantig och fångsten bättre. En plats räcker till 1–5 fångster (slumpat,
 // syns inte), sedan försvinner den. Platser som ingen fiskar på försvinner också efter en stund, och nya dyker upp.
 // bat.js anropar Platser.uppdatera(dt, båt) varje bild, Platser.rita(ctx, t) i båtvyn och Platser.fangat(plats) vid fångst.
 (() => {
@@ -73,13 +73,6 @@ function rita(ctx, t) {
     g.addColorStop(1, 'rgba(255,255,255,0)');
     ctx.globalAlpha = a; ctx.fillStyle = g;
     ctx.beginPath(); ctx.arc(0, 0, RADIE * 1.15 * puls, 0, 6.3); ctx.fill();
-    // ringen
-    ctx.lineWidth = dia ? 24 : 22;
-    ctx.strokeStyle = dia ? 'rgba(235,252,255,.9)' : 'rgba(255,205,60,.92)';
-    ctx.setLineDash([60, 34]); ctx.lineDashOffset = -t * 40;
-    ctx.beginPath(); ctx.arc(0, 0, RADIE * puls, 0, 6.3); ctx.stroke(); ctx.setLineDash([]);
-    ctx.lineWidth = 8; ctx.strokeStyle = dia ? 'rgba(120,210,255,.8)' : 'rgba(200,130,10,.7)';
-    ctx.beginPath(); ctx.arc(0, 0, RADIE * puls - 14, 0, 6.3); ctx.stroke();
     // glitter
     const n = dia ? 14 : 9;
     for (let i = 0; i < n; i++) {

@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="bat.css">
 <link rel="stylesheet" href="omraden.css">
 <link rel="stylesheet" href="butik.css">
+<link rel="stylesheet" href="akvarium.css">
 </head>
 <body>
 <div id="app">
@@ -61,6 +62,22 @@
       <div id="hinkLista" class="hink-lista"></div>
     </section>
 
+    <!-- AKVARIUM -->
+    <section id="vy-akvarium" class="vy">
+      <div class="kort akv-topp">
+        <h2>Akvarium</h2>
+        <p class="sub" id="akvInfo">0 av 8 platser</p>
+      </div>
+      <div class="akv-tank" id="akvTank" aria-label="Ditt akvarium med fiskar som simmar">
+        <div id="akvDekor"></div>
+        <i class="akv-sten" style="left:22%;width:60px;height:34px"></i><i class="akv-sten" style="left:64%;width:44px;height:26px"></i>
+        <div class="akv-sand"></div>
+        <div class="akv-tjanat">Har tjänat <b id="akvTjanat">0 kr</b></div>
+        <div id="akvSim"></div>
+      </div>
+      <div id="akvLista" class="hink-lista"></div>
+    </section>
+
     <!-- INDEX -->
     <section id="vy-index" class="vy">
       <div class="kort index-topp">
@@ -99,7 +116,8 @@
       <div class="kort">
         <h2>Inställningar</h2>
         <div class="vaxel-rad"><span>Turläge (sällsynta fiskar 20 gånger vanligare)</span><button role="switch" class="vaxel" id="tTur" aria-checked="false" aria-label="Turläge"><i></i></button></div>
-        <button class="knapp vit-bla" id="tNoll"><span>Nollställ allt</span></button>
+        <p class="sub" style="margin-top:18px">Börja om från början. Allt du har samlat och köpt försvinner.</p>
+        <button class="knapp" id="tNoll" style="background:#c9302c;color:#fff;box-shadow:0 6px 0 #9c2420"><span>Återställ hela spelet</span></button>
       </div>
     </section>
   </main>
@@ -108,6 +126,7 @@
     <button data-v="bat" class="vald">Båt</button>
     <button data-v="butik">Butik</button>
     <button data-v="hinken">Hinken <b id="hinkAntal"></b></button>
+    <button data-v="akvarium">Akvarium</button>
     <button data-v="index">Index</button>
     <button data-v="testa">Testa</button>
   </nav>
@@ -125,5 +144,6 @@
 <script src="bat.js"></script>
 <script src="omraden.js"></script>
 <script src="butik.js"></script>
+<script src="akvarium.js"></script>
 </body>
 </html>

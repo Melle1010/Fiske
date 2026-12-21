@@ -1,0 +1,172 @@
+// ================= AKVARIUM-fliken =================
+// Flytta fiskar från hinken till akvariet. Där simmar de runt och tjänar lite pengar
+// varje sekund (RANTA av fiskens värde per minut). Sparas i S.akv (lista med fiskar).
+(() => {
+const SPEL = () => window.SPEL;
+const PLATSER = 8;            // så många fiskar får plats
+const RANTA = 0.02;           // 2 % av fiskens värde per minut
+const BORTA_MAX = 2 * 3600;   // medan spelet är stängt räknas högst 2 timmar
+const vy = document.getElementById('vy-akvarium');
+if (!vy) return;
+const $ = s => vy.querySelector(s);
+const tank = $('#akvTank'), simLager = $('#akvSim');
+
+const lista = () => { const S = SPEL().S; return S.akv || (S.akv = []); };
+const perMin = f => f.pris * RANTA;
+const totalPerMin = () => lista().reduce((a, f) => a + perMin(f), 0);
+const krMin = v => (v < 10 ? v.toLocaleString('sv-SE', { maximumFractionDigits: 1 }) : Math.round(v).toLocaleString('sv-SE')) + ' kr';
+
+// ---------- flytta fiskar ----------
+function tillAkvariet(uid, knapp) {
+  const S = SPEL().S, f = S.hink.find(x => x.uid === uid); if (!f) return;
+  if (lista().length >= PLATSER) { SPEL().toast(`Akvariet är fullt (${PLATSER} fiskar)`); return; }
+  S.hink = S.hink.filter(x => x.uid !== uid);
+  lista().push(f); SPEL().spara();
+  const post = knapp && knapp.closest('.post');
+  if (post) post.classList.add('ut');
+  const flik = document.querySelector('[data-v=akvarium]');
+  flik.classList.remove('studs'); void flik.offsetWidth; flik.classList.add('studs');
+  SPEL().toast(`${SPEL().SP[f.sp].namn} simmar nu i akvariet`);
+  setTimeout(() => { SPEL().ritaHink(); rita(); }, 340);
+}
+function tillHinken(uid) {
+  const S = SPEL().S, f = lista().find(x => x.uid === uid); if (!f) return;
+  S.akv = lista().filter(x => x.uid !== uid);
+  S.hink.unshift(f); SPEL().spara();
+  SPEL().ritaHink(); rita();
+}
+document.getElementById('hinkLista').addEventListener('click', e => {
+  const b = e.target.closest('[data-akv]'); if (b) tillAkvariet(+b.dataset.akv, b);
+});
+vy.addEventListener('click', e => {
+  const b = e.target.closest('[data-hink]'); if (b) tillHinken(+b.dataset.hink);
+});
+
+// ---------- rita listan ----------
+let sim = [];   // simmande fiskar: { f, el, x, y, vx, vy, mal... }
+function rita() {
+  const { esc, SP, vikt, kr } = SPEL(), L = lista(), n = L.length;
+  $('#akvInfo').textContent = `${n} av ${PLATSER} platser · tjänar ${krMin(totalPerMin())} per minut`;
+  $('#akvLista').innerHTML = n ? [...L].sort((a, b) => b.pris - a.pris).map(f => `<div class="post">
+      <div class="akv-bild look-${f.look}"><img src="${SP[f.sp].img}" alt=""></div>
+      <h3>${esc(SP[f.sp].namn)}</h3>
+      <div class="rad"><span>${vikt(f.kg)}</span><strong>${kr(f.pris)}</strong></div>
+      <div class="akv-ger">Ger ${krMin(perMin(f))} per minut</div>
+      <button class="knapp vit-bla liten" data-hink="${f.uid}"><span>Till hinken</span></button>
+    </div>`).join('') : '<div class="tom"><b>Akvariet är tomt</b>Gå till Hinken och tryck på<br>"Till akvariet" på en fisk du vill spara.</div>';
+  byggSim();
+}
+
+// ---------- simmande fiskar ----------
+function bredd(f) {
+  const sp = SPEL().SP[f.sp];
+  const b = 70 + 32 * Math.log10(Math.max(1, sp.max / 0.05));    // större arter blir större
+  const s = { liten: .8, normal: 1, stor: 1.15, gigantisk: 1.3, kolossal: 1.42, astronomisk: 1.55 }[f.storlek] || 1;
+  return Math.min(230, b * s);
+}
+function byggSim() {
+  const W = tank.clientWidth || 600, H = tank.clientHeight || 320;
+  const finns = new Map(sim.map(s => [s.f.uid, s]));
+  const nya = [];
+  for (const f of lista()) {
+    let s = finns.get(f.uid);
+    if (!s) {
+      const el = document.createElement('div');
+      const w = bredd(f), sp = SPEL().SP[f.sp];
+      el.className = `akv-fisk look-${f.look}`;
+      el.style.width = w + 'px';
+      el.innerHTML = `<img src="${sp.img}" alt="" draggable="false"><span class="akv-namn">${SPEL().esc(sp.namn)}</span>`;
+      el.addEventListener('click', () => { el.classList.add('visa'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('visa'), 2200); });
+      simLager.appendChild(el);
+      s = { f, el, w, h: w / (sp.ar || 2.5), x: Math.random() * (W - w), y: 20 + Math.random() * (H * .6), vx: 0, vy: 0, dir: 1, fas: Math.random() * 6 };
+      nyttMal(s, W, H);
+    }
+    finns.delete(f.uid); nya.push(s);
+  }
+  for (const s of finns.values()) s.el.remove();
+  sim = nya;
+}
+function nyttMal(s, W, H) {
+  s.mx = Math.random() * Math.max(10, W - s.w);
+  s.my = 16 + Math.random() * Math.max(10, H * .72 - s.h);
+  s.fart = 22 + Math.random() * 28;              // px per sekund, lugnt
+  s.vila = Math.random() < .3 ? 1 + Math.random() * 2 : 0;
+}
+let senast = 0;
+function simma(t) {
+  requestAnimationFrame(simma);
+  const dt = Math.min(.05, (t - senast) / 1000 || 0); senast = t;
+  if (!vy.classList.contains('aktiv') || !sim.length) return;
+  const W = tank.clientWidth, H = tank.clientHeight;
+  for (const s of sim) {
+    s.fas += dt * 3;
+    if (s.vila > 0) { s.vila -= dt; }
+    else {
+      const dx = s.mx - s.x, dy = s.my - s.y, d = Math.hypot(dx, dy);
+      if (d < 8) nyttMal(s, W, H);
+      else { s.x += dx / d * s.fart * dt; s.y += dy / d * s.fart * dt * .6; if (Math.abs(dx) > 4) s.dir = dx > 0 ? 1 : -1; }
+    }
+    const gung = Math.sin(s.fas) * 3;
+    s.el.style.transform = `translate(${s.x}px,${s.y + gung}px)`;
+    s.el.firstChild.style.transform = `scaleX(${s.dir}) rotate(${Math.sin(s.fas * .7) * 2}deg)`;
+  }
+}
+requestAnimationFrame(simma);
+
+// ---------- pengar över tid ----------
+function mynt(belopp) {
+  if (!vy.classList.contains('aktiv') || !sim.length) return;
+  const s = sim[(Math.random() * sim.length) | 0];
+  const d = document.createElement('div');
+  d.className = 'akv-plus'; d.textContent = '+' + belopp + ' kr';
+  d.style.left = (s.x + s.w / 2) + 'px'; d.style.top = s.y + 'px';
+  simLager.appendChild(d); setTimeout(() => d.remove(), 1600);
+}
+let sparT = 0;
+function tjana(sek, borta) {
+  const S = SPEL().S, v = totalPerMin() / 60 * sek;
+  if (!v) return 0;
+  S.akvKassa = (S.akvKassa || 0) + v;
+  const hela = Math.floor(S.akvKassa);
+  if (hela >= 1) {
+    S.akvKassa -= hela; S.pengar += hela; S.akvTjanat = (S.akvTjanat || 0) + hela;
+    SPEL().ritaPengar(); if (!borta) mynt(hela);
+  }
+  return v;
+}
+// räkna in tiden medan spelet var stängt (högst BORTA_MAX)
+(() => {
+  const S = SPEL().S, nu = Date.now();
+  if (S.akvTid && lista().length) {
+    const sek = Math.min(BORTA_MAX, Math.max(0, (nu - S.akvTid) / 1000));
+    const v = Math.floor(tjana(sek, true));
+    if (v >= 1) setTimeout(() => SPEL().toast(`Akvariet tjänade ${v.toLocaleString('sv-SE')} kr medan du var borta`), 800);
+  }
+  S.akvTid = nu; SPEL().spara();
+})();
+setInterval(() => {
+  const S = SPEL().S;
+  tjana(1);
+  S.akvTid = Date.now();
+  $('#akvTjanat').textContent = (S.akvTjanat || 0).toLocaleString('sv-SE') + ' kr';
+  if (++sparT % 10 === 0) SPEL().spara();
+  if (sim.length !== lista().length) rita();   // t.ex. efter "Nollställ allt"
+}, 1000);
+
+document.getElementById('flikar').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (b && b.dataset.v === 'akvarium') requestAnimationFrame(rita);
+});
+addEventListener('resize', () => { const W = tank.clientWidth, H = tank.clientHeight; sim.forEach(s => { s.x = Math.min(s.x, W - s.w); s.y = Math.min(s.y, H * .72); nyttMal(s, W, H); }); });
+
+// bubblor och växter (bara utseende)
+(() => {
+  let h = '';
+  for (let i = 0; i < 14; i++) h += `<i class="akv-bubbla" style="left:${4 + Math.random() * 92}%;--b:${5 + Math.random() * 9}px;--t:${4 + Math.random() * 5}s;animation-delay:${-Math.random() * 9}s"></i>`;
+  const vaxt = (x, hh, c, d) => `<svg class="akv-vaxt" style="left:${x}%;height:${hh}%;animation-delay:${d}s" viewBox="0 0 40 120" preserveAspectRatio="xMidYMax meet"><path d="M20 120 C10 90 30 70 18 40 C12 25 22 12 20 0" stroke="${c}" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M20 120 C28 95 8 80 26 55" stroke="${c}" stroke-width="6" fill="none" stroke-linecap="round" opacity=".8"/></svg>`;
+  h += vaxt(4, 55, '#2f8a4a', 0) + vaxt(10, 38, '#3fa35a', -1.3) + vaxt(84, 60, '#2f8a4a', -.6) + vaxt(91, 42, '#4fb36a', -2);
+  $('#akvDekor').innerHTML = h;
+})();
+
+window.Akvarium = { rita, PLATSER, RANTA };
+rita();
+})();

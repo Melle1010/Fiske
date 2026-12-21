@@ -577,6 +577,7 @@ function ritaHink() {
       <div class="chips">${chips(f)}</div>
       <div class="rad"><span>${vikt(f.kg)}</span><strong>${kr(f.pris)}</strong></div>
       <button class="knapp guld liten monster-guld" data-salj="${f.uid}"><span>Sälj</span></button>
+      <button class="knapp turkos liten" data-akv="${f.uid}"><span>Till akvariet</span></button>
     </div>`).join('') : '<div class="tom"><b>Hinken är tom</b>Här hamnar fiskarna du behåller.<br>Åk ut med båten och tryck på Kasta.</div>';
 }
 let idxFilter = 'alla';
@@ -724,11 +725,18 @@ $('#tTur').onclick = e => { S.tur = !S.tur; spara(); e.currentTarget.setAttribut
 $('#tTur').setAttribute('aria-checked', S.tur);
 $('#tNoll').onclick = () => {
   const el = document.createElement('div'); el.className = 'skym';
-  el.innerHTML = `<div class="blad" style="text-align:center"><h3 style="padding:0">Nollställa allt?</h3><p class="sub">Pengar, hinken och hela fiskeindexet töms.</p><div style="display:flex;gap:14px"><button class="knapp vit-bla" data-a="nej"><span>Avbryt</span></button><button class="knapp" style="background:#c9302c;color:#fff;box-shadow:0 6px 0 #9c2420" data-a="ja"><span>Nollställ</span></button></div></div>`;
+  el.innerHTML = `<div class="blad" style="text-align:center"><h3 style="padding:0">Återställa hela spelet?</h3><p class="sub">Allt börjar om från början: pengar, hinken, akvariet, fiskeindexet, köpta spön, beten och båtar, upplåsta områden och var båten är. Det går inte att ångra.</p><div style="display:flex;gap:14px"><button class="knapp vit-bla" data-a="nej"><span>Avbryt</span></button><button class="knapp" style="background:#c9302c;color:#fff;box-shadow:0 6px 0 #9c2420" data-a="ja"><span>Återställ</span></button></div></div>`;
   el.querySelector('[data-a=nej]').onclick = () => el.remove();
-  el.querySelector('[data-a=ja]').onclick = () => { S = { pengar: 0, hink: [], idx: {}, kombo: {}, ljud: S.ljud, tur: S.tur, uid: 1 }; spara(); el.remove(); ritaAllt(); toast('Allt är nollställt'); };
+  el.querySelector('[data-a=ja]').onclick = () => {
+    const ljud = S.ljud;
+    try { Object.keys(localStorage).filter(k => k.startsWith('fiske')).forEach(k => localStorage.removeItem(k)); sessionStorage.clear(); } catch (e) {}
+    S = { pengar: 0, hink: [], idx: {}, kombo: {}, ljud, tur: false, uid: 1 }; spara();
+    try { sessionStorage.setItem('fiske-aterstalld', '1'); } catch (e) {}
+    location.reload();   // laddar om så att båt, områden, butik och akvarium börjar från början
+  };
   $('#lager').appendChild(el);
 };
+try { if (sessionStorage.getItem('fiske-aterstalld')) { sessionStorage.removeItem('fiske-aterstalld'); setTimeout(() => toast('Spelet är återställt'), 400); } } catch (e) {}
 
 // ================= ÖPPET FÖR ANDRA FILER (bat.js m.fl.) =================
 window.Fiske = {

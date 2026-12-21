@@ -310,7 +310,7 @@ function byggBat(info) {
   const p = bildCache[info.bild] || (bildCache[info.bild] = laddaPixlar(info.bild));
   p.then(px => {
     if (!px || batId !== info.bild) return;
-    const L = info.lang / 100, BR = 2, mitt = info.mitt / 100;           // meter (bilden är 200 cm bred)
+    const CMm = B().CM * U, L = info.lang * CMm, BR = 200 * CMm, mitt = info.mitt * CMm;   // meter; följer båtens storlek i 2D (bilden är 200 cm bred)
     const tex = new THREE.Texture(px.im); tex.needsUpdate = true; tex.anisotropy = 4;
     // halva bredden i varje kolumn (där bilden inte är genomskinlig)
     const N = 140, kol = [];

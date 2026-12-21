@@ -11,7 +11,7 @@ const VE = 20;
 const START = { x: 700 * 10, y: 1560 * 10 };   // mitt i Hemsjön
 const BARR = 40 * VE;        // barriären (bojlinjen) ute till havs ligger så här långt in från kartans kant
 const BOJ_AVST = 520;        // avstånd mellan bojarna
-const KANT = 100;            // båtens avstånd till stranden
+const KANT = 150;            // båtens avstånd till stranden (växer med båten)
 const SYN = 4923;            // zoom (875, sedan 25 %, 50 % och 3 gånger utzoomad, "mega utzoomad"): (bredd + höjd) / 2 delat med SYN, så att stående och liggande skärm får samma zoom
 const VMAX0 = 190, SVANG = 2.6;   // VMAX0 = träekans fart, andra båtar är snabbare (se utrustning.js)
 let VMAX = VMAX0;
@@ -75,8 +75,8 @@ float foam(vec2 p){float f=0.;
  for(int i=0;i<${SPAR_N};i++){vec4 q=uTr[i];if(q.w<=0.)continue;
   float wd=6.+q.z*10.;vec2 d=p-q.xy;f+=exp(-dot(d,d)/(wd*wd))*max(0.,1.-q.z/2.4)*q.w*.5;}
  vec2 d=p-uBoat.xy;float c=cos(uBoat.z),s=sin(uBoat.z);vec2 l=vec2(c*d.x+s*d.y,-s*d.x+c*d.y);
- float e=length((l-vec2(4.,0.))/vec2(90.,37.));
- f+=smoothstep(1.3,1.,e)*uBoat.w*(.7+smoothstep(25.,75.,l.x)*1.2);
+ float e=length((l-vec2(6.,0.))/vec2(135.,56.));
+ f+=smoothstep(1.3,1.,e)*uBoat.w*(.7+smoothstep(38.,112.,l.x)*1.2);
  return f;}
 void main(){
  vec2 fc=gl_FragCoord.xy;
@@ -314,7 +314,7 @@ function ritaVatten(t) {
 // Bilden är 510 x 200 cm, fören åt höger; båtens mitt ligger 272 cm från vänsterkanten.
 // bat-ror.png är samma båt utan åror i båten (då har gubben årorna i händerna).
 const bild = src => { const i = new Image(); i.src = src; return i; };
-const BAT_L = 200;                   // träekans längd i världsenheter
+const BAT_L = 300;                   // träekans längd i världsenheter (50 % större sedan 2026-12-21, var 200)
 const CM = BAT_L / 510;              // världsenheter per cm
 // båten spelaren använder (köps i Butik-fliken, se utrustning.js); bilderna laddas första gången de behövs
 const BATBILDER = {};
@@ -421,7 +421,7 @@ async function visaKort() {
   }
   finally { kortOppet = false; fiske.fisk = null; fiske.fangst = null; fiske.fangster = null; byt('sitter'); zoomKvar = 3; }
 }
-const FISKE_ZOOM = 11;
+const FISKE_ZOOM = 8;      // (båten är 50 % större, så lite mindre inzoomning än förr)
 let zoomKvar = 0;
 function uppdateraFiske(dt, t) {
   const f = fiske; f.t += dt;
@@ -682,7 +682,7 @@ function uppdatera(dt, t) {
   if (sparT > SPAR_DT) {
     sparT = 0;
     const s = Math.min(1, bat.v / VMAX);
-    if (s > .06) spar.push({ x: bat.x - Math.cos(bat.h) * 84, y: bat.y - Math.sin(bat.h) * 84, t0: t, s });
+    if (s > .06) spar.push({ x: bat.x - Math.cos(bat.h) * 126, y: bat.y - Math.sin(bat.h) * 126, t0: t, s });
     spar = spar.filter(q => t - q.t0 < 3.2).slice(-SPAR_N);
   }
   for (const q of splash) q.t += dt;

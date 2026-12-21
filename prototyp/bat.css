@@ -63,3 +63,10 @@ body:has(#vy-bat.aktiv) #pengar{position:fixed;top:max(14px,env(safe-area-inset-
 .bat-kasta.kasta{border:4px solid #fff}
 /* ingen blå fokusring eller tryckmarkering på mobilen */
 .bat-kasta,.bat-kasta:focus,.bat-kasta:focus-visible,.bat-kasta:active{outline:none;-webkit-tap-highlight-color:transparent}
+/* liggande telefon: båten står mitt på den låga skärmen, så Kasta-knappen flyttas ner till höger där den inte täcker båten */
+@media (orientation:landscape) and (max-height:560px){
+  .bat-kasta,.bat-kasta.napp{left:auto;right:max(18px,env(safe-area-inset-right));bottom:calc(max(12px,env(safe-area-inset-bottom)) + 84px);width:118px;height:118px;font-size:26px}
+  .bat-kasta.napp{width:140px;height:140px}
+  .bat-kasta .fiskikon{width:92px}
+  .bat-kasta.vantar{font-size:24px}
+}

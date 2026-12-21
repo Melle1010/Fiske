@@ -301,68 +301,103 @@ scene.add(vatten);
 const batGrupp = new THREE.Group(); scene.add(batGrupp);
 let batId = null;
 const bildCache = {};
+// båtens yta: bilden uppifrån där ytan är flat, och skarpa plankor (trä) eller jämn yta (plast, metall)
+// på de branta sidorna, där en bild uppifrån annars blir utdragen och suddig
+const batMat = (tex, plank) => new THREE.ShaderMaterial({
+  side: THREE.DoubleSide,
+  uniforms: { map: { value: tex }, uSol: { value: SOL }, uPlank: { value: plank } },
+  vertexShader: `varying vec2 vUv;varying vec3 vP,vN;void main(){vUv=uv;vP=position;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader: `uniform sampler2D map;uniform vec3 uSol;uniform float uPlank;varying vec2 vUv;varying vec3 vP,vN;
+  float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+  float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+  void main(){
+   vec4 t=texture2D(map,vUv);
+   vec3 nn=normalize(vN);if(!gl_FrontFacing)nn=-nn;
+   float brant=1.-smoothstep(.45,.8,abs(nn.y));
+   if(t.a<.5&&brant<.5)discard;
+   vec3 bas=texture2D(map,vUv,3.5).rgb;           // färgen på sidan (suddig med flit), detaljerna ritas här
+   float y=vP.y*100.,x=vP.x*100.;
+   float korn=n(vec2(x*.08,y*1.3+n(vec2(x*.02,y*.3))*3.))*.5+n(vec2(x*.3,y*4.))*.25;
+   float pl=fract(y/8.5),kant=smoothstep(.0,.06,pl)*smoothstep(1.,.86,pl);
+   vec3 tra=bas*(.82+.32*korn)*mix(.62,1.,kant)+vec3(.05,.03,.0)*smoothstep(.86,.95,pl);
+   vec3 slat=bas*(.92+.1*n(vec2(x*.05,y*.05)));
+   vec3 d=mix(slat,tra,uPlank)*(.62+.55*max(dot(nn,uSol),0.));
+   gl_FragColor=vec4(mix(t.rgb,d,brant),1.);}`,
+});
 function byggBat(info) {
-  // Båten byggs av själva båtbilden (samma som i 2D-vyn): bilden läggs uppifrån på ett skrov där relingen
-  // ligger högt och den inre bordläggningen sluttar ner mot durken. Rakt ovanifrån ser den därför ut precis
-  // som 2D-båten, och från gubbens ögon hänger relingen, sidorna och durken ihop med bilden.
+  // Båten byggs av en högupplöst bild (img/bat3d/, 6 px/cm, ritad av bat/rita_varianter.py med HOG=1) och
+  // båtens höjdkarta från samma ritning: reling, toftar, durk och motor får sin riktiga höjd.
+  // Rakt ovanifrån ser den ut precis som 2D-båten, och från gubbens ögon är den skarp.
   batId = info.bild;
   while (batGrupp.children.length) { const c = batGrupp.children.pop(); c.geometry.dispose(); }
-  const p = bildCache[info.bild] || (bildCache[info.bild] = laddaPixlar(info.bild));
-  p.then(px => {
-    if (!px || batId !== info.bild) return;
-    const CMm = B().CM * U, L = info.lang * CMm, BR = 200 * CMm, mitt = info.mitt * CMm;   // meter; följer båtens storlek i 2D (bilden är 200 cm bred)
-    const tex = new THREE.Texture(px.im); tex.needsUpdate = true; tex.anisotropy = 4;
-    // halva bredden i varje kolumn (där bilden inte är genomskinlig)
-    const N = 140, kol = [];
-    let kant = [0, 0, 0], nk = 0;
-    for (let i = 0; i <= N; i++) {
-      const x = Math.round(i / N * (px.w - 1));
-      let topp = -1;
-      for (let y = 0; y < px.h / 2; y++) if (px.d[(y * px.w + x) * 4 + 3] > 128) { topp = y; break; }
-      if (topp < 0) continue;
-      kol.push([i / N * L - mitt, (px.h / 2 - topp) / px.h * BR]);
-      const k = ((topp + 4) * px.w + x) * 4; kant[0] += px.d[k]; kant[1] += px.d[k + 1]; kant[2] += px.d[k + 2]; nk++;
+  const namn = info.bild.replace(/^.*\//, '').replace(/\.png$/, '');
+  const hojdP = bildCache[namn] || (bildCache[namn] = fetch('img/bat3d/' + namn + '-hojd.png').then(r => r.blob())
+    .then(b => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }))
+    .then(im => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0); return { w: im.width, h: im.height, d: x.getImageData(0, 0, im.width, im.height).data }; })
+    .catch(() => null));
+  hojdP.then(hk => {
+    if (!hk || batId !== info.bild) return;
+    const tex = new THREE.TextureLoader().load('img/bat3d/' + namn + '.webp');
+    tex.anisotropy = R.capabilities.getMaxAnisotropy(); tex.minFilter = THREE.LinearMipmapLinearFilter;
+    const CMm = B().CM * U, mitt = info.mitt;                          // meter per cm i sidled (följer båtens storlek i 2D)
+    const H0 = new Float32Array(hk.w * hk.h);
+    for (let k = 0; k < H0.length; k++) H0[k] = (hk.d[k * 4] * 256 + hk.d[k * 4 + 1]) / 100 - 50;   // höjd i cm, < 0 = utanför båten
+    // jämna ut höjdkartan lite (3 × 3) så att kanterna på toftar och reling inte blir sågtandade
+    const Hs = H0.slice();
+    for (let j = 1; j < hk.h - 1; j++) for (let i = 1; i < hk.w - 1; i++) {
+      const k = j * hk.w + i; if (H0[k] < 0) continue;
+      let sum = 0, n = 0;
+      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const v = H0[k + dj * hk.w + di]; if (v >= 0) { sum += v; n++; } }
+      Hs[k] = sum / n;
     }
-    kant = kant.map(v => v / nk / 255);
-    const relH = x => .46 + Math.pow(klamp((x + mitt - L * .55) / (L * .45), 0, 1), 2) * .2;   // relingen stiger mot fören
-    // avstånd in från kanten (m): relingen (6 cm), sedan sluttar bordläggningen ner till durken
-    const D = [0, .02, .04, .06, .08, .1, .12, .15, .18, .21, .26, .34, .45, .6, .8, 1];
-    const hojd = (x, d) => d <= .06 ? relH(x) : lerp(relH(x), .1, klamp((d - .06) / .16, 0, 1));
-    const R = D.length * 2 - 1, pos = [], uv = [], idx = [];
-    for (const [x, w] of kol) {
-      const rad = [];
-      for (let j = 0; j < D.length; j++) rad.push(-(w - Math.min(D[j], w)));                 // från ena kanten in mot mitten
-      for (let j = D.length - 2; j >= 0; j--) rad.push(w - Math.min(D[j], w));               // och ut till andra kanten
-      rad.forEach((z, j) => {
-        const d = w - Math.abs(z);
-        pos.push(x, hojd(x, d), z);
-        uv.push((x + mitt) / L, 1 - (z + BR / 2) / BR);
-      });
+    const H = (i, j) => Hs[j * hk.w + i];
+    const STEG = 1, nx = Math.floor(hk.w / STEG), nz = Math.floor(hk.h / STEG);
+    const pos = [], uv = [], idx = [], nr = new Int32Array(nx * nz).fill(-1);
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+      const ci = i * STEG, cj = j * STEG, hh = H(ci, cj);
+      if (hh < 0) continue;
+      nr[j * nx + i] = pos.length / 3;
+      pos.push((ci + .5 - mitt) * CMm, hh / 100 - .1, (cj + .5 - hk.h / 2) * CMm);
+      uv.push((ci + .5) / hk.w, 1 - (cj + .5) / hk.h);
     }
-    for (let i = 0; i < kol.length - 1; i++) for (let j = 0; j < R - 1; j++) {
-      const a = i * R + j, b = a + 1, c = a + R, d = c + 1;
-      idx.push(a, b, c, b, d, c);
+    for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) {
+      const a = nr[j * nx + i], b = nr[j * nx + i + 1], c = nr[(j + 1) * nx + i], d = nr[(j + 1) * nx + i + 1];
+      if (a >= 0 && b >= 0 && c >= 0) idx.push(a, c, b);
+      if (b >= 0 && c >= 0 && d >= 0) idx.push(b, c, d);
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     g.setIndex(idx); g.computeVertexNormals();
-    batGrupp.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: tex, alphaTest: .5, side: THREE.DoubleSide })));   // bilden har redan ljus och skuggor
-    // utsidan: lodräta sidor från relingen ner under vattnet, i relingens färg (syns inte ovanifrån)
-    const yp = [], yn = [];
-    const ytter = new THREE.Color(...kant).multiplyScalar(.8);
-    const fyra = (a, b, c, d, n) => { for (const v of [a, b, c, a, c, d]) { yp.push(...v); yn.push(...n); } };
-    for (const sida of [1, -1]) for (let i = 0; i < kol.length - 1; i++) {
-      const [x0, w0] = kol[i], [x1, w1] = kol[i + 1];
-      const n = new THREE.Vector3(-(w1 - w0) * sida, 0, sida * (x1 - x0)).normalize().toArray();
-      fyra([x0, -.08, w0 * sida], [x1, -.08, w1 * sida], [x1, relH(x1), w1 * sida], [x0, relH(x0), w0 * sida], n);
+    const tra = /^(bat|bat-lyx)$/.test(namn);
+    batGrupp.add(new THREE.Mesh(g, batMat(tex, tra ? 1 : 0)));
+    // utsidan: lodräta sidor från kanten ner under vattnet (syns inte ovanifrån)
+    const yp = [], yuv = [];
+    const kanter = [];
+    for (let i = 0; i < nx; i++) {
+      let a = -1, b = -1;
+      for (let j = 0; j < nz; j++) if (nr[j * nx + i] >= 0) { if (a < 0) a = j; b = j; }
+      if (a >= 0) kanter.push([i, a, b]);
     }
-    const [xa, wa] = kol[0];                 // akterspegeln
-    fyra([xa, -.08, -wa], [xa, -.08, wa], [xa, relH(xa), wa], [xa, relH(xa), -wa], [-1, 0, 0]);
+    const pk = (i, j) => { const k = nr[j * nx + i] * 3; return [pos[k], pos[k + 1], pos[k + 2]]; };
+    const puv = (i, j) => { const k = nr[j * nx + i] * 2; return [uv[k], uv[k + 1]]; };
+    const fyra = (p0, p1, u0, u1) => {           // från kanten (p0, p1) rakt ner till under vattnet
+      const q0 = [p0[0], -.08, p0[2]], q1 = [p1[0], -.08, p1[2]];
+      for (const [v, t] of [[p0, u0], [q0, u0], [q1, u1], [p0, u0], [q1, u1], [p1, u1]]) { yp.push(...v); yuv.push(...t); }
+    };
+    for (let k = 0; k < kanter.length - 1; k++) {
+      const [i0, a0, b0] = kanter[k], [i1, a1, b1] = kanter[k + 1];
+      if (i1 !== i0 + 1) continue;
+      fyra(pk(i0, a0), pk(i1, a1), puv(i0, a0), puv(i1, a1));
+      fyra(pk(i1, b1), pk(i0, b0), puv(i1, b1), puv(i0, b0));
+    }
+    const [ia, aa, ba] = kanter[0];               // akterspegeln
+    for (let j = aa; j < ba; j++) if (nr[j * nx + ia] >= 0 && nr[(j + 1) * nx + ia] >= 0) fyra(pk(ia, j + 1), pk(ia, j), puv(ia, j + 1), puv(ia, j));
     const yg = new THREE.BufferGeometry();
     yg.setAttribute('position', new THREE.Float32BufferAttribute(yp, 3));
-    yg.setAttribute('normal', new THREE.Float32BufferAttribute(yn, 3));
-    batGrupp.add(new THREE.Mesh(yg, new THREE.MeshLambertMaterial({ color: ytter, side: THREE.DoubleSide })));
+    yg.setAttribute('uv', new THREE.Float32BufferAttribute(yuv, 2));
+    yg.computeVertexNormals();
+    batGrupp.add(new THREE.Mesh(yg, batMat(tex, tra ? 1 : 0)));
   });
 }
 

@@ -117,7 +117,12 @@ def belys(namn):
     rgb = (tm ** (1 / 2.2) * 255).astype(np.uint8)
     alfa = (ALFA * 255).astype(np.uint8)
     pm = np.dstack([rgb * ALFA[..., None], alfa]).astype(np.uint8)
-    arr = np.asarray(Image.fromarray(pm, 'RGBA').reduce(2)).astype(np.float32)
+    # HOG=1: full upplösning (6 px/cm) för 3D-vyn, plus höjdkartan (1 px/cm, 16 bitar: (cm + 50) * 100)
+    hog = os.environ.get('HOG') == '1'
+    if hog:
+        hk = ndi.zoom(np.where(ALFA, Hg, -50), 1 / P, order=1)
+        Image.fromarray(np.clip((hk + 50) * 100, 0, 65535).astype(np.uint16)).save(os.path.join(UT, namn.replace('.png', '-hojd.png')))
+    arr = np.asarray(Image.fromarray(pm, 'RGBA') if hog else Image.fromarray(pm, 'RGBA').reduce(2)).astype(np.float32)
     a = np.maximum(arr[..., 3:4], 1)
     arr[..., :3] = np.clip(arr[..., :3] * 255 / a, 0, 255)
     ut = Image.fromarray(arr.astype(np.uint8), 'RGBA')

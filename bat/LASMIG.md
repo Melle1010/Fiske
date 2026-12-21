@@ -40,3 +40,8 @@ röd bensintank med slang till utombordaren, rep i fören och en fiskare i gul s
 Båtens mittpunkt (där den ska rotera) ligger 272/510 in från vänsterkanten och mitt på höjden.
 Till exempel i `bat.js`: `ctx.drawImage(bild, -bw * 272 / 510, -bh / 2, bw, bh)` där `bh = bw * 600 / 1530`.
 Skuggan på vattnet ritas av spelet (canvas `shadowBlur`), den är inte inbakad i bilden.
+
+## Högupplöst för 3D-vyn
+
+`HOG=1 python3 rita_varianter.py A|…|F utmapp` sparar båten i full upplösning (6 px/cm) och en höjdkarta (`*-hojd.png`, 1 px/cm, höjd i cm = (R·256 + G) / 100 − 50, under 0 = utanför båten).
+De ligger i `prototyp/img/bat3d/` (bilden som webp) och används av 3D-vyn (`prototyp/pov3d.js`), som bygger båten av höjdkartan.

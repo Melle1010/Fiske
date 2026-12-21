@@ -210,7 +210,7 @@ function fiskbild(f, opt = {}) {
 function chip(x, ny) {
   if (!x || !x.r) return '';
   const c = RC[x.r];
-  return `<span class="chip ${c === 'legend' ? 'legend' : ''}" style="--c:${c}">${x.n} ×${String(x.m).replace('.', ',')}${ny ? '<span class="ny">NY</span>' : ''}</span>`;
+  return `<span class="chip ${c === 'legend' ? 'legend' : ''}" style="--c:${c}">${x.n}${ny ? '<span class="ny">NY</span>' : ''}</span>`;
 }
 function chips(f, nya = {}) {
   return chip(ST[f.storlek], nya.storlek) + chip(UT[f.look], nya.look) + chip(UR[f.orig], nya.orig);
@@ -375,7 +375,6 @@ async function visaFangst(f, n, nya) {
   const el = document.createElement('div');
   el.className = 'skym fangst-skym' + (n >= 5 ? ' mork' : '');
   const bandKlass = n === 6 ? 'regn' : n === 5 ? 'gul' : '';
-  const m = multi(f);
   const nyTxt = [nya.storlek && ST[f.storlek].r && ST[f.storlek].n, nya.look && UT[f.look].r && UT[f.look].n, nya.orig && UR[f.orig].r && UR[f.orig].n].filter(Boolean);
   el.innerHTML = (n >= 4 ? `<div class="stralfalt ${n === 6 ? 'regn' : ''}" style="--sf:${n === 5 ? 'rgba(255,215,90,.32)' : 'rgba(255,150,60,.28)'}"></div>` : '') +
     (n === 5 || n === 6 ? `<div class="ljusstrale ${n === 6 ? 'regn' : ''}"></div>` : '') +
@@ -385,7 +384,6 @@ async function visaFangst(f, n, nya) {
     <h3>Du fick en ${esc(sp.namn.toLowerCase())}!</h3>
     <p class="latin">${esc(sp.latin)} · ${ART_RAR[sp.r].n.toLowerCase()}</p>
     <div class="chips">${chips(f, { storlek: nya.storlek && !nya.art, look: nya.look && !nya.art, orig: nya.orig && !nya.art })}</div>
-    ${m !== 1 ? `<p class="multi">Värdet gånger ${m.toLocaleString('sv-SE', { maximumFractionDigits: 2 })}</p>` : ''}
     <div class="fakta"><div><small>Vikt</small><b>${vikt(f.kg)}</b></div><div class="varde"><small>Värd</small><b class="vtal">0 kr</b></div></div>
     <div class="raknare">
       <div class="${nya.art ? 'okade' : ''}"><small>Arter i indexet</small><b>${Object.keys(S.idx).length} av ${ARTER.length}</b></div>
@@ -689,9 +687,9 @@ ljudIkon();
 // testpanel
 const opt = (lista, f) => lista.map(x => `<option value="${x.id}">${f(x)}</option>`).join('');
 $('#tArt').innerHTML = '<option value="slump">Slumpa art</option>' + opt(ARTER, a => `${a.nr}. ${esc(a.namn)}`);
-$('#tStorlek').innerHTML = opt(STORLEK, x => `${x.n}${x.r ? ` (${RN[x.r]}, ×${String(x.m).replace('.', ',')})` : ''}`);
-$('#tUtseende').innerHTML = opt(UTSEENDE, x => `${x.n}${x.r ? ` (${RN[x.r]}, ×${String(x.m).replace('.', ',')})` : ''}`);
-$('#tUrsprung').innerHTML = opt(URSPRUNG, x => `${x.n}${x.r ? ` (${RN[x.r]}, ×${String(x.m).replace('.', ',')})` : ''}`);
+$('#tStorlek').innerHTML = opt(STORLEK, x => `${x.n}${x.r ? ` (${RN[x.r]})` : ''}`);
+$('#tUtseende').innerHTML = opt(UTSEENDE, x => `${x.n}${x.r ? ` (${RN[x.r]})` : ''}`);
+$('#tUrsprung').innerHTML = opt(URSPRUNG, x => `${x.n}${x.r ? ` (${RN[x.r]})` : ''}`);
 $('#tStorlek').value = 'normal';
 $('#tFa').onclick = () => {
   let a = $('#tArt').value; if (a === 'slump') a = ARTER[(Math.random() * ARTER.length) | 0].id;

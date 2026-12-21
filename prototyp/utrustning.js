@@ -62,11 +62,16 @@ const typAv = id => Object.keys(typer).find(t => hitta(t, id));
 window.UTRUSTNING = { spon: SPON, beten: BETEN, batar: BATAR, hitta, typAv };
 
 // ---------- spelarens ägodelar (sparas i S.utr av app.js) ----------
+// spön och båtar: dyrare = bättre i allt. Beten lockar olika arter och väljs fritt.
+const RANGORDNAT = ['spo', 'bat'];
+const basta = (typ, ager) => typer[typ].filter(x => ager.includes(x.id)).sort((a, b) => b.pris - a.pris)[0] || typer[typ][0];
 const START = () => ({ ager: ['bambu', 'mask', 'traeka'], spo: 'bambu', bete: 'mask', bat: 'traeka' });
 const lage = () => {
   const S = window.SPEL && window.SPEL.S;
   if (!S) return START();
   if (!S.utr || !Array.isArray(S.utr.ager)) S.utr = START();
+  // Inga dåliga val (Melvin): spön och båtar är rangordnade efter pris, man använder alltid det bästa man äger
+  for (const typ of RANGORDNAT) S.utr[typ] = basta(typ, S.utr.ager).id;
   return S.utr;
 };
 const lyssnare = [];
@@ -76,18 +81,21 @@ window.utrustning = {
   bete: () => hitta('bete', lage().bete) || BETEN[0],
   bat: () => hitta('bat', lage().bat) || BATAR[0],
   ager: id => lage().ager.includes(id),
+  rangordnat: typ => RANGORDNAT.includes(typ),
+  // kan köpas = bättre än det bästa man redan har (för spön och båtar)
+  bättreAn: (typ, s) => !RANGORDNAT.includes(typ) || s.pris > basta(typ, lage().ager).pris,
   // hur mycket vanligare en art blir med betet som används (för att vikta valet av art)
   artVikt: artId => { const b = window.utrustning.bete(); return b.lockar.includes(artId) ? b.faktor : 1; },
   kop(id) {
     const typ = typAv(id), sak = hitta(typ, id), S = window.SPEL.S, u = lage();
-    if (u.ager.includes(id) || S.pengar < sak.pris) return false;
+    if (u.ager.includes(id) || S.pengar < sak.pris || !this.bättreAn(typ, sak)) return false;
     S.pengar -= sak.pris; u.ager.push(id); u[typ] = id;
     window.SPEL.spara(); window.SPEL.ritaPengar(); this.meddela();
     return true;
   },
   anvand(id) {
     const typ = typAv(id), u = lage();
-    if (!u.ager.includes(id)) return false;
+    if (!u.ager.includes(id) || RANGORDNAT.includes(typ)) return false;
     u[typ] = id; window.SPEL.spara(); this.meddela(); return true;
   },
   // anropas när något ändras (t.ex. ny båt) – bat.js och fiske-koden kan lyssna

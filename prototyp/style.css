@@ -341,3 +341,8 @@ button{font-family:inherit}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+/* flikikoner (ikoner.js): ikonen ovanför texten */
+.flikar button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:4px 2px}
+.flikar .flik-ikon{width:28px;height:24px;flex:none}
+.flikar .flik-text{font-size:18px;line-height:1.1}
+@media (max-width:440px){.flikar .flik-ikon{width:24px;height:21px}.flikar .flik-text{font-size:15px}}

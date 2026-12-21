@@ -44,7 +44,10 @@ function sakKort(typ, s) {
 }
 function rita() {
   flikarna.querySelectorAll('button').forEach(b => b.classList.toggle('vald', b.dataset.f === flik));
-  lista.innerHTML = U[LISTA[flik]].map(s => sakKort(flik, s)).join('');
+  const u = window.utrustning;
+  // spön och båtar: bara det man använder och det som är bättre (sämre saker försvinner, inga dåliga val)
+  const synliga = U[LISTA[flik]].filter(s => !u.rangordnat(flik) || u[flik]().id === s.id || u.bättreAn(flik, s));
+  lista.innerHTML = synliga.map(s => sakKort(flik, s)).join('');
 }
 flikarna.onclick = e => { const b = e.target.closest('[data-f]'); if (!b) return; flik = b.dataset.f; rita(); };
 lista.onclick = e => {

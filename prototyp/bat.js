@@ -411,6 +411,7 @@ function hugg() {               // spelaren trycker när det nappar
   byt('drillar', 1.3 + n * .25 + Math.random() * .5);
   const p = gubbeTillVarld(215, 118); fiske.flote.x = p.x; fiske.flote.y = p.y;
   if (F && F.LJ) { F.LJ.hugg(); F.LJ.drill(fiske.langd, n); }
+  if (window.VIBRATION) window.VIBRATION.drill(fiske.langd, n);
   return true;
 }
 async function visaKort() {
@@ -460,6 +461,7 @@ function uppdateraFiske(dt, t) {
         f.upp = { x: f.flote.x, y: f.flote.y }; f.flote = null; byt('upp', UPP_TID);
         splash.push({ x: f.upp.x, y: f.upp.y, t: 0, a: Math.random() * 6.28 });
         const F = API(); if (F && F.LJ) F.LJ.upp(f.niva);
+        if (window.VIBRATION) window.VIBRATION.upp();
       } break;
   }
   ritaKnapp();
@@ -475,7 +477,7 @@ function ritaKnapp() {
   const niva = pl ? pl.niva : 'vanlig';
   if (lage + niva === knappLage) return;
   // Kasta-knappen byter utseende för att platsen blev bättre/sämre: ett lågt, diskret ljud för den nya looken
-  if (lage === 'kasta' && knappLage.startsWith('kasta')) { const F = API(); if (F && F.LJ && F.LJ.plats) F.LJ.plats(niva); }
+  if (lage === 'kasta' && knappLage.startsWith('kasta')) { const F = API(); if (F && F.LJ && F.LJ.plats) F.LJ.plats(niva); if (niva !== 'vanlig' && window.VIBRATION) window.VIBRATION.plats(niva); }
   knappLage = lage + niva;
   knapp.className = 'knapp bat-kasta ' + lage + (lage === 'kasta' ? ' plats-' + niva : '');
   if (lage === 'napp') knappTxt.innerHTML = FISKIKON;   // "Dra upp!" visas som en fisk

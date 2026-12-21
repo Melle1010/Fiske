@@ -389,14 +389,22 @@ if (testa) {
 // ---------------- namnet på området man är i (från kartans window.omradeVid) ----------------
 const namnEl = el(`<p class="omr-namn borta" aria-live="polite"></p>`);
 scen.appendChild(namnEl);
-let iOmrade = null, namnTimer = 0;
+// Namnet visas BARA när båten åker in i ett annat område än det den var i (Melvin 2026-12-21),
+// alltså inte när spelet startar eller när man byter till Båt-fliken.
+let iOmrade = null, harAkt = false, kartaInne = false, namnTimer = 0;
+if (window.kartaKlar) window.kartaKlar.then(() => { kartaInne = true; });   // innan dess svarar omradeVid alltid Hemsjön
+const gomNamn = () => { clearTimeout(namnTimer); namnEl.classList.add('borta'); };
 setInterval(() => {
-  if (!window.omradeVid || !B.redo || !document.getElementById('vy-bat').classList.contains('aktiv')) { iOmrade = null; return; }
+  if (!kartaInne || !B.redo) return;
+  if (!document.getElementById('vy-bat').classList.contains('aktiv')) { gomNamn(); return; }
+  if (B.bat.v > 0) harAkt = true;
   const o = window.omradeVid(B.bat.x, B.bat.y), n = o && o.namn;
   if (!n || n === iOmrade) return;
+  const visa = iOmrade !== null && harAkt;   // vid start kan båten flyttas till en säker plats (kollaPlats i bat.js), det räknas inte
   iOmrade = n;
+  if (!visa) return;
   namnEl.textContent = n; namnEl.classList.remove('borta');
-  clearTimeout(namnTimer); namnTimer = setTimeout(() => namnEl.classList.add('borta'), 3500);
+  clearTimeout(namnTimer); namnTimer = setTimeout(gomNamn, 3500);
 }, 400);
 
 window.UPPLASNING = { lista: OMR, upplast: id => { const o = OMR.find(x => x.id === id || x.namn === id); return o ? upplast(o) : false; }, get sparrar() { return sparrar; }, byggOm: byggSparrar, visaKort: id => { const s = sparrar.find(x => x.o.id === id); if (s) visaKort(s); } };

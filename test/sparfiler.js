@@ -47,7 +47,7 @@ const post = { antal: 1, tyngst: 1.2, bast: 80, forst: 1, storlek: { stor: 1 }, 
 assert.deepStrictEqual(ladda(null), start(), 'nytt spel');
 const helt = { ...start(), pengar: 12345, hink: [fisk(3), fisk(4)], idx: { [nu.arter[0]]: post }, kombo: { a: 1 }, uid: 9, ljud: false,
   utr: { ager: ['bambu', 'glasfiber', 'mask', 'majs', 'traeka', 'plast'], spo: 'glasfiber', bete: 'majs', bat: 'plast' },
-  omraden: { skogstjarnen: 1 }, akv: [fisk(5)], akvKassa: 12.5, akvTjanat: 7, akvTid: 1000, totKg: 44, framtida: { x: 1 } };
+  omraden: { skogstjarnen: 1 }, akv: [fisk(5)], akvKassa: 12.5, akvTjanat: 7, akvTid: 1000, totKg: 44, batPlats: { x: 12000, y: 14000, h: 1.5 }, framtida: { x: 1 } };
 assert.deepStrictEqual(ladda(JSON.stringify(helt)), helt, 'ett helt sparat spel ska vara orört');
 assert.strictEqual(lager[P.KOPIA], JSON.stringify(helt), 'säkerhetskopia');
 
@@ -58,6 +58,15 @@ s = ladda(JSON.stringify({ ...helt, hink: [fisk(1, { sp: 'okand' }), fisk(2)] })
 assert.strictEqual(s.hink.length, 1); assert.strictEqual(s.undanlagda.length, 1);
 s.undanlagda[0].sp = nu.arter[0]; s = ladda(JSON.stringify(s));
 assert.strictEqual(s.hink.length, 2, 'undanlagd fisk kommer tillbaka'); assert.strictEqual(s.undanlagda, undefined);
+
+// båtens plats: saknas i gamla spel, och en trasig plats får inte stoppa spelet
+s = ladda(JSON.stringify({ ...helt, batPlats: undefined }));
+assert.strictEqual(s.batPlats, undefined); assert.strictEqual(s.pengar, 12345);
+for (const trasig of [null, 5, 'x', [], {}, { x: 'a', y: 1 }, { x: null, y: null, h: null }]) {
+  s = ladda(JSON.stringify({ ...helt, batPlats: trasig }));
+  assert.strictEqual(s.batPlats, undefined, 'trasig plats: ' + JSON.stringify(trasig)); assert.strictEqual(s.pengar, 12345);
+}
+assert.deepStrictEqual(ladda(JSON.stringify({ ...helt, batPlats: { x: 1, y: 2 } })).batPlats, { x: 1, y: 2, h: 0 });
 
 for (const k in lager) delete lager[k];
 lager[P.KOPIA] = JSON.stringify(helt); lager[P.NYCKEL] = '{"pengar":12';

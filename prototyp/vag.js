@@ -31,7 +31,7 @@ function* bygg(fritt, bredd, hojd, kant) {
       }
     }
   }
-  cache = { fritt, N, F, omr };
+  cache = { fritt, N, GW, GH, F, omr };
 }
 // anropas varje bild av bat.js: bygger högst ms millisekunder i taget tills rutnätet är klart
 function forbered(fritt, bredd, hojd, kant, ms) {
@@ -56,14 +56,14 @@ function hitta(fritt, bredd, hojd, start, mal, kant) {
 
   // 2. startrutan: där båten är, annars närmaste farbara ruta
   let s = cell(start.x, start.y);
-  if (!ok(s)) { s = narmast(s, ok); if (s < 0) return null; }
+  if (!ok(s)) { s = narmast(GW, GH, s, ok); if (s < 0) return null; }
 
   // 3. bara rutor i samma vattenområde som båten går att nå
   const O = cache.omr, hem = O[s], nas = i => O[i] === hem;
 
   // 4. målrutan: där man tryckte, eller närmaste ruta som går att nå
   let g = cell(mal.x, mal.y), exakt = true;
-  if (!nas(g)) { g = narmast(g, nas); exakt = false; if (g < 0) return null; }
+  if (!nas(g)) { g = narmast(GW, GH, g, nas); exakt = false; if (g < 0) return null; }
 
   // 5. A*. Det kostar lite extra att åka nära land, så att båten håller sig mitt i åar och sund.
   // Fälten sparas mellan sökningarna (de är stora). Bara rutor som användes förra gången behöver nollställas.
@@ -108,25 +108,36 @@ function hitta(fritt, bredd, hojd, start, mal, kant) {
     vag.push(pts[b]); a = b;
   }
   return vag;
+}
 
-  // närmaste ruta (räknat fågelvägen) där villkoret gäller, sökt i växande ringar
-  function narmast(i0, villkor) {
-    const x0 = i0 % GW, y0 = i0 / GW | 0;
-    let bast = -1, bd = Infinity;
-    for (let r = 1; r < Math.max(GW, GH); r++) {
-      if (r > Math.sqrt(bd) + 1) break;
-      for (let y = y0 - r; y <= y0 + r; y++) {
-        if (y < 0 || y >= GH) continue;
-        const steg = (y === y0 - r || y === y0 + r) ? 1 : 2 * r;
-        for (let x = x0 - r; x <= x0 + r; x += steg) {
-          if (x < 0 || x >= GW) continue;
-          const j = y * GW + x;
-          if (villkor(j)) { const d = (x - x0) ** 2 + (y - y0) ** 2; if (d < bd) { bd = d; bast = j; } }
-        }
+// närmaste ruta (räknat fågelvägen) där villkoret gäller, sökt i växande ringar
+function narmast(GW, GH, i0, villkor) {
+  const x0 = i0 % GW, y0 = i0 / GW | 0;
+  let bast = -1, bd = Infinity;
+  for (let r = 1; r < Math.max(GW, GH); r++) {
+    if (r > Math.sqrt(bd) + 1) break;
+    for (let y = y0 - r; y <= y0 + r; y++) {
+      if (y < 0 || y >= GH) continue;
+      const steg = (y === y0 - r || y === y0 + r) ? 1 : 2 * r;
+      for (let x = x0 - r; x <= x0 + r; x += steg) {
+        if (x < 0 || x >= GW) continue;
+        const j = y * GW + x;
+        if (villkor(j)) { const d = (x - x0) ** 2 + (y - y0) ** 2; if (d < bd) { bd = d; bast = j; } }
       }
     }
-    return bast;
   }
+  return bast;
+}
+
+// Går p att nå från hem? Ger null om båten kan ligga kvar vid p, annars den närmaste punkten som går att nå.
+// Ger undefined tills rutnätet är klart (se forbered).
+function nabar(hem, p) {
+  if (!cache) return undefined;
+  const { GW, GH, omr } = cache, ruta = q => Math.max(0, Math.min(GH - 1, Math.floor(q.y / CELL))) * GW + Math.max(0, Math.min(GW - 1, Math.floor(q.x / CELL)));
+  const h = omr[ruta(hem)], i0 = ruta(p);
+  if (!h || omr[i0] === h) return null;
+  const i = narmast(GW, GH, i0, i => omr[i] === h), x = (i % GW + .5) * CELL, y = ((i / GW | 0) + .5) * CELL;
+  return Math.hypot(x - p.x, y - p.y) < 3 * CELL ? null : { x, y };   // precis vid stranden är också bra
 }
 
 // enkel binär min-heap (ruta, prioritet)
@@ -151,5 +162,5 @@ class Heap {
   }
 }
 
-window.Vagsok = { hitta, forbered, glom: () => { cache = bygge = null; } };
+window.Vagsok = { hitta, nabar, forbered, glom: () => { cache = bygge = null; } };
 })();

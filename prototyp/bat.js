@@ -153,22 +153,32 @@ void main(){
   float sf=smoothstep(16.,0.,e2)*(.55+.6*noise(p*.11+uT*.35));
   sf+=smoothstep(40.,24.,e2)*smoothstep(10.,24.,e2)*.35*noise(p*.2-uT*.3);
   col=mix(col,vec3(.97,.99,1.),clamp(sf,0.,1.)*.85);
-  // vass: täta strån som vajar lite
+  // vass: tuvor av strån (uppifrån) med vatten emellan, vajar lite i vinden
   float va=V.r+(fbm(p*.045+1.)-.5)*.6+(noise(p*.12)-.5)*.25;
   float vs=smoothstep(.3,.42,va);
   if(vs>0.){vec2 q=p+vec2(sin(uT*1.3+p.y*.02),cos(uT*1.1+p.x*.02))*1.2;
-   float st=noise(q*.6)*.55+noise(q*1.5)*.45;
-   vec3 vc=mix(vec3(.26,.38,.13),vec3(.58,.60,.30),st)*(.8+.3*noise(q*.1));
-   vc*=.6+.5*smoothstep(.3,.75,va);
-   col=mix(col,vc,vs*smoothstep(.2,.4,st+vs*.25));}
+   col*=1.-.22*vs;                                  // skugga i vattnet mellan tuvorna
+   vec2 c0=floor(q/22.);float best=0.,ton=0.;
+   for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 c=c0+vec2(i,j);
+    if(rnd(c,13.)>vs*1.3)continue;
+    vec2 m=(c+.2+.6*vec2(rnd(c,14.),rnd(c,15.)))*22.;float r=(9.+9.*rnd(c,16.))*(.7+.6*vs);
+    vec2 d=q-m;float L=length(d)/r;if(L>=1.)continue;
+    float an=atan(d.y,d.x);
+    float stra=.5+.5*sin(an*(11.+7.*floor(rnd(c,17.)*3.))+rnd(c,18.)*6.28);   // strån som strålar ut från tuvans mitt
+    float h=(1.-L)*(.55+.45*stra)+.15*stra*(1.-L*L);
+    if(h>best){best=h;ton=rnd(c,19.);}}
+   vec3 vc=mix(vec3(.24,.36,.12),vec3(.60,.62,.30),ton*.6+best*.6);
+   vc*=.55+.75*best;
+   col=mix(col,vc,smoothstep(.04,.2,best));}
   // näckrosblad i lugna, söta vikar
   float nk=smoothstep(.08,.22,V.r)*(1.-smoothstep(.32,.45,va))*(1.-V.b);
   if(nk>0.){vec2 c=floor(p/56.);vec2 m=(c+.25+.5*vec2(rnd(c,7.),rnd(c,8.)))*56.;float r=13.+9.*rnd(c,9.);
    vec2 d=p-m;float L=length(d);float ang=atan(d.y,d.x)-rnd(c,10.)*6.28;
    float hack=step(.35,abs(mod(ang+3.14,6.28)-3.14));
-   if(rnd(c,11.)<nk*.9&&L<r&&hack>0.){vec3 lc=mix(vec3(.22,.45,.16),vec3(.35,.58,.22),L/r);
-    if(rnd(c,12.)>.85&&L<r*.4)lc=vec3(1.,.97,.9);
-    col=mix(col,lc*(.8+.3*sun.z),.95);}}
+   bool blad=rnd(c,11.)<nk*.9;
+   if(blad&&L<r&&hack>0.){vec3 lc=mix(vec3(.22,.45,.16),vec3(.35,.58,.22),L/r);
+    col=mix(col,lc*(.8+.3*sun.z),.95);}
+   if(blad&&rnd(c,12.)>.85&&L<r*.32){float k=L/(r*.32);col=mix(col,mix(vec3(1.,.96,.6),vec3(1.,.97,.93),smoothstep(.2,.5,k)),.95);}}
  }
  vec2 q=(fc-uRes*.5)/uRes;col*=1.-.35*dot(q,q);
  gl_FragColor=vec4(pow(col,vec3(.98)),1.);

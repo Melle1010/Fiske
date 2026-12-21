@@ -209,7 +209,7 @@ function skapaFisk(spId, storlek, look, orig) {
 //   (eller ett område-objekt { id, lista: [{ art, r, vikt }] } direkt från kartan, se karta.js arterVid)
 //   SPON[id]    = { namn, tur, storlek, napp }             tur = sällsynta modifieringar ×tur,
 //                                                          storlek = stora fiskar ×storlek, napp = napp kommer ×napp snabbare
-//   BETEN[id]   = { namn, tur, napp, arter: { artId: ×vikt } }   betet lockar vissa arter mer
+//   BETEN[id]   = { namn, tur, storlek, napp, fler, arter }   betet gör allt lite bättre (arter: valfritt, lockar arter)
 //   omradeVid(x, y) -> område-id där båten är (standard: null = alla arter)
 // Spelarens valda utrustning sparas i S.spo och S.bete.
 const OMRADEN = {};
@@ -239,7 +239,7 @@ function rollCatch(omrade, spo, bete, plats) {
   }
   if (!kandidater.length) kandidater = ARTER.map(a => ({ id: a.id, p: ART_RAR[a.r].w, r: a.r === 'v' ? 'vanlig' : 'x' }));
   const art = valjVar(kandidater, 'p', sallsynt);
-  const stor = (sp.storlek || 1) * (pl.storlek || 1);
+  const stor = (sp.storlek || 1) * (bt.storlek || 1) * (pl.storlek || 1);
   const st = valjVar(STORLEK, 'p', x => sallsynt(x) * (x.m > 1 ? stor : x.m < 1 ? 1 / stor : 1));
   const ut = valjVar(UTSEENDE, 'p', sallsynt);
   let ur = valjVar(URSPRUNG, 'p', sallsynt);
@@ -252,9 +252,9 @@ function rollCatch(omrade, spo, bete, plats) {
 }
 // hur många fiskar som nappar på en gång: spöets fler = { max, chans }. Varje extra fisk kommer med chansen,
 // så oftast blir det en, ibland två, och bara sällan ända upp till max.
-function antalFiskar(spo) {
-  const f = hamta(SPON, spo, 'start').fler; let n = 1;
-  if (f) while (n < f.max && Math.random() < f.chans) n++;
+function antalFiskar(spo, bete) {
+  const f = hamta(SPON, spo, 'start').fler, extra = hamta(BETEN, bete, 'mask').fler || 0; let n = 1;   // betet ökar spöets chans
+  if (f) while (n < f.max && Math.random() < f.chans + extra) n++;
   return n;
 }
 // hur länge man väntar på napp (sekunder)

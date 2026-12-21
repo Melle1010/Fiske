@@ -399,7 +399,7 @@ function hugg() {               // spelaren trycker när det nappar
   if (F) {
     const u = F.utrustning();
     // bättre spön kan få upp flera fiskar på en gång (utrustning.js fler); antalet slumpas, ofta blir det ändå bara en
-    const om = F.omradeVid(bat.x, bat.y), antal = F.antalFiskar ? F.antalFiskar(u.spo) : 1;
+    const om = F.omradeVid(bat.x, bat.y), antal = F.antalFiskar ? F.antalFiskar(u.spo, u.bete) : 1;
     fiske.fangster = Array.from({ length: antal }, () => F.rollCatch(om, u.spo, u.bete, fiske.plats))
       .map(x => ({ f: x, n: F.niva(x) })).sort((a, b) => a.n - b.n || a.f.pris - b.f.pris);   // bästa fisken sist
     fiske.fangst = fiske.fangster[fiske.fangster.length - 1].f;

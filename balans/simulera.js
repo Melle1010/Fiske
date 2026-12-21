@@ -22,10 +22,10 @@ function valj(lista, nyckel, faktor) {
   for (let i = 0; i < lista.length; i++) { r -= v[i]; if (r <= 0) return lista[i]; } return lista[lista.length - 1];
 }
 function fanga(om, spo, bete, plats) {
-  const tur = spo.sallsynt * (plats.tur || 1), sall = x => x.r && x.r !== 'vanlig' ? tur : 1;
-  const bv = id => bete.lockar.includes(id) ? bete.faktor : 1;
+  const tur = spo.sallsynt * (bete.sallsynt || 1) * (plats.tur || 1), sall = x => x.r && x.r !== 'vanlig' ? tur : 1;
+  const bv = id => 1;
   const kand = om.lista.map(x => ({ id: x.id, p: x.vikt * bv(x.id), r: x.r === 'v' ? 'vanlig' : 'x' }));
-  const art = valj(kand, 'p', sall), stor = spo.storlek * (plats.storlek || 1);
+  const art = valj(kand, 'p', sall), stor = spo.storlek * (bete.storlek || 1) * (plats.storlek || 1);
   const st = valj(T.STORLEK, 'p', x => sall(x) * (x.m > 1 ? stor : x.m < 1 ? 1 / stor : 1));
   const ut = valj(T.UTSEENDE, 'p', sall), ur = valj(T.URSPRUNG, 'p', sall);
   const sp = SP[art.id], r = Math.pow(Math.random(), 1.6);
@@ -34,14 +34,14 @@ function fanga(om, spo, bete, plats) {
   const n = m < 1.5 ? 0 : m < 3 ? 1 : m < 6 ? 2 : m < 15 ? 3 : m < 60 ? 4 : m < 500 ? 5 : 6;
   return { sp: art.id, pris, n };
 }
-const antalFiskar = spo => { let n = 1; const f = spo.fler; if (!f) return 1; while (n < f.max && Math.random() < f.chans) n++; return n; };
+const antalFiskar = (spo, bete) => { let n = 1; const f = spo.fler; if (!f) return 1; while (n < f.max && Math.random() < f.chans + (bete.fler || 0)) n++; return n; };
 // andel av kasten på guld- och diamantplatser (platser.js): en vanlig spelare åker till ringarna när de dyker upp
 const ANDEL = { guld: +(process.env.GULD || .25), diamant: +(process.env.DIAMANT || .04) };
 const slumpPlats = () => { const r = Math.random(); return r < ANDEL.diamant ? PL.diamant : r < ANDEL.diamant + ANDEL.guld ? PL.guld : PL.vanlig; };
 // sekunder för ett kast: sikta + kasta + vänta + reagera + drill + siluett + kort(en per fisk)
 const KORT = [2.6, 2.8, 3.2, 3.6, 5.2, 6.2, 7.5];
-function kastTid(spo, plats, fiskar) {
-  const vanta = (2.5 + Math.random() * 4.5) / ((1 / spo.napp) * (plats.napp || 1));
+function kastTid(spo, plats, fiskar, bete) {
+  const vanta = (2.5 + Math.random() * 4.5) / ((1 / spo.napp) * (1 / ((bete && bete.napp) || 1)) * (plats.napp || 1));
   const bast = Math.max(...fiskar.map(f => f.n));
   return .7 + .55 + vanta + .9 + (1.3 + bast * .25 + .25) + 2 + fiskar.reduce((s, f) => s + KORT[f.n] + (f.n >= 4 ? 1.6 : 0), 0);
 }
@@ -49,7 +49,7 @@ function kastTid(spo, plats, fiskar) {
 const evCache = new Map();
 function ev(om, spo, bete) {
   const k = om.id + spo.id + bete.id; if (evCache.has(k)) return evCache.get(k);
-  let kr = 0, tid = 0; for (let i = 0; i < 4000; i++) { const pl = slumpPlats(), fs_ = Array.from({ length: antalFiskar(spo) }, () => fanga(om, spo, bete, pl)); kr += fs_.reduce((s, f) => s + f.pris, 0); tid += kastTid(spo, pl, fs_); }
+  let kr = 0, tid = 0; for (let i = 0; i < 4000; i++) { const pl = slumpPlats(), fs_ = Array.from({ length: antalFiskar(spo, bete) }, () => fanga(om, spo, bete, pl)); kr += fs_.reduce((s, f) => s + f.pris, 0); tid += kastTid(spo, pl, fs_, bete); }
   const v = kr / tid; evCache.set(k, v); return v;
 }
 const ARTER_I = om => om.lista.map(x => x.id);
@@ -80,8 +80,8 @@ function spela(utskrift) {
       if (!bast || v > bast.v) bast = { v, om, b }; } }
     if (bast.om.id !== S.omHar) { S.t += 60 / S.bat.fart; S.omHar = bast.om.id; }   // åka dit
     if ((platsTid -= 1) <= 0) { plats = slumpPlats(); platsTid = 25; }
-    const fiskar = Array.from({ length: antalFiskar(S.spo) }, () => fanga(bast.om, S.spo, bast.b, plats));
-    const dt = kastTid(S.spo, plats, fiskar) * SPILL; S.t += dt; kast++;
+    const fiskar = Array.from({ length: antalFiskar(S.spo, bast.b) }, () => fanga(bast.om, S.spo, bast.b, plats));
+    const dt = kastTid(S.spo, plats, fiskar, bast.b) * SPILL; S.t += dt; kast++;
     for (const f of fiskar) {
       S.arter.add(f.sp);
       // akvariet: behåll de värdefullaste, sälj resten

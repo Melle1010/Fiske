@@ -6,8 +6,7 @@
 //   spö:  storlek  – gånger högre chans till Stor fisk och större (1 = som vanligt)
 //         sallsynt – gånger högre chans till ovanligt utseende och ursprung (1 = som vanligt)
 //         napp     – väntetiden på napp gångras med detta (0,7 = 30 % snabbare napp)
-//   bete: lockar   – arter (id) som blir lockar gånger vanligare med betet
-//         faktor   – hur mycket vanligare de lockade arterna blir
+//   bete: samma som spö (sallsynt, storlek, napp) och fler = extra chans till flera fiskar (läggs till spöets)
 //   båt:  fart     – båtens fart gånger detta (1 = träekan)
 //         broms    – hur snabbt båten stannar (t.ex. när man trycker Kasta medan den åker), 1 = träekan
 // Ordningen i listorna är också ordningen man låser upp sakerna i: bara nästa sak går att köpa.
@@ -38,42 +37,33 @@ const SPON = [
   { id: 'legend', namn: 'Legendspöet', pris: 1600000, storlek: 3.2, sallsynt: 4.3, napp: .52, fler: { max: 5, chans: .26 }, farg: '#e0457b',
     text: 'Det bästa spöet som finns. Med tur upp till fem fiskar på en gång!' },
 ];
-const KARPFISK = ['mort', 'braxen', 'karp', 'ruda', 'sutare', 'id', 'sarv', 'bjorkna', 'faren', 'silverruda', 'vimma', 'farna', 'stam', 'gronling'];
+// Beten fungerar som spön (Melvin): varje bättre bete ger lite högre chans till sällsynta och större fiskar, snabbare napp
+// och (fler) högre chans till flera fiskar på en gång (läggs till spöets chans). Det bästa betet man äger används alltid.
 const BETEN = [
-  { id: 'mask', namn: 'Mask', pris: 0, faktor: 1, lockar: [], farg: '#c96d6d',
-    text: 'Fungerar på det mesta, men lockar inget särskilt.' },
-  { id: 'majs', namn: 'Majs', pris: 150, faktor: 4, farg: '#f2c230', grupp: 'Karpfiskar', lockar: KARPFISK,
-    text: 'Lockar karp, braxen, mort och andra karpfiskar.' },
-  { id: 'larver', namn: 'Fluglarver', pris: 600, faktor: 5, farg: '#e9dcc0', grupp: 'Småfisk',
-    lockar: ['elritsa', 'gars', 'loja', 'nors', 'storspigg', 'smaspigg', 'tangspigg', 'stensimpa', 'bergsimpa', 'hornsimpa', 'sandkrypare', 'nissoga', 'sandstubb', 'lerstubb', 'svart_smorbult', 'svartmunnad_smorbult', 'sjustralig_smorbult', 'backnejonoga', 'flodnejonoga'],
-    text: 'Små fiskar som är lätta att missa. Bra för fiskeindexet.' },
-  { id: 'spinnare', namn: 'Spinnare', pris: 1800, faktor: 5, farg: '#c0c7cf', grupp: 'Rovfiskar',
-    lockar: ['abborre', 'gadda', 'gos', 'asp', 'lake', 'oring'],
-    text: 'Blänker i vattnet. Lockar abborre, gädda och gös.' },
-  { id: 'fluga', namn: 'Fluga', pris: 5000, faktor: 5, farg: '#7a3fb0', grupp: 'Laxfiskar',
-    lockar: ['oring', 'roding', 'harr', 'lax', 'regnbage', 'backroding', 'kanadaroding', 'sik', 'sikloja'],
-    text: 'Lockar öring, röding, harr och lax.' },
-  { id: 'nattkrypare', namn: 'Nattkrypare', pris: 9000, faktor: 6, farg: '#8a4a3a', grupp: 'Nattfiskar',
-    lockar: ['al', 'lake', 'sutare', 'ruda', 'karp', 'mal', 'havsnejonoga', 'tanglake'],
-    text: 'Stor daggmask. Lockar ål, lake, sutare och mal.' },
-  { id: 'rakor', namn: 'Räkor', pris: 16000, faktor: 5, farg: '#f08a6c', grupp: 'Bottenfiskar i havet',
-    lockar: ['torsk', 'kolja', 'vitling', 'skrubbskadda', 'rodspatta', 'sjotunga', 'piggvar', 'havskatt', 'tanglake', 'rotsimpa', 'slatvar', 'bergskadda', 'rodtunga', 'lerskadda', 'sandskadda', 'glasvar'],
-    text: 'Lockar torsk, kolja och plattfiskar.' },
-  { id: 'wobbler', namn: 'Wobbler', pris: 40000, faktor: 6, farg: '#2a8f48', grupp: 'Stora rovfiskar',
-    lockar: ['gadda', 'gos', 'asp', 'mal', 'lax', 'oring', 'havsabborre', 'berggylta', 'hornfisk'],
-    text: 'Simmar som en riktig fisk. Lockar storgädda, gös och lax.' },
-  { id: 'pirk', namn: 'Pirk', pris: 70000, faktor: 6, farg: '#9fb7c9', grupp: 'Stora havsfiskar',
-    lockar: ['torsk', 'sej', 'makrill', 'langa', 'lyrtorsk', 'kummel', 'blalanga', 'halleflundra', 'havsabborre', 'taggmakrill', 'brosme', 'paddtorsk'],
-    text: 'Tung blank metallbit. Lockar sej, makrill och långa.' },
-  { id: 'sillbit', namn: 'Sillbit', pris: 160000, faktor: 7, farg: '#5f7f9a', grupp: 'Hajar och jättar',
-    lockar: ['pigghaj', 'habrand', 'brugd', 'hagal', 'smafl_rodhaj', 'tonfisk', 'marulk', 'klumpfisk', 'klorocka', 'knaggrocka'],
-    text: 'Doftar starkt. Lockar hajar och havets jättar.' },
-  { id: 'blackfisk', namn: 'Bläckfisk', pris: 350000, faktor: 8, farg: '#b56a9a', grupp: 'Djuphavets fiskar',
-    lockar: ['marulk', 'sankt_persfisk', 'kungsfisk', 'silverfisk', 'parlemorfisk', 'havsmus', 'multe', 'sjokock', 'oxsimpa', 'rodknot', 'tobiskung', 'blalanga', 'fyrtommad_skarlanga'],
+  { id: 'mask', namn: 'Mask', pris: 0, sallsynt: 1, storlek: 1, napp: 1, farg: '#c96d6d',
+    text: 'En vanlig mask. Fungerar på det mesta.' },
+  { id: 'majs', namn: 'Majs', pris: 150, sallsynt: 1.04, storlek: 1.03, napp: .97, farg: '#f2c230',
+    text: 'Lite bättre än mask. Fiskarna nappar lite fortare.' },
+  { id: 'larver', namn: 'Fluglarver', pris: 600, sallsynt: 1.08, storlek: 1.06, napp: .95, farg: '#e9dcc0',
+    text: 'Små larver som fiskarna älskar.' },
+  { id: 'spinnare', namn: 'Spinnare', pris: 1800, sallsynt: 1.12, storlek: 1.1, napp: .93, farg: '#c0c7cf',
+    text: 'Blänker i vattnet och lockar fler fiskar.' },
+  { id: 'fluga', namn: 'Fluga', pris: 5000, sallsynt: 1.17, storlek: 1.13, napp: .91, farg: '#7a3fb0',
+    text: 'Lätt och fin. Fler ovanliga fiskar.' },
+  { id: 'nattkrypare', namn: 'Nattkrypare', pris: 9000, sallsynt: 1.22, storlek: 1.17, napp: .89, farg: '#8a4a3a',
+    text: 'Stor och saftig daggmask. Lockar större fiskar.' },
+  { id: 'rakor', namn: 'Räkor', pris: 16000, sallsynt: 1.28, storlek: 1.2, napp: .87, fler: .02, farg: '#f08a6c',
+    text: 'Doftar gott. Ibland nappar två fiskar samtidigt.' },
+  { id: 'wobbler', namn: 'Wobbler', pris: 40000, sallsynt: 1.34, storlek: 1.24, napp: .85, fler: .03, farg: '#2a8f48',
+    text: 'Simmar som en riktig fisk.' },
+  { id: 'pirk', namn: 'Pirk', pris: 70000, sallsynt: 1.4, storlek: 1.28, napp: .83, fler: .04, farg: '#9fb7c9',
+    text: 'Tung blank metallbit som syns långt.' },
+  { id: 'sillbit', namn: 'Sillbit', pris: 160000, sallsynt: 1.47, storlek: 1.32, napp: .81, fler: .05, farg: '#5f7f9a',
+    text: 'Doftar starkt. Lockar de riktigt stora fiskarna.' },
+  { id: 'blackfisk', namn: 'Bläckfisk', pris: 350000, sallsynt: 1.55, storlek: 1.36, napp: .79, fler: .06, farg: '#b56a9a',
     text: 'Lockar konstiga och vackra fiskar från djupet.' },
-  { id: 'lysbete', namn: 'Lysande bete', pris: 850000, faktor: 10, farg: '#5fe0c8', grupp: 'Legendariska fiskar',
-    lockar: ['stor', 'tonfisk', 'brugd', 'klumpfisk', 'mal', 'halleflundra', 'kanadaroding', 'majfisk', 'habrand'],
-    text: 'Lyser i mörkret. Lockar de allra sällsyntaste fiskarna.' },
+  { id: 'lysbete', namn: 'Lysande bete', pris: 850000, sallsynt: 1.65, storlek: 1.4, napp: .76, fler: .08, farg: '#5fe0c8',
+    text: 'Det bästa betet som finns. Lyser i mörkret.' },
 ];
 // bild: bilden ovanifrån, fören åt höger. lang/mitt i cm (båtens längd och var den vrider sig).
 const BATAR = [
@@ -97,8 +87,8 @@ const typAv = id => Object.keys(typer).find(t => hitta(t, id));
 window.UTRUSTNING = { spon: SPON, beten: BETEN, batar: BATAR, hitta, typAv };
 
 // ---------- spelarens ägodelar (sparas i S.utr av app.js) ----------
-// spön och båtar: dyrare = bättre i allt. Beten lockar olika arter och väljs fritt.
-const RANGORDNAT = ['spo', 'bat'];
+// spön, beten och båtar: dyrare = bättre i allt, och det bästa man äger används alltid.
+const RANGORDNAT = ['spo', 'bete', 'bat'];   // allt är rangordnat: det bästa man äger används alltid
 const basta = (typ, ager) => typer[typ].filter(x => ager.includes(x.id)).sort((a, b) => b.pris - a.pris)[0] || typer[typ][0];
 const START = () => ({ ager: ['bambu', 'mask', 'traeka'], spo: 'bambu', bete: 'mask', bat: 'traeka' });
 const lage = () => {
@@ -127,8 +117,6 @@ window.utrustning = {
     return i <= hogsta + 1;
   },
   foregaende: (typ, s) => typer[typ][typer[typ].indexOf(s) - 1] || null,
-  // hur mycket vanligare en art blir med betet som används (för att vikta valet av art)
-  artVikt: artId => { const b = window.utrustning.bete(); return b.lockar.includes(artId) ? b.faktor : 1; },
   kop(id) {
     const typ = typAv(id), sak = hitta(typ, id), S = window.SPEL.S, u = lage();
     if (u.ager.includes(id) || S.pengar < sak.pris || !this.bättreAn(typ, sak) || !this.upplast(typ, sak)) return false;
@@ -151,6 +139,6 @@ window.utrustning = {
 addEventListener('DOMContentLoaded', () => {
   const F = window.Fiske; if (!F || !F.SPON) return;
   for (const s of SPON) F.SPON[s.id] = { namn: s.namn, tur: s.sallsynt, storlek: s.storlek, napp: 1 / s.napp, fler: s.fler || null };
-  for (const b of BETEN) F.BETEN[b.id] = { namn: b.namn, tur: 1, napp: 1, arter: b.lockar.length ? Object.fromEntries(b.lockar.map(id => [id, b.faktor])) : null };
+  for (const b of BETEN) F.BETEN[b.id] = { namn: b.namn, tur: b.sallsynt, storlek: b.storlek, napp: 1 / b.napp, fler: b.fler || 0, arter: null };
 });
 })();

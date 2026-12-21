@@ -3,9 +3,11 @@ def url(svg): return "url(\"data:image/svg+xml,"+urllib.parse.quote(svg,safe="=:
 def S(w,h,body,par="xMidYMid slice"): return f"<svg xmlns='http://www.w3.org/2000/svg' width='{w}' height='{h}' viewBox='0 0 {w} {h}' preserveAspectRatio='{par}'>{body}</svg>"
 random.seed(4)
 F={'butik':('#f2b630','#b9851a'),'hinken':('#2a8f48','#1c6532'),'akvarium':('#13808f','#0c5a65'),'index':('#7a3fb0','#522a78')}
-css=["/* Bakgrund per flik: tre varianter att välja mellan (Melvin 2026-12-21). Väljs i Testa, sparas i localStorage fiske-bgv. */",
-"html[class*=bgv]:has(.vy.aktiv:not(#vy-bat):not(#vy-testa)) body{background:transparent}"]
-def rule(v,flik,decl): css.append(f"html.bgv{v}:has(#vy-{flik}.aktiv){{{decl}}}")
+css=["/* Bakgrund per flik: stora mjuka former i flikens färg (variant 2, vald av Melvin 2026-12-21). */",
+"html:has(#vy-butik.aktiv,#vy-hinken.aktiv,#vy-akvarium.aktiv,#vy-index.aktiv) body{background:transparent}"]
+def rule(v,flik,decl):
+    # Melvin valde variant 2 (Stora former). Variant 1 och 3 ligger kvar i skriptet men skrivs inte ut.
+    if v == 2: css.append(f"html:has(#vy-{flik}.aktiv){{{decl}}}")
 
 # ===== Variant 1: Miljö (en scen per flik) =====
 # butik: randig markis upptill + träbänk nertill
@@ -49,5 +51,4 @@ vg=S(200,80,"<rect width='200' height='80' fill='#dff2f3'/><path d='M0 30 q50 -2
 rule(3,'akvarium',f"background:{url(vg)} 0 0/200px 80px repeat fixed")
 # index: rutpapper (stort rutnät)
 rule(3,'index',"background:linear-gradient(#7a3fb033 3px,transparent 3px) 0 0/48px 48px fixed,linear-gradient(90deg,#7a3fb033 3px,transparent 3px) 0 0/48px 48px fixed,#f6f1fc")
-css+=[".bgval-rad{display:grid;grid-template-columns:1fr 1fr;gap:10px}",".bgval-knapp{font:inherit;font-size:18px;font-weight:900;padding:12px 8px;border-radius:18px;border:3px solid var(--kant);background:#fff;color:var(--ink);cursor:pointer}",".bgval-knapp.vald{background:var(--ink);border-color:var(--ink);color:#fff}"]
 open(__import__('os').path.join(__import__('os').path.dirname(__file__),'..','bakgrund.css'),'w').write("\n".join(css)+"\n")

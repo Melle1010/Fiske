@@ -4,7 +4,7 @@
 (() => {
 const SPEL = () => window.SPEL;
 const PLATSER = 8;            // så många fiskar får plats
-const RANTA = 0.02;           // 2 % av fiskens värde per minut
+const RANTA = 0.01;           // 1 % av fiskens värde per minut
 const BORTA_MAX = 3 * 3600;   // när man inte är inne i spelet tjänar fiskarna i högst 3 timmar (Melvin)
 const vy = document.getElementById('vy-akvarium');
 if (!vy) return;
@@ -14,7 +14,7 @@ const tank = $('#akvTank'), simLager = $('#akvSim');
 const lista = () => { const S = SPEL().S; return S.akv || (S.akv = []); };
 const perMin = f => f.pris * RANTA;
 const totalPerMin = () => lista().reduce((a, f) => a + perMin(f), 0);
-const krMin = v => (v < 10 ? v.toLocaleString('sv-SE', { maximumFractionDigits: 1 }) : Math.round(v).toLocaleString('sv-SE')) + ' kr';
+const krMin = v => (v < 10 ? v.toLocaleString('sv-SE', { maximumFractionDigits: v < 1 ? 2 : 1 }) : Math.round(v).toLocaleString('sv-SE')) + ' kr';
 
 // ---------- flytta fiskar ----------
 function tillAkvariet(uid, knapp) {

@@ -376,5 +376,18 @@ if (testa) {
   testa.insertBefore(k, sista);
 }
 
+// ---------------- namnet på området man är i (från kartans window.omradeVid) ----------------
+const namnEl = el(`<p class="omr-namn borta" aria-live="polite"></p>`);
+scen.appendChild(namnEl);
+let iOmrade = null, namnTimer = 0;
+setInterval(() => {
+  if (!window.omradeVid || !B.redo || !document.getElementById('vy-bat').classList.contains('aktiv')) { iOmrade = null; return; }
+  const o = window.omradeVid(B.bat.x, B.bat.y), n = o && o.namn;
+  if (!n || n === iOmrade) return;
+  iOmrade = n;
+  namnEl.textContent = n; namnEl.classList.remove('borta');
+  clearTimeout(namnTimer); namnTimer = setTimeout(() => namnEl.classList.add('borta'), 3500);
+}, 400);
+
 window.UPPLASNING = { lista: OMR, upplast: id => { const o = OMR.find(x => x.id === id || x.namn === id); return o ? upplast(o) : false; }, get sparrar() { return sparrar; }, byggOm: byggSparrar, visaKort: id => { const s = sparrar.find(x => x.o.id === id); if (s) visaKort(s); } };
 })();

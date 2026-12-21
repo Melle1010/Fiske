@@ -548,7 +548,7 @@ function firaNiva(n, fvEl) {
 }
 
 
-// Används BARA till "Akvariet är fullt" och "Du köpte …". Melvin vill inte ha några andra textpopups (2026-12-21).
+// Används BARA till "Akvariet är fullt" och "Du köpte …". Utöver dem och områdesnamnet (omraden.js) vill Melvin inte ha några textpopups (2026-12-21).
 function toast(t) { document.querySelectorAll('.toast').forEach(x => x.remove()); const d = document.createElement('div'); d.className = 'toast'; d.setAttribute('role', 'status'); d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2700); }
 
 // ================= SÄLJA =================

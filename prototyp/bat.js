@@ -18,8 +18,10 @@ let VMAX = VMAX0;
 const HALL_MS = 200, HALL_PX = 14;
 const SPAR_N = 40, SPAR_DT = .08;   // kölvattnets minnespunkter
 
-const bat = { x: START.x, y: START.y, h: -Math.PI / 2, v: 0 };
-const kam = { x: START.x, y: START.y };
+// Båten börjar där den låg när spelet stängdes (S.batPlats). Nya spel och gamla sparade spel utan plats börjar i Hemsjön.
+const sparad = window.SPEL && window.SPEL.S.batPlats;
+const bat = sparad ? { x: sparad.x, y: sparad.y, h: sparad.h, v: 0 } : { x: START.x, y: START.y, h: -Math.PI / 2, v: 0 };
+const kam = { x: bat.x, y: bat.y };
 let mal = null, hall = null;
 let vag = [], fast = 0;   // vag: punkterna båten åker via till målet (se vag.js), fast: hur länge båten inte kommit närmare
 let spar = [], sparT = 0, splash = [];
@@ -758,6 +760,32 @@ function uppdatera(dt, t) {
   splash = splash.filter(q => q.t < .6);
 }
 
+// ---------------- båtens plats sparas ----------------
+// S.batPlats följer alltid med båten, så allt som sparar spelet sparar även platsen. Dessutom sparas spelet när båten har
+// stannat och när man lämnar appen.
+let platsKollad = !sparad, akte = false;
+function minnsPlats() {
+  if (!window.SPEL) return;
+  const p = window.SPEL.S.batPlats || (window.SPEL.S.batPlats = {});
+  p.x = Math.round(bat.x); p.y = Math.round(bat.y); p.h = Math.round(vinkel(bat.h) * 1000) / 1000;
+  const aker = !!(mal || hall) || bat.v > 8;
+  if (akte && !aker) window.SPEL.spara();
+  akte = aker;
+}
+const lamnar = () => { if (akte) window.SPEL.spara(); };
+document.addEventListener('visibilitychange', () => { if (document.hidden) lamnar(); });
+addEventListener('pagehide', lamnar);
+// Kartan eller spärrarna kan ha ändrats i en uppdatering sedan platsen sparades. Ligger den nu på land, i ett låst område eller i
+// vatten som inte går att nå från Hemsjön flyttas båten till närmaste vatten som går att nå, så att ingen kan fastna.
+function kollaPlats() {
+  if (platsKollad || !window.Vagsok || !(window.UPPLASNING && window.UPPLASNING.sparrar.length)) return;
+  const p = window.Vagsok.nabar(START, bat);
+  if (p === undefined) return;       // rutnätet är inte klart än
+  platsKollad = true;
+  if (!p) return;
+  bat.x = kam.x = p.x; bat.y = kam.y = p.y; bat.v = 0; mal = null; vag = []; spar = [];
+}
+
 function ritaOverlay(t) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, cv.width, cv.height);
@@ -915,7 +943,7 @@ function slinga(n) {
   varAktiv = aktiv;
   if (aktiv) {
     if (!redo) redo = storlek();
-    if (redo && D) { const t = n / 1000; if (window.Vagsok) window.Vagsok.forbered(fritt, KW * VE, KH * VE, KANT, 3); VMAX = VMAX0 * batNu().fart; uppdatera(dt, t); if (window.Platser && window.Platser.uppdatera) window.Platser.uppdatera(dt, window.__bat); uppdateraFiske(dt, t);
+    if (redo && D) { const t = n / 1000; if (window.Vagsok) window.Vagsok.forbered(fritt, KW * VE, KH * VE, KANT, 3); VMAX = VMAX0 * batNu().fart; kollaPlats(); uppdatera(dt, t); minnsPlats(); if (window.Platser && window.Platser.uppdatera) window.Platser.uppdatera(dt, window.__bat); uppdateraFiske(dt, t);
       // 3D-vyn från gubbens ögon (pov3d.js) täcker hela skärmen medan man fiskar: då behöver 2D-vyn inte ritas
       if (!(window.POV3D && window.POV3D.tacker) && !bakomKort(n, ritadVid)) ritaNu(n); }
   }

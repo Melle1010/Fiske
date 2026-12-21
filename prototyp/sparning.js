@@ -40,6 +40,11 @@ function reparera(s, kand) {
   s.uid = nasta;
   if (s.akvKassa !== undefined) s.akvKassa = Math.max(0, tal(s.akvKassa, 0));
   if (s.totKg !== undefined) s.totKg = tal(s.totKg, 0);
+  // båtens plats (bat.js): saknas eller är trasig den börjar båten i Hemsjön
+  if (s.batPlats !== undefined) {
+    const p = s.batPlats;
+    if (arObjekt(p) && isFinite(tal(p.x, NaN)) && isFinite(tal(p.y, NaN))) p.h = tal(p.h, 0); else delete s.batPlats;
+  }
   return s;
 }
 

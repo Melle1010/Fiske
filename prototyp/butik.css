@@ -1,6 +1,9 @@
 /* BUTIK-fliken (UI-stil Klassisk) */
-.butik-topp .seg{margin:4px 0 0;box-shadow:none;background:var(--bg);padding:6px}
-.butik-topp .sub{margin-bottom:14px}
+.butik-topp{position:relative;overflow:hidden;background:linear-gradient(180deg,#f4f8fc,#fff 60%)}
+.butik-topp h2{position:relative;text-align:center;font-size:36px;margin:2px 0 16px}
+.butik-mon{position:absolute;top:0;width:150px;height:96px;pointer-events:none}
+.butik-mon.v{left:0}.butik-mon.h{right:0}
+.butik-topp .seg{position:relative;margin:4px 0 0;box-shadow:none;background:var(--bg);padding:6px}
 .sak{display:grid;grid-template-columns:110px 1fr;gap:8px 16px;align-items:center;background:#fff;border-radius:28px;box-shadow:0 4px 0 var(--kant);padding:16px 18px;margin-bottom:16px;border:3px solid transparent}
 .sak.anv{border-color:var(--gron);background:#f1f9f3}
 .sak-bild{width:110px;height:74px;display:flex;align-items:center;justify-content:center;background:var(--bg);border-radius:18px}
@@ -23,3 +26,6 @@
   .sak-bild svg,.sak-bild .sak-bat{width:80px}
   .sak-text h4{font-size:21px}
 }
+/* underflikarna: ikon ovanför texten, så att texten står kvar i mitten */
+#butikFlikar button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:76px;padding:8px 4px}
+#butikFlikar .seg-ikon{width:34px;height:28px;flex:none}

@@ -7,7 +7,7 @@ if (!cv || !gl0) return;
 const ctx = cv.getContext('2d');
 const SJO_R = 1600;          // sjöns radie (världsenheter), mitten i (0,0)
 const KANT = 74;             // båtens avstånd till stranden
-const SYN = 520;             // så många världsenheter syns på skärmens kortaste sida
+const SYN = 875;             // zoom: (bredd + höjd) / 2 delat med SYN, så att stående och liggande skärm får samma zoom
 const VMAX = 190, SVANG = 2.6;
 const HALL_MS = 200, HALL_PX = 14;
 const SPAR_N = 40, SPAR_DT = .08;   // kölvattnets minnespunkter
@@ -297,7 +297,7 @@ function storlek() {
   const f = document.getElementById('flikar');
   const fh = f ? Math.max(0, H - f.getBoundingClientRect().top) : 0;
   CY = (H - fh) / 2 + 10;
-  S = Math.min(W, H - fh) / SYN;
+  S = (W + (H - fh)) / 2 / SYN;
   return true;
 }
 let redo = false;

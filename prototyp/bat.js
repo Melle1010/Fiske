@@ -429,7 +429,7 @@ function uppdateraFiske(dt, t) {
   if (zoomKvar > 0) zoomKvar = f.fas === 'sitter' ? zoomKvar - dt : 0;
   // i 3D-vyn (pov3d.js) står 2D-vyn kvar inzoomad tills 3D-kameran har stigit upp igen, så att bytet tillbaka blir osynligt
   const zMal = kortOppet || zoomKvar > 0 || (f.fas !== 'ror' && f.fas !== 'sitter') || (window.POV3D && window.POV3D.aktiv) ? FISKE_ZOOM : 1;
-  zoom *= Math.pow(zMal / zoom, Math.min(1, dt * 2.2));
+  zoom *= Math.pow(zMal / zoom, Math.min(1, dt * (zMal > zoom ? 3.6 : 2.2)));   // inzoomningen när man kastar går rappt
   S = S0 * zoom;
   const ror = (mal || hall || bat.v > 8) && !kortOppet && f.fas !== 'fangst' && f.fas !== 'upp';
   if (ror) {
@@ -667,7 +667,9 @@ function uppdatera(dt, t) {
       if (d < (p.d || Infinity) - 1) { p.d = d; fast = 0; } else if ((fast += dt) > 1.5) { fast = 0; planera(mal); }
     }
   }
-  bat.v += (vMal - bat.v) * Math.min(1, dt * (vMal > bat.v ? 1.8 : 2.6));
+  // bättre båtar bromsar snabbare (utrustning.js broms), och trycker man Kasta medan båten åker bromsar den extra hårt
+  const broms = 2.6 * (batNu().broms || 1) * (kastaSen ? 1.8 : 1);
+  bat.v += (vMal - bat.v) * Math.min(1, dt * (vMal > bat.v ? 1.8 : broms));
   let nx = bat.x + Math.cos(bat.h) * bat.v * dt, ny = bat.y + Math.sin(bat.h) * bat.v * dt;
   if (fritt(nx, ny) < KANT) {   // glid längs stranden / barriären
     const p = utOm(nx, ny, KANT); nx = p.x; ny = p.y;

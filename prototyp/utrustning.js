@@ -9,6 +9,7 @@
 //   bete: lockar   – arter (id) som blir lockar gånger vanligare med betet
 //         faktor   – hur mycket vanligare de lockade arterna blir
 //   båt:  fart     – båtens fart gånger detta (1 = träekan)
+//         broms    – hur snabbt båten stannar (t.ex. när man trycker Kasta medan den åker), 1 = träekan
 // Ordningen i listorna är också ordningen man låser upp sakerna i: bara nästa sak går att köpa.
 (() => {
 // spö: fler = { max, chans } – ibland nappar flera fiskar samtidigt (upp till max). Varje extra fisk kommer med chansen
@@ -76,17 +77,17 @@ const BETEN = [
 ];
 // bild: bilden ovanifrån, fören åt höger. lang/mitt i cm (båtens längd och var den vrider sig).
 const BATAR = [
-  { id: 'traeka', namn: 'Träeka', pris: 0, fart: 1, motor: false, bild: 'img/bat.png', ror: 'img/bat-ror.png', lang: 510, mitt: 272,
+  { id: 'traeka', namn: 'Träeka', pris: 0, fart: 1, broms: 1, motor: false, bild: 'img/bat.png', ror: 'img/bat-ror.png', lang: 510, mitt: 272,
     text: 'En stadig roddbåt. Lugn och tyst.' },
-  { id: 'plast', namn: 'Plastbåt', pris: 6000, fart: 1.5, motor: true, bild: 'img/bat-plast.png', lang: 510, mitt: 272,
+  { id: 'plast', namn: 'Plastbåt', pris: 6000, fart: 1.5, broms: 1.4, motor: true, bild: 'img/bat-plast.png', lang: 510, mitt: 272,
     text: 'Liten motor. Klarar forsen upp till Långsjön.' },
-  { id: 'alu', namn: 'Aluminiumbåt', pris: 25000, fart: 2, motor: true, bild: 'img/bat-alu.png', lang: 538, mitt: 300,
+  { id: 'alu', namn: 'Aluminiumbåt', pris: 25000, fart: 2, broms: 1.8, motor: true, bild: 'img/bat-alu.png', lang: 538, mitt: 300,
     text: 'Stor motor. Klarar strömmarna ut mot skärgården.' },
-  { id: 'snabb', namn: 'Snabbåt', pris: 70000, fart: 2.6, motor: true, bild: 'img/bat-snabb.png', lang: 538, mitt: 300,
+  { id: 'snabb', namn: 'Snabbåt', pris: 70000, fart: 2.6, broms: 2.3, motor: true, bild: 'img/bat-snabb.png', lang: 538, mitt: 300,
     text: 'Snabb och stadig. Tål vågorna ute på havet.' },
-  { id: 'fiskebat', namn: 'Fiskebåt', pris: 230000, fart: 3.2, motor: true, bild: 'img/bat-fiskebat.png', lang: 538, mitt: 300,
+  { id: 'fiskebat', namn: 'Fiskebåt', pris: 230000, fart: 3.2, broms: 2.8, motor: true, bild: 'img/bat-fiskebat.png', lang: 538, mitt: 300,
     text: 'En riktig arbetsbåt för långa dagar på sjön.' },
-  { id: 'lyx', namn: 'Mahognybåten', pris: 950000, fart: 4, motor: true, bild: 'img/bat-lyx.png', lang: 538, mitt: 300,
+  { id: 'lyx', namn: 'Mahognybåten', pris: 950000, fart: 4, broms: 3.4, motor: true, bild: 'img/bat-lyx.png', lang: 538, mitt: 300,
     text: 'Blank mahogny och stor motor. Den finaste båten som finns.' },
 ];
 

@@ -631,11 +631,11 @@ function uppdatera(t, dt) {
   if (lage === 'zoom') {
     zoomT += dt;
     if (!vill) lage = 'av';
-    else if (b.zoom > 9.4 || zoomT > 1.8) { taFoto(); lage = 'dyk'; p = 0; }   // 2D-vyn är inzoomad: byt till 3D, som ser exakt likadan ut
+    else if (b.zoom > 9.4 || zoomT > 1.1) { taFoto(); lage = 'dyk'; p = 0; }   // 2D-vyn är inzoomad: byt till 3D, som ser exakt likadan ut
   }
   if (!vill && (lage === 'dyk' || lage === 'inne')) lage = 'upp';
   if (vill && lage === 'upp') lage = 'dyk';
-  if (lage === 'dyk') { p = Math.min(1, p + dt / 1.9); if (p >= 1) lage = 'inne'; }
+  if (lage === 'dyk') { p = Math.min(1, p + dt / 1.25); if (p >= 1) lage = 'inne'; }
   if (lage === 'upp') {
     p = Math.max(0, p - dt / (fas === 'ror' ? .9 : 1.6));
     if (p < .4) taFoto();                    // 2D-vyn ritas igen under 3D-vyn: fotot följer den, så att bytet blir osynligt

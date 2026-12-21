@@ -36,7 +36,7 @@ function bildFor(typ, s) {
 function effekter(typ, s) {
   if (typ === 'spo') return `<div class="eff"><span>Större fiskar</span>${prickar(nivaStorlek(s.storlek))}</div><div class="eff"><span>Sällsynta fiskar</span>${prickar(nivaSallsynt(s.sallsynt))}</div>${s.napp < 1 ? `<div class="eff"><span>Snabbare napp</span><b>${Math.round((1 - s.napp) * 100)} %</b></div>` : ''}${s.fler ? `<div class="eff"><span>Fiskar per kast</span><b>upp till ${s.fler.max}</b></div>` : ''}`;
   if (typ === 'bete') return s.lockar.length ? `<div class="eff"><span>Lockar</span><b>${esc(s.grupp)}</b></div>` : '';
-  return `<div class="eff"><span>Fart</span>${prickar(nivaFart(s.fart))}</div>`;
+  return `<div class="eff"><span>Fart</span>${prickar(nivaFart(s.fart))}</div><div class="eff"><span>Stannar snabbt</span>${prickar(skala(s.broms || 1, U.batar, 'broms'))}</div>`;
 }
 const LISTA = { spo: 'spon', bete: 'beten', bat: 'batar' };
 let flik = 'spo';

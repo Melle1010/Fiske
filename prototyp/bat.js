@@ -380,7 +380,8 @@ function hugg() {               // spelaren trycker när det nappar
     fiske.fisk = F.SP[fiske.fangst.sp];
   } else { const ar = window.ARTER || []; fiske.fangst = null; fiske.fisk = ar[Math.floor(Math.random() * ar.length)]; }
   const n = F && fiske.fangst ? F.niva(fiske.fangst) : 0;
-  byt('drillar', 1.8 + n * .35 + Math.random() * .6);
+  fiske.niva = n;
+  byt('drillar', 1.3 + n * .25 + Math.random() * .5);
   const p = gubbeTillVarld(215, 118); fiske.flote.x = p.x; fiske.flote.y = p.y;
   if (F && F.LJ) F.LJ.plask();
   return true;
@@ -397,7 +398,7 @@ function uppdateraFiske(dt, t) {
   const zMal = kortOppet || (f.fas !== 'ror' && f.fas !== 'sitter') ? FISKE_ZOOM : 1;
   zoom *= Math.pow(zMal / zoom, Math.min(1, dt * 2.2));
   S = S0 * zoom;
-  const ror = (mal || hall || bat.v > 8) && !kortOppet && f.fas !== 'fangst';
+  const ror = (mal || hall || bat.v > 8) && !kortOppet && f.fas !== 'fangst' && f.fas !== 'upp';
   if (ror) {
     if (f.fas !== 'ror') { byt('ror'); f.flote = null; f.fisk = null; f.fangst = null; }
     f.rodd += dt * (.55 + 1.1 * Math.min(1, bat.v / VMAX));
@@ -411,9 +412,13 @@ function uppdateraFiske(dt, t) {
     case 'vantar': if (f.t > f.langd) { byt('napp', NAPP_TID); const F = API(); if (F && F.LJ) F.LJ.napp(); if (navigator.vibrate) navigator.vibrate(150); } break;
     case 'napp': if (f.t > f.langd) {     // för sent: fisken slapp, men flötet ligger kvar och det nappar snart igen
       byt('vantar', nappVantan()); f.flote.t0 = t; visaSlapp(); } break;
+    case 'upp': if (f.t > f.langd) { f.upp = null; byt('sitter'); visaKort(); } break;
     case 'drillar':
       if (f.t > f.langd) {
-        f.flote = null; byt('sitter'); visaKort();   // fångstkortet kommer direkt (gubben visar inte upp fisken först)
+        // fisken dras upp ur vattnet som en siluett i sällsynthetens färg; när den landar hos gubben kommer fångstkortet
+        f.upp = { x: f.flote.x, y: f.flote.y }; f.flote = null; byt('upp', UPP_TID);
+        splash.push({ x: f.upp.x, y: f.upp.y, t: 0, a: Math.random() * 6.28 });
+        const F = API(); if (F && F.LJ) F.LJ.plask();
       } break;
   }
   ritaKnapp();
@@ -422,13 +427,13 @@ let knappLage = '';
 function ritaKnapp() {
   if (!knapp) return;
   const f = fiske.fas;
-  const lage = kortOppet || f === 'fangst' || f === 'drillar' ? 'dold' : f === 'ror' ? 'stanna' : f === 'sitter' ? 'kasta' : f === 'napp' ? 'napp' : 'vantar';
+  const lage = kortOppet || f === 'fangst' || f === 'drillar' || f === 'upp' ? 'dold' : f === 'ror' ? 'stanna' : f === 'sitter' ? 'kasta' : f === 'napp' ? 'napp' : 'vantar';
   const pl = lage === 'kasta' ? platsHar() : null;
   const niva = pl ? pl.niva : 2;
   if (lage + niva === knappLage) return;
   knappLage = lage + niva;
   knapp.className = 'knapp bat-kasta ' + lage + (lage === 'kasta' ? ' plats' + niva : '');
-  knappTxt.textContent = { dold: '', stanna: 'Stanna', kasta: 'Kasta', vantar: 'Vänta på napp …', napp: 'Dra upp!' }[lage];
+  knappTxt.textContent = { dold: '', stanna: 'Stanna', kasta: 'Kasta', vantar: 'Vänta', napp: 'Dra upp!' }[lage];
   knapp.setAttribute('aria-hidden', lage === 'dold');
   knapp.tabIndex = lage === 'dold' ? -1 : 0;
 }
@@ -457,7 +462,7 @@ function ritaGubbe(t) {
   ctx.shadowOffsetX = so * .62; ctx.shadowOffsetY = so * .78;
   let k = f.fas;
   if (k === 'ror') k = motor ? 'sitter' : ['ror0', 'ror', 'ror2', 'ror'][Math.floor((f.rodd % 1) * 4)];
-  if (k === 'napp') k = 'vantar';
+  if (k === 'napp' || k === 'upp') k = 'vantar';
   if (k === 'drillar') ctx.translate(Math.sin(t * 23) * .5, Math.sin(t * 17) * .4);   // det rycker i spöet
   if (k === 'fangst') {
     ritaGubbBild('fangst-utan-fisk');
@@ -520,6 +525,53 @@ function ritaLinaOchFlote(t) {
     ctx.fillStyle = '#d3302a'; ctx.beginPath(); ctx.arc(fx - r * .15, fy - hojd - r * .15, r * .62, 0, 6.3); ctx.fill();
     ctx.globalAlpha = 1;
   }
+  ctx.restore();
+}
+// ---------------- fisken dras upp: en siluett av en vanlig fisk i sällsynthetens färg ----------------
+const UPP_TID = 2;
+// samma färger som nivåerna på fångstkortet: vanlig, ovanlig, sällsynt, mycket sällsynt, episk, legendarisk, jackpott (regnbåge)
+const SIL_FARG = ['#8a96a6', '#2fb35a', '#2a7fd4', '#8a4fd6', '#f07a1e', '#f5c21b', null];
+function fiskForm(L) {             // enkel fisksiluett, huvudet åt +x, längd L
+  ctx.beginPath();
+  ctx.moveTo(.5 * L, 0);
+  ctx.quadraticCurveTo(.32 * L, -.26 * L, -.12 * L, -.17 * L);
+  ctx.quadraticCurveTo(-.24 * L, -.12 * L, -.3 * L, -.05 * L);
+  ctx.lineTo(-.5 * L, -.22 * L); ctx.quadraticCurveTo(-.43 * L, 0, -.5 * L, .22 * L);
+  ctx.lineTo(-.3 * L, .05 * L);
+  ctx.quadraticCurveTo(-.24 * L, .12 * L, -.12 * L, .17 * L);
+  ctx.quadraticCurveTo(.32 * L, .26 * L, .5 * L, 0);
+  ctx.closePath();
+  // ryggfena
+  ctx.moveTo(.08 * L, -.2 * L); ctx.quadraticCurveTo(-.02 * L, -.36 * L, -.16 * L, -.3 * L); ctx.lineTo(-.14 * L, -.16 * L); ctx.closePath();
+}
+function ritaSiluett(t) {
+  const f = fiske; if (!f.upp) return;
+  const k = Math.min(1, f.t / f.langd), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+  const mal = gubbeTillVarld(55, 0, t);                       // landar i famnen på gubben
+  const x = f.upp.x + (mal.x - f.upp.x) * e, y = f.upp.y + (mal.y - f.upp.y) * e;
+  const hojd = Math.sin(k * Math.PI) * 55;                     // fisken flyger upp i en båge
+  const L = 44 * (1 + Math.sin(k * Math.PI) * .5);
+  const vinkelR = Math.atan2(mal.y - f.upp.y, mal.x - f.upp.x) + Math.sin(t * 18) * .35 * (1 - k * .6);
+  // linan från spötoppen till fisken
+  const topp = gubbeTillVarld(...TOPP.vantar, t);
+  ctx.save(); ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(240,240,230,.8)'; ctx.lineWidth = .35;
+  ctx.beginPath(); ctx.moveTo(topp.x, topp.y); ctx.lineTo(x + Math.cos(vinkelR) * L * .5, y - hojd + Math.sin(vinkelR) * L * .5); ctx.stroke();
+  // skugga på vattnet
+  ctx.globalAlpha = .28 * (1 - hojd / 90); ctx.fillStyle = '#00142a';
+  ctx.beginPath(); ctx.ellipse(x + hojd * .25, y + hojd * .3, L * .45, L * .16, vinkelR, 0, 6.3); ctx.fill();
+  ctx.globalAlpha = 1;
+  // droppar som faller från fisken
+  ctx.fillStyle = 'rgba(255,255,255,.8)';
+  for (let i = 0; i < 6; i++) { const p = (t * 2.5 + i / 6) % 1; ctx.globalAlpha = (1 - p) * (1 - k); ctx.beginPath(); ctx.arc(x + Math.sin(i * 2.1) * 8, y - hojd + p * hojd, .9, 0, 6.3); ctx.fill(); }
+  ctx.globalAlpha = 1;
+  // siluetten
+  const n = Math.max(0, Math.min(6, f.niva || 0));
+  ctx.translate(x, y - hojd); ctx.rotate(vinkelR);
+  let fyll = SIL_FARG[n];
+  if (!fyll) { fyll = ctx.createLinearGradient(-L / 2, 0, L / 2, 0); for (let i = 0; i <= 6; i++) fyll.addColorStop(i / 6, `hsl(${(i * 60 + t * 240) % 360},95%,58%)`); }
+  if (n >= 3) { ctx.shadowColor = n === 6 ? `hsl(${(t * 240) % 360},100%,70%)` : SIL_FARG[n]; ctx.shadowBlur = (8 + n * 4) * S * DPR; }
+  fiskForm(L); ctx.fillStyle = fyll; ctx.fill();
+  ctx.shadowBlur = 0; ctx.lineWidth = .8; ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.stroke();
   ctx.restore();
 }
 function ritaBat(t) {
@@ -610,6 +662,7 @@ function ritaOverlay(t) {
   if (window.batRita) window.batRita(ctx, t);   // spärrar mellan områdena (omraden.js)
   ritaBat(t);
   if (fiske.fas === 'kastar' || fiske.fas === 'vantar' || fiske.fas === 'napp' || fiske.fas === 'drillar') ritaLinaOchFlote(t);
+  if (fiske.fas === 'upp') ritaSiluett(t);
 }
 
 // ---------------- bojlinjen (barriären ute till havs) ----------------
@@ -671,7 +724,7 @@ cv.addEventListener('pointerdown', e => {
   e.preventDefault(); gomTips();
   if (hugg()) return;                              // nappar det räcker det att trycka var som helst
   cv.setPointerCapture(e.pointerId);
-  if (kortOppet || fiske.fas === 'fangst') return;
+  if (kortOppet || fiske.fas === 'fangst' || fiske.fas === 'upp') return;
   const [sx, sy] = skarm(e);
   ner = { sx, sy, x0: sx, y0: sy };
   clearTimeout(hallTimer); hallTimer = setTimeout(startaHall, HALL_MS);

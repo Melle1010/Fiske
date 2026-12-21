@@ -34,3 +34,8 @@ Varje fisk kan få upp till tre sorters modifieringar, som multiplicerar priset:
 
 - Fiskarna är realistiska: ingen kontur, men skuggade så att de nästan ser 3D ut. Alla är vända åt höger.
 - Gränssnittet har ljusblå bakgrund, vita rundade kort, mörk marinblå text och gröna Kasta/Behåll-knappar med en fet, rundad font.
+
+## App-ikon och Google Play
+
+- `app-ikon/`: app-ikonen (en abborre som hoppar ur vattnet), Play-ikonen 512 × 512, den runda "maskable"-varianten och Play-bannern 1024 × 500. Ritas om med `python3 rita_ikon.py`.
+- `prototyp/manifest.webmanifest` och `prototyp/sw.js` gör spelet till en installerbar webbapp (PWA), vilket behövs för att paketera det för Google Play med PWABuilder.

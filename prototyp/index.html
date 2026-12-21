@@ -3,7 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>Fiske – prototyp</title>
+<title>Fiske</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#e3ecf5">
+<link rel="icon" type="image/png" href="ikon/favicon.png">
+<link rel="apple-touch-icon" href="ikon/apple-touch-icon.png">
 <meta name="claude:search" content="En första prototyp av ett 2D-fiskespel för mobil och iPad. Man åker båt på en stor karta och trycker på Kasta för att fånga en av 124 svenska fiskarter, får sällsynta varianter med animationer, sparar fisken i hinken eller säljer den, och fyller ett detaljerat fiskeindex. Ljusblå bakgrund, vita rundade kort och stora tydliga knappar.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -153,5 +157,6 @@
 <script src="akvarium.js"></script>
 <script src="ikoner.js"></script>
 <script type="module" src="pov3d.js"></script>
+<script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
 </body>
 </html>

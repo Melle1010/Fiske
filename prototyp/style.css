@@ -14,8 +14,12 @@ button{font-family:inherit}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 4px 14px}
 .top h1{margin:0;font-size:36px;font-weight:900}
 .top-r{display:flex;align-items:center;gap:10px}
-.pengar{background:var(--guld);color:var(--ink);font-size:24px;font-weight:900;padding:10px 20px;border-radius:22px;box-shadow:0 5px 0 var(--guldK);white-space:nowrap;transition:transform .15s}
-.pengar{transform-origin:100% 0}
+.pengar{background:linear-gradient(#ffd75e,#f2b630);color:#0b1626;font-size:28px;font-weight:900;padding:9px 24px;border:4px solid #fff;border-radius:26px;box-shadow:0 0 0 3px #14243d,0 7px 0 3px #14243d;white-space:nowrap;transition:transform .15s;transform-origin:50% 0;text-shadow:0 1px 0 rgba(255,255,255,.45)}
+/* sidhuvud: rubrik till vänster, pengarna i mitten, ljudknappen till höger (Melvin 2026-12-21) */
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+.top-r{display:contents}
+.top #pengar{grid-column:2;justify-self:center}
+.top #ljudKnapp{grid-column:3;justify-self:end}
 .rund{width:56px;height:56px;border-radius:999px;background:#fff;border:3px solid var(--ink);box-shadow:0 4px 0 var(--kant);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--ink);padding:0}
 .rund:active{transform:translateY(4px);box-shadow:none}
 
@@ -313,7 +317,7 @@ button{font-family:inherit}
 
 @media (max-width:520px){
   .top h1{font-size:30px}
-  .pengar{font-size:20px;padding:8px 14px}
+  .pengar{font-size:23px;padding:7px 16px;border-width:3px}
   .flikar button{font-size:17px;min-height:56px}
   .fangst .fv{height:180px}
   .fangst h3{font-size:27px}
@@ -383,3 +387,7 @@ button{font-family:inherit}
 .idx-stat span{display:block;font-size:15px;color:var(--ink2);line-height:1.25;margin-top:2px;overflow-wrap:anywhere}
 @media (max-width:440px){.idx-stat{grid-template-columns:1fr 1fr}.idx-stat b{font-size:19px}.idx-stat div:last-child:nth-child(odd){grid-column:1/-1}}
 .blad.guldblad .prog i{background:linear-gradient(90deg,#e9a91a,#f9d65e,#e9a91a)}
+
+/* pengabrickan i mitten: mindre rubrik på smala skärmar, ingen rubrik på de smalaste */
+@media (max-width:440px){.top h1{font-size:24px}}
+@media (max-width:370px){.top h1{display:none}.top{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}}

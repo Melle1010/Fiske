@@ -785,18 +785,17 @@ function ritaOverlay(t) {
   if (fiske.fas === 'upp') ritaSiluett(t);
 }
 
-// ---------------- vägen dit båten är på väg: små diskreta prickar och en liten ring vid målet ----------------
+// ---------------- vägen dit båten är på väg: en tunn diskret linje och en punkt vid målet ----------------
 let vagT = 0;   // när spelaren tryckte (vägen tonas in)
 function ritaVag(t) {
   if (!mal || !vag.length) return;
-  const slut = vag[vag.length - 1], px = 1 / S;   // px = en skärmpixel i världsenheter, så att prickarna är lika stora på alla skärmar
+  const slut = vag[vag.length - 1], px = 1 / S;   // px = en skärmpixel i världsenheter, så att linjen är lika tunn på alla skärmar
   let kvar = Math.hypot(vag[0].x - bat.x, vag[0].y - bat.y);
   for (let i = 1; i < vag.length; i++) kvar += Math.hypot(vag[i].x - vag[i - 1].x, vag[i].y - vag[i - 1].y);
   const ton = Math.max(0, Math.min(1, (t - vagT) / .3)) * Math.max(0, Math.min(1, (kvar - 60) / 200));   // tonas ut när båten är framme
   if (!ton) return;
   ctx.save();
   ctx.strokeStyle = '#fff'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  // ritas från målet mot båten: då ligger prickarna stilla på vattnet och försvinner en efter en när båten kommer
   ctx.beginPath(); ctx.moveTo(slut.x, slut.y);
   for (let i = vag.length - 2; i >= 0; i--) {     // svängarna rundas ungefär som båten svänger
     const p = vag[i], a = vag[i + 1], b = i ? vag[i - 1] : bat;
@@ -806,10 +805,9 @@ function ritaVag(t) {
     ctx.quadraticCurveTo(p.x, p.y, p.x + (b.x - p.x) * rb, p.y + (b.y - p.y) * rb);
   }
   ctx.lineTo(bat.x, bat.y);
-  ctx.globalAlpha = .65 * ton; ctx.lineWidth = 3 * px;
-  ctx.setLineDash([0, 11 * px]); ctx.lineDashOffset = .5 * px; ctx.stroke();   // hoppar över pricken mitt i ringen
-  ctx.setLineDash([]); ctx.globalAlpha = .7 * ton; ctx.lineWidth = 1.75 * px;
-  ctx.beginPath(); ctx.arc(slut.x, slut.y, 5.5 * px, 0, 6.3); ctx.stroke();
+  ctx.globalAlpha = .5 * ton; ctx.lineWidth = 2 * px; ctx.stroke();
+  ctx.globalAlpha = .9 * ton; ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.arc(slut.x, slut.y, 4.5 * px, 0, 6.3); ctx.fill();
   ctx.restore();
 }
 

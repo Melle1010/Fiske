@@ -6,9 +6,12 @@
 | --- | --- | --- |
 | Träeka | `bat-variant-1-traeka.png` | **Startbåten.** Används i Båt-fliken (`prototyp/img/bat.png`, 1024 px bred). |
 | Plastbåt | `bat-variant-2-plastbat.png` | Sparad som framtida uppgradering (lite större motor). |
-| Aluminiumbåt | `bat-variant-3-aluminium.png` | Sparad som framtida uppgradering (mycket större motor). |
+| Aluminiumbåt | `bat-variant-3-aluminium.png` | Köps i butiken (stor motor). `prototyp/img/bat-alu.png` |
+| Snabbåt | `bat-variant-4-snabbat.png` | Röd plastbåt med stor motor (`rita_varianter.py D`). `prototyp/img/bat-snabb.png` |
+| Fiskebåt | `bat-variant-5-fiskebat.png` | Grönmålad aluminiumbåt (`E`). `prototyp/img/bat-fiskebat.png` |
+| Mahognybåten | `bat-variant-6-mahogny.png` | Blank mahogny med kromad motor (`F`). `prototyp/img/bat-lyx.png` |
 
-Alla tre ritas av `rita_varianter.py` (`python3 rita_varianter.py A|B|C`). Enkla former, men detaljerade texturer och 3D-belysning.
+Alla ritas av `rita_varianter.py` (`python3 rita_varianter.py A|B|C|D|E|F`). D–F är 538 × 200 cm som aluminiumbåten (mitt 300 cm), i spelet 1080 px breda. Enkla former, men detaljerade texturer och 3D-belysning.
 Träekan och plastbåten är 510 × 200 cm (1530 × 600 px) med båtens mitt 272 cm från vänsterkanten.
 Aluminiumbåten är 538 × 200 cm (1614 × 600 px) eftersom motorn är större; där ligger mitten 300 cm från vänsterkanten.
 

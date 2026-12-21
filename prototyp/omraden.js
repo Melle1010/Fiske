@@ -11,13 +11,13 @@ if (!B || !SPEL || !scen || !cv) return;
 // fran = området man kommer ifrån; spärren ritas där gränsen mellan områdena går över vattnet.
 const OMR = [
   { id: 'hemsjon', namn: 'Hemsjön' },
-  { id: 'skogstjarnen', fran: 'hemsjon', namn: 'Skogstjärnen', arter: 3, kr: 50 },
-  { id: 'storsjon', fran: 'hemsjon', namn: 'Storsjön', arter: 6, kr: 150 },
-  { id: 'myrtjarnen', fran: 'storsjon', namn: 'Myrtjärnen', arter: 12, kr: 400 },
-  { id: 'langsjon', fran: 'storsjon', namn: 'Långsjön', arter: 16, kr: 800 },
-  { id: 'fjallsjon', fran: 'langsjon', namn: 'Fjällsjön', arter: 22, kr: 1500 },
-  { id: 'skargarden', fran: 'storsjon', namn: 'Skärgården', arter: 26, kr: 2500 },
-  { id: 'havet', fran: 'skargarden', namn: 'Havet', boj: true, arter: 34, kr: 5000 },
+  { id: 'skogstjarnen', fran: 'hemsjon', namn: 'Skogstjärnen', arter: 5, kr: 250 },
+  { id: 'storsjon', fran: 'hemsjon', namn: 'Storsjön', arter: 10, kr: 2000 },
+  { id: 'myrtjarnen', fran: 'storsjon', namn: 'Myrtjärnen', arter: 18, kr: 8000 },
+  { id: 'langsjon', fran: 'storsjon', namn: 'Långsjön', arter: 24, kr: 20000, bat: 'plast' },
+  { id: 'fjallsjon', fran: 'langsjon', namn: 'Fjällsjön', arter: 32, kr: 60000, bat: 'alu' },
+  { id: 'skargarden', fran: 'storsjon', namn: 'Skärgården', arter: 38, kr: 120000, bat: 'alu' },
+  { id: 'havet', fran: 'skargarden', namn: 'Havet', boj: true, arter: 55, kr: 390000, bat: 'snabb' },
 ];
 const NARA = 430;         // så nära spärren båten ska vara för att kortet ska visas av sig självt
 
@@ -27,6 +27,13 @@ const upplast = o => !o.arter || !!(S().omraden && S().omraden[o.id]);
 const antalArter = () => Object.keys(S().idx || {}).length;
 const pengar = () => S().pengar || 0;
 const kr = n => Math.round(n).toLocaleString('sv-SE') + ' kr';
+// vissa områden kräver en tillräckligt stark båt (forsar, strömmar och vågor). Båtarna är rangordnade i utrustning.js.
+const batNamn = id => { const U = window.UTRUSTNING; const b = U && U.hitta('bat', id); return b ? b.namn : id; };
+const batOk = o => {
+  if (!o.bat || !window.UTRUSTNING || !window.utrustning) return true;
+  const L = window.UTRUSTNING.batar, har = L.findIndex(b => b.id === window.utrustning.bat().id);
+  return har >= L.findIndex(b => b.id === o.bat);
+};
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // ---------------- spärrarna i världen ----------------
@@ -204,7 +211,7 @@ function ritaSkylt(ctx, s) {
   const q = m.transformPoint(new DOMPoint(p.x, p.y));
   const sx = q.x / dpr, sy = q.y / dpr - 52;
   if (sx < -200 || sy < -100 || sx > B.W + 200 || sy > B.H + 100) return;
-  const ok = antalArter() >= s.o.arter && pengar() >= s.o.kr;
+  const ok = antalArter() >= s.o.arter && pengar() >= s.o.kr && batOk(s.o);
   ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.font = '900 21px Nunito, system-ui, sans-serif';
   const t1 = s.o.namn, t2 = ok ? 'Tryck för att låsa upp' : 'Låst område';
@@ -243,15 +250,17 @@ function kravRad(ok, text, status) {
 function visaKort(s) {
   stangKort();
   const o = s.o, a = antalArter(), p = pengar();
-  const okA = a >= o.arter, okP = p >= o.kr, ok = okA && okP;
+  const okA = a >= o.arter, okP = p >= o.kr, okB = batOk(o), ok = okA && okP && okB;
   const vad = o.boj ? 'Bojlinjen ut mot havet' : 'Bommen till ' + o.namn;
   let tips = '';
   if (!okA) tips = `Fånga ${o.arter - a} ${o.arter - a === 1 ? 'art' : 'arter'} till som du inte har fått förut.`;
+  else if (!okB) tips = `Köp en ${batNamn(o.bat)} eller bättre i Butiken.`;
   else if (!okP) tips = `Sälj fisk i Hinken så att du får ${kr(o.kr - p)} till.`;
   kort = el(`<div class="omr-kort" role="dialog" aria-label="${esc(vad)}">
     <p class="omr-liten">${esc(vad)} är stängd</p>
     <h3>Fiskekort för ${esc(o.namn)}</h3>
     ${kravRad(okA, `Fånga ${o.arter} olika arter`, `${Math.min(a, o.arter)} av ${o.arter}`)}
+    ${o.bat ? kravRad(okB, `Du behöver ${batNamn(o.bat)} eller bättre`, okB ? 'Klart' : 'Saknas') : ''}
     ${kravRad(okP, `Fiskekortet kostar ${kr(o.kr)}`, `Du har ${kr(p)}`)}
     ${tips ? `<p class="omr-tips">${tips}</p>` : ''}
     <button class="knapp gron" data-a="kop" ${ok ? '' : 'disabled'}><span>Köp fiskekort för ${kr(o.kr)}</span></button>
@@ -304,7 +313,7 @@ cv.addEventListener('pointerup', e => {
 // ---------------- köpa fiskekort och fira ----------------
 function kop(s) {
   const o = s.o, St = S();
-  if (antalArter() < o.arter || pengar() < o.kr) return;
+  if (antalArter() < o.arter || pengar() < o.kr || !batOk(o)) return;
   St.pengar -= o.kr;
   St.omraden = St.omraden || {};
   St.omraden[o.id] = Date.now();

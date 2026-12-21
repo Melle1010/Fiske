@@ -391,9 +391,13 @@ function hugg() {               // spelaren trycker när det nappar
   const F = API();
   if (F) {
     const u = F.utrustning();
-    fiske.fangst = F.rollCatch(F.omradeVid(bat.x, bat.y), u.spo, u.bete, fiske.plats);
+    // bättre spön kan få upp flera fiskar på en gång (utrustning.js fler); antalet slumpas, ofta blir det ändå bara en
+    const om = F.omradeVid(bat.x, bat.y), antal = F.antalFiskar ? F.antalFiskar(u.spo) : 1;
+    fiske.fangster = Array.from({ length: antal }, () => F.rollCatch(om, u.spo, u.bete, fiske.plats))
+      .map(x => ({ f: x, n: F.niva(x) })).sort((a, b) => a.n - b.n || a.f.pris - b.f.pris);   // bästa fisken sist
+    fiske.fangst = fiske.fangster[fiske.fangster.length - 1].f;
     fiske.fisk = F.SP[fiske.fangst.sp];
-  } else { const ar = window.ARTER || []; fiske.fangst = null; fiske.fisk = ar[Math.floor(Math.random() * ar.length)]; }
+  } else { const ar = window.ARTER || []; fiske.fangst = null; fiske.fangster = null; fiske.fisk = ar[Math.floor(Math.random() * ar.length)]; }
   const n = F && fiske.fangst ? F.niva(fiske.fangst) : 0;
   fiske.niva = n;
   byt('drillar', 1.3 + n * .25 + Math.random() * .5);
@@ -404,8 +408,17 @@ function hugg() {               // spelaren trycker när det nappar
 async function visaKort() {
   const F = API();
   kortOppet = true;
-  try { if (F && fiske.fangst) await F.visaFangst(fiske.fangst); else await new Promise(r => setTimeout(r, 1500)); }
-  finally { kortOppet = false; fiske.fisk = null; fiske.fangst = null; byt('sitter'); zoomKvar = 3; }
+  try {
+    const lista = F && fiske.fangster ? fiske.fangster : null;
+    if (lista && lista.length > 1) {
+      visaTips(`${['', '', 'Två', 'Tre', 'Fyra', 'Fem'][lista.length]} fiskar på en gång!`);
+      if (F.toast) F.toast(`${lista.length} fiskar på kroken!`);
+    }
+    if (lista) for (const x of lista) await F.visaFangst(x.f);   // ett fångstkort per fisk, den finaste sist
+    else if (F && fiske.fangst) await F.visaFangst(fiske.fangst);
+    else await new Promise(r => setTimeout(r, 1500));
+  }
+  finally { kortOppet = false; fiske.fisk = null; fiske.fangst = null; fiske.fangster = null; byt('sitter'); zoomKvar = 3; }
 }
 const FISKE_ZOOM = 11;
 let zoomKvar = 0;
@@ -586,14 +599,20 @@ function ritaSiluett(t) {
   ctx.fillStyle = 'rgba(255,255,255,.8)';
   for (let i = 0; i < 6; i++) { const p = (t * 2.5 + i / 6) % 1; ctx.globalAlpha = (1 - p) * (1 - k); ctx.beginPath(); ctx.arc(x + Math.sin(i * 2.1) * 8, y - hojd + p * hojd, .9, 0, 6.3); ctx.fill(); }
   ctx.globalAlpha = 1;
-  // siluetten
-  const n = Math.max(0, Math.min(6, f.niva || 0));
+  // siluetterna: en per fisk på kroken (flera fiskar hänger tätt bakom varandra på samma lina), den finaste först
+  const alla = f.fangster && f.fangster.length > 1 ? f.fangster.slice().reverse() : [{ n: f.niva || 0 }];
   ctx.translate(x, y - hojd); ctx.rotate(vinkelR);
-  let fyll = SIL_FARG[n];
-  if (!fyll) { fyll = ctx.createLinearGradient(-L / 2, 0, L / 2, 0); for (let i = 0; i <= 6; i++) fyll.addColorStop(i / 6, `hsl(${(i * 60 + t * 240) % 360},95%,58%)`); }
-  if (n >= 3) { ctx.shadowColor = n === 6 ? `hsl(${(t * 240) % 360},100%,70%)` : SIL_FARG[n]; ctx.shadowBlur = (8 + n * 4) * S * DPR; }
-  fiskForm(L); ctx.fillStyle = fyll; ctx.fill();
-  ctx.shadowBlur = 0; ctx.lineWidth = .8; ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.stroke();
+  alla.forEach((fx, j) => {
+    const n = Math.max(0, Math.min(6, fx.n || 0)), Lj = j ? L * .82 : L;
+    ctx.save();
+    if (j) { const sida = j % 2 ? 1 : -1; ctx.translate(-L * (.32 + .3 * j), sida * L * (.2 + .06 * j)); ctx.rotate(sida * .35 + Math.sin(t * 15 + j) * .3); }
+    let fyll = SIL_FARG[n];
+    if (!fyll) { fyll = ctx.createLinearGradient(-Lj / 2, 0, Lj / 2, 0); for (let i = 0; i <= 6; i++) fyll.addColorStop(i / 6, `hsl(${(i * 60 + t * 240) % 360},95%,58%)`); }
+    if (n >= 3) { ctx.shadowColor = n === 6 ? `hsl(${(t * 240) % 360},100%,70%)` : SIL_FARG[n]; ctx.shadowBlur = (8 + n * 4) * S * DPR; }
+    fiskForm(Lj); ctx.fillStyle = fyll; ctx.fill();
+    ctx.shadowBlur = 0; ctx.lineWidth = .8; ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.stroke();
+    ctx.restore();
+  });
   ctx.restore();
 }
 function ritaBat(t) {

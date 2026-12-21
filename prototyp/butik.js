@@ -7,9 +7,11 @@ const SPEL = () => window.SPEL;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const kr = n => Math.round(n).toLocaleString('sv-SE') + ' kr';
 const prickar = (n, max = 5) => `<span class="prickar" aria-label="${n} av ${max}">${Array.from({ length: max }, (_, i) => `<i class="${i < n ? 'pa' : ''}"></i>`).join('')}</span>`;
-const nivaStorlek = v => v >= 3 ? 5 : v >= 2 ? 4 : v >= 1.6 ? 3 : v >= 1.3 ? 2 : 1;
-const nivaSallsynt = v => v >= 4 ? 5 : v >= 2 ? 4 : v >= 1.5 ? 3 : v >= 1.2 ? 2 : 1;
-const nivaFart = v => v >= 2.4 ? 5 : v >= 1.6 ? 3 : 1;
+// prickarna räknas från sämsta till bästa saken i butiken, så att det bästa spöet/båten har fem prickar
+const skala = (v, lista, nyckel) => { const vs = lista.map(x => x[nyckel]), lo = Math.min(...vs), hi = Math.max(...vs); return hi > lo ? 1 + Math.round((v - lo) / (hi - lo) * 4) : 1; };
+const nivaStorlek = v => skala(v, U.spon, 'storlek');
+const nivaSallsynt = v => skala(v, U.spon, 'sallsynt');
+const nivaFart = v => skala(v, U.batar, 'fart');
 
 // enkla bilder på sakerna
 function bildFor(typ, s) {
@@ -22,12 +24,17 @@ function bildFor(typ, s) {
     fluga: `<path d="M30 40 L80 40" stroke="#4a3020" stroke-width="7" stroke-linecap="round"/><path d="M40 38 C50 10 70 10 82 30 M40 42 C50 70 70 70 82 50" fill="${f}" opacity=".85"/><path d="M80 40 h10 v8 a5 5 0 0 1 -10 0" fill="none" stroke="#4a5d78" stroke-width="3"/>`,
     rakor: `<path d="M30 50 C30 20 80 15 90 40 C80 34 60 34 52 48 Z" fill="${f}"/><path d="M90 40 l14 -10 M88 44 l16 0" stroke="${f}" stroke-width="3"/>`,
     pirk: `<path d="M18 40 C30 28 80 28 96 40 C80 52 30 52 18 40Z" fill="${f}" stroke="#6b7c93" stroke-width="2"/><path d="M28 36 C45 31 70 31 86 36" stroke="#fff" stroke-width="3" opacity=".7" fill="none"/><path d="M96 40 h6 v8 a5 5 0 0 1 -10 0" fill="none" stroke="#4a5d78" stroke-width="3"/>`,
+    larver: [[34, 34], [52, 46], [70, 32], [86, 48], [46, 60]].map(([x, y], i) => `<ellipse cx="${x}" cy="${y}" rx="10" ry="6" transform="rotate(${i * 37 - 30} ${x} ${y})" fill="${f}" stroke="#b9a582" stroke-width="2"/>`).join(''),
+    nattkrypare: `<path d="M14 54 C30 20 46 66 62 36 S90 20 106 46" fill="none" stroke="${f}" stroke-width="13" stroke-linecap="round"/><path d="M14 54 C30 20 46 66 62 36 S90 20 106 46" fill="none" stroke="#b56d5a" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 7"/>`,
+    wobbler: `<path d="M22 40 C30 24 78 22 94 40 C78 58 30 56 22 40Z" fill="${f}"/><path d="M22 40 C40 44 76 46 94 40 C78 58 30 56 22 40Z" fill="#f2c230"/><circle cx="82" cy="36" r="4" fill="#fff"/><circle cx="83" cy="36" r="2" fill="#111"/><path d="M94 40 L108 48 L100 34Z" fill="#cfe3f2" opacity=".85"/><path d="M40 56 v6 a4 4 0 0 0 8 0 M66 56 v6 a4 4 0 0 0 8 0" fill="none" stroke="#4a5d78" stroke-width="2.5"/>`,
+    blackfisk: `<ellipse cx="44" cy="40" rx="22" ry="15" fill="${f}"/>${[0, 1, 2, 3, 4].map(i => `<path d="M62 ${30 + i * 5} C80 ${24 + i * 7} 92 ${30 + i * 5} 108 ${22 + i * 9}" fill="none" stroke="${f}" stroke-width="4" stroke-linecap="round"/>`).join('')}<circle cx="38" cy="36" r="3.5" fill="#fff"/>`,
+    lysbete: `<circle cx="60" cy="40" r="26" fill="${f}" opacity=".25"/><circle cx="60" cy="40" r="17" fill="${f}" opacity=".5"/><path d="M42 40 C50 28 72 28 80 40 C72 52 50 52 42 40Z" fill="#e9fffa" stroke="${f}" stroke-width="3"/><path d="M80 40 h10 v8 a5 5 0 0 1 -10 0" fill="none" stroke="#4a5d78" stroke-width="3"/>`,
     sillbit: `<path d="M24 52 L40 26 H86 L98 52 Z" fill="${f}"/><path d="M24 52 L40 26 H86 L98 52" fill="none" stroke="#e9eef2" stroke-width="4"/><path d="M44 44 H80" stroke="#c96d6d" stroke-width="6"/>`,
   }[s.id] || '';
   return `<svg viewBox="0 0 120 80" aria-hidden="true">${b}</svg>`;
 }
 function effekter(typ, s) {
-  if (typ === 'spo') return `<div class="eff"><span>Större fiskar</span>${prickar(nivaStorlek(s.storlek))}</div><div class="eff"><span>Sällsynta fiskar</span>${prickar(nivaSallsynt(s.sallsynt))}</div>${s.napp < 1 ? `<div class="eff"><span>Snabbare napp</span><b>${Math.round((1 - s.napp) * 100)} %</b></div>` : ''}`;
+  if (typ === 'spo') return `<div class="eff"><span>Större fiskar</span>${prickar(nivaStorlek(s.storlek))}</div><div class="eff"><span>Sällsynta fiskar</span>${prickar(nivaSallsynt(s.sallsynt))}</div>${s.napp < 1 ? `<div class="eff"><span>Snabbare napp</span><b>${Math.round((1 - s.napp) * 100)} %</b></div>` : ''}${s.fler ? `<div class="eff"><span>Fiskar per kast</span><b>upp till ${s.fler.max}</b></div>` : ''}`;
   if (typ === 'bete') return s.lockar.length ? `<div class="eff"><span>Lockar</span><b>${esc(s.grupp)}</b></div>` : '';
   return `<div class="eff"><span>Fart</span>${prickar(nivaFart(s.fart))}</div>`;
 }

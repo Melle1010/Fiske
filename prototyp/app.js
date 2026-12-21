@@ -244,9 +244,17 @@ function rollCatch(omrade, spo, bete, plats) {
   let ur = valjVar(URSPRUNG, 'p', sallsynt);
   if (ur.id === 'kunglig' && S.idx[art.id]?.orig?.kunglig) ur = UR.vanlig; // en kunglig per art
   const f = skapaFisk(art.id, st.id, ut.id, ur.id);
+  if (om && om.varde && om.varde !== 1) f.pris = Math.max(1, Math.round(f.pris * om.varde));   // fiskar längre bort är värda mer (karta.js varde)
   const omId = typeof omrade === 'string' ? omrade : om && om.id;
   if (omId) f.omrade = omId;
   return f;
+}
+// hur många fiskar som nappar på en gång: spöets fler = { max, chans }. Varje extra fisk kommer med chansen,
+// så oftast blir det en, ibland två, och bara sällan ända upp till max.
+function antalFiskar(spo) {
+  const f = hamta(SPON, spo, 'start').fler; let n = 1;
+  if (f) while (n < f.max && Math.random() < f.chans) n++;
+  return n;
 }
 // hur länge man väntar på napp (sekunder)
 const vantetid = (spo, bete, plats) => (2.5 + Math.random() * 4.5) / ((hamta(SPON, spo, 'start').napp || 1) * (hamta(BETEN, bete, 'mask').napp || 1) * ((plats && plats.napp) || 1));
@@ -781,9 +789,9 @@ try { if (sessionStorage.getItem('fiske-aterstalld')) { sessionStorage.removeIte
 
 // ================= ÖPPET FÖR ANDRA FILER (bat.js m.fl.) =================
 window.Fiske = {
-  rollCatch, vantetid, OMRADEN, SPON, BETEN,
+  rollCatch, vantetid, antalFiskar, OMRADEN, SPON, BETEN,
   // området där båten är: från kartan (karta.js) om den finns, annars null = alla arter
-  omradeVid: (x, y) => window.arterVid ? { id: window.omradeVid ? (window.omradeVid(x, y) || {}).id : null, lista: window.arterVid(x, y) } : null,
+  omradeVid: (x, y) => { if (!window.arterVid) return null; const o = window.omradeVid ? window.omradeVid(x, y) || {} : {}; return { id: o.id || null, varde: o.varde || 1, lista: window.arterVid(x, y) }; },
   // spö och bete köps i Butik-fliken (utrustning.js, butik.js); utan den: S.spo / S.bete
   utrustning: () => window.utrustning ? { spo: window.utrustning.spo().id, bete: window.utrustning.bete().id } : { spo: S.spo || 'start', bete: S.bete || 'mask' },
   niva, SP,

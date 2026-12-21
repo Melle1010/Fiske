@@ -1,16 +1,18 @@
 # Tre enkla men realistiska båtar uppifrån: enkla former, rika material (trä, gelcoat, aluminium).
 # Samma metod som rita_bat.py: höjdkarta + material, belyst med normaler, mjuka skuggor,
 # ambient ocklusion och glans. Samma bildformat (510 x 200 cm, fören åt höger, mitt 272 cm in).
-# Kör: python3 rita_varianter.py A|B|C [utmapp]
+# Kör: python3 rita_varianter.py A|B|C|D|E|F [utmapp]
+# D = snabbåt (röd plastbåt, stor motor), E = fiskebåt (grönmålad aluminium), F = mahognybåt (blank mahogny, kromad motor)
 import sys, os
 import numpy as np
 from scipy import ndimage as ndi
 from PIL import Image
 
-VAR = sys.argv[1] if len(sys.argv) > 1 else 'A'
+VAR0 = sys.argv[1] if len(sys.argv) > 1 else 'A'
+VAR = {'D': 'B', 'E': 'C', 'F': 'A'}.get(VAR0, VAR0)   # de nya båtarna bygger på samma former
 UT = sys.argv[2] if len(sys.argv) > 2 else os.path.dirname(os.path.abspath(__file__))
 P = 6
-X0, X1, Y0, Y1 = (-300 if VAR == 'C' else -272), 238, -100, 100   # C har stor motor och behöver mer plats bak
+X0, X1, Y0, Y1 = (-300 if VAR0 in 'CDEF' else -272), 238, -100, 100   # C har stor motor och behöver mer plats bak
 W, H = (X1 - X0) * P, (Y1 - Y0) * P
 xs = (X0 + (np.arange(W) + .5) / P).astype(np.float32)
 ys = (Y0 + (np.arange(H) + .5) / P).astype(np.float32)
@@ -133,7 +135,10 @@ if VAR == 'A':
     ALFA |= s
     korn = fbm(70, 1.1, 5)
     adr = np.sin((Y * 1.3 + fbm(40, 6, 6) * 12) * 1.7) * .5 + .5
-    lack = mix(full(srgb(138, 96, 60)), srgb(194, 150, 100), np.clip(.45 * korn + .3 * adr + .25 * fbm(90, 20, 7), 0, 1))
+    if VAR0 == 'F':   # mörk, rödbrun mahogny
+        lack = mix(full(srgb(92, 34, 18)), srgb(150, 66, 36), np.clip(.45 * korn + .3 * adr + .25 * fbm(90, 20, 7), 0, 1))
+    else:
+        lack = mix(full(srgb(138, 96, 60)), srgb(194, 150, 100), np.clip(.45 * korn + .3 * adr + .25 * fbm(90, 20, 7), 0, 1))
     lack *= (.9 + .1 * fbm(25, 25, 8))[..., None]
     mork = mix(full(srgb(78, 44, 26)), srgb(120, 72, 42), np.clip(.6 * fbm(60, 1, 9) + .4 * korn, 0, 1))
     # reling (mörk mahogny, kraftigt rundad)
@@ -167,13 +172,16 @@ if VAR == 'A':
     for sg in (1, -1):
         d, t = kapsel(-130, sg * 50, 110, sg * 36)
         rad = 2.1
-        aror = not os.environ.get('UTAN_AROR')   # UTAN_AROR=1: årorna är i gubbens händer (rodd)
+        aror = not os.environ.get('UTAN_AROR') and VAR0 != 'F'   # UTAN_AROR=1: årorna är i gubbens händer (rodd)
         lagg((d < rad) & (t < .76) & aror, 47 + rad * rund(d, rad), lack * 1.15, .65, 70, .06, tj=4.2)
         bb = 1.8 + 5.5 * ss(.73, .8, t)
         lagg((t >= .73) & (d < bb) & aror, 47.2 + .8 * (1 - d / 7.3), lack * 1.15, .6, 70, .06, tj=2)
         ox = -9; oy = sg * (hb(ox) - 4)
         dl = np.hypot(X - ox, Y - oy)
-        lagg((dl < 2.3) & (dl > 1.1), 64 + .6 * rund(dl - 1.7, .6), srgb(176, 136, 60), 1.2, 110, .6)
+        lagg((dl < 2.3) & (dl > 1.1) & aror, 64 + .6 * rund(dl - 1.7, .6), srgb(176, 136, 60), 1.2, 110, .6)
+    if VAR0 == 'F':
+        ALFA |= motor(srgb(205, 210, 216), srgb(60, 62, 66), 66, 44, -202, 56)
+        belys('bat-variant-6-mahogny.png'); sys.exit()
     belys('bat-variant-1-traeka-utan-aror.png' if os.environ.get('UTAN_AROR') else 'bat-variant-1-traeka.png')
 
 elif VAR == 'B':
@@ -187,7 +195,10 @@ elif VAR == 'B':
     ALFA |= s
     orange = brus(.5, .5, 20) - .5                       # gelcoatens apelsinskal
     smuts = fbm(40, 40, 21)
-    vit = mix(full(srgb(236, 236, 232)), srgb(200, 200, 194), np.clip(smuts - .35, 0, 1) * .8)
+    if VAR0 == 'D':   # röd gelcoat
+        vit = mix(full(srgb(196, 30, 34)), srgb(150, 22, 26), np.clip(smuts - .35, 0, 1) * .8)
+    else:
+        vit = mix(full(srgb(236, 236, 232)), srgb(200, 200, 194), np.clip(smuts - .35, 0, 1) * .8)
     # mörkgrå gummilist + bred, rundad reling
     m = s & (din < 2.4)
     lagg(m, 55 + 3 * rund(din - 1.2, 1.2), srgb(60, 64, 70), .25, 25, .03)
@@ -213,8 +224,12 @@ elif VAR == 'B':
     # lucka i fördäcket (bara en fog)
     lu = np.abs(rundad_rekt(150, 186, -17, 17, 5)) < .35
     Hg[lu & s] -= .8; A[lu & s] *= .7
-    ALFA |= motor(srgb(18, 20, 23), srgb(50, 52, 56), 50, 34, -202, 42)
-    belys('bat-variant-2-plastbat.png')
+    if VAR0 == 'D':
+        ALFA |= motor(srgb(18, 20, 23), srgb(200, 200, 205), 68, 46, -204, 58)
+        belys('bat-variant-4-snabbat.png')
+    else:
+        ALFA |= motor(srgb(18, 20, 23), srgb(50, 52, 56), 50, 34, -202, 42)
+        belys('bat-variant-2-plastbat.png')
 
 else:
     # Aluminiumbåt: borstad aluminium, nitade sömmar, tre bänkar, grå utombordare.
@@ -226,7 +241,10 @@ else:
     ALFA |= s
     borst = fbm(60, .25, 30, 3)
     flack = fbm(30, 30, 31)
-    alu = mix(full(srgb(96, 100, 104)), srgb(132, 136, 140), np.clip(.55 * borst + .45 * flack, 0, 1))
+    if VAR0 == 'E':   # grönmålad arbetsbåt
+        alu = mix(full(srgb(34, 84, 56)), srgb(52, 108, 74), np.clip(.35 * borst + .65 * flack, 0, 1))
+    else:
+        alu = mix(full(srgb(96, 100, 104)), srgb(132, 136, 140), np.clip(.55 * borst + .45 * flack, 0, 1))
     alu *= (1 - .18 * np.clip(fbm(14, 14, 32) - .55, 0, 1) * 3)[..., None]        # matta oxidfläckar
     # reling: rundad strängpressad list
     m = s & (din < 5)
@@ -253,5 +271,9 @@ else:
     Hg[nitar & s] += .45; KS[nitar & s] = 1.6; SH[nitar & s] = 120
     # akterspegel
     lagg(s & (X < -188) & (din >= 5), 61 + 1.5 * ss(-200, -194, X), alu * .95, 1.2, 60, .5)
-    ALFA |= motor(srgb(70, 74, 80), srgb(40, 42, 46), 68, 46, -204, 58)
-    belys('bat-variant-3-aluminium.png')
+    if VAR0 == 'E':
+        ALFA |= motor(srgb(232, 232, 226), srgb(40, 42, 46), 68, 46, -204, 58)
+        belys('bat-variant-5-fiskebat.png')
+    else:
+        ALFA |= motor(srgb(70, 74, 80), srgb(40, 42, 46), 68, 46, -204, 58)
+        belys('bat-variant-3-aluminium.png')

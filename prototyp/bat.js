@@ -287,22 +287,6 @@ function ritaLinaOchFlote(t) {
   }
   ctx.restore();
 }
-function ritaFangstNamn() {
-  const f = fiske;
-  if (f.fas !== 'fangst' || !f.fisk) return;
-  const p = gubbeTillVarld(40, 0), a = Math.min(1, f.t * 3, (f.langd - f.t) * 2);
-  ctx.save();
-  ctx.globalAlpha = Math.max(0, a);
-  ctx.font = '800 ' + 15 / S + 'px Nunito, system-ui, sans-serif';
-  ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
-  const txt = f.fisk.namn + '!', y = p.y - 70 - f.t * 4;
-  const w = ctx.measureText(txt).width + 14 / S;
-  ctx.fillStyle = 'rgba(255,255,255,.94)';
-  ctx.beginPath(); ctx.roundRect(p.x - w / 2, y - 22 / S, w, 26 / S, 13 / S); ctx.fill();
-  ctx.fillStyle = '#14243d'; ctx.fillText(txt, p.x, y);
-  ctx.restore();
-}
-
 function ritaBat(t) {
   const im = fiske.fas === 'ror' && BATBILD_ROR.complete && BATBILD_ROR.naturalWidth ? BATBILD_ROR : BATBILD;
   if (!im.complete || !im.naturalWidth) return;
@@ -375,7 +359,6 @@ function ritaOverlay(t) {
   ctx.globalAlpha = 1;
   ritaBat(t);
   if (fiske.fas === 'kastar' || fiske.fas === 'vantar' || fiske.fas === 'napp' || fiske.fas === 'drillar') ritaLinaOchFlote(t);
-  ritaFangstNamn();
 }
 
 // ---------------- storlek ----------------

@@ -21,18 +21,20 @@ function valj(lista, nyckel, faktor) {
   const v = lista.map(x => Math.max(0, x[nyckel] * faktor(x))); let r = Math.random() * v.reduce((a, b) => a + b, 0);
   for (let i = 0; i < lista.length; i++) { r -= v[i]; if (r <= 0) return lista[i]; } return lista[lista.length - 1];
 }
+// bonusvarianterna (chans) lottas för sig, som valjModif i app.js
+const modif = (lista, faktor, tur) => { const b = lista.find(x => x.chans); return b && !process.env.UTAN_BONUS && Math.random() < b.chans * Math.sqrt(Math.max(1, tur)) ? b : valj(lista, 'p', faktor); };
 function fanga(om, spo, bete, plats) {
   const tur = spo.sallsynt * (bete.sallsynt || 1) * (plats.tur || 1), sall = x => x.r && x.r !== 'vanlig' ? tur : 1;
   const bv = id => 1;
   const kand = om.lista.map(x => ({ id: x.id, p: x.vikt * bv(x.id), r: x.r === 'v' ? 'vanlig' : 'x' }));
   const art = valj(kand, 'p', sall), stor = spo.storlek * (bete.storlek || 1) * (plats.storlek || 1);
-  const st = valj(T.STORLEK, 'p', x => sall(x) * (x.m > 1 ? stor : x.m < 1 ? 1 / stor : 1));
-  const ut = valj(T.UTSEENDE, 'p', sall), ur = valj(T.URSPRUNG, 'p', sall);
+  const st = modif(T.STORLEK, x => sall(x) * (x.m > 1 ? stor : x.m < 1 ? 1 / stor : 1), tur);
+  const ut = modif(T.UTSEENDE, sall, tur), ur = modif(T.URSPRUNG, sall, tur);
   const sp = SP[art.id], r = Math.pow(Math.random(), 1.6);
   const pris = Math.max(1, Math.round(T.ART_RAR[sp.r].p * (0.6 + 0.8 * r) * st.m * ut.m * ur.m * (om.varde || 1)));
   const m = (st.m > 1 ? st.m : 1) * ut.m * ur.m;
   const n = m < 1.5 ? 0 : m < 3 ? 1 : m < 6 ? 2 : m < 15 ? 3 : m < 60 ? 4 : m < 500 ? 5 : 6;
-  return { sp: art.id, pris, n };
+  return { sp: art.id, pris, n, bonus: !!(st.chans || ut.chans || ur.chans) };
 }
 const antalFiskar = (spo, bete) => { let n = 1; const f = spo.fler; if (!f) return 1; while (n < f.max && Math.random() < f.chans + (bete.fler || 0)) n++; return n; };
 // andel av kasten på guld- och diamantplatser (platser.js): en vanlig spelare åker till ringarna när de dyker upp
@@ -83,7 +85,7 @@ function spela(utskrift) {
     const fiskar = Array.from({ length: antalFiskar(S.spo, bast.b) }, () => fanga(bast.om, S.spo, bast.b, plats));
     const dt = kastTid(S.spo, plats, fiskar, bast.b) * SPILL; S.t += dt; kast++;
     for (const f of fiskar) {
-      S.arter.add(f.sp);
+      S.arter.add(f.sp); if (f.bonus) S.bonus = (S.bonus || 0) + 1;
       // akvariet: behåll de värdefullaste, sälj resten
       if (S.akv.length < AKV.platser) S.akv.push(f.pris);
       else { const min = Math.min(...S.akv); if (f.pris > min * 1.0 && f.pris > 3 * min) { S.akv[S.akv.indexOf(min)] = f.pris; S.kr += min; } else S.kr += f.pris; }
@@ -98,6 +100,7 @@ const N = +process.argv[2] || 5, res = [];
 for (let i = 0; i < N; i++) res.push(spela());
 const tider = res.map(r => r.t / 3600).sort((a, b) => a - b);
 console.log('Klart på (timmar):', tider.map(t => t.toFixed(1)).join(', '), ' median', tider[N >> 1].toFixed(1));
+console.log('Spelare som fick en nästan omöjlig variant:', res.filter(r => r.bonus).length, 'av', N);
 const r = res[N >> 1];
 console.log('Kast:', r.kast, ' arter:', r.arter.size, ' fångat för', Math.round(r.salj), 'kr, akvariet gav', Math.round(r.akvTot), 'kr');
 for (const [h, namn] of r.logg) console.log(h.toFixed(2).padStart(6), 'h ', namn);

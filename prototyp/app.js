@@ -13,9 +13,9 @@ const ART_RAR = {
 const RC = { vanlig: '#6b7c93', ovanlig: '#2a8f48', sallsynt: '#1f5f99', msallsynt: '#7a3fb0', episk: '#d0611b', legend: 'legend', omojlig: 'omojlig' };
 const RN = { vanlig: 'vanlig', ovanlig: 'ovanlig', sallsynt: 'sällsynt', msallsynt: 'mycket sällsynt', episk: 'episk', legend: 'legendarisk', omojlig: 'nästan omöjlig' };
 
-// chans = nästan omöjlig bonusvariant: lottas för sig (se valjModif), 1 på 250 000 per fisk med startutrustningen.
+// chans = nästan omöjlig bonusvariant: lottas för sig (se valjModif), 1 på 25 000 per fisk med startutrustningen.
 // De räknas inte in i "Komplett", "Guldig" eller antalet kombinationer, så att de målen går att nå och gamla sparade spel inte tappar något.
-const NASTAN_ALDRIG = 1 / 250000;
+const NASTAN_ALDRIG = 1 / 25000;
 const STORLEK = [
   { id: 'liten', n: 'Liten', m: 0.7, r: 'vanlig', p: 22, s: 0.72 },
   { id: 'normal', n: 'Normal', m: 1, r: null, p: 52.6, s: 0.9 },

@@ -30,7 +30,7 @@ Varje fisk kan få upp till tre sorters modifieringar, som multiplicerar priset:
 - **Utseende**: Mörk, Albino, Silvrig, Fläckig, Glittrig, Kristall, Guldig, Glödande, Regnbåge, Diamant, Norrsken.
 - **Ursprung**: Vild, Djuphavs, Frusen, Spöklik, Uråldrig, Månfisk, Stormfödd, Mytisk, Kunglig, Gudomlig.
 
-Den sista i varje grupp är nästan omöjlig att få (1 på 250 000 fiskar med startutrustningen). De är en bonus: de visas som ??? i indexet tills man fångat en och räknas inte in i kombinationerna eller det som krävs för ett guldigt artkort.
+Den sista i varje grupp är nästan omöjlig att få (1 på 25 000 fiskar med startutrustningen, som bäst ungefär 1 på 3 000). De är en bonus: de visas som ??? i indexet tills man fångat en och räknas inte in i kombinationerna eller det som krävs för ett guldigt artkort.
 
 ## Stil
 

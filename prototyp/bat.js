@@ -357,8 +357,10 @@ function nappVantan() {
   const F = API(), u = F ? F.utrustning() : {};
   return F ? F.vantetid(u.spo, u.bete, fiske.plats) : slump(2.5, 7);
 }
-function stanna() {             // knappen Stanna: båten stannar där den är (glider bara ut lite)
-  mal = null; vag = []; hall = null;
+// trycker man på Kasta medan båten åker stannar båten där den är, och sedan kastar gubben
+let kastaSen = false;
+function stannaOchKasta() {
+  mal = null; vag = []; hall = null; kastaSen = true;
 }
 function kasta() {
   if (fiske.fas !== 'sitter' || kortOppet || mal || hall || bat.v > 8) return;
@@ -407,6 +409,7 @@ function uppdateraFiske(dt, t) {
   }
   switch (f.fas) {
     case 'ror': byt('sitter'); break;
+    case 'sitter': if (kastaSen) { kastaSen = false; kasta(); } break;
     case 'siktar': if (f.t > f.langd) { byt('kastar', .55); const p = gubbeTillVarld(...FLOTE); f.flote = { x: p.x, y: p.y, t0: t, landat: false }; const F = API(); if (F && F.LJ) F.LJ.kast(); } break;
     case 'kastar': if (f.t > f.langd) { byt('vantar', nappVantan()); f.flote.landat = true; f.flote.t0 = t; const F = API(); if (F && F.LJ) F.LJ.plask(); } break;
     case 'vantar': if (f.t > f.langd) { byt('napp', NAPP_TID); const F = API(); if (F && F.LJ) F.LJ.napp(); if (navigator.vibrate) navigator.vibrate(150); } break;
@@ -427,13 +430,13 @@ let knappLage = '';
 function ritaKnapp() {
   if (!knapp) return;
   const f = fiske.fas;
-  const lage = kortOppet || f === 'fangst' || f === 'drillar' || f === 'upp' ? 'dold' : f === 'ror' ? 'stanna' : f === 'sitter' ? 'kasta' : f === 'napp' ? 'napp' : 'vantar';
+  const lage = kortOppet || f === 'fangst' || f === 'drillar' || f === 'upp' ? 'dold' : f === 'ror' || f === 'sitter' ? 'kasta' : f === 'napp' ? 'napp' : 'vantar';
   const pl = lage === 'kasta' ? platsHar() : null;
   const niva = pl ? pl.niva : 2;
   if (lage + niva === knappLage) return;
   knappLage = lage + niva;
   knapp.className = 'knapp bat-kasta ' + lage + (lage === 'kasta' ? ' plats' + niva : '');
-  knappTxt.textContent = { dold: '', stanna: 'Stanna', kasta: 'Kasta', vantar: 'Vänta', napp: 'Dra upp!' }[lage];
+  knappTxt.textContent = { dold: '', kasta: 'Kasta', vantar: 'Vänta', napp: 'Dra upp!' }[lage];
   knapp.setAttribute('aria-hidden', lage === 'dold');
   knapp.tabIndex = lage === 'dold' ? -1 : 0;
 }
@@ -446,7 +449,7 @@ function visaTips(text) {
 }
 if (knapp) knapp.addEventListener('click', e => {
   e.preventDefault();
-  if (fiske.fas === 'ror') stanna(); else if (fiske.fas === 'sitter') kasta(); else if (fiske.fas === 'napp') hugg();
+  if (fiske.fas === 'ror') stannaOchKasta(); else if (fiske.fas === 'sitter') kasta(); else if (fiske.fas === 'napp') hugg();
 });
 function ritaGubbBild(k) {
   const im = GBILD[k], g = GUBBE[k];
@@ -722,6 +725,7 @@ function planera(p) {
 }
 cv.addEventListener('pointerdown', e => {
   e.preventDefault(); gomTips();
+  kastaSen = false;                                // nytt mål: inget kast när båten stannar
   if (hugg()) return;                              // nappar det räcker det att trycka var som helst
   cv.setPointerCapture(e.pointerId);
   if (kortOppet || fiske.fas === 'fangst' || fiske.fas === 'upp') return;

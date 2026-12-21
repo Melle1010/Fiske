@@ -2,7 +2,8 @@
 // Kartan ritas av karta/rita_karta.py. Världsenheter: hela världen är 32000 × 22000 (båten är 200 lång).
 //
 // Det här exponeras (för fiske, byar, upplåsning m.m.):
-//   window.OMRADEN               lista med alla 8 områden (nr, id, namn, vatten, beskrivning, arter)
+//   window.OMRADEN               lista med alla 8 områden (nr, id, nyans, namn, vatten, beskrivning, arter)
+//                                nyans = vattnets färg på djupet i området (samma som img/nyans.png)
 //   window.omradeVid(x, y)       området på en världsposition (även på land: närmaste område)
 //   window.arterVid(x, y)        [{ art, r, vikt }] fiskarna som finns där (art = objekt ur window.ARTER)
 //   window.djupVid(x, y)         vattendjup 0..1 (0 = land/strandkant, 1 = djupast)
@@ -16,32 +17,32 @@
 const VIKT = { v: 100, o: 35, s: 10, m: 2.5, l: .5 };
 
 const OMRADEN = [
-  { nr: 1, id: 'hemsjon', namn: 'Hemsjön', vatten: 'söt',
+  { nr: 1, id: 'hemsjon', nyans: '#0d456e', namn: 'Hemsjön', vatten: 'söt',
     beskrivning: 'Lugn, grund sjö med vass och näckrosor. Här börjar man.',
     arter: { abborre: 'v', mort: 'v', gars: 'v', loja: 'v', braxen: 'o', gadda: 'o', sarv: 'o', bjorkna: 'o', sutare: 's',
              ruda: 'o', id: 's', storspigg: 'v', lake: 's', al: 'm', karp: 'm' } },
-  { nr: 2, id: 'skogstjarnen', namn: 'Skogstjärnen', vatten: 'söt',
+  { nr: 2, id: 'skogstjarnen', nyans: '#103a2c', namn: 'Skogstjärnen', vatten: 'söt',
     beskrivning: 'Liten brun tjärn mitt i skogen, med en bäck in.',
     arter: { abborre: 'v', ruda: 'v', gadda: 'o', mort: 'o', sutare: 'o', oring: 's', backroding: 's', elritsa: 'v',
              stensimpa: 'o', backnejonoga: 's', smaspigg: 'o', lake: 's' } },
-  { nr: 3, id: 'storsjon', namn: 'Storsjön', vatten: 'söt',
+  { nr: 3, id: 'storsjon', nyans: '#0a307d', namn: 'Storsjön', vatten: 'söt',
     beskrivning: 'Stor och djup sjö med öar, grund och djupa hålor.',
     arter: { gos: 'o', gadda: 'v', abborre: 'v', braxen: 'v', mort: 'v', sik: 'o', sikloja: 'v', nors: 'v', gars: 'o',
              lake: 'o', asp: 's', id: 'o', farna: 'o', faren: 's', stam: 's', vimma: 's', bjorkna: 'o', mal: 'm',
              lax: 'm', sandkrypare: 'o' } },
-  { nr: 4, id: 'myrtjarnen', namn: 'Myrtjärnen', vatten: 'söt',
+  { nr: 4, id: 'myrtjarnen', nyans: '#2c220e', namn: 'Myrtjärnen', vatten: 'söt',
     beskrivning: 'Grund, mörk tjärn i myren. Mycket vass.',
     arter: { ruda: 'v', sutare: 'v', gadda: 'o', abborre: 'o', silverruda: 'o', karp: 's', gronling: 's', nissoga: 's',
              smaspigg: 'v', storspigg: 'o', al: 's', mort: 'o' } },
-  { nr: 5, id: 'langsjon', namn: 'Långsjön', vatten: 'söt',
+  { nr: 5, id: 'langsjon', nyans: '#08545c', namn: 'Långsjön', vatten: 'söt',
     beskrivning: 'Lång, klar och kall sjö nedanför fjällen.',
     arter: { sik: 'v', harr: 'o', oring: 'o', roding: 's', gadda: 'o', abborre: 'v', lake: 'o', sikloja: 'v',
              regnbage: 's', hornsimpa: 's', stensimpa: 'o', flodnejonoga: 's', nors: 'o', stor: 'l' } },
-  { nr: 6, id: 'fjallsjon', namn: 'Fjällsjön', vatten: 'söt',
+  { nr: 6, id: 'fjallsjon', nyans: '#046482', namn: 'Fjällsjön', vatten: 'söt',
     beskrivning: 'Kristallklar, djup sjö högt upp bland fjällen.',
     arter: { roding: 'v', oring: 'v', harr: 'o', backroding: 'o', kanadaroding: 's', elritsa: 'v', bergsimpa: 'o',
              lake: 's', sik: 'o', regnbage: 's' } },
-  { nr: 7, id: 'skargarden', namn: 'Skärgården', vatten: 'bräckt',
+  { nr: 7, id: 'skargarden', nyans: '#264a3c', namn: 'Skärgården', vatten: 'bräckt',
     beskrivning: 'Kobbar, skär och berghällar. Bräckt vatten där sjö möter hav.',
     arter: { sill: 'v', skarpsill: 'v', abborre: 'v', gadda: 'o', sik: 'o', skrubbskadda: 'v', piggvar: 's', torsk: 'o',
              hornfisk: 'o', tanglake: 'o', rotsimpa: 'o', stenbit: 's', al: 's', oring: 's', lax: 's', tangspigg: 'o',
@@ -49,7 +50,7 @@ const OMRADEN = [
              mindre_havsnal: 'o', storspigg: 'v', nors: 'o', berggylta: 'o', stensnultra: 'o', skarsnultra: 'o',
              grassnultra: 's', blagylta: 's', ringbuk: 's', tejstefisk: 's', majfisk: 'm', staksill: 's',
              havsnejonoga: 's', gos: 's', hornsimpa: 's', smaspigg: 'o', flodnejonoga: 's' } },
-  { nr: 8, id: 'havet', namn: 'Havet', vatten: 'salt',
+  { nr: 8, id: 'havet', nyans: '#061e4e', namn: 'Havet', vatten: 'salt',
     beskrivning: 'Öppet, djupt hav bortom skärgården. Här finns de största fiskarna.',
     arter: { torsk: 'v', makrill: 'v', sill: 'v', vitling: 'v', kolja: 'o', sej: 'o', lyrtorsk: 'o', rodspatta: 'v',
              langa: 's', tonfisk: 'l', halleflundra: 'm', sjotunga: 's', havskatt: 's', knot: 'o', fjarsing: 'o',

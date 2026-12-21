@@ -4,6 +4,7 @@
 #   karta.png    1600x1100  land/vatten-mask (vit = vatten). 1 px = 20 världsenheter (båten är 200 lång).
 #   terrang.png   800x550   R = skog, G = berg (0,5 = berghäll/fjäll, 1 = snö), B = myr          (1 px = 40 enheter)
 #   vatten.png    800x550   R = vass, G = djup (0..1), B = salthalt (0 sjö, 1 hav)
+#   nyans.png     800x550   vattnets färg på djupet per område (mjukt övertonad vid gränserna)
 #   omraden.png   800x550   gråskala: områdets nummer (1..8) * 30, används av omraden.js
 #
 # Allt ritas i arbetsupplösning 3200x2200 (1 px = 10 världsenheter) och skalas ned.
@@ -253,6 +254,11 @@ vass = np.clip(mjuk(vass, 3, ned=2) * 1.3, 0, 1)
 
 salt = mjuk((omr >= 7).astype(np.float32), 30)
 
+# vattnets nyans per område (djupt vatten), mjuka övergångar vid gränserna. Samma färger som NYANS i prototyp/karta.js.
+NYANS = {1: (13, 69, 110), 2: (16, 58, 44), 3: (10, 48, 125), 4: (44, 34, 14), 5: (8, 84, 92), 6: (4, 100, 130),
+         7: (38, 74, 60), 8: (6, 30, 78)}
+nyans = [mjuk(np.array([0] + [NYANS[i][k] for i in range(1, 9)], np.float32)[omr] / 255, 22) for k in range(3)]
+
 # ------------------------------------------------------------------ spara
 
 
@@ -265,6 +271,7 @@ Image.fromarray((water * 255).astype(np.uint8)).resize((W // 2, H // 2), Image.L
 w4, h4 = W // 4, H // 4
 Image.fromarray(np.dstack([ned(skog, w4, h4), ned(berg, w4, h4), ned(myr, w4, h4)])).save(os.path.join(UT, "terrang.png"), optimize=True)
 Image.fromarray(np.dstack([ned(vass, w4, h4), ned(djup, w4, h4), ned(salt, w4, h4)])).save(os.path.join(UT, "vatten.png"), optimize=True)
+Image.fromarray(np.dstack([ned(c, w4, h4) for c in nyans])).save(os.path.join(UT, "nyans.png"), optimize=True)
 Image.fromarray((omr * 30).astype(np.uint8)).resize((w4, h4), Image.NEAREST).save(os.path.join(UT, "omraden.png"), optimize=True)
 
 # förhandsvisning (enkla färger) för att se helheten

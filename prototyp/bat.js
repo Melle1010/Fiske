@@ -33,7 +33,7 @@ precision highp float;
 #else
 precision mediump float;
 #endif
-uniform vec2 uRes,uCtr,uCam,uKS;uniform float uS,uT;uniform vec4 uTr[${SPAR_N}];uniform vec4 uBoat;uniform sampler2D uN,uD,uTer,uVat;
+uniform vec2 uRes,uCtr,uCam,uKS;uniform float uS,uT;uniform vec4 uTr[${SPAR_N}];uniform vec4 uBoat;uniform sampler2D uN,uD,uTer,uVat,uNy;
 // avstånd till stranden (världsenheter), lagrat i två kanaler (16 bitar)
 float sdf(vec2 p){vec4 t=texture2D(uD,p/uKS);return (t.r*65280.+t.g*255.-32768.)*.5;}
 // brus från en slumptextur (stabilt även på mobilers grafikkort, ingen sin/fract-hash)
@@ -44,6 +44,8 @@ float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*noise(p);p=mat2(1.6,
 // terräng (karta/rita_karta.py): uTer = skog, berg (0,5 häll, 1 snö), myr; uVat = vass, djup, salt
 vec3 ter(vec2 p){return texture2D(uTer,p/uKS).rgb;}
 vec3 vat(vec2 p){return texture2D(uVat,p/uKS).rgb;}
+// varje område har en egen vattennyans (img/nyans.png), så att man ser var man är
+vec3 nyans(vec2 p){return texture2D(uNy,p/uKS).rgb;}
 float rnd(vec2 c,float k){return tx(c*7.+vec2(k*31.,k*17.));}
 // trädkronor uppifrån: x = täckning, y = ljus, z = höjd
 vec3 trad(vec2 p,float tat,vec3 sun){vec3 b=vec3(0.,0.,-1.);
@@ -125,8 +127,8 @@ void main(){
   float k=4.2*damp*(1.+V.b*.5);
   vec3 n=normalize(vec3(-(hx-h0)/e*k,-(hy-h0)/e*k,1.));
   float depth=clamp(V.g*1.25,0.,1.);
-  vec3 shallow=mix(vec3(.24,.62,.62),vec3(.20,.58,.56),V.b),deep=mix(vec3(.05,.27,.43),vec3(.03,.17,.33),V.b);
-  shallow=mix(shallow,vec3(.36,.36,.20),myrv*.8);deep=mix(deep,vec3(.16,.13,.06),myrv*.85);
+  vec3 deep=nyans(p);
+  vec3 shallow=deep*1.25+vec3(.17,.30,.24);
   vec3 body=mix(shallow,deep,pow(depth,.65));
   vec2 rp=p+n.xy*14.;
   float c1=noise(rp*.045+vec2(uT*.12,uT*.07)),c2=noise(rp*.045*1.37-vec2(uT*.09,-uT*.11));
@@ -134,6 +136,7 @@ void main(){
   vec3 bed=vec3(.80,.72,.52)*(.75+.35*fbm(rp*.04))+ca*.45;
   float sh=smoothstep(.0,.28,V.g);
   bed=mix(bed,vec3(.30,.24,.12),myrv*.75);
+  bed=mix(bed,bed*shallow*1.7,.4);
   body=mix(bed*vec3(.62,.86,.84),body,sh);
   body*=.62+.55*max(dot(n,sun),0.);
   float ndv=max(dot(n,v),0.);
@@ -183,7 +186,7 @@ if (gl) {
     const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     const a = gl.getAttribLocation(prog, 'a'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
-    for (const n of ['uRes', 'uCtr', 'uCam', 'uKS', 'uS', 'uT', 'uTr', 'uBoat', 'uN', 'uD', 'uTer', 'uVat']) U[n] = gl.getUniformLocation(prog, n);
+    for (const n of ['uRes', 'uCtr', 'uCam', 'uKS', 'uS', 'uT', 'uTr', 'uBoat', 'uN', 'uD', 'uTer', 'uVat', 'uNy']) U[n] = gl.getUniformLocation(prog, n);
     // 256×256 slumptextur för bruset (upprepas, interpoleras i shadern för full precision)
     const N = 256, data = new Uint8Array(N * N * 4);
     let sd = 12345; for (let i = 0; i < data.length; i++) { sd = (sd * 1103515245 + 12345) >>> 0; data[i] = sd >>> 24; }
@@ -202,7 +205,7 @@ if (gl) {
       im.onload = () => { gl.activeTexture(gl.TEXTURE0 + enhet); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.activeTexture(gl.TEXTURE0); };
       im.src = src;
     };
-    tomTex(2, 'uTer', 'img/terrang.png'); tomTex(3, 'uVat', 'img/vatten.png');
+    tomTex(2, 'uTer', 'img/terrang.png'); tomTex(3, 'uVat', 'img/vatten.png'); tomTex(4, 'uNy', 'img/nyans.png');
     gl.activeTexture(gl.TEXTURE0);
   }
 }

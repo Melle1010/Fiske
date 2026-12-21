@@ -739,7 +739,7 @@ $('#flikar').onclick = e => {
   document.querySelectorAll('.vy').forEach(v => v.classList.toggle('aktiv', v.id === 'vy-' + b.dataset.v));
   if (b.dataset.v === 'hinken' && hinkGammal) ritaHink();
   if (b.dataset.v === 'index' && indexGammalt) ritaIndex();
-  scrollTo({ top: 0 });
+  scrollTo({ top: 0 }); document.body.scrollTop = 0; // på pekskärm är det body som rullar, se style.css
 };
 $('#hinkLista').onclick = e => {
   const b = e.target.closest('[data-salj]'); if (!b) return;

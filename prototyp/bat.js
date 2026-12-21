@@ -22,7 +22,8 @@ const kam = { x: START.x, y: START.y };
 let mal = null, hall = null;
 let vag = [], fast = 0;   // vag: punkterna båten åker via till målet (se vag.js), fast: hur länge båten inte kommit närmare
 let spar = [], sparT = 0, splash = [];
-let S = 1, W = 0, H = 0, DPR = 1, GDPR = 1, CY = 0;
+let S = 1, S0 = 1, W = 0, H = 0, DPR = 1, GDPR = 1, CY = 0;
+let zoom = 1;   // kameran zoomar in mot båten när man fiskar, så att gubben, flötet och fisken syns
 
 // ---------------- WebGL: vatten, strand och land ----------------
 const VS = `attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}`;
@@ -353,6 +354,7 @@ function hugg() {               // spelaren trycker när det nappar
     fiske.fangst = F.rollCatch(F.omradeVid(bat.x, bat.y), u.spo, u.bete);
     fiske.fisk = F.SP[fiske.fangst.sp];
   } else { const ar = window.ARTER || []; fiske.fangst = null; fiske.fisk = ar[Math.floor(Math.random() * ar.length)]; }
+  fiske.fiskBild = fiske.fisk ? bild(fiske.fisk.img) : null;   // laddas medan man drillar
   const n = F && fiske.fangst ? F.niva(fiske.fangst) : 0;
   byt('drillar', 1.8 + n * .35 + Math.random() * .6);
   const p = gubbeTillVarld(215, 118); fiske.flote.x = p.x; fiske.flote.y = p.y;
@@ -365,8 +367,12 @@ async function visaKort() {
   try { if (F && fiske.fangst) await F.visaFangst(fiske.fangst); else await new Promise(r => setTimeout(r, 1500)); }
   finally { kortOppet = false; fiske.fisk = null; fiske.fangst = null; byt('sitter'); }
 }
+const FISKE_ZOOM = 11;
 function uppdateraFiske(dt, t) {
   const f = fiske; f.t += dt;
+  const zMal = kortOppet || (f.fas !== 'ror' && f.fas !== 'sitter') ? FISKE_ZOOM : 1;
+  zoom *= Math.pow(zMal / zoom, Math.min(1, dt * 2.2));
+  S = S0 * zoom;
   const ror = (mal || hall || bat.v > 8) && !kortOppet && f.fas !== 'fangst';
   if (ror) {
     if (f.fas !== 'ror') { byt('ror'); f.flote = null; f.fisk = null; f.fangst = null; }
@@ -384,7 +390,6 @@ function uppdateraFiske(dt, t) {
     case 'drillar':
       if (f.t > f.langd) {
         byt('fangst', 1.6); f.flote = null;
-        f.fiskBild = f.fisk ? bild(f.fisk.img) : null;
       } break;
     case 'fangst': if (f.t > f.langd && !kortOppet) visaKort(); break;
   }
@@ -612,7 +617,7 @@ function storlek() {
   const f = document.getElementById('flikar');
   const fh = f ? Math.max(0, H - f.getBoundingClientRect().top) : 0;
   CY = (H - fh) / 2 + 10;
-  S = (W + (H - fh)) / 2 / SYN;
+  S0 = (W + (H - fh)) / 2 / SYN; S = S0 * zoom;
   return true;
 }
 let redo = false;

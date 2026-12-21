@@ -326,7 +326,7 @@ const STAR = { siktar: 1, kastar: 1, drillar: 1, fangst: 1 };
 const ROD_POS = { x: -3, y: 0, r: Math.PI };       // ror: tittar mot aktern, årtullarna hamnar vid båtens årtullar
 const motorPos = b => ({ x: 70 - b.mitt, y: 0, r: 0 });   // motorbåt: sitter vid motorn i aktern och tittar framåt
 const FISK_POS = { x: -9, y: 0, r: Math.PI / 2 };  // fiskar: sitter på mittoften och tittar åt styrbord (eller babord, se kasta())
-const TOPP = { kastar: [228, 26], vantar: [234, 44], drillar: [215, 118] };   // spötoppen i gubbens cm (drillar: slutet på linan som redan finns i bilden)
+const TOPP = { siktar: [-160, 82], kastar: [228, 26], vantar: [234, 44], drillar: [215, 118] };   // spötoppen i gubbens cm (drillar: slutet på linan som redan finns i bilden)
 const FLOTE = [300, 58];                            // där flötet landar (gubbens cm)
 
 const fiske = { fas: 'ror', t: 0, langd: 0, rodd: 0, flote: null, fisk: null, fiskBild: null, fangst: null };
@@ -468,7 +468,8 @@ function ritaGubbe(t) {
   ctx.shadowOffsetX = so * .62; ctx.shadowOffsetY = so * .78;
   let k = f.fas;
   if (k === 'ror') k = motor ? 'sitter' : ['ror0', 'ror', 'ror2', 'ror'][Math.floor((f.rodd % 1) * 4)];
-  if (k === 'napp' || k === 'upp') k = 'vantar';
+  if (k === 'napp') k = 'vantar';
+  if (k === 'upp') k = 'siktar';                    // fisken dras upp: gubben svingar spöet bakåt över sig
   if (k === 'drillar') ctx.translate(Math.sin(t * 23) * .5, Math.sin(t * 17) * .4);   // det rycker i spöet
   if (k === 'fangst') {
     ritaGubbBild('fangst-utan-fisk');
@@ -558,10 +559,11 @@ function ritaSiluett(t) {
   const hojd = Math.sin(k * Math.PI) * 55;                     // fisken flyger upp i en båge
   const L = 44 * (1 + Math.sin(k * Math.PI) * .5);
   const vinkelR = Math.atan2(mal.y - f.upp.y, mal.x - f.upp.x) + Math.sin(t * 18) * .35 * (1 - k * .6);
-  // linan från spötoppen till fisken
-  const topp = gubbeTillVarld(...TOPP.vantar, t);
-  ctx.save(); ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(240,240,230,.8)'; ctx.lineWidth = .35;
-  ctx.beginPath(); ctx.moveTo(topp.x, topp.y); ctx.lineTo(x + Math.cos(vinkelR) * L * .5, y - hojd + Math.sin(vinkelR) * L * .5); ctx.stroke();
+  // en enda lina: från spötoppen (bakom gubben, spöet är bakåtsvingat) till fiskens mun
+  const topp = gubbeTillVarld(...TOPP.siktar, t);
+  const mx = x + Math.cos(vinkelR) * L * .5, my = y - hojd + Math.sin(vinkelR) * L * .5;
+  ctx.save(); ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(240,240,230,.85)'; ctx.lineWidth = .4;
+  ctx.beginPath(); ctx.moveTo(topp.x, topp.y); ctx.quadraticCurveTo((topp.x + mx) / 2, (topp.y + my) / 2 - 18, mx, my); ctx.stroke();
   // skugga på vattnet
   ctx.globalAlpha = .28 * (1 - hojd / 90); ctx.fillStyle = '#00142a';
   ctx.beginPath(); ctx.ellipse(x + hojd * .25, y + hojd * .3, L * .45, L * .16, vinkelR, 0, 6.3); ctx.fill();

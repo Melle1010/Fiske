@@ -5,7 +5,7 @@ const cv = document.getElementById('batCanvas');
 if (!cv) return;
 const ctx = cv.getContext('2d');
 const SJO_R = 1600;          // sjöns radie (världsenheter), mitten i (0,0)
-const KANT = 40;             // båtens avstånd till stranden
+const KANT = 58;             // båtens avstånd till stranden
 const SYN = 480;             // så många världsenheter syns på skärmens kortaste sida
 const VMAX = 190, SVANG = 2.8;
 const HALL_MS = 200, HALL_PX = 14;

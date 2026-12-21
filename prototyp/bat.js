@@ -20,11 +20,16 @@ let S = 1, W = 0, H = 0, DPR = 1, GDPR = 1, CY = 0;
 
 // ---------------- WebGL: vatten, strand och land ----------------
 const VS = `attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}`;
-const FS = `precision highp float;
-uniform vec2 uRes,uCtr,uCam;uniform float uS,uT,uR;uniform vec4 uTr[${SPAR_N}];uniform vec4 uBoat;
-float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+const FS = `#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+uniform vec2 uRes,uCtr,uCam;uniform float uS,uT,uR;uniform vec4 uTr[${SPAR_N}];uniform vec4 uBoat;uniform sampler2D uN;
+// brus från en slumptextur (stabilt även på mobilers grafikkort, ingen sin/fract-hash)
+float tx(vec2 i){return texture2D(uN,(mod(i,256.)+.5)/256.).x;}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);vec2 u=f*f*(3.-2.*f);
- return mix(mix(hash(i),hash(i+vec2(1,0)),u.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),u.x),u.y);}
+ return mix(mix(tx(i),tx(i+vec2(1,0)),u.x),mix(tx(i+vec2(0,1)),tx(i+vec2(1,1)),u.x),u.y);}
 float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*noise(p);p=mat2(1.6,1.2,-1.2,1.6)*p;a*=.5;}return s;}
 float wake(vec2 p){float w=0.;
  for(int i=0;i<${SPAR_N};i++){vec4 q=uTr[i];if(q.w<=0.)continue;
@@ -115,7 +120,15 @@ if (gl) {
     const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     const a = gl.getAttribLocation(prog, 'a'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
-    for (const n of ['uRes', 'uCtr', 'uCam', 'uS', 'uT', 'uR', 'uTr', 'uBoat']) U[n] = gl.getUniformLocation(prog, n);
+    for (const n of ['uRes', 'uCtr', 'uCam', 'uS', 'uT', 'uR', 'uTr', 'uBoat', 'uN']) U[n] = gl.getUniformLocation(prog, n);
+    // 256×256 slumptextur för bruset (upprepas, interpoleras i shadern för full precision)
+    const N = 256, data = new Uint8Array(N * N * 4);
+    let sd = 12345; for (let i = 0; i < data.length; i++) { sd = (sd * 1103515245 + 12345) >>> 0; data[i] = sd >>> 24; }
+    const tex = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, N, N, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+    gl.uniform1i(U.uN, 0);
   }
 }
 const trData = new Float32Array(SPAR_N * 4);

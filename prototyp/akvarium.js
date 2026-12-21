@@ -45,11 +45,12 @@ vy.addEventListener('click', e => {
 // ---------- rita listan ----------
 let sim = [];   // simmande fiskar: { f, el, x, y, vx, vy, mal... }
 function rita() {
-  const { esc, SP, vikt, kr } = SPEL(), L = lista(), n = L.length;
+  const { esc, SP, vikt, kr, fiskbild, chips, postKlass } = SPEL(), L = lista(), n = L.length;
   $('#akvInfo').textContent = `${n} av ${PLATSER} platser · tjänar ${krMin(totalPerMin())} per minut`;
-  $('#akvLista').innerHTML = n ? [...L].sort((a, b) => b.pris - a.pris).map(f => `<div class="post">
-      <div class="akv-bild look-${f.look}"><img src="${SP[f.sp].img}" alt=""></div>
+  $('#akvLista').innerHTML = n ? [...L].sort((a, b) => b.pris - a.pris).map(f => `<div class="post ${postKlass(f)}">
+      ${fiskbild(f, { mini: true })}
       <h3>${esc(SP[f.sp].namn)}</h3>
+      <div class="chips">${chips(f)}</div>
       <div class="rad"><span>${vikt(f.kg)}</span><strong>${kr(f.pris)}</strong></div>
       <div class="akv-ger">Ger ${krMin(perMin(f))} per minut</div>
       <button class="knapp vit-bla liten" data-hink="${f.uid}"><span>Till hinken</span></button>

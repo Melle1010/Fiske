@@ -1,0 +1,58 @@
+/* Fiskkorten i Hinken och Akvariet: bakgrund efter fiskens ursprung, kant efter hur sällsynt den är.
+   Klasser från postKlass() i app.js: tema-<ursprung>, n0–n6, ljus (= mörk bakgrund, vit text). */
+.post{position:relative;isolation:isolate;--bgk:#c9d6e4}
+.post::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.5}
+.post .fv{border-radius:18px;background:rgba(255,255,255,.28);box-shadow:inset 0 0 0 2px rgba(255,255,255,.45),inset 0 -14px 24px rgba(0,30,60,.10)}
+.post h3,.post .rad strong{color:var(--ink)}
+
+/* --- teman (ursprung) --- */
+.tema-vanlig{background:linear-gradient(180deg,#e6f5fc 0%,#bfe3f3 45%,#8cc8e6 100%)}
+.tema-vanlig::before{background:radial-gradient(circle,transparent 0 4px,rgba(255,255,255,.8) 4.5px 6px,transparent 6.5px) 14px 20px/46px 58px,radial-gradient(circle,transparent 0 2px,rgba(255,255,255,.8) 2.5px 3.5px,transparent 4px) 32px 6px/38px 44px}
+.tema-vanlig{--bgk:#6fa9c9}
+
+.tema-vild{background:linear-gradient(180deg,#eef8e6 0%,#c6e6b4 50%,#8fc77f 100%);--bgk:#6c9f5c}
+.tema-vild::before{background:repeating-linear-gradient(80deg,transparent 0 22px,rgba(60,120,50,.22) 22px 25px,transparent 25px 41px);-webkit-mask:linear-gradient(transparent 45%,#000);mask:linear-gradient(transparent 45%,#000)}
+
+.tema-djuphavs{background:linear-gradient(180deg,#1f5a92 0%,#0d2c52 55%,#06182f 100%);--bgk:#041022}
+.tema-djuphavs::before{background:radial-gradient(circle,rgba(150,210,255,.7) 0 1.6px,transparent 2.4px) 0 0/30px 34px,radial-gradient(circle,rgba(150,210,255,.5) 0 1px,transparent 1.8px) 13px 17px/22px 26px}
+
+.tema-frusen{background:linear-gradient(180deg,#ffffff 0%,#e1f3fd 50%,#aedcf4 100%);--bgk:#8fbfdb}
+.tema-frusen::before{background:radial-gradient(circle,#fff 0 2px,transparent 3px) 0 0/26px 30px,radial-gradient(circle,rgba(120,190,230,.7) 0 1.5px,transparent 2.5px) 12px 14px/34px 30px}
+
+.tema-spoklik{background:linear-gradient(180deg,#7b6aa8 0%,#4a3a78 55%,#241a40 100%);--bgk:#170f2b}
+.tema-spoklik::before{background:radial-gradient(ellipse 60% 30% at 20% 30%,rgba(255,255,255,.35),transparent),radial-gradient(ellipse 70% 25% at 80% 75%,rgba(255,255,255,.3),transparent);animation:kortdimma 8s ease-in-out infinite alternate}
+@keyframes kortdimma{to{transform:translateX(14px)}}
+
+.tema-uraldrig{background:linear-gradient(180deg,#f6ecd2 0%,#dcc595 55%,#a98b55 100%);--bgk:#7d6438}
+.tema-uraldrig::before{background:repeating-linear-gradient(0deg,transparent 0 16px,rgba(92,68,32,.18) 16px 17px),radial-gradient(ellipse at 50% 120%,rgba(92,68,32,.35),transparent 60%)}
+
+.tema-manfisk{background:radial-gradient(circle at 85% 8%,#f8f3d0 0 16px,rgba(248,243,208,.25) 17px 30px,transparent 31px),linear-gradient(180deg,#2c3f74 0%,#16224a 55%,#0b1430 100%);--bgk:#060b1d}
+.tema-manfisk::before{opacity:.9;background:radial-gradient(circle,#fff 0 1.2px,transparent 2px) 0 0/34px 30px,radial-gradient(circle,rgba(255,255,255,.7) 0 .8px,transparent 1.6px) 17px 11px/23px 27px}
+
+.tema-stormfodd{background:linear-gradient(180deg,#6b7891 0%,#454f66 55%,#272e3e 100%);--bgk:#171b25}
+.tema-stormfodd::before{opacity:.35;background:repeating-linear-gradient(105deg,transparent 0 14px,rgba(255,255,255,.6) 14px 15px);animation:regnfall .6s linear infinite}
+
+.tema-mytisk{background:radial-gradient(circle at 50% 25%,#9a5cff,#4a1a9a 55%,#22074a);--bgk:#14032e}
+.tema-mytisk::before{opacity:.35;background:repeating-conic-gradient(from 0deg at 50% 25%,rgba(255,180,250,.5) 0 8deg,transparent 8deg 22deg)}
+
+.tema-kunglig{background:radial-gradient(circle at 50% 25%,#c41f28,#7a0a10 60%,#3d0306);--bgk:#260204}
+.tema-kunglig::before{opacity:.35;background:radial-gradient(circle,#ffd970 0 1.5px,transparent 2.5px) 0 0/24px 24px}
+
+.post{box-shadow:0 5px 0 var(--bgk)}
+
+/* mörk bakgrund: ljus text */
+.post.ljus h3,.post.ljus .rad strong{color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.3)}
+.post.ljus .rad{color:rgba(255,255,255,.85)}
+.post.ljus .akv-ger{color:#9ff0e6}
+.post.ljus .fv{background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 2px rgba(255,255,255,.18)}
+
+/* --- kant efter sällsynthet --- */
+.post.n1{box-shadow:0 0 0 4px #2a8f48,0 7px 0 4px #1c6532}
+.post.n2{box-shadow:0 0 0 4px #1f5f99,0 7px 0 4px #133f68,0 0 22px rgba(31,95,153,.45)}
+.post.n3{box-shadow:0 0 0 4px #7a3fb0,0 7px 0 4px #4e2575,0 0 26px rgba(122,63,176,.55)}
+.post.n4{box-shadow:0 0 0 4px #d0611b,0 7px 0 4px #8c3d0b,0 0 30px rgba(255,140,40,.6)}
+.post.n5{box-shadow:0 0 0 4px #f2b630,0 7px 0 4px #b9851a,0 0 34px rgba(255,200,60,.75);animation:kortglod 2.2s ease-in-out infinite}
+.post.n6{box-shadow:0 0 0 4px #ff3bd4,0 7px 0 4px #8f5bff,0 0 38px rgba(255,120,240,.8);animation:kortregn 3s linear infinite}
+@keyframes kortglod{50%{box-shadow:0 0 0 4px #ffd970,0 7px 0 4px #b9851a,0 0 48px rgba(255,210,80,.95)}}
+@keyframes kortregn{0%,100%{box-shadow:0 0 0 4px #ff3bd4,0 7px 0 4px #8f5bff,0 0 38px rgba(255,120,240,.8)}33%{box-shadow:0 0 0 4px #2aa7ff,0 7px 0 4px #1f5f99,0 0 38px rgba(60,170,255,.8)}66%{box-shadow:0 0 0 4px #ffe14d,0 7px 0 4px #d0611b,0 0 38px rgba(255,220,80,.8)}}
+.hink-lista{gap:18px;padding:4px}

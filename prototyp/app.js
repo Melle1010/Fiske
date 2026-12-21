@@ -563,6 +563,9 @@ function saljEffekt(fran, belopp) {
 
 // ================= RITA VYER =================
 function ritaPengar() { $('#pengarTal').textContent = Math.round(S.pengar).toLocaleString('sv-SE'); }
+// kortets tema: bakgrund efter fiskens ursprung och kant efter hur sällsynt den är (fiskkort.css)
+const MORKA = ['djuphavs', 'spoklik', 'manfisk', 'stormfodd', 'mytisk', 'kunglig'];
+function postKlass(f) { return `tema-${f.orig} n${niva(f)}${MORKA.includes(f.orig) ? ' ljus' : ''}`; }
 function ritaHink() {
   const n = S.hink.length, tot = S.hink.reduce((a, f) => a + f.pris, 0);
   $('#hinkAntal').textContent = n || '';
@@ -570,7 +573,7 @@ function ritaHink() {
   const b = $('#saljAlla'); b.disabled = !n;
   b.classList.toggle('monster-guld', !!n);
   const lista = [...S.hink].sort((a, b) => b.pris - a.pris);
-  $('#hinkLista').innerHTML = n ? lista.map(f => `<div class="post" data-uid="${f.uid}">
+  $('#hinkLista').innerHTML = n ? lista.map(f => `<div class="post ${postKlass(f)}" data-uid="${f.uid}">
       ${fiskbild(f, { mini: true })}
       <h3>${esc(SP[f.sp].namn)}</h3>
       <div class="chips">${chips(f)}</div>
@@ -750,7 +753,7 @@ window.Fiske = {
   get S() { return S; }, spara, ritaAllt, toast, LJ,
 };
 // för andra filer (utrustning.js, butik.js, omraden.js m.fl.): sparat läge, pengar och små hjälpfunktioner
-window.SPEL = { get S() { return S; }, spara, ritaPengar, ritaHink, ritaAllt, toast, kr, vikt, esc, SP, LJ, burst, centrum };
+window.SPEL = { get S() { return S; }, spara, fiskbild, chips, postKlass, ritaPengar, ritaHink, ritaAllt, toast, kr, vikt, esc, SP, LJ, burst, centrum };
 
 ritaAllt();
 }

@@ -322,8 +322,8 @@ const STAR = { siktar: 1, kastar: 1, drillar: 1, fangst: 1 };
 // var gubben sitter i båten (cm från båtens mitt) och åt vilket håll han tittar
 const ROD_POS = { x: -3, y: 0, r: Math.PI };       // ror: tittar mot aktern, årtullarna hamnar vid båtens årtullar
 const motorPos = b => ({ x: 70 - b.mitt, y: 0, r: 0 });   // motorbåt: sitter vid motorn i aktern och tittar framåt
-const FISK_POS = { x: -9, y: 0, r: Math.PI / 2 };  // fiskar: sitter på mittoften och tittar åt styrbord
-const TOPP = { kastar: [228, 26], vantar: [234, 44], drillar: [168, 70] };   // spötoppen i gubbens cm
+const FISK_POS = { x: -9, y: 0, r: Math.PI / 2 };  // fiskar: sitter på mittoften och tittar åt styrbord (eller babord, se kasta())
+const TOPP = { kastar: [228, 26], vantar: [234, 44], drillar: [215, 118] };   // spötoppen i gubbens cm (drillar: slutet på linan som redan finns i bilden)
 const FLOTE = [300, 58];                            // där flötet landar (gubbens cm)
 
 const fiske = { fas: 'ror', t: 0, langd: 0, rodd: 0, flote: null, fisk: null, fiskBild: null, fangst: null };
@@ -362,6 +362,12 @@ function stanna() {             // knappen Stanna: båten stannar där den är (
 }
 function kasta() {
   if (fiske.fas !== 'sitter' || kortOppet || mal || hall || bat.v > 8) return;
+  // kasta bara i vatten: gubben vänder sig åt den sida där flötet hamnar i vattnet
+  // (tät vass ser ut som land, så där kastar han inte heller)
+  const oppet = (x, y) => strand(x, y) > 12 && !(window.vassVid && window.vassVid(x, y) > .55);
+  const vatten = r => { FISK_POS.r = r; const p = gubbeTillVarld(...FLOTE), q = gubbeTillVarld(215, 118); return oppet(p.x, p.y) && oppet(q.x, q.y); };
+  const forr = FISK_POS.r;
+  if (!vatten(forr) && !vatten(-forr)) { FISK_POS.r = forr; visaTips('För nära land eller vass. Åk lite längre ut och kasta igen.'); return; }
   fiske.plats = platsHar();          // platsen gäller hela kastet
   gomTips(); byt('siktar', .7);
 }
@@ -426,9 +432,10 @@ function ritaKnapp() {
   knapp.setAttribute('aria-hidden', lage === 'dold');
   knapp.tabIndex = lage === 'dold' ? -1 : 0;
 }
-function visaSlapp() {
+function visaSlapp() { visaTips('Den slapp! Vänta, det nappar snart igen.'); }
+function visaTips(text) {
   if (!tips) return;
-  tips.textContent = 'Den slapp! Vänta, det nappar snart igen.';
+  tips.textContent = text;
   tips.classList.remove('borta'); clearTimeout(slappTimer);
   slappTimer = setTimeout(gomTips, 3500);
 }

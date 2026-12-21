@@ -319,7 +319,7 @@ const FISK_POS = { x: -9, y: 0, r: Math.PI / 2 };  // fiskar: sitter på mittoft
 const TOPP = { kastar: [228, 26], vantar: [234, 44], drillar: [168, 70] };   // spötoppen i gubbens cm
 const FLOTE = [300, 58];                            // där flötet landar (gubbens cm)
 
-const fiske = { fas: 'ror', t: 0, langd: 0, rodd: 0, flote: null, fisk: null, fiskBild: null };
+const fiske = { fas: 'ror', t: 0, langd: 0, rodd: 0, flote: null, fisk: null, fiskBild: null, fangst: null };
 const slump = (a, b) => a + Math.random() * (b - a);
 function byt(fas, langd) { fiske.fas = fas; fiske.t = 0; fiske.langd = langd || 0; }
 function gubbeTillVarld(px, py) {
@@ -329,31 +329,89 @@ function gubbeTillVarld(px, py) {
   const c = Math.cos(bat.h), s = Math.sin(bat.h);
   return { x: bat.x + c * lx - s * ly, y: bat.y + s * lx + c * ly };
 }
+// ---------------- fiske: spelaren kastar själv ----------------
+// Står båten still visas knappen Kasta. Kasta -> siktar -> kastar -> väntar -> NAPP (knappen blir "Dra upp!")
+// -> drillar -> gubben håller upp fisken -> fångstkortet (Behåll / Sälj) från app.js.
+// Fångsten kommer från window.Fiske.rollCatch(område där båten är, spö, bete).
+const NAPP_TID = 3.5;          // så länge man hinner trycka när det nappar (generöst)
+const knapp = document.getElementById('batKasta'), knappTxt = knapp && knapp.querySelector('span');
+const API = () => window.Fiske;
+let kortOppet = false, slappTimer = 0;
+function nappVantan() {
+  const F = API(), u = F ? F.utrustning() : {};
+  return F ? F.vantetid(u.spo, u.bete) : slump(2.5, 7);
+}
+function kasta() {
+  if (fiske.fas !== 'sitter' || kortOppet || mal || hall || bat.v > 8) return;
+  gomTips(); byt('siktar', .7);
+}
+function hugg() {               // spelaren trycker när det nappar
+  if (fiske.fas !== 'napp') return false;
+  const F = API();
+  if (F) {
+    const u = F.utrustning();
+    fiske.fangst = F.rollCatch(F.omradeVid(bat.x, bat.y), u.spo, u.bete);
+    fiske.fisk = F.SP[fiske.fangst.sp];
+  } else { const ar = window.ARTER || []; fiske.fangst = null; fiske.fisk = ar[Math.floor(Math.random() * ar.length)]; }
+  const n = F && fiske.fangst ? F.niva(fiske.fangst) : 0;
+  byt('drillar', 1.8 + n * .35 + Math.random() * .6);
+  const p = gubbeTillVarld(215, 118); fiske.flote.x = p.x; fiske.flote.y = p.y;
+  if (F && F.LJ) F.LJ.plask();
+  return true;
+}
+async function visaKort() {
+  const F = API();
+  kortOppet = true;
+  try { if (F && fiske.fangst) await F.visaFangst(fiske.fangst); else await new Promise(r => setTimeout(r, 1500)); }
+  finally { kortOppet = false; fiske.fisk = null; fiske.fangst = null; byt('sitter'); }
+}
 function uppdateraFiske(dt, t) {
   const f = fiske; f.t += dt;
-  const ror = mal || hall || bat.v > 8;
+  const ror = (mal || hall || bat.v > 8) && !kortOppet && f.fas !== 'fangst';
   if (ror) {
-    if (f.fas !== 'ror') { byt('ror'); f.flote = null; f.fisk = null; }
+    if (f.fas !== 'ror') { byt('ror'); f.flote = null; f.fisk = null; f.fangst = null; }
     f.rodd += dt * (.55 + 1.1 * Math.min(1, bat.v / VMAX));
+    ritaKnapp();
     return;
   }
   switch (f.fas) {
-    case 'ror': byt('sitter', slump(1.2, 2.2)); break;
-    case 'sitter': if (f.t > f.langd) byt('siktar', .8); break;
-    case 'siktar': if (f.t > f.langd) { byt('kastar', .55); const p = gubbeTillVarld(...FLOTE); f.flote = { x: p.x, y: p.y, t0: t, landat: false }; } break;
-    case 'kastar': if (f.t > f.langd) { byt('vantar', slump(3, 7)); f.flote.landat = true; f.flote.t0 = t; } break;
-    case 'vantar': if (f.t > f.langd) byt('napp', 1.3); break;
-    case 'napp': if (f.t > f.langd) { byt('drillar', slump(2.2, 3.4)); const p = gubbeTillVarld(215, 118); f.flote.x = p.x; f.flote.y = p.y; } break;
+    case 'ror': byt('sitter'); break;
+    case 'siktar': if (f.t > f.langd) { byt('kastar', .55); const p = gubbeTillVarld(...FLOTE); f.flote = { x: p.x, y: p.y, t0: t, landat: false }; const F = API(); if (F && F.LJ) F.LJ.kast(); } break;
+    case 'kastar': if (f.t > f.langd) { byt('vantar', nappVantan()); f.flote.landat = true; f.flote.t0 = t; const F = API(); if (F && F.LJ) F.LJ.plask(); } break;
+    case 'vantar': if (f.t > f.langd) { byt('napp', NAPP_TID); const F = API(); if (F && F.LJ) F.LJ.napp(); if (navigator.vibrate) navigator.vibrate(150); } break;
+    case 'napp': if (f.t > f.langd) {     // för sent: fisken slapp, men flötet ligger kvar och det nappar snart igen
+      byt('vantar', nappVantan()); f.flote.t0 = t; visaSlapp(); } break;
     case 'drillar':
       if (f.t > f.langd) {
-        byt('fangst', 3.2); f.flote = null;
-        const arter = window.ARTER || [];
-        f.fisk = arter.length ? arter[Math.floor(Math.random() * arter.length)] : null;
+        byt('fangst', 1.6); f.flote = null;
         f.fiskBild = f.fisk ? bild(f.fisk.img) : null;
       } break;
-    case 'fangst': if (f.t > f.langd) { f.fisk = null; byt('sitter', slump(1.5, 3)); } break;
+    case 'fangst': if (f.t > f.langd && !kortOppet) visaKort(); break;
   }
+  ritaKnapp();
 }
+let knappLage = '';
+function ritaKnapp() {
+  if (!knapp) return;
+  const f = fiske.fas;
+  const lage = kortOppet || f === 'ror' || f === 'fangst' || f === 'drillar' ? 'dold' : f === 'sitter' ? 'kasta' : f === 'napp' ? 'napp' : 'vantar';
+  if (lage === knappLage) return;
+  knappLage = lage;
+  knapp.className = 'knapp bat-kasta ' + lage;
+  knappTxt.textContent = { dold: '', kasta: 'Kasta', vantar: 'Vänta på napp …', napp: 'Dra upp!' }[lage];
+  knapp.setAttribute('aria-hidden', lage === 'dold');
+  knapp.tabIndex = lage === 'dold' ? -1 : 0;
+}
+function visaSlapp() {
+  if (!tips) return;
+  tips.textContent = 'Den slapp! Vänta, det nappar snart igen.';
+  tips.classList.remove('borta'); clearTimeout(slappTimer);
+  slappTimer = setTimeout(gomTips, 3500);
+}
+if (knapp) knapp.addEventListener('click', e => {
+  e.preventDefault();
+  if (fiske.fas === 'sitter') kasta(); else if (fiske.fas === 'napp') hugg();
+});
 function ritaGubbBild(k) {
   const im = GBILD[k], g = GUBBE[k];
   if (im.complete && im.naturalWidth) ctx.drawImage(im, -g[2] * CM, -g[3] * CM, g[0] * CM, g[1] * CM);
@@ -562,6 +620,7 @@ new ResizeObserver(() => { redo = storlek(); }).observe(cv);
 
 // ---------------- tryck och håll ----------------
 const tips = document.getElementById('batTips');
+const TIPS = tips ? tips.textContent : '';
 let tipsTimer = 0;
 const gomTips = () => tips && tips.classList.add('borta');
 const skarm = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
@@ -575,7 +634,10 @@ function planera(p) {
   fast = 0;
 }
 cv.addEventListener('pointerdown', e => {
-  e.preventDefault(); cv.setPointerCapture(e.pointerId); gomTips();
+  e.preventDefault(); gomTips();
+  if (hugg()) return;                              // nappar det räcker det att trycka var som helst
+  cv.setPointerCapture(e.pointerId);
+  if (kortOppet || fiske.fas === 'fangst') return;
   const [sx, sy] = skarm(e);
   ner = { sx, sy, x0: sx, y0: sy };
   clearTimeout(hallTimer); hallTimer = setTimeout(startaHall, HALL_MS);
@@ -607,7 +669,7 @@ let fore = performance.now(), varAktiv = false;
 function slinga(n) {
   const dt = Math.min(.05, (n - fore) / 1000); fore = n;
   const aktiv = vy.classList.contains('aktiv');
-  if (aktiv && !varAktiv) { redo = storlek(); if (tips) { tips.classList.remove('borta'); clearTimeout(tipsTimer); tipsTimer = setTimeout(gomTips, 7000); } }
+  if (aktiv && !varAktiv) { redo = storlek(); if (tips) { tips.textContent = TIPS; tips.classList.remove('borta'); clearTimeout(tipsTimer); tipsTimer = setTimeout(gomTips, 7000); } }
   varAktiv = aktiv;
   if (aktiv) {
     if (!redo) redo = storlek();
@@ -616,5 +678,5 @@ function slinga(n) {
   requestAnimationFrame(slinga);
 }
 requestAnimationFrame(slinga);
-window.__bat = { bat, kam, fiske, strand, fritt, get bojar() { return bojar; }, get spar() { return spar; }, set spar(v) { spar = v; }, get mal() { return mal; }, get vag() { return vag; }, planera, steg: (dt, t) => uppdatera(dt, t), get hall() { return hall; }, get splash() { return splash.length; }, gl: !!prog };
+window.__bat = { bat, kam, fiske, kasta, hugg, get kortOppet() { return kortOppet; }, strand, fritt, get bojar() { return bojar; }, get spar() { return spar; }, set spar(v) { spar = v; }, get mal() { return mal; }, get vag() { return vag; }, planera, steg: (dt, t) => uppdatera(dt, t), get hall() { return hall; }, get splash() { return splash.length; }, gl: !!prog };
 })();

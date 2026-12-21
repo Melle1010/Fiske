@@ -227,14 +227,55 @@ function skapaFisk(spId, storlek, look, orig) {
   const pris = Math.max(1, Math.round(ART_RAR[sp.r].p * (0.6 + 0.8 * (bas - sp.min) / (sp.max - sp.min || 1)) * multi({ storlek, look, orig })));
   return { uid: S.uid++, sp: spId, storlek, look, orig, kg, pris, t: Date.now() };
 }
-function slumpaFisk() {
-  const tur = S.tur;
-  const sp = valjVikt(ARTER.map(a => ({ id: a.id, p: ART_RAR[a.r].w, r: a.r === 'v' ? 'vanlig' : 'x' })), tur);
-  const st = valjVikt(STORLEK, tur), ut = valjVikt(UTSEENDE, tur);
-  let ur = valjVikt(URSPRUNG, tur);
-  if (ur.id === 'kunglig' && S.idx[sp.id]?.orig?.kunglig) ur = UR.vanlig; // en kunglig per art
-  return skapaFisk(sp.id, st.id, ut.id, ur.id);
+// ================= FÅNGST-API =================
+// Ett enda anrop ger en fångst: rollCatch(område, spö, bete). Används av båten (och Fiska-fliken).
+// Andra delar av spelet kopplar in sig genom att fylla i tabellerna nedan (window.Fiske.*):
+//   OMRADEN[id] = { namn, arter: { artId: vikt, ... } }   vilka arter som finns var (saknas = alla arter)
+//   (eller ett område-objekt { id, lista: [{ art, r, vikt }] } direkt från kartan, se karta.js arterVid)
+//   SPON[id]    = { namn, tur, storlek, napp }             tur = sällsynta modifieringar ×tur,
+//                                                          storlek = stora fiskar ×storlek, napp = napp kommer ×napp snabbare
+//   BETEN[id]   = { namn, tur, napp, arter: { artId: ×vikt } }   betet lockar vissa arter mer
+//   omradeVid(x, y) -> område-id där båten är (standard: null = alla arter)
+// Spelarens valda utrustning sparas i S.spo och S.bete.
+const OMRADEN = {};
+const SPON = { start: { namn: 'Enkelt spö', tur: 1, storlek: 1, napp: 1 } };
+const BETEN = { mask: { namn: 'Mask', tur: 1, napp: 1, arter: null } };
+const hamta = (tab, x, std) => (x && typeof x === 'object') ? x : (tab[x] || tab[std] || {});
+function valjVar(lista, nyckel, faktor) {      // viktat val där faktor(x) multiplicerar vikten
+  const v = lista.map(x => Math.max(0, x[nyckel] * faktor(x)));
+  let r = Math.random() * v.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < lista.length; i++) { r -= v[i]; if (r <= 0) return lista[i]; }
+  return lista[lista.length - 1];
 }
+function rollCatch(omrade, spo, bete) {
+  const om = omrade && typeof omrade === 'object' ? omrade : OMRADEN[omrade];
+  const sp = hamta(SPON, spo, 'start'), bt = hamta(BETEN, bete, 'mask');
+  const tur = (S.tur ? 20 : 1) * (sp.tur || 1) * (bt.tur || 1);
+  const sallsynt = x => x.r && x.r !== 'vanlig' ? tur : 1;
+  // art: områdets arter (eller alla), viktat efter artens sällsynthet, områdets vikt och betet
+  const bv = id => bt.arter && bt.arter[id] || 1;
+  let kandidater;
+  if (om && om.lista) kandidater = om.lista.filter(x => x.art && SP[x.art.id])   // från kartan: [{ art, r, vikt }] med chansen just där
+    .map(x => ({ id: x.art.id, p: x.vikt * bv(x.art.id), r: x.r === 'v' ? 'vanlig' : 'x' }));
+  else {
+    const pool = om && om.arter ? Object.keys(om.arter).filter(id => SP[id]) : ARTER.map(a => a.id);
+    kandidater = pool.map(id => ({ id, p: ART_RAR[SP[id].r].w * (om && om.arter ? om.arter[id] : 1) * bv(id), r: SP[id].r === 'v' ? 'vanlig' : 'x' }));
+  }
+  if (!kandidater.length) kandidater = ARTER.map(a => ({ id: a.id, p: ART_RAR[a.r].w, r: a.r === 'v' ? 'vanlig' : 'x' }));
+  const art = valjVar(kandidater, 'p', sallsynt);
+  const stor = sp.storlek || 1;
+  const st = valjVar(STORLEK, 'p', x => sallsynt(x) * (x.m > 1 ? stor : x.m < 1 ? 1 / stor : 1));
+  const ut = valjVar(UTSEENDE, 'p', sallsynt);
+  let ur = valjVar(URSPRUNG, 'p', sallsynt);
+  if (ur.id === 'kunglig' && S.idx[art.id]?.orig?.kunglig) ur = UR.vanlig; // en kunglig per art
+  const f = skapaFisk(art.id, st.id, ut.id, ur.id);
+  const omId = typeof omrade === 'string' ? omrade : om && om.id;
+  if (omId) f.omrade = omId;
+  return f;
+}
+// hur länge man väntar på napp (sekunder)
+const vantetid = (spo, bete) => (2.5 + Math.random() * 4.5) / ((hamta(SPON, spo, 'start').napp || 1) * (hamta(BETEN, bete, 'mask').napp || 1));
+function slumpaFisk() { return rollCatch(null, S.spo, S.bete); }
 function niva(f) {
   const m = (ST[f.storlek].m > 1 ? ST[f.storlek].m : 1) * UT[f.look].m * UR[f.orig].m;
   let n = m < 1.5 ? 0 : m < 3 ? 1 : m < 6 ? 2 : m < 15 ? 3 : m < 60 ? 4 : m < 500 ? 5 : 6;
@@ -716,6 +757,18 @@ $('#tNoll').onclick = () => {
   el.querySelector('[data-a=nej]').onclick = () => el.remove();
   el.querySelector('[data-a=ja]').onclick = () => { S = { pengar: 0, hink: [], idx: {}, kombo: {}, ljud: S.ljud, tur: S.tur, uid: 1 }; spara(); el.remove(); ritaAllt(); toast('Allt är nollställt'); };
   $('#lager').appendChild(el);
+};
+
+// ================= ÖPPET FÖR ANDRA FILER (bat.js m.fl.) =================
+window.Fiske = {
+  rollCatch, vantetid, OMRADEN, SPON, BETEN,
+  // området där båten är: från kartan (karta.js) om den finns, annars null = alla arter
+  omradeVid: (x, y) => window.arterVid ? { id: window.omradeVid ? (window.omradeVid(x, y) || {}).id : null, lista: window.arterVid(x, y) } : null,
+  utrustning: () => ({ spo: S.spo || 'start', bete: S.bete || 'mask' }),
+  niva, SP,
+  visaFangst: f => fanga(f, false),                // visar fångstkortet (Behåll / Sälj); löser när kortet stängts
+  get upptagen() { return upptagen; },
+  get S() { return S; }, spara, ritaAllt, toast, LJ,
 };
 
 ritaAllt();

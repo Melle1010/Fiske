@@ -361,3 +361,4 @@ button{font-family:inherit}
 .flikar button[data-v]:active{transform:translateY(1px)}
 .flikar button[data-v]{flex:1 1 0;min-width:0}
 @media (max-width:440px){.flikar .flik-text{font-size:14px;letter-spacing:-.01em}}
+@media (max-width:440px){.flikar button[data-v=akvarium] .flik-text{font-size:12.5px}.flikar button[data-v]{padding:4px 1px}}

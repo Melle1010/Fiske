@@ -574,11 +574,8 @@ function ritaSiluett(t) {
   const SIL_STORLEK = { liten: .75, normal: .9, stor: 1, gigantisk: 1.15, kolossal: 1.3, astronomisk: 1.5 };
   const L = 26 * (SIL_STORLEK[f.fangst && f.fangst.storlek] || .9) * (1 + Math.sin(k * Math.PI) * .3);
   const vinkelR = Math.atan2(mal.y - f.upp.y, mal.x - f.upp.x) + Math.sin(t * 18) * .35 * (1 - k * .6);
-  // en enda lina: från spötoppen (bakom gubben, spöet är bakåtsvingat) till fiskens mun
-  const topp = gubbeTillVarld(...TOPP.siktar, t);
-  const mx = x + Math.cos(vinkelR) * L * .5, my = y - hojd + Math.sin(vinkelR) * L * .5;
-  ctx.save(); ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(240,240,230,.85)'; ctx.lineWidth = .4;
-  ctx.beginPath(); ctx.moveTo(topp.x, topp.y); ctx.quadraticCurveTo((topp.x + mx) / 2, (topp.y + my) / 2 - 18, mx, my); ctx.stroke();
+  // ingen lina till siluetten (Melvin): fisken flyger fritt upp till gubben
+  ctx.save();
   // skugga på vattnet
   ctx.globalAlpha = .28 * (1 - hojd / 90); ctx.fillStyle = '#00142a';
   ctx.beginPath(); ctx.ellipse(x + hojd * .25, y + hojd * .3, L * .45, L * .16, vinkelR, 0, 6.3); ctx.fill();

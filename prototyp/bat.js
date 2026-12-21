@@ -450,6 +450,8 @@ function ritaKnapp() {
   const pl = lage === 'kasta' ? platsHar() : null;
   const niva = pl ? pl.niva : 2;
   if (lage + niva === knappLage) return;
+  // Kasta-knappen byter utseende för att platsen blev bättre/sämre: ett lågt, diskret ljud för den nya looken
+  if (lage === 'kasta' && knappLage.startsWith('kasta')) { const F = API(); if (F && F.LJ && F.LJ.plats) F.LJ.plats(niva); }
   knappLage = lage + niva;
   knapp.className = 'knapp bat-kasta ' + lage + (lage === 'kasta' ? ' plats' + niva : '');
   knappTxt.textContent = { dold: '', kasta: 'Kasta', vantar: 'Vänta', napp: 'Dra upp!' }[lage];

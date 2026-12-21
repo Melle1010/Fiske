@@ -8,19 +8,17 @@ const B = window.__bat, SPEL = window.SPEL;
 const scen = document.querySelector('#vy-bat .bat-scen'), cv = document.getElementById('batCanvas');
 if (!B || !SPEL || !scen || !cv) return;
 
-// p = ungefärlig punkt (världsenheter) i passagen dit; spärren läggs på det smalaste stället nära punkten.
-// Kartans tråd kan ange egna punkter i window.KARTA_PASSAGER = { Storsjön: [x, y], ... }.
+// fran = området man kommer ifrån; spärren ritas där gränsen mellan områdena går över vattnet.
 const OMR = [
   { id: 'hemsjon', namn: 'Hemsjön' },
-  { id: 'skogstjarnen', namn: 'Skogstjärnen', p: [4800, 12000], arter: 3, kr: 50 },
-  { id: 'storsjon', namn: 'Storsjön', p: [9400, 14300], arter: 6, kr: 150 },
-  { id: 'myrtjarnen', namn: 'Myrtjärnen', p: [14700, 16500], arter: 12, kr: 400 },
-  { id: 'langsjon', namn: 'Långsjön', p: [11500, 8000], arter: 16, kr: 800 },
-  { id: 'fjallsjon', namn: 'Fjällsjön', p: [8000, 4000], arter: 22, kr: 1500 },
-  { id: 'skargarden', namn: 'Skärgården', p: [21500, 13000], arter: 26, kr: 2500 },
-  { id: 'havet', namn: 'Havet', boj: 28000, arter: 34, kr: 5000 },
+  { id: 'skogstjarnen', fran: 'hemsjon', namn: 'Skogstjärnen', arter: 3, kr: 50 },
+  { id: 'storsjon', fran: 'hemsjon', namn: 'Storsjön', arter: 6, kr: 150 },
+  { id: 'myrtjarnen', fran: 'storsjon', namn: 'Myrtjärnen', arter: 12, kr: 400 },
+  { id: 'langsjon', fran: 'storsjon', namn: 'Långsjön', arter: 16, kr: 800 },
+  { id: 'fjallsjon', fran: 'langsjon', namn: 'Fjällsjön', arter: 22, kr: 1500 },
+  { id: 'skargarden', fran: 'storsjon', namn: 'Skärgården', arter: 26, kr: 2500 },
+  { id: 'havet', fran: 'skargarden', namn: 'Havet', boj: true, arter: 34, kr: 5000 },
 ];
-const TJ = 34;            // spärrens halva tjocklek (världsenheter)
 const NARA = 430;         // så nära spärren båten ska vara för att kortet ska visas av sig självt
 
 // ---------------- sparat läge ----------------
@@ -32,61 +30,103 @@ const kr = n => Math.round(n).toLocaleString('sv-SE') + ' kr';
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // ---------------- spärrarna i världen ----------------
-let sparrar = [];          // { o, ax, ay, bx, by, nx, ny, L, oppen (0..1) }
-function seg(x, y, s) {    // avstånd från (x, y) till spärrens linje
-  const dx = s.bx - s.ax, dy = s.by - s.ay, l2 = dx * dx + dy * dy;
-  const k = Math.max(0, Math.min(1, ((x - s.ax) * dx + (y - s.ay) * dy) / l2));
-  return Math.hypot(x - s.ax - dx * k, y - s.ay - dy * k);
-}
-// hitta smalaste tvärsnittet av ån nära p
-function passage(p) {
-  const marsch = (x, y, c, s) => { let l = 0; while (l < 2600 && B.strand(x + c * l, y + s * l) > 0) l += 12; return l; };
-  let bast = null;
-  for (let dy = -450; dy <= 450; dy += 45) for (let dx = -450; dx <= 450; dx += 45) {
-    if (dx * dx + dy * dy > 450 * 450) continue;
-    const x = p[0] + dx, y = p[1] + dy;
-    if (B.strand(x, y) < 30) continue;
-    for (let a = 0; a < Math.PI; a += Math.PI / 32) {
-      const c = Math.cos(a), s = Math.sin(a);
-      const l1 = marsch(x, y, c, s), l2 = marsch(x, y, -c, -s), w = l1 + l2;
-      if (!bast || w < bast.w) bast = { w, ax: x - c * l2, ay: y - s * l2, bx: x + c * l1, by: y + s * l1, c, s };
-    }
+// Kartan (karta.js) delar in världen i områden: window.omradeVid(x, y). Ett låst område är som land för båten:
+// båten kommer inte närmare än KANT till gränsen. Bommen ritas där gränsen går över ån.
+const C = 40;              // rutnätets ruta (världsenheter), samma som kartans områdesbild
+let GW = 0, GH = 0, omrGrid = null, vatGrid = null, las = null;   // las = avstånd (världsenheter) till närmaste låsta ruta
+let sparrar = [];          // { o, ax, ay, bx, by, nx, ny, L, oppen (0..1), boj: [...] }
+const nr = o => OMR.indexOf(o) + 1;
+function byggGrid() {
+  const [VW, VH] = B.varld;
+  GW = Math.ceil(VW / C); GH = Math.ceil(VH / C);
+  omrGrid = new Uint8Array(GW * GH); vatGrid = new Uint8Array(GW * GH);
+  const idTillNr = {}; OMR.forEach((o, i) => idTillNr[o.namn] = i + 1);
+  for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) {
+    const wx = (x + .5) * C, wy = (y + .5) * C, o = window.omradeVid(wx, wy);
+    omrGrid[y * GW + x] = (o && idTillNr[o.namn]) || 1;
+    vatGrid[y * GW + x] = B.strand(wx, wy) > 0 ? 1 : 0;
   }
-  if (!bast) return null;
-  const E = 110;   // spärren går en bit upp på land på båda sidor
-  return { ax: bast.ax - bast.c * E, ay: bast.ay - bast.s * E, bx: bast.bx + bast.c * E, by: bast.by + bast.s * E };
+}
+function byggLas() {        // avståndsfält (chamfer 3-4) till alla rutor i låsta områden
+  const n = GW * GH, d = new Float32Array(n), INF = 1e9;
+  const last = OMR.map(o => !upplast(o) && !(sparrar.find(s => s.o === o && s.oppen >= .35)));
+  for (let i = 0; i < n; i++) d[i] = last[omrGrid[i] - 1] ? 0 : INF;
+  const a = 1, b = 1.4142;
+  for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) {
+    const i = y * GW + x; let v = d[i];
+    if (x > 0) v = Math.min(v, d[i - 1] + a);
+    if (y > 0) { v = Math.min(v, d[i - GW] + a); if (x > 0) v = Math.min(v, d[i - GW - 1] + b); if (x < GW - 1) v = Math.min(v, d[i - GW + 1] + b); }
+    d[i] = v;
+  }
+  for (let y = GH - 1; y >= 0; y--) for (let x = GW - 1; x >= 0; x--) {
+    const i = y * GW + x; let v = d[i];
+    if (x < GW - 1) v = Math.min(v, d[i + 1] + a);
+    if (y < GH - 1) { v = Math.min(v, d[i + GW] + a); if (x < GW - 1) v = Math.min(v, d[i + GW + 1] + b); if (x > 0) v = Math.min(v, d[i + GW - 1] + b); }
+    d[i] = v;
+  }
+  for (let i = 0; i < n; i++) d[i] = d[i] >= INF ? 1e9 : (d[i] - .5) * C;
+  las = d;
+  window.dispatchEvent(new CustomEvent('spärrar-ändrade'));
+}
+// var gränsen mellan området och området man kommer ifrån går över vattnet
+function grans(o) {
+  const fran = nr(OMR.find(x => x.id === o.fran)), till = nr(o), pts = [];
+  for (let y = 1; y < GH - 1; y++) for (let x = 1; x < GW - 1; x++) {
+    const i = y * GW + x;
+    if (omrGrid[i] !== till || !vatGrid[i]) continue;
+    for (const j of [i - 1, i + 1, i - GW, i + GW]) if (omrGrid[j] === fran && vatGrid[j]) { pts.push([(x + .5) * C, (y + .5) * C, ((x + .5) * C + ((j % GW) + .5) * C) / 2, ((y + .5) * C + (((j / GW) | 0) + .5) * C) / 2]); break; }
+  }
+  return pts.map(p => [p[2], p[3]]);   // mitt emellan rutorna
 }
 function byggSparrar() {
-  const egna = window.KARTA_PASSAGER || {};
-  const [VW, VH] = B.varld;
+  byggGrid();
   sparrar = [];
   for (const o of OMR) {
     if (!o.arter) continue;
+    const g = grans(o);
+    if (!g.length) continue;
     let s;
     if (o.boj) {
-      if (egna[o.namn]) o.boj = egna[o.namn][0];   // kartans gräns mellan skärgård och hav (nord-sydlig)
-      const M = 800;   // samma marginal som bojlinjen vid kartans kant
-      s = { ax: o.boj, ay: M, bx: o.boj, by: VH - M, boj: [] };
-      for (let y = M + 250; y < VH - M; y += 420) if (B.strand(o.boj, y) > 70) s.boj.push({ x: o.boj, y, f: s.boj.length });
-    } else s = passage(egna[o.namn] || o.p);
-    if (!s) continue;
+      // bojar längs gränsen, ungefär var 420:e enhet, i ordning norr till söder
+      g.sort((a, b) => a[1] - b[1] || a[0] - b[0]);
+      const boj = [];
+      for (const [x, y] of g) if (!boj.some(b => Math.hypot(b.x - x, b.y - y) < 420)) boj.push({ x, y, f: boj.length });
+      boj.sort((a, b) => a.y - b.y);
+      const m = boj[boj.length >> 1];
+      s = { boj, ax: m.x, ay: m.y, bx: m.x, by: m.y + 1 };
+    } else {
+      // rak linje genom gränspunkterna (huvudriktning), som går en bit upp på land på båda sidor
+      let mx = 0, my = 0; for (const [x, y] of g) { mx += x; my += y; } mx /= g.length; my /= g.length;
+      let sxx = 0, syy = 0, sxy = 0; for (const [x, y] of g) { sxx += (x - mx) ** 2; syy += (y - my) ** 2; sxy += (x - mx) * (y - my); }
+      const ang = .5 * Math.atan2(2 * sxy, sxx - syy), c = Math.cos(ang), sn = Math.sin(ang);
+      let lo = 0, hi = 0; for (const [x, y] of g) { const t = (x - mx) * c + (y - my) * sn; lo = Math.min(lo, t); hi = Math.max(hi, t); }
+      lo -= 130; hi += 130;
+      s = { ax: mx + c * lo, ay: my + sn * lo, bx: mx + c * hi, by: my + sn * hi };
+    }
     const L = Math.hypot(s.bx - s.ax, s.by - s.ay);
     Object.assign(s, { o, L, nx: -(s.by - s.ay) / L, ny: (s.bx - s.ax) / L, mx: (s.ax + s.bx) / 2, my: (s.ay + s.by) / 2, oppen: upplast(o) ? 1 : 0 });
     sparrar.push(s);
   }
-  window.dispatchEvent(new CustomEvent('spärrar-ändrade'));
+  byggLas();
 }
-// låsta spärrar stoppar båten (bat.js frågar via fritt())
+// låsta områden stoppar båten (bat.js frågar via fritt())
 window.batHinder = (x, y) => {
-  let m = 1e9;
-  for (const s of sparrar) if (s.oppen < .35) m = Math.min(m, s.o.boj ? Math.abs(x - s.ax) - TJ : seg(x, y, s) - TJ);
-  return m;
+  if (!las) return 1e9;
+  const gx = Math.max(0, Math.min(GW - 1.001, x / C - .5)), gy = Math.max(0, Math.min(GH - 1.001, y / C - .5));
+  const ix = gx | 0, iy = gy | 0, fx = gx - ix, fy = gy - iy, i = iy * GW + ix;
+  return (las[i] * (1 - fx) + las[i + 1] * fx) * (1 - fy) + (las[i + GW] * (1 - fx) + las[i + GW + 1] * fx) * fy;
 };
+let bygger = false;
+function starta() {
+  if (bygger || sparrar.length || !B.redo || !window.omradeVid) return;
+  bygger = true;
+  Promise.resolve(window.kartaKlar).then(() => { byggSparrar(); bygger = false; });
+}
 
 // ---------------- rita spärrarna ----------------
 function ritaStock(ctx, x, y, a, L, w, rand, t) {
   ctx.save(); ctx.translate(x, y); ctx.rotate(a);
-  ctx.fillStyle = 'rgba(0,18,35,.28)'; ctx.beginPath(); ctx.roundRect(-L / 2 + 8, -w / 2 + 10, L, w, w / 2); ctx.fill();
+  ctx.fillStyle = 'rgba(0,18,35,.28)'; ctx.beginPath(); ctx.roundRect(-L / 2 + 12, -w / 2 + 16, L, w, w / 2); ctx.fill();
   const g = ctx.createLinearGradient(0, -w / 2, 0, w / 2);
   g.addColorStop(0, '#b0814f'); g.addColorStop(.35, '#8a5a32'); g.addColorStop(1, '#4e311a');
   ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(-L / 2, -w / 2, L, w, w / 2); ctx.fill();
@@ -96,33 +136,33 @@ function ritaStock(ctx, x, y, a, L, w, rand, t) {
     ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(-L / 2, w * .1, L, w * .4);
     ctx.restore();
   }
-  ctx.strokeStyle = 'rgba(255,240,215,.35)'; ctx.lineWidth = 2;
+  ctx.strokeStyle = 'rgba(255,240,215,.35)'; ctx.lineWidth = 4;
   ctx.beginPath(); ctx.moveTo(-L / 2 + w / 2, -w * .22); ctx.lineTo(L / 2 - w / 2, -w * .22); ctx.stroke();
-  ctx.fillStyle = '#c9a274'; ctx.beginPath(); ctx.ellipse(L / 2 - 3, 0, 4, w / 2 - 2, 0, 0, 6.3); ctx.fill();
+  ctx.fillStyle = '#c9a274'; ctx.beginPath(); ctx.ellipse(L / 2 - 5, 0, 7, w / 2 - 3, 0, 0, 6.3); ctx.fill();
   ctx.restore();
 }
 function ritaPale(ctx, x, y) {
-  ctx.fillStyle = 'rgba(0,18,35,.3)'; ctx.beginPath(); ctx.arc(x + 10, y + 13, 24, 0, 6.3); ctx.fill();
-  const g = ctx.createRadialGradient(x - 6, y - 6, 2, x, y, 24);
+  ctx.fillStyle = 'rgba(0,18,35,.3)'; ctx.beginPath(); ctx.arc(x + 14, y + 18, 40, 0, 6.3); ctx.fill();
+  const g = ctx.createRadialGradient(x - 10, y - 10, 3, x, y, 40);
   g.addColorStop(0, '#9a7048'); g.addColorStop(1, '#4a2f18');
-  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 24, 0, 6.3); ctx.fill();
-  ctx.strokeStyle = 'rgba(40,25,10,.6)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 14, 0, 6.3); ctx.stroke();
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 40, 0, 6.3); ctx.fill();
+  ctx.strokeStyle = 'rgba(40,25,10,.6)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, 24, 0, 6.3); ctx.stroke();
 }
 function ritaBom(ctx, s, t) {
   const a = Math.atan2(s.by - s.ay, s.bx - s.ax);
   const ang = s.oppen * 1.35;            // halvorna svänger upp mot stranden när bommen öppnas
-  const halv = s.L / 2, n = Math.max(2, Math.round(halv / 120)), l = halv / n;
+  const halv = s.L / 2, n = Math.max(2, Math.round(halv / 170)), l = halv / n;
   for (const sida of [0, 1]) {
     const px = sida ? s.bx : s.ax, py = sida ? s.by : s.ay;
     const r = sida ? a + Math.PI - ang : a + ang;
     const c = Math.cos(r), sn = Math.sin(r);
     for (let i = 0; i < n; i++) {
       const d = (i + .5) * l, gung = Math.sin(t * 1.6 + i * 1.3 + sida * 2) * 2.5;
-      ritaStock(ctx, px + c * d - sn * gung, py + sn * d + c * gung, r + Math.sin(t * 1.1 + i) * .02, l - 10, 30, i === n - 1, t);
+      ritaStock(ctx, px + c * d - sn * gung, py + sn * d + c * gung, r + Math.sin(t * 1.1 + i) * .02, l - 12, 56, i === n - 1, t);
     }
     // kedjan mellan stockarna
-    ctx.strokeStyle = 'rgba(40,40,45,.7)'; ctx.lineWidth = 3;
-    for (let i = 1; i < n; i++) { const d = i * l; ctx.beginPath(); ctx.arc(px + c * d, py + sn * d, 6, 0, 6.3); ctx.stroke(); }
+    ctx.strokeStyle = 'rgba(40,40,45,.75)'; ctx.lineWidth = 6;
+    for (let i = 1; i < n; i++) { const d = i * l; ctx.beginPath(); ctx.arc(px + c * d, py + sn * d, 11, 0, 6.3); ctx.stroke(); }
     ritaPale(ctx, px, py);
   }
 }
@@ -132,21 +172,21 @@ function ritaBojlinje(ctx, s, t) {
   const kx = B.kam.x, ky = B.kam.y, mx = B.W / B.skala, my = B.H / B.skala;
   const syns = b => Math.abs(b.x - kx) < mx && Math.abs(b.y - ky) < my;
   ctx.globalAlpha = k;
-  ctx.strokeStyle = 'rgba(250,245,230,.75)'; ctx.lineWidth = 3;
+  ctx.strokeStyle = 'rgba(250,245,230,.8)'; ctx.lineWidth = 6;
   for (let i = 0; i + 1 < s.boj.length; i++) {
     const a = s.boj[i], b = s.boj[i + 1];
-    if (b.y - a.y > 600 || !(syns(a) || syns(b))) continue;
+    if (Math.hypot(b.x - a.x, b.y - a.y) > 640 || !(syns(a) || syns(b))) continue;
     ctx.beginPath(); ctx.moveTo(a.x, a.y);
     ctx.quadraticCurveTo(a.x + Math.sin(t * .8 + a.f) * 16, (a.y + b.y) / 2, b.x, b.y); ctx.stroke();
   }
   for (const b of s.boj) {
     if (!syns(b)) continue;
-    const g = Math.sin(t * 2 + b.f * 1.3) * 2, r = 26 * (.4 + .6 * k);
-    ctx.fillStyle = 'rgba(0,20,40,.3)'; ctx.beginPath(); ctx.arc(b.x + 9, b.y + 11, r, 0, 6.3); ctx.fill();
+    const g = Math.sin(t * 2 + b.f * 1.3) * 3, r = 44 * (.4 + .6 * k);
+    ctx.fillStyle = 'rgba(0,20,40,.3)'; ctx.beginPath(); ctx.arc(b.x + 14, b.y + 17, r, 0, 6.3); ctx.fill();
     const gr = ctx.createRadialGradient(b.x - 8, b.y + g - 8, 3, b.x, b.y + g, r);
     gr.addColorStop(0, '#ffe98a'); gr.addColorStop(1, '#e0a400');
     ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(b.x, b.y + g, r, 0, 6.3); ctx.fill();
-    ctx.strokeStyle = 'rgba(20,36,61,.55)'; ctx.lineWidth = 5;
+    ctx.strokeStyle = 'rgba(20,36,61,.55)'; ctx.lineWidth = 8;
     ctx.beginPath(); ctx.moveTo(b.x - r * .7, b.y + g); ctx.lineTo(b.x + r * .7, b.y + g); ctx.stroke();
   }
   ctx.globalAlpha = 1;
@@ -181,11 +221,11 @@ function ritaSkylt(ctx, s) {
   skyltar.push({ s, x, y, w, h: h + 10 });
 }
 window.batRita = (ctx, t) => {
-  if (!sparrar.length && B.redo) byggSparrar();
+  if (!sparrar.length) { starta(); return; }
   skyltar = [];
   for (const s of sparrar) {
-    if (s.oppen > 0 && s.oppen < 1) s.oppen = Math.min(1, s.oppen + 1 / 90);   // öppnas på ungefär 1,5 sekund
-    if (!upplast(s.o) && s.oppen) s.oppen = 0;                                  // efter "Nollställ allt"
+    if (s.oppen > 0 && s.oppen < 1) { const f = s.oppen; if (!s.t0) s.t0 = t; s.oppen = Math.max(.001, Math.min(1, (t - s.t0) / 1.6)); if (f < .35 && s.oppen >= .35) byggLas(); }   // öppnas på ungefär 1,5 sekund; båten släpps igenom när den är halvöppen
+    if (!upplast(s.o) && s.oppen) { s.oppen = 0; lastOm(); }                   // efter "Nollställ allt"
     s.o.boj ? ritaBojlinje(ctx, s, t) : ritaBom(ctx, s, t);
   }
   for (const s of sparrar) if (s.oppen === 0) ritaSkylt(ctx, s);
@@ -224,7 +264,20 @@ function visaKort(s) {
   document.getElementById('batTips')?.classList.add('borta');
 }
 function stangKort() { if (kort) kort.remove(); kort = null; kortFor = null; }
-function avstand(s) { return s.o.boj ? Math.abs(B.bat.x - s.ax) : seg(B.bat.x, B.bat.y, s); }
+function seg(x, y, s) {    // avstånd från (x, y) till bommens linje
+  const dx = s.bx - s.ax, dy = s.by - s.ay, l2 = dx * dx + dy * dy;
+  const k = Math.max(0, Math.min(1, ((x - s.ax) * dx + (y - s.ay) * dy) / l2));
+  return Math.hypot(x - s.ax - dx * k, y - s.ay - dy * k);
+}
+function avstand(s) {
+  if (!s.o.boj) return seg(B.bat.x, B.bat.y, s);
+  let m = 1e9; for (const b of s.boj) m = Math.min(m, Math.hypot(b.x - B.bat.x, b.y - B.bat.y)); return m;
+}
+// ett område har låsts igen (Testa-fliken eller Nollställ allt): bygg om, och flytta hem båten om den står i ett låst område
+function lastOm() {
+  byggLas();
+  if (window.batHinder(B.bat.x, B.bat.y) < 60) { B.bat.x = 7000; B.bat.y = 15600; B.kam.x = B.bat.x; B.kam.y = B.bat.y; B.bat.v = 0; }
+}
 let senast = '';
 function kollaNarhet() {
   if (!document.getElementById('vy-bat').classList.contains('aktiv')) return;
@@ -257,8 +310,7 @@ function kop(s) {
   St.omraden[o.id] = Date.now();
   SPEL.spara(); SPEL.ritaPengar();
   stangKort();
-  s.oppen = .001;
-  window.dispatchEvent(new CustomEvent('spärrar-ändrade'));
+  s.oppen = .001; s.t0 = 0;
   window.dispatchEvent(new CustomEvent('omrade-upplast', { detail: { id: o.id, namn: o.namn } }));
   fira(o);
   ritaKnapp();
@@ -341,8 +393,8 @@ if (testa) {
       <button class="knapp vit-bla" data-a="las" style="flex:1"><span>Lås alla igen</span></button>
     </div>
   </div>`);
-  k.querySelector('[data-a=alla]').onclick = () => { const St = S(); St.omraden = {}; OMR.forEach(o => { if (o.arter) St.omraden[o.id] = Date.now(); }); SPEL.spara(); sparrar.forEach(s => s.oppen = 1); ritaKnapp(); window.dispatchEvent(new CustomEvent('spärrar-ändrade')); SPEL.toast('Alla områden är upplåsta'); };
-  k.querySelector('[data-a=las]').onclick = () => { S().omraden = {}; SPEL.spara(); sparrar.forEach(s => s.oppen = 0); ritaKnapp(); window.dispatchEvent(new CustomEvent('spärrar-ändrade')); SPEL.toast('Alla områden är låsta igen'); };
+  k.querySelector('[data-a=alla]').onclick = () => { const St = S(); St.omraden = {}; OMR.forEach(o => { if (o.arter) St.omraden[o.id] = Date.now(); }); SPEL.spara(); sparrar.forEach(s => s.oppen = 1); byggLas(); ritaKnapp(); SPEL.toast('Alla områden är upplåsta'); };
+  k.querySelector('[data-a=las]').onclick = () => { S().omraden = {}; SPEL.spara(); sparrar.forEach(s => s.oppen = 0); lastOm(); ritaKnapp(); SPEL.toast('Alla områden är låsta igen'); };
   const sista = testa.lastElementChild;
   testa.insertBefore(k, sista);
 }

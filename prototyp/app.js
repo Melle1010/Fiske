@@ -247,10 +247,11 @@ function valjVar(lista, nyckel, faktor) {      // viktat val där faktor(x) mult
   for (let i = 0; i < lista.length; i++) { r -= v[i]; if (r <= 0) return lista[i]; }
   return lista[lista.length - 1];
 }
-function rollCatch(omrade, spo, bete) {
+// plats (valfri): fiskeplatsens nivå från platser.js, { tur, storlek, napp }
+function rollCatch(omrade, spo, bete, plats) {
   const om = omrade && typeof omrade === 'object' ? omrade : OMRADEN[omrade];
-  const sp = hamta(SPON, spo, 'start'), bt = hamta(BETEN, bete, 'mask');
-  const tur = (S.tur ? 20 : 1) * (sp.tur || 1) * (bt.tur || 1);
+  const sp = hamta(SPON, spo, 'start'), bt = hamta(BETEN, bete, 'mask'), pl = plats || {};
+  const tur = (S.tur ? 20 : 1) * (sp.tur || 1) * (bt.tur || 1) * (pl.tur || 1);
   const sallsynt = x => x.r && x.r !== 'vanlig' ? tur : 1;
   // art: områdets arter (eller alla), viktat efter artens sällsynthet, områdets vikt och betet
   const bv = id => bt.arter && bt.arter[id] || 1;
@@ -263,7 +264,7 @@ function rollCatch(omrade, spo, bete) {
   }
   if (!kandidater.length) kandidater = ARTER.map(a => ({ id: a.id, p: ART_RAR[a.r].w, r: a.r === 'v' ? 'vanlig' : 'x' }));
   const art = valjVar(kandidater, 'p', sallsynt);
-  const stor = sp.storlek || 1;
+  const stor = (sp.storlek || 1) * (pl.storlek || 1);
   const st = valjVar(STORLEK, 'p', x => sallsynt(x) * (x.m > 1 ? stor : x.m < 1 ? 1 / stor : 1));
   const ut = valjVar(UTSEENDE, 'p', sallsynt);
   let ur = valjVar(URSPRUNG, 'p', sallsynt);
@@ -274,7 +275,7 @@ function rollCatch(omrade, spo, bete) {
   return f;
 }
 // hur länge man väntar på napp (sekunder)
-const vantetid = (spo, bete) => (2.5 + Math.random() * 4.5) / ((hamta(SPON, spo, 'start').napp || 1) * (hamta(BETEN, bete, 'mask').napp || 1));
+const vantetid = (spo, bete, plats) => (2.5 + Math.random() * 4.5) / ((hamta(SPON, spo, 'start').napp || 1) * (hamta(BETEN, bete, 'mask').napp || 1) * ((plats && plats.napp) || 1));
 function slumpaFisk() { const u = window.Fiske ? window.Fiske.utrustning() : S; return rollCatch(null, u.spo, u.bete); }
 function niva(f) {
   const m = (ST[f.storlek].m > 1 ? ST[f.storlek].m : 1) * UT[f.look].m * UR[f.orig].m;

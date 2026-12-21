@@ -351,12 +351,15 @@ const NAPP_TID = 3.5;          // så länge man hinner trycka när det nappar (
 const knapp = document.getElementById('batKasta'), knappTxt = knapp && knapp.querySelector('span');
 const API = () => window.Fiske;
 let kortOppet = false, slappTimer = 0;
+// fiskeplatsen där båten ligger (platser.js): nivå 1–5, visas bara genom Kasta-knappens utseende
+const platsHar = () => window.Platser ? window.Platser.vid(bat.x, bat.y) : null;
 function nappVantan() {
   const F = API(), u = F ? F.utrustning() : {};
-  return F ? F.vantetid(u.spo, u.bete) : slump(2.5, 7);
+  return F ? F.vantetid(u.spo, u.bete, fiske.plats) : slump(2.5, 7);
 }
 function kasta() {
   if (fiske.fas !== 'sitter' || kortOppet || mal || hall || bat.v > 8) return;
+  fiske.plats = platsHar();          // platsen gäller hela kastet
   gomTips(); byt('siktar', .7);
 }
 function hugg() {               // spelaren trycker när det nappar
@@ -364,7 +367,7 @@ function hugg() {               // spelaren trycker när det nappar
   const F = API();
   if (F) {
     const u = F.utrustning();
-    fiske.fangst = F.rollCatch(F.omradeVid(bat.x, bat.y), u.spo, u.bete);
+    fiske.fangst = F.rollCatch(F.omradeVid(bat.x, bat.y), u.spo, u.bete, fiske.plats);
     fiske.fisk = F.SP[fiske.fangst.sp];
   } else { const ar = window.ARTER || []; fiske.fangst = null; fiske.fisk = ar[Math.floor(Math.random() * ar.length)]; }
   const n = F && fiske.fangst ? F.niva(fiske.fangst) : 0;
@@ -411,9 +414,11 @@ function ritaKnapp() {
   if (!knapp) return;
   const f = fiske.fas;
   const lage = kortOppet || f === 'ror' || f === 'fangst' || f === 'drillar' ? 'dold' : f === 'sitter' ? 'kasta' : f === 'napp' ? 'napp' : 'vantar';
-  if (lage === knappLage) return;
-  knappLage = lage;
-  knapp.className = 'knapp bat-kasta ' + lage;
+  const pl = lage === 'kasta' ? platsHar() : null;
+  const niva = pl ? pl.niva : 2;
+  if (lage + niva === knappLage) return;
+  knappLage = lage + niva;
+  knapp.className = 'knapp bat-kasta ' + lage + (lage === 'kasta' ? ' plats' + niva : '');
   knappTxt.textContent = { dold: '', kasta: 'Kasta', vantar: 'Vänta på napp …', napp: 'Dra upp!' }[lage];
   knapp.setAttribute('aria-hidden', lage === 'dold');
   knapp.tabIndex = lage === 'dold' ? -1 : 0;

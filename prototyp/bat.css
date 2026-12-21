@@ -65,3 +65,5 @@ body:has(#vy-bat.aktiv) #pengar{position:fixed;top:max(14px,env(safe-area-inset-
 .pov-sluta:active{transform:translateY(4px)}
 /* vit kant runt Kasta-knappen (alla fem utseenden) */
 .bat-kasta.kasta{border:4px solid #fff}
+/* ingen blå fokusring eller tryckmarkering på mobilen */
+.bat-kasta,.bat-kasta:focus,.bat-kasta:focus-visible,.bat-kasta:active{outline:none;-webkit-tap-highlight-color:transparent}

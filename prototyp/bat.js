@@ -484,7 +484,7 @@ function visaTips(text) {
   slappTimer = setTimeout(gomTips, 3500);
 }
 if (knapp) knapp.addEventListener('click', e => {
-  e.preventDefault();
+  e.preventDefault(); knapp.blur();               // ingen kvarhängande fokusring
   if (fiske.fas === 'ror') stannaOchKasta(); else if (fiske.fas === 'sitter') kasta(); else if (fiske.fas === 'napp') hugg();
 });
 function ritaGubbBild(k) {

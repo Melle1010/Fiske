@@ -6,7 +6,7 @@ const cv = document.getElementById('batCanvas');
 if (!cv || !gl0) return;
 const ctx = cv.getContext('2d');
 const SJO_R = 1600;          // sjöns radie (världsenheter), mitten i (0,0)
-const KANT = 74;             // båtens avstånd till stranden
+const KANT = 100;            // båtens avstånd till stranden
 const SYN = 875;             // zoom: (bredd + höjd) / 2 delat med SYN, så att stående och liggande skärm får samma zoom
 const VMAX = 190, SVANG = 2.6;
 const HALL_MS = 200, HALL_PX = 14;
@@ -48,8 +48,8 @@ float foam(vec2 p){float f=0.;
  for(int i=0;i<${SPAR_N};i++){vec4 q=uTr[i];if(q.w<=0.)continue;
   float wd=6.+q.z*10.;vec2 d=p-q.xy;f+=exp(-dot(d,d)/(wd*wd))*max(0.,1.-q.z/2.4)*q.w*.5;}
  vec2 d=p-uBoat.xy;float c=cos(uBoat.z),s=sin(uBoat.z);vec2 l=vec2(c*d.x+s*d.y,-s*d.x+c*d.y);
- float e=length((l-vec2(2.,0.))/vec2(65.,29.));
- f+=smoothstep(1.3,1.,e)*uBoat.w*(.7+smoothstep(15.,55.,l.x)*1.2);
+ float e=length((l-vec2(4.,0.))/vec2(90.,37.));
+ f+=smoothstep(1.3,1.,e)*uBoat.w*(.7+smoothstep(25.,75.,l.x)*1.2);
  return f;}
 void main(){
  vec2 fc=gl_FragCoord.xy;
@@ -148,89 +148,26 @@ function ritaVatten(t) {
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 }
 
-// ---------------- båten: förritad med skuggning ----------------
-const PX = 6, OX = 68, OY = 26, BW = 124, BH = 52;
-const sprite = document.createElement('canvas');
-function ritaBatSprite() {
-  sprite.width = BW * PX; sprite.height = BH * PX;
-  const c = sprite.getContext('2d');
-  c.setTransform(PX, 0, 0, PX, OX * PX, OY * PX);
-  const yttre = new Path2D('M50 0 C44 -12 30 -20.5 8 -20.5 L-40 -19.5 Q-46 -19.5 -46 -13.5 L-46 13.5 Q-46 19.5 -40 19.5 L8 20.5 C30 20.5 44 12 50 0 Z');
-  const inre = new Path2D('M40 0 C35 -8.5 25 -15.5 8 -15.5 L-38 -15 Q-42 -15 -42 -11 L-42 11 Q-42 15 -38 15 L8 15.5 C25 15.5 35 8.5 40 0 Z');
-  const lg = (x0, y0, x1, y1, st) => { const g = c.createLinearGradient(x0, y0, x1, y1); st.forEach(([o, f]) => g.addColorStop(o, f)); return g; };
-  const rg = (x, y, r, st) => { const g = c.createRadialGradient(x - r * .35, y - r * .35, r * .1, x, y, r); st.forEach(([o, f]) => g.addColorStop(o, f)); return g; };
-  // motor: fäste, rigg och kåpa
-  c.fillStyle = '#6d747c'; c.fillRect(-50, -4, 5, 8);
-  c.fillStyle = lg(0, -9, 0, 9, [[0, '#4a5058'], [.35, '#2a2e34'], [1, '#0e1013']]);
-  c.beginPath(); c.roundRect(-64, -8.5, 16, 17, 6); c.fill();
-  c.fillStyle = 'rgba(255,255,255,.28)'; c.beginPath(); c.ellipse(-57, -4.5, 5.5, 2.2, 0, 0, 6.3); c.fill();
-  c.fillStyle = '#c9302c'; c.fillRect(-62.5, -1, 13, 2);
-  c.strokeStyle = '#1a1d21'; c.lineWidth = 2.4; c.lineCap = 'round';
-  c.beginPath(); c.moveTo(-50, 2); c.lineTo(-36, 9); c.stroke();
-  c.strokeStyle = '#3b3f45'; c.lineWidth = 3.2; c.beginPath(); c.moveTo(-38, 8); c.lineTo(-34, 10); c.stroke();
-  // skrov (glasfiber, rundad med ljus från vänster upp)
-  c.fillStyle = lg(0, -20.5, 0, 20.5, [[0, '#c9d2da'], [.12, '#fbfcfd'], [.5, '#f1f4f6'], [.88, '#d5dce2'], [1, '#8f9ca8']]);
-  c.fill(yttre);
-  c.save(); c.clip(yttre);
-  c.fillStyle = lg(-46, 0, 50, 0, [[0, 'rgba(0,0,0,.08)'], [.5, 'rgba(255,255,255,0)'], [1, 'rgba(255,255,255,.25)']]); c.fill(yttre);
-  c.strokeStyle = 'rgba(31,79,128,.85)'; c.lineWidth = 2.4; c.stroke(yttre);   // marinblå list längs relingen
-  c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = .8;
-  c.beginPath(); c.moveTo(-40, -17.6); c.lineTo(8, -18.6); c.bezierCurveTo(28, -18.6, 41, -11, 47, -1); c.stroke();
-  c.restore();
-  c.strokeStyle = 'rgba(10,30,50,.25)'; c.lineWidth = .4; c.stroke(yttre);
-  // insidan: trädurk med plankor och mjuk inre skugga
-  c.save(); c.clip(inre);
-  c.fillStyle = lg(0, -15, 0, 15, [[0, '#8a5a30'], [.5, '#b27a45'], [1, '#7d5029']]); c.fill(inre);
-  for (let y = -14; y <= 14; y += 4) {
-    c.fillStyle = `rgba(${y % 8 ? '255,220,170,.07' : '60,30,10,.08'})`; c.fillRect(-42, y, 84, 4);
-    c.strokeStyle = 'rgba(50,25,8,.45)'; c.lineWidth = .35; c.beginPath(); c.moveTo(-42, y); c.lineTo(42, y); c.stroke();
-  }
-  for (let i = 0; i < 70; i++) { c.strokeStyle = 'rgba(60,30,10,.12)'; c.lineWidth = .25; const y = -15 + Math.random() * 30, x = -42 + Math.random() * 80; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 6 + Math.random() * 10, y + (Math.random() - .5) * .4); c.stroke(); }
-  for (let k = 0; k < 6; k++) { c.strokeStyle = `rgba(20,10,0,${.1 - k * .014})`; c.lineWidth = 2 + k * 2.2; c.stroke(inre); }
-  // toftar (sittbrädor)
-  for (const x of [16, -16]) {
-    c.fillStyle = 'rgba(30,15,5,.35)'; c.fillRect(x + 1.2, -16, 7, 33);
-    c.fillStyle = lg(x, 0, x + 7, 0, [[0, '#d7a66d'], [.5, '#c18d55'], [1, '#93622f']]); c.fillRect(x, -16, 7, 32);
-    c.strokeStyle = 'rgba(70,40,15,.5)'; c.lineWidth = .3; c.beginPath(); c.moveTo(x + 2.3, -16); c.lineTo(x + 2.3, 16); c.moveTo(x + 4.7, -16); c.lineTo(x + 4.7, 16); c.stroke();
-  }
-  // akterbänk
-  c.fillStyle = lg(-42, 0, -32, 0, [[0, '#93622f'], [1, '#c99a62']]); c.fillRect(-42, -16, 9, 32);
-  // spö som ligger i båten
-  c.strokeStyle = '#1b1b1b'; c.lineWidth = .9; c.beginPath(); c.moveTo(-12, -11); c.lineTo(36, -3.5); c.stroke();
-  c.strokeStyle = '#b98b55'; c.lineWidth = 2; c.beginPath(); c.moveTo(-12, -11); c.lineTo(-3, -9.6); c.stroke();
-  c.fillStyle = '#9aa3ab'; c.beginPath(); c.arc(-1, -9.4, 1.6, 0, 6.3); c.fill();
-  // grönt betesask
-  c.fillStyle = 'rgba(20,10,0,.35)'; c.beginPath(); c.roundRect(1, 4.6, 11, 7.5, 1.2); c.fill();
-  c.fillStyle = lg(0, 3.5, 0, 11, [[0, '#4f9a5a'], [1, '#2c6a37']]); c.beginPath(); c.roundRect(0, 3.5, 11, 7.5, 1.2); c.fill();
-  c.fillStyle = 'rgba(255,255,255,.25)'; c.fillRect(1, 4.2, 9, 1);
-  c.restore();
-  // klyss i fören
-  c.fillStyle = lg(0, -2, 0, 2, [[0, '#f1f3f5'], [1, '#7c858e']]); c.beginPath(); c.roundRect(41, -3.2, 2.2, 6.4, 1); c.fill();
-  // fiskaren: gul regnjacka, sydväst
-  c.fillStyle = 'rgba(20,10,0,.35)'; c.beginPath(); c.ellipse(-35, 1.5, 8.5, 13, 0, 0, 6.3); c.fill();
-  c.fillStyle = rg(-37, 0, 13, [[0, '#ffd75a'], [.6, '#f0b321'], [1, '#b37a0c']]);
-  c.beginPath(); c.ellipse(-37, 0, 8, 12.5, 0, 0, 6.3); c.fill();
-  c.strokeStyle = '#d99a14'; c.lineWidth = 2.6; c.lineCap = 'round';
-  c.beginPath(); c.moveTo(-34, 9); c.quadraticCurveTo(-31, 11, -35, 9.5); c.stroke();  // arm mot rorkulten
-  c.fillStyle = '#e8b48c'; c.beginPath(); c.arc(-34, 10, 1.6, 0, 6.3); c.fill();
-  c.fillStyle = 'rgba(20,10,0,.3)'; c.beginPath(); c.arc(-35, 1.2, 7.4, 0, 6.3); c.fill();
-  c.fillStyle = rg(-36, 0, 7.2, [[0, '#ffe07a'], [.7, '#f2b630'], [1, '#c08812']]); c.beginPath(); c.arc(-36, 0, 7, 0, 6.3); c.fill();
-  c.fillStyle = rg(-36.2, -.2, 4.2, [[0, '#fff0b0'], [1, '#e3a81f']]); c.beginPath(); c.arc(-36.2, -.2, 4.1, 0, 6.3); c.fill();
-}
-ritaBatSprite();
+// ---------------- båten: färdigrenderad bild, träekan (se bat/rita_varianter.py A) ----------------
+// Bilden är 510 x 200 cm, fören åt höger; båtens mitt ligger 272 cm från vänsterkanten.
+const BATBILD = new Image();
+BATBILD.src = 'img/bat.png';
+const BAT_L = 200;                   // båtens längd i världsenheter (med motor)
+const BAT_H = BAT_L * 200 / 510, BAT_OX = BAT_L * 272 / 510;
 
 function ritaBat(t) {
-  const fart = Math.min(1, bat.v / VMAX);
+  if (!BATBILD.complete || !BATBILD.naturalWidth) return;
   ctx.save();
   ctx.translate(bat.x, bat.y);
   ctx.rotate(bat.h + Math.sin(t * 1.9) * .018);
-  const bob = 1.25 * (1 + Math.sin(t * 2.3) * .008);
+  const bob = 1 + Math.sin(t * 2.3) * .008;
   ctx.scale(bob, bob);
   ctx.shadowColor = 'rgba(0,18,35,.45)';
-  ctx.shadowBlur = 10 * S * DPR;
-  const so = 9 * S * DPR;
+  ctx.shadowBlur = 12 * S * DPR;
+  const so = 11 * S * DPR;
   ctx.shadowOffsetX = so * .62; ctx.shadowOffsetY = so * .78;
-  ctx.drawImage(sprite, -OX, -OY, BW, BH);
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(BATBILD, -BAT_OX, -BAT_H / 2, BAT_L, BAT_H);
   ctx.restore();
 }
 
@@ -259,7 +196,7 @@ function uppdatera(dt, t) {
   if (sparT > SPAR_DT) {
     sparT = 0;
     const s = Math.min(1, bat.v / VMAX);
-    if (s > .06) spar.push({ x: bat.x - Math.cos(bat.h) * 52, y: bat.y - Math.sin(bat.h) * 52, t0: t, s });
+    if (s > .06) spar.push({ x: bat.x - Math.cos(bat.h) * 84, y: bat.y - Math.sin(bat.h) * 84, t0: t, s });
     spar = spar.filter(q => t - q.t0 < 3.2).slice(-SPAR_N);
   }
   for (const q of splash) q.t += dt;

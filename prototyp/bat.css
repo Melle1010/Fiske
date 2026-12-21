@@ -52,3 +52,5 @@ body:has(#vy-bat.aktiv){overflow:hidden}
 @keyframes platsGlans{0%,30%{background-position:100% 0}80%,100%{background-position:0 0}}
 @keyframes platsStuds{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
 @media (prefers-reduced-motion:reduce){.bat-kasta.kasta[class*=plats]::before,.bat-kasta.kasta[class*=plats]::after,.bat-kasta.kasta.plats5{animation:none}}
+/* Kasta-knappen göms medan ett kort är öppet i båtvyn (t.ex. fiskekortet vid bommen), så att den inte täcker kortets knappar */
+#vy-bat:has(.omr-kort,.omr-fest,.omr-lista-bakgrund) .bat-kasta{opacity:0;pointer-events:none;animation:none}

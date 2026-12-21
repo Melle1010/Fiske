@@ -134,7 +134,8 @@
   "stor",
   "gigantisk",
   "kolossal",
-  "astronomisk"
+  "astronomisk",
+  "galaktisk"
  ],
  "look": [
   "vanlig",
@@ -147,7 +148,8 @@
   "guldig",
   "glodande",
   "regnbage",
-  "diamant"
+  "diamant",
+  "norrsken"
  ],
  "orig": [
   "vanlig",
@@ -159,7 +161,8 @@
   "manfisk",
   "stormfodd",
   "mytisk",
-  "kunglig"
+  "kunglig",
+  "gudomlig"
  ],
  "spo": [
   "bambu",

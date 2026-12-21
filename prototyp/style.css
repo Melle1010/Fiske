@@ -5,6 +5,8 @@
   color-scheme:light;
 }
 *{box-sizing:border-box;min-width:0}
+/* som ett vanligt spel: text, knappar och bilder går inte att markera eller dra (se även markering.js) */
+*,*::before,*::after{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:'Nunito',system-ui,sans-serif;font-weight:800;-webkit-tap-highlight-color:transparent}
 html,body{overflow-x:hidden}
 button{font-family:inherit}

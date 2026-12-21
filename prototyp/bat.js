@@ -329,11 +329,18 @@ const FLOTE = [300, 58];                            // där flötet landar (gubb
 const fiske = { fas: 'ror', t: 0, langd: 0, rodd: 0, flote: null, fisk: null, fiskBild: null, fangst: null };
 const slump = (a, b) => a + Math.random() * (b - a);
 function byt(fas, langd) { fiske.fas = fas; fiske.t = 0; fiske.langd = langd || 0; }
-function gubbeTillVarld(px, py) {
-  // gubbens cm -> världen (utan båtens lilla gungning)
+function gubbeTillVarld(px, py, t) {
+  // gubbens cm -> världen. Med t räknas båtens gungning (och ryckningarna i spöet) med, precis som när gubben ritas,
+  // så att linan sitter fast i spötoppen.
   const g = fiske.fas === 'ror' ? ROD_POS : FISK_POS;
-  const lx = (g.x + Math.cos(g.r) * px - Math.sin(g.r) * py) * CM, ly = (g.y + Math.sin(g.r) * px + Math.cos(g.r) * py) * CM;
-  const c = Math.cos(bat.h), s = Math.sin(bat.h);
+  let lx = (g.x + Math.cos(g.r) * px - Math.sin(g.r) * py) * CM, ly = (g.y + Math.sin(g.r) * px + Math.cos(g.r) * py) * CM;
+  let h = bat.h;
+  if (t !== undefined) {
+    if (fiske.fas === 'drillar') { const jx = Math.sin(t * 23) * .5, jy = Math.sin(t * 17) * .4; lx += Math.cos(g.r) * jx - Math.sin(g.r) * jy; ly += Math.sin(g.r) * jx + Math.cos(g.r) * jy; }
+    const bob = 1 + Math.sin(t * 2.3) * .008;
+    lx *= bob; ly *= bob; h += Math.sin(t * 1.9) * .018;
+  }
+  const c = Math.cos(h), s = Math.sin(h);
   return { x: bat.x + c * lx - s * ly, y: bat.y + s * lx + c * ly };
 }
 // ---------------- fiske: spelaren kastar själv ----------------
@@ -360,7 +367,6 @@ function hugg() {               // spelaren trycker när det nappar
     fiske.fangst = F.rollCatch(F.omradeVid(bat.x, bat.y), u.spo, u.bete);
     fiske.fisk = F.SP[fiske.fangst.sp];
   } else { const ar = window.ARTER || []; fiske.fangst = null; fiske.fisk = ar[Math.floor(Math.random() * ar.length)]; }
-  fiske.fiskBild = fiske.fisk ? bild(fiske.fisk.img) : null;   // laddas medan man drillar
   const n = F && fiske.fangst ? F.niva(fiske.fangst) : 0;
   byt('drillar', 1.8 + n * .35 + Math.random() * .6);
   const p = gubbeTillVarld(215, 118); fiske.flote.x = p.x; fiske.flote.y = p.y;
@@ -395,9 +401,8 @@ function uppdateraFiske(dt, t) {
       byt('vantar', nappVantan()); f.flote.t0 = t; visaSlapp(); } break;
     case 'drillar':
       if (f.t > f.langd) {
-        byt('fangst', 1.6); f.flote = null;
+        f.flote = null; byt('sitter'); visaKort();   // fångstkortet kommer direkt (gubben visar inte upp fisken först)
       } break;
-    case 'fangst': if (f.t > f.langd && !kortOppet) visaKort(); break;
   }
   ritaKnapp();
 }
@@ -457,7 +462,7 @@ function ritaGubbe(t) {
 function ritaLinaOchFlote(t) {
   const f = fiske;
   if (!f.flote || !TOPP[f.fas === 'napp' ? 'vantar' : f.fas]) return;
-  const topp = gubbeTillVarld(...TOPP[f.fas === 'napp' ? 'vantar' : f.fas]);
+  const topp = gubbeTillVarld(...TOPP[f.fas === 'napp' ? 'vantar' : f.fas], t);
   let fx = f.flote.x, fy = f.flote.y, hojd = 0;
   if (f.fas === 'kastar') {                        // flötet flyger ut i en båge
     const p = Math.min(1, f.t / f.langd);

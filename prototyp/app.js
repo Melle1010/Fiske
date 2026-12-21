@@ -296,6 +296,7 @@ async function fanga(f, medKast) {
     const n = niva(f);
     const nya = registrera(f);
     if (n >= 4) await forvantan(n);
+    if (nya.art) await nyArt(f);
     await visaFangst(f, n, nya);
   } finally { upptagen = false; $('#kasta').disabled = false; ritaAllt(); }
 }
@@ -334,7 +335,6 @@ function nyArt(f) {
         <p>Ny art i fiskeindexet!</p>
         <div class="prog"><i style="width:${(antal - 1) / ARTER.length * 100}%"></i></div>
         <p><b class="idxtal">${antal - 1}</b> av ${ARTER.length} arter</p>
-        <button class="knapp gron"><span>Fortsätt</span></button>
       </div></div>`;
     $('#lager').appendChild(el);
     ton(220, 0, 0.6, 'triangle', 0.1); ton(330, 0.15, 0.6, 'triangle', 0.08);
@@ -348,8 +348,11 @@ function nyArt(f) {
     el.querySelector('.prog i').style.width = antal / ARTER.length * 100 + '%';
     el.querySelector('.idxtal').textContent = antal;
     ton(1568, 0, 0.3, 'sine', 0.08);
-    el.querySelector('.knapp').focus();
-    el.querySelector('.knapp').onclick = () => { el.remove(); res(); };
+    // går vidare av sig själv (tryck för att hoppa över)
+    let klar = false;
+    const vidare = () => { if (klar) return; klar = true; el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250 }).finished.then(() => { el.remove(); res(); }); };
+    el.addEventListener('click', vidare);
+    setTimeout(vidare, 1900);
   });
 }
 

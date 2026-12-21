@@ -15,7 +15,7 @@ button{font-family:inherit}
 .top h1{margin:0;font-size:36px;font-weight:900}
 .top-r{display:flex;align-items:center;gap:10px}
 .pengar{background:var(--guld);color:var(--ink);font-size:24px;font-weight:900;padding:10px 20px;border-radius:22px;box-shadow:0 5px 0 var(--guldK);white-space:nowrap;transition:transform .15s}
-.pengar.puls{transform:scale(1.14)}
+.pengar{transform-origin:100% 0}
 .rund{width:56px;height:56px;border-radius:999px;background:#fff;border:3px solid var(--ink);box-shadow:0 4px 0 var(--kant);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--ink);padding:0}
 .rund:active{transform:translateY(4px);box-shadow:none}
 

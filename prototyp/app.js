@@ -558,24 +558,49 @@ function saljEffekt(fran, belopp) {
   const [x, y] = centrum(fran), mal = $('#pengar');
   const [mx, my] = centrum(mal);
   const antal = Math.min(16, 4 + Math.round(Math.log10(belopp + 1) * 3));
+  // mynten flyger raka vägen till pengabrickan (lite utspridda i början, samlas vid målet)
   for (let i = 0; i < antal; i++) {
     const d = document.createElement('div');
     d.style.cssText = 'position:fixed;left:0;top:0;width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff1a8,#f7c948 45%,#b9851a);z-index:65;pointer-events:none;box-shadow:0 2px 0 #8a5d00';
     document.body.appendChild(d);
     const sx = x + slump(-40, 40), sy = y + slump(-20, 20);
-    d.animate([{ transform: `translate(${sx - 13}px,${sy - 13}px) scale(.6)` }, { transform: `translate(${(sx + mx) / 2 + slump(-60, 60)}px,${Math.min(sy, my) - 80}px) scale(1.1)` }, { transform: `translate(${mx - 13}px,${my - 13}px) scale(.5)` }],
-      { duration: 650 + i * 45, easing: 'cubic-bezier(.5,0,.6,1)' }).finished.then(() => { d.remove(); LJ.mynt(i); });
+    const vx = sx + (mx - sx) * .35 + slump(-25, 25), vy = sy + (my - sy) * .35 + slump(-25, 25);
+    d.animate([{ transform: `translate(${sx - 13}px,${sy - 13}px) scale(.6)`, offset: 0 }, { transform: `translate(${vx - 13}px,${vy - 13}px) scale(1.1)`, offset: .3 }, { transform: `translate(${mx - 13}px,${my - 13}px) scale(.5)`, offset: 1 }],
+      { duration: 600 + i * 45, delay: i * 25, easing: 'cubic-bezier(.45,0,.75,1)', fill: 'backwards' }).finished.then(() => { d.remove(); LJ.mynt(i); });
   }
-  const fore = S.pengar;
+  // håll kvar det visade värdet tills mynten når fram (annars hoppar siffran upp, ner och upp igen)
+  if (pengarVisat === null) pengarVisat = S.pengar;
+  pengarRaknar = true; const vant = ++pengarAnim;
   S.pengar += belopp; spara();
-  setTimeout(() => {
-    const p = $('#pengar'); p.classList.add('puls');
-    anim(600, k => $('#pengarTal').textContent = Math.round(fore + belopp * k).toLocaleString('sv-SE')).then(() => p.classList.remove('puls'));
-  }, 600);
+  // räknaren börjar när första myntet når fram och slutar ungefär när det sista gör det
+  setTimeout(() => { if (vant === pengarAnim) raknaPengar(Math.max(500, antal * 70), belopp); }, 560);
+}
+
+// Pengabrickan: visat värde räknas mjukt mot S.pengar och växer en stund medan det räknar.
+let pengarVisat = null, pengarAnim = 0, pengarRaknar = false;
+function raknaPengar(tid, belopp) {
+  const p = $('#pengar'), tal = $('#pengarTal');
+  if (pengarVisat === null) pengarVisat = S.pengar - belopp;
+  const fran = pengarVisat, id = ++pengarAnim;
+  const topp = 1 + Math.min(.55, .12 + Math.log10(Math.max(1, belopp)) * .08);
+  p.style.transition = 'none'; pengarRaknar = true;
+  anim(tid, k => {
+    if (id !== pengarAnim) return;   // en nyare uppräkning har tagit över
+    const mal = S.pengar;
+    pengarVisat = Math.max(fran, fran + (mal - fran) * (1 - Math.pow(1 - k, 2)));
+    if (k >= 1) pengarVisat = mal;
+    tal.textContent = Math.round(pengarVisat).toLocaleString('sv-SE');
+    p.style.transform = `scale(${1 + (topp - 1) * Math.pow(Math.sin(Math.PI * Math.min(1, k * 1.15)), .5)})`;
+  }).then(() => { if (id === pengarAnim) { p.style.transform = ''; p.style.transition = ''; pengarRaknar = false; } });
 }
 
 // ================= RITA VYER =================
-function ritaPengar() { $('#pengarTal').textContent = Math.round(S.pengar).toLocaleString('sv-SE'); }
+function ritaPengar() {
+  // under en uppräkning sköter raknaPengar() siffran, annars visas värdet direkt (t.ex. efter köp)
+  if (pengarRaknar && pengarVisat < S.pengar) return;
+  if (pengarRaknar) { pengarAnim++; pengarRaknar = false; const p = $('#pengar'); p.style.transform = ''; p.style.transition = ''; }
+  pengarVisat = S.pengar; $('#pengarTal').textContent = Math.round(S.pengar).toLocaleString('sv-SE');
+}
 // kortets tema: bakgrund efter fiskens ursprung och kant efter hur sällsynt den är (fiskkort.css)
 const MORKA = ['djuphavs', 'spoklik', 'manfisk', 'stormfodd', 'mytisk', 'kunglig'];
 function postKlass(f) { return `tema-${f.orig} n${niva(f)}${MORKA.includes(f.orig) ? ' ljus' : ''}`; }

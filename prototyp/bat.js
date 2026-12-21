@@ -357,6 +357,9 @@ function nappVantan() {
   const F = API(), u = F ? F.utrustning() : {};
   return F ? F.vantetid(u.spo, u.bete, fiske.plats) : slump(2.5, 7);
 }
+function stanna() {             // knappen Stanna: båten stannar där den är (glider bara ut lite)
+  mal = null; vag = []; hall = null;
+}
 function kasta() {
   if (fiske.fas !== 'sitter' || kortOppet || mal || hall || bat.v > 8) return;
   fiske.plats = platsHar();          // platsen gäller hela kastet
@@ -413,13 +416,13 @@ let knappLage = '';
 function ritaKnapp() {
   if (!knapp) return;
   const f = fiske.fas;
-  const lage = kortOppet || f === 'ror' || f === 'fangst' || f === 'drillar' ? 'dold' : f === 'sitter' ? 'kasta' : f === 'napp' ? 'napp' : 'vantar';
+  const lage = kortOppet || f === 'fangst' || f === 'drillar' ? 'dold' : f === 'ror' ? 'stanna' : f === 'sitter' ? 'kasta' : f === 'napp' ? 'napp' : 'vantar';
   const pl = lage === 'kasta' ? platsHar() : null;
   const niva = pl ? pl.niva : 2;
   if (lage + niva === knappLage) return;
   knappLage = lage + niva;
   knapp.className = 'knapp bat-kasta ' + lage + (lage === 'kasta' ? ' plats' + niva : '');
-  knappTxt.textContent = { dold: '', kasta: 'Kasta', vantar: 'Vänta på napp …', napp: 'Dra upp!' }[lage];
+  knappTxt.textContent = { dold: '', stanna: 'Stanna', kasta: 'Kasta', vantar: 'Vänta på napp …', napp: 'Dra upp!' }[lage];
   knapp.setAttribute('aria-hidden', lage === 'dold');
   knapp.tabIndex = lage === 'dold' ? -1 : 0;
 }
@@ -431,7 +434,7 @@ function visaSlapp() {
 }
 if (knapp) knapp.addEventListener('click', e => {
   e.preventDefault();
-  if (fiske.fas === 'sitter') kasta(); else if (fiske.fas === 'napp') hugg();
+  if (fiske.fas === 'ror') stanna(); else if (fiske.fas === 'sitter') kasta(); else if (fiske.fas === 'napp') hugg();
 });
 function ritaGubbBild(k) {
   const im = GBILD[k], g = GUBBE[k];

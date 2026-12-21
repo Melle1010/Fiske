@@ -63,3 +63,5 @@ body:has(#vy-bat.aktiv) #pengar{position:fixed;top:max(14px,env(safe-area-inset-
 .pov-sluta{position:absolute;width:auto;top:max(16px,env(safe-area-inset-top));left:16px;z-index:7;min-height:0;padding:12px 22px;border-radius:999px;background:rgba(255,255,255,.94);color:var(--ink);font-size:20px;font-weight:800;box-shadow:0 5px 0 var(--kant),0 10px 24px rgba(0,20,40,.2);opacity:0;pointer-events:none;transition:opacity .35s}
 .pov-sluta.syns{opacity:1;pointer-events:auto}
 .pov-sluta:active{transform:translateY(4px)}
+/* vit kant runt Kasta-knappen (alla fem utseenden) */
+.bat-kasta.kasta{border:4px solid #fff}

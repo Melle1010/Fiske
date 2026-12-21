@@ -18,10 +18,6 @@
 @keyframes omrUpp{from{opacity:0;transform:translate(-50%,40px)}to{opacity:1;transform:translate(-50%,0)}}
 
 /* knappen uppe till vänster */
-.omr-knapp{position:absolute;left:max(14px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));z-index:4;display:flex;flex-direction:column;align-items:flex-start;gap:0;padding:8px 18px 9px;border:none;border-radius:20px;background:rgba(255,255,255,.95);color:var(--ink);font:inherit;cursor:pointer;box-shadow:0 4px 0 var(--kant),0 8px 24px rgba(20,36,61,.18)}
-.omr-knapp span{font-size:19px;font-weight:900;line-height:1.2}
-.omr-knapp b{font-size:15px;font-weight:800;color:var(--ink2)}
-.omr-knapp:active{transform:translateY(4px);box-shadow:none}
 body:has(#vy-bat.aktiv) .bat-tips{top:max(146px,calc(env(safe-area-inset-top) + 132px))}
 
 /* listan över alla områden */

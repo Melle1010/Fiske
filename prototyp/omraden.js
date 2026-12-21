@@ -358,29 +358,8 @@ function fira(o) {
   setTimeout(bort, 6000);
 }
 
-// ---------------- knappen "Områden" och listan ----------------
-const knapp = el(`<button class="omr-knapp" aria-label="Visa alla områden"><span>Områden</span><b></b></button>`);
-scen.appendChild(knapp);
-function ritaKnapp() { knapp.querySelector('b').textContent = OMR.filter(upplast).length + ' av ' + OMR.length; }
-ritaKnapp();
-knapp.addEventListener('click', () => {
-  stangKort();
-  const a = antalArter(), p = pengar();
-  const nasta = OMR.find(o => !upplast(o));
-  const rader = OMR.map(o => {
-    const u = upplast(o);
-    const status = u ? (o.arter ? 'Upplåst' : 'Här börjar du') : `${o.arter} arter och ${kr(o.kr)}`;
-    return `<li class="${u ? 'ok' : ''} ${o === nasta ? 'nasta' : ''}"><i aria-hidden="true"></i><span>${esc(o.namn)}${o === nasta ? '<small>Nästa</small>' : ''}</span><em>${status}</em></li>`;
-  }).join('');
-  const d = el(`<div class="omr-lista-bakgrund"><div class="omr-lista" role="dialog" aria-label="Områden">
-    <h3>Områden</h3>
-    <p class="omr-text">Köp fiskekort vid bommarna i åarna för att komma till nya sjöar. Du har ${a} ${a === 1 ? 'art' : 'arter'} och ${kr(p)}.</p>
-    <ul>${rader}</ul>
-    <button class="knapp gron"><span>Stäng</span></button>
-  </div></div>`);
-  d.addEventListener('click', e => { if (e.target === d || e.target.closest('button')) d.remove(); });
-  scen.appendChild(d);
-});
+// (knappen "Områden" uppe i hörnet är borttagen, Melvin 2026-12-21)
+function ritaKnapp() {}
 
 // ---------------- Testa-fliken: snabbknappar för områdena ----------------
 const testa = document.getElementById('vy-testa');
@@ -398,8 +377,6 @@ if (testa) {
   const sista = testa.lastElementChild;
   testa.insertBefore(k, sista);
 }
-// när man byter flik eller nollställer: uppdatera knappen
-document.getElementById('flikar')?.addEventListener('click', () => setTimeout(ritaKnapp, 0));
 
 // ---------------- namnet på området man är i (från kartans window.omradeVid) ----------------
 const namnEl = el(`<p class="omr-namn borta" aria-live="polite"></p>`);

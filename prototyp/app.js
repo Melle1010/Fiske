@@ -300,46 +300,18 @@ const hittade = e => e ? Object.keys(e.storlek).length + Object.keys(e.look).len
 
 // ================= FISKA =================
 let upptagen = false;
-const flote = $('#flote'), lina = $('#lina');
-const SPETS = [140, 150];
-function satFlote(x, y) { flote.setAttribute('transform', `translate(${x} ${y})`); const mx = (SPETS[0] + x) / 2, my = Math.max(SPETS[1], y) + 18; lina.setAttribute('d', `M${SPETS[0]} ${SPETS[1]} Q${mx} ${my} ${x} ${y}`); }
 function anim(ms, fn) { return new Promise(res => { const t0 = performance.now(); const steg = t => { const k = Math.min(1, (t - t0) / ms); fn(k); k < 1 ? requestAnimationFrame(steg) : res(); }; requestAnimationFrame(steg); }); }
-function ring(x, y, f = 'rgba(255,255,255,0.8)') {
-  const g = document.createElementNS('http://www.w3.org/2000/svg', 'ellipse');
-  g.setAttribute('cx', x); g.setAttribute('cy', y); g.setAttribute('fill', 'none'); g.setAttribute('stroke', f); g.setAttribute('stroke-width', 2);
-  $('#ringar').appendChild(g);
-  anim(900, k => { g.setAttribute('rx', 6 + k * 40); g.setAttribute('ry', 2 + k * 12); g.setAttribute('opacity', 1 - k); }).then(() => g.remove());
-}
-async function kastaAnim() {
-  const mal = [slump(200, 340), slump(130, 190)];
-  LJ.kast();
-  await anim(650, k => { const x = SPETS[0] + (mal[0] - SPETS[0]) * k; const y = SPETS[1] + (mal[1] - SPETS[1]) * k - Math.sin(k * Math.PI) * 90; satFlote(x, y); });
-  LJ.plask(); ring(...mal); setTimeout(() => ring(...mal), 250);
-  const vant = slump(500, 1300), t0 = performance.now();
-  await anim(vant, k => satFlote(mal[0], mal[1] + Math.sin((performance.now() - t0) / 220) * 1.5));
-  // napp
-  LJ.napp();
-  $('#napp').animate([{ opacity: 0, transform: 'scale(.5)', transformOrigin: '200px 80px' }, { opacity: 1, transform: 'scale(1.15)', transformOrigin: '200px 80px' }, { opacity: 1, transform: 'scale(1)', transformOrigin: '200px 80px' }, { opacity: 0 }], { duration: 900 });
-  await anim(500, k => satFlote(mal[0], mal[1] + Math.sin(k * Math.PI * 4) * 7 + 4));
-  ring(...mal, 'rgba(255,255,255,1)');
-  const r = $('#scen').getBoundingClientRect();
-  burst(r.left + mal[0] / 400 * r.width, r.top + mal[1] / 250 * r.height, 26, { farger: ['#ffffff', '#cfe8ff', '#8cc4ef'], form: 'droppe', fart: 7, upp: 4, st: 7, liv: 45 });
-  await anim(380, k => satFlote(mal[0] + (SPETS[0] - mal[0]) * k, mal[1] + (SPETS[1] - mal[1]) * k - Math.sin(k * Math.PI) * 60));
-  satFlote(...SPETS);
-}
-satFlote(...SPETS);
 
-async function fanga(f, medKast) {
+// visar en fångst: förväntan (episk+), ny art och fångstkortet. Fisket sker i båten (bat.js).
+async function fanga(f) {
   if (upptagen) return; upptagen = true;
-  $('#kasta').disabled = true;
   try {
-    if (medKast) await kastaAnim();
     const n = niva(f);
     const nya = registrera(f);
     if (n >= 4) await forvantan(n);
     if (nya.art) await nyArt(f);
     await visaFangst(f, n, nya);
-  } finally { upptagen = false; $('#kasta').disabled = false; ritaAllt(); }
+  } finally { upptagen = false; ritaAllt(); }
 }
 
 function forvantan(n) {
@@ -605,7 +577,7 @@ function ritaHink() {
       <div class="chips">${chips(f)}</div>
       <div class="rad"><span>${vikt(f.kg)}</span><strong>${kr(f.pris)}</strong></div>
       <button class="knapp guld liten monster-guld" data-salj="${f.uid}"><span>Sälj</span></button>
-    </div>`).join('') : '<div class="tom"><b>Hinken är tom</b>Här hamnar fiskarna du behåller.<br>Gå till Fiska och tryck på Kasta.</div>';
+    </div>`).join('') : '<div class="tom"><b>Hinken är tom</b>Här hamnar fiskarna du behåller.<br>Åk ut med båten och tryck på Kasta.</div>';
 }
 let idxFilter = 'alla';
 function ritaIndex() {
@@ -673,7 +645,6 @@ function visaArt(id) {
 }
 
 // ================= HÄNDELSER =================
-$('#kasta').onclick = () => fanga(slumpaFisk(), true);
 $('#flikar').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   document.querySelectorAll('#flikar button').forEach(x => x.classList.toggle('vald', x === b));
@@ -722,7 +693,7 @@ $('#tUrsprung').innerHTML = opt(URSPRUNG, x => `${x.n}${x.r ? ` (${RN[x.r]}, ×$
 $('#tStorlek').value = 'normal';
 $('#tFa').onclick = () => {
   let a = $('#tArt').value; if (a === 'slump') a = ARTER[(Math.random() * ARTER.length) | 0].id;
-  fanga(skapaFisk(a, $('#tStorlek').value, $('#tUtseende').value, $('#tUrsprung').value), false);
+  fanga(skapaFisk(a, $('#tStorlek').value, $('#tUtseende').value, $('#tUrsprung').value));
 };
 $('#tGalleri').onclick = () => {
   let a = $('#tArt').value; if (a === 'slump') a = ARTER[(Math.random() * ARTER.length) | 0].id;
@@ -746,7 +717,7 @@ $('#snabb').onclick = e => {
     const a = ARTER[(Math.random() * ARTER.length) | 0].id;
     const st = STORLEK[(Math.random() * STORLEK.length) | 0].id, ut = UTSEENDE[(Math.random() * UTSEENDE.length) | 0].id, ur = URSPRUNG[(Math.random() * URSPRUNG.length) | 0].id;
     const f = { sp: a, storlek: st, look: ut, orig: ur };
-    if (niva(f) === mal) { fanga(skapaFisk(a, st, ut, ur), true); document.querySelector('[data-v=fiska]').click(); return; }
+    if (niva(f) === mal) { fanga(skapaFisk(a, st, ut, ur)); return; }
   }
 };
 $('#tTur').onclick = e => { S.tur = !S.tur; spara(); e.currentTarget.setAttribute('aria-checked', S.tur); };
@@ -767,7 +738,7 @@ window.Fiske = {
   // spö och bete köps i byarna (utrustning.js); utan den: S.spo / S.bete
   utrustning: () => window.utrustning ? { spo: window.utrustning.spo().id, bete: window.utrustning.bete().id } : { spo: S.spo || 'start', bete: S.bete || 'mask' },
   niva, SP,
-  visaFangst: f => fanga(f, false),                // visar fångstkortet (Behåll / Sälj); löser när kortet stängts
+  visaFangst: f => fanga(f),                // visar fångstkortet (Behåll / Sälj); löser när kortet stängts
   get upptagen() { return upptagen; },
   get S() { return S; }, spara, ritaAllt, toast, LJ,
 };

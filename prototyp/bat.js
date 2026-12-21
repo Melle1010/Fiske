@@ -395,12 +395,15 @@ async function visaKort() {
   const F = API();
   kortOppet = true;
   try { if (F && fiske.fangst) await F.visaFangst(fiske.fangst); else await new Promise(r => setTimeout(r, 1500)); }
-  finally { kortOppet = false; fiske.fisk = null; fiske.fangst = null; byt('sitter'); }
+  finally { kortOppet = false; fiske.fisk = null; fiske.fangst = null; byt('sitter'); zoomKvar = 3; }
 }
 const FISKE_ZOOM = 11;
+let zoomKvar = 0;
 function uppdateraFiske(dt, t) {
   const f = fiske; f.t += dt;
-  const zMal = kortOppet || (f.fas !== 'ror' && f.fas !== 'sitter') ? FISKE_ZOOM : 1;
+  // efter Behåll/Sälj ligger kameran kvar inzoomad i 3 sekunder, så att man kan kasta igen utan att den zoomar ut och in
+  if (zoomKvar > 0) zoomKvar = f.fas === 'sitter' ? zoomKvar - dt : 0;
+  const zMal = kortOppet || zoomKvar > 0 || (f.fas !== 'ror' && f.fas !== 'sitter') ? FISKE_ZOOM : 1;
   zoom *= Math.pow(zMal / zoom, Math.min(1, dt * 2.2));
   S = S0 * zoom;
   const ror = (mal || hall || bat.v > 8) && !kortOppet && f.fas !== 'fangst' && f.fas !== 'upp';

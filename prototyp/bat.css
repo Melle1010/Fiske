@@ -52,3 +52,6 @@ body:has(#vy-bat.aktiv){overflow:hidden}
 @media (prefers-reduced-motion:reduce){.bat-kasta.kasta[class*=plats]::before,.bat-kasta.kasta[class*=plats]::after,.bat-kasta.kasta.plats5{animation:none}}
 /* Kasta-knappen göms medan ett kort är öppet i båtvyn (t.ex. fiskekortet vid bommen), så att den inte täcker kortets knappar */
 #vy-bat:has(.omr-kort,.omr-fest,.omr-lista-bakgrund) .bat-kasta{opacity:0;pointer-events:none;animation:none}
+/* pengarna syns även i båtvyn: samma guldbricka som i sidhuvudet, uppe till höger */
+body:has(#vy-bat.aktiv) #pengar{position:fixed;top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));z-index:16;box-shadow:0 5px 0 var(--guldK),0 8px 24px rgba(0,20,40,.3)}
+.bat-tips{top:calc(max(14px,env(safe-area-inset-top)) + 64px)}

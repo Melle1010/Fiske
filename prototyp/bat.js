@@ -456,6 +456,8 @@ function uppdateraFiske(dt, t) {
   ritaKnapp();
 }
 let knappLage = '';
+// fiskikon på knappen när det nappar (siluett av en fisk som hoppar)
+const FISKIKON = '<svg class="fiskikon" viewBox="0 0 120 80" aria-hidden="true"><g transform="rotate(-14 60 40)"><path d="M104 40 C92 16 58 12 36 30 L14 14 C18 26 18 34 16 40 C18 46 18 54 14 66 L36 50 C58 68 92 64 104 40Z" fill="currentColor"/><path d="M58 22 C62 10 74 6 82 10 L74 24Z" fill="currentColor"/><circle cx="88" cy="35" r="4.5" fill="#f2b630"/></g></svg>';
 function ritaKnapp() {
   if (!knapp) return;
   const f = fiske.fas;
@@ -467,7 +469,9 @@ function ritaKnapp() {
   if (lage === 'kasta' && knappLage.startsWith('kasta')) { const F = API(); if (F && F.LJ && F.LJ.plats) F.LJ.plats(niva); }
   knappLage = lage + niva;
   knapp.className = 'knapp bat-kasta ' + lage + (lage === 'kasta' ? ' plats' + niva : '');
-  knappTxt.textContent = { dold: '', kasta: 'Kasta', vantar: 'Vänta', napp: 'Dra upp!' }[lage];
+  if (lage === 'napp') knappTxt.innerHTML = FISKIKON;   // "Dra upp!" visas som en fisk
+  else knappTxt.textContent = { dold: '', kasta: 'Kasta', vantar: 'Vänta' }[lage];
+  knapp.setAttribute('aria-label', { dold: '', kasta: 'Kasta', vantar: 'Vänta', napp: 'Dra upp' }[lage]);
   knapp.setAttribute('aria-hidden', lage === 'dold');
   knapp.tabIndex = lage === 'dold' ? -1 : 0;
 }

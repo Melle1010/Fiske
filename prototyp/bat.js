@@ -269,7 +269,8 @@ function strand(x, y) {
   return (D[i] * (1 - fx) + D[i + 1] * fx) * (1 - fy) + (D[i + KW] * (1 - fx) + D[i + KW + 1] * fx) * fy;
 }
 // fritt avstånd för båten: stranden eller barriären ute till havs, det som är närmast
-const fritt = (x, y) => Math.min(strand(x, y), x - BARR, KW * VE - BARR - x, y - BARR, KH * VE - BARR - y);
+// window.batHinder(x, y) (omraden.js): avstånd till närmaste låsta spärr (bom/bojlinje) i åarna, så att båten stannar där
+const fritt = (x, y) => Math.min(strand(x, y), x - BARR, KW * VE - BARR - x, y - BARR, KH * VE - BARR - y, window.batHinder ? window.batHinder(x, y) : 1e9);
 function lutning(x, y) {
   const h = VE, gx = fritt(x + h, y) - fritt(x - h, y), gy = fritt(x, y + h) - fritt(x, y - h), l = Math.hypot(gx, gy) || 1;
   return [gx / l, gy / l];
@@ -579,6 +580,7 @@ function ritaOverlay(t) {
   }
   ctx.globalAlpha = 1;
   ritaBojar(t);
+  if (window.batRita) window.batRita(ctx, t);   // spärrar mellan områdena (omraden.js)
   ritaBat(t);
   if (fiske.fas === 'kastar' || fiske.fas === 'vantar' || fiske.fas === 'napp' || fiske.fas === 'drillar') ritaLinaOchFlote(t);
 }
@@ -684,4 +686,6 @@ function slinga(n) {
 }
 requestAnimationFrame(slinga);
 window.__bat = { bat, kam, fiske, kasta, hugg, get kortOppet() { return kortOppet; }, strand, fritt, get bojar() { return bojar; }, get spar() { return spar; }, set spar(v) { spar = v; }, get mal() { return mal; }, get vag() { return vag; }, planera, steg: (dt, t) => uppdatera(dt, t), get hall() { return hall; }, get splash() { return splash.length; }, gl: !!prog };
+// för omraden.js (spärrarna mellan områdena)
+Object.defineProperties(window.__bat, { skala: { get: () => S }, W: { get: () => W }, H: { get: () => H }, CY: { get: () => CY }, redo: { get: () => !!D }, varld: { get: () => [KW * VE, KH * VE] }, tillVarld: { value: tillVarld } });
 })();

@@ -772,4 +772,6 @@ window.Fiske = {
 };
 
 ritaAllt();
+// för andra filer (omraden.js m.fl.): sparat läge, pengar och små hjälpfunktioner
+window.SPEL = { get S() { return S; }, spara, ritaPengar, toast };
 }

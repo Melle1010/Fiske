@@ -12,7 +12,6 @@ const $ = s => vy.querySelector(s);
 const tank = $('#akvTank'), simLager = $('#akvSim');
 
 const lista = () => { const S = SPEL().S; return S.akv || (S.akv = []); };
-window.akvFullt = () => lista().length >= PLATSER;   // Hinken gråar ut "Till akvariet" när det är fullt
 const perMin = f => f.pris * RANTA;
 const totalPerMin = () => lista().reduce((a, f) => a + perMin(f), 0);
 const krMin = v => (v < 10 ? v.toLocaleString('sv-SE', { maximumFractionDigits: v < 1 ? 2 : 1 }) : Math.round(v).toLocaleString('sv-SE')) + ' kr';
@@ -20,7 +19,7 @@ const krMin = v => (v < 10 ? v.toLocaleString('sv-SE', { maximumFractionDigits: 
 // ---------- flytta fiskar ----------
 function tillAkvariet(uid, knapp) {
   const S = SPEL().S, f = S.hink.find(x => x.uid === uid); if (!f) return;
-  if (lista().length >= PLATSER) return;
+  if (lista().length >= PLATSER) { SPEL().toast(`Akvariet är fullt (${PLATSER} fiskar)`); return; }
   S.hink = S.hink.filter(x => x.uid !== uid);
   lista().push(f); SPEL().spara();
   const post = knapp && knapp.closest('.post');
@@ -159,7 +158,6 @@ function raknaTid() {
   if (borta) SPEL().spara();
 }
 if (!document.hidden) raknaTid();
-if (window.akvFullt()) SPEL().ritaHink();        // hinken ritades innan den här filen var inläst
 document.addEventListener('visibilitychange', () => {
   raknaTid();                                   // på väg ut: räkna fram till nu. På väg in: räkna bortavaron
   if (document.hidden) SPEL().spara();

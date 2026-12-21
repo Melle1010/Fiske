@@ -66,8 +66,9 @@ lista.onclick = e => {
   const sp = SPEL();
   const kop = e.target.closest('[data-kop]');
   if (kop) {
-    const id = kop.dataset.kop;
+    const id = kop.dataset.kop, sak = U.hitta(U.typAv(id), id);
     if (window.utrustning.kop(id)) {
+      sp.toast(`Du köpte ${sak.namn}!`);
       try { sp.LJ.kop(); } catch (err) {}
       const [x, y] = sp.centrum(kop); sp.burst(x, y, 14, { form: 'mynt', fart: 7, upp: 5, st: 8, liv: 50 });
       rita();

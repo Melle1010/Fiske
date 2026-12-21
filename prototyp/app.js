@@ -548,6 +548,9 @@ function firaNiva(n, fvEl) {
 }
 
 
+// Används BARA till "Akvariet är fullt" och "Du köpte …". Melvin vill inte ha några andra textpopups (2026-12-21).
+function toast(t) { document.querySelectorAll('.toast').forEach(x => x.remove()); const d = document.createElement('div'); d.className = 'toast'; d.setAttribute('role', 'status'); d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2700); }
+
 // ================= SÄLJA =================
 function saljEffekt(fran, belopp) {
   const [x, y] = centrum(fran), mal = $('#pengar');
@@ -607,14 +610,13 @@ function ritaHink() {
   const b = $('#saljAlla'); b.disabled = !n;
   b.classList.toggle('monster-guld', !!n);
   const lista = [...S.hink].sort((a, b) => b.pris - a.pris);
-  const fullt = !!window.akvFullt && window.akvFullt();   // akvarium.js
   $('#hinkLista').innerHTML = n ? lista.map(f => `<div class="post ${postKlass(f)}" data-uid="${f.uid}">
       ${fiskbild(f, { mini: true })}
       <h3>${esc(SP[f.sp].namn)}</h3>
       <div class="chips">${chips(f)}</div>
       <div class="rad"><span>${vikt(f.kg)}</span><strong>${kr(f.pris)}</strong></div>
       <button class="knapp guld liten monster-guld" data-salj="${f.uid}"><span>Sälj</span></button>
-      <button class="knapp turkos liten" data-akv="${f.uid}"${fullt ? ' disabled' : ''}><span>${fullt ? 'Akvariet är fullt' : 'Till akvariet'}</span></button>
+      <button class="knapp turkos liten" data-akv="${f.uid}"><span>Till akvariet</span></button>
     </div>`).join('') : '<div class="tom"><b>Hinken är tom</b>Här hamnar fiskarna du behåller.<br>Åk ut med båten och tryck på Kasta.</div>';
 }
 let idxFilter = 'alla';
@@ -767,7 +769,7 @@ window.Fiske = {
   get S() { return S; }, spara, ritaAllt, LJ,
 };
 // för andra filer (utrustning.js, butik.js, omraden.js m.fl.): sparat läge, pengar och små hjälpfunktioner
-window.SPEL = { get S() { return S; }, spara, saljEffekt, fiskbild, chips, postKlass, ritaPengar, ritaHink, ritaAllt, kr, vikt, esc, SP, LJ, burst, centrum };
+window.SPEL = { get S() { return S; }, spara, saljEffekt, fiskbild, chips, postKlass, ritaPengar, ritaHink, ritaAllt, toast, kr, vikt, esc, SP, LJ, burst, centrum };
 
 ritaAllt();
 }

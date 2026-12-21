@@ -414,3 +414,5 @@ button{font-family:inherit}
 
 /* värden på en miljon och uppåt ska få plats i rutan på en smal telefon */
 @media (max-width:520px){.fangst .varde b.lang{font-size:21px;white-space:nowrap}}
+.toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 22px;border-radius:20px;font-size:19px;z-index:70;animation:toast 2.6s forwards;white-space:nowrap;max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis}
+@keyframes toast{0%{opacity:0;transform:translate(-50%,-20px)}10%,80%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}

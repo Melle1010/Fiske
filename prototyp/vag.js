@@ -5,19 +5,51 @@
 // Om målet ligger på land (eller inte går att nå) blir målet den närmaste punkten i vattnet som går att nå.
 (() => {
 const CELL = 20;
-let cache = null;
-window.addEventListener('spärrar-ändrade', () => { cache = null; });   // rutnätets ruta i världsenheter (samma som en pixel i kartan)
+let cache = null, falt = null;
+window.addEventListener('spärrar-ändrade', () => { cache = bygge = null; });   // rutnätets ruta i världsenheter (samma som en pixel i kartan)
+
+// Rutnätet som sökningen behöver: F = fritt avstånd i varje ruta, omr = vilket sammanhängande vattenområde rutan hör till
+// (8 grannar, inte snett mellan två landrutor). Sparas, och byggs om när spärrarna ändras (händelsen 'spärrar-ändrade').
+// Byggs lite i taget i bakgrunden (yield = paus), annars hackade spelet till vid första trycket på vattnet.
+let bygge = null;
+function* bygg(fritt, bredd, hojd, kant) {
+  const GW = Math.ceil(bredd / CELL), GH = Math.ceil(hojd / CELL), N = GW * GH;
+  const F = new Float32Array(N), omr = new Int32Array(N), ko = new Int32Array(N);
+  for (let y = 0, i = 0; y < GH; y++) { for (let x = 0; x < GW; x++, i++) F[i] = fritt((x + .5) * CELL, (y + .5) * CELL); if (!(y & 7)) yield; }
+  let id = 0, steg = 0;
+  for (let s0 = 0; s0 < N; s0++) {
+    if (omr[s0] || !(F[s0] >= kant)) continue;
+    id++; let h = 0, t = 0; ko[t++] = s0; omr[s0] = id;
+    while (h < t) {
+      if (!(++steg & 4095)) yield;
+      const i = ko[h++], x = i % GW, y = i / GW | 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= GW || ny >= GH) continue;
+        const j = ny * GW + nx; if (omr[j] || !(F[j] >= kant)) continue;
+        if (dx && dy && !(F[y * GW + nx] >= kant && F[ny * GW + x] >= kant)) continue;
+        omr[j] = id; ko[t++] = j;
+      }
+    }
+  }
+  cache = { fritt, N, F, omr };
+}
+// anropas varje bild av bat.js: bygger högst ms millisekunder i taget tills rutnätet är klart
+function forbered(fritt, bredd, hojd, kant, ms) {
+  if (cache) return;
+  if (!bygge) bygge = bygg(fritt, bredd, hojd, kant);
+  const t0 = performance.now();
+  do { if (bygge.next().done) { bygge = null; return; } } while (performance.now() - t0 < ms);
+}
 
 function hitta(fritt, bredd, hojd, start, mal, kant) {
   const GW = Math.ceil(bredd / CELL), GH = Math.ceil(hojd / CELL), N = GW * GH;
   const cx = i => (i % GW + .5) * CELL, cy = i => ((i / GW | 0) + .5) * CELL;
   const cell = (x, y) => Math.max(0, Math.min(GH - 1, Math.floor(y / CELL))) * GW + Math.max(0, Math.min(GW - 1, Math.floor(x / CELL)));
 
-  // 1. fritt avstånd i varje ruta. Sparas, och byggs om när spärrarna ändras (händelsen 'spärrar-ändrade').
+  // 1. rutnätet (oftast redan klart, se forbered)
   if (!cache || cache.fritt !== fritt || cache.N !== N) {
-    const F = new Float32Array(N);
-    for (let i = 0; i < N; i++) F[i] = fritt(cx(i), cy(i));
-    cache = { fritt, N, F };
+    const b = bygge || bygg(fritt, bredd, hojd, kant); bygge = null;
+    while (!b.next().done);
   }
   const F = cache.F;
   const ok = i => F[i] >= kant;
@@ -26,24 +58,7 @@ function hitta(fritt, bredd, hojd, start, mal, kant) {
   let s = cell(start.x, start.y);
   if (!ok(s)) { s = narmast(s, ok); if (s < 0) return null; }
 
-  // 3. sammanhängande vattenområden (8 grannar, inte snett mellan två landrutor); sparas också
-  if (!cache.omr) {
-    const omr = new Int32Array(N), ko = new Int32Array(N); let id = 0;
-    for (let s0 = 0; s0 < N; s0++) {
-      if (omr[s0] || !ok(s0)) continue;
-      id++; let h = 0, t = 0; ko[t++] = s0; omr[s0] = id;
-      while (h < t) {
-        const i = ko[h++], x = i % GW, y = i / GW | 0;
-        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-          const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= GW || ny >= GH) continue;
-          const j = ny * GW + nx; if (omr[j] || !ok(j)) continue;
-          if (dx && dy && !(ok(y * GW + nx) && ok(ny * GW + x))) continue;
-          omr[j] = id; ko[t++] = j;
-        }
-      }
-    }
-    cache.omr = omr;
-  }
+  // 3. bara rutor i samma vattenområde som båten går att nå
   const O = cache.omr, hem = O[s], nas = i => O[i] === hem;
 
   // 4. målrutan: där man tryckte, eller närmaste ruta som går att nå
@@ -51,7 +66,11 @@ function hitta(fritt, bredd, hojd, start, mal, kant) {
   if (!nas(g)) { g = narmast(g, nas); exakt = false; if (g < 0) return null; }
 
   // 5. A*. Det kostar lite extra att åka nära land, så att båten håller sig mitt i åar och sund.
-  const kost = new Float32Array(N).fill(Infinity), fran = new Int32Array(N).fill(-1), klar = new Uint8Array(N);
+  // Fälten sparas mellan sökningarna (de är stora). Bara rutor som användes förra gången behöver nollställas.
+  if (!falt || falt.N !== N) falt = { N, kost: new Float32Array(N).fill(Infinity), fran: new Int32Array(N).fill(-1), klar: new Uint8Array(N), rorda: [] };
+  const { kost, fran, klar, rorda } = falt;
+  for (const i of rorda) { kost[i] = Infinity; fran[i] = -1; klar[i] = 0; }
+  rorda.length = 0; rorda.push(s);
   const gx = g % GW, gy = g / GW | 0;
   const hval = i => { const dx = Math.abs(i % GW - gx), dy = Math.abs((i / GW | 0) - gy); return (dx + dy - .5858 * Math.min(dx, dy)); };
   const straff = i => 1 + 1.2 * Math.max(0, 1 - (F[i] - kant) / 300);
@@ -66,7 +85,7 @@ function hitta(fritt, bredd, hojd, start, mal, kant) {
       const j = ny * GW + nx; if (!nas(j) || klar[j]) continue;
       if (dx && dy && !(nas(y * GW + nx) && nas(ny * GW + x))) continue;
       const k = kost[i] + (dx && dy ? 1.4142 : 1) * straff(j);
-      if (k < kost[j]) { kost[j] = k; fran[j] = i; hp.push(j, k + hval(j)); }
+      if (k < kost[j]) { if (kost[j] === Infinity) rorda.push(j); kost[j] = k; fran[j] = i; hp.push(j, k + hval(j)); }
     }
   }
   if (!klar[g]) return null;
@@ -132,5 +151,5 @@ class Heap {
   }
 }
 
-window.Vagsok = { hitta, glom: () => { cache = null; } };
+window.Vagsok = { hitta, forbered, glom: () => { cache = bygge = null; } };
 })();

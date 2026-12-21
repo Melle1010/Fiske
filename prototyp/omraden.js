@@ -131,12 +131,15 @@ function starta() {
 }
 
 // ---------------- rita spärrarna ----------------
+let stockFarg = null;       // alla stockar är lika breda, så samma toning passar alla
 function ritaStock(ctx, x, y, a, L, w, rand, t) {
   ctx.save(); ctx.translate(x, y); ctx.rotate(a);
   ctx.fillStyle = 'rgba(0,18,35,.28)'; ctx.beginPath(); ctx.roundRect(-L / 2 + 12, -w / 2 + 16, L, w, w / 2); ctx.fill();
-  const g = ctx.createLinearGradient(0, -w / 2, 0, w / 2);
-  g.addColorStop(0, '#b0814f'); g.addColorStop(.35, '#8a5a32'); g.addColorStop(1, '#4e311a');
-  ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(-L / 2, -w / 2, L, w, w / 2); ctx.fill();
+  if (!stockFarg) {
+    stockFarg = ctx.createLinearGradient(0, -w / 2, 0, w / 2);
+    stockFarg.addColorStop(0, '#b0814f'); stockFarg.addColorStop(.35, '#8a5a32'); stockFarg.addColorStop(1, '#4e311a');
+  }
+  ctx.fillStyle = stockFarg; ctx.beginPath(); ctx.roundRect(-L / 2, -w / 2, L, w, w / 2); ctx.fill();
   if (rand) {   // röda och vita ränder så att bommen syns tydligt
     ctx.save(); ctx.beginPath(); ctx.roundRect(-L / 2, -w / 2, L, w, w / 2); ctx.clip();
     for (let i = -3; i < 4; i++) { ctx.fillStyle = i & 1 ? 'rgba(245,242,235,.95)' : 'rgba(214,48,40,.95)'; ctx.fillRect(i * L / 7 - L / 14, -w / 2, L / 7, w); }
@@ -206,17 +209,22 @@ function skyltPunkt(s) {
   return bast ? { x: bast.x, y: bast.y } : { x: s.mx, y: B.bat.y };
 }
 let skyltar = [];   // skärmrutor för skyltarna (för tryck)
+// textens bredd mäts en gång per text (och igen när typsnittet har laddats)
+let bredder = {};
+if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => { bredder = {}; });
+function textBredd(ctx, font, text) {
+  const k = font + text;
+  if (!(k in bredder)) { ctx.font = font; bredder[k] = ctx.measureText(text).width; }
+  return bredder[k];
+}
 function ritaSkylt(ctx, s) {
-  const p = skyltPunkt(s), m = ctx.getTransform(), dpr = Math.min(2, devicePixelRatio || 1);
-  const q = m.transformPoint(new DOMPoint(p.x, p.y));
-  const sx = q.x / dpr, sy = q.y / dpr - 52;
+  const p = skyltPunkt(s), dpr = Math.min(2, devicePixelRatio || 1);
+  const sx = B.W / 2 + (p.x - B.kam.x) * B.skala, sy = B.CY + (p.y - B.kam.y) * B.skala - 52;
   if (sx < -200 || sy < -100 || sx > B.W + 200 || sy > B.H + 100) return;
   const ok = antalArter() >= s.o.arter && pengar() >= s.o.kr && batOk(s.o);
   ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.font = '900 21px Nunito, system-ui, sans-serif';
   const t1 = s.o.namn, t2 = ok ? 'Tryck för att låsa upp' : 'Låst område';
-  ctx.font = '900 21px Nunito, system-ui, sans-serif'; const w1 = ctx.measureText(t1).width;
-  ctx.font = '800 15px Nunito, system-ui, sans-serif'; const w2 = ctx.measureText(t2).width;
+  const w1 = textBredd(ctx, '900 21px Nunito, system-ui, sans-serif', t1), w2 = textBredd(ctx, '800 15px Nunito, system-ui, sans-serif', t2);
   const w = Math.max(w1, w2) + 34, h = 58, x = sx - w / 2, y = sy - h / 2;
   ctx.fillStyle = 'rgba(20,36,61,.22)'; ctx.beginPath(); ctx.roundRect(x, y + 4, w, h, 18); ctx.fill();
   ctx.fillStyle = ok ? '#2a8f48' : '#fff'; ctx.beginPath(); ctx.roundRect(x, y, w, h, 18); ctx.fill();
@@ -230,10 +238,12 @@ function ritaSkylt(ctx, s) {
 window.batRita = (ctx, t) => {
   if (!sparrar.length) { starta(); return; }
   skyltar = [];
+  const mx = B.W / 2 / B.skala, my = B.H / B.skala;
   for (const s of sparrar) {
     if (s.oppen > 0 && s.oppen < 1) { const f = s.oppen; if (!s.t0) s.t0 = t; s.oppen = Math.max(.001, Math.min(1, (t - s.t0) / 1.6)); if (f < .35 && s.oppen >= .35) byggLas(); }   // öppnas på ungefär 1,5 sekund; båten släpps igenom när den är halvöppen
     if (!upplast(s.o) && s.oppen) { s.oppen = 0; lastOm(); }                   // efter "Nollställ allt"
-    s.o.boj ? ritaBojlinje(ctx, s, t) : ritaBom(ctx, s, t);
+    if (s.o.boj) ritaBojlinje(ctx, s, t);
+    else if (Math.abs(s.mx - B.kam.x) < mx + s.L + 100 && Math.abs(s.my - B.kam.y) < my + s.L + 100) ritaBom(ctx, s, t);   // bara bommar som syns
   }
   for (const s of sparrar) if (s.oppen === 0) ritaSkylt(ctx, s);
   kollaNarhet();

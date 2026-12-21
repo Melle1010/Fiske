@@ -106,6 +106,7 @@ const LJ = window.LJUD || {};
 // ================= PARTIKLAR =================
 const cv = $('#fx'), cx = cv.getContext('2d');
 let P = [], loopar = false, dpr = 1;
+cv.style.display = 'none';   // syns bara medan det finns partiklar: ett tomt lager över hela skärmen kostar också på mobiler
 function anpassa() { dpr = Math.min(2, devicePixelRatio || 1); cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; }
 anpassa(); addEventListener('resize', anpassa);
 const REGN = ['#ff3b3b', '#ff9f1c', '#ffe14d', '#3ddc84', '#2aa7ff', '#8f5bff', '#ff3bd4'];
@@ -118,7 +119,7 @@ function burst(x, y, n, o = {}) {
     P.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - (o.upp || 0), g: o.g ?? 0.22, liv: 0, max: (o.liv || 70) * (0.7 + Math.random() * 0.6),
       c: f[(Math.random() * f.length) | 0], form: o.form || 'konf', st: (o.st || 8) * (0.6 + Math.random() * 0.8), rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.4, drag: o.drag ?? 0.985 });
   }
-  if (!loopar) { loopar = true; requestAnimationFrame(rita); }
+  if (!loopar) { loopar = true; cv.style.display = ''; requestAnimationFrame(rita); }
 }
 function rita() {
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -143,7 +144,7 @@ function rita() {
     cx.restore(); cx.globalCompositeOperation = 'source-over';
   }
   cx.globalAlpha = 1;
-  if (P.length) requestAnimationFrame(rita); else { loopar = false; cx.clearRect(0, 0, innerWidth, innerHeight); }
+  if (P.length) requestAnimationFrame(rita); else { loopar = false; cx.clearRect(0, 0, innerWidth, innerHeight); cv.style.display = 'none'; }
 }
 function blixt(styrka = 0.8, ms = 350) { $('#blixt').animate([{ opacity: styrka }, { opacity: 0 }], { duration: ms, easing: 'ease-out' }); }
 // Skakar bara korten i popupen (inte #app/#lager): transform på en förälder gör att
@@ -603,21 +604,36 @@ function ritaPengar() {
 // kortets tema: bakgrund efter fiskens ursprung och kant efter hur sällsynt den är (fiskkort.css)
 const MORKA = ['djuphavs', 'spoklik', 'manfisk', 'stormfodd', 'mytisk', 'kunglig'];
 function postKlass(f) { return `tema-${f.orig} n${niva(f)}${MORKA.includes(f.orig) ? ' ljus' : ''}`; }
+// Flikar som inte syns ritas inte förrän man öppnar dem (annars byggs hundratals kort om efter varje fångst)
+const syns = v => $('#vy-' + v).classList.contains('aktiv');
+let hinkGammal = true, indexGammalt = true;
 function ritaHink() {
   const n = S.hink.length, tot = S.hink.reduce((a, f) => a + f.pris, 0);
   $('#hinkAntal').textContent = n || '';
+  hinkGammal = !syns('hinken'); if (hinkGammal) return;
   $('#hinkInfo').textContent = n ? `${n} ${n === 1 ? 'fisk' : 'fiskar'} · värda ${kr(tot)}` : 'Inga fiskar än';
   const b = $('#saljAlla'); b.disabled = !n;
   b.classList.toggle('monster-guld', !!n);
   const lista = [...S.hink].sort((a, b) => b.pris - a.pris);
-  $('#hinkLista').innerHTML = n ? lista.map(f => `<div class="post ${postKlass(f)}" data-uid="${f.uid}">
+  const el = $('#hinkLista');
+  if (!n) { el.innerHTML = '<div class="tom"><b>Hinken är tom</b>Här hamnar fiskarna du behåller.<br>Åk ut med båten och tryck på Kasta.</div>'; return; }
+  // kort som redan finns återanvänds; bara nya fiskar byggs och bara borttagna tas bort
+  const finns = new Map([...el.children].filter(x => x.dataset.uid && !x.classList.contains('ut')).map(x => [x.dataset.uid, x]));
+  const korten = lista.map(f => { const u = String(f.uid), x = finns.get(u); finns.delete(u); return x || hinkKort(f); }), kvar = new Set(korten);
+  for (const x of [...el.children]) if (!kvar.has(x)) x.remove();
+  korten.forEach((x, i) => { if (el.children[i] !== x) el.insertBefore(x, el.children[i] || null); });
+}
+function hinkKort(f) {
+  const mall = document.createElement('template');
+  mall.innerHTML = `<div class="post ${postKlass(f)}" data-uid="${f.uid}">
       ${fiskbild(f, { mini: true })}
       <h3>${esc(SP[f.sp].namn)}</h3>
       <div class="chips">${chips(f)}</div>
       <div class="rad"><span>${vikt(f.kg)}</span><strong>${kr(f.pris)}</strong></div>
       <button class="knapp guld liten monster-guld" data-salj="${f.uid}"><span>Sälj</span></button>
       <button class="knapp turkos liten" data-akv="${f.uid}"><span>Till akvariet</span></button>
-    </div>`).join('') : '<div class="tom"><b>Hinken är tom</b>Här hamnar fiskarna du behåller.<br>Åk ut med båten och tryck på Kasta.</div>';
+    </div>`;
+  return mall.content.firstChild;
 }
 let idxFilter = 'alla';
 // t.ex. "Kunglig guldig gädda" (Normal/Vanlig hoppas över)
@@ -649,6 +665,7 @@ function ritaIdxStat() {
     + ruta('Guldiga arter', `${guld} av ${ARTER.length}`, 'Alla kombinationer');
 }
 function ritaIndex() {
+  indexGammalt = !syns('index'); if (indexGammalt) return;
   const antal = Object.keys(S.idx).length;
   $('#idxTal').textContent = `${antal} av ${ARTER.length} arter`;
   $('#idxPct').textContent = Math.round(antal / ARTER.length * 100) + ' %';
@@ -720,6 +737,8 @@ $('#flikar').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   document.querySelectorAll('#flikar button').forEach(x => x.classList.toggle('vald', x === b));
   document.querySelectorAll('.vy').forEach(v => v.classList.toggle('aktiv', v.id === 'vy-' + b.dataset.v));
+  if (b.dataset.v === 'hinken' && hinkGammal) ritaHink();
+  if (b.dataset.v === 'index' && indexGammalt) ritaIndex();
   scrollTo({ top: 0 });
 };
 $('#hinkLista').onclick = e => {

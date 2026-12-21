@@ -13,7 +13,7 @@
 @keyframes akvbubbla{from{transform:translateY(0);opacity:0}10%{opacity:1}to{transform:translateY(-330px) translateX(10px);opacity:0}}
 #akvSim{position:absolute;inset:0}
 .akv-fisk{position:absolute;left:0;top:0;cursor:pointer;will-change:transform;filter:drop-shadow(0 6px 4px rgba(0,30,60,.3))}
-.akv-fisk img{display:block;width:100%;height:auto}
+.akv-fisk img{will-change:transform;display:block;width:100%;height:auto}
 .akv-namn{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);background:#fff;color:var(--ink);border-radius:14px;padding:4px 12px;font-size:17px;font-weight:900;white-space:nowrap;box-shadow:0 3px 0 var(--kant);opacity:0;transition:opacity .2s;pointer-events:none}
 .akv-fisk.visa .akv-namn{opacity:1}
 .akv-plus{position:absolute;white-space:nowrap;transform:translateX(-50%);color:#fff7c2;font-size:22px;font-weight:900;text-shadow:0 2px 0 #8a5d00,0 0 6px rgba(0,0,0,.35);pointer-events:none;animation:akvplus 1.6s ease-out forwards}

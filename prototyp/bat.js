@@ -28,38 +28,46 @@ let zoom = 1;   // kameran zoomar in mot båten när man fiskar, så att gubben,
 
 // ---------------- WebGL: vatten, strand och land ----------------
 const VS = `attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}`;
+// Snabbhet: shadern räknar bara det som syns i varje pixel (t.ex. ingen sjöbotten på djupt vatten, ingen mark under en trädkrona)
+// och slumptexturerna är packade så att en läsning räcker där det annars behövs fyra. Alla gränser i if-satserna är valda så
+// att det som hoppas över ändå hade blivit noll: bilden är densamma som om allt räknades överallt.
 const FS = `#ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #else
 precision mediump float;
 #endif
-uniform vec2 uRes,uCtr,uCam,uKS;uniform float uS,uT;uniform vec4 uTr[${SPAR_N}];uniform vec4 uBoat;uniform sampler2D uN,uD,uTer,uVat,uNy;
+uniform vec2 uRes,uCtr,uCam,uKS;uniform float uS,uT,uTrN;uniform vec4 uTr[${SPAR_N}];uniform vec4 uTrB,uBoat;uniform sampler2D uN,uC,uD,uTer,uVat,uNy;
 // avstånd till stranden (världsenheter), lagrat i två kanaler (16 bitar)
 float sdf(vec2 p){vec4 t=texture2D(uD,p/uKS);return (t.r*65280.+t.g*255.-32768.)*.5;}
-// brus från en slumptextur (stabilt även på mobilers grafikkort, ingen sin/fract-hash)
-float tx(vec2 i){return texture2D(uN,(mod(i,256.)+.5)/256.).x;}
+// brus från en slumptextur (stabilt även på mobilers grafikkort, ingen sin/fract-hash).
+// uN: varje pixel har sitt eget slumptal och grannarnas (höger, under, snett under), så att en läsning räcker
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);vec2 u=f*f*(3.-2.*f);
- return mix(mix(tx(i),tx(i+vec2(1,0)),u.x),mix(tx(i+vec2(0,1)),tx(i+vec2(1,1)),u.x),u.y);}
+ vec4 h=texture2D(uN,(mod(i,256.)+.5)/256.);
+ return mix(mix(h.x,h.y,u.x),mix(h.z,h.w,u.x),u.y);}
 float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*noise(p);p=mat2(1.6,1.2,-1.2,1.6)*p;a*=.5;}return s;}
 // terräng (karta/rita_karta.py): uTer = skog, berg (0,5 häll, 1 snö), myr; uVat = vass, djup, salt
 vec3 ter(vec2 p){return texture2D(uTer,p/uKS).rgb;}
 vec3 vat(vec2 p){return texture2D(uVat,p/uKS).rgb;}
 // varje område har en egen vattennyans (img/nyans.png), så att man ser var man är
 vec3 nyans(vec2 p){return texture2D(uNy,p/uKS).rgb;}
-float rnd(vec2 c,float k){return tx(c*7.+vec2(k*31.,k*17.));}
+// uC: fyra slumptal per ruta och läsning. rnd4(c,0.) = nr 1-4, rnd4(c,1.) = nr 5-8 osv.
+vec4 rnd4(vec2 c,float k){return texture2D(uC,vec2((mod(c.x,256.)+.5)/2048.+k*.125,(mod(c.y,256.)+.5)/256.));}
 // trädkronor uppifrån: x = täckning, y = ljus, z = höjd
 vec3 trad(vec2 p,float tat,vec3 sun){vec3 b=vec3(0.,0.,-1.);
- vec2 c0=floor(p/46.);
+ vec2 p0=p/46.,c0=floor(p0);
  for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 c=c0+vec2(i,j);
-  if(rnd(c,1.)>tat*1.15)continue;
-  vec2 m=(c+.15+.7*vec2(rnd(c,2.),rnd(c,3.)))*46.;float r=17.+15.*rnd(c,4.);
+  vec2 n0=abs(p0-c-.5);if(max(n0.x,n0.y)>1.05)continue;   // trädet i den rutan når aldrig hit
+  vec4 s=rnd4(c,0.);if(s.x>tat*1.15)continue;
+  vec2 m=(c+.15+.7*s.yz)*46.;float r=17.+15.*s.w;
   vec2 d=(p-m)/r;float L=dot(d,d);if(L>=1.)continue;
-  float h=sqrt(1.-L)*r*(.8+.4*rnd(c,5.));if(h<=b.z)continue;
+  float h=sqrt(1.-L)*r*(.8+.4*rnd4(c,1.).x);if(h<=b.z)continue;
   vec3 n=normalize(vec3(d*1.1,sqrt(1.-L)));
   b=vec3(1.,.42+.75*max(dot(n,sun),0.),h);}
  return b;}
+// kölvattnet räknas bara nära båtens spår (uTrB = rutan runt spåret)
+bool iSpar=false;
 float wake(vec2 p){float w=0.;
- for(int i=0;i<${SPAR_N};i++){vec4 q=uTr[i];if(q.w<=0.)continue;
+ for(int i=0;i<${SPAR_N};i++){if(float(i)>=uTrN)break;vec4 q=uTr[i];if(q.w<=0.)continue;
   vec2 d=p-q.xy;float r=length(d);float R=q.z*60.+12.;if(r>R+30.)continue;
   w+=sin((r-R)*.24)*exp(-q.z*1.0)*q.w*smoothstep(R+30.,R-10.,r)*smoothstep(0.,R*.6,r)*1.4;}
  return w;}
@@ -71,61 +79,79 @@ float hgt(vec2 p){float t=uT,w=0.;float lod=clamp(uS*1.4-.15,0.,1.); // små vå
  w+=sin(dot(q,vec2(.8,.6))*.035+t*1.0)*1.2*a;
  w+=sin(dot(q,vec2(-.55,.83))*.052+t*1.35)*.8*a;
  w+=sin(dot(q,vec2(.96,-.28))*.083+t*1.8)*.5*a;
- w+=sin(dot(q,vec2(.2,.98))*.13+t*2.4)*.28*lod*a;
  w+=(fbm(p*.018+vec2(t*.04,t*.025))-.5)*(2.2+1.8*gV);
- w+=(noise(p*.07+vec2(-t*.25,t*.16))-.5)*.35*lod;
- return w+wake(p);}
+ if(lod>0.){
+  w+=sin(dot(q,vec2(.2,.98))*.13+t*2.4)*.28*lod*a;
+  w+=(noise(p*.07+vec2(-t*.25,t*.16))-.5)*.35*lod;}
+ if(iSpar)w+=wake(p);
+ return w;}
 float foam(vec2 p){float f=0.;
- for(int i=0;i<${SPAR_N};i++){vec4 q=uTr[i];if(q.w<=0.)continue;
+ if(iSpar)for(int i=0;i<${SPAR_N};i++){if(float(i)>=uTrN)break;vec4 q=uTr[i];if(q.w<=0.)continue;
   float wd=6.+q.z*10.;vec2 d=p-q.xy;f+=exp(-dot(d,d)/(wd*wd))*max(0.,1.-q.z/2.4)*q.w*.5;}
- vec2 d=p-uBoat.xy;float c=cos(uBoat.z),s=sin(uBoat.z);vec2 l=vec2(c*d.x+s*d.y,-s*d.x+c*d.y);
- float e=length((l-vec2(6.,0.))/vec2(135.,56.));
- f+=smoothstep(1.3,1.,e)*uBoat.w*(.7+smoothstep(38.,112.,l.x)*1.2);
+ vec2 d=p-uBoat.xy;
+ if(uBoat.w>0.&&dot(d,d)<36100.){float c=cos(uBoat.z),s=sin(uBoat.z);vec2 l=vec2(c*d.x+s*d.y,-s*d.x+c*d.y);
+  float e=length((l-vec2(6.,0.))/vec2(135.,56.));
+  f+=smoothstep(1.3,1.,e)*uBoat.w*(.7+smoothstep(38.,112.,l.x)*1.2);}
  return f;}
 void main(){
  vec2 fc=gl_FragCoord.xy;
  vec2 p=vec2(uCam.x+(fc.x-uCtr.x)/uS,uCam.y-(fc.y-uCtr.y)/uS);
  float edge=sdf(p);
- float swash=(noise(p*.02+vec2(uT*.35,0.))-.5)*6.+(noise(p*.03+uT*.08)-.5)*16.;
+ float swash=0.;
+ if(edge>-165.&&edge<60.)swash=(noise(p*.02+vec2(uT*.35,0.))-.5)*6.+(noise(p*.03+uT*.08)-.5)*16.;   // bara vid stranden
  float e2=edge+swash;
  vec3 sun=normalize(vec3(-.42,-.52,.74));
- vec3 v=normalize(vec3((uCam-p)*uS,1250.));   // blickriktning i skärmpixlar, så att reflexen ser likadan ut vid alla zoomnivåer
  vec3 col;
  if(e2<0.){
-  float n1=fbm(p*.035);
-  vec3 sand=vec3(.87,.79,.62)*(.88+.18*n1)+(noise(p*.7)-.5)*.06;
-  float wet=smoothstep(-55.,0.,e2+ (n1-.5)*20.);
-  sand=mix(sand,sand*vec3(.66,.62,.55),wet);
-  vec3 grass=mix(vec3(.24,.45,.18),vec3(.40,.60,.26),fbm(p*.02+3.))*(.9+.14*noise(p*.2));
-  grass=mix(grass,vec3(.18,.36,.15),smoothstep(.62,.8,fbm(p*.012+7.))*.8);
   vec3 T=ter(p);float berg=T.g,myr=T.b;
-  float g=smoothstep(-60.,-110.,e2+(n1-.5)*80.);
-  // myr: gulbrun starr med mörka gölar
-  vec3 myrc=mix(vec3(.55,.52,.30),vec3(.42,.45,.24),fbm(p*.03+9.))*(.9+.15*noise(p*.25));
-  myrc=mix(myrc,vec3(.16,.17,.12),smoothstep(.66,.7,fbm(p*.02+4.))*.9);
-  grass=mix(grass,myrc,smoothstep(.15,.6,myr));
-  // berghällar (granit) och fjäll, snö högst upp
-  float sp=fbm(p*.05+2.);
-  vec3 rock=mix(vec3(.55,.52,.50),vec3(.70,.64,.60),sp)*(.85+.2*noise(p*.4));
-  rock*=1.-.35*smoothstep(.04,0.,abs(fbm(p*.018+5.)-.5))*smoothstep(.2,.45,berg);   // sprickor
-  float rk=smoothstep(.22,.42,berg+(sp-.5)*.25);
-  vec3 land=mix(grass,rock,rk);
-  float sno=smoothstep(.72,.82,berg+(fbm(p*.01)-.5)*.15);
-  land=mix(land,vec3(.93,.95,.98)*(.92+.08*noise(p*.1)),sno);
-  // strand: sand på slätt land, våt sten vid berg
-  sand=mix(sand,rock*.85,rk);
-  col=mix(sand,land,g);
+  float sno=0.;if(berg>.65)sno=smoothstep(.72,.82,berg+(fbm(p*.01)-.5)*.15);
   // skog
-  vec3 tr=trad(p,T.r*smoothstep(-40.,-90.,e2)*(1.-sno),sun);
-  vec3 lov=mix(vec3(.13,.30,.12),vec3(.20,.38,.14),rnd(floor(p/46.),6.));
-  col=mix(col,col*.72,smoothstep(.2,.7,T.r)*smoothstep(-40.,-90.,e2)*.6);
-  col=mix(col,lov*tr.y,tr.x);
-  float hx=fbm((p+vec2(3,0))*.035)-n1,hy=fbm((p+vec2(0,3))*.035)-n1;
-  vec3 nn=normalize(vec3(-hx*25.,-hy*25.,1.));
-  col*=mix(.78+.38*max(dot(nn,sun),0.),1.,tr.x);
-  col=mix(col,vec3(.97,.98,1.),smoothstep(-6.,0.,e2)*.5*(.5+noise(p*.1+uT*.4)));
+  float skog=smoothstep(-40.,-90.,e2);
+  vec3 tr=trad(p,T.r*skog*(1.-sno),sun);
+  if(tr.x>.5){
+   vec3 lov=mix(vec3(.13,.30,.12),vec3(.20,.38,.14),rnd4(floor(p/46.),1.).y);
+   col=lov*tr.y;
+  }else{
+   float n1=fbm(p*.035);
+   float g=smoothstep(-60.,-110.,e2+(n1-.5)*80.);
+   // berghällar (granit) och fjäll, snö högst upp
+   float rk=0.;vec3 rock=vec3(0.);
+   if(berg>.1){
+    float sp=fbm(p*.05+2.);
+    rk=smoothstep(.22,.42,berg+(sp-.5)*.25);
+    if(rk>0.){
+     rock=mix(vec3(.55,.52,.50),vec3(.70,.64,.60),sp)*(.85+.2*noise(p*.4));
+     rock*=1.-.35*smoothstep(.04,0.,abs(fbm(p*.018+5.)-.5))*smoothstep(.2,.45,berg);}}   // sprickor
+   vec3 land=vec3(0.),sand=vec3(0.);
+   if(g>0.){
+    vec3 grass=vec3(0.);
+    if(rk<1.){
+     grass=mix(vec3(.24,.45,.18),vec3(.40,.60,.26),fbm(p*.02+3.))*(.9+.14*noise(p*.2));
+     grass=mix(grass,vec3(.18,.36,.15),smoothstep(.62,.8,fbm(p*.012+7.))*.8);
+     // myr: gulbrun starr med mörka gölar
+     if(myr>.15){
+      vec3 myrc=mix(vec3(.55,.52,.30),vec3(.42,.45,.24),fbm(p*.03+9.))*(.9+.15*noise(p*.25));
+      myrc=mix(myrc,vec3(.16,.17,.12),smoothstep(.66,.7,fbm(p*.02+4.))*.9);
+      grass=mix(grass,myrc,smoothstep(.15,.6,myr));}}
+    land=mix(grass,rock,rk);
+    if(sno>0.)land=mix(land,vec3(.93,.95,.98)*(.92+.08*noise(p*.1)),sno);}
+   if(g<1.){
+    sand=vec3(.87,.79,.62)*(.88+.18*n1)+(noise(p*.7)-.5)*.06;
+    float wet=smoothstep(-55.,0.,e2+ (n1-.5)*20.);
+    sand=mix(sand,sand*vec3(.66,.62,.55),wet);
+    // strand: sand på slätt land, våt sten vid berg
+    sand=mix(sand,rock*.85,rk);}
+   col=mix(sand,land,g);
+   col=mix(col,col*.72,smoothstep(.2,.7,T.r)*skog*.6);
+   float hx=fbm((p+vec2(3,0))*.035)-n1,hy=fbm((p+vec2(0,3))*.035)-n1;
+   vec3 nn=normalize(vec3(-hx*25.,-hy*25.,1.));
+   col*=.78+.38*max(dot(nn,sun),0.);
+  }
+  if(e2>-6.)col=mix(col,vec3(.97,.98,1.),smoothstep(-6.,0.,e2)*.5*(.5+noise(p*.1+uT*.4)));
  }else{
-  vec3 V=vat(p);float myrv=ter(p).b;
+  vec3 v=normalize(vec3((uCam-p)*uS,1250.));   // blickriktning i skärmpixlar, så att reflexen ser likadan ut vid alla zoomnivåer
+  vec3 V=vat(p);
+  iSpar=uTrN>0.&&p.x>uTrB.x&&p.y>uTrB.y&&p.x<uTrB.z&&p.y<uTrB.w;
   gV=smoothstep(.25,.75,fbm(p*.0011+vec2(uT*.012,uT*.007)));
   gW=vec2(fbm(p*.0016+4.),fbm(p*.0016+9.))*520.-260.;
   float e=max(1.5,.8/uS);float h0=hgt(p),hx=hgt(p+vec2(e,0.)),hy=hgt(p+vec2(0.,e));
@@ -136,15 +162,17 @@ void main(){
   vec3 deep=nyans(p);
   vec3 shallow=deep*1.25+vec3(.17,.30,.24);
   vec3 body=mix(shallow,deep,pow(depth,.65));
-  vec2 rp=p+n.xy*14.;
-  float c1=noise(rp*.045+vec2(uT*.12,uT*.07)),c2=noise(rp*.045*1.37-vec2(uT*.09,-uT*.11));
-  float ca=pow(1.-abs(c1-c2),12.);
-  vec3 bed=vec3(.80,.72,.52)*(.75+.35*fbm(rp*.04))+ca*.45;
   float sh=smoothstep(.0,.28,V.g);
-  bed=mix(bed,vec3(.30,.24,.12),myrv*.75);
-  bed=mix(bed,bed*shallow*1.7,.4);
-  body=mix(bed*vec3(.62,.86,.84),body,sh);
-  body*=.62+.55*max(dot(n,sun),0.);
+  if(sh<1.){   // botten syns bara på grunt vatten
+   vec2 rp=p+n.xy*14.;
+   float c1=noise(rp*.045+vec2(uT*.12,uT*.07)),c2=noise(rp*.045*1.37-vec2(uT*.09,-uT*.11));
+   float ca=pow(1.-abs(c1-c2),12.);
+   vec3 bed=vec3(.80,.72,.52)*(.75+.35*fbm(rp*.04))+ca*.45;
+   bed=mix(bed,vec3(.30,.24,.12),ter(p).b*.75);
+   bed=mix(bed,bed*shallow*1.7,.4);
+   body=mix(bed*vec3(.62,.86,.84),body,sh);}
+  float sd=max(dot(n,sun),0.);
+  body*=.62+.55*sd;
   float ndv=max(dot(n,v),0.);
   float fr=.03+.97*pow(1.-ndv,5.);
   vec3 r=reflect(-v,n);
@@ -155,76 +183,108 @@ void main(){
   float sp=max(dot(r,sun),0.);
   col+=vec3(1.,.96,.86)*(pow(sp,600.)*1.6*(.2+1.1*gV)+pow(sp,50.)*.16);
   float f=foam(p);
-  f*=smoothstep(.15,.75,f*.6+fbm(p*.07+vec2(uT*.3,0.))*.8);
-  col=mix(col,vec3(.94,.97,1.),clamp(f,0.,1.)*.9);
-  float sf=smoothstep(16.,0.,e2)*(.55+.6*noise(p*.11+uT*.35));
-  sf+=smoothstep(40.,24.,e2)*smoothstep(10.,24.,e2)*.35*noise(p*.2-uT*.3);
-  col=mix(col,vec3(.97,.99,1.),clamp(sf,0.,1.)*.85);
+  if(f>0.){
+   f*=smoothstep(.15,.75,f*.6+fbm(p*.07+vec2(uT*.3,0.))*.8);
+   col=mix(col,vec3(.94,.97,1.),clamp(f,0.,1.)*.9);}
+  if(e2<40.){
+   float sf=smoothstep(16.,0.,e2)*(.55+.6*noise(p*.11+uT*.35));
+   sf+=smoothstep(40.,24.,e2)*smoothstep(10.,24.,e2)*.35*noise(p*.2-uT*.3);
+   col=mix(col,vec3(.97,.99,1.),clamp(sf,0.,1.)*.85);}
   // vass: tuvor av strån (uppifrån) med vatten emellan, vajar lite i vinden
-  float va=V.r+(fbm(p*.045+1.)-.5)*.6+(noise(p*.12)-.5)*.25;
+  float va=V.r+(noise(p*.12)-.5)*.25;
+  if(va>.03||V.r>.08){   // annars kan det varken bli vass eller näckrosor här
+  va+=(fbm(p*.045+1.)-.5)*.6;
   float vs=smoothstep(.3,.42,va);
   if(vs>0.){vec2 q=p+vec2(sin(uT*1.3+p.y*.02),cos(uT*1.1+p.x*.02))*1.2;
    col*=1.-.22*vs;                                  // skugga i vattnet mellan tuvorna
    vec2 c0=floor(q/22.);float best=0.,ton=0.;
    for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 c=c0+vec2(i,j);
-    if(rnd(c,13.)>vs*1.3)continue;
-    vec2 m=(c+.2+.6*vec2(rnd(c,14.),rnd(c,15.)))*22.;float r=(9.+9.*rnd(c,16.))*(.7+.6*vs);
+    vec4 a=rnd4(c,3.);if(a.x>vs*1.3)continue;
+    vec2 m=(c+.2+.6*a.yz)*22.;float r=(9.+9.*a.w)*(.7+.6*vs);
     vec2 d=q-m;float L=length(d)/r;if(L>=1.)continue;
+    vec4 b=rnd4(c,4.);
     float an=atan(d.y,d.x);
-    float stra=.5+.5*sin(an*(11.+7.*floor(rnd(c,17.)*3.))+rnd(c,18.)*6.28);   // strån som strålar ut från tuvans mitt
+    float stra=.5+.5*sin(an*(11.+7.*floor(b.x*3.))+b.y*6.28);   // strån som strålar ut från tuvans mitt
     float h=(1.-L)*(.55+.45*stra)+.15*stra*(1.-L*L);
-    if(h>best){best=h;ton=rnd(c,19.);}}
+    if(h>best){best=h;ton=b.z;}}
    vec3 vc=mix(vec3(.24,.36,.12),vec3(.60,.62,.30),ton*.6+best*.6);
    vc*=.55+.75*best;
    col=mix(col,vc,smoothstep(.04,.2,best));}
   // näckrosblad i lugna, söta vikar
   float nk=smoothstep(.08,.22,V.r)*(1.-smoothstep(.32,.45,va))*(1.-V.b);
-  if(nk>0.){vec2 c=floor(p/56.);vec2 m=(c+.25+.5*vec2(rnd(c,7.),rnd(c,8.)))*56.;float r=13.+9.*rnd(c,9.);
-   vec2 d=p-m;float L=length(d);float ang=atan(d.y,d.x)-rnd(c,10.)*6.28;
-   float hack=step(.35,abs(mod(ang+3.14,6.28)-3.14));
-   bool blad=rnd(c,11.)<nk*.9;
-   if(blad&&L<r&&hack>0.){vec3 lc=mix(vec3(.22,.45,.16),vec3(.35,.58,.22),L/r);
-    col=mix(col,lc*(.8+.3*sun.z),.95);}
-   if(blad&&rnd(c,12.)>.85&&L<r*.32){float k=L/(r*.32);col=mix(col,mix(vec3(1.,.96,.6),vec3(1.,.97,.93),smoothstep(.2,.5,k)),.95);}}
+  if(nk>0.){vec2 c=floor(p/56.);vec4 a=rnd4(c,1.),b=rnd4(c,2.);   // a.zw = nr 7 och 8, b = nr 9-12
+   vec2 m=(c+.25+.5*a.zw)*56.;float r=13.+9.*b.x;
+   vec2 d=p-m;float L=length(d);
+   if(b.z<nk*.9&&L<r){
+    float ang=atan(d.y,d.x)-b.y*6.28;
+    float hack=step(.35,abs(mod(ang+3.14,6.28)-3.14));
+    if(hack>0.){vec3 lc=mix(vec3(.22,.45,.16),vec3(.35,.58,.22),L/r);
+     col=mix(col,lc*(.8+.3*sun.z),.95);}
+    if(b.w>.85&&L<r*.32){float k=L/(r*.32);col=mix(col,mix(vec3(1.,.96,.6),vec3(1.,.97,.93),smoothstep(.2,.5,k)),.95);}}}
+  }
  }
  vec2 q=(fc-uRes*.5)/uRes;col*=1.-.35*dot(q,q);
  gl_FragColor=vec4(pow(col,vec3(.98)),1.);
 }`;
-const gl = gl0.getContext('webgl', { antialias: false, alpha: false, preserveDrawingBuffer: true });
+const gl = gl0.getContext('webgl', { antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance' });
 let prog = null, U = {};
-if (gl) {
-  const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(o)); return o; };
-  prog = gl.createProgram();
-  gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS));
-  gl.linkProgram(prog);
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { console.error(gl.getProgramInfoLog(prog)); prog = null; }
-  else {
-    gl.useProgram(prog);
-    const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-    const a = gl.getAttribLocation(prog, 'a'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
-    for (const n of ['uRes', 'uCtr', 'uCam', 'uKS', 'uS', 'uT', 'uTr', 'uBoat', 'uN', 'uD', 'uTer', 'uVat', 'uNy']) U[n] = gl.getUniformLocation(prog, n);
-    // 256×256 slumptextur för bruset (upprepas, interpoleras i shadern för full precision)
-    const N = 256, data = new Uint8Array(N * N * 4);
-    let sd = 12345; for (let i = 0; i < data.length; i++) { sd = (sd * 1103515245 + 12345) >>> 0; data[i] = sd >>> 24; }
-    const tex = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, N, N, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
-    gl.uniform1i(U.uN, 0);
-    // terräng och vatten (karta/rita_karta.py), texturenhet 2 och 3. Svart tills bilderna laddats.
-    const tomTex = (enhet, uni, src) => {
-      const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + enhet); gl.bindTexture(gl.TEXTURE_2D, t);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255]));
-      for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
-      gl.uniform1i(U[uni], enhet);
-      const im = new Image();
-      im.onload = () => { gl.activeTexture(gl.TEXTURE0 + enhet); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.activeTexture(gl.TEXTURE0); };
-      im.src = src;
-    };
-    tomTex(2, 'uTer', 'img/terrang.png'); tomTex(3, 'uVat', 'img/vatten.png'); tomTex(4, 'uNy', 'img/nyans.png');
-    gl.activeTexture(gl.TEXTURE0);
+const KARTBILD = {};          // bilderna till shadern, sparas så att de kan läggas in igen om telefonen kastar ut grafikminnet
+function startaGL() {
+  prog = null;
+  const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; };
+  const v = sh(gl.VERTEX_SHADER, VS), fr = sh(gl.FRAGMENT_SHADER, FS), pr = gl.createProgram();
+  gl.attachShader(pr, v); gl.attachShader(pr, fr);
+  gl.linkProgram(pr);
+  if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) { if (!gl.isContextLost()) console.error(gl.getShaderInfoLog(v), gl.getShaderInfoLog(fr), gl.getProgramInfoLog(pr)); return; }
+  prog = pr; gl.useProgram(prog);
+  const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  const a = gl.getAttribLocation(prog, 'a'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
+  for (const n of ['uRes', 'uCtr', 'uCam', 'uKS', 'uS', 'uT', 'uTr', 'uTrN', 'uTrB', 'uBoat', 'uN', 'uC', 'uD', 'uTer', 'uVat', 'uNy']) U[n] = gl.getUniformLocation(prog, n);
+  // 256×256 slumptal till bruset (upprepas, interpoleras i shadern för full precision)
+  const N = 256, M = N - 1, r = new Uint8Array(N * N);
+  let sd = 12345; for (let i = 0; i < N * N * 4; i++) { sd = (sd * 1103515245 + 12345) >>> 0; if (!(i & 3)) r[i >> 2] = sd >>> 24; }
+  const tal = (x, y) => r[(y & M) * N + (x & M)];
+  const slumpTex = (enhet, uni, w, data) => {
+    const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + enhet); gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, N, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    gl.uniform1i(U[uni], enhet);
+  };
+  // uN: slumptalet i rutan och i de tre grannrutorna
+  const brus = new Uint8Array(N * N * 4);
+  for (let y = 0, i = 0; y < N; y++) for (let x = 0; x < N; x++) { brus[i++] = tal(x, y); brus[i++] = tal(x + 1, y); brus[i++] = tal(x, y + 1); brus[i++] = tal(x + 1, y + 1); }
+  slumpTex(0, 'uN', N, brus);
+  // uC: slumptal nr 1-20 för varje ruta (träd, vass, näckrosor), fyra per pixel, 8 block bredvid varandra
+  const rutor = new Uint8Array(N * 8 * N * 4);
+  for (let y = 0; y < N; y++) for (let k = 0; k < 20; k++) for (let x = 0; x < N; x++) rutor[(y * N * 8 + (k >> 2) * N + x) * 4 + (k & 3)] = tal(x * 7 + (k + 1) * 31, y * 7 + (k + 1) * 17);
+  slumpTex(5, 'uC', N * 8, rutor);
+  // terräng och vatten (karta/rita_karta.py), texturenhet 2, 3 och 4. Svart tills bilderna laddats.
+  const bildTex = (enhet, uni, src) => {
+    const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + enhet); gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255]));
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    gl.uniform1i(U[uni], enhet);
+    const ny = !KARTBILD[src], im = KARTBILD[src] || (KARTBILD[src] = new Image());
+    const lagg = () => { gl.activeTexture(gl.TEXTURE0 + enhet); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); };
+    if (im.complete && im.naturalWidth) lagg(); else im.addEventListener('load', lagg);
+    if (ny) im.src = src;
+  };
+  bildTex(2, 'uTer', 'img/terrang.png'); bildTex(3, 'uVat', 'img/vatten.png'); bildTex(4, 'uNy', 'img/nyans.png');
+  laddaAvstand();
+}
+// avståndsfältet som textur (16 bitar i två kanaler)
+function laddaAvstand() {
+  if (!prog || !D) return;
+  const tex = new Uint8Array(D.length * 4);
+  for (let i = 0, j = 0; i < D.length; i++, j += 4) {
+    const k = Math.max(0, Math.min(65535, Math.round(D[i] * 2) + 32768));
+    tex[j] = k >> 8; tex[j + 1] = k & 255; tex[j + 3] = 255;
   }
+  const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, KW, KH, 0, gl.RGBA, gl.UNSIGNED_BYTE, tex);
+  for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+  gl.uniform1i(U.uD, 1); gl.uniform2f(U.uKS, KW * VE, KH * VE);
 }
 
 // ---------------- världskartan: avståndsfält ----------------
@@ -240,11 +300,19 @@ function edt1(f, n, d, v, z) {     // Felzenszwalb: 1D kvadratiskt avståndsfäl
   for (let q = 0; q < n; q++) { while (z[k + 1] < q) k++; d[q] = (q - v[k]) * (q - v[k]) + f[v[k]]; }
 }
 function edt(mal) {                // avstånd (i pixlar, i kvadrat) till närmaste pixel där mal = 1
-  const n = Math.max(KW, KH), f = new Float64Array(n), d = new Float64Array(n), v = new Int32Array(n), z = new Float64Array(n + 1);
-  const g = new Float64Array(KW * KH);
-  for (let i = 0; i < g.length; i++) g[i] = mal[i] ? 0 : 1e20;
-  for (let x = 0; x < KW; x++) { for (let y = 0; y < KH; y++) f[y] = g[y * KW + x]; edt1(f, KH, d, v, z); for (let y = 0; y < KH; y++) g[y * KW + x] = d[y]; }
-  for (let y = 0; y < KH; y++) { for (let x = 0; x < KW; x++) f[x] = g[y * KW + x]; edt1(f, KW, d, v, z); for (let x = 0; x < KW; x++) g[y * KW + x] = d[x]; }
+  const f = new Float64Array(KW), d = new Float64Array(KW), v = new Int32Array(KW), z = new Float64Array(KW + 1);
+  const LANGT = 1e6, g = new Float32Array(KW * KH);
+  // lodrätt: avståndet till närmaste mal i samma kolumn, två svep rad för rad (snällt mot minnet)
+  for (let x = 0; x < KW; x++) g[x] = mal[x] ? 0 : LANGT;
+  for (let i = KW; i < g.length; i++) g[i] = mal[i] ? 0 : g[i - KW] + 1;
+  for (let i = g.length - KW - 1; i >= 0; i--) { const n = g[i + KW] + 1; if (n < g[i]) g[i] = n; }
+  // vågrätt: rad för rad
+  for (let y = 0; y < KH; y++) {
+    const r = y * KW;
+    for (let x = 0; x < KW; x++) { const a = g[r + x]; f[x] = a >= LANGT ? 1e20 : a * a; }
+    edt1(f, KW, d, v, z);
+    for (let x = 0; x < KW; x++) g[r + x] = d[x];
+  }
   return g;
 }
 const KARTA = new Image();
@@ -257,21 +325,8 @@ KARTA.onload = () => {
   for (let i = 0; i < vatten.length; i++) { vatten[i] = px[i * 4] > 127 ? 1 : 0; land[i] = 1 - vatten[i]; }
   const tillLand = edt(land), tillVatten = edt(vatten);
   D = new Float32Array(KW * KH);
-  const tex = new Uint8Array(KW * KH * 4);
-  for (let i = 0; i < D.length; i++) {
-    const d = vatten[i] ? (Math.sqrt(tillLand[i]) - .5) * VE : -(Math.sqrt(tillVatten[i]) - .5) * VE;
-    D[i] = d;
-    const k = Math.max(0, Math.min(65535, Math.round(d * 2) + 32768));
-    tex[i * 4] = k >> 8; tex[i * 4 + 1] = k & 255; tex[i * 4 + 3] = 255;
-  }
-  if (prog) {
-    const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, t);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, KW, KH, 0, gl.RGBA, gl.UNSIGNED_BYTE, tex);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.uniform1i(U.uD, 1); gl.uniform2f(U.uKS, KW * VE, KH * VE);
-    gl.activeTexture(gl.TEXTURE0);
-  }
+  for (let i = 0; i < D.length; i++) D[i] = vatten[i] ? (Math.sqrt(tillLand[i]) - .5) * VE : -(Math.sqrt(tillVatten[i]) - .5) * VE;
+  laddaAvstand();
   bojar = [];
   const x0 = BARR, y0 = BARR, x1 = KW * VE - BARR, y1 = KH * VE - BARR;
   const kant = [[x0, y0, x1, y0], [x1, y0, x1, y1], [x1, y1, x0, y1], [x0, y1, x0, y0]];
@@ -280,8 +335,14 @@ KARTA.onload = () => {
     for (let i = 0; i < n; i++) { const x = ax + (bx - ax) * i / n, y = ay + (by - ay) * i / n; if (strand(x, y) > 60) bojar.push({ x, y, f: bojar.length }); }
   }
 };
-KARTA.src = 'img/karta.png';
 let bojar = [];
+if (gl) {
+  startaGL();
+  // enklare telefoner kan kasta ut grafikminnet när man byter app: bygg upp allt igen i stället för att vattnet blir svart
+  gl0.addEventListener('webglcontextlost', e => { e.preventDefault(); prog = null; });
+  gl0.addEventListener('webglcontextrestored', startaGL);
+}
+KARTA.src = 'img/karta.png';
 // avstånd till stranden i (x, y), interpolerat
 function strand(x, y) {
   if (!D) return 1e4;
@@ -310,9 +371,14 @@ function ritaVatten(t) {
   gl.uniform2f(U.uCam, kam.x, kam.y);
   gl.uniform1f(U.uS, S * GDPR);
   gl.uniform1f(U.uT, t % 1000);
-  trData.fill(0);
-  spar.forEach((q, i) => { trData.set([q.x, q.y, t - q.t0, q.s], i * 4); });
-  gl.uniform4fv(U.uTr, trData);
+  // kölvattnet: punkterna och rutan runt dem (en ring når högst 234 enheter ut)
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, i = 0;
+  for (const q of spar) {
+    trData[i++] = q.x; trData[i++] = q.y; trData[i++] = t - q.t0; trData[i++] = q.s;
+    x0 = Math.min(x0, q.x); y0 = Math.min(y0, q.y); x1 = Math.max(x1, q.x); y1 = Math.max(y1, q.y);
+  }
+  gl.uniform1f(U.uTrN, spar.length);
+  if (i) { gl.uniform4fv(U.uTr, trData); gl.uniform4f(U.uTrB, x0 - 250, y0 - 250, x1 + 250, y1 + 250); }
   gl.uniform4f(U.uBoat, bat.x, bat.y, bat.h, Math.min(1, bat.v / VMAX));
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 }
@@ -497,36 +563,43 @@ if (knapp) knapp.addEventListener('click', e => {
   e.preventDefault(); knapp.blur();               // ingen kvarhängande fokusring
   if (fiske.fas === 'ror') stannaOchKasta(); else if (fiske.fas === 'sitter') kasta(); else if (fiske.fas === 'napp') hugg();
 });
-function ritaGubbBild(k) {
-  const im = GBILD[k], g = GUBBE[k];
-  if (im.complete && im.naturalWidth) ctx.drawImage(im, -g[2] * CM, -g[3] * CM, g[0] * CM, g[1] * CM);
+// Skuggor: canvasens egen oskärpa (shadowBlur) är mycket dyr på mobiler, så varje bilds suddiga skugga ritas en enda gång till en
+// egen liten bild och återanvänds. Oskärpan följer zoomen, så samma bild passar vid alla zoomnivåer.
+const SKUGGA = new Map();
+function skuggbild(im, b, h, oskarpa, alfa) {        // b, h och oskarpa i världsenheter
+  let s = SKUGGA.get(im);
+  if (!s) {
+    const k = 2, m = oskarpa * 2;                    // 2 pixlar per världsenhet räcker gott för något så suddigt
+    s = { c: document.createElement('canvas'), m };
+    s.c.width = Math.ceil((b + 2 * m) * k); s.c.height = Math.ceil((h + 2 * m) * k);
+    const x = s.c.getContext('2d'), ut = s.c.width + 10;
+    x.shadowColor = `rgba(0,18,35,${alfa})`; x.shadowBlur = oskarpa * k; x.shadowOffsetX = ut;
+    x.imageSmoothingQuality = 'high';
+    x.drawImage(im, m * k - ut, m * k, b * k, h * k);   // själva bilden hamnar utanför, bara skuggan syns
+    SKUGGA.set(im, s);
+  }
+  return s;
+}
+// ritar im med skugga. so = skuggans längd; riktningen är densamma på skärmen oavsett hur bilden är vriden
+function ritaMedSkugga(im, x, y, b, h, oskarpa, alfa, so) {
+  const s = skuggbild(im, b, h, oskarpa, alfa), m = ctx.getTransform(), k = S * DPR;
+  ctx.setTransform(m.a, m.b, m.c, m.d, m.e + so * .62 * k, m.f + so * .78 * k);
+  ctx.drawImage(s.c, x - s.m, y - s.m, s.c.width / 2, s.c.height / 2);
+  ctx.setTransform(m);
+  ctx.drawImage(im, x, y, b, h);
 }
 function ritaGubbe(t) {
   const f = fiske, bn = batNu(), motor = bn.motor, g = f.fas === 'ror' ? (motor ? motorPos(bn) : ROD_POS) : FISK_POS;
   ctx.save();
   ctx.translate(g.x * CM, g.y * CM); ctx.rotate(g.r);
-  const so = (STAR[f.fas] ? 9 : 5) * S * DPR;          // står han kastar han längre skugga
-  ctx.shadowColor = 'rgba(0,18,35,.4)'; ctx.shadowBlur = 6 * S * DPR;
-  // skuggans riktning ska vara densamma på skärmen oavsett hur båten och gubben är vridna
-  ctx.shadowOffsetX = so * .62; ctx.shadowOffsetY = so * .78;
+  const so = STAR[f.fas] ? 9 : 5;                      // står han kastar han längre skugga
   let k = f.fas;
   if (k === 'ror') k = motor ? 'sitter' : ['ror0', 'ror', 'ror2', 'ror'][Math.floor((f.rodd % 1) * 4)];
   if (k === 'napp') k = 'vantar';
   if (k === 'upp') k = 'siktar';                    // fisken dras upp: gubben svingar spöet bakåt över sig
   if (k === 'drillar') ctx.translate(Math.sin(t * 23) * .5, Math.sin(t * 17) * .4);   // det rycker i spöet
-  if (k === 'fangst') {
-    ritaGubbBild('fangst-utan-fisk');
-    ctx.shadowColor = 'rgba(0,18,35,.3)'; ctx.shadowBlur = 3 * S * DPR;
-    const im = f.fiskBild;
-    if (im && im.complete && im.naturalWidth) {
-      // fisken hålls tvärs över framför gubben, huvudet åt vänster hand; den sprattlar lite
-      const L = 55 * CM, Hh = L * im.naturalHeight / im.naturalWidth;
-      ctx.save(); ctx.translate(34 * CM, 0); ctx.rotate(-Math.PI / 2 + Math.sin(t * 9) * .06);
-      ctx.drawImage(im, -L / 2, -Hh / 2, L, Hh); ctx.restore();
-    }
-    ctx.shadowColor = 'transparent';
-    ritaGubbBild('fangst-hander');
-  } else ritaGubbBild(k);
+  const im = GBILD[k], m = GUBBE[k];
+  if (im.complete && im.naturalWidth) ritaMedSkugga(im, -m[2] * CM, -m[3] * CM, m[0] * CM, m[1] * CM, 6, .4, so);
   ctx.restore();
 }
 function ritaLinaOchFlote(t) {
@@ -640,14 +713,8 @@ function ritaBat(t) {
   ctx.rotate(bat.h + Math.sin(t * 1.9) * .018);
   const bob = 1 + Math.sin(t * 2.3) * .008;
   ctx.scale(bob, bob);
-  ctx.save();
-  ctx.shadowColor = 'rgba(0,18,35,.45)';
-  ctx.shadowBlur = 12 * S * DPR;
-  const so = 11 * S * DPR;
-  ctx.shadowOffsetX = so * .62; ctx.shadowOffsetY = so * .78;
   ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(im, -BOX, -BH / 2, BL, BH);
-  ctx.restore();
+  ritaMedSkugga(im, -BOX, -BH / 2, BL, BH, 12, .45, 11);
   ritaGubbe(t);
   ctx.restore();
 }
@@ -814,18 +881,28 @@ cv.addEventListener('contextmenu', e => e.preventDefault());
 // ---------------- slinga (bara när fliken syns) ----------------
 const vy = document.getElementById('vy-bat');
 let fore = performance.now(), varAktiv = false;
+let ritadVid = -1, kortSedan = 0;
+const lager = document.getElementById('lager');
+function ritaNu(n) { ritadVid = n; const t = n / 1000; ritaVatten(t); ritaOverlay(t); }
+// Medan ett fångstkort är öppet är allt bakom det kraftigt suddigt. Då räcker det att rita bakgrunden ungefär 20 gånger per
+// sekund (det syns inte), och telefonen kan lägga kraften på kortets animationer. Används även av 3D-vyn (pov3d.js).
+function bakomKort(n, senast) {
+  if (!lager || !lager.firstElementChild) { kortSedan = 0; return false; }
+  if (!kortSedan) kortSedan = n;
+  return n - kortSedan > 400 && n - senast < 45;
+}
 function slinga(n) {
+  requestAnimationFrame(slinga);       // först, så att spelet rullar vidare även om något går fel i en bild
   const dt = Math.min(.05, (n - fore) / 1000); fore = n;
   const aktiv = vy.classList.contains('aktiv');
   if (aktiv && !varAktiv) { redo = storlek(); if (tips) { tips.textContent = TIPS; tips.classList.remove('borta'); clearTimeout(tipsTimer); tipsTimer = setTimeout(gomTips, 7000); } }
   varAktiv = aktiv;
   if (aktiv) {
     if (!redo) redo = storlek();
-    if (redo && D) { const t = n / 1000; VMAX = VMAX0 * batNu().fart; uppdatera(dt, t); if (window.Platser && window.Platser.uppdatera) window.Platser.uppdatera(dt, window.__bat); uppdateraFiske(dt, t);
+    if (redo && D) { const t = n / 1000; if (window.Vagsok) window.Vagsok.forbered(fritt, KW * VE, KH * VE, KANT, 3); VMAX = VMAX0 * batNu().fart; uppdatera(dt, t); if (window.Platser && window.Platser.uppdatera) window.Platser.uppdatera(dt, window.__bat); uppdateraFiske(dt, t);
       // 3D-vyn från gubbens ögon (pov3d.js) täcker hela skärmen medan man fiskar: då behöver 2D-vyn inte ritas
-      if (!(window.POV3D && window.POV3D.tacker)) { ritaVatten(t); ritaOverlay(t); } }
+      if (!(window.POV3D && window.POV3D.tacker) && !bakomKort(n, ritadVid)) ritaNu(n); }
   }
-  requestAnimationFrame(slinga);
 }
 requestAnimationFrame(slinga);
 // sluta fiska (knappen i 3D-vyn): flötet tas upp och gubben sätter sig
@@ -834,7 +911,7 @@ function slutaFiska() {
   if (f !== 'siktar' && f !== 'kastar' && f !== 'vantar' && f !== 'napp') return;
   fiske.flote = null; byt('sitter');
 }
-window.__bat = { bat, kam, fiske, kasta, hugg, slutaFiska, avbrytVanta: () => { zoomKvar = 0; }, get zoom() { return zoom; }, get zoomKvar() { return zoomKvar; }, fiskPos: FISK_POS, CM, batNu, VE, get kortOppet() { return kortOppet; }, strand, fritt, get bojar() { return bojar; }, get spar() { return spar; }, set spar(v) { spar = v; }, get mal() { return mal; }, get vag() { return vag; }, planera, steg: (dt, t) => uppdatera(dt, t), get hall() { return hall; }, get splash() { return splash.length; }, gl: !!prog };
+window.__bat = { ritaNu: n => { if (n !== ritadVid) ritaNu(n); }, bakomKort, bat, kam, fiske, kasta, hugg, slutaFiska, avbrytVanta: () => { zoomKvar = 0; }, get zoom() { return zoom; }, get zoomKvar() { return zoomKvar; }, fiskPos: FISK_POS, CM, batNu, VE, get kortOppet() { return kortOppet; }, strand, fritt, get bojar() { return bojar; }, get spar() { return spar; }, set spar(v) { spar = v; }, get mal() { return mal; }, get vag() { return vag; }, planera, steg: (dt, t) => uppdatera(dt, t), get hall() { return hall; }, get splash() { return splash.length; }, gl: !!prog };
 // för omraden.js (spärrarna mellan områdena)
 Object.defineProperties(window.__bat, { skala: { get: () => S }, W: { get: () => W }, H: { get: () => H }, CY: { get: () => CY }, redo: { get: () => !!D }, varld: { get: () => [KW * VE, KH * VE] }, tillVarld: { value: tillVarld } });
 })();

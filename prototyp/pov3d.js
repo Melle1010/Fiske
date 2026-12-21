@@ -5,7 +5,7 @@
 // Läser båtens och fiskets läge från window.__bat (bat.js) varje bild. Själva fisket (napp, drillning, fångst)
 // sköts fortfarande av bat.js, den här filen ritar det bara i 3D.
 // Världen byggs från samma kartor som 2D-vyn: img/karta.png (via strand()), img/terrang.png, img/vatten.png, img/nyans.png.
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js';   // three.js r188 (MIT)
+import * as THREE from './tre.js';   // three.js r188 (MIT), bara de delar som används här: se verktyg/bygg_tre.sh
 
 const B = () => window.__bat;
 const scen = document.querySelector('.bat-scen');
@@ -29,6 +29,7 @@ try { R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: false, p
 catch (e) { console.warn('3D-vyn kunde inte starta', e); cv.remove(); sluta.remove(); return; }
 R.outputColorSpace = THREE.LinearSRGBColorSpace;
 R.setClearColor(0x9fc4e4);
+R.localClippingEnabled = true;                // spegelbildens material klipps vid vattenytan (se speglas)
 
 const U = 5.1 / 200;          // meter per världsenhet (träekan är 200 enheter och 5,1 m lång)
 const OGA = 1.12;             // ögonhöjd över vattnet (sittande i ekan)
@@ -79,11 +80,59 @@ function karta(namn, x, y) {
   return ut;
 }
 
+// ---------- spegelbilden och uppdelning i rutor ----------
+// I spegelbilden ska inget under vattenytan synas (sjöbotten hade annars täckt allt). De objekten har därför ett eget material i
+// spegelbilden som klipps vid ytan. (Att slå på och av klippning på alla material varje bild är dyrt för telefonen.)
+const YTA = [new THREE.Plane(new THREE.Vector3(0, -1, 0), .02)];
+const speglas = new Set();
+function spegelMat(m) {
+  if (!m.userData.spegel) { const s = m.clone(); s.color = m.color; s.clippingPlanes = YTA; m.userData.spegel = s; }
+  return m.userData.spegel;
+}
+function speglad(o) { o.userData.vanlig = o.material; o.userData.spegel = spegelMat(o.material); speglas.add(o); return o; }
+// Terrängen, skogen, vassen och båten delas upp i rutor, så att bara de rutor som kameran ser behöver ritas.
+// dela(): en stor yta i flera delar som använder samma hörn. rutaAv(k) = rutans nummer för triangeln som börjar på plats k i idx.
+function dela(attribut, idx, antal, rutaAv, mat) {
+  const grupp = new THREE.Group(), n = new Uint32Array(antal), pos = attribut.position.array;
+  for (let k = 0; k < idx.length; k += 3) n[rutaAv(k)] += 3;
+  const delar = Array.from(n, a => a ? new Uint32Array(a) : null); n.fill(0);
+  for (let k = 0; k < idx.length; k += 3) { const q = rutaAv(k), d = delar[q]; d[n[q]++] = idx[k]; d[n[q]++] = idx[k + 1]; d[n[q]++] = idx[k + 2]; }
+  for (const d of delar) {
+    if (!d) continue;
+    const g = new THREE.BufferGeometry(), lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+    for (const a in attribut) g.setAttribute(a, attribut[a]);
+    g.setIndex(new THREE.BufferAttribute(d, 1));
+    for (const v of d) for (let c = 0; c < 3; c++) { const x = pos[v * 3 + c]; if (x < lo[c]) lo[c] = x; if (x > hi[c]) hi[c] = x; }
+    g.boundingSphere = new THREE.Sphere(new THREE.Vector3((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2), Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2 + .01);
+    grupp.add(new THREE.Mesh(g, mat));
+  }
+  return grupp;
+}
+// utplacera(): många likadana saker (träd, strån, bojar) på platserna i M (16 tal per sak) med färgerna i F (3 tal per sak)
+const RUTA = 80;            // meter
+function utplacera(geo, mat, n, M, F, spegla) {
+  const grupp = new THREE.Group(), rutor = new Map();
+  for (let i = 0; i < n; i++) {
+    const k = Math.floor(M[i * 16 + 12] / RUTA) * 1000 + Math.floor(M[i * 16 + 14] / RUTA);
+    if (rutor.has(k)) rutor.get(k).push(i); else rutor.set(k, [i]);
+  }
+  for (const lista of rutor.values()) {
+    const m = new THREE.InstancedMesh(geo, mat, lista.length), a = m.instanceMatrix.array, f = F && new Float32Array(lista.length * 3);
+    lista.forEach((i, j) => { for (let c = 0; c < 16; c++) a[j * 16 + c] = M[i * 16 + c]; if (f) for (let c = 0; c < 3; c++) f[j * 3 + c] = F[i * 3 + c]; });
+    if (f) m.instanceColor = new THREE.InstancedBufferAttribute(f, 3);
+    m.computeBoundingSphere();
+    if (spegla) speglad(m);
+    grupp.add(m);
+  }
+  return grupp;
+}
+function stada(grupp) { for (const m of grupp.children) { speglas.delete(m); m.dispose(); } grupp.clear(); scene.remove(grupp); }
+
 // ---------- himlen ----------
 const himmel = new THREE.Mesh(new THREE.SphereGeometry(1500, 32, 16), new THREE.ShaderMaterial({
   side: THREE.BackSide, depthWrite: false, fog: false,
   uniforms: { uSol: { value: SOL }, uT: { value: 0 } },
-  vertexShader: `varying vec3 vD;void main(){vD=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=gl_Position.w*.99999;}`,
+  vertexShader: `varying vec3 vD;void main(){vD=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=gl_Position.w;}`,
   fragmentShader: `varying vec3 vD;uniform vec3 uSol;uniform float uT;
   float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
   float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
@@ -94,10 +143,10 @@ const himmel = new THREE.Mesh(new THREE.SphereGeometry(1500, 32, 16), new THREE.
    float s=max(dot(d,uSol),0.);
    c+=vec3(1.,.93,.78)*(pow(s,900.)*3.+pow(s,40.)*.22+pow(s,6.)*.08);
    if(y>0.){vec2 q=d.xz/(y+.12)*1.3+vec2(uT*.004,0.);
-    float m=smoothstep(.52,.78,fb(q));c=mix(c,mix(vec3(1.),vec3(.78,.83,.90),smoothstep(.6,.9,fb(q+.3))),m*.85*smoothstep(0.,.18,y));}
+    float m=smoothstep(.52,.78,fb(q));if(m>0.)c=mix(c,mix(vec3(1.),vec3(.78,.83,.90),smoothstep(.6,.9,fb(q+.3))),m*.85*smoothstep(0.,.18,y));}
    gl_FragColor=vec4(c,1.);}`,
 }));
-himmel.frustumCulled = false; himmel.renderOrder = -1;
+himmel.frustumCulled = false; himmel.renderOrder = 1000;   // ritas sist, så att den bara räknas där den syns (inte bakom skog och land)
 scene.add(himmel);
 
 // ---------- terräng: hela kartan som höjdkarta, med sand, gräs, myr, berg och snö ----------
@@ -107,51 +156,59 @@ function landHojd(d, T, x, y) {          // d = avstånd till stranden i meter (
   const L = -d, n = fbm(x * .02, y * .02);
   return .25 + Math.min(L * .16, 5) * (.7 + .6 * n) + T[1] * 26 * sstep(2, 40, L) * (.6 + .7 * fbm(x * .012 + 3, y * .012)) + (brus(x * .15, y * .15) - .5) * .35 * sstep(0, 6, L);
 }
-function byggTerrang() {
+// Terrängen och skogen byggs lite i taget i bakgrunden (yield = paus till nästa bild), se forbered().
+// Kastar man innan de är klara byggs resten färdigt direkt med klart().
+const klart = jobb => { while (!jobb.next().done); };
+function* byggTerrang() {
   const b = B(), [MW, MH] = b.varld;
   TSTEG = b.VE * 4;                       // ett hörn var fjärde kartpixel (ungefär 2 m)
   TN = Math.round(MW / TSTEG) + 1; TM = Math.round(MH / TSTEG) + 1;
   varldM = [MW * U, MH * U];
   hojd = new Float32Array(TN * TM);
   const pos = new Float32Array(TN * TM * 3), col = new Float32Array(TN * TM * 3), ht = new Uint8Array(TN * TM * 4);
-  const c = new THREE.Color();
-  for (let j = 0; j < TM; j++) for (let i = 0; i < TN; i++) {
+  const c = new THREE.Color(), sand = new THREE.Color(), grs = new THREE.Color(), sten = new THREE.Color();
+  const MYR = new THREE.Color(.56, .53, .32), SNO = new THREE.Color(.94, .96, .99);
+  for (let j = 0; j < TM; j++) { yield; for (let i = 0; i < TN; i++) {
     const wx = i * TSTEG, wy = j * TSTEG, x = wx * U, y = wy * U;
     const d = b.strand(wx, wy) * U, T = karta('terrang', wx, wy);
     const h = landHojd(d, T, x, y), k = j * TN + i;
     hojd[k] = h;
-    pos.set([x, h, y], k * 3);
+    pos[k * 3] = x; pos[k * 3 + 1] = h; pos[k * 3 + 2] = y;
     // färg
     const n = fbm(x * .05, y * .05), L = -d;
     if (d > 0) c.setRGB(.62, .55, .40).multiplyScalar(.75 + .3 * n);                      // sjöbotten
     else {
-      const sand = new THREE.Color(.86, .78, .60).multiplyScalar(.9 + .15 * n);
-      const grs = new THREE.Color().setRGB(lerp(.26, .42, n), lerp(.44, .60, n), lerp(.18, .25, n));
-      grs.lerp(new THREE.Color(.56, .53, .32), sstep(.15, .6, T[2]));                       // myr
+      sand.setRGB(.86, .78, .60).multiplyScalar(.9 + .15 * n);
+      grs.setRGB(lerp(.26, .42, n), lerp(.44, .60, n), lerp(.18, .25, n));
+      grs.lerp(MYR, sstep(.15, .6, T[2]));                       // myr
       grs.multiplyScalar(1 - .3 * sstep(.2, .7, T[0]));                                      // mörkare under skogen
       const berg = sstep(.22, .42, T[1] + (n - .5) * .25);
-      const sten = new THREE.Color(.55, .53, .51).multiplyScalar(.85 + .3 * brus(x * .3, y * .3));
+      sten.setRGB(.55, .53, .51).multiplyScalar(.85 + .3 * brus(x * .3, y * .3));
       c.copy(grs).lerp(sten, berg);
-      c.lerp(new THREE.Color(.94, .96, .99), sstep(.72, .82, T[1] + (n - .5) * .15));      // snö
+      c.lerp(SNO, sstep(.72, .82, T[1] + (n - .5) * .15));      // snö
       c.lerp(sand.lerp(sten, berg), 1 - sstep(1.5, 5 + n * 4, L));                          // strand
     }
-    col.set([c.r, c.g, c.b], k * 3);
+    col[k * 3] = c.r; col[k * 3 + 1] = c.g; col[k * 3 + 2] = c.b;
     const hv = Math.round(klamp(-h / 4, 0, 1) * 255);
     ht[k * 4] = hv; ht[k * 4 + 3] = 255;
-  }
+  } }
+  yield;
   const idx = new Uint32Array((TN - 1) * (TM - 1) * 6);
   let q = 0;
   for (let j = 0; j < TM - 1; j++) for (let i = 0; i < TN - 1; i++) {
     const a = j * TN + i, bb = a + 1, cc = a + TN, dd = cc + 1;
-    idx.set([a, cc, bb, bb, cc, dd], q); q += 6;
+    idx[q++] = a; idx[q++] = cc; idx[q++] = bb; idx[q++] = bb; idx[q++] = cc; idx[q++] = dd;
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   g.setIndex(new THREE.BufferAttribute(idx, 1));
   g.computeVertexNormals();
-  terrang = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
-  scene.add(terrang);
+  yield;
+  const RK = 40, RB = Math.ceil((TN - 1) / RK), RH = Math.ceil((TM - 1) / RK);   // rutor på 40 x 40 hörn (ungefär 80 m)
+  const land = dela(g.attributes, idx, RB * RH, k => { const v = k / 6 | 0; return ((v / (TN - 1) | 0) / RK | 0) * RB + ((v % (TN - 1)) / RK | 0); }, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  land.children.forEach(speglad);
+  scene.add(land); terrang = land;
   hojdTex = new THREE.DataTexture(ht, TN, TM, THREE.RGBAFormat);
   hojdTex.magFilter = hojdTex.minFilter = THREE.LinearFilter; hojdTex.needsUpdate = true;
   vatten.material.uniforms.uDjup.value = hojdTex;
@@ -191,18 +248,19 @@ function slaIhop(delar, farger) {
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   return g;
 }
-const granar = new THREE.InstancedMesh(granG, new THREE.MeshLambertMaterial({ vertexColors: true }), MAX_GRAN);
-const lov = new THREE.InstancedMesh(lovG, new THREE.MeshLambertMaterial({ vertexColors: true }), MAX_LOV);
 const vassG = new THREE.ConeGeometry(.022, 1, 4).translate(0, .5, 0);
-const vass = new THREE.InstancedMesh(vassG, new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x2a3010 }), MAX_VASS);
-for (const m of [granar, lov, vass]) { m.count = 0; m.frustumCulled = false; scene.add(m); }
+const tradMat = new THREE.MeshLambertMaterial({ vertexColors: true }), vassMat = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x2a3010 });
+const plats = n => ({ n: 0, M: new Float32Array(n * 16), F: new Float32Array(n * 3) });
+const GRAN = plats(MAX_GRAN), LOV = plats(MAX_LOV), VASS = plats(MAX_VASS);   // plats och färg för varje träd och strå
+const stall = (P, m, c) => { m.toArray(P.M, P.n * 16); c.toArray(P.F, P.n * 3); P.n++; };
+let skogen = [];                          // det som syns just nu
 let skogVid = null;
-function byggSkog(cx, cy) {                // cx, cy i meter
-  skogVid = { x: cx, y: cy };
-  const b = B(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), c = new THREE.Color(), up = new THREE.Vector3(0, 1, 0);
-  let ng = 0, nl = 0, nv = 0;
+function* byggSkog(cx, cy) {               // cx, cy i meter
+  const b = B(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), c = new THREE.Color(), up = new THREE.Vector3(0, 1, 0), eu = new THREE.Euler();
+  GRAN.n = LOV.n = VASS.n = 0;
   const RAD = 280, STEG = 3.2;
-  for (let gy = Math.floor((cy - RAD) / STEG); gy <= (cy + RAD) / STEG && ng < MAX_GRAN; gy++)
+  for (let gy = Math.floor((cy - RAD) / STEG); gy <= (cy + RAD) / STEG && GRAN.n < MAX_GRAN; gy++) {
+    yield;
     for (let gx = Math.floor((cx - RAD) / STEG); gx <= (cx + RAD) / STEG; gx++) {
       const x = (gx + .1 + .8 * hash(gx, gy)) * STEG, y = (gy + .1 + .8 * hash(gy, gx + 7)) * STEG;
       const avst = Math.hypot(x - cx, y - cy);
@@ -213,31 +271,34 @@ function byggSkog(cx, cy) {                // cx, cy i meter
         const tat = T[0] * (1 - sstep(.7, .8, T[1])) * 1.1 + .04 * (1 - T[1]);
         if (hash(gx * 3 + 1, gy * 5 + 2) > tat) continue;
         const h = hojdVid(x, y), stor = 6 + 7 * hash(gx + 11, gy) + 3 * T[0];
-        const ar = hash(gx, gy + 31) < .68 && ng < MAX_GRAN;
-        if (!ar && nl >= MAX_LOV) continue;
+        const ar = hash(gx, gy + 31) < .68 && GRAN.n < MAX_GRAN;
+        if (!ar && LOV.n >= MAX_LOV) continue;
         q.setFromAxisAngle(up, hash(gx + 5, gy + 5) * 6.28);
         s.set(stor * (ar ? .9 : 1.05) * (.85 + .3 * hash(gy, gx)), stor, stor * (ar ? .9 : 1.05) * (.85 + .3 * hash(gx + 2, gy)));
         p.set(x, h - .2, y);
         m.compose(p, q, s);
         const v = .75 + .4 * hash(gx + 9, gy + 3);
-        if (ar) { c.setRGB(v, v * (.95 + .1 * hash(gy, gx + 4)), v); granar.setMatrixAt(ng, m); granar.setColorAt(ng++, c); }
-        else { c.setRGB(lerp(.75, 1.25, hash(gx, gy + 1)) * v, lerp(.85, 1.1, hash(gy, gx + 1)) * v, v); lov.setMatrixAt(nl, m); lov.setColorAt(nl++, c); }
-      } else if (d > .5 && avst < 170 && nv < MAX_VASS - 30) {   // vass i grunt vatten vid stranden
+        if (ar) { c.setRGB(v, v * (.95 + .1 * hash(gy, gx + 4)), v); stall(GRAN, m, c); }
+        else { c.setRGB(lerp(.75, 1.25, hash(gx, gy + 1)) * v, lerp(.85, 1.1, hash(gy, gx + 1)) * v, v); stall(LOV, m, c); }
+      } else if (d > .5 && avst < 170 && VASS.n < MAX_VASS - 30) {   // vass i grunt vatten vid stranden
         const V = karta('vatten', x / U, y / U);
         if (V[0] < .3 || hash(gx + 3, gy + 8) > V[0] * 1.4) continue;
         for (let k = 0; k < 26; k++) {        // en tuva med strån
           const a = hash(gx * 7 + k, gy) * 6.28, r = Math.sqrt(hash(gx, gy * 3 + k)) * 1.6;
           const sx = x + Math.cos(a) * r, sy = y + Math.sin(a) * r, hh = 1.2 + 1.1 * hash(k, gx + gy);
-          q.setFromEuler(new THREE.Euler((hash(k, gx) - .5) * .35, 0, (hash(gy, k) - .5) * .35));
+          q.setFromEuler(eu.set((hash(k, gx) - .5) * .35, 0, (hash(gy, k) - .5) * .35));
           s.set(1.4, hh + .6, 1.4); p.set(sx, -.6, sy); m.compose(p, q, s);
           const v = hash(k + 3, gy);
           c.setRGB(lerp(.30, .62, v), lerp(.42, .60, v), lerp(.16, .30, v));
-          vass.setMatrixAt(nv, m); vass.setColorAt(nv++, c);
+          stall(VASS, m, c);
         }
       }
     }
-  granar.count = ng; lov.count = nl; vass.count = nv;
-  for (const im of [granar, lov, vass]) { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
+  }
+  yield;
+  const ny = [utplacera(granG, tradMat, GRAN.n, GRAN.M, GRAN.F), utplacera(lovG, tradMat, LOV.n, LOV.M, LOV.F), utplacera(vassG, vassMat, VASS.n, VASS.M, VASS.F, true)];
+  skogen.forEach(stada); skogen = ny; ny.forEach(o => scene.add(o));
+  skogVid = { x: cx, y: cy };
 }
 
 // ---------- vattnet: vågor, spegling av stranden och himlen, grunt vatten vid stranden ----------
@@ -245,13 +306,17 @@ function vagKarta() {                      // upprepande höjdkarta (summa av pe
   const N = 256, h = new Float32Array(N * N), d = new Uint8Array(N * N * 4);
   const vag = [];
   for (let i = 0; i < 28; i++) { const a = hash(i, 3) * 6.28, k = 1 + Math.floor(hash(i, 7) * 9); vag.push([Math.round(Math.cos(a) * k), Math.round(Math.sin(a) * k), hash(i, 11) * 6.28, 1 / (k * .7 + 1)]); }
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-    let s = 0; for (const [kx, ky, f, a] of vag) s += Math.sin((kx * x + ky * y) / N * 6.2832 + f) * a;
-    h[y * N + x] = s;
+  // sinus räknas en gång per våg och steg (vågorna upprepas, så det finns bara N olika värden)
+  const summa = new Float64Array(N * N), sinus = new Float64Array(N);
+  for (const [kx, ky, f, a] of vag) {
+    for (let i = 0; i < N; i++) sinus[i] = Math.sin(i / N * 2 * Math.PI + f) * a;
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) summa[y * N + x] += sinus[(kx * x + ky * y) & (N - 1)];
   }
+  h.set(summa);
+  const n = new THREE.Vector3();
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const dx = h[y * N + (x + 1) % N] - h[y * N + (x + N - 1) % N], dy = h[((y + 1) % N) * N + x] - h[((y + N - 1) % N) * N + x];
-    const n = new THREE.Vector3(-dx * 2.2, -dy * 2.2, 1).normalize(), i = (y * N + x) * 4;
+    const i = (y * N + x) * 4; n.set(-dx * 2.2, -dy * 2.2, 1).normalize();
     d[i] = (n.x * .5 + .5) * 255; d[i + 1] = (n.y * .5 + .5) * 255; d[i + 2] = n.z * 255; d[i + 3] = 255;
   }
   const t = new THREE.DataTexture(d, N, N, THREE.RGBAFormat);
@@ -294,12 +359,12 @@ const vatten = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000).rotateX(-Math.
    c=mix(c,uFog,smoothstep(uFogN,uFogF,dist));
    gl_FragColor=vec4(c,1.);}`,
 }));
-vatten.frustumCulled = false;
+vatten.frustumCulled = false; vatten.renderOrder = 500;   // efter land och båt, så att vatten som ändå är skymt inte räknas
 scene.add(vatten);
 
 // ---------- båten: bilden ovanifrån som durk + sidor som byggs från bildens kontur ----------
 const batGrupp = new THREE.Group(); scene.add(batGrupp);
-let batId = null;
+let batId = null, batKlar = false;
 const bildCache = {};
 // båtens yta: bilden uppifrån där ytan är flat, och skarpa plankor (trä) eller jämn yta (plast, metall)
 // på de branta sidorna, där en bild uppifrån annars blir utdragen och suddig
@@ -324,20 +389,23 @@ const batMat = (tex, plank) => new THREE.ShaderMaterial({
    vec3 d=mix(slat,tra,uPlank)*(.62+.55*max(dot(nn,uSol),0.));
    gl_FragColor=vec4(mix(t.rgb,d,brant),1.);}`,
 });
+// höjdkartan ska läsas in exakt; äldre telefoner som saknar createImageBitmap (eller dess inställningar) får en vanlig bild
+const lasHojd = src => fetch(src).then(r => r.blob()).then(b => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }))
+  .catch(() => new Promise((ok, fel) => { const im = new Image(); im.onload = () => ok(im); im.onerror = fel; im.src = src; }));
 function byggBat(info) {
   // Båten byggs av en högupplöst bild (img/bat3d/, 6 px/cm, ritad av bat/rita_varianter.py med HOG=1) och
   // båtens höjdkarta från samma ritning: reling, toftar, durk och motor får sin riktiga höjd.
   // Rakt ovanifrån ser den ut precis som 2D-båten, och från gubbens ögon är den skarp.
   batId = info.bild;
-  while (batGrupp.children.length) { const c = batGrupp.children.pop(); c.geometry.dispose(); }
+  batGrupp.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.uniforms.map.value.dispose(); o.material.dispose(); } });
+  batGrupp.clear(); batKlar = false;
   const namn = info.bild.replace(/^.*\//, '').replace(/\.png$/, '');
-  const hojdP = bildCache[namn] || (bildCache[namn] = fetch('img/bat3d/' + namn + '-hojd.png').then(r => r.blob())
-    .then(b => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }))
+  const hojdP = bildCache[namn] || (bildCache[namn] = lasHojd('img/bat3d/' + namn + '-hojd.png')
     .then(im => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0); return { w: im.width, h: im.height, d: x.getImageData(0, 0, im.width, im.height).data }; })
     .catch(() => null));
   hojdP.then(hk => {
     if (!hk || batId !== info.bild) return;
-    const tex = new THREE.TextureLoader().load('img/bat3d/' + namn + '.webp');
+    const tex = new THREE.TextureLoader().load('img/bat3d/' + namn + '.webp', t => { R.initTexture(t); batKlar = batId === info.bild; });
     tex.anisotropy = R.capabilities.getMaxAnisotropy(); tex.minFilter = THREE.LinearMipmapLinearFilter;
     const CMm = B().CM * U, mitt = info.mitt;                          // meter per cm i sidled (följer båtens storlek i 2D)
     const H0 = new Float32Array(hk.w * hk.h);
@@ -370,7 +438,10 @@ function byggBat(info) {
     g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     g.setIndex(idx); g.computeVertexNormals();
     const tra = /^(bat|bat-lyx)$/.test(namn);
-    batGrupp.add(new THREE.Mesh(g, batMat(tex, tra ? 1 : 0)));
+    const yta = batMat(tex, tra ? 1 : 0), RB = 8, RH = 4;      // 8 x 4 rutor
+    const nrTill = new Uint8Array(pos.length / 3);
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) if (nr[j * nx + i] >= 0) nrTill[nr[j * nx + i]] = (j * RH / nz | 0) * RB + (i * RB / nx | 0);
+    batGrupp.add(dela(g.attributes, idx, RB * RH, k => nrTill[idx[k]], yta));
     // utsidan: lodräta sidor från kanten ner under vattnet (syns inte ovanifrån)
     const yp = [], yuv = [];
     const kanter = [];
@@ -397,7 +468,7 @@ function byggBat(info) {
     yg.setAttribute('position', new THREE.Float32BufferAttribute(yp, 3));
     yg.setAttribute('uv', new THREE.Float32BufferAttribute(yuv, 2));
     yg.computeVertexNormals();
-    batGrupp.add(new THREE.Mesh(yg, batMat(tex, tra ? 1 : 0)));
+    batGrupp.add(new THREE.Mesh(yg, yta));
   });
 }
 
@@ -414,7 +485,8 @@ function stallGubbe(k) {
   const [w, h, cx, cy] = GUBBE[k];
   gubbe.geometry.dispose();
   gubbe.geometry = new THREE.PlaneGeometry(w / 100, h / 100).rotateX(-Math.PI / 2).translate((w / 2 - cx) / 100, 0, (h / 2 - cy) / 100);
-  gubbe.material.map = gubbTex[k]; gubbe.material.needsUpdate = true;
+  if (!gubbe.material.map) gubbe.material.needsUpdate = true;
+  gubbe.material.map = gubbTex[k];
 }
 
 // ---------- spöet och händerna (sitter fast i kameran) ----------
@@ -437,6 +509,7 @@ const spoPos = new Float32Array((SPO_N + 1) * 7 * 3), spoCol = new Float32Array(
   spoG.setIndex(idx);
   spoG.setAttribute('position', new THREE.BufferAttribute(spoPos, 3));
   spoG.setAttribute('color', new THREE.BufferAttribute(spoCol, 3));
+  spoG.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(spoPos.length), 3));   // måste finnas från början (räknas om i uppdateraSpo)
   for (let i = 0; i <= SPO_N; i++) {
     const kork = i / SPO_N < .14, c = kork ? [.72, .55, .36] : i % 6 === 0 && i < SPO_N * .8 ? [.85, .8, .7] : [.16, .22, .20];
     for (let k = 0; k < 7; k++) spoCol.set(c, (i * 7 + k) * 3);
@@ -477,6 +550,7 @@ const flote = new THREE.Group();
   const ant = new THREE.Mesh(new THREE.CylinderGeometry(.008, .01, .16, 6).translate(0, .16, 0), rod);
   flote.add(kropp, topp, ant);
   flote.scale.setScalar(1.8);
+  flote.children.forEach(speglad);
 }
 scene.add(flote);
 // ringar på vattnet
@@ -491,12 +565,12 @@ const stank = { p: new Float32Array(STANK * 3), v: new Float32Array(STANK * 3), 
 const stankG = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(stank.p, 3));
 const prick = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'); const g = x.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.5, 'rgba(255,255,255,.8)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 32, 32); return new THREE.CanvasTexture(c); })();
 const stankP = new THREE.Points(stankG, new THREE.PointsMaterial({ size: .07, map: prick, transparent: true, depthWrite: false, color: 0xf4fbff }));
-stankP.frustumCulled = false; scene.add(stankP);
+stankP.frustumCulled = false; stankP.visible = false; scene.add(speglad(stankP));
 function plaska(x, y, z, n, kraft) {
   for (let k = 0; k < n; k++) {
     const i = stank.i++ % STANK, a = Math.random() * 6.28, r = Math.random() * kraft;
     stank.p.set([x, y, z], i * 3); stank.v.set([Math.cos(a) * r, kraft * (1.2 + Math.random() * 1.6), Math.sin(a) * r], i * 3);
-    stank.liv[i] = 1;
+    stank.liv[i] = 1; stankP.visible = true;
   }
 }
 
@@ -517,7 +591,7 @@ const FISKAR = Array.from({ length: 6 }, () => {
   const m = new THREE.Mesh(fiskG, new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, fog: false }));
   const g = new THREE.Sprite(new THREE.SpriteMaterial({ map: prick, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
   g.material.opacity = .55; m.add(g); g.scale.setScalar(2.2); g.position.z = -.01; m.userData.glod = g;
-  m.visible = false; scene.add(m);
+  m.visible = false; scene.add(speglad(m)); speglad(g);
   return m;
 });
 let uppFran = null;
@@ -525,8 +599,7 @@ const gomFiskar = () => { FISKAR.forEach(m => { m.visible = false; m.userData.ut
 
 // bojarna vid barriären ute till havs
 const bojG = new THREE.SphereGeometry(.45, 16, 10);
-const bojM = new THREE.InstancedMesh(bojG, new THREE.MeshLambertMaterial({ color: 0xd9342b }), 600);
-bojM.count = 0; bojM.frustumCulled = false; scene.add(bojM);
+const bojMat = new THREE.MeshLambertMaterial({ color: 0xd9342b });
 let bojarKlara = false;
 
 // ---------- läge ----------
@@ -555,7 +628,7 @@ let mat = { w: 1, h: 1 };
 new ResizeObserver(() => { mat = storlek(); }).observe(scen);
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
-const tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3();
+const tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3(), tmp3 = new THREE.Vector3();
 function lokalt(v) { return v.clone().applyQuaternion(kamera.quaternion).add(kamera.position); }
 
 // ---------- fotot av 2D-vyn: gör bytet mellan 2D och 3D osynligt ----------
@@ -569,6 +642,7 @@ const foto = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
 foto.renderOrder = 999; foto.frustumCulled = false; foto.visible = false; scene.add(foto);
 let fotoMitt = null;
 function taFoto() {
+  B().ritaNu(fore);                        // se till att 2D-vyn är ritad i just den här bilden
   const b = B(), g = document.getElementById('batGL'), o = document.getElementById('batCanvas');
   if (!g.width || !g.height) return;
   if (fotoCv.width !== g.width || fotoCv.height !== g.height) { fotoCv.width = g.width; fotoCv.height = g.height; fotoTex.dispose(); }
@@ -593,7 +667,9 @@ function laseStod(mjukt) {      // mjukt: kameran vrider sig dit (nytt kast meda
   let avst = 9;
   while (avst > 3 && b.strand((x + Math.cos(a) * avst) / U, (y + Math.sin(a) * avst) / U) * U < 1.2) avst -= 1;
   floteMal = { x: x + Math.cos(a) * avst, y: y + Math.sin(a) * avst };
-  if (!skogVid || Math.hypot(skogVid.x - x, skogVid.y - y) > 60) byggSkog(x, y);
+  if (skogJobb && Math.hypot(skogJobb.x - x, skogJobb.y - y) <= 60) klart(skogJobb.steg);   // på gång redan: gör klart
+  skogJobb = null;
+  if (!skogVid || Math.hypot(skogVid.x - x, skogVid.y - y) > 60) klart(byggSkog(x, y));
   // vattnets färg i området där man fiskar (samma nyans som i 2D-vyn)
   const ny = karta('nyans', bat.x, bat.y);
   if (PIX.nyans) vatten.material.uniforms.uDjupF.value.setRGB(ny[0], ny[1], ny[2]);
@@ -619,17 +695,17 @@ function uppdateraSpo(t, f, fas, ft) {
   const topp = topp0.clone().add(V3(0, -bojd * 1.1, -bojd * .2));
   const mitt = grepp.clone().addScaledVector(dir, L * .55).add(V3(0, -bojd * .2, 0));
   const kurva = new THREE.QuadraticBezierCurve3(grepp.clone().addScaledVector(dir, -.35), mitt, topp);
-  const ax = V3(0, 0, 0), ay = V3(0, 0, 0), tang = V3(0, 0, 0);
+  const ax = V3(0, 0, 0), ay = V3(0, 0, 0), tang = V3(0, 0, 0), pt = V3(0, 0, 0), UPP = V3(0, 1, 0);
   for (let i = 0; i <= SPO_N; i++) {
-    const u = i / SPO_N, pt = kurva.getPoint(u); kurva.getTangent(u, tang);
-    ax.crossVectors(tang, V3(0, 1, 0)).normalize(); ay.crossVectors(ax, tang).normalize();
+    const u = i / SPO_N; kurva.getPoint(u, pt); kurva.getTangent(u, tang);
+    ax.crossVectors(tang, UPP).normalize(); ay.crossVectors(ax, tang).normalize();
     const r = u < .14 ? .017 : lerp(.011, .0025, (u - .14) / .86);
     for (let k = 0; k < 7; k++) {
-      const a = k / 6 * 6.2832, q = pt.clone().addScaledVector(ax, Math.cos(a) * r).addScaledVector(ay, Math.sin(a) * r);
-      lokalt(q).toArray(spoPos, (i * 7 + k) * 3);
+      const a = k / 6 * 6.2832;
+      tmp2.copy(pt).addScaledVector(ax, Math.cos(a) * r).addScaledVector(ay, Math.sin(a) * r).applyQuaternion(kamera.quaternion).add(kamera.position).toArray(spoPos, (i * 7 + k) * 3);
     }
   }
-  spoG.attributes.position.needsUpdate = true; spoG.computeVertexNormals(); spoG.computeBoundingSphere();
+  spoG.attributes.position.needsUpdate = true; spoG.computeVertexNormals();
   // rullen under handtaget
   const rp = kurva.getPoint(.2); kurva.getTangent(.2, tang);
   rulle.position.copy(lokalt(rp));
@@ -646,6 +722,50 @@ function uppdateraSpo(t, f, fas, ft) {
   return lokalt(topp);
 }
 
+function byggBojar() {
+  const L = B().bojar; if (bojarKlara || !L.length) return;
+  const n = Math.min(600, L.length), M = new Float32Array(n * 16), m = new THREE.Matrix4();
+  for (let i = 0; i < n; i++) m.makeTranslation(L[i].x * U, .1, L[i].y * U).toArray(M, i * 16);
+  scene.add(utplacera(bojG, bojMat, n, M, null, true)); bojarKlara = true;
+}
+// ---------- förberedelser i bakgrunden ----------
+// Förr byggdes hela 3D-världen i samma ögonblick som man kastade, och spelet hackade till. Nu byggs den några millisekunder per
+// bild medan man åker båt, och skogen byggs om när båten har lagt sig still på ett nytt ställe.
+let terrJobb = null, skogJobb = null, varm = 0;    // varm: 0 = inte börjat, 1 = grafikprogrammen byggs, 2 = byggda, 3 = klart
+function forbered(b) {
+  if (!PIX.terrang || !PIX.vatten || !PIX.nyans) return;
+  const t0 = performance.now(), tid = () => performance.now() - t0 < 3;
+  if (!terrang) {
+    if (!terrJobb) terrJobb = byggTerrang();
+    while (tid()) if (terrJobb.next().done) { terrJobb = null; break; }
+    return;
+  }
+  byggBojar();
+  const bn = b.batNu(); if (bn.bild !== batId) { byggBat(bn); return; }
+  if (b.mal || b.hall || b.bat.v > 8) { return; }         // resten väntar tills båten ligger still
+  const x = b.bat.x * U, y = b.bat.y * U;
+  if (!skogVid || Math.hypot(skogVid.x - x, skogVid.y - y) > 60) {
+    if (!skogJobb || Math.hypot(skogJobb.x - x, skogJobb.y - y) > 5) skogJobb = { x, y, steg: byggSkog(x, y) };
+    while (tid()) if (skogJobb.steg.next().done) { skogJobb = null; break; }
+    return;
+  }
+  if (varm === 0) {                         // grafikkortets program byggs i förväg (annars hackar det vid första kastet)
+    varm = 1;
+    for (const o of speglas) o.material = o.userData.spegel;
+    const a = R.compileAsync(scene, kamera);
+    for (const o of speglas) o.material = o.userData.vanlig;
+    Promise.all([a, R.compileAsync(scene, kamera)]).catch(() => {}).then(() => { varm = 2; });
+  } else if (varm === 2 && batKlar) {       // en osynlig bild, så att allt ligger klart i grafikminnet
+    varm = 3;
+    for (const k in gubbTex) if (gubbTex[k].image) R.initTexture(gubbTex[k]);
+    kamera.position.set(x, OGA, y); kamera.rotation.set(-.4, 0, 0);
+    batGrupp.position.set(x, 0, y); himmel.position.copy(kamera.position);
+    R.setScissor(0, 0, 8, 8); R.setScissorTest(true);
+    rita();
+    R.setScissorTest(false);
+  }
+}
+
 function uppdatera(t, dt) {
   const b = B(), f = b.fiske, fas = f.fas, kort = b.kortOppet;
   const nyFas = fas !== fasFore;
@@ -653,12 +773,9 @@ function uppdatera(t, dt) {
   // 3D-vyn gäller hela kastet, fångstkortet och 3 sekunder efteråt (då kan man kasta igen utan att kameran far upp)
   const vill = !!FISKE[fas] || kort || (fas === 'sitter' && b.zoomKvar > 0 && lage !== 'av');
   if (vill && lage === 'av') {               // kastet börjar: 2D-vyn zoomar in medan 3D-världen förbereds
-    if (!terrang && PIX.terrang && b.redo) byggTerrang();
+    if (!terrang && PIX.terrang && b.redo) { klart(terrJobb || byggTerrang()); terrJobb = null; }
     if (!terrang) return false;
-    if (!bojarKlara && b.bojar.length) {
-      const m = new THREE.Matrix4(); b.bojar.forEach((o, i) => { m.makeTranslation(o.x * U, .1, o.y * U); bojM.setMatrixAt(i, m); });
-      bojM.count = Math.min(600, b.bojar.length); bojM.instanceMatrix.needsUpdate = true; bojarKlara = true;
-    }
+    byggBojar();
     laseStod(false); gomFiskar();
     const bn = b.batNu(); if (bn.bild !== batId) byggBat(bn);
     lage = 'zoom'; zoomT = 0;
@@ -716,7 +833,7 @@ function uppdatera(t, dt) {
   // spöet, handen och linan syns när man är nere
   const nere = p > .8;
   spo.visible = rulle.visible = arm.visible = nere;
-  const topp = uppdateraSpo(t, f, fas, fasT);
+  const topp = nere ? uppdateraSpo(t, f, fas, fasT) : tmp3;
 
   // flötet
   let fp = null, dopp = 0;
@@ -753,11 +870,12 @@ function uppdatera(t, dt) {
   const lp = lina.geometry.attributes.position.array;
   let slut = fp;
   lina.visible = !!slut && nere && fas !== 'upp';   // ingen lina till fisken när den dras upp (som i 2D-vyn)
-  if (slut) {
+  if (lina.visible) {
     const slak = fas === 'drillar' || fas === 'upp' ? .02 : fas === 'kastar' ? .1 : .5;
+    const slack = slak * Math.min(1, topp.distanceTo(slut) / 6);
     for (let i = 0; i < 40; i++) {
       const u = i / 39;
-      tmp.lerpVectors(topp, slut, u); tmp.y -= Math.sin(u * Math.PI) * slak * Math.min(1, topp.distanceTo(slut) / 6);
+      tmp.lerpVectors(topp, slut, u); tmp.y -= Math.sin(u * Math.PI) * slack;
       if (fas === 'drillar') tmp.y += Math.sin(u * Math.PI * 3 + t * 30) * .004;
       tmp.toArray(lp, i * 3);
     }
@@ -795,14 +913,16 @@ function uppdatera(t, dt) {
   } else if (!kort && uppFran) gomFiskar();
 
   // stänk
-  for (let i = 0; i < STANK; i++) {
+  let lever = false;
+  if (stankP.visible) for (let i = 0; i < STANK; i++) {
     if (stank.liv[i] <= 0) { stank.p[i * 3 + 1] = -99; continue; }
+    lever = true;
     stank.liv[i] -= dt * 1.4;
     stank.v[i * 3 + 1] -= 9.8 * dt;
     for (let c = 0; c < 3; c++) stank.p[i * 3 + c] += stank.v[i * 3 + c] * dt;
     if (stank.p[i * 3 + 1] < -.05) stank.liv[i] = 0;
   }
-  stankG.attributes.position.needsUpdate = true;
+  if (lever) stankG.attributes.position.needsUpdate = true; else stankP.visible = false;
   vatten.position.set(Math.round(kamera.position.x / 100) * 100, 0, Math.round(kamera.position.z / 100) * 100);
   const u = vatten.material.uniforms; u.uT.value = t; u.uKam.value.copy(kamera.position);
   // dimman på avstånd minskar när man är högt upp (annars blir allt grått ovanifrån)
@@ -817,27 +937,29 @@ function rita() {
   vatten.visible = false; gubbe.visible = false; foto.visible = false;
   const dolda = [spo, rulle, arm, lina];
   const synligt = dolda.map(o => o.visible); dolda.forEach(o => { o.visible = false; });
-  scene.scale.y = -1; scene.updateMatrixWorld();
-  R.clippingPlanes = [new THREE.Plane(V3(0, -1, 0), .02)];
-  R.setRenderTarget(spegel); R.render(scene, kamera);
-  R.setRenderTarget(null); R.clippingPlanes = [];
-  scene.scale.y = 1; scene.updateMatrixWorld();
+  for (const o of speglas) o.material = o.userData.spegel;
+  scene.scale.y = -1;
+  R.setRenderTarget(spegel); R.render(scene, kamera); R.setRenderTarget(null);
+  scene.scale.y = 1;
+  for (const o of speglas) o.material = o.userData.vanlig;
   dolda.forEach((o, i) => { o.visible = synligt[i]; });
   vatten.visible = true; gubbe.visible = gubbe.material.opacity > .01; foto.visible = fv;
   R.render(scene, kamera);
 }
 
+let ritadVid = -1;
 function slinga(n) {
   requestAnimationFrame(slinga);
   const dt = Math.min(.05, (n - fore) / 1000); fore = n;
   const b = B();
   if (!b || !b.redo || !document.getElementById('vy-bat').classList.contains('aktiv')) { if (lage !== 'av') { alfa = 0; lage = 'av'; p = 0; cv.style.visibility = 'hidden'; POV.aktiv = POV.tacker = false; sluta.classList.remove('syns'); } return; }
-  if (uppdatera(n / 1000, dt)) rita();
+  if (uppdatera(n / 1000, dt)) { if (!b.bakomKort(n, ritadVid)) { ritadVid = n; rita(); } }
+  else if (lage === 'av') forbered(b);
 }
 requestAnimationFrame(slinga);
 // för test: stega fram utan requestAnimationFrame
-POV.steg = (t, dt) => { if (uppdatera(t, dt)) rita(); };
-POV.lage = () => ({ p, alfa, lage });
+POV.steg = (t, dt) => { fore = t * 1000; if (uppdatera(t, dt)) rita(); };
+POV.lage = () => ({ p, alfa, lage, varm, trianglar: R.info.render.triangles, anrop: R.info.render.calls });
 // tryck på skärmen i 3D-vyn: under de 3 sekunderna efter fångstkortet går man ur 3D-vyn direkt
 POV.tryck = () => { const b = B(); if (b && b.fiske.fas === 'sitter' && !b.kortOppet && b.avbrytVanta) b.avbrytVanta(); };
 }

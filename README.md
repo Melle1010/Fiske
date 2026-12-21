@@ -41,3 +41,10 @@ Den sista i varje grupp är nästan omöjlig att få (1 på 25 000 fiskar med st
 
 - `app-ikon/`: app-ikonen (en abborre som hoppar ur vattnet), Play-ikonen 512 × 512, den runda "maskable"-varianten och Play-bannern 1024 × 500. Ritas om med `python3 rita_ikon.py`.
 - `prototyp/manifest.webmanifest` och `prototyp/sw.js` gör spelet till en installerbar webbapp (PWA), vilket behövs för att paketera det för Google Play med PWABuilder.
+
+## Prestanda
+
+- Vattenshadern (`prototyp/bat.js`) räknar bara det som syns i varje pixel. Lägger du till något: sätt det i en `if` där det annars blir noll.
+- 3D-vyn (`prototyp/pov3d.js`) förbereds lite i taget medan man åker båt (`forbered()`), och bara de rutor av världen som kameran ser ritas.
+- `prototyp/tre.js` är three.js med bara de delar som används. Använder `pov3d.js` något nytt ur `THREE`: kör `sh prototyp/verktyg/bygg_tre.sh`.
+- `prototyp/stod.js` lägger till sådant som saknas i äldre webbläsare (t.ex. iOS 15).

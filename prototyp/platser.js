@@ -61,7 +61,9 @@ function fangat(plats) {
 }
 // ritas på vattnet i båtvyn (världskoordinater). Glittret är gjort av små stjärnor som snurrar runt ringen.
 function rita(ctx, t) {
+  const B = window.__bat, mx = B.W / 2 / B.skala + RADIE * 1.3, my = B.H / B.skala + RADIE * 1.3;
   for (const q of ringar) {
+    if (Math.abs(q.x - B.kam.x) > mx || Math.abs(q.y - B.kam.y) > my) continue;   // syns inte
     const fram = Math.min(1, q.t / 1.2), a = fram * (1 - (q.borta || 0)), dia = q.typ === 'diamant';
     if (a <= 0) continue;
     const puls = 1 + Math.sin(t * 2.2 + q.id) * .04;

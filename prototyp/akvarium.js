@@ -75,10 +75,10 @@ function byggSim() {
       const w = bredd(f), sp = SPEL().SP[f.sp];
       el.className = `akv-fisk look-${f.look}`;
       el.style.width = w + 'px';
-      el.innerHTML = `<img src="${sp.img}" alt="" draggable="false"><span class="akv-namn">${SPEL().esc(sp.namn)}</span>`;
+      el.innerHTML = `<div class="akv-kropp"><div class="akv-skugga"><img src="${sp.img}" alt="" draggable="false"></div></div><span class="akv-namn">${SPEL().esc(sp.namn)}</span>`;
       el.addEventListener('click', () => { el.classList.add('visa'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('visa'), 2200); });
       simLager.appendChild(el);
-      s = { f, el, w, h: w / (sp.ar || 2.5), x: Math.random() * (W - w), y: 20 + Math.random() * (H * .6), vx: 0, vy: 0, dir: 1, fas: Math.random() * 6 };
+      s = { f, el, kropp: el.firstChild, w, h: w / (sp.ar || 2.5), x: Math.random() * (W - w), y: 20 + Math.random() * (H * .6), vx: 0, vy: 0, dir: 1, fas: Math.random() * 6 };
       nyttMal(s, W, H);
     }
     finns.delete(f.uid); nya.push(s);
@@ -92,12 +92,19 @@ function nyttMal(s, W, H) {
   s.fart = 22 + Math.random() * 28;              // px per sekund, lugnt
   s.vila = Math.random() < .3 ? 1 + Math.random() * 2 : 0;
 }
-let senast = 0;
+// Fiskarna simmar bara när tanken syns på skärmen, och måtten läses bara när de ändras (att läsa dem varje bild är dyrt).
+let senast = 0, synlig = false, tankW = 600, tankH = 320;
+new IntersectionObserver(l => {
+  synlig = l[l.length - 1].isIntersecting;
+  if (synlig) { tankW = tank.clientWidth; tankH = tank.clientHeight; }
+  tank.classList.toggle('vilar', !synlig);
+}).observe(tank);
+addEventListener('resize', () => { if (synlig) { tankW = tank.clientWidth; tankH = tank.clientHeight; } });
 function simma(t) {
   requestAnimationFrame(simma);
   const dt = Math.min(.05, (t - senast) / 1000 || 0); senast = t;
-  if (!vy.classList.contains('aktiv') || !sim.length) return;
-  const W = tank.clientWidth, H = tank.clientHeight;
+  if (!synlig || !sim.length) return;
+  const W = tankW, H = tankH;
   for (const s of sim) {
     s.fas += dt * 3;
     if (s.vila > 0) { s.vila -= dt; }
@@ -108,7 +115,7 @@ function simma(t) {
     }
     const gung = Math.sin(s.fas) * 3;
     s.el.style.transform = `translate(${s.x}px,${s.y + gung}px)`;
-    s.el.firstChild.style.transform = `scaleX(${s.dir}) rotate(${Math.sin(s.fas * .7) * 2}deg)`;
+    s.kropp.style.transform = `scaleX(${s.dir}) rotate(${Math.sin(s.fas * .7) * 2}deg)`;
   }
 }
 requestAnimationFrame(simma);
@@ -133,8 +140,11 @@ function tjana(sek, borta) {
   if (nya >= 1 && !borta) mynt(nya);
   return v;
 }
+let hamtaVisar = -1;
 function ritaHamta() {
   const hela = Math.floor(SPEL().S.akvKassa || 0), b = $('#akvHamta');
+  if (hela === hamtaVisar) return;
+  hamtaVisar = hela;
   b.disabled = hela < 1;
   b.classList.toggle('monster-guld', hela >= 1);
   b.firstElementChild.textContent = hela < 1 ? 'Samlar pengar …' : `Hämta ${hela.toLocaleString('sv-SE')} kr`;
@@ -183,6 +193,16 @@ addEventListener('resize', () => { const W = tank.clientWidth, H = tank.clientHe
   h += vaxt(4, 55, '#2f8a4a', 0) + vaxt(10, 38, '#3fa35a', -1.3) + vaxt(84, 60, '#2f8a4a', -.6) + vaxt(91, 42, '#4fb36a', -2);
   $('#akvDekor').innerHTML = h;
 })();
+
+// Medan sidan rullar pausas effekterna på fiskkorten (i Hinken och Akvariet), så att rullningen får all kraft.
+let rullT = 0;
+const listor = document.querySelectorAll('.hink-lista');
+addEventListener('scroll', e => {
+  if (e.target !== document && e.target !== document.body) return;
+  if (!rullT) listor.forEach(l => l.classList.add('rullar'));
+  clearTimeout(rullT);
+  rullT = setTimeout(() => { rullT = 0; listor.forEach(l => l.classList.remove('rullar')); }, 140);
+}, { capture: true, passive: true });
 
 window.Akvarium = { rita, PLATSER, RANTA };
 rita();

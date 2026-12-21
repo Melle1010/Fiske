@@ -72,3 +72,8 @@
 .fangst-skym .fangst.n3{box-shadow:0 8px 0 #2a0f50,0 0 50px rgba(160,100,255,.55)}
 .fangst-skym .fangst.n4{box-shadow:0 8px 0 #3d1203,0 0 60px rgba(255,120,30,.7)}
 .fangst-skym .fangst.n5{box-shadow:0 8px 0 #4a3200,0 0 70px rgba(255,200,40,.8)}
+
+/* Fiskbilden är full av små animationer. I ett eget lager ritas bara den om, inte hela kortlistan runt omkring. */
+.hink-lista .fv,.hink-lista .post::before{will-change:transform}
+/* Medan man rullar står kortens effekter still (klassen sätts i akvarium.js) och fortsätter direkt där de var när man stannar. */
+.hink-lista.rullar *,.hink-lista.rullar *::before,.hink-lista.rullar *::after,.hink-lista.rullar .post{animation-play-state:paused!important}

@@ -12,7 +12,7 @@ const START = { x: 700 * 10, y: 1560 * 10 };   // mitt i Hemsjön
 const BARR = 40 * VE;        // barriären (bojlinjen) ute till havs ligger så här långt in från kartans kant
 const BOJ_AVST = 520;        // avstånd mellan bojarna
 const KANT = 100;            // båtens avstånd till stranden
-const SYN = 1094;            // zoom (utzoomad 25 % från 875): (bredd + höjd) / 2 delat med SYN, så att stående och liggande skärm får samma zoom
+const SYN = 1641;            // zoom (875, sedan 25 % och 50 % utzoomad): (bredd + höjd) / 2 delat med SYN, så att stående och liggande skärm får samma zoom
 const VMAX = 190, SVANG = 2.6;
 const HALL_MS = 200, HALL_PX = 14;
 const SPAR_N = 40, SPAR_DT = .08;   // kölvattnets minnespunkter

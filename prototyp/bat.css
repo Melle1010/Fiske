@@ -1,0 +1,7 @@
+/* BÅT-fliken */
+.bat-kort{padding:10px;overflow:hidden}
+#batCanvas{display:block;width:100%;aspect-ratio:4/3;border-radius:20px;touch-action:none;cursor:pointer;background:#3a86c0;-webkit-user-select:none;user-select:none}
+@media (max-width:440px){
+  .flikar{gap:3px;padding:6px}
+  .flikar button{font-size:15px;padding:0 2px}
+}

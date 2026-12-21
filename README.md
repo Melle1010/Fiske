@@ -1,0 +1,36 @@
+# Fiske
+
+Ett enkelt 2D-fiskespel för mobil och iPad. Spelet ska vara lätt att förstå, med stora tydliga knappar och svensk text, så att även äldre och pensionärer kan spela det. Inspirationen är spel som Dredge: man åker runt med en båt och fiskar.
+
+Designen är inte spikad än. Just nu finns en prototyp för att prova fiskarna, de sällsynta varianterna och animationerna.
+
+## Vad finns i repot
+
+| Mapp | Innehåll |
+| --- | --- |
+| `prototyp/` | Den spelbara prototypen (HTML, CSS och JavaScript, inga byggsteg). |
+| `fiskar/` | 124 svenska fiskarter som `png` och `svg`, `fiskar.json` med namn och fakta, en översiktsbild, stilmallen (abborren) och verktygen som ritar fiskarna. Se `fiskar/LASMIG.md`. |
+| `fiskdesign/` | De allra första fiskdesignerna. |
+
+## Prototypen
+
+Öppna `prototyp/index.html` i en webbläsare. Prototypen har flikarna:
+
+- **Fiska**: tryck på Kasta och få en fisk.
+- **Hinken**: behåll eller sälj det du fångat.
+- **Index**: alla 124 arter och vilka varianter du har hittat.
+- **Testa**: välj exakt vilken fisk och variant du vill se.
+- **Båt**: sjön sedd uppifrån, tryck på vattnet så åker båten dit.
+
+## Sällsynthet
+
+Varje fisk kan få upp till tre sorters modifieringar, som multiplicerar priset:
+
+- **Storlek**: Liten, Stor, Gigantisk, Kolossal, Astronomisk.
+- **Utseende**: Mörk, Albino, Silvrig, Fläckig, Glittrig, Kristall, Guldig, Glödande, Regnbåge, Diamant.
+- **Ursprung**: Vild, Djuphavs, Frusen, Spöklik, Uråldrig, Månfisk, Stormfödd, Mytisk, Kunglig.
+
+## Stil
+
+- Fiskarna är realistiska: ingen kontur, men skuggade så att de nästan ser 3D ut. Alla är vända åt höger.
+- Gränssnittet har ljusblå bakgrund, vita rundade kort, mörk marinblå text och gröna Kasta/Behåll-knappar med en fet, rundad font.

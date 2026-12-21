@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Fiske – prototyp</title>
+<meta name="claude:search" content="En första prototyp av ett 2D-fiskespel för mobil och iPad. Man trycker på Kasta för att fånga en av 124 svenska fiskarter, får sällsynta varianter med animationer, sparar fisken i hinken eller säljer den, och fyller ett detaljerat fiskeindex. Ljusblå bakgrund, vita rundade kort och stora tydliga knappar.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="fx.css">
+<link rel="stylesheet" href="bat.css">
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <h1>Fiske</h1>
+    <div class="top-r">
+      <div class="pengar" id="pengar" aria-live="polite"><span id="pengarTal">0</span> kr</div>
+      <button class="rund" id="ljudKnapp" aria-label="Ljud av eller på"></button>
+    </div>
+  </header>
+
+  <main>
+    <!-- FISKA -->
+    <section id="vy-fiska" class="vy aktiv">
+      <div class="kort scen-kort">
+        <svg id="scen" viewBox="0 0 400 250" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <linearGradient id="himmel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe0f7"/><stop offset="1" stop-color="#eaf5fc"/></linearGradient>
+            <linearGradient id="vatten" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4f97c9"/><stop offset="1" stop-color="#1f5f99"/></linearGradient>
+          </defs>
+          <rect width="400" height="250" fill="url(#himmel)"/>
+          <circle cx="320" cy="42" r="20" fill="#fff4c9"/>
+          <path d="M0 92 C40 70 70 78 100 86 C130 66 170 70 210 88 C250 74 290 70 330 84 C360 76 385 78 400 86 V100 H0Z" fill="#7fa9a0"/>
+          <path d="M0 96 C50 84 90 90 140 94 C200 84 260 88 320 94 C360 90 390 92 400 94 V102 H0Z" fill="#5d8a83"/>
+          <rect y="98" width="400" height="152" fill="url(#vatten)"/>
+          <g id="vagor" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="2" stroke-linecap="round">
+            <path d="M-40 130 q10 -5 20 0 t20 0 M60 150 q10 -5 20 0 t20 0 M170 125 q10 -5 20 0 t20 0 M260 160 q10 -5 20 0 t20 0 M340 135 q10 -5 20 0 t20 0 M120 185 q10 -5 20 0 t20 0 M300 205 q10 -5 20 0 t20 0 M30 215 q10 -5 20 0 t20 0 M210 225 q10 -5 20 0 t20 0"/>
+          </g>
+          <g id="ringar"></g>
+          <path d="M0 220 L120 232 L120 250 L0 250Z" fill="#8a5a33"/>
+          <path d="M0 220 L120 232 L120 236 L0 224Z" fill="#a8723f"/>
+          <line x1="40" y1="236" x2="40" y2="250" stroke="#6b4426" stroke-width="5"/>
+          <line x1="100" y1="240" x2="100" y2="250" stroke="#6b4426" stroke-width="5"/>
+          <path id="lina" d="" fill="none" stroke="rgba(255,255,255,0.85)" stroke-width="1.2"/>
+          <line id="spo" x1="70" y1="246" x2="140" y2="150" stroke="#3b2a1a" stroke-width="4" stroke-linecap="round"/>
+          <g id="flote" transform="translate(140 150)">
+            <circle r="7" fill="#ffffff"/>
+            <path d="M-7 0 A7 7 0 0 1 7 0Z" fill="#c9302c"/>
+            <line x1="0" y1="-7" x2="0" y2="-13" stroke="#14243d" stroke-width="2"/>
+          </g>
+          <text id="napp" x="200" y="80" text-anchor="middle" font-family="Nunito" font-weight="900" font-size="36" fill="#14243d" opacity="0">NAPP!</text>
+        </svg>
+      </div>
+      <button class="knapp gron stor-knapp" id="kasta">
+        <svg aria-hidden="true" class="mon v" viewBox="0 0 120 100" preserveAspectRatio="xMinYMid meet"><path d="M-6 -6 C30 18 6 34 40 40" fill="none" stroke="rgba(255,255,255,0.32)" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round"/><g transform="translate(42 70) rotate(8) scale(0.95)" fill="none" stroke="rgba(255,255,255,0.32)" stroke-width="4" stroke-linecap="round"><circle cx="0" cy="-30" r="3.5"/><path d="M0 -26 V8 A8 8 0 0 1 -16 8 V1"/><path d="M-16 1 L-11 7"/></g><circle cx="86" cy="28" r="4" fill="none" stroke="rgba(255,255,255,0.32)" stroke-width="3"/><circle cx="96" cy="50" r="2.5" fill="none" stroke="rgba(255,255,255,0.32)" stroke-width="3"/></svg>
+        <svg aria-hidden="true" class="mon h" viewBox="0 0 120 100" preserveAspectRatio="xMaxYMid meet"><g transform="translate(78 58) rotate(-22) scale(0.85)" fill="none" stroke="rgba(255,255,255,0.32)" stroke-width="4" stroke-linecap="round"><circle cx="0" cy="-30" r="3.5"/><path d="M0 -26 V8 A8 8 0 0 1 -16 8 V1"/><path d="M-16 1 L-11 7"/></g><circle cx="30" cy="30" r="5" fill="none" stroke="rgba(255,255,255,0.32)" stroke-width="3"/><circle cx="22" cy="58" r="3.5" fill="none" stroke="rgba(255,255,255,0.32)" stroke-width="3"/><circle cx="40" cy="76" r="2.5" fill="none" stroke="rgba(255,255,255,0.32)" stroke-width="3"/><path d="M88 -6 C96 10 70 14 68 30" fill="none" stroke="rgba(255,255,255,0.32)" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round"/></svg>
+        <span>Kasta</span>
+      </button>
+      <p class="hint" id="fiskaHint">Tryck på Kasta för att fiska.</p>
+    </section>
+
+    <!-- BÅT -->
+    <section id="vy-bat" class="vy">
+      <div class="kort bat-kort">
+        <canvas id="batCanvas" aria-label="En rund sjö sedd uppifrån med din båt. Tryck på vattnet så åker båten dit, eller håll inne för att styra."></canvas>
+      </div>
+      <p class="hint">Tryck på vattnet så åker båten dit. Håll inne för att styra.</p>
+    </section>
+
+    <!-- HINKEN -->
+    <section id="vy-hinken" class="vy">
+      <div class="kort hink-topp">
+        <div>
+          <h2>Hinken</h2>
+          <p class="sub" id="hinkInfo">Tom</p>
+        </div>
+        <button class="knapp guld" id="saljAlla"><span>Sälj alla</span></button>
+      </div>
+      <div id="hinkLista" class="hink-lista"></div>
+    </section>
+
+    <!-- INDEX -->
+    <section id="vy-index" class="vy">
+      <div class="kort index-topp">
+        <h2>Fiskeindex</h2>
+        <div class="prog-rad"><span id="idxTal">0 av 124 arter</span><span id="idxPct">0 %</span></div>
+        <div class="prog"><i id="idxBar"></i></div>
+        <p class="sub" id="idxKombo" style="margin:10px 0 0"></p>
+        <h3 class="smal">Varianter du har hittat</h3>
+        <div id="idxVarianter" class="chips"></div>
+      </div>
+      <div class="seg" id="idxFilter">
+        <button data-f="alla" class="vald">Alla</button>
+        <button data-f="fangade">Fångade</button>
+        <button data-f="saknas">Saknas</button>
+      </div>
+      <div id="idxGrid" class="idx-grid"></div>
+    </section>
+
+    <!-- TESTA -->
+    <section id="vy-testa" class="vy">
+      <div class="kort">
+        <h2>Testa animationer</h2>
+        <p class="sub">Välj exakt vilken fisk du vill få, så ser du animationen direkt.</p>
+        <label class="falt">Art<select id="tArt"></select></label>
+        <label class="falt">Storlek<select id="tStorlek"></select></label>
+        <label class="falt">Utseende<select id="tUtseende"></select></label>
+        <label class="falt">Ursprung<select id="tUrsprung"></select></label>
+        <button class="knapp gron" id="tFa"><span>Få den här fisken</span></button>
+        <button class="knapp bla" id="tGalleri" style="margin-top:16px"><span>Visa alla varianter av arten</span></button>
+      </div>
+      <div class="kort">
+        <h2>Snabbtest</h2>
+        <p class="sub">Slumpa en fisk med en viss nivå av sällsynthet.</p>
+        <div class="snabb" id="snabb"></div>
+      </div>
+      <div class="kort">
+        <h2>Inställningar</h2>
+        <div class="vaxel-rad"><span>Turläge (sällsynta fiskar 20 gånger vanligare)</span><button role="switch" class="vaxel" id="tTur" aria-checked="false" aria-label="Turläge"><i></i></button></div>
+        <button class="knapp vit-bla" id="tNoll"><span>Nollställ allt</span></button>
+      </div>
+    </section>
+  </main>
+
+  <nav class="flikar" id="flikar">
+    <button data-v="fiska" class="vald">Fiska</button>
+    <button data-v="bat">Båt</button>
+    <button data-v="hinken">Hinken <b id="hinkAntal"></b></button>
+    <button data-v="index">Index</button>
+    <button data-v="testa">Testa</button>
+  </nav>
+</div>
+
+<div id="lager"></div>
+<div id="blixt"></div>
+<canvas id="fx"></canvas>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script src="bat.js"></script>
+</body>
+</html>

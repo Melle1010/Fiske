@@ -1,0 +1,65 @@
+/* ===== Fångstkort: tema per nivå, kant, ikoner, inkomst-animationer ===== */
+@property --v{syntax:'<angle>';inherits:false;initial-value:0deg}
+
+#lager .skym.fangst-skym{overflow-x:hidden;overflow-y:auto;perspective:1400px;align-items:safe center}
+.fangst-skym .fangst{animation:none;z-index:2;margin:auto;overflow:visible;max-height:none;border:5px solid transparent;transform-style:preserve-3d}
+.fangst-skym .fangst .band{border-radius:27px 27px 0 0}
+.fangst-skym .fv{z-index:3}
+
+/* nivå 2: sällsynt (blå) */
+.fangst.n2{background:linear-gradient(180deg,#f2f8ff,#d6e8f9) padding-box,linear-gradient(135deg,#8cc4ef,#1f5f99,#8cc4ef) border-box;box-shadow:0 8px 0 #9cbfe0,0 0 40px rgba(31,95,153,.45)}
+/* nivå 3: mycket sällsynt (lila, glitter) */
+.fangst.n3{background:radial-gradient(circle,rgba(255,255,255,.5) 0 1.2px,transparent 2px) 0 0/22px 20px padding-box,linear-gradient(160deg,#5b2a96,#2e1356) padding-box,conic-gradient(from var(--v),#c9a0ff,#7a3fb0,#f0e0ff,#7a3fb0,#c9a0ff) border-box;animation:kant 4s linear infinite;box-shadow:0 0 50px rgba(160,100,255,.55)}
+/* nivå 4: episk (orange, glöd) */
+.fangst.n4{background:radial-gradient(ellipse at 50% 0,#e2671d,#7a2608 60%,#3d1203) padding-box,conic-gradient(from var(--v),#ffe14d,#d0611b,#ff9f1c,#fff3b0,#d0611b,#ffe14d) border-box;animation:kant 3s linear infinite;box-shadow:0 0 60px rgba(255,120,30,.7)}
+/* nivå 5: legendarisk (guld, strålar) */
+.fangst.n5{background:repeating-conic-gradient(from var(--v) at 50% 30%,rgba(255,240,180,.16) 0 10deg,transparent 10deg 22deg) padding-box,radial-gradient(ellipse at 50% 25%,#d9a21a,#8a5d00 55%,#3d2800) padding-box,conic-gradient(from var(--v),#fff1a8,#e5a910,#fffbe0,#b9851a,#fff1a8) border-box;animation:kant 6s linear infinite;box-shadow:0 0 70px rgba(255,200,40,.8)}
+/* nivå 6: jackpott (regnbåge) */
+.fangst.n6{background:repeating-conic-gradient(from var(--v) at 50% 30%,rgba(255,255,255,.12) 0 8deg,transparent 8deg 18deg) padding-box,linear-gradient(135deg,#ff3b3b,#ff9f1c,#ffe14d,#3ddc84,#2aa7ff,#8f5bff,#ff3bd4) 0 0/300% 300% padding-box,conic-gradient(from var(--v),#ff3b3b,#ff9f1c,#ffe14d,#3ddc84,#2aa7ff,#8f5bff,#ff3bd4,#ff3b3b) border-box;animation:kant 2.5s linear infinite,regnbg 6s ease-in-out infinite;border-width:7px}
+.fangst.n6::before{content:"";position:absolute;inset:0;border-radius:27px;background:rgba(20,8,50,.45);pointer-events:none}
+.fangst.n6>*{position:relative}
+@keyframes kant{to{--v:360deg}}
+@keyframes regnbg{50%{background-position:0 0,100% 100%,0 0}}
+@keyframes pulsram{50%{box-shadow:0 0 90px rgba(255,255,255,.9)}}
+.fangst.n6{box-shadow:0 0 70px rgba(255,120,240,.8)}
+
+/* ljus text på mörka kort */
+.fangst.ljus h3,.fangst.ljus .fakta b{color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.3)}
+.fangst.ljus .latin,.fangst.ljus .multi{color:rgba(255,255,255,.85)}
+.fangst.ljus .fakta div,.fangst.ljus .raknare div{background:rgba(255,255,255,.14);backdrop-filter:blur(2px)}
+.fangst.ljus .fakta small,.fangst.ljus .raknare small{color:rgba(255,255,255,.8)}
+.fangst.ljus .raknare b{color:#fff}
+.fangst.ljus .raknare .okade{background:rgba(120,255,160,.25)}
+.fangst.ljus .raknare .okade b{color:#c8ffd8}
+.fangst.ljus .fakta .varde b{color:#ffe27a}
+.fangst.n5 .band,.fangst.n6 .band{box-shadow:0 4px 0 rgba(0,0,0,.2)}
+.fangst.n3 .band{background:#7a3fb0}.fangst.n4 .band{background:#d0611b}
+
+/* strålfält bakom kortet */
+.stralfalt{position:fixed;left:50%;top:50%;width:160vmax;height:160vmax;margin:-80vmax 0 0 -80vmax;pointer-events:none;background:repeating-conic-gradient(var(--sf) 0 7deg,transparent 7deg 16deg);-webkit-mask:radial-gradient(circle,#000 8%,transparent 48%);mask:radial-gradient(circle,#000 8%,transparent 48%);animation:snurr 20s linear infinite,tona .8s;z-index:0}
+.stralfalt.regn{background:repeating-conic-gradient(rgba(255,80,80,.35) 0 7deg,transparent 7deg 16deg,rgba(255,220,60,.35) 16deg 23deg,transparent 23deg 32deg,rgba(60,170,255,.35) 32deg 39deg,transparent 39deg 48deg,rgba(200,90,255,.35) 48deg 55deg,transparent 55deg 64deg)}
+
+/* ikoner runt kortet */
+.ikonfalt{position:fixed;inset:0;pointer-events:none;z-index:1}
+.ikon{position:absolute;width:var(--st,40px);height:var(--st,40px);animation:ikonin .6s cubic-bezier(.2,1.6,.4,1) both,sväva var(--t,3s) ease-in-out infinite;filter:drop-shadow(0 4px 6px rgba(0,0,0,.35))}
+.ikon svg{width:100%;height:100%;display:block;animation:ikonvrid var(--t,3s) ease-in-out infinite}
+@keyframes ikonin{from{transform:scale(0) rotate(-90deg);opacity:0}}
+@keyframes sväva{50%{translate:0 -14px}}
+@keyframes ikonvrid{50%{transform:rotate(12deg) scale(1.08)}}
+
+/* ljusstråle (legendarisk) */
+.ljusstrale{position:fixed;left:50%;top:0;width:340px;margin-left:-170px;height:100vh;background:linear-gradient(90deg,transparent,rgba(255,240,170,.55) 35%,rgba(255,255,255,.9) 50%,rgba(255,240,170,.55) 65%,transparent);filter:blur(6px);pointer-events:none;animation:stralein 1.8s ease-out forwards;z-index:0}
+.ljusstrale.regn{background:linear-gradient(90deg,transparent,rgba(255,100,200,.5) 30%,rgba(255,255,255,.95) 50%,rgba(100,200,255,.5) 70%,transparent)}
+@keyframes stralein{0%{transform:scaleX(0);opacity:0}15%{transform:scaleX(1);opacity:1}70%{opacity:.8}100%{opacity:0;transform:scaleX(1.6)}}
+.ljusring{position:fixed;left:50%;top:50%;width:200px;height:200px;margin:-100px 0 0 -100px;border-radius:50%;border:8px solid var(--rc,#8cc4ef);pointer-events:none;animation:ljusring .9s ease-out forwards;z-index:2}
+@keyframes ljusring{from{transform:scale(.2);opacity:1}to{transform:scale(5);opacity:0;border-width:1px}}
+
+/* skugga -> blixt (mycket sällsynt) */
+.fv.skuggfas .fv-fish img,.fv.skuggfas .fv-ov,.fv.skuggfas .fv-ov2{filter:brightness(0)!important;opacity:1}
+.fv.skuggfas .fv-front{opacity:0}
+
+@media (max-width:520px){.ljusstrale{width:220px;margin-left:-110px}}
+@media (prefers-reduced-motion:reduce){.stralfalt,.ikon,.ikon svg,.fangst{animation:none!important}}
+.fangst-skym .fakta{flex-wrap:nowrap}
+.fangst-skym .fakta div{flex:1 1 0;min-width:0;max-width:220px}
+@media (max-width:520px){#lager .skym.fangst-skym{padding:10px}.fangst-skym .fakta b{font-size:24px}}

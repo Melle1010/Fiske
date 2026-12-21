@@ -1,0 +1,719 @@
+{
+// ================= DATA =================
+const ARTER = window.ARTER;
+const SP = Object.fromEntries(ARTER.map(a => [a.id, a]));
+const ART_RAR = {
+  v: { n: 'Vanlig art', w: 100, p: 8 },
+  o: { n: 'Ovanlig art', w: 40, p: 18 },
+  s: { n: 'Sällsynt art', w: 14, p: 45 },
+  m: { n: 'Mycket sällsynt art', w: 4, p: 120 },
+  l: { n: 'Legendarisk art', w: 1, p: 400 },
+};
+// färg per sällsynthet
+const RC = { vanlig: '#6b7c93', ovanlig: '#2a8f48', sallsynt: '#1f5f99', msallsynt: '#7a3fb0', episk: '#d0611b', legend: 'legend' };
+const RN = { vanlig: 'vanlig', ovanlig: 'ovanlig', sallsynt: 'sällsynt', msallsynt: 'mycket sällsynt', episk: 'episk', legend: 'legendarisk' };
+
+const STORLEK = [
+  { id: 'liten', n: 'Liten', m: 0.7, r: 'vanlig', p: 22, s: 0.72 },
+  { id: 'normal', n: 'Normal', m: 1, r: null, p: 52.6, s: 0.9 },
+  { id: 'stor', n: 'Stor', m: 1.5, r: 'ovanlig', p: 16, s: 1 },
+  { id: 'gigantisk', n: 'Gigantisk', m: 3, r: 'sallsynt', p: 6, s: 1.08 },
+  { id: 'kolossal', n: 'Kolossal', m: 6, r: 'msallsynt', p: 2.6, s: 1.16 },
+  { id: 'astronomisk', n: 'Astronomisk', m: 15, r: 'legend', p: 0.8, s: 1.3 },
+];
+const UTSEENDE = [
+  { id: 'vanlig', n: 'Vanlig', m: 1, r: null, p: 70 },
+  { id: 'mork', n: 'Mörk', m: 1.3, r: 'vanlig', p: 10 },
+  { id: 'albino', n: 'Albino', m: 1.8, r: 'ovanlig', p: 4 },
+  { id: 'silvrig', n: 'Silvrig', m: 2, r: 'ovanlig', p: 4 },
+  { id: 'flackig', n: 'Fläckig', m: 2, r: 'ovanlig', p: 4 },
+  { id: 'glittrig', n: 'Glittrig', m: 3, r: 'sallsynt', p: 3 },
+  { id: 'kristall', n: 'Kristall', m: 4, r: 'sallsynt', p: 2 },
+  { id: 'guldig', n: 'Guldig', m: 5, r: 'msallsynt', p: 1.4 },
+  { id: 'glodande', n: 'Glödande', m: 6, r: 'msallsynt', p: 1.1 },
+  { id: 'regnbage', n: 'Regnbåge', m: 8, r: 'episk', p: 0.4 },
+  { id: 'diamant', n: 'Diamant', m: 12, r: 'legend', p: 0.1 },
+];
+const URSPRUNG = [
+  { id: 'vanlig', n: 'Vanlig', m: 1, r: null, p: 80.3 },
+  { id: 'vild', n: 'Vild', m: 1.5, r: 'ovanlig', p: 10 },
+  { id: 'djuphavs', n: 'Djuphavs', m: 3, r: 'sallsynt', p: 4 },
+  { id: 'frusen', n: 'Frusen', m: 4, r: 'sallsynt', p: 3 },
+  { id: 'spoklik', n: 'Spöklik', m: 6, r: 'msallsynt', p: 1.4 },
+  { id: 'uraldrig', n: 'Uråldrig', m: 10, r: 'episk', p: 0.6 },
+  { id: 'manfisk', n: 'Månfisk', m: 12, r: 'episk', p: 0.3 },
+  { id: 'stormfodd', n: 'Stormfödd', m: 12, r: 'episk', p: 0.3 },
+  { id: 'mytisk', n: 'Mytisk', m: 25, r: 'legend', p: 0.08 },
+  { id: 'kunglig', n: 'Kunglig', m: 40, r: 'legend', p: 0.02 },
+];
+const ST = Object.fromEntries(STORLEK.map(x => [x.id, x]));
+const UT = Object.fromEntries(UTSEENDE.map(x => [x.id, x]));
+const UR = Object.fromEntries(URSPRUNG.map(x => [x.id, x]));
+const TOTAL_VAR = STORLEK.length + UTSEENDE.length + URSPRUNG.length; // 27 per art
+const KOMBO_ART = STORLEK.length * UTSEENDE.length * URSPRUNG.length; // 660 per art
+const KOMBO_ALLA = KOMBO_ART * 124;
+const kNyckel = f => `${f.sp}|${f.storlek}|${f.look}|${f.orig}`;
+const kombosFor = id => Object.keys(S.kombo).filter(k => k.startsWith(id + '|')).length;
+const NIVAER = [
+  { n: 'Vanlig fångst', c: '#6b7c93' },
+  { n: 'Ovanlig fångst!', c: '#2a8f48' },
+  { n: 'Sällsynt fångst!', c: '#1f5f99' },
+  { n: 'Mycket sällsynt!', c: '#7a3fb0' },
+  { n: 'EPISK FÅNGST!', c: '#d0611b' },
+  { n: 'LEGENDARISK!', c: '#e5a910' },
+  { n: 'JACKPOTT!!!', c: '#ff3bd4' },
+];
+
+// ================= SPARAT LÄGE =================
+const NYCKEL = 'fiske-prototyp-v1';
+let S = { pengar: 0, hink: [], idx: {}, kombo: {}, ljud: true, tur: false, uid: 1 };
+try { const s = JSON.parse(localStorage.getItem(NYCKEL)); if (s) S = Object.assign(S, s); } catch (e) {}
+S.kombo = S.kombo || {};
+const spara = () => { try { localStorage.setItem(NYCKEL, JSON.stringify(S)); } catch (e) {} };
+
+// ================= HJÄLP =================
+const $ = s => document.querySelector(s);
+const vanta = ms => new Promise(r => setTimeout(r, ms));
+const kr = n => Math.round(n).toLocaleString('sv-SE') + ' kr';
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const vikt = kg => kg >= 1000 ? (kg / 1000).toLocaleString('sv-SE', { maximumFractionDigits: 2 }) + ' ton'
+  : kg >= 1 ? kg.toLocaleString('sv-SE', { maximumFractionDigits: kg >= 100 ? 0 : 1 }) + ' kg'
+  : Math.max(1, Math.round(kg * 1000)) + ' g';
+const reducera = matchMedia('(prefers-reduced-motion: reduce)');
+function valjVikt(lista, tur, nyckel = 'p') {
+  const v = lista.map(x => x[nyckel] * (tur && x.r && x.r !== 'vanlig' ? 20 : 1));
+  let r = Math.random() * v.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < lista.length; i++) { r -= v[i]; if (r <= 0) return lista[i]; }
+  return lista[lista.length - 1];
+}
+
+// ================= LJUD =================
+let AC = null;
+function ton(f, start, dur, typ = 'sine', vol = 0.15) {
+  if (!S.ljud) return;
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    const t = AC.currentTime + start, o = AC.createOscillator(), g = AC.createGain();
+    o.type = typ; o.frequency.setValueAtTime(f, t);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.015); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g).connect(AC.destination); o.start(t); o.stop(t + dur + 0.05);
+  } catch (e) {}
+}
+function glid(f1, f2, start, dur, typ = 'sine', vol = 0.12) {
+  if (!S.ljud) return;
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    const t = AC.currentTime + start, o = AC.createOscillator(), g = AC.createGain();
+    o.type = typ; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g).connect(AC.destination); o.start(t); o.stop(t + dur + 0.05);
+  } catch (e) {}
+}
+const LJ = {
+  kast: () => glid(900, 300, 0, 0.35, 'sine', 0.08),
+  plask: () => { glid(500, 120, 0, 0.25, 'triangle', 0.12); glid(1200, 400, 0.02, 0.15, 'sine', 0.05); },
+  napp: () => { ton(660, 0, 0.12, 'square', 0.07); ton(880, 0.1, 0.18, 'square', 0.07); },
+  niva: n => {
+    const skalor = [[523, 659], [523, 659, 784], [523, 659, 784, 1047], [587, 740, 880, 1175, 1480], [523, 659, 784, 1047, 1319, 1568],
+      [392, 523, 659, 784, 1047, 1319, 1568, 2093], [523, 659, 784, 1047, 784, 1047, 1319, 1568, 2093, 2637]];
+    const s = skalor[n], typ = n >= 4 ? 'triangle' : 'sine';
+    s.forEach((f, i) => ton(f, i * (n >= 5 ? 0.09 : 0.08), 0.35, typ, 0.12));
+    if (n >= 5) s.forEach((f, i) => ton(f * 2, 0.8 + i * 0.05, 0.4, 'sine', 0.05));
+  },
+  forvantan: dur => { glid(120, 900, 0, dur, 'sawtooth', 0.04); glid(240, 1800, 0, dur, 'sine', 0.05); },
+  nyart: () => { [392, 523, 659, 784].forEach((f, i) => ton(f, i * 0.12, 0.5, 'triangle', 0.12)); ton(1047, 0.5, 0.9, 'triangle', 0.14); ton(1319, 0.5, 0.9, 'sine', 0.08); },
+  mynt: i => ton(1300 + (i % 5) * 140, 0, 0.12, 'square', 0.035),
+  tick: () => ton(1800, 0, 0.03, 'square', 0.02),
+  behall: () => { ton(440, 0, 0.12, 'triangle', 0.1); ton(587, 0.08, 0.18, 'triangle', 0.1); },
+};
+
+// ================= PARTIKLAR =================
+const cv = $('#fx'), cx = cv.getContext('2d');
+let P = [], loopar = false, dpr = 1;
+function anpassa() { dpr = Math.min(2, devicePixelRatio || 1); cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; }
+anpassa(); addEventListener('resize', anpassa);
+const REGN = ['#ff3b3b', '#ff9f1c', '#ffe14d', '#3ddc84', '#2aa7ff', '#8f5bff', '#ff3bd4'];
+function burst(x, y, n, o = {}) {
+  if (reducera.matches) n = Math.min(n, 12);
+  const f = o.farger || ['#ffffff'];
+  for (let i = 0; i < n; i++) {
+    const a = (o.vinkel ?? Math.random() * Math.PI * 2) + (o.spridning ? (Math.random() - 0.5) * o.spridning : 0);
+    const sp = (o.fart || 8) * (0.35 + Math.random() * 0.8);
+    P.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - (o.upp || 0), g: o.g ?? 0.22, liv: 0, max: (o.liv || 70) * (0.7 + Math.random() * 0.6),
+      c: f[(Math.random() * f.length) | 0], form: o.form || 'konf', st: (o.st || 8) * (0.6 + Math.random() * 0.8), rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.4, drag: o.drag ?? 0.985 });
+  }
+  if (!loopar) { loopar = true; requestAnimationFrame(rita); }
+}
+function rita() {
+  cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  cx.clearRect(0, 0, innerWidth, innerHeight);
+  P = P.filter(p => p.liv < p.max);
+  for (const p of P) {
+    p.liv++; p.vx *= p.drag; p.vy = p.vy * p.drag + p.g; p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+    const a = Math.min(1, (p.max - p.liv) / 20);
+    cx.globalAlpha = a; cx.save(); cx.translate(p.x, p.y); cx.rotate(p.rot);
+    if (p.form === 'konf') { cx.fillStyle = p.c; cx.fillRect(-p.st / 2, -p.st / 4, p.st, p.st / 2 * (0.4 + Math.abs(Math.cos(p.rot * 2)))); }
+    else if (p.form === 'gnista') { cx.globalCompositeOperation = 'lighter'; cx.fillStyle = p.c; cx.beginPath(); cx.arc(0, 0, p.st / 2, 0, 7); cx.fill(); }
+    else if (p.form === 'stjarna') {
+      cx.fillStyle = p.c; cx.beginPath(); const r = p.st;
+      for (let i = 0; i < 8; i++) { const rr = i % 2 ? r * 0.28 : r; const aa = i * Math.PI / 4; cx.lineTo(Math.cos(aa) * rr, Math.sin(aa) * rr); }
+      cx.fill();
+    } else if (p.form === 'mynt') {
+      const w = Math.abs(Math.cos(p.rot * 1.5)) * p.st + 1;
+      cx.fillStyle = '#b9851a'; cx.beginPath(); cx.ellipse(0, 1.5, w, p.st, 0, 0, 7); cx.fill();
+      cx.fillStyle = '#f7c948'; cx.beginPath(); cx.ellipse(0, 0, w, p.st, 0, 0, 7); cx.fill();
+      cx.fillStyle = '#fff1a8'; cx.beginPath(); cx.ellipse(-w * 0.3, -p.st * 0.3, w * 0.3, p.st * 0.25, 0, 0, 7); cx.fill();
+    } else if (p.form === 'droppe') { cx.fillStyle = p.c; cx.beginPath(); cx.arc(0, 0, p.st / 2, 0, 7); cx.fill(); }
+    cx.restore(); cx.globalCompositeOperation = 'source-over';
+  }
+  cx.globalAlpha = 1;
+  if (P.length) requestAnimationFrame(rita); else { loopar = false; cx.clearRect(0, 0, innerWidth, innerHeight); }
+}
+function blixt(styrka = 0.8, ms = 350) { $('#blixt').animate([{ opacity: styrka }, { opacity: 0 }], { duration: ms, easing: 'ease-out' }); }
+function skaka(n) { const a = $('#app'), l = $('#lager'); for (const el of [a, l]) { el.classList.remove('skak1', 'skak2', 'skak3'); void el.offsetWidth; el.classList.add('skak' + n); } }
+function centrum(el) { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }
+
+// ================= FISKBILD =================
+const slump = (a, b) => a + Math.random() * (b - a);
+function bakgrund(o, mini) {
+  let h = '';
+  const n = mini ? 0.5 : 1;
+  if (o === 'vild') for (let i = 0; i < 9 * n; i++) h += `<i class="vass" style="left:${i * 12 + slump(-3, 3)}%;height:${slump(25, 55)}%;animation-delay:${-slump(0, 3)}s;opacity:.55"></i>`;
+  if (o === 'djuphavs') for (let i = 0; i < 12 * n; i++) h += `<i class="bubbla" style="left:${slump(4, 94)}%;--b:${slump(5, 16)}px;--t:${slump(3, 6)}s;animation-delay:${-slump(0, 6)}s"></i>`;
+  if (o === 'frusen') for (let i = 0; i < 10 * n; i++) h += `<i class="flinga" style="left:${slump(2, 96)}%;--b:${slump(10, 20)}px;--t:${slump(4, 8)}s;animation-delay:${-slump(0, 8)}s">❄</i>`;
+  if (o === 'spoklik') h += `<i class="dimma" style="left:-10%;top:10%"></i><i class="dimma" style="left:30%;top:55%;animation-delay:-3s"></i>`;
+  if (o === 'uraldrig') { const id = 'rc' + Math.random().toString(36).slice(2, 8); h += `<svg class="runor" viewBox="0 0 200 200"><defs><path id="${id}" d="M100 100 m-80 0 a80 80 0 1 1 160 0 a80 80 0 1 1 -160 0"/></defs><circle cx="100" cy="100" r="92" fill="none" stroke="#5c4420" stroke-width="3"/><circle cx="100" cy="100" r="68" fill="none" stroke="#5c4420" stroke-width="2"/><text font-size="17" fill="#5c4420" font-weight="900" letter-spacing="4"><textPath href="#${id}">ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗᛚᛜᛞᛟᚠᚢᚦᚨ</textPath></text></svg>`; }
+  if (o === 'manfisk') { h += '<i class="mane"></i>'; for (let i = 0; i < 16 * n; i++) h += `<i class="stjarna" style="left:${slump(3, 97)}%;top:${slump(3, 95)}%;animation-delay:${-slump(0, 2)}s;transform:scale(${slump(.5, 1.3)})"></i>`; }
+  if (o === 'stormfodd') h += `<i class="moln" style="left:10%;width:30%"></i><i class="moln" style="left:58%;width:34%"></i><svg class="blixtpil" viewBox="0 0 40 100"><path d="M24 0 L6 52 H20 L10 100 L36 40 H22 L32 0Z" fill="#fff59d"/></svg>`;
+  if (o === 'mytisk' || o === 'kunglig') h += '<i class="stralar2"></i>';
+  if (o === 'mytisk') for (let i = 0; i < 8 * n; i++) h += `<i class="glyf" style="left:${slump(5, 92)}%;top:${slump(10, 80)}%;--b:${slump(14, 24)}px;--t:${slump(3, 5)}s;animation-delay:${-slump(0, 5)}s">${'✦✧❂☾✶⚝'[(Math.random() * 6) | 0]}</i>`;
+  return h;
+}
+function framfor(o, look, mini) {
+  let h = '';
+  if (o === 'frusen') h += '<i class="is"></i>';
+  if (o === 'kunglig') h += '<svg class="krona" viewBox="0 0 84 56" aria-hidden="true"><path d="M6 50 L2 12 L22 30 L42 4 L62 30 L82 12 L78 50Z" fill="#f7c948"/><rect x="6" y="44" width="72" height="10" rx="3" fill="#e5a910"/><circle cx="42" cy="22" r="5" fill="#c9302c"/><circle cx="22" cy="38" r="4" fill="#1f5f99"/><circle cx="62" cy="38" r="4" fill="#2a8f48"/><circle cx="2" cy="12" r="4" fill="#f7c948"/><circle cx="42" cy="4" r="4" fill="#f7c948"/><circle cx="82" cy="12" r="4" fill="#f7c948"/></svg>';
+  if (!mini && ['glittrig', 'diamant', 'guldig', 'glodande', 'regnbage', 'kristall'].includes(look)) {
+    const n = look === 'diamant' ? 14 : look === 'glittrig' ? 12 : 6;
+    const col = { guldig: '#ffe27a', glodande: '#9dffe0', regnbage: '#fff', kristall: '#dff6ff' }[look] || '#fff';
+    for (let i = 0; i < n; i++) h += `<i class="gnista" style="left:${slump(8, 90)}%;top:${slump(15, 80)}%;--g:${slump(10, 24)}px;animation-delay:${-slump(0, 1.6)}s;background:${col}"></i>`;
+  }
+  return h;
+}
+function fiskbild(f, opt = {}) {
+  const sp = SP[f.sp], st = ST[f.storlek] || ST.normal;
+  return `<div class="fv ${opt.mini ? 'mini' : ''} look-${f.look} orig-${f.orig} storlek-${st.id}" style="--img:url('${sp.img}');--s:${opt.mini ? Math.min(st.s, 1.05) : st.s}">
+    <div class="fv-back">${bakgrund(f.orig, opt.mini)}</div>
+    <div class="fv-fish"><img src="${sp.img}" alt="${esc(sp.namn)}" draggable="false"><div class="fv-ov"></div><div class="fv-ov2"></div></div>
+    <div class="fv-front">${framfor(f.orig, f.look, opt.mini)}</div></div>`;
+}
+function chip(x, ny) {
+  if (!x || !x.r) return '';
+  const c = RC[x.r];
+  return `<span class="chip ${c === 'legend' ? 'legend' : ''}" style="--c:${c}">${x.n} ×${String(x.m).replace('.', ',')}${ny ? '<span class="ny">NY</span>' : ''}</span>`;
+}
+function chips(f, nya = {}) {
+  return chip(ST[f.storlek], nya.storlek) + chip(UT[f.look], nya.look) + chip(UR[f.orig], nya.orig);
+}
+
+// ================= FÅNGST-LOGIK =================
+function multi(f) { return ST[f.storlek].m * UT[f.look].m * UR[f.orig].m; }
+function skapaFisk(spId, storlek, look, orig) {
+  const sp = SP[spId];
+  const r = Math.pow(Math.random(), 1.6);
+  const bas = sp.min + (sp.max - sp.min) * r;
+  const snitt = (sp.min + sp.max) / 2;
+  const kg = bas * ST[storlek].m;
+  const pris = Math.max(1, Math.round(ART_RAR[sp.r].p * (0.6 + 0.8 * (bas - sp.min) / (sp.max - sp.min || 1)) * multi({ storlek, look, orig })));
+  return { uid: S.uid++, sp: spId, storlek, look, orig, kg, pris, t: Date.now() };
+}
+function slumpaFisk() {
+  const tur = S.tur;
+  const sp = valjVikt(ARTER.map(a => ({ id: a.id, p: ART_RAR[a.r].w, r: a.r === 'v' ? 'vanlig' : 'x' })), tur);
+  const st = valjVikt(STORLEK, tur), ut = valjVikt(UTSEENDE, tur);
+  let ur = valjVikt(URSPRUNG, tur);
+  if (ur.id === 'kunglig' && S.idx[sp.id]?.orig?.kunglig) ur = UR.vanlig; // en kunglig per art
+  return skapaFisk(sp.id, st.id, ut.id, ur.id);
+}
+function niva(f) {
+  const m = (ST[f.storlek].m > 1 ? ST[f.storlek].m : 1) * UT[f.look].m * UR[f.orig].m;
+  let n = m < 1.5 ? 0 : m < 3 ? 1 : m < 6 ? 2 : m < 15 ? 3 : m < 60 ? 4 : m < 500 ? 5 : 6;
+  const r = [ST[f.storlek].r, UT[f.look].r, UR[f.orig].r];
+  if (r.includes('legend')) n = Math.max(n, 5);
+  if (r.includes('episk')) n = Math.max(n, 4);
+  const ar = SP[f.sp].r;
+  if (ar === 'l') n = Math.max(n, 4); else if (ar === 'm') n = Math.max(n, 2);
+  return n;
+}
+function registrera(f) {
+  const e = S.idx[f.sp] || (S.idx[f.sp] = { antal: 0, tyngst: 0, bast: 0, forst: Date.now(), storlek: {}, look: {}, orig: {}, bastF: null });
+  const nya = { art: e.antal === 0, storlek: !e.storlek[f.storlek], look: !e.look[f.look], orig: !e.orig[f.orig], kombo: !S.kombo[kNyckel(f)] };
+  S.kombo[kNyckel(f)] = 1;
+  e.antal++; e.storlek[f.storlek] = 1; e.look[f.look] = 1; e.orig[f.orig] = 1;
+  if (f.kg > e.tyngst) e.tyngst = f.kg;
+  if (f.pris > e.bast) { e.bast = f.pris; e.bastF = { sp: f.sp, storlek: f.storlek, look: f.look, orig: f.orig }; }
+  spara();
+  return nya;
+}
+const hittade = e => e ? Object.keys(e.storlek).length + Object.keys(e.look).length + Object.keys(e.orig).length : 0;
+
+// ================= FISKA =================
+let upptagen = false;
+const flote = $('#flote'), lina = $('#lina');
+const SPETS = [140, 150];
+function satFlote(x, y) { flote.setAttribute('transform', `translate(${x} ${y})`); const mx = (SPETS[0] + x) / 2, my = Math.max(SPETS[1], y) + 18; lina.setAttribute('d', `M${SPETS[0]} ${SPETS[1]} Q${mx} ${my} ${x} ${y}`); }
+function anim(ms, fn) { return new Promise(res => { const t0 = performance.now(); const steg = t => { const k = Math.min(1, (t - t0) / ms); fn(k); k < 1 ? requestAnimationFrame(steg) : res(); }; requestAnimationFrame(steg); }); }
+function ring(x, y, f = 'rgba(255,255,255,0.8)') {
+  const g = document.createElementNS('http://www.w3.org/2000/svg', 'ellipse');
+  g.setAttribute('cx', x); g.setAttribute('cy', y); g.setAttribute('fill', 'none'); g.setAttribute('stroke', f); g.setAttribute('stroke-width', 2);
+  $('#ringar').appendChild(g);
+  anim(900, k => { g.setAttribute('rx', 6 + k * 40); g.setAttribute('ry', 2 + k * 12); g.setAttribute('opacity', 1 - k); }).then(() => g.remove());
+}
+async function kastaAnim() {
+  const mal = [slump(200, 340), slump(130, 190)];
+  LJ.kast();
+  await anim(650, k => { const x = SPETS[0] + (mal[0] - SPETS[0]) * k; const y = SPETS[1] + (mal[1] - SPETS[1]) * k - Math.sin(k * Math.PI) * 90; satFlote(x, y); });
+  LJ.plask(); ring(...mal); setTimeout(() => ring(...mal), 250);
+  const vant = slump(500, 1300), t0 = performance.now();
+  await anim(vant, k => satFlote(mal[0], mal[1] + Math.sin((performance.now() - t0) / 220) * 1.5));
+  // napp
+  LJ.napp();
+  $('#napp').animate([{ opacity: 0, transform: 'scale(.5)', transformOrigin: '200px 80px' }, { opacity: 1, transform: 'scale(1.15)', transformOrigin: '200px 80px' }, { opacity: 1, transform: 'scale(1)', transformOrigin: '200px 80px' }, { opacity: 0 }], { duration: 900 });
+  await anim(500, k => satFlote(mal[0], mal[1] + Math.sin(k * Math.PI * 4) * 7 + 4));
+  ring(...mal, 'rgba(255,255,255,1)');
+  const r = $('#scen').getBoundingClientRect();
+  burst(r.left + mal[0] / 400 * r.width, r.top + mal[1] / 250 * r.height, 26, { farger: ['#ffffff', '#cfe8ff', '#8cc4ef'], form: 'droppe', fart: 7, upp: 4, st: 7, liv: 45 });
+  await anim(380, k => satFlote(mal[0] + (SPETS[0] - mal[0]) * k, mal[1] + (SPETS[1] - mal[1]) * k - Math.sin(k * Math.PI) * 60));
+  satFlote(...SPETS);
+}
+satFlote(...SPETS);
+
+async function fanga(f, medKast) {
+  if (upptagen) return; upptagen = true;
+  $('#kasta').disabled = true;
+  try {
+    if (medKast) await kastaAnim();
+    const n = niva(f);
+    const nya = registrera(f);
+    if (n >= 4) await forvantan(n);
+    await visaFangst(f, n, nya);
+  } finally { upptagen = false; $('#kasta').disabled = false; ritaAllt(); }
+}
+
+function forvantan(n) {
+  return new Promise(async res => {
+    const el = document.createElement('div');
+    el.className = 'skym mork';
+    const dur = n === 6 ? 2100 : 1400;
+    el.innerHTML = `<div class="orb ${n === 6 ? 'regn' : ''}" style="--tc:${NIVAER[n].c}"></div><div class="utrop">${n === 6 ? 'Något otroligt nappar…' : n === 5 ? 'Något stort nappar…' : 'Något ovanligt nappar…'}</div>`;
+    $('#lager').appendChild(el);
+    LJ.forvantan(dur / 1000);
+    skaka(1);
+    const iv = setInterval(() => { const [x, y] = centrum(el.querySelector('.orb')); burst(x, y, 4, { farger: n === 6 ? REGN : ['#fff', NIVAER[n].c], form: 'gnista', fart: 3, g: 0, liv: 40, st: 6, drag: 0.96 }); }, 70);
+    await vanta(dur * 0.8);
+    clearInterval(iv);
+    blixt(1, 600);
+    await vanta(dur * 0.2);
+    el.remove(); res();
+  });
+}
+
+function nyArt(f) {
+  return new Promise(async res => {
+    const sp = SP[f.sp];
+    const antal = Object.keys(S.idx).length;
+    const el = document.createElement('div');
+    el.className = 'skym mork';
+    el.innerHTML = `<div class="nyart">
+      <div class="stralar"></div>
+      <div class="stampel">NY ART!</div>
+      <div class="nybild"><img src="${sp.img}" alt=""><span class="fraga">?</span></div>
+      <div class="info">
+        <h3>${esc(sp.namn)}</h3>
+        <p><i>${esc(sp.latin)}</i></p>
+        <p>Ny art i fiskeindexet!</p>
+        <div class="prog"><i style="width:${(antal - 1) / ARTER.length * 100}%"></i></div>
+        <p><b class="idxtal">${antal - 1}</b> av ${ARTER.length} arter</p>
+        <button class="knapp gron"><span>Fortsätt</span></button>
+      </div></div>`;
+    $('#lager').appendChild(el);
+    ton(220, 0, 0.6, 'triangle', 0.1); ton(330, 0.15, 0.6, 'triangle', 0.08);
+    await vanta(1100);
+    el.querySelector('.nyart').classList.add('avslojd');
+    blixt(0.9, 500); LJ.nyart(); skaka(2);
+    const [x, y] = centrum(el.querySelector('.nybild'));
+    burst(x, y, 90, { farger: ['#f2b630', '#ffffff', '#8cc4ef', '#2a8f48'], fart: 13, upp: 3, liv: 110 });
+    burst(x, y, 30, { farger: ['#fff7c2'], form: 'stjarna', fart: 9, g: 0.05, st: 9, liv: 80 });
+    await vanta(500);
+    el.querySelector('.prog i').style.width = antal / ARTER.length * 100 + '%';
+    el.querySelector('.idxtal').textContent = antal;
+    ton(1568, 0, 0.3, 'sine', 0.08);
+    el.querySelector('.knapp').focus();
+    el.querySelector('.knapp').onclick = () => { el.remove(); res(); };
+  });
+}
+
+async function visaFangst(f, n, nya) {
+  const sp = SP[f.sp], niv = NIVAER[n];
+  const el = document.createElement('div');
+  el.className = 'skym fangst-skym' + (n >= 5 ? ' mork' : '');
+  const bandKlass = n === 6 ? 'regn' : n === 5 ? 'gul' : '';
+  const m = multi(f);
+  const nyTxt = [nya.storlek && ST[f.storlek].r && ST[f.storlek].n, nya.look && UT[f.look].r && UT[f.look].n, nya.orig && UR[f.orig].r && UR[f.orig].n].filter(Boolean);
+  el.innerHTML = (n >= 4 ? `<div class="stralfalt ${n === 6 ? 'regn' : ''}" style="--sf:${n === 5 ? 'rgba(255,215,90,.32)' : 'rgba(255,150,60,.28)'}"></div>` : '') +
+    (n === 5 || n === 6 ? `<div class="ljusstrale ${n === 6 ? 'regn' : ''}"></div>` : '') +
+    `<div class="ikonfalt"></div><div class="fangst n${n} ${n >= 3 ? 'ljus' : ''}" role="dialog" aria-label="Fångst">
+    <div class="band ${bandKlass}" style="--tc:${niv.c}">${niv.n}</div>
+    <div class="fv-hallare">${fiskbild(f)}<div class="taggar">${nya.art ? '<span class="tagg ny-art">Ny i indexet!</span>' : ''}${nya.kombo ? '<span class="tagg ny-kombo">Ny kombination!</span>' : ''}</div></div>
+    <h3>Du fick en ${esc(sp.namn.toLowerCase())}!</h3>
+    <p class="latin">${esc(sp.latin)} · ${ART_RAR[sp.r].n.toLowerCase()}</p>
+    <div class="chips">${chips(f, { storlek: nya.storlek && !nya.art, look: nya.look && !nya.art, orig: nya.orig && !nya.art })}</div>
+    ${m !== 1 ? `<p class="multi">Värdet gånger ${m.toLocaleString('sv-SE', { maximumFractionDigits: 2 })}</p>` : ''}
+    <div class="fakta"><div><small>Vikt</small><b>${vikt(f.kg)}</b></div><div class="varde"><small>Värd</small><b class="vtal">0 kr</b></div></div>
+    <div class="raknare">
+      <div class="${nya.art ? 'okade' : ''}"><small>Arter i indexet</small><b>${Object.keys(S.idx).length} av ${ARTER.length}</b></div>
+      <div class="${nya.kombo ? 'okade' : ''}"><small>${esc(sp.namn)}: kombinationer</small><b>${kombosFor(f.sp)} av ${KOMBO_ART}</b></div>
+      <div class="${nya.kombo ? 'okade' : ''}"><small>Alla kombinationer</small><b>${Object.keys(S.kombo).length.toLocaleString('sv-SE')} av ${KOMBO_ALLA.toLocaleString('sv-SE')}</b></div>
+    </div>
+    <div class="knappar">
+      <button class="knapp gron monster-gron" data-a="behall"><span>Behåll</span></button>
+      <button class="knapp guld monster-guld" data-a="salj"><span>Sälj</span></button>
+    </div></div>`;
+  $('#lager').appendChild(el);
+  const kort = el.querySelector('.fangst');
+  await inkomst(n, kort, el, f);
+  if (n >= 2) ikoner(n, f, kort, el.querySelector('.ikonfalt'));
+  firaNiva(n, el.querySelector('.fv'));
+  if (nya.art || nya.kombo) setTimeout(() => {
+    const t = el.querySelector('.tagg'); if (!t) return;
+    const [x, y] = centrum(t);
+    if (nya.art) { LJ.nyart(); burst(x, y, 40, { farger: ['#f2b630', '#fff1a8', '#ffffff'], form: 'stjarna', fart: 7, g: 0.05, st: 8, liv: 60 }); }
+    else { ton(1319, 0, 0.25, 'triangle', 0.08); ton(1760, 0.1, 0.3, 'triangle', 0.07); burst(x, y, 20, { farger: ['#c9a0ff', '#ffffff'], form: 'stjarna', fart: 5, g: 0.04, st: 6, liv: 50 }); }
+  }, 650);
+  if (nyTxt.length && !nya.art) setTimeout(() => toast('Nytt i indexet: ' + nyTxt.join(', ') + ' ' + sp.namn.toLowerCase()), 900);
+  // räkna upp värdet
+  const vtal = el.querySelector('.vtal');
+  const tid = Math.min(1800, 500 + n * 220);
+  let sista = 0;
+  anim(tid, k => { const v = Math.round(f.pris * (1 - Math.pow(1 - k, 3))); vtal.textContent = kr(v); if (v !== sista && Math.random() < 0.35) LJ.tick(); sista = v; });
+  if (f.storlek === 'astronomisk') { setTimeout(() => skaka(3), 300); }
+  return new Promise(res => {
+    el.querySelector('[data-a=behall]').onclick = () => {
+      LJ.behall();
+      S.hink.unshift(f); spara();
+      const flik = document.querySelector('[data-v=hinken]');
+      const r1 = kort.getBoundingClientRect(), r2 = flik.getBoundingClientRect();
+      kort.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${r2.left + r2.width / 2 - (r1.left + r1.width / 2)}px,${r2.top - (r1.top + r1.height / 2)}px) scale(.1)`, opacity: 0.3 }], { duration: 450, easing: 'ease-in', fill: 'forwards' })
+        .finished.then(() => { el.remove(); flik.classList.remove('studs'); void flik.offsetWidth; flik.classList.add('studs'); ritaAllt(); res(); });
+    };
+    el.querySelector('[data-a=salj]').onclick = e => {
+      saljEffekt(e.currentTarget, f.pris);
+      el.remove(); ritaAllt(); res();
+    };
+  });
+}
+
+// ---- ikoner runt kortet ----
+const IKON = {
+  stjarna: c => `<svg viewBox="0 0 40 40"><path d="M20 2l5 12 13 1-10 8 3 13-11-7-11 7 3-13L2 15l13-1z" fill="${c}" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>`,
+  mynt: () => '<svg viewBox="0 0 40 40"><circle cx="20" cy="21" r="17" fill="#b9851a"/><circle cx="20" cy="19" r="17" fill="#f7c948"/><circle cx="20" cy="19" r="12" fill="none" stroke="#e5a910" stroke-width="3"/><text x="20" y="25" text-anchor="middle" font-family="Nunito" font-weight="900" font-size="16" fill="#8a5d00">kr</text></svg>',
+  krona: () => '<svg viewBox="0 0 44 32"><path d="M3 28L1 6l11 10L22 1l10 15L43 6l-2 22z" fill="#f7c948" stroke="#b9851a" stroke-width="2" stroke-linejoin="round"/><circle cx="22" cy="18" r="3.5" fill="#c9302c"/><circle cx="11" cy="22" r="2.5" fill="#1f5f99"/><circle cx="33" cy="22" r="2.5" fill="#2a8f48"/></svg>',
+  diamant: () => '<svg viewBox="0 0 40 36"><path d="M8 2h24l7 10-19 22L1 12z" fill="#bff3ff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M1 12h38M14 2l-3 10 9 22 9-22-3-10" fill="none" stroke="#6fc8e8" stroke-width="1.6"/></svg>',
+  flinga: () => '<svg viewBox="0 0 40 40" fill="none" stroke="#e6f6ff" stroke-width="3.2" stroke-linecap="round"><path d="M20 3v34M5 11l30 18M5 29l30-18M15 6l5 5 5-5M15 34l5-5 5 5"/></svg>',
+  mane: () => '<svg viewBox="0 0 40 40"><path d="M26 4a16 16 0 1 0 10 26A13 13 0 0 1 26 4z" fill="#fff6cf"/></svg>',
+  blixt: () => '<svg viewBox="0 0 30 44"><path d="M18 1L3 25h10L8 43l19-27H16l6-15z" fill="#fff59d" stroke="#e5a910" stroke-width="2" stroke-linejoin="round"/></svg>',
+  hjarta: c => `<svg viewBox="0 0 40 36"><path d="M20 34S2 22 2 11a9 9 0 0 1 18-3 9 9 0 0 1 18 3c0 11-18 23-18 23z" fill="${c}" stroke="#fff" stroke-width="2"/></svg>`,
+};
+function ikoner(n, f, kort, falt) {
+  const nivaFarg = ['#fff', '#8fe0a8', '#8cc4ef', '#c9a0ff', '#ffb347', '#f7c948', '#ff6ec7'][n];
+  const typer = [['stjarna', nivaFarg]];
+  if (n >= 4 || f.look === 'guldig') typer.push(['mynt']);
+  if (f.orig === 'kunglig') typer.push(['krona'], ['krona']);
+  if (f.look === 'diamant' || f.look === 'kristall') typer.push(['diamant'], ['diamant']);
+  if (f.orig === 'frusen') typer.push(['flinga'], ['flinga']);
+  if (f.orig === 'manfisk') typer.push(['mane'], ['stjarna', '#fff6cf']);
+  if (f.orig === 'stormfodd') typer.push(['blixt'], ['blixt']);
+  if (f.look === 'regnbage' || n === 6) REGN.forEach(c => typer.push(['stjarna', c]));
+  if (f.orig === 'mytisk') typer.push(['stjarna', '#ff8cf0'], ['hjarta', '#ff8cf0']);
+  const antal = [0, 0, 4, 6, 8, 10, 14][n];
+  const r = kort.getBoundingClientRect();
+  const cx0 = r.left + r.width / 2, cy0 = r.top + Math.min(r.height, innerHeight) / 2;
+  let h = '';
+  for (let i = 0; i < antal; i++) {
+    const [t, c] = typer[i % typer.length];
+    const a = (i / antal) * Math.PI * 2 + slump(-0.2, 0.2);
+    const rx = r.width / 2 + slump(10, 70), ry = Math.min(r.height, innerHeight) / 2 + slump(0, 50);
+    const st = slump(30, 54) * (n >= 5 ? 1.15 : 1);
+    const x = Math.max(4, Math.min(innerWidth - st - 4, cx0 + Math.cos(a) * rx - st / 2));
+    const y = Math.max(4, Math.min(innerHeight - st - 4, cy0 + Math.sin(a) * ry - st / 2));
+    h += `<div class="ikon" style="left:${x}px;top:${y}px;--st:${st}px;--t:${slump(2.4, 4)}s;animation-delay:${i * 60}ms,${-slump(0, 3)}s">${IKON[t](c)}</div>`;
+  }
+  falt.innerHTML = h;
+}
+
+// ---- inkomst-animationer per nivå ----
+function inkomst(n, kort, el, f) {
+  const fv = kort.querySelector('.fv');
+  const kl = (k, o) => kort.animate(k, o).finished.catch(() => {});
+  if (reducera.matches) return Promise.resolve();
+  if (n === 0) {
+    kort.animate([{ transform: 'scale(.7)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 250, easing: 'ease-out' });
+    return fv.animate([{ transform: 'translateY(140px) scale(.4) rotate(25deg)', opacity: 0 }, { transform: 'translateY(-50px) scale(1.05) rotate(-12deg)', opacity: 1, offset: 0.6 }, { transform: 'translateY(8px) rotate(3deg)', offset: 0.85 }, { transform: 'none' }], { duration: 750, easing: 'ease-out' }).finished.then(() => {
+      const [x, y] = centrum(fv); burst(x, y + 40, 18, { farger: ['#cfe8ff', '#ffffff', '#8cc4ef'], form: 'droppe', fart: 6, upp: 4, st: 7, liv: 45 }); LJ.plask();
+    });
+  }
+  if (n === 1) return kl([{ transform: 'rotate(-220deg) scale(.1)', opacity: 0 }, { transform: 'rotate(12deg) scale(1.06)', opacity: 1, offset: 0.7 }, { transform: 'none' }], { duration: 700, easing: 'cubic-bezier(.2,.8,.3,1)' });
+  if (n === 2) {
+    const ring = document.createElement('div'); ring.className = 'ljusring'; ring.style.setProperty('--rc', '#8cc4ef'); el.appendChild(ring); setTimeout(() => ring.remove(), 1000);
+    glid(300, 1200, 0, 0.4, 'sine', 0.06);
+    return kl([{ transform: 'scale(2.4)', filter: 'blur(14px)', opacity: 0 }, { transform: 'scale(.96)', filter: 'blur(0)', opacity: 1, offset: 0.75 }, { transform: 'none', filter: 'blur(0)' }], { duration: 600, easing: 'ease-out' });
+  }
+  if (n === 3) {
+    fv.classList.add('skuggfas');
+    kort.animate([{ transform: 'translateY(80px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 400, easing: 'ease-out' });
+    ton(180, 0.3, 0.5, 'triangle', 0.08);
+    fv.animate([{ transform: 'none' }, { transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'none' }], { duration: 160, iterations: 5, delay: 350 });
+    return vanta(1150).then(() => { fv.classList.remove('skuggfas'); blixt(0.9, 450); const ring = document.createElement('div'); ring.className = 'ljusring'; ring.style.setProperty('--rc', '#c9a0ff'); el.appendChild(ring); setTimeout(() => ring.remove(), 1000); });
+  }
+  if (n === 4) {
+    glid(200, 1400, 0, 0.9, 'triangle', 0.05);
+    return kl([{ transform: 'rotateY(-720deg) scale(.3)', opacity: 0 }, { transform: 'rotateY(-180deg) scale(.95)', opacity: 1, offset: 0.65 }, { transform: 'rotateY(10deg) scale(1.04)', offset: 0.9 }, { transform: 'none' }], { duration: 1250, easing: 'cubic-bezier(.3,.6,.3,1)' });
+  }
+  if (n === 5) {
+    glid(1600, 300, 0, 0.6, 'sine', 0.06);
+    return kl([{ transform: 'translateY(-120vh) scale(.9)' }, { transform: 'translateY(0) scaleY(.88) scaleX(1.06)', offset: 0.62 }, { transform: 'translateY(-22px) scale(1.02)', offset: 0.8 }, { transform: 'none' }], { duration: 1050, easing: 'cubic-bezier(.55,0,.6,1)' })
+      .then(() => {});
+  }
+  // 6: jackpott-explosion
+  glid(100, 1800, 0, 0.7, 'sawtooth', 0.04);
+  const p = kl([{ transform: 'scale(0) rotate(-40deg)', opacity: 0 }, { transform: 'scale(1.32) rotate(9deg)', opacity: 1, offset: 0.45 }, { transform: 'scale(.9) rotate(-5deg)', offset: 0.7 }, { transform: 'scale(1.05) rotate(2deg)', offset: 0.85 }, { transform: 'none' }], { duration: 1100, easing: 'ease-out' });
+  setTimeout(() => blixt(0.8, 300), 450); setTimeout(() => blixt(0.5, 300), 750);
+  return p.then(() => fv.animate([{ transform: 'none' }, { transform: 'rotate(-6deg) scale(1.08)' }, { transform: 'rotate(6deg) scale(1.08)' }, { transform: 'none' }], { duration: 500, iterations: 2 }));
+}
+
+function firaNiva(n, fvEl) {
+  const [x, y] = centrum(fvEl);
+  LJ.niva(n);
+  const c = NIVAER[n].c;
+  if (n === 0) { burst(x, y, 14, { farger: ['#cfe8ff', '#ffffff', '#8cc4ef'], form: 'droppe', fart: 6, upp: 3, st: 6, liv: 40 }); return; }
+  if (n === 1) { burst(x, y, 30, { farger: ['#2a8f48', '#8fe0a8', '#ffffff'], fart: 8, upp: 2 }); return; }
+  if (n === 2) { burst(x, y, 50, { farger: ['#1f5f99', '#8cc4ef', '#ffffff'], fart: 10, upp: 2 }); burst(x, y, 16, { farger: ['#fff'], form: 'stjarna', fart: 6, g: 0.04, st: 7 }); skaka(1); return; }
+  if (n === 3) { blixt(0.5); skaka(1); burst(x, y, 80, { farger: ['#7a3fb0', '#c9a0ff', '#ffffff', '#f2b630'], fart: 12, upp: 3, liv: 90 }); burst(x, y, 24, { farger: ['#e8d4ff'], form: 'stjarna', fart: 8, g: 0.04, st: 8 }); return; }
+  if (n === 4) {
+    skaka(2); burst(x, y, 130, { farger: ['#d0611b', '#ffb347', '#ffe14d', '#ffffff'], fart: 15, upp: 4, liv: 110 });
+    burst(x, y, 30, { farger: ['#fff3c4'], form: 'stjarna', fart: 10, g: 0.03, st: 10, liv: 90 });
+    burst(x, y, 20, { form: 'mynt', fart: 11, upp: 6, st: 9, liv: 100 });
+    return;
+  }
+  // 5 och 6: stort firande
+  skaka(3);
+  const farger = n === 6 ? REGN : ['#f7c948', '#fff1a8', '#e5a910', '#ffffff'];
+  burst(x, y, 180, { farger, fart: 18, upp: 5, liv: 140 });
+  burst(x, y, 50, { farger: ['#fffbe0'], form: 'stjarna', fart: 12, g: 0.02, st: 12, liv: 120 });
+  // myntregn
+  let i = 0;
+  const iv = setInterval(() => { burst(slump(0, innerWidth), -20, 3, { form: 'mynt', fart: 2, vinkel: Math.PI / 2, spridning: 1, g: 0.25, st: 10, liv: 160, drag: 0.995 }); LJ.mynt(i); if (++i > (n === 6 ? 45 : 25)) clearInterval(iv); }, 90);
+  // fyrverkerier
+  const antal = n === 6 ? 7 : 3;
+  for (let k = 0; k < antal; k++) setTimeout(() => {
+    const fx = slump(innerWidth * 0.15, innerWidth * 0.85), fy = slump(innerHeight * 0.12, innerHeight * 0.45);
+    burst(fx, fy, 60, { farger: n === 6 ? [REGN[k % REGN.length], '#fff'] : farger, form: 'gnista', fart: 9, g: 0.08, st: 5, liv: 70, drag: 0.96 });
+    glid(200, 900, 0, 0.25, 'triangle', 0.05); ton(1200 + k * 120, 0.05, 0.2, 'sine', 0.05);
+    if (n === 6) blixt(0.25, 200);
+  }, 500 + k * (n === 6 ? 420 : 550));
+}
+
+function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2700); }
+
+// ================= SÄLJA =================
+function saljEffekt(fran, belopp) {
+  const [x, y] = centrum(fran), mal = $('#pengar');
+  const [mx, my] = centrum(mal);
+  const antal = Math.min(16, 4 + Math.round(Math.log10(belopp + 1) * 3));
+  for (let i = 0; i < antal; i++) {
+    const d = document.createElement('div');
+    d.style.cssText = 'position:fixed;left:0;top:0;width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff1a8,#f7c948 45%,#b9851a);z-index:65;pointer-events:none;box-shadow:0 2px 0 #8a5d00';
+    document.body.appendChild(d);
+    const sx = x + slump(-40, 40), sy = y + slump(-20, 20);
+    d.animate([{ transform: `translate(${sx - 13}px,${sy - 13}px) scale(.6)` }, { transform: `translate(${(sx + mx) / 2 + slump(-60, 60)}px,${Math.min(sy, my) - 80}px) scale(1.1)` }, { transform: `translate(${mx - 13}px,${my - 13}px) scale(.5)` }],
+      { duration: 650 + i * 45, easing: 'cubic-bezier(.5,0,.6,1)' }).finished.then(() => { d.remove(); LJ.mynt(i); });
+  }
+  const fore = S.pengar;
+  S.pengar += belopp; spara();
+  setTimeout(() => {
+    const p = $('#pengar'); p.classList.add('puls');
+    anim(600, k => $('#pengarTal').textContent = Math.round(fore + belopp * k).toLocaleString('sv-SE')).then(() => p.classList.remove('puls'));
+  }, 600);
+}
+
+// ================= RITA VYER =================
+function ritaPengar() { $('#pengarTal').textContent = Math.round(S.pengar).toLocaleString('sv-SE'); }
+function ritaHink() {
+  const n = S.hink.length, tot = S.hink.reduce((a, f) => a + f.pris, 0);
+  $('#hinkAntal').textContent = n || '';
+  $('#hinkInfo').textContent = n ? `${n} ${n === 1 ? 'fisk' : 'fiskar'} · värda ${kr(tot)}` : 'Inga fiskar än';
+  const b = $('#saljAlla'); b.disabled = !n;
+  b.classList.toggle('monster-guld', !!n);
+  const lista = [...S.hink].sort((a, b) => b.pris - a.pris);
+  $('#hinkLista').innerHTML = n ? lista.map(f => `<div class="post" data-uid="${f.uid}">
+      ${fiskbild(f, { mini: true })}
+      <h3>${esc(SP[f.sp].namn)}</h3>
+      <div class="chips">${chips(f)}</div>
+      <div class="rad"><span>${vikt(f.kg)}</span><strong>${kr(f.pris)}</strong></div>
+      <button class="knapp guld liten monster-guld" data-salj="${f.uid}"><span>Sälj</span></button>
+    </div>`).join('') : '<div class="tom"><b>Hinken är tom</b>Här hamnar fiskarna du behåller.<br>Gå till Fiska och tryck på Kasta.</div>';
+}
+let idxFilter = 'alla';
+function ritaIndex() {
+  const antal = Object.keys(S.idx).length;
+  $('#idxTal').textContent = `${antal} av ${ARTER.length} arter`;
+  $('#idxPct').textContent = Math.round(antal / ARTER.length * 100) + ' %';
+  $('#idxBar').style.width = antal / ARTER.length * 100 + '%';
+  const kAnt = Object.keys(S.kombo).length;
+  $('#idxKombo').textContent = `${kAnt.toLocaleString('sv-SE')} av ${KOMBO_ALLA.toLocaleString('sv-SE')} kombinationer`;
+  const sett = { storlek: new Set(), look: new Set(), orig: new Set() };
+  for (const e of Object.values(S.idx)) { Object.keys(e.storlek).forEach(k => sett.storlek.add(k)); Object.keys(e.look).forEach(k => sett.look.add(k)); Object.keys(e.orig).forEach(k => sett.orig.add(k)); }
+  const vc = (x, har) => har ? chip(x) : `<span class="chip av">${x.n}</span>`;
+  $('#idxVarianter').innerHTML = STORLEK.filter(x => x.r).map(x => vc(x, sett.storlek.has(x.id))).join('') + UTSEENDE.filter(x => x.r).map(x => vc(x, sett.look.has(x.id))).join('') + URSPRUNG.filter(x => x.r).map(x => vc(x, sett.orig.has(x.id))).join('');
+  $('#idxGrid').innerHTML = ARTER.filter(a => idxFilter === 'alla' || (idxFilter === 'fangade') === !!S.idx[a.id]).map(a => {
+    const e = S.idx[a.id], h = hittade(e);
+    return `<button class="ruta ${e ? '' : 'okand'} ${h === TOTAL_VAR ? 'komplett' : ''}" data-art="${a.id}">
+      <span class="nr">Nr ${a.nr}</span>
+      <span class="bild"><img src="${a.img}" alt="" loading="lazy"></span>
+      <span class="namn">${e ? esc(a.namn) : '???'}</span>
+      <span class="minibar"><i style="width:${h / TOTAL_VAR * 100}%"></i></span>
+    </button>`;
+  }).join('') || '<div class="tom"><b>Inga arter här än</b>Fortsätt fiska så fylls indexet.</div>';
+}
+function ritaAllt() { ritaPengar(); ritaHink(); ritaIndex(); }
+
+// detaljblad
+function visaArt(id) {
+  const a = SP[id], e = S.idx[id];
+  const el = document.createElement('div');
+  el.className = 'skym';
+  let vy = e ? { sp: id, ...(e.bastF || {}), storlek: e.bastF?.storlek || 'normal', look: e.bastF?.look || 'vanlig', orig: e.bastF?.orig || 'vanlig' } : null;
+  const sektion = (titel, lista, typ) => {
+    const har = lista.filter(x => e?.[typ]?.[x.id]).length;
+    return `<h4>${titel} <span>${har} av ${lista.length}</span></h4><div class="chips">${lista.map(x => e?.[typ]?.[x.id]
+      ? `<button class="chip knappchip ${RC[x.r] === 'legend' ? 'legend' : ''} ${vy[typ] === x.id ? 'vald' : ''}" style="--c:${x.r ? RC[x.r] : '#14243d'}" data-typ="${typ}" data-id="${x.id}">${x.n}</button>`
+      : `<span class="chip av">${x.n}</span>`).join('')}</div>`;
+  };
+  const rita = () => {
+    const h = hittade(e);
+    el.innerHTML = `<div class="blad" role="dialog" aria-label="${esc(a.namn)}">
+      <button class="rund stang" aria-label="Stäng"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <h3>${e ? esc(a.namn) : '???'}</h3>
+      <p class="latin">Nr ${a.nr}${e ? ' · ' + esc(a.latin) : ''}</p>
+      <p class="meta">${ART_RAR[a.r].n} · ${esc(a.vatten)} vatten</p>
+      ${e ? fiskbild(vy) : `<div class="fv"><img src="${a.img}" alt="" style="max-width:86%;max-height:86%;filter:brightness(0) opacity(.15)"></div>`}
+      ${e ? `<div class="stat">
+        <div><small>Fångade</small><b>${e.antal}</b></div>
+        <div><small>Tyngsta</small><b>${vikt(e.tyngst)}</b></div>
+        <div><small>Bästa värde</small><b>${kr(e.bast)}</b></div>
+        <div><small>Kombinationer</small><b>${kombosFor(id)} av ${KOMBO_ART}</b></div>
+        <div><small>Varianter</small><b>${h} av ${TOTAL_VAR}</b></div>
+        <div><small>Först fångad</small><b>${new Date(e.forst).toLocaleDateString('sv-SE', { day: 'numeric', month: 'short' })}</b></div></div>
+        <div class="prog"><i style="width:${h / TOTAL_VAR * 100}%"></i></div>
+        ${h === TOTAL_VAR ? '<div class="klar">Komplett! Du har hittat alla varianter.</div>' : ''}
+        <p class="meta" style="margin-top:12px">Tryck på en variant du har hittat för att se hur den ser ut.</p>
+        ${sektion('Storlek', STORLEK, 'storlek')}${sektion('Utseende', UTSEENDE, 'look')}${sektion('Ursprung', URSPRUNG, 'orig')}`
+      : '<p class="sub" style="text-align:center">Du har inte fångat den här arten än.</p>'}
+    </div>`;
+    el.querySelector('.stang').onclick = () => el.remove();
+    el.querySelectorAll('[data-typ]').forEach(b => b.onclick = () => { vy[b.dataset.typ] = b.dataset.id; const sc = el.querySelector('.blad').scrollTop; rita(); el.querySelector('.blad').scrollTop = sc; });
+  };
+  rita();
+  el.addEventListener('click', ev => { if (ev.target === el) el.remove(); });
+  $('#lager').appendChild(el);
+}
+
+// ================= HÄNDELSER =================
+$('#kasta').onclick = () => fanga(slumpaFisk(), true);
+$('#flikar').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  document.querySelectorAll('#flikar button').forEach(x => x.classList.toggle('vald', x === b));
+  document.querySelectorAll('.vy').forEach(v => v.classList.toggle('aktiv', v.id === 'vy-' + b.dataset.v));
+  scrollTo({ top: 0 });
+};
+$('#hinkLista').onclick = e => {
+  const b = e.target.closest('[data-salj]'); if (!b) return;
+  const uid = +b.dataset.salj, f = S.hink.find(x => x.uid === uid); if (!f) return;
+  S.hink = S.hink.filter(x => x.uid !== uid);
+  saljEffekt(b, f.pris);
+  const post = b.closest('.post'); post.classList.add('ut');
+  setTimeout(ritaHink, 340);
+};
+$('#saljAlla').onclick = e => {
+  if (!S.hink.length) return;
+  const tot = S.hink.reduce((a, f) => a + f.pris, 0);
+  S.hink = [];
+  saljEffekt(e.currentTarget, tot);
+  if (tot >= 1000) { const [x, y] = centrum(e.currentTarget); burst(x, y, 40, { form: 'mynt', fart: 12, upp: 7, st: 10, liv: 100 }); }
+  document.querySelectorAll('.post').forEach(p => p.classList.add('ut'));
+  setTimeout(ritaHink, 340);
+};
+$('#idxFilter').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  idxFilter = b.dataset.f;
+  document.querySelectorAll('#idxFilter button').forEach(x => x.classList.toggle('vald', x === b));
+  ritaIndex();
+};
+$('#idxGrid').onclick = e => { const b = e.target.closest('[data-art]'); if (b) visaArt(b.dataset.art); };
+addEventListener('keydown', e => { if (e.key === 'Escape') { const s = [...document.querySelectorAll('#lager .skym')].pop(); if (s && s.querySelector('.blad')) s.remove(); } });
+
+// ljud
+const ljudIkon = () => $('#ljudKnapp').innerHTML = S.ljud
+  ? '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9a4 4 0 0 1 0 6"/></svg>'
+  : '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>';
+$('#ljudKnapp').onclick = () => { S.ljud = !S.ljud; spara(); ljudIkon(); };
+ljudIkon();
+
+// testpanel
+const opt = (lista, f) => lista.map(x => `<option value="${x.id}">${f(x)}</option>`).join('');
+$('#tArt').innerHTML = '<option value="slump">Slumpa art</option>' + opt(ARTER, a => `${a.nr}. ${esc(a.namn)}`);
+$('#tStorlek').innerHTML = opt(STORLEK, x => `${x.n}${x.r ? ` (${RN[x.r]}, ×${String(x.m).replace('.', ',')})` : ''}`);
+$('#tUtseende').innerHTML = opt(UTSEENDE, x => `${x.n}${x.r ? ` (${RN[x.r]}, ×${String(x.m).replace('.', ',')})` : ''}`);
+$('#tUrsprung').innerHTML = opt(URSPRUNG, x => `${x.n}${x.r ? ` (${RN[x.r]}, ×${String(x.m).replace('.', ',')})` : ''}`);
+$('#tStorlek').value = 'normal';
+$('#tFa').onclick = () => {
+  let a = $('#tArt').value; if (a === 'slump') a = ARTER[(Math.random() * ARTER.length) | 0].id;
+  fanga(skapaFisk(a, $('#tStorlek').value, $('#tUtseende').value, $('#tUrsprung').value), false);
+};
+$('#tGalleri').onclick = () => {
+  let a = $('#tArt').value; if (a === 'slump') a = ARTER[(Math.random() * ARTER.length) | 0].id;
+  const sp = SP[a], el = document.createElement('div');
+  el.className = 'skym';
+  const kort = (f, x) => `<div class="gal">${fiskbild(f)}<div class="chips">${x.r ? chip(x) : '<span class="chip" style="--c:#14243d">' + x.n + '</span>'}</div></div>`;
+  el.innerHTML = `<div class="blad galleri"><button class="rund stang" aria-label="Stäng"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <h3>${esc(sp.namn)}: alla varianter</h3>
+    <h4>Utseende</h4><div class="galgrid">${UTSEENDE.map(x => kort({ sp: a, storlek: 'normal', look: x.id, orig: 'vanlig' }, x)).join('')}</div>
+    <h4>Ursprung</h4><div class="galgrid">${URSPRUNG.map(x => kort({ sp: a, storlek: 'normal', look: 'vanlig', orig: x.id }, x)).join('')}</div>
+    <h4>Storlek</h4><div class="galgrid">${STORLEK.map(x => kort({ sp: a, storlek: x.id, look: 'vanlig', orig: 'vanlig' }, x)).join('')}</div></div>`;
+  el.querySelector('.stang').onclick = () => el.remove();
+  el.addEventListener('click', ev => { if (ev.target === el) el.remove(); });
+  $('#lager').appendChild(el);
+};
+$('#snabb').innerHTML = NIVAER.map((x, i) => `<button class="knapp ${['vit-bla', 'gron', 'bla', 'bla', 'guld', 'guld', 'guld'][i]}" data-n="${i}" ${i === 3 ? 'style="background:#7a3fb0;box-shadow:0 6px 0 #522a78"' : i === 4 ? 'style="background:#d0611b;color:#fff;box-shadow:0 6px 0 #8f410f"' : ''}><span>${['Vanlig', 'Ovanlig', 'Sällsynt', 'Mycket sällsynt', 'Episk', 'Legendarisk', 'Jackpott'][i]}</span></button>`).join('');
+$('#snabb').onclick = e => {
+  const b = e.target.closest('[data-n]'); if (!b) return;
+  const mal = +b.dataset.n;
+  for (let i = 0; i < 40000; i++) {
+    const a = ARTER[(Math.random() * ARTER.length) | 0].id;
+    const st = STORLEK[(Math.random() * STORLEK.length) | 0].id, ut = UTSEENDE[(Math.random() * UTSEENDE.length) | 0].id, ur = URSPRUNG[(Math.random() * URSPRUNG.length) | 0].id;
+    const f = { sp: a, storlek: st, look: ut, orig: ur };
+    if (niva(f) === mal) { fanga(skapaFisk(a, st, ut, ur), true); document.querySelector('[data-v=fiska]').click(); return; }
+  }
+};
+$('#tTur').onclick = e => { S.tur = !S.tur; spara(); e.currentTarget.setAttribute('aria-checked', S.tur); };
+$('#tTur').setAttribute('aria-checked', S.tur);
+$('#tNoll').onclick = () => {
+  const el = document.createElement('div'); el.className = 'skym';
+  el.innerHTML = `<div class="blad" style="text-align:center"><h3 style="padding:0">Nollställa allt?</h3><p class="sub">Pengar, hinken och hela fiskeindexet töms.</p><div style="display:flex;gap:14px"><button class="knapp vit-bla" data-a="nej"><span>Avbryt</span></button><button class="knapp" style="background:#c9302c;color:#fff;box-shadow:0 6px 0 #9c2420" data-a="ja"><span>Nollställ</span></button></div></div>`;
+  el.querySelector('[data-a=nej]').onclick = () => el.remove();
+  el.querySelector('[data-a=ja]').onclick = () => { S = { pengar: 0, hink: [], idx: {}, kombo: {}, ljud: S.ljud, tur: S.tur, uid: 1 }; spara(); el.remove(); ritaAllt(); toast('Allt är nollställt'); };
+  $('#lager').appendChild(el);
+};
+
+ritaAllt();
+}

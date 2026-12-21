@@ -1,0 +1,1118 @@
+[
+ {
+  "nr": 1,
+  "id": "abborre",
+  "namn": "Abborre",
+  "latin": "Perca fluviatilis",
+  "vatten": "söt & bräckt",
+  "svg": "svg/01_abborre.svg",
+  "png": "png/01_abborre.png"
+ },
+ {
+  "nr": 2,
+  "id": "gadda",
+  "namn": "Gädda",
+  "latin": "Esox lucius",
+  "vatten": "söt & bräckt",
+  "svg": "svg/02_gadda.svg",
+  "png": "png/02_gadda.png"
+ },
+ {
+  "nr": 3,
+  "id": "gos",
+  "namn": "Gös",
+  "latin": "Sander lucioperca",
+  "vatten": "söt & bräckt",
+  "svg": "svg/03_gos.svg",
+  "png": "png/03_gos.png"
+ },
+ {
+  "nr": 4,
+  "id": "gars",
+  "namn": "Gärs",
+  "latin": "Gymnocephalus cernua",
+  "vatten": "söt & bräckt",
+  "svg": "svg/04_gars.svg",
+  "png": "png/04_gars.png"
+ },
+ {
+  "nr": 5,
+  "id": "mort",
+  "namn": "Mört",
+  "latin": "Rutilus rutilus",
+  "vatten": "söt & bräckt",
+  "svg": "svg/05_mort.svg",
+  "png": "png/05_mort.png"
+ },
+ {
+  "nr": 6,
+  "id": "braxen",
+  "namn": "Braxen",
+  "latin": "Abramis brama",
+  "vatten": "söt & bräckt",
+  "svg": "svg/06_braxen.svg",
+  "png": "png/06_braxen.png"
+ },
+ {
+  "nr": 7,
+  "id": "sutare",
+  "namn": "Sutare",
+  "latin": "Tinca tinca",
+  "vatten": "söt",
+  "svg": "svg/07_sutare.svg",
+  "png": "png/07_sutare.png"
+ },
+ {
+  "nr": 8,
+  "id": "karp",
+  "namn": "Karp",
+  "latin": "Cyprinus carpio",
+  "vatten": "söt",
+  "svg": "svg/08_karp.svg",
+  "png": "png/08_karp.png"
+ },
+ {
+  "nr": 9,
+  "id": "ruda",
+  "namn": "Ruda",
+  "latin": "Carassius carassius",
+  "vatten": "söt",
+  "svg": "svg/09_ruda.svg",
+  "png": "png/09_ruda.png"
+ },
+ {
+  "nr": 10,
+  "id": "id",
+  "namn": "Id",
+  "latin": "Leuciscus idus",
+  "vatten": "söt & bräckt",
+  "svg": "svg/10_id.svg",
+  "png": "png/10_id.png"
+ },
+ {
+  "nr": 11,
+  "id": "sarv",
+  "namn": "Sarv",
+  "latin": "Scardinius erythrophthalmus",
+  "vatten": "söt & bräckt",
+  "svg": "svg/11_sarv.svg",
+  "png": "png/11_sarv.png"
+ },
+ {
+  "nr": 12,
+  "id": "loja",
+  "namn": "Löja",
+  "latin": "Alburnus alburnus",
+  "vatten": "söt & bräckt",
+  "svg": "svg/12_loja.svg",
+  "png": "png/12_loja.png"
+ },
+ {
+  "nr": 13,
+  "id": "farna",
+  "namn": "Färna",
+  "latin": "Squalius cephalus",
+  "vatten": "söt",
+  "svg": "svg/13_farna.svg",
+  "png": "png/13_farna.png"
+ },
+ {
+  "nr": 14,
+  "id": "asp",
+  "namn": "Asp",
+  "latin": "Leuciscus aspius",
+  "vatten": "söt & bräckt",
+  "svg": "svg/14_asp.svg",
+  "png": "png/14_asp.png"
+ },
+ {
+  "nr": 15,
+  "id": "elritsa",
+  "namn": "Elritsa",
+  "latin": "Phoxinus phoxinus",
+  "vatten": "söt",
+  "svg": "svg/15_elritsa.svg",
+  "png": "png/15_elritsa.png"
+ },
+ {
+  "nr": 16,
+  "id": "sandkrypare",
+  "namn": "Sandkrypare",
+  "latin": "Gobio gobio",
+  "vatten": "söt",
+  "svg": "svg/16_sandkrypare.svg",
+  "png": "png/16_sandkrypare.png"
+ },
+ {
+  "nr": 17,
+  "id": "gronling",
+  "namn": "Grönling",
+  "latin": "Barbatula barbatula",
+  "vatten": "söt",
+  "svg": "svg/17_gronling.svg",
+  "png": "png/17_gronling.png"
+ },
+ {
+  "nr": 18,
+  "id": "lake",
+  "namn": "Lake",
+  "latin": "Lota lota",
+  "vatten": "söt & bräckt",
+  "svg": "svg/18_lake.svg",
+  "png": "png/18_lake.png"
+ },
+ {
+  "nr": 19,
+  "id": "mal",
+  "namn": "Mal",
+  "latin": "Silurus glanis",
+  "vatten": "söt & bräckt",
+  "svg": "svg/19_mal.svg",
+  "png": "png/19_mal.png"
+ },
+ {
+  "nr": 20,
+  "id": "al",
+  "namn": "Ål",
+  "latin": "Anguilla anguilla",
+  "vatten": "söt, bräckt & salt",
+  "svg": "svg/20_al.svg",
+  "png": "png/20_al.png"
+ },
+ {
+  "nr": 21,
+  "id": "lax",
+  "namn": "Lax",
+  "latin": "Salmo salar",
+  "vatten": "salt & söt",
+  "svg": "svg/21_lax.svg",
+  "png": "png/21_lax.png"
+ },
+ {
+  "nr": 22,
+  "id": "oring",
+  "namn": "Öring",
+  "latin": "Salmo trutta",
+  "vatten": "söt, bräckt & salt",
+  "svg": "svg/22_oring.svg",
+  "png": "png/22_oring.png"
+ },
+ {
+  "nr": 23,
+  "id": "roding",
+  "namn": "Röding",
+  "latin": "Salvelinus alpinus",
+  "vatten": "söt",
+  "svg": "svg/23_roding.svg",
+  "png": "png/23_roding.png"
+ },
+ {
+  "nr": 24,
+  "id": "regnbage",
+  "namn": "Regnbåge",
+  "latin": "Oncorhynchus mykiss",
+  "vatten": "söt & bräckt (inplanterad)",
+  "svg": "svg/24_regnbage.svg",
+  "png": "png/24_regnbage.png"
+ },
+ {
+  "nr": 25,
+  "id": "backroding",
+  "namn": "Bäckröding",
+  "latin": "Salvelinus fontinalis",
+  "vatten": "söt (inplanterad)",
+  "svg": "svg/25_backroding.svg",
+  "png": "png/25_backroding.png"
+ },
+ {
+  "nr": 26,
+  "id": "harr",
+  "namn": "Harr",
+  "latin": "Thymallus thymallus",
+  "vatten": "söt & bräckt",
+  "svg": "svg/26_harr.svg",
+  "png": "png/26_harr.png"
+ },
+ {
+  "nr": 27,
+  "id": "sik",
+  "namn": "Sik",
+  "latin": "Coregonus lavaretus",
+  "vatten": "söt & bräckt",
+  "svg": "svg/27_sik.svg",
+  "png": "png/27_sik.png"
+ },
+ {
+  "nr": 28,
+  "id": "sikloja",
+  "namn": "Siklöja",
+  "latin": "Coregonus albula",
+  "vatten": "söt & bräckt",
+  "svg": "svg/28_sikloja.svg",
+  "png": "png/28_sikloja.png"
+ },
+ {
+  "nr": 29,
+  "id": "nors",
+  "namn": "Nors",
+  "latin": "Osmerus eperlanus",
+  "vatten": "söt, bräckt & salt",
+  "svg": "svg/29_nors.svg",
+  "png": "png/29_nors.png"
+ },
+ {
+  "nr": 30,
+  "id": "storspigg",
+  "namn": "Storspigg",
+  "latin": "Gasterosteus aculeatus",
+  "vatten": "söt, bräckt & salt",
+  "svg": "svg/30_storspigg.svg",
+  "png": "png/30_storspigg.png"
+ },
+ {
+  "nr": 31,
+  "id": "stensimpa",
+  "namn": "Stensimpa",
+  "latin": "Cottus gobio",
+  "vatten": "söt",
+  "svg": "svg/31_stensimpa.svg",
+  "png": "png/31_stensimpa.png"
+ },
+ {
+  "nr": 32,
+  "id": "torsk",
+  "namn": "Torsk",
+  "latin": "Gadus morhua",
+  "vatten": "salt & bräckt",
+  "svg": "svg/32_torsk.svg",
+  "png": "png/32_torsk.png"
+ },
+ {
+  "nr": 33,
+  "id": "kolja",
+  "namn": "Kolja",
+  "latin": "Melanogrammus aeglefinus",
+  "vatten": "salt",
+  "svg": "svg/33_kolja.svg",
+  "png": "png/33_kolja.png"
+ },
+ {
+  "nr": 34,
+  "id": "sej",
+  "namn": "Sej",
+  "latin": "Pollachius virens",
+  "vatten": "salt",
+  "svg": "svg/34_sej.svg",
+  "png": "png/34_sej.png"
+ },
+ {
+  "nr": 35,
+  "id": "lyrtorsk",
+  "namn": "Lyrtorsk",
+  "latin": "Pollachius pollachius",
+  "vatten": "salt",
+  "svg": "svg/35_lyrtorsk.svg",
+  "png": "png/35_lyrtorsk.png"
+ },
+ {
+  "nr": 36,
+  "id": "vitling",
+  "namn": "Vitling",
+  "latin": "Merlangius merlangus",
+  "vatten": "salt",
+  "svg": "svg/36_vitling.svg",
+  "png": "png/36_vitling.png"
+ },
+ {
+  "nr": 37,
+  "id": "langa",
+  "namn": "Långa",
+  "latin": "Molva molva",
+  "vatten": "salt",
+  "svg": "svg/37_langa.svg",
+  "png": "png/37_langa.png"
+ },
+ {
+  "nr": 38,
+  "id": "sill",
+  "namn": "Sill / Strömming",
+  "latin": "Clupea harengus",
+  "vatten": "salt & bräckt",
+  "svg": "svg/38_sill.svg",
+  "png": "png/38_sill.png"
+ },
+ {
+  "nr": 39,
+  "id": "skarpsill",
+  "namn": "Skarpsill",
+  "latin": "Sprattus sprattus",
+  "vatten": "salt & bräckt",
+  "svg": "svg/39_skarpsill.svg",
+  "png": "png/39_skarpsill.png"
+ },
+ {
+  "nr": 40,
+  "id": "makrill",
+  "namn": "Makrill",
+  "latin": "Scomber scombrus",
+  "vatten": "salt",
+  "svg": "svg/40_makrill.svg",
+  "png": "png/40_makrill.png"
+ },
+ {
+  "nr": 41,
+  "id": "tonfisk",
+  "namn": "Tonfisk",
+  "latin": "Thunnus thynnus",
+  "vatten": "salt",
+  "svg": "svg/41_tonfisk.svg",
+  "png": "png/41_tonfisk.png"
+ },
+ {
+  "nr": 42,
+  "id": "rodspatta",
+  "namn": "Rödspätta",
+  "latin": "Pleuronectes platessa",
+  "vatten": "salt",
+  "svg": "svg/42_rodspatta.svg",
+  "png": "png/42_rodspatta.png"
+ },
+ {
+  "nr": 43,
+  "id": "skrubbskadda",
+  "namn": "Skrubbskädda",
+  "latin": "Platichthys flesus",
+  "vatten": "salt & bräckt",
+  "svg": "svg/43_skrubbskadda.svg",
+  "png": "png/43_skrubbskadda.png"
+ },
+ {
+  "nr": 44,
+  "id": "piggvar",
+  "namn": "Piggvar",
+  "latin": "Scophthalmus maximus",
+  "vatten": "salt & bräckt",
+  "svg": "svg/44_piggvar.svg",
+  "png": "png/44_piggvar.png"
+ },
+ {
+  "nr": 45,
+  "id": "halleflundra",
+  "namn": "Hälleflundra",
+  "latin": "Hippoglossus hippoglossus",
+  "vatten": "salt",
+  "svg": "svg/45_halleflundra.svg",
+  "png": "png/45_halleflundra.png"
+ },
+ {
+  "nr": 46,
+  "id": "sjotunga",
+  "namn": "Sjötunga",
+  "latin": "Solea solea",
+  "vatten": "salt",
+  "svg": "svg/46_sjotunga.svg",
+  "png": "png/46_sjotunga.png"
+ },
+ {
+  "nr": 47,
+  "id": "hornfisk",
+  "namn": "Hornfisk",
+  "latin": "Belone belone",
+  "vatten": "salt & bräckt",
+  "svg": "svg/47_hornfisk.svg",
+  "png": "png/47_hornfisk.png"
+ },
+ {
+  "nr": 48,
+  "id": "tanglake",
+  "namn": "Tånglake",
+  "latin": "Zoarces viviparus",
+  "vatten": "salt & bräckt",
+  "svg": "svg/48_tanglake.svg",
+  "png": "png/48_tanglake.png"
+ },
+ {
+  "nr": 49,
+  "id": "rotsimpa",
+  "namn": "Rötsimpa",
+  "latin": "Myoxocephalus scorpius",
+  "vatten": "salt & bräckt",
+  "svg": "svg/49_rotsimpa.svg",
+  "png": "png/49_rotsimpa.png"
+ },
+ {
+  "nr": 50,
+  "id": "berggylta",
+  "namn": "Berggylta",
+  "latin": "Labrus bergylta",
+  "vatten": "salt",
+  "svg": "svg/50_berggylta.svg",
+  "png": "png/50_berggylta.png"
+ },
+ {
+  "nr": 51,
+  "id": "stenbit",
+  "namn": "Stenbit",
+  "latin": "Cyclopterus lumpus",
+  "vatten": "salt & bräckt",
+  "svg": "svg/51_stenbit.svg",
+  "png": "png/51_stenbit.png"
+ },
+ {
+  "nr": 52,
+  "id": "havskatt",
+  "namn": "Havskatt",
+  "latin": "Anarhichas lupus",
+  "vatten": "salt",
+  "svg": "svg/52_havskatt.svg",
+  "png": "png/52_havskatt.png"
+ },
+ {
+  "nr": 53,
+  "id": "knot",
+  "namn": "Knot",
+  "latin": "Eutrigla gurnardus",
+  "vatten": "salt",
+  "svg": "svg/53_knot.svg",
+  "png": "png/53_knot.png"
+ },
+ {
+  "nr": 54,
+  "id": "fjarsing",
+  "namn": "Fjärsing",
+  "latin": "Trachinus draco",
+  "vatten": "salt",
+  "svg": "svg/54_fjarsing.svg",
+  "png": "png/54_fjarsing.png"
+ },
+ {
+  "nr": 55,
+  "id": "bjorkna",
+  "namn": "Björkna",
+  "latin": "Blicca bjoerkna",
+  "vatten": "söt & bräckt",
+  "svg": "svg/55_bjorkna.svg",
+  "png": "png/55_bjorkna.png"
+ },
+ {
+  "nr": 56,
+  "id": "stam",
+  "namn": "Stäm",
+  "latin": "Leuciscus leuciscus",
+  "vatten": "söt & bräckt",
+  "svg": "svg/56_stam.svg",
+  "png": "png/56_stam.png"
+ },
+ {
+  "nr": 57,
+  "id": "vimma",
+  "namn": "Vimma",
+  "latin": "Vimba vimba",
+  "vatten": "söt & bräckt",
+  "svg": "svg/57_vimma.svg",
+  "png": "png/57_vimma.png"
+ },
+ {
+  "nr": 58,
+  "id": "faren",
+  "namn": "Faren",
+  "latin": "Ballerus ballerus",
+  "vatten": "söt & bräckt",
+  "svg": "svg/58_faren.svg",
+  "png": "png/58_faren.png"
+ },
+ {
+  "nr": 59,
+  "id": "silverruda",
+  "namn": "Silverruda",
+  "latin": "Carassius gibelio",
+  "vatten": "söt & bräckt",
+  "svg": "svg/59_silverruda.svg",
+  "png": "png/59_silverruda.png"
+ },
+ {
+  "nr": 60,
+  "id": "nissoga",
+  "namn": "Nissöga",
+  "latin": "Cobitis taenia",
+  "vatten": "söt & bräckt",
+  "svg": "svg/60_nissoga.svg",
+  "png": "png/60_nissoga.png"
+ },
+ {
+  "nr": 61,
+  "id": "smaspigg",
+  "namn": "Småspigg",
+  "latin": "Pungitius pungitius",
+  "vatten": "söt, bräckt & salt",
+  "svg": "svg/61_smaspigg.svg",
+  "png": "png/61_smaspigg.png"
+ },
+ {
+  "nr": 62,
+  "id": "bergsimpa",
+  "namn": "Bergsimpa",
+  "latin": "Cottus poecilopus",
+  "vatten": "söt",
+  "svg": "svg/62_bergsimpa.svg",
+  "png": "png/62_bergsimpa.png"
+ },
+ {
+  "nr": 63,
+  "id": "hornsimpa",
+  "namn": "Hornsimpa",
+  "latin": "Myoxocephalus quadricornis",
+  "vatten": "bräckt & söt",
+  "svg": "svg/63_hornsimpa.svg",
+  "png": "png/63_hornsimpa.png"
+ },
+ {
+  "nr": 64,
+  "id": "kanadaroding",
+  "namn": "Kanadaröding",
+  "latin": "Salvelinus namaycush",
+  "vatten": "söt (inplanterad)",
+  "svg": "svg/64_kanadaroding.svg",
+  "png": "png/64_kanadaroding.png"
+ },
+ {
+  "nr": 65,
+  "id": "stor",
+  "namn": "Stör",
+  "latin": "Acipenser oxyrinchus",
+  "vatten": "salt, bräckt & söt (mycket sällsynt)",
+  "svg": "svg/65_stor.svg",
+  "png": "png/65_stor.png"
+ },
+ {
+  "nr": 66,
+  "id": "backnejonoga",
+  "namn": "Bäcknejonöga",
+  "latin": "Lampetra planeri",
+  "vatten": "söt",
+  "svg": "svg/66_backnejonoga.svg",
+  "png": "png/66_backnejonoga.png"
+ },
+ {
+  "nr": 67,
+  "id": "flodnejonoga",
+  "namn": "Flodnejonöga",
+  "latin": "Lampetra fluviatilis",
+  "vatten": "bräckt & söt",
+  "svg": "svg/67_flodnejonoga.svg",
+  "png": "png/67_flodnejonoga.png"
+ },
+ {
+  "nr": 68,
+  "id": "havsnejonoga",
+  "namn": "Havsnejonöga",
+  "latin": "Petromyzon marinus",
+  "vatten": "salt, bräckt & söt",
+  "svg": "svg/68_havsnejonoga.svg",
+  "png": "png/68_havsnejonoga.png"
+ },
+ {
+  "nr": 69,
+  "id": "glyskolja",
+  "namn": "Glyskolja",
+  "latin": "Trisopterus esmarkii",
+  "vatten": "salt",
+  "svg": "svg/69_glyskolja.svg",
+  "png": "png/69_glyskolja.png"
+ },
+ {
+  "nr": 70,
+  "id": "skaggtorsk",
+  "namn": "Skäggtorsk",
+  "latin": "Trisopterus luscus",
+  "vatten": "salt",
+  "svg": "svg/70_skaggtorsk.svg",
+  "png": "png/70_skaggtorsk.png"
+ },
+ {
+  "nr": 71,
+  "id": "smatorsk",
+  "namn": "Småtorsk",
+  "latin": "Trisopterus minutus",
+  "vatten": "salt",
+  "svg": "svg/71_smatorsk.svg",
+  "png": "png/71_smatorsk.png"
+ },
+ {
+  "nr": 72,
+  "id": "brosme",
+  "namn": "Brosme",
+  "latin": "Brosme brosme",
+  "vatten": "salt",
+  "svg": "svg/72_brosme.svg",
+  "png": "png/72_brosme.png"
+ },
+ {
+  "nr": 73,
+  "id": "kummel",
+  "namn": "Kummel",
+  "latin": "Merluccius merluccius",
+  "vatten": "salt",
+  "svg": "svg/73_kummel.svg",
+  "png": "png/73_kummel.png"
+ },
+ {
+  "nr": 74,
+  "id": "blalanga",
+  "namn": "Blålånga",
+  "latin": "Molva dypterygia",
+  "vatten": "salt",
+  "svg": "svg/74_blalanga.svg",
+  "png": "png/74_blalanga.png"
+ },
+ {
+  "nr": 75,
+  "id": "paddtorsk",
+  "namn": "Paddtorsk",
+  "latin": "Raniceps raninus",
+  "vatten": "salt",
+  "svg": "svg/75_paddtorsk.svg",
+  "png": "png/75_paddtorsk.png"
+ },
+ {
+  "nr": 76,
+  "id": "kolmule",
+  "namn": "Kolmule",
+  "latin": "Micromesistius poutassou",
+  "vatten": "salt",
+  "svg": "svg/76_kolmule.svg",
+  "png": "png/76_kolmule.png"
+ },
+ {
+  "nr": 77,
+  "id": "fyrtommad_skarlanga",
+  "namn": "Fyrtömmad skärlånga",
+  "latin": "Enchelyopus cimbrius",
+  "vatten": "salt",
+  "svg": "svg/77_fyrtommad_skarlanga.svg",
+  "png": "png/77_fyrtommad_skarlanga.png"
+ },
+ {
+  "nr": 78,
+  "id": "slatvar",
+  "namn": "Slätvar",
+  "latin": "Scophthalmus rhombus",
+  "vatten": "salt",
+  "svg": "svg/78_slatvar.svg",
+  "png": "png/78_slatvar.png"
+ },
+ {
+  "nr": 79,
+  "id": "bergskadda",
+  "namn": "Bergskädda",
+  "latin": "Microstomus kitt",
+  "vatten": "salt",
+  "svg": "svg/79_bergskadda.svg",
+  "png": "png/79_bergskadda.png"
+ },
+ {
+  "nr": 80,
+  "id": "rodtunga",
+  "namn": "Rödtunga",
+  "latin": "Glyptocephalus cynoglossus",
+  "vatten": "salt",
+  "svg": "svg/80_rodtunga.svg",
+  "png": "png/80_rodtunga.png"
+ },
+ {
+  "nr": 81,
+  "id": "lerskadda",
+  "namn": "Lerskädda",
+  "latin": "Hippoglossoides platessoides",
+  "vatten": "salt",
+  "svg": "svg/81_lerskadda.svg",
+  "png": "png/81_lerskadda.png"
+ },
+ {
+  "nr": 82,
+  "id": "sandskadda",
+  "namn": "Sandskädda",
+  "latin": "Limanda limanda",
+  "vatten": "salt",
+  "svg": "svg/82_sandskadda.svg",
+  "png": "png/82_sandskadda.png"
+ },
+ {
+  "nr": 83,
+  "id": "glasvar",
+  "namn": "Glasvar",
+  "latin": "Lepidorhombus whiffiagonis",
+  "vatten": "salt",
+  "svg": "svg/83_glasvar.svg",
+  "png": "png/83_glasvar.png"
+ },
+ {
+  "nr": 84,
+  "id": "majfisk",
+  "namn": "Majfisk",
+  "latin": "Alosa alosa",
+  "vatten": "salt & bräckt (sällsynt)",
+  "svg": "svg/84_majfisk.svg",
+  "png": "png/84_majfisk.png"
+ },
+ {
+  "nr": 85,
+  "id": "staksill",
+  "namn": "Staksill",
+  "latin": "Alosa fallax",
+  "vatten": "salt & bräckt",
+  "svg": "svg/85_staksill.svg",
+  "png": "png/85_staksill.png"
+ },
+ {
+  "nr": 86,
+  "id": "ansjovis",
+  "namn": "Ansjovis",
+  "latin": "Engraulis encrasicolus",
+  "vatten": "salt",
+  "svg": "svg/86_ansjovis.svg",
+  "png": "png/86_ansjovis.png"
+ },
+ {
+  "nr": 87,
+  "id": "sardin",
+  "namn": "Sardin",
+  "latin": "Sardina pilchardus",
+  "vatten": "salt (sällsynt)",
+  "svg": "svg/87_sardin.svg",
+  "png": "png/87_sardin.png"
+ },
+ {
+  "nr": 88,
+  "id": "taggmakrill",
+  "namn": "Taggmakrill",
+  "latin": "Trachurus trachurus",
+  "vatten": "salt",
+  "svg": "svg/88_taggmakrill.svg",
+  "png": "png/88_taggmakrill.png"
+ },
+ {
+  "nr": 89,
+  "id": "stensnultra",
+  "namn": "Stensnultra",
+  "latin": "Ctenolabrus rupestris",
+  "vatten": "salt",
+  "svg": "svg/89_stensnultra.svg",
+  "png": "png/89_stensnultra.png"
+ },
+ {
+  "nr": 90,
+  "id": "skarsnultra",
+  "namn": "Skärsnultra",
+  "latin": "Symphodus melops",
+  "vatten": "salt",
+  "svg": "svg/90_skarsnultra.svg",
+  "png": "png/90_skarsnultra.png"
+ },
+ {
+  "nr": 91,
+  "id": "grassnultra",
+  "namn": "Grässnultra",
+  "latin": "Centrolabrus exoletus",
+  "vatten": "salt",
+  "svg": "svg/91_grassnultra.svg",
+  "png": "png/91_grassnultra.png"
+ },
+ {
+  "nr": 92,
+  "id": "blagylta",
+  "namn": "Blågylta",
+  "latin": "Labrus mixtus",
+  "vatten": "salt",
+  "svg": "svg/92_blagylta.svg",
+  "png": "png/92_blagylta.png"
+ },
+ {
+  "nr": 93,
+  "id": "sandstubb",
+  "namn": "Sandstubb",
+  "latin": "Pomatoschistus minutus",
+  "vatten": "salt & bräckt",
+  "svg": "svg/93_sandstubb.svg",
+  "png": "png/93_sandstubb.png"
+ },
+ {
+  "nr": 94,
+  "id": "lerstubb",
+  "namn": "Lerstubb",
+  "latin": "Pomatoschistus microps",
+  "vatten": "salt & bräckt",
+  "svg": "svg/94_lerstubb.svg",
+  "png": "png/94_lerstubb.png"
+ },
+ {
+  "nr": 95,
+  "id": "svart_smorbult",
+  "namn": "Svart smörbult",
+  "latin": "Gobius niger",
+  "vatten": "salt & bräckt",
+  "svg": "svg/95_svart_smorbult.svg",
+  "png": "png/95_svart_smorbult.png"
+ },
+ {
+  "nr": 96,
+  "id": "svartmunnad_smorbult",
+  "namn": "Svartmunnad smörbult",
+  "latin": "Neogobius melanostomus",
+  "vatten": "bräckt & salt (invasiv)",
+  "svg": "svg/96_svartmunnad_smorbult.svg",
+  "png": "png/96_svartmunnad_smorbult.png"
+ },
+ {
+  "nr": 97,
+  "id": "sjustralig_smorbult",
+  "namn": "Sjustrålig smörbult",
+  "latin": "Gobiusculus flavescens",
+  "vatten": "salt",
+  "svg": "svg/97_sjustralig_smorbult.svg",
+  "png": "png/97_sjustralig_smorbult.png"
+ },
+ {
+  "nr": 98,
+  "id": "tejstefisk",
+  "namn": "Tejstefisk",
+  "latin": "Pholis gunnellus",
+  "vatten": "salt & bräckt",
+  "svg": "svg/98_tejstefisk.svg",
+  "png": "png/98_tejstefisk.png"
+ },
+ {
+  "nr": 99,
+  "id": "tobis",
+  "namn": "Tobis",
+  "latin": "Ammodytes tobianus",
+  "vatten": "salt & bräckt",
+  "svg": "svg/99_tobis.svg",
+  "png": "png/99_tobis.png"
+ },
+ {
+  "nr": 100,
+  "id": "tobiskung",
+  "namn": "Tobiskung",
+  "latin": "Hyperoplus lanceolatus",
+  "vatten": "salt",
+  "svg": "svg/100_tobiskung.svg",
+  "png": "png/100_tobiskung.png"
+ },
+ {
+  "nr": 101,
+  "id": "oxsimpa",
+  "namn": "Oxsimpa",
+  "latin": "Taurulus bubalis",
+  "vatten": "salt",
+  "svg": "svg/101_oxsimpa.svg",
+  "png": "png/101_oxsimpa.png"
+ },
+ {
+  "nr": 102,
+  "id": "rodknot",
+  "namn": "Rödknot",
+  "latin": "Chelidonichthys lucerna",
+  "vatten": "salt",
+  "svg": "svg/102_rodknot.svg",
+  "png": "png/102_rodknot.png"
+ },
+ {
+  "nr": 103,
+  "id": "tangsnalla",
+  "namn": "Tångsnälla",
+  "latin": "Syngnathus typhle",
+  "vatten": "salt & bräckt",
+  "svg": "svg/103_tangsnalla.svg",
+  "png": "png/103_tangsnalla.png"
+ },
+ {
+  "nr": 104,
+  "id": "storre_havsnal",
+  "namn": "Större havsnål",
+  "latin": "Syngnathus acus",
+  "vatten": "salt",
+  "svg": "svg/104_storre_havsnal.svg",
+  "png": "png/104_storre_havsnal.png"
+ },
+ {
+  "nr": 105,
+  "id": "mindre_havsnal",
+  "namn": "Mindre havsnål",
+  "latin": "Nerophis ophidion",
+  "vatten": "salt & bräckt",
+  "svg": "svg/105_mindre_havsnal.svg",
+  "png": "png/105_mindre_havsnal.png"
+ },
+ {
+  "nr": 106,
+  "id": "ringbuk",
+  "namn": "Ringbuk",
+  "latin": "Liparis liparis",
+  "vatten": "salt & bräckt",
+  "svg": "svg/106_ringbuk.svg",
+  "png": "png/106_ringbuk.png"
+ },
+ {
+  "nr": 107,
+  "id": "marulk",
+  "namn": "Marulk",
+  "latin": "Lophius piscatorius",
+  "vatten": "salt",
+  "svg": "svg/107_marulk.svg",
+  "png": "png/107_marulk.png"
+ },
+ {
+  "nr": 108,
+  "id": "pigghaj",
+  "namn": "Pigghaj",
+  "latin": "Squalus acanthias",
+  "vatten": "salt",
+  "svg": "svg/108_pigghaj.svg",
+  "png": "png/108_pigghaj.png"
+ },
+ {
+  "nr": 109,
+  "id": "hagal",
+  "namn": "Hågäl",
+  "latin": "Galeus melastomus",
+  "vatten": "salt",
+  "svg": "svg/109_hagal.svg",
+  "png": "png/109_hagal.png"
+ },
+ {
+  "nr": 110,
+  "id": "smafl_rodhaj",
+  "namn": "Småfläckig rödhaj",
+  "latin": "Scyliorhinus canicula",
+  "vatten": "salt",
+  "svg": "svg/110_smafl_rodhaj.svg",
+  "png": "png/110_smafl_rodhaj.png"
+ },
+ {
+  "nr": 111,
+  "id": "habrand",
+  "namn": "Håbrand",
+  "latin": "Lamna nasus",
+  "vatten": "salt",
+  "svg": "svg/111_habrand.svg",
+  "png": "png/111_habrand.png"
+ },
+ {
+  "nr": 112,
+  "id": "brugd",
+  "namn": "Brugd",
+  "latin": "Cetorhinus maximus",
+  "vatten": "salt",
+  "svg": "svg/112_brugd.svg",
+  "png": "png/112_brugd.png"
+ },
+ {
+  "nr": 113,
+  "id": "klorocka",
+  "namn": "Klorocka",
+  "latin": "Raja clavata",
+  "vatten": "salt",
+  "svg": "svg/113_klorocka.svg",
+  "png": "png/113_klorocka.png"
+ },
+ {
+  "nr": 114,
+  "id": "knaggrocka",
+  "namn": "Knaggrocka",
+  "latin": "Amblyraja radiata",
+  "vatten": "salt",
+  "svg": "svg/114_knaggrocka.svg",
+  "png": "png/114_knaggrocka.png"
+ },
+ {
+  "nr": 115,
+  "id": "havsmus",
+  "namn": "Havsmus",
+  "latin": "Chimaera monstrosa",
+  "vatten": "salt",
+  "svg": "svg/115_havsmus.svg",
+  "png": "png/115_havsmus.png"
+ },
+ {
+  "nr": 116,
+  "id": "havsabborre",
+  "namn": "Havsabborre",
+  "latin": "Dicentrarchus labrax",
+  "vatten": "salt",
+  "svg": "svg/116_havsabborre.svg",
+  "png": "png/116_havsabborre.png"
+ },
+ {
+  "nr": 117,
+  "id": "multe",
+  "namn": "Tjockläppad multe",
+  "latin": "Chelon labrosus",
+  "vatten": "salt",
+  "svg": "svg/117_multe.svg",
+  "png": "png/117_multe.png"
+ },
+ {
+  "nr": 118,
+  "id": "sankt_persfisk",
+  "namn": "Sankt Persfisk",
+  "latin": "Zeus faber",
+  "vatten": "salt (sällsynt)",
+  "svg": "svg/118_sankt_persfisk.svg",
+  "png": "png/118_sankt_persfisk.png"
+ },
+ {
+  "nr": 119,
+  "id": "kungsfisk",
+  "namn": "Kungsfisk",
+  "latin": "Sebastes norvegicus",
+  "vatten": "salt",
+  "svg": "svg/119_kungsfisk.svg",
+  "png": "png/119_kungsfisk.png"
+ },
+ {
+  "nr": 120,
+  "id": "silverfisk",
+  "namn": "Silverfisk",
+  "latin": "Argentina silus",
+  "vatten": "salt",
+  "svg": "svg/120_silverfisk.svg",
+  "png": "png/120_silverfisk.png"
+ },
+ {
+  "nr": 121,
+  "id": "parlemorfisk",
+  "namn": "Pärlemorfisk",
+  "latin": "Maurolicus muelleri",
+  "vatten": "salt",
+  "svg": "svg/121_parlemorfisk.svg",
+  "png": "png/121_parlemorfisk.png"
+ },
+ {
+  "nr": 122,
+  "id": "sjokock",
+  "namn": "Sjökock",
+  "latin": "Callionymus lyra",
+  "vatten": "salt",
+  "svg": "svg/122_sjokock.svg",
+  "png": "png/122_sjokock.png"
+ },
+ {
+  "nr": 123,
+  "id": "klumpfisk",
+  "namn": "Klumpfisk",
+  "latin": "Mola mola",
+  "vatten": "salt (sällsynt)",
+  "svg": "svg/123_klumpfisk.svg",
+  "png": "png/123_klumpfisk.png"
+ },
+ {
+  "nr": 124,
+  "id": "tangspigg",
+  "namn": "Tångspigg",
+  "latin": "Spinachia spinachia",
+  "vatten": "salt & bräckt",
+  "svg": "svg/124_tangspigg.svg",
+  "png": "png/124_tangspigg.png"
+ }
+]

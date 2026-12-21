@@ -12,7 +12,7 @@ const START = { x: 700 * 10, y: 1560 * 10 };   // mitt i Hemsjön
 const BARR = 40 * VE;        // barriären (bojlinjen) ute till havs ligger så här långt in från kartans kant
 const BOJ_AVST = 520;        // avstånd mellan bojarna
 const KANT = 100;            // båtens avstånd till stranden
-const SYN = 875;             // zoom: (bredd + höjd) / 2 delat med SYN, så att stående och liggande skärm får samma zoom
+const SYN = 1094;            // zoom (utzoomad 25 % från 875): (bredd + höjd) / 2 delat med SYN, så att stående och liggande skärm får samma zoom
 const VMAX = 190, SVANG = 2.6;
 const HALL_MS = 200, HALL_PX = 14;
 const SPAR_N = 40, SPAR_DT = .08;   // kölvattnets minnespunkter
@@ -229,24 +229,160 @@ function ritaVatten(t) {
 
 // ---------------- båten: färdigrenderad bild, träekan (se bat/rita_varianter.py A) ----------------
 // Bilden är 510 x 200 cm, fören åt höger; båtens mitt ligger 272 cm från vänsterkanten.
-const BATBILD = new Image();
-BATBILD.src = 'img/bat.png';
+// bat-ror.png är samma båt utan åror i båten (då har gubben årorna i händerna).
+const bild = src => { const i = new Image(); i.src = src; return i; };
+const BATBILD = bild('img/bat.png'), BATBILD_ROR = bild('img/bat-ror.png');
 const BAT_L = 200;                   // båtens längd i världsenheter (med motor)
 const BAT_H = BAT_L * 200 / 510, BAT_OX = BAT_L * 272 / 510;
+const CM = BAT_L / 510;              // världsenheter per cm
 
+// ---------------- gubben (se gubbe/rita_gubbe.py, variant C) ----------------
+// Varje bild: [bredd, höjd, mittpunkt x, mittpunkt y] i cm. Gubben tittar åt höger (+x) i bilderna.
+const GUBBE = {
+  sitter: [120, 90, 45, 45], ror0: [160, 350, 80, 175], ror: [135, 350, 60, 175], ror2: [135, 350, 60, 175],
+  siktar: [230, 145, 170, 50], kastar: [280, 110, 45, 50], vantar: [285, 120, 45, 50], drillar: [270, 170, 50, 50],
+  'fangst-utan-fisk': [115, 100, 45, 50], 'fangst-hander': [115, 100, 45, 50],
+};
+const GBILD = {};
+for (const k in GUBBE) GBILD[k] = bild('img/gubbe/' + k + '.webp');
+const STAR = { siktar: 1, kastar: 1, drillar: 1, fangst: 1 };
+// var gubben sitter i båten (cm från båtens mitt) och åt vilket håll han tittar
+const ROD_POS = { x: -3, y: 0, r: Math.PI };       // ror: tittar mot aktern, årtullarna hamnar vid båtens årtullar
+const FISK_POS = { x: -9, y: 0, r: Math.PI / 2 };  // fiskar: sitter på mittoften och tittar åt styrbord
+const TOPP = { kastar: [228, 26], vantar: [234, 44], drillar: [168, 70] };   // spötoppen i gubbens cm
+const FLOTE = [300, 58];                            // där flötet landar (gubbens cm)
+
+const fiske = { fas: 'ror', t: 0, langd: 0, rodd: 0, flote: null, fisk: null, fiskBild: null };
+const slump = (a, b) => a + Math.random() * (b - a);
+function byt(fas, langd) { fiske.fas = fas; fiske.t = 0; fiske.langd = langd || 0; }
+function gubbeTillVarld(px, py) {
+  // gubbens cm -> världen (utan båtens lilla gungning)
+  const g = fiske.fas === 'ror' ? ROD_POS : FISK_POS;
+  const lx = (g.x + Math.cos(g.r) * px - Math.sin(g.r) * py) * CM, ly = (g.y + Math.sin(g.r) * px + Math.cos(g.r) * py) * CM;
+  const c = Math.cos(bat.h), s = Math.sin(bat.h);
+  return { x: bat.x + c * lx - s * ly, y: bat.y + s * lx + c * ly };
+}
+function uppdateraFiske(dt, t) {
+  const f = fiske; f.t += dt;
+  const ror = mal || hall || bat.v > 8;
+  if (ror) {
+    if (f.fas !== 'ror') { byt('ror'); f.flote = null; f.fisk = null; }
+    f.rodd += dt * (.55 + 1.1 * Math.min(1, bat.v / VMAX));
+    return;
+  }
+  switch (f.fas) {
+    case 'ror': byt('sitter', slump(1.2, 2.2)); break;
+    case 'sitter': if (f.t > f.langd) byt('siktar', .8); break;
+    case 'siktar': if (f.t > f.langd) { byt('kastar', .55); const p = gubbeTillVarld(...FLOTE); f.flote = { x: p.x, y: p.y, t0: t, landat: false }; } break;
+    case 'kastar': if (f.t > f.langd) { byt('vantar', slump(3, 7)); f.flote.landat = true; f.flote.t0 = t; } break;
+    case 'vantar': if (f.t > f.langd) byt('napp', 1.3); break;
+    case 'napp': if (f.t > f.langd) { byt('drillar', slump(2.2, 3.4)); const p = gubbeTillVarld(215, 118); f.flote.x = p.x; f.flote.y = p.y; } break;
+    case 'drillar':
+      if (f.t > f.langd) {
+        byt('fangst', 3.2); f.flote = null;
+        const arter = window.ARTER || [];
+        f.fisk = arter.length ? arter[Math.floor(Math.random() * arter.length)] : null;
+        f.fiskBild = f.fisk ? bild(f.fisk.img) : null;
+      } break;
+    case 'fangst': if (f.t > f.langd) { f.fisk = null; byt('sitter', slump(1.5, 3)); } break;
+  }
+}
+function ritaGubbBild(k) {
+  const im = GBILD[k], g = GUBBE[k];
+  if (im.complete && im.naturalWidth) ctx.drawImage(im, -g[2] * CM, -g[3] * CM, g[0] * CM, g[1] * CM);
+}
+function ritaGubbe(t) {
+  const f = fiske, g = f.fas === 'ror' ? ROD_POS : FISK_POS;
+  ctx.save();
+  ctx.translate(g.x * CM, g.y * CM); ctx.rotate(g.r);
+  const so = (STAR[f.fas] ? 9 : 5) * S * DPR;          // står han kastar han längre skugga
+  ctx.shadowColor = 'rgba(0,18,35,.4)'; ctx.shadowBlur = 6 * S * DPR;
+  // skuggans riktning ska vara densamma på skärmen oavsett hur båten och gubben är vridna
+  ctx.shadowOffsetX = so * .62; ctx.shadowOffsetY = so * .78;
+  let k = f.fas;
+  if (k === 'ror') k = ['ror0', 'ror', 'ror2', 'ror'][Math.floor((f.rodd % 1) * 4)];
+  if (k === 'napp') k = 'vantar';
+  if (k === 'drillar') ctx.translate(Math.sin(t * 23) * .5, Math.sin(t * 17) * .4);   // det rycker i spöet
+  if (k === 'fangst') {
+    ritaGubbBild('fangst-utan-fisk');
+    ctx.shadowColor = 'rgba(0,18,35,.3)'; ctx.shadowBlur = 3 * S * DPR;
+    const im = f.fiskBild;
+    if (im && im.complete && im.naturalWidth) {
+      // fisken hålls tvärs över framför gubben, huvudet åt vänster hand; den sprattlar lite
+      const L = 55 * CM, Hh = L * im.naturalHeight / im.naturalWidth;
+      ctx.save(); ctx.translate(34 * CM, 0); ctx.rotate(-Math.PI / 2 + Math.sin(t * 9) * .06);
+      ctx.drawImage(im, -L / 2, -Hh / 2, L, Hh); ctx.restore();
+    }
+    ctx.shadowColor = 'transparent';
+    ritaGubbBild('fangst-hander');
+  } else ritaGubbBild(k);
+  ctx.restore();
+}
+function ritaLinaOchFlote(t) {
+  const f = fiske;
+  if (!f.flote || !TOPP[f.fas === 'napp' ? 'vantar' : f.fas]) return;
+  const topp = gubbeTillVarld(...TOPP[f.fas === 'napp' ? 'vantar' : f.fas]);
+  let fx = f.flote.x, fy = f.flote.y, hojd = 0;
+  if (f.fas === 'kastar') {                        // flötet flyger ut i en båge
+    const p = Math.min(1, f.t / f.langd);
+    fx = topp.x + (f.flote.x - topp.x) * p; fy = topp.y + (f.flote.y - topp.y) * p; hojd = Math.sin(p * Math.PI) * 14;
+  }
+  let dopp = 0;
+  if (f.fas === 'napp') dopp = Math.max(0, Math.sin(f.t * 11)) * (f.t > .8 ? 1 : .55);   // napp: flötet doppar
+  if (f.fas === 'drillar') {                       // fisken drar flötet fram och tillbaka under ytan
+    dopp = 1; fx += Math.sin(t * 2.3) * 10; fy += Math.cos(t * 1.7) * 7;
+  }
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = 'rgba(240,240,230,.75)'; ctx.lineWidth = .35;
+  ctx.beginPath(); ctx.moveTo(topp.x, topp.y);
+  ctx.quadraticCurveTo((topp.x + fx) / 2, (topp.y + fy) / 2 + (f.fas === 'drillar' ? 0 : 4), fx, fy - hojd); ctx.stroke();
+  if (f.fas !== 'kastar') {                         // ringar på vattnet
+    const t0 = f.flote.t0;
+    for (let i = 0; i < 3; i++) {
+      const p = ((t - t0) * (f.fas === 'vantar' ? .45 : 1.2) + i / 3) % 1;
+      ctx.globalAlpha = (1 - p) * (f.fas === 'vantar' ? .35 : .7);
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = .7;
+      ctx.beginPath(); ctx.ellipse(fx, fy, 2 + p * (f.fas === 'drillar' ? 16 : 9), 1.6 + p * (f.fas === 'drillar' ? 12 : 7), 0, 0, 6.3); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+  if (f.fas === 'drillar') {                        // stänk där fisken slåss
+    ctx.fillStyle = '#fff';
+    for (let k = 0; k < 7; k++) {
+      const a = k * .9 + t * 3, r = 3 + ((t * 2.2 + k * .37) % 1) * 7;
+      ctx.globalAlpha = .75 * (1 - ((t * 2.2 + k * .37) % 1));
+      ctx.beginPath(); ctx.arc(fx + Math.cos(a) * r, fy + Math.sin(a) * r * .8, .9, 0, 6.3); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  } else {
+    // flötet: röd topp och vit underdel, sjunker lite när det nappar
+    const r = 2.1 * (1 - dopp * .45) + hojd * .04;
+    ctx.globalAlpha = 1 - dopp * .45;
+    ctx.fillStyle = 'rgba(0,20,40,.25)'; ctx.beginPath(); ctx.arc(fx + .8 + hojd * .4, fy + 1 + hojd * .5, r, 0, 6.3); ctx.fill();
+    ctx.fillStyle = '#f4f1e8'; ctx.beginPath(); ctx.arc(fx, fy - hojd, r, 0, 6.3); ctx.fill();
+    ctx.fillStyle = '#d3302a'; ctx.beginPath(); ctx.arc(fx - r * .15, fy - hojd - r * .15, r * .62, 0, 6.3); ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+}
 function ritaBat(t) {
-  if (!BATBILD.complete || !BATBILD.naturalWidth) return;
+  const im = fiske.fas === 'ror' && BATBILD_ROR.complete && BATBILD_ROR.naturalWidth ? BATBILD_ROR : BATBILD;
+  if (!im.complete || !im.naturalWidth) return;
   ctx.save();
   ctx.translate(bat.x, bat.y);
   ctx.rotate(bat.h + Math.sin(t * 1.9) * .018);
   const bob = 1 + Math.sin(t * 2.3) * .008;
   ctx.scale(bob, bob);
+  ctx.save();
   ctx.shadowColor = 'rgba(0,18,35,.45)';
   ctx.shadowBlur = 12 * S * DPR;
   const so = 11 * S * DPR;
   ctx.shadowOffsetX = so * .62; ctx.shadowOffsetY = so * .78;
   ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(BATBILD, -BAT_OX, -BAT_H / 2, BAT_L, BAT_H);
+  ctx.drawImage(im, -BAT_OX, -BAT_H / 2, BAT_L, BAT_H);
+  ctx.restore();
+  ritaGubbe(t);
   ctx.restore();
 }
 
@@ -304,6 +440,7 @@ function ritaOverlay(t) {
   ctx.globalAlpha = 1;
   ritaBojar(t);
   ritaBat(t);
+  if (fiske.fas === 'kastar' || fiske.fas === 'vantar' || fiske.fas === 'napp' || fiske.fas === 'drillar') ritaLinaOchFlote(t);
 }
 
 // ---------------- bojlinjen (barriären ute till havs) ----------------
@@ -389,10 +526,10 @@ function slinga(n) {
   varAktiv = aktiv;
   if (aktiv) {
     if (!redo) redo = storlek();
-    if (redo && D) { const t = n / 1000; uppdatera(dt, t); ritaVatten(t); ritaOverlay(t); }
+    if (redo && D) { const t = n / 1000; uppdatera(dt, t); uppdateraFiske(dt, t); ritaVatten(t); ritaOverlay(t); }
   }
   requestAnimationFrame(slinga);
 }
 requestAnimationFrame(slinga);
-window.__bat = { bat, kam, strand, fritt, get bojar() { return bojar; }, get spar() { return spar; }, set spar(v) { spar = v; }, get mal() { return mal; }, get hall() { return hall; }, get splash() { return splash.length; }, gl: !!prog };
+window.__bat = { bat, kam, fiske, strand, fritt, get bojar() { return bojar; }, get spar() { return spar; }, set spar(v) { spar = v; }, get mal() { return mal; }, get hall() { return hall; }, get splash() { return splash.length; }, gl: !!prog };
 })();

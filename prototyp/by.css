@@ -1,5 +1,5 @@
 /* BYAR: knappen vid bryggan och butiken (UI-stil Klassisk) */
-.by-knapp{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(max(12px,env(safe-area-inset-bottom)) + 200px);width:min(520px,calc(100% - 32px));z-index:5;animation:in .3s}
+.by-knapp{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(max(12px,env(safe-area-inset-bottom)) + 272px);width:min(520px,calc(100% - 32px));z-index:5;animation:in .3s}
 .by-knapp:active:not(:disabled){transform:translate(-50%,5px)}
 .by-knapp[hidden]{display:none}
 

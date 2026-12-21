@@ -12,8 +12,8 @@ body:has(#vy-bat.aktiv){overflow:hidden}
   .bat-tips{font-size:17px;padding:10px 16px}
 }
 
-/* Kasta-knappen i båten: en stor rund knapp nere till höger som byter text (Kasta, Vänta, Dra upp!) */
-.bat-kasta{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:calc(max(12px,env(safe-area-inset-bottom)) + 100px);width:150px;height:150px;min-height:0;padding:0;border-radius:50%;font-size:34px;font-weight:900;z-index:6;transition:opacity .25s,transform .12s;
+/* Kasta-knappen i båten: en stor rund knapp nere i mitten som byter text (Kasta, Vänta, Dra upp!) */
+.bat-kasta{position:absolute;left:calc(50% - 75px);bottom:calc(max(12px,env(safe-area-inset-bottom)) + 100px);width:150px;height:150px;min-height:0;padding:0;border-radius:50%;font-size:34px;font-weight:900;z-index:6;transition:opacity .25s,transform .12s;
   background-image:radial-gradient(circle at 26% 30%,rgba(255,255,255,.16) 0 7px,transparent 8px),radial-gradient(circle at 74% 74%,rgba(255,255,255,.14) 0 10px,transparent 11px),radial-gradient(circle at 78% 26%,rgba(255,255,255,.12) 0 4px,transparent 5px)}
 .bat-kasta span{display:block;max-width:120px;text-align:center;line-height:1.1}
 .bat-kasta.kasta{background-color:var(--gron);color:#fff;box-shadow:0 7px 0 var(--gronK),0 12px 30px rgba(0,20,40,.35)}
@@ -23,4 +23,4 @@ body:has(#vy-bat.aktiv){overflow:hidden}
 .bat-kasta:active{transform:translateY(5px)}
 @keyframes nappPuls{0%,100%{transform:scale(1);box-shadow:0 7px 0 var(--guldK),0 0 0 0 rgba(242,182,48,.75)}50%{transform:scale(1.08);box-shadow:0 7px 0 var(--guldK),0 0 0 22px rgba(242,182,48,0)}}
 @media (prefers-reduced-motion:reduce){.bat-kasta.napp{animation:none}}
-@media (max-width:440px){.bat-kasta{width:132px;height:132px;font-size:30px;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 88px)}.bat-kasta.vantar{font-size:21px}.bat-kasta.napp{font-size:26px}}
+@media (max-width:440px){.bat-kasta{left:calc(50% - 66px);width:132px;height:132px;font-size:30px;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 88px)}.bat-kasta.vantar{font-size:21px}.bat-kasta.napp{font-size:26px}}

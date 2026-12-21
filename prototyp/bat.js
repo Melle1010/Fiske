@@ -769,6 +769,7 @@ cv.addEventListener('pointerdown', e => {
   e.preventDefault(); gomTips();
   kastaSen = false;                                // nytt mål: inget kast när båten stannar
   if (hugg()) return;                              // nappar det räcker det att trycka var som helst
+  if (window.POV3D && window.POV3D.aktiv) return;  // i 3D-vyn (pov3d.js) åker båten inte när man trycker
   cv.setPointerCapture(e.pointerId);
   if (kortOppet || fiske.fas === 'fangst' || fiske.fas === 'upp') return;
   const [sx, sy] = skarm(e);
@@ -806,12 +807,20 @@ function slinga(n) {
   varAktiv = aktiv;
   if (aktiv) {
     if (!redo) redo = storlek();
-    if (redo && D) { const t = n / 1000; VMAX = VMAX0 * batNu().fart; uppdatera(dt, t); uppdateraFiske(dt, t); ritaVatten(t); ritaOverlay(t); }
+    if (redo && D) { const t = n / 1000; VMAX = VMAX0 * batNu().fart; uppdatera(dt, t); uppdateraFiske(dt, t);
+      // 3D-vyn från gubbens ögon (pov3d.js) täcker hela skärmen medan man fiskar: då behöver 2D-vyn inte ritas
+      if (!(window.POV3D && window.POV3D.tacker)) { ritaVatten(t); ritaOverlay(t); } }
   }
   requestAnimationFrame(slinga);
 }
 requestAnimationFrame(slinga);
-window.__bat = { bat, kam, fiske, kasta, hugg, get kortOppet() { return kortOppet; }, strand, fritt, get bojar() { return bojar; }, get spar() { return spar; }, set spar(v) { spar = v; }, get mal() { return mal; }, get vag() { return vag; }, planera, steg: (dt, t) => uppdatera(dt, t), get hall() { return hall; }, get splash() { return splash.length; }, gl: !!prog };
+// sluta fiska (knappen i 3D-vyn): flötet tas upp och gubben sätter sig
+function slutaFiska() {
+  const f = fiske.fas;
+  if (f !== 'siktar' && f !== 'kastar' && f !== 'vantar' && f !== 'napp') return;
+  fiske.flote = null; byt('sitter');
+}
+window.__bat = { bat, kam, fiske, kasta, hugg, slutaFiska, fiskPos: FISK_POS, CM, batNu, VE, get kortOppet() { return kortOppet; }, strand, fritt, get bojar() { return bojar; }, get spar() { return spar; }, set spar(v) { spar = v; }, get mal() { return mal; }, get vag() { return vag; }, planera, steg: (dt, t) => uppdatera(dt, t), get hall() { return hall; }, get splash() { return splash.length; }, gl: !!prog };
 // för omraden.js (spärrarna mellan områdena)
 Object.defineProperties(window.__bat, { skala: { get: () => S }, W: { get: () => W }, H: { get: () => H }, CY: { get: () => CY }, redo: { get: () => !!D }, varld: { get: () => [KW * VE, KH * VE] }, tillVarld: { value: tillVarld } });
 })();

@@ -65,12 +65,11 @@ const NIVAER = [
 ];
 
 // ================= SPARAT LÄGE =================
-const NYCKEL = 'fiske-prototyp-v1';
-let S = { pengar: 0, hink: [], idx: {}, kombo: {}, ljud: true, tur: false, uid: 1 };
-try { const s = JSON.parse(localStorage.getItem(NYCKEL)); if (s) S = Object.assign(S, s); } catch (e) {}
-S.kombo = S.kombo || {};
+// Läses och skrivs av sparning.js, som ser till att gamla sparade spel fungerar efter uppdateringar.
+const kandFisk = f => !!(SP[f.sp] && ST[f.storlek] && UT[f.look] && UR[f.orig]);
+let S = SPARNING.ladda({ pengar: 0, hink: [], idx: {}, kombo: {}, ljud: true, tur: false, uid: 1 }, kandFisk);
 S.tur = false;   // turläget fanns bara i den borttagna Testa-fliken; stäng av det i gamla sparade spel
-const spara = () => { try { localStorage.setItem(NYCKEL, JSON.stringify(S)); } catch (e) {} };
+const spara = () => SPARNING.spara(S);
 
 // ================= HJÄLP =================
 const $ = s => document.querySelector(s);

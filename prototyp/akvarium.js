@@ -5,7 +5,7 @@
 const SPEL = () => window.SPEL;
 const PLATSER = 8;            // så många fiskar får plats
 const RANTA = 0.02;           // 2 % av fiskens värde per minut
-const BORTA_MAX = 2 * 3600;   // medan spelet är stängt räknas högst 2 timmar
+const BORTA_MAX = 3 * 3600;   // när man inte är inne i spelet tjänar fiskarna i högst 3 timmar (Melvin)
 const vy = document.getElementById('vy-akvarium');
 if (!vy) return;
 const $ = s => vy.querySelector(s);
@@ -147,21 +147,27 @@ $('#akvHamta').addEventListener('click', e => {
   SPEL().saljEffekt(e.currentTarget, hela);   // mynt flyger till pengarna och sparar
   ritaHamta();
 });
-// räkna in tiden medan spelet var stängt (högst BORTA_MAX)
-(() => {
+// Räknar in tiden sedan S.akvTid. När man inte är inne (spelet stängt, annan app, släckt skärm) står S.akvTid still
+// på tiden då man lämnade, och hela bortavaron räknas in på en gång när man kommer tillbaka, högst BORTA_MAX.
+function raknaTid() {
   const S = SPEL().S, nu = Date.now();
-  if (S.akvTid && lista().length) {
-    const sek = Math.min(BORTA_MAX, Math.max(0, (nu - S.akvTid) / 1000));
-    const v = Math.floor(tjana(sek, true));
-    if (v >= 1) setTimeout(() => SPEL().toast(`Akvariet har tjänat ${v.toLocaleString('sv-SE')} kr. Hämta dem i Akvariet!`), 800);
-  }
-  S.akvTid = nu; SPEL().spara();
-})();
-setInterval(() => {
-  const S = SPEL().S;
-  tjana(1);
-  S.akvTid = Date.now();
+  const sek = S.akvTid ? Math.max(0, (nu - S.akvTid) / 1000) : 0;
+  S.akvTid = nu;
+  const borta = sek > 60;
+  const v = Math.floor(tjana(Math.min(BORTA_MAX, sek), borta));
+  if (borta && v >= 1) setTimeout(() => SPEL().toast(`Akvariet har tjänat ${v.toLocaleString('sv-SE')} kr. Hämta dem i Akvariet!`), 800);
   ritaHamta();
+  if (borta) SPEL().spara();
+}
+if (!document.hidden) raknaTid();
+document.addEventListener('visibilitychange', () => {
+  raknaTid();                                   // på väg ut: räkna fram till nu. På väg in: räkna bortavaron
+  if (document.hidden) SPEL().spara();
+});
+addEventListener('pagehide', () => { if (!document.hidden) { raknaTid(); SPEL().spara(); } });
+setInterval(() => {
+  if (document.hidden) return;
+  raknaTid();
   if (++sparT % 10 === 0) SPEL().spara();
   if (sim.length !== lista().length) rita();   // t.ex. efter "Nollställ allt"
 }, 1000);

@@ -1,0 +1,67 @@
+// Kontrollerar att gamla sparade spel fungerar med den nuvarande koden. Körs innan spelet läggs ut (pages.yml).
+//   node test/sparfiler.js
+// Går testet sönder: ändra INTE test/sparade-id.json för att få det grönt. Ändringen skulle förstöra spelares sparade spel.
+// Nya arter, spön, områden m.m. läggs till i sparade-id.json med: node test/sparfiler.js --lagg-till
+const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
+const rot = path.join(__dirname, '..'), fil = path.join(__dirname, 'sparade-id.json');
+const las = f => fs.readFileSync(path.join(rot, 'prototyp', f), 'utf8');
+
+const lager = {};
+const localStorage = { getItem: k => k in lager ? lager[k] : null, setItem: (k, v) => { lager[k] = String(v); }, removeItem: k => { delete lager[k]; } };
+const window = {}, ctx = vm.createContext({ window, localStorage, console, addEventListener() {} });
+for (const f of ['data.js', 'utrustning.js', 'sparning.js']) vm.runInContext(las(f), ctx);
+
+const app = las('app.js'), U = window.UTRUSTNING, P = window.SPARNING;
+const idn = (text, namn) => {
+  const m = new RegExp(`const ${namn} = \\[([\\s\\S]*?)\\n\\];`).exec(text);
+  assert(m, `Hittar inte listan ${namn}`);
+  return [...m[1].matchAll(/\bid: '([^']+)'/g)].map(x => x[1]);
+};
+const nu = {
+  nyckel: [P.NYCKEL],
+  arter: window.ARTER.map(a => a.id),
+  storlek: idn(app, 'STORLEK'), look: idn(app, 'UTSEENDE'), orig: idn(app, 'URSPRUNG'),
+  spo: U.spon.map(x => x.id), bete: U.beten.map(x => x.id), bat: U.batar.map(x => x.id),
+  omraden: idn(las('omraden.js'), 'OMR'),
+};
+
+// 1. Allt som någonsin kan finnas i ett sparat spel ska finnas kvar
+const forr = fs.existsSync(fil) ? JSON.parse(fs.readFileSync(fil, 'utf8')) : {};
+for (const [k, ids] of Object.entries(forr)) {
+  const borta = ids.filter(id => !nu[k].includes(id));
+  assert(!borta.length, `Borttaget ur ${k}: ${borta.join(', ')}. Det finns i spelares sparade spel och får inte försvinna.`);
+}
+if (process.argv.includes('--lagg-till')) fs.writeFileSync(fil, JSON.stringify(nu, null, 1) + '\n');
+else for (const k in nu) {
+  const nya = nu[k].filter(id => !(forr[k] || []).includes(id));
+  assert(!nya.length, `Nytt i ${k}: ${nya.join(', ')}. Kör: node test/sparfiler.js --lagg-till`);
+}
+
+// 2. Sparade spel läses rätt
+const kand = f => nu.arter.includes(f.sp) && nu.storlek.includes(f.storlek) && nu.look.includes(f.look) && nu.orig.includes(f.orig);
+const start = () => ({ pengar: 0, hink: [], idx: {}, kombo: {}, ljud: true, tur: false, uid: 1 });
+const ladda = text => { for (const k in lager) delete lager[k]; if (text !== null) lager[P.NYCKEL] = text; return JSON.parse(JSON.stringify(P.ladda(start(), kand))); };
+const fisk = (uid, o) => ({ uid, sp: nu.arter[0], storlek: 'stor', look: 'mork', orig: 'vild', kg: 1.2, pris: 80, t: 1, ...o });
+const post = { antal: 1, tyngst: 1.2, bast: 80, forst: 1, storlek: { stor: 1 }, look: { mork: 1 }, orig: { vild: 1 }, bastF: null };
+
+assert.deepStrictEqual(ladda(null), start(), 'nytt spel');
+const helt = { ...start(), pengar: 12345, hink: [fisk(3), fisk(4)], idx: { [nu.arter[0]]: post }, kombo: { a: 1 }, uid: 9, ljud: false,
+  utr: { ager: ['bambu', 'glasfiber', 'mask', 'majs', 'traeka', 'plast'], spo: 'glasfiber', bete: 'majs', bat: 'plast' },
+  omraden: { skogstjarnen: 1 }, akv: [fisk(5)], akvKassa: 12.5, akvTjanat: 7, akvTid: 1000, totKg: 44, framtida: { x: 1 } };
+assert.deepStrictEqual(ladda(JSON.stringify(helt)), helt, 'ett helt sparat spel ska vara orört');
+assert.strictEqual(lager[P.KOPIA], JSON.stringify(helt), 'säkerhetskopia');
+
+let s = ladda(JSON.stringify({ pengar: 50, hink: [fisk(1), { sp: nu.arter[1], pris: 5 }] }));
+assert.strictEqual(s.pengar, 50); assert.strictEqual(s.hink.length, 2); assert.strictEqual(s.uid, 3);
+
+s = ladda(JSON.stringify({ ...helt, hink: [fisk(1, { sp: 'okand' }), fisk(2)] }));
+assert.strictEqual(s.hink.length, 1); assert.strictEqual(s.undanlagda.length, 1);
+s.undanlagda[0].sp = nu.arter[0]; s = ladda(JSON.stringify(s));
+assert.strictEqual(s.hink.length, 2, 'undanlagd fisk kommer tillbaka'); assert.strictEqual(s.undanlagda, undefined);
+
+for (const k in lager) delete lager[k];
+lager[P.KOPIA] = JSON.stringify(helt); lager[P.NYCKEL] = '{"pengar":12';
+assert.strictEqual(P.ladda(start(), kand).pengar, 12345, 'trasigt spel ersätts av kopian');
+assert.strictEqual(lager[P.TRASIG], '{"pengar":12');
+
+console.log('Gamla sparade spel fungerar.', Object.entries(nu).map(([k, v]) => `${k}: ${v.length}`).join(', '));

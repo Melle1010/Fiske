@@ -148,7 +148,7 @@ function ritaVatten(t) {
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 }
 
-// ---------------- båten: färdigrenderad bild (se bat/rita_bat.py) ----------------
+// ---------------- båten: färdigrenderad bild, träekan (se bat/rita_varianter.py A) ----------------
 // Bilden är 510 x 200 cm, fören åt höger; båtens mitt ligger 272 cm från vänsterkanten.
 const BATBILD = new Image();
 BATBILD.src = 'img/bat.png';
@@ -196,7 +196,7 @@ function uppdatera(dt, t) {
   if (sparT > SPAR_DT) {
     sparT = 0;
     const s = Math.min(1, bat.v / VMAX);
-    if (s > .06) spar.push({ x: bat.x - Math.cos(bat.h) * 95, y: bat.y - Math.sin(bat.h) * 95, t0: t, s });
+    if (s > .06) spar.push({ x: bat.x - Math.cos(bat.h) * 84, y: bat.y - Math.sin(bat.h) * 84, t0: t, s });
     spar = spar.filter(q => t - q.t0 < 3.2).slice(-SPAR_N);
   }
   for (const q of splash) q.t += dt;

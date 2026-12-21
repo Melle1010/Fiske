@@ -1,6 +1,20 @@
 # Båten
 
-Realistisk båt sedd rakt uppifrån, för Båt-fliken.
+## Båtarna i spelet (valda 2026-12-21)
+
+| Båt | Fil | Roll |
+| --- | --- | --- |
+| Träeka | `bat-variant-1-traeka.png` | **Startbåten.** Används i Båt-fliken (`prototyp/img/bat.png`, 1024 px bred). |
+| Plastbåt | `bat-variant-2-plastbat.png` | Sparad som framtida uppgradering (lite större motor). |
+| Aluminiumbåt | `bat-variant-3-aluminium.png` | Sparad som framtida uppgradering (mycket större motor). |
+
+Alla tre ritas av `rita_varianter.py` (`python3 rita_varianter.py A|B|C`). Enkla former, men detaljerade texturer och 3D-belysning.
+Träekan och plastbåten är 510 × 200 cm (1530 × 600 px) med båtens mitt 272 cm från vänsterkanten.
+Aluminiumbåten är 538 × 200 cm (1614 × 600 px) eftersom motorn är större; där ligger mitten 300 cm från vänsterkanten.
+
+## Första realistiska båten (för detaljerad)
+
+Realistisk båt sedd rakt uppifrån, med fiskare, spön och mycket smådetaljer. Ersattes av träekan.
 
 | Fil | Vad |
 | --- | --- |

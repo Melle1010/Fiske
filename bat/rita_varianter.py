@@ -10,7 +10,7 @@ from PIL import Image
 VAR = sys.argv[1] if len(sys.argv) > 1 else 'A'
 UT = sys.argv[2] if len(sys.argv) > 2 else os.path.dirname(os.path.abspath(__file__))
 P = 6
-X0, X1, Y0, Y1 = -272, 238, -100, 100
+X0, X1, Y0, Y1 = (-300 if VAR == 'C' else -272), 238, -100, 100   # C har stor motor och behöver mer plats bak
 W, H = (X1 - X0) * P, (Y1 - Y0) * P
 xs = (X0 + (np.arange(W) + .5) / P).astype(np.float32)
 ys = (Y0 + (np.arange(H) + .5) / P).astype(np.float32)
@@ -212,7 +212,7 @@ elif VAR == 'B':
     # lucka i fördäcket (bara en fog)
     lu = np.abs(rundad_rekt(150, 186, -17, 17, 5)) < .35
     Hg[lu & s] -= .8; A[lu & s] *= .7
-    ALFA |= motor(srgb(18, 20, 23), srgb(50, 52, 56), 40, 28, -202, 34)
+    ALFA |= motor(srgb(18, 20, 23), srgb(50, 52, 56), 50, 34, -202, 42)
     belys('bat-variant-2-plastbat.png')
 
 else:
@@ -252,5 +252,5 @@ else:
     Hg[nitar & s] += .45; KS[nitar & s] = 1.6; SH[nitar & s] = 120
     # akterspegel
     lagg(s & (X < -188) & (din >= 5), 61 + 1.5 * ss(-200, -194, X), alu * .95, 1.2, 60, .5)
-    ALFA |= motor(srgb(70, 74, 80), srgb(40, 42, 46), 46, 32, -204, 40)
+    ALFA |= motor(srgb(70, 74, 80), srgb(40, 42, 46), 68, 46, -204, 58)
     belys('bat-variant-3-aluminium.png')

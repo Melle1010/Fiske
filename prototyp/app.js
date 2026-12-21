@@ -69,6 +69,7 @@ const NYCKEL = 'fiske-prototyp-v1';
 let S = { pengar: 0, hink: [], idx: {}, kombo: {}, ljud: true, tur: false, uid: 1 };
 try { const s = JSON.parse(localStorage.getItem(NYCKEL)); if (s) S = Object.assign(S, s); } catch (e) {}
 S.kombo = S.kombo || {};
+S.tur = false;   // turläget fanns bara i den borttagna Testa-fliken; stäng av det i gamla sparade spel
 const spara = () => { try { localStorage.setItem(NYCKEL, JSON.stringify(S)); } catch (e) {} };
 
 // ================= HJÄLP =================
@@ -734,57 +735,6 @@ const ljudIkon = () => $('#ljudKnapp').innerHTML = S.ljud
 $('#ljudKnapp').onclick = () => { S.ljud = !S.ljud; spara(); ljudIkon(); };
 ljudIkon();
 
-// testpanel
-const opt = (lista, f) => lista.map(x => `<option value="${x.id}">${f(x)}</option>`).join('');
-$('#tArt').innerHTML = '<option value="slump">Slumpa art</option>' + opt(ARTER, a => `${a.nr}. ${esc(a.namn)}`);
-$('#tStorlek').innerHTML = opt(STORLEK, x => `${x.n}${x.r ? ` (${RN[x.r]})` : ''}`);
-$('#tUtseende').innerHTML = opt(UTSEENDE, x => `${x.n}${x.r ? ` (${RN[x.r]})` : ''}`);
-$('#tUrsprung').innerHTML = opt(URSPRUNG, x => `${x.n}${x.r ? ` (${RN[x.r]})` : ''}`);
-$('#tStorlek').value = 'normal';
-$('#tFa').onclick = () => {
-  let a = $('#tArt').value; if (a === 'slump') a = ARTER[(Math.random() * ARTER.length) | 0].id;
-  fanga(skapaFisk(a, $('#tStorlek').value, $('#tUtseende').value, $('#tUrsprung').value));
-};
-$('#tGalleri').onclick = () => {
-  let a = $('#tArt').value; if (a === 'slump') a = ARTER[(Math.random() * ARTER.length) | 0].id;
-  const sp = SP[a], el = document.createElement('div');
-  el.className = 'skym';
-  const kort = (f, x) => `<div class="gal">${fiskbild(f)}<div class="chips">${x.r ? chip(x) : '<span class="chip" style="--c:#14243d">' + x.n + '</span>'}</div></div>`;
-  el.innerHTML = `<div class="blad galleri"><button class="rund stang" aria-label="Stäng"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-    <h3>${esc(sp.namn)}: alla varianter</h3>
-    <h4>Utseende</h4><div class="galgrid">${UTSEENDE.map(x => kort({ sp: a, storlek: 'normal', look: x.id, orig: 'vanlig' }, x)).join('')}</div>
-    <h4>Ursprung</h4><div class="galgrid">${URSPRUNG.map(x => kort({ sp: a, storlek: 'normal', look: 'vanlig', orig: x.id }, x)).join('')}</div>
-    <h4>Storlek</h4><div class="galgrid">${STORLEK.map(x => kort({ sp: a, storlek: x.id, look: 'vanlig', orig: 'vanlig' }, x)).join('')}</div></div>`;
-  el.querySelector('.stang').onclick = () => el.remove();
-  el.addEventListener('click', ev => { if (ev.target === el) el.remove(); });
-  $('#lager').appendChild(el);
-};
-$('#snabb').innerHTML = NIVAER.map((x, i) => `<button class="knapp ${['vit-bla', 'gron', 'bla', 'bla', 'guld', 'guld', 'guld'][i]}" data-n="${i}" ${i === 3 ? 'style="background:#7a3fb0;box-shadow:0 6px 0 #522a78"' : i === 4 ? 'style="background:#d0611b;color:#fff;box-shadow:0 6px 0 #8f410f"' : ''}><span>${['Vanlig', 'Ovanlig', 'Sällsynt', 'Mycket sällsynt', 'Episk', 'Legendarisk', 'Jackpott'][i]}</span></button>`).join('');
-$('#snabb').onclick = e => {
-  const b = e.target.closest('[data-n]'); if (!b) return;
-  const mal = +b.dataset.n;
-  for (let i = 0; i < 40000; i++) {
-    const a = ARTER[(Math.random() * ARTER.length) | 0].id;
-    const st = STORLEK[(Math.random() * STORLEK.length) | 0].id, ut = UTSEENDE[(Math.random() * UTSEENDE.length) | 0].id, ur = URSPRUNG[(Math.random() * URSPRUNG.length) | 0].id;
-    const f = { sp: a, storlek: st, look: ut, orig: ur };
-    if (niva(f) === mal) { fanga(skapaFisk(a, st, ut, ur)); return; }
-  }
-};
-$('#tTur').onclick = e => { S.tur = !S.tur; spara(); e.currentTarget.setAttribute('aria-checked', S.tur); };
-$('#tTur').setAttribute('aria-checked', S.tur);
-$('#tNoll').onclick = () => {
-  const el = document.createElement('div'); el.className = 'skym';
-  el.innerHTML = `<div class="blad" style="text-align:center"><h3 style="padding:0">Återställa hela spelet?</h3><p class="sub">Allt börjar om från början: pengar, hinken, akvariet, fiskeindexet, köpta spön, beten och båtar, upplåsta områden och var båten är. Det går inte att ångra.</p><div style="display:flex;gap:14px"><button class="knapp vit-bla" data-a="nej"><span>Avbryt</span></button><button class="knapp" style="background:#c9302c;color:#fff;box-shadow:0 6px 0 #9c2420" data-a="ja"><span>Återställ</span></button></div></div>`;
-  el.querySelector('[data-a=nej]').onclick = () => el.remove();
-  el.querySelector('[data-a=ja]').onclick = () => {
-    const ljud = S.ljud;
-    try { Object.keys(localStorage).filter(k => k.startsWith('fiske')).forEach(k => localStorage.removeItem(k)); sessionStorage.clear(); } catch (e) {}
-    S = { pengar: 0, hink: [], idx: {}, kombo: {}, ljud, tur: false, uid: 1 }; spara();
-    try { sessionStorage.setItem('fiske-aterstalld', '1'); } catch (e) {}
-    location.reload();   // laddar om så att båt, områden, butik och akvarium börjar från början
-  };
-  $('#lager').appendChild(el);
-};
 try { if (sessionStorage.getItem('fiske-aterstalld')) { sessionStorage.removeItem('fiske-aterstalld'); setTimeout(() => toast('Spelet är återställt'), 400); } } catch (e) {}
 
 // ================= ÖPPET FÖR ANDRA FILER (bat.js m.fl.) =================

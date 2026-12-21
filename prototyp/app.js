@@ -275,7 +275,7 @@ function rollCatch(omrade, spo, bete) {
 }
 // hur länge man väntar på napp (sekunder)
 const vantetid = (spo, bete) => (2.5 + Math.random() * 4.5) / ((hamta(SPON, spo, 'start').napp || 1) * (hamta(BETEN, bete, 'mask').napp || 1));
-function slumpaFisk() { return rollCatch(null, S.spo, S.bete); }
+function slumpaFisk() { const u = window.Fiske ? window.Fiske.utrustning() : S; return rollCatch(null, u.spo, u.bete); }
 function niva(f) {
   const m = (ST[f.storlek].m > 1 ? ST[f.storlek].m : 1) * UT[f.look].m * UR[f.orig].m;
   let n = m < 1.5 ? 0 : m < 3 ? 1 : m < 6 ? 2 : m < 15 ? 3 : m < 60 ? 4 : m < 500 ? 5 : 6;
@@ -764,14 +764,15 @@ window.Fiske = {
   rollCatch, vantetid, OMRADEN, SPON, BETEN,
   // området där båten är: från kartan (karta.js) om den finns, annars null = alla arter
   omradeVid: (x, y) => window.arterVid ? { id: window.omradeVid ? (window.omradeVid(x, y) || {}).id : null, lista: window.arterVid(x, y) } : null,
-  utrustning: () => ({ spo: S.spo || 'start', bete: S.bete || 'mask' }),
+  // spö och bete köps i byarna (utrustning.js); utan den: S.spo / S.bete
+  utrustning: () => window.utrustning ? { spo: window.utrustning.spo().id, bete: window.utrustning.bete().id } : { spo: S.spo || 'start', bete: S.bete || 'mask' },
   niva, SP,
   visaFangst: f => fanga(f, false),                // visar fångstkortet (Behåll / Sälj); löser när kortet stängts
   get upptagen() { return upptagen; },
   get S() { return S; }, spara, ritaAllt, toast, LJ,
 };
+// för andra filer (utrustning.js, by.js, omraden.js m.fl.): sparat läge, pengar och små hjälpfunktioner
+window.SPEL = { get S() { return S; }, spara, ritaPengar, ritaHink, ritaAllt, toast, kr, vikt, esc, SP, LJ, burst, centrum };
 
 ritaAllt();
-// för andra filer (omraden.js m.fl.): sparat läge, pengar och små hjälpfunktioner
-window.SPEL = { get S() { return S; }, spara, ritaPengar, toast };
 }

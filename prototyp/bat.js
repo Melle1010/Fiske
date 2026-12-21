@@ -13,7 +13,8 @@ const BARR = 40 * VE;        // barriären (bojlinjen) ute till havs ligger så 
 const BOJ_AVST = 520;        // avstånd mellan bojarna
 const KANT = 100;            // båtens avstånd till stranden
 const SYN = 4923;            // zoom (875, sedan 25 %, 50 % och 3 gånger utzoomad, "mega utzoomad"): (bredd + höjd) / 2 delat med SYN, så att stående och liggande skärm får samma zoom
-const VMAX = 190, SVANG = 2.6;
+const VMAX0 = 190, SVANG = 2.6;   // VMAX0 = träekans fart, andra båtar är snabbare (se utrustning.js)
+let VMAX = VMAX0;
 const HALL_MS = 200, HALL_PX = 14;
 const SPAR_N = 40, SPAR_DT = .08;   // kölvattnets minnespunkter
 
@@ -300,10 +301,13 @@ function ritaVatten(t) {
 // Bilden är 510 x 200 cm, fören åt höger; båtens mitt ligger 272 cm från vänsterkanten.
 // bat-ror.png är samma båt utan åror i båten (då har gubben årorna i händerna).
 const bild = src => { const i = new Image(); i.src = src; return i; };
-const BATBILD = bild('img/bat.png'), BATBILD_ROR = bild('img/bat-ror.png');
-const BAT_L = 200;                   // båtens längd i världsenheter (med motor)
-const BAT_H = BAT_L * 200 / 510, BAT_OX = BAT_L * 272 / 510;
+const BAT_L = 200;                   // träekans längd i världsenheter
 const CM = BAT_L / 510;              // världsenheter per cm
+// båten spelaren använder (köps i byarna, se utrustning.js); bilderna laddas första gången de behövs
+const BATBILDER = {};
+const batBild = src => src && (BATBILDER[src] || (BATBILDER[src] = bild(src)));
+const TRAEKA = { id: 'traeka', fart: 1, motor: false, bild: 'img/bat.png', ror: 'img/bat-ror.png', lang: 510, mitt: 272 };
+const batNu = () => (window.utrustning && window.utrustning.bat()) || TRAEKA;
 
 // ---------------- gubben (se gubbe/rita_gubbe.py, variant C) ----------------
 // Varje bild: [bredd, höjd, mittpunkt x, mittpunkt y] i cm. Gubben tittar åt höger (+x) i bilderna.
@@ -317,6 +321,7 @@ for (const k in GUBBE) GBILD[k] = bild('img/gubbe/' + k + '.webp');
 const STAR = { siktar: 1, kastar: 1, drillar: 1, fangst: 1 };
 // var gubben sitter i båten (cm från båtens mitt) och åt vilket håll han tittar
 const ROD_POS = { x: -3, y: 0, r: Math.PI };       // ror: tittar mot aktern, årtullarna hamnar vid båtens årtullar
+const motorPos = b => ({ x: 70 - b.mitt, y: 0, r: 0 });   // motorbåt: sitter vid motorn i aktern och tittar framåt
 const FISK_POS = { x: -9, y: 0, r: Math.PI / 2 };  // fiskar: sitter på mittoften och tittar åt styrbord
 const TOPP = { kastar: [228, 26], vantar: [234, 44], drillar: [168, 70] };   // spötoppen i gubbens cm
 const FLOTE = [300, 58];                            // där flötet landar (gubbens cm)
@@ -423,7 +428,7 @@ function ritaGubbBild(k) {
   if (im.complete && im.naturalWidth) ctx.drawImage(im, -g[2] * CM, -g[3] * CM, g[0] * CM, g[1] * CM);
 }
 function ritaGubbe(t) {
-  const f = fiske, g = f.fas === 'ror' ? ROD_POS : FISK_POS;
+  const f = fiske, bn = batNu(), motor = bn.motor, g = f.fas === 'ror' ? (motor ? motorPos(bn) : ROD_POS) : FISK_POS;
   ctx.save();
   ctx.translate(g.x * CM, g.y * CM); ctx.rotate(g.r);
   const so = (STAR[f.fas] ? 9 : 5) * S * DPR;          // står han kastar han längre skugga
@@ -431,7 +436,7 @@ function ritaGubbe(t) {
   // skuggans riktning ska vara densamma på skärmen oavsett hur båten och gubben är vridna
   ctx.shadowOffsetX = so * .62; ctx.shadowOffsetY = so * .78;
   let k = f.fas;
-  if (k === 'ror') k = ['ror0', 'ror', 'ror2', 'ror'][Math.floor((f.rodd % 1) * 4)];
+  if (k === 'ror') k = motor ? 'sitter' : ['ror0', 'ror', 'ror2', 'ror'][Math.floor((f.rodd % 1) * 4)];
   if (k === 'napp') k = 'vantar';
   if (k === 'drillar') ctx.translate(Math.sin(t * 23) * .5, Math.sin(t * 17) * .4);   // det rycker i spöet
   if (k === 'fangst') {
@@ -498,8 +503,10 @@ function ritaLinaOchFlote(t) {
   ctx.restore();
 }
 function ritaBat(t) {
-  const im = fiske.fas === 'ror' && BATBILD_ROR.complete && BATBILD_ROR.naturalWidth ? BATBILD_ROR : BATBILD;
+  const b = batNu(), ror = fiske.fas === 'ror' && batBild(b.ror);
+  const im = ror && ror.complete && ror.naturalWidth ? ror : batBild(b.bild);
   if (!im.complete || !im.naturalWidth) return;
+  const BL = b.lang * CM, BH = 200 * CM, BOX = b.mitt * CM;
   ctx.save();
   ctx.translate(bat.x, bat.y);
   ctx.rotate(bat.h + Math.sin(t * 1.9) * .018);
@@ -511,7 +518,7 @@ function ritaBat(t) {
   const so = 11 * S * DPR;
   ctx.shadowOffsetX = so * .62; ctx.shadowOffsetY = so * .78;
   ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(im, -BAT_OX, -BAT_H / 2, BAT_L, BAT_H);
+  ctx.drawImage(im, -BOX, -BH / 2, BL, BH);
   ctx.restore();
   ritaGubbe(t);
   ctx.restore();
@@ -581,6 +588,7 @@ function ritaOverlay(t) {
   ctx.globalAlpha = 1;
   ritaBojar(t);
   if (window.batRita) window.batRita(ctx, t);   // spärrar mellan områdena (omraden.js)
+  if (window.BY) window.BY.rita(ctx, t);   // byar och bryggor (by.js)
   ritaBat(t);
   if (fiske.fas === 'kastar' || fiske.fas === 'vantar' || fiske.fas === 'napp' || fiske.fas === 'drillar') ritaLinaOchFlote(t);
 }
@@ -680,7 +688,7 @@ function slinga(n) {
   varAktiv = aktiv;
   if (aktiv) {
     if (!redo) redo = storlek();
-    if (redo && D) { const t = n / 1000; uppdatera(dt, t); uppdateraFiske(dt, t); ritaVatten(t); ritaOverlay(t); }
+    if (redo && D) { const t = n / 1000; VMAX = VMAX0 * batNu().fart; uppdatera(dt, t); uppdateraFiske(dt, t); ritaVatten(t); ritaOverlay(t); }
   }
   requestAnimationFrame(slinga);
 }
@@ -688,4 +696,6 @@ requestAnimationFrame(slinga);
 window.__bat = { bat, kam, fiske, kasta, hugg, get kortOppet() { return kortOppet; }, strand, fritt, get bojar() { return bojar; }, get spar() { return spar; }, set spar(v) { spar = v; }, get mal() { return mal; }, get vag() { return vag; }, planera, steg: (dt, t) => uppdatera(dt, t), get hall() { return hall; }, get splash() { return splash.length; }, gl: !!prog };
 // för omraden.js (spärrarna mellan områdena)
 Object.defineProperties(window.__bat, { skala: { get: () => S }, W: { get: () => W }, H: { get: () => H }, CY: { get: () => CY }, redo: { get: () => !!D }, varld: { get: () => [KW * VE, KH * VE] }, tillVarld: { value: tillVarld } });
+// för by.js (byar och butiker)
+Object.defineProperties(window.__bat, { S: { get: () => S }, DPR: { get: () => DPR }, akTill: { value: (x, y) => { hall = null; planera({ x, y }); } } });
 })();

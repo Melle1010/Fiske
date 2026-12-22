@@ -1,7 +1,7 @@
 # Dashboarden
 
 En privat sida på claude.ai där Melvin ser alla spelare och bottar som är inne och kan hantera dem:
-https://claude.ai/artifact/@@LANK@@
+https://claude.ai/artifact/N3svwmqrgtHezzHhyuxVQg
 
 - **Spelare:** namn, level, båt, område och vad de gör. Det går att dölja ett namn (det visas som "Fiskare" för andra) och att koppla
   bort någon i en timme eller ett dygn. Spelet fortsätter då som single player. Sparade spel ligger i spelarnas egna telefoner och nås inte.

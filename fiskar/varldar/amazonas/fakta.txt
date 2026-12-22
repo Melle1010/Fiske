@@ -141,7 +141,7 @@ zebrasug | Zebrasugmal | Hypancistrus zebra | söt | .005 | .02 | fo:m | n
 ornpacu | Örnnäbbspacu | Ossubtus xinguense | söt | .2 | 1 | fo:m | d
 xingurocka | Polkaprickig rocka | Potamotrygon leopoldi | söt | 3 | 20 | fo:m | n
 gulddorado | Gulddorado | Salminus brasiliensis | söt | 2 | 20 | fo:m an:m | s
-guldmal | Guldmal | Zungaro zungaro | söt | 5 | 90 | fo:m fm:m | n
+guldmal | Jaúmal | Zungaro zungaro | söt | 5 | 90 | fo:m fm:m | n
 voltaal | Voltas elål | Electrophorus voltai | söt | 5 | 20 | fo:l | n
 # ---- Andersjön
 karachi | Karachi | Orestias agassizii | söt | .01 | .1 | an:v | d
@@ -187,7 +187,7 @@ havsbanjo | Havsbanjomal | Aspredo aspredo | bräckt & salt | .03 | .2 | de:s | 
 robalo | Robalo | Centropomus parallelus | salt & bräckt | .3 | 4 | de:o at:o | s
 drakbult | Violett drakbult | Gobioides broussonnetii | bräckt & salt | .05 | .4 | de:s | n
 gulgos | Gul havsgös | Cynoscion acoupa | salt & bräckt | 1 | 16 | de:s at:s | s
-stenmal | Stenmal | Lithodoras dorsalis | söt & bräckt | 1 | 11 | de:s | n
+stenmal | Pansartaggmal | Lithodoras dorsalis | söt & bräckt | 1 | 11 | de:s | n
 havsmal | Gul havsmal | Sciades parkeri | bräckt & salt | 3 | 40 | de:m at:m | n
 dolkhaj | Dolknoshaj | Isogomphodon oxyrhynchus | salt & bräckt | 3 | 15 | de:m at:m | s
 sagfisk | Sågfisk | Pristis pristis | söt, bräckt & salt | 40 | 400 | de:l at:l | n

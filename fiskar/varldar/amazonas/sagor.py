@@ -389,16 +389,19 @@ saga('tempel', 'Tempelfisken', 'Lithoxus paititi', 1500, 4000, 5.4, .84, tempel,
 
 
 # ================= Eldflugemalen: nattens lyktor =================
+def runt(b, x, y, d): b.extra_pts += [(x - d, y - d), (x + d, y + d)]      # så att skenet får plats i bilden
+
+
 def eldfluga(b, x, y, q, a=0):
-    b.extra_pts.append((x, y)); return f'<g transform="rotate({a} {x:.0f} {y:.0f})">{lykta(x-q*1.1, y+q*.2, q*.8, "#d8ff3a")}<ellipse cx="{x:.0f}" cy="{y:.0f}" rx="{q:.1f}" ry="{q*.46:.1f}" fill="#2a1c14"/><circle cx="{x+q*.95:.1f}" cy="{y:.1f}" r="{q*.4:.1f}" fill="#c8402a"/><path d="M {x+q*.4:.1f} {y-q*.3:.1f} C {x-q*.2:.1f} {y-q*2:.1f} {x-q*1.5:.1f} {y-q*1.8:.1f} {x-q*.5:.1f} {y-q*.2:.1f} Z M {x+q*.5:.1f} {y-q*.3:.1f} C {x+q*.6:.1f} {y-q*2.1:.1f} {x-q*.6:.1f} {y-q*2.2:.1f} {x-q*.1:.1f} {y-q*.2:.1f} Z" fill="#dff4ff" opacity=".75"/></g>'
+    runt(b, x - q * 1.1, y, q * 2.6 + 14); return f'<g transform="rotate({a} {x:.0f} {y:.0f})">{lykta(x-q*1.1, y+q*.2, q*.8, "#d8ff3a")}<ellipse cx="{x:.0f}" cy="{y:.0f}" rx="{q:.1f}" ry="{q*.46:.1f}" fill="#2a1c14"/><circle cx="{x+q*.95:.1f}" cy="{y:.1f}" r="{q*.4:.1f}" fill="#c8402a"/><path d="M {x+q*.4:.1f} {y-q*.3:.1f} C {x-q*.2:.1f} {y-q*2:.1f} {x-q*1.5:.1f} {y-q*1.8:.1f} {x-q*.5:.1f} {y-q*.2:.1f} Z M {x+q*.5:.1f} {y-q*.3:.1f} C {x+q*.6:.1f} {y-q*2.1:.1f} {x-q*.6:.1f} {y-q*2.2:.1f} {x-q*.1:.1f} {y-q*.2:.1f} Z" fill="#dff4ff" opacity=".75"/></g>'
 
 
 def eldflugemal(b):
     R, F = b.F.rng, b.F; bak = kropp = fram = ''; NA = ['#0c1838', '#24508a', '#7ae0c8']; LJ = '#d8ff4a'
-    n = 8; bas = [ovan(b, .27 + i * .028, 16) for i in range(n)]; tips = [(x - 60 - i * 26, y - h) for i, ((x, y), h) in enumerate(zip(bas, [150, 212, 226, 210, 180, 146, 108, 66]))]; bak += sloja(b, bas, tips, NA, .1, (.95, .62), 'rgba(200,255,120,.5)', (30, LJ, 2, 5), '#c8ff6a') + ''.join(lykta(*q, 8, LJ) for q in tips)
+    n = 8; bas = [ovan(b, .27 + i * .028, 16) for i in range(n)]; tips = [(x - 60 - i * 26, y - h) for i, ((x, y), h) in enumerate(zip(bas, [150, 212, 226, 210, 180, 146, 108, 66]))]; bak += sloja(b, bas, tips, NA, .1, (.95, .62), 'rgba(200,255,120,.5)', (30, LJ, 2, 5), '#c8ff6a') + ''.join(lykta(*q, 8, LJ) for q in tips); [runt(b, *q, 30) for q in tips]
     n = 8; bas = [ovan(b, .56 + i * .048, 12) for i in range(n)]; bak += sloja(b, bas, [(x - 44 - i * 5, y - h) for i, ((x, y), h) in enumerate(zip(bas, [46, 70, 80, 82, 76, 64, 48, 30]))], NA, .08, (.95, .62), 'rgba(200,255,120,.45)', (14, LJ, 2, 4), '#c8ff6a')
     px, cy = F.ped_x, F.axis(1)
-    for sg in (-1, 1): bas = [(px + 26, cy + sg * d) for d in (1, 7, 14, 21, 26)]; T = [(px - 90, cy + sg * 26), (px - 176, cy + sg * 74), (px - 226, cy + sg * 142), (px - 206, cy + sg * 192), (px - 122, cy + sg * 180)]; bak += sloja(b, bas, T, NA, -.1 * sg, (.95, .62), 'rgba(200,255,120,.5)', (22, LJ, 2, 5), '#c8ff6a') + ''.join(lykta(*q, 7, LJ) for q in T[1:])
+    for sg in (-1, 1): bas = [(px + 26, cy + sg * d) for d in (1, 7, 14, 21, 26)]; T = [(px - 90, cy + sg * 26), (px - 176, cy + sg * 74), (px - 226, cy + sg * 142), (px - 206, cy + sg * 192), (px - 122, cy + sg * 180)]; bak += sloja(b, bas, T, NA, -.1 * sg, (.95, .62), 'rgba(200,255,120,.5)', (22, LJ, 2, 5), '#c8ff6a') + ''.join(lykta(*q, 7, LJ) for q in T[1:]); [runt(b, *q, 28) for q in T[1:]]
     for t0, t1, H in ((.62, .8, 108), (.44, .5, 104)): m = 6; bas = [under(b, lerp(t0, t1, i / (m - 1)), 14) for i in range(m)]; bak += sloja(b, bas, [(x - 60 - i * 16, y + H - i * 13) for i, (x, y) in enumerate(bas)], NA, -.1, (.95, .62), 'rgba(200,255,120,.5)', (12, LJ, 2, 4), '#c8ff6a')
     kropp += b.monster([('strimma', .06, 60, '#2ad8a8', .28, (.25, 1), 14), ('strimma', .55, 50, '#8aff5a', .22, (.2, .95), 16)])
     for v, n, q in ((-.5, 20, 6), (.04, 26, 9), (.5, 18, 6)):
@@ -406,7 +409,7 @@ def eldflugemal(b):
     for x, y, t in b.spridda(40, .02, .24, -.9, .7, .8): kropp += lykta(x, y, R.uniform(1.8, 3.6), '#7affd8', .8)
     # lyktorna i skäggtömmarna
     for t, v, a, l, bj, w, q in ((.05, .25, 26, 250, 74, 13, 29), (.045, .5, -16, 210, 66, 12, 25), (.06, .6, 214, 420, -40, 13, 26), (.085, .92, 238, 250, -56, 10, 21), (.05, .96, 266, 170, -34, 9, 18)):
-        x, y = pa(b, t, v); fram += b.tom(x, y, a % 360, l, bj, w, '#2a4a7a'); K = kurva(x, y, a, l, bj, 22)[-1]; fram += f'<path d="M {K[0]-q*.7:.0f} {K[1]-q*.8:.0f} Q {K[0]:.0f} {K[1]-q*1.7:.0f} {K[0]+q*.7:.0f} {K[1]-q*.8:.0f} Z" fill="#c8963a" stroke="#5a3a0c" stroke-width="2"/>' + lykta(*K[:2], q, '#ffd83a') + f'<path d="M {K[0]-q:.0f} {K[1]:.0f} H {K[0]+q:.0f} M {K[0]:.0f} {K[1]-q:.0f} V {K[1]+q:.0f}" stroke="#8a5a14" stroke-width="2.4" opacity=".7"/><circle cx="{K[0]:.0f}" cy="{K[1]:.0f}" r="{q}" fill="none" stroke="#8a5a14" stroke-width="3"/>'; b.extra_pts += [(K[0] + q * 1.6, K[1] - q * 1.8), (K[0] - q * 1.6, K[1] + q * 1.6)]
+        x, y = pa(b, t, v); fram += b.tom(x, y, a % 360, l, bj, w, '#2a4a7a'); K = kurva(x, y, a, l, bj, 22)[-1]; fram += f'<path d="M {K[0]-q*.7:.0f} {K[1]-q*.8:.0f} Q {K[0]:.0f} {K[1]-q*1.7:.0f} {K[0]+q*.7:.0f} {K[1]-q*.8:.0f} Z" fill="#c8963a" stroke="#5a3a0c" stroke-width="2"/>' + lykta(*K[:2], q, '#ffd83a') + f'<path d="M {K[0]-q:.0f} {K[1]:.0f} H {K[0]+q:.0f} M {K[0]:.0f} {K[1]-q:.0f} V {K[1]+q:.0f}" stroke="#8a5a14" stroke-width="2.4" opacity=".7"/><circle cx="{K[0]:.0f}" cy="{K[1]:.0f}" r="{q}" fill="none" stroke="#8a5a14" stroke-width="3"/>'; runt(b, *K[:2], q * 3.2 + 14)
     x, y = pa(b, .255, .62); bas = [(x + 6, y - 16 + i * 8) for i in range(5)]; fram += sloja(b, bas, [(x - 150, y + 6), (x - 196, y + 58), (x - 188, y + 112), (x - 140, y + 140), (x - 78, y + 126)], NA, -.1, (.95, .65), 'rgba(200,255,120,.5)', (12, LJ, 2, 4), '#c8ff6a')
     for x, y, q, a in ((F.x(.46), F.yt(.46) - 176, 23, -14), (F.x(.72), F.yt(.72) - 146, 19, 10), (F.x(.13), F.yt(.13) - 128, 24, -24), (F.x(.6), F.yb(.6) + 138, 19, 12), (F.x(.93), F.yb(.93) + 118, 17, -8), (F.x(.28), F.yb(.28) + 160, 22, 18), (F.x(.93), F.yt(.93) - 104, 15, -20)): fram += eldfluga(b, x, y, q, a)
     nx, ny = NOSE + F.cap_rx * .8, F.cap_cy + 10; ex = F.x(.13); d = f'M {nx:.0f} {ny:.0f} C {lerp(nx,ex,.4):.0f} {ny+24:.0f} {lerp(nx,ex,.75):.0f} {ny+22:.0f} {ex:.0f} {ny-8:.0f}'; kropp += f'<path d="{d}" fill="none" stroke="#8affc8" stroke-width="13" opacity=".4" filter="url(#b4)"/><path d="{d}" fill="none" stroke="#04081a" stroke-width="5.4" stroke-linecap="round"/>'

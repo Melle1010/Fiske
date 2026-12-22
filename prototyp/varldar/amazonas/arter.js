@@ -134,7 +134,7 @@ VARLD.lagg('amazonas', {
     {"nr": 131, "id": "am_ornpacu", "namn": "Örnnäbbspacu", "latin": "Ossubtus xinguense", "vatten": "söt", "img": "img/varldar/amazonas/fisk/am_ornpacu.webp", "ar": 1.83, "min": 0.2, "max": 1, "r": "m"},
     {"nr": 132, "id": "am_xingurocka", "namn": "Polkaprickig rocka", "latin": "Potamotrygon leopoldi", "vatten": "söt", "img": "img/varldar/amazonas/fisk/am_xingurocka.webp", "ar": 1.728, "min": 3, "max": 20, "r": "m"},
     {"nr": 133, "id": "am_gulddorado", "namn": "Gulddorado", "latin": "Salminus brasiliensis", "vatten": "söt", "img": "img/varldar/amazonas/fisk/am_gulddorado.webp", "ar": 2.593, "min": 2, "max": 20, "r": "m"},
-    {"nr": 134, "id": "am_guldmal", "namn": "Guldmal", "latin": "Zungaro zungaro", "vatten": "söt", "img": "img/varldar/amazonas/fisk/am_guldmal.webp", "ar": 2.295, "min": 5, "max": 90, "r": "m"},
+    {"nr": 134, "id": "am_guldmal", "namn": "Jaúmal", "latin": "Zungaro zungaro", "vatten": "söt", "img": "img/varldar/amazonas/fisk/am_guldmal.webp", "ar": 2.295, "min": 5, "max": 90, "r": "m"},
     {"nr": 135, "id": "am_voltaal", "namn": "Voltas elål", "latin": "Electrophorus voltai", "vatten": "söt", "img": "img/varldar/amazonas/fisk/am_voltaal.webp", "ar": 5.234, "min": 5, "max": 20, "r": "l"},
     {"nr": 136, "id": "am_karachi", "namn": "Karachi", "latin": "Orestias agassizii", "vatten": "söt", "img": "img/varldar/amazonas/fisk/am_karachi.webp", "ar": 2.745, "min": 0.01, "max": 0.1, "r": "v"},
     {"nr": 137, "id": "am_ispi", "namn": "Ispi", "latin": "Orestias ispi", "vatten": "söt", "img": "img/varldar/amazonas/fisk/am_ispi.webp", "ar": 3.5, "min": 0.003, "max": 0.015, "r": "v"},
@@ -177,7 +177,7 @@ VARLD.lagg('amazonas', {
     {"nr": 174, "id": "am_robalo", "namn": "Robalo", "latin": "Centropomus parallelus", "vatten": "salt & bräckt", "img": "img/varldar/amazonas/fisk/am_robalo.webp", "ar": 2.679, "min": 0.3, "max": 4, "r": "o"},
     {"nr": 175, "id": "am_drakbult", "namn": "Violett drakbult", "latin": "Gobioides broussonnetii", "vatten": "bräckt & salt", "img": "img/varldar/amazonas/fisk/am_drakbult.webp", "ar": 4.828, "min": 0.05, "max": 0.4, "r": "s"},
     {"nr": 176, "id": "am_gulgos", "namn": "Gul havsgös", "latin": "Cynoscion acoupa", "vatten": "salt & bräckt", "img": "img/varldar/amazonas/fisk/am_gulgos.webp", "ar": 2.667, "min": 1, "max": 16, "r": "s"},
-    {"nr": 177, "id": "am_stenmal", "namn": "Stenmal", "latin": "Lithodoras dorsalis", "vatten": "söt & bräckt", "img": "img/varldar/amazonas/fisk/am_stenmal.webp", "ar": 2.179, "min": 1, "max": 11, "r": "s"},
+    {"nr": 177, "id": "am_stenmal", "namn": "Pansartaggmal", "latin": "Lithodoras dorsalis", "vatten": "söt & bräckt", "img": "img/varldar/amazonas/fisk/am_stenmal.webp", "ar": 2.179, "min": 1, "max": 11, "r": "s"},
     {"nr": 178, "id": "am_havsmal", "namn": "Gul havsmal", "latin": "Sciades parkeri", "vatten": "bräckt & salt", "img": "img/varldar/amazonas/fisk/am_havsmal.webp", "ar": 2.393, "min": 3, "max": 40, "r": "m"},
     {"nr": 179, "id": "am_dolkhaj", "namn": "Dolknoshaj", "latin": "Isogomphodon oxyrhynchus", "vatten": "salt & bräckt", "img": "img/varldar/amazonas/fisk/am_dolkhaj.webp", "ar": 2.995, "min": 3, "max": 15, "r": "m"},
     {"nr": 180, "id": "am_sagfisk", "namn": "Sågfisk", "latin": "Pristis pristis", "vatten": "söt, bräckt & salt", "img": "img/varldar/amazonas/fisk/am_sagfisk.webp", "ar": 2.314, "min": 40, "max": 400, "r": "l"},
@@ -212,7 +212,7 @@ VARLD.lagg('amazonas', {
     {"id": "am_morfo", "namn": "Morfofisken", "latin": "Morpho aquaticus", "min": 150, "max": 400, "langd": 4.6, "tjock": 0.7, "oga": [0.808, 0.562], "img": "img/varldar/amazonas/saga/am_morfo.webp", "bild": "img/varldar/amazonas/saga/am_morfo-stor.webp"},
     {"id": "am_ara", "namn": "Arafisken", "latin": "Ara piscatrix", "min": 180, "max": 450, "langd": 5.2, "tjock": 0.64, "oga": [0.831, 0.473], "img": "img/varldar/amazonas/saga/am_ara.webp", "bild": "img/varldar/amazonas/saga/am_ara-stor.webp"},
     {"id": "am_tempel", "namn": "Tempelfisken", "latin": "Lithoxus paititi", "min": 1500, "max": 4000, "langd": 5.4, "tjock": 0.84, "oga": [0.864, 0.622], "img": "img/varldar/amazonas/saga/am_tempel.webp", "bild": "img/varldar/amazonas/saga/am_tempel-stor.webp"},
-    {"id": "am_eldflugemal", "namn": "Eldflugemalen", "latin": "Pimelodus lampyris", "min": 280, "max": 650, "langd": 5.4, "tjock": 0.78, "oga": [0.764, 0.492], "img": "img/varldar/amazonas/saga/am_eldflugemal.webp", "bild": "img/varldar/amazonas/saga/am_eldflugemal-stor.webp"}
+    {"id": "am_eldflugemal", "namn": "Eldflugemalen", "latin": "Pimelodus lampyris", "min": 280, "max": 650, "langd": 5.4, "tjock": 0.78, "oga": [0.74, 0.465], "img": "img/varldar/amazonas/saga/am_eldflugemal.webp", "bild": "img/varldar/amazonas/saga/am_eldflugemal-stor.webp"}
   ],
   fiskar: {
     flodbyn: {"am_guppy": "v", "am_tvaflack": "v", "am_metallmal": "v", "am_silvertetra": "v", "am_rodoga": "v", "am_amazonciklid": "v", "am_lyktbarare": "v", "am_yxmarmor": "o", "am_sadelciklid": "o", "am_leporin": "o", "am_bubbelmal": "o", "am_skogsmal": "o", "am_vargfisk": "s", "am_antennmal": "s", "am_vippstjart": "s"},

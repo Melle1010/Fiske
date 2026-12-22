@@ -34,10 +34,11 @@ def gap(b):
 
 # Bossarna är gamla och tunga: några drag är kraftigare än på arten
 EXTRA = dict(am_jattepiraya=dict(delar=gap, mun=None, fram=None))
+TJOCK = dict(am_kungsarapaima=1.24, am_urelal=1.3, am_storpiraiba=1.1)      # så mycket högre är kroppen än på arten
 
 UT = os.environ.get('FISKUT', '/tmp/fiskar-amazonas'); MAL = os.path.join(ROT, 'prototyp', 'img', 'varldar', 'amazonas', 'boss'); os.makedirs(UT, exist_ok=True); os.makedirs(MAL, exist_ok=True)
 arter, jobb = {p['id']: p for p in M.ARTER}, []
 for i, art in BOSSAR.items():
-    p = {**arter[art], 'delar': lambda b: ('', '', ''), **EXTRA.get(i, {})}; p['blick'] = p['oga'][:2]; b = Sago(p); s, (w, h) = b.svg(); f = f'{UT}/{i}.svg'; open(f, 'w').write(s); jobb.append([f, f'{UT}/{i}.png', w, h]); print(i, 'oga:', b.oga)
+    p = {**arter[art], 'delar': lambda b: ('', '', ''), **EXTRA.get(i, {})}; k = TJOCK.get(i, 1); p['form'] = [(t, a * k, c * k) for t, a, c in p['form']]; p['blick'] = p['oga'][:2]; b = Sago(p); s, (w, h) = b.svg(); f = f'{UT}/{i}.svg'; open(f, 'w').write(s); jobb.append([f, f'{UT}/{i}.png', w, h]); print(i, 'oga:', b.oga)
 subprocess.run(['node', '-e', rita.NODE], input=json.dumps(jobb), text=True, check=True)
 for _, png, *_ in jobb: Image.open(png).convert('RGBA').save(os.path.join(MAL, os.path.basename(png)[:-4] + '.webp'), quality=88, method=4)

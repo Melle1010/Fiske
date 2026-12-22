@@ -1,7 +1,7 @@
 // ================= FISKEPLATSER: vanligt vatten, guldplatser och diamantplatser =================
 // Överallt är det vanligt vatten (grön Kasta-knapp). Här och där dyker det upp en GULDPLATS (diskret guldsken med glitter på
 // vattnet) och mycket sällan en DIAMANTPLATS (vit-blått sken med glitter, ingen ring). De syns på kartan i båtvyn. Kastar man i
-// skenet blir Kasta-knappen guldig eller diamantig och fångsten bättre. En plats räcker till 1–5 fångster (slumpat,
+// skenet blir Kasta-knappen guldig eller diamantig och fångsten bättre. En plats räcker till 3–6 fångster (slumpat,
 // syns inte), sedan försvinner den. Platser som ingen fiskar på försvinner också efter en stund, och nya dyker upp.
 //
 // Alla spelare ser samma platser: servern (server/src/platser.js) bestämmer var de är på hela kartan, och online.js ger dem hit
@@ -20,6 +20,7 @@ const TYPER = {
   guld:    { max: 1, vanta: [90, 240], liv: [300, 480] },
   diamant: { max: 1, vanta: [600, 1200], liv: [200, 300] },
 };
+const FANGSTER = [3, 6];    // så många fångster räcker en plats till (Melvin 2026-12-22, servern har samma i server/src/platser.js)
 const NARA = [1000, 3800];  // nya platser dyker upp så här långt från båten (de flesta syns direkt på skärmen)
 const BORT = 9000;          // egna platser långt bort från båten försvinner (så att det alltid finns några i närheten)
 const slump = (a, b) => a + Math.random() * (b - a);
@@ -39,7 +40,7 @@ function skapa(typ, B) {
     const a = Math.random() * 6.283, r = slump(...NARA), x = B.bat.x + Math.cos(a) * r, y = B.bat.y + Math.sin(a) * r;
     if (B.fritt(x, y) < RADIE + 120) continue;                                    // bara i öppet vatten, inte i låsta områden
     if (ringar.some(q => Math.hypot(q.x - x, q.y - y) < RADIE * 4)) continue;
-    ringar.push({ id: id++, typ, x, y, kvar: 1 + Math.floor(Math.random() * 5), liv: slump(...TYPER[typ].liv), t: 0, borta: 0 });
+    ringar.push({ id: id++, typ, x, y, kvar: Math.floor(slump(FANGSTER[0], FANGSTER[1] + 1)), liv: slump(...TYPER[typ].liv), t: 0, borta: 0 });
     return true;
   }
   return false;

@@ -35,10 +35,13 @@ VILL.forEach(([antal, isar, langst], o) => {
 });
 
 // vägen mellan två platser: { langd, pts, omr } (omr = alla områden den går genom)
-const vag = (a, b) => {
-  const fritt = sparrad[Math.max(a[2], b[2])];
-  const v = V.hitta(fritt, bredd, hojd, { x: a[0], y: a[1] }, { x: b[0], y: b[1] }, KANT); if (!v || !v.length) return null;
-  const k = V.kurva(fritt, { x: a[0], y: a[1], h: Math.atan2(v[0].y - a[1], v[0].x - a[0]) }, v, KANT, { radie: 200, mjuk: 350 });
+// Går det håller den sig lite längre från land än spelarnas båtar måste, så att bottarna får plats att svänga.
+const rymligt = sparrad.map(f => (x, y) => f(x, y));      // egna funktioner: vägsökningen sparar sitt rutnät per funktion och avstånd
+const vag = (a, b) => prova(a, b, KANT + 45, rymligt) || prova(a, b, KANT, sparrad);
+const prova = (a, b, kant, falt) => {
+  const fritt = falt[Math.max(a[2], b[2])];
+  const v = V.hitta(fritt, bredd, hojd, { x: a[0], y: a[1] }, { x: b[0], y: b[1] }, kant); if (!v || !v.length) return null;
+  const k = V.kurva(fritt, { x: a[0], y: a[1], h: Math.atan2(v[0].y - a[1], v[0].x - a[0]) }, v, kant, { radie: 200, mjuk: 350 });
   const p = Array.from(k.x, (x, i) => [x, k.y[i]]), omr = new Set(p.flatMap(q => runt(...q, 130)));
   return Math.hypot(p[p.length - 1][0] - b[0], p[p.length - 1][1] - b[1]) > 30 ? null : { langd: k.langd, pts: glesa(p, 9), omr };
 };

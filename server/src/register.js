@@ -21,7 +21,7 @@ export const EVENT = {
 };
 export const NEGATIVA = ['otur', 'vanligaarter', 'sammaarter', 'smafisk', 'graafiskar', 'trogt', 'snabbfisk', 'enfisk', 'grumligt', 'hajvarning', 'lagtpris', 'akvarietrott', 'langsamlevel', 'motvind', 'dyrabatar', 'dyraspon', 'dyrabeten', 'dyrakort', 'alltdyrare'];      // spel från före KAN 8 känner inte till dem
 // gåvor som äldre versioner av spelet inte förstår: de väntar tills spelet har laddat om (KAN i prototyp/gavor.js)
-const NYARE = { event: 2, avsluta: 2, nasta: 2, haj: 3, ta: 3, lamna: 3, ater: 5, satt: 5, xp: 5, rensa: 5 };
+const NYARE = { event: 2, avsluta: 2, nasta: 2, haj: 3, ta: 3, lamna: 3, ater: 5, satt: 5, xp: 5, rensa: 5, saga: 9 };
 const DAGAR = 30, FANGSTER = 40, GAVOR = 50, FATT = 40, LOGG = 5000, BESOK = 60, PAUS = 180e3 /* är man borta kortare än så är det samma besök */, LISTA = 200, STATISTIK = 500;
 
 const ord = x => typeof x === 'string' && /^[a-z0-9_-]{1,24}$/.test(x) ? x : '';
@@ -71,7 +71,7 @@ export class Register {
       nr = this.alla('INSERT INTO spelare (id, namn, forst, senast, kort, stor, admin) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING nr', r.id, '', nu, nu, '{}', '{}', '{}')[0].nr;
       p = this.hamta(nr); this.logga('Ny spelare', nr, nu);
     }
-    const ny = !this.inne.has(nr), forr = p.kort, fiskar = lista(r.idx, 300, f => Array.isArray(f) && ord(f[0]) ? [ord(f[0]), hel(f[1]), tal(f[2], 1e9), hel(f[3]), hel(f[4])] : null);
+    const indexrad = f => Array.isArray(f) && ord(f[0]) ? [ord(f[0]), hel(f[1]), tal(f[2], 1e9), hel(f[3]), hel(f[4])] : null, ny = !this.inne.has(nr), forr = p.kort, fiskar = lista(r.idx, 300, indexrad);
     const antal = fiskar.reduce((a, f) => a + f[1], 0), tid = hel(r.tid), namn = rentNamn(r.namn);
     const dagar = p.stor.dagar || [], d = dag(nu);
     if (!dagar.length || dagar[dagar.length - 1][0] !== d) dagar.push([d, 0, 0, 0]);
@@ -79,14 +79,14 @@ export class Register {
     p.kort = {
       level: hel(r.level, 999), xp: hel(r.xp), pengar: hel(r.pengar), tid, start: hel(r.start), fiskar: antal, arter: fiskar.length, spo: ord(r.spo), bete: ord(r.bete), bat: ord(r.bat), omr: lista(r.omr, 20, ord),
       kg: hel(r.kg), kombo: hel(r.kombo), kassa: hel(r.kassa), tjanat: hel(r.tjanat), hinkN: hel(r.hinkN), hinkV: hel(r.hinkV), stoppat: namn === RESERV && r.namn !== RESERV,
-      kan: hel(r.kan, 99), haj: ord(r.haj), version: Array.isArray(r.version) && ord(r.version[0]) ? { v: ord(r.version[0]), nr: hel(r.version[1], 1e6), t: hel(r.version[2], 1e11) } : null, besok: (forr.besok || 0) + (ny && (!forr.besok || nu - p.senast > 6e5) ? 1 : 0), x: plats[0] || forr.x || 0, y: plats[1] || forr.y || 0,
+      kan: hel(r.kan, 99), haj: ord(r.haj), sagaNasta: lista(r.sagaNasta, 50, ord), version: Array.isArray(r.version) && ord(r.version[0]) ? { v: ord(r.version[0]), nr: hel(r.version[1], 1e6), t: hel(r.version[2], 1e11) } : null, besok: (forr.besok || 0) + (ny && (!forr.besok || nu - p.senast > 6e5) ? 1 : 0), x: plats[0] || forr.x || 0, y: plats[1] || forr.y || 0,
       event: lista(r.event, 40, e => { const fran = e && ord(e.typ) ? Date.parse(e.start) : NaN; return Number.isFinite(fran) ? { id: ord(e.id) || ord(e.typ) + fran, typ: ord(e.typ), procent: hel(e.procent, 1e4), fran, till: fran + tal(e.timmar, 1e4) * 36e5, visa: e.visa !== false, ...bossdel(e) } : null; }),
     };
     // besöken: [från, till, fiskar, pengar och level när det började, och samma tre nu, hajar]
     const besok = p.stor.besoken || [], lage = [antal, p.kort.pengar, p.kort.level]; if (!besok.length || nu - besok.at(-1)[1] > PAUS) besok.push([nu, nu, ...lage, ...lage, 0]); besok.at(-1).splice(1, 1, nu); besok.at(-1).splice(5, 3, ...lage);
     const sedda = new Set((p.stor.fangster || []).map(f => f[6]));
     p.stor = {
-      hink: lista(r.hink, 40, fisk), akv: lista(r.akv, 20, fisk), idx: fiskar, dagar: dagar.slice(-DAGAR), besoken: besok.slice(-BESOK), rakn: p.stor.rakn,
+      hink: lista(r.hink, 40, fisk), akv: lista(r.akv, 20, fisk), idx: fiskar, saga: lista(r.saga, 50, indexrad), dagar: dagar.slice(-DAGAR), besoken: besok.slice(-BESOK), rakn: p.stor.rakn,
       fangster: [...(p.stor.fangster || []), ...lista(r.nya, 20, f => { const g = fisk(f), t = hel(f && f[6], nu + 864e5); return g && t && !sedda.has(t) ? [...g, t] : null; })].sort((a, b) => a[6] - b[6]).slice(-FANGSTER),
     };
     p.namn = namn; p.senast = nu; this.inne.set(nr, p);
@@ -215,6 +215,8 @@ export function gava(g, krav) {
     }
     case 'event': { const { typ, ...e } = event(g, krav); return { typ: 'event', event: typ, ...e }; }
     case 'haj': krav(['vit', 'mork', 'guld', 'ingen'].includes(g.haj), 'Välj en haj.'); return { typ: 'haj', haj: g.haj };      // nästa kast blir en haj (prototyp/haj.js). ingen = ångra
+    // nästa kast blir en sagofisk (prototyp/saga.js): en viss, slump = helst en som saknas, alla = en av varje, ingen = ångra
+    case 'saga': { krav(ord(g.saga), 'Välj en sagofisk.'); const antal = g.antal === undefined ? 1 : n(g.antal, 1, 20, 'Skriv ett antal mellan 1 och 20.'); return { typ: 'saga', saga: g.saga, ...(antal > 1 && { antal }) }; }
     // tar bort något från spelaren. Utan antal eller fisk = allt. Spelet minns vad som togs, så att lamna kan ge tillbaka exakt det.
     case 'ta': {
       const ut = { typ: 'ta', vad: g.vad };

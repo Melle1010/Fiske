@@ -90,6 +90,14 @@ if (require.main !== module) return;
   assert.deepStrictEqual(await s.evaluate(() => { const b = window.Boss.nu; return { id: b.id, namn: b.boss.namn, niva: b.niva, x: b.x, y: b.y }; }), boss); assert.strictEqual(await s.evaluate(() => localStorage.getItem('fiske-boss')), null, 'bossen räknas inte som fångad');
   assert.strictEqual((await S()).saga.askhajen.antal, 2);
 
+  // 7. Från dashboarden (gavor.js): fisken nappar på nästa kast, helst en som saknas, och går att ångra. Inget syns i förväg.
+  event = []; const kommer = () => s.evaluate(() => window.Saga.kommande()), ge = g => s.evaluate(async g => { const id = 'g' + Math.random().toString(36).slice(2, 10), synligt = document.body.innerText; window.Gavor.taEmot([{ id, t: Date.now(), typ: 'saga', ...g }]);
+    for (let i = 0; i < 60 && !(window.SPEL.S.fatt || []).includes(id); i++) await new Promise(r => setTimeout(r, 100)); return (window.SPEL.S.fatt || []).includes(id) && document.body.innerText === synligt && !document.querySelector('#lager > *'); }, g);
+  await s.evaluate(() => { const S = window.SPEL.S; for (const id of ['mankarpen', 'trollmalen']) delete S.saga[id]; S.nasta = [{ sp: 'gadda', storlek: 'stor', look: 'guldig', orig: 'vild' }]; window.SPEL.spara(); });
+  assert.strictEqual(await ge({ saga: 'slump', antal: 2 }), true, 'kommer fram, och inget syns'); assert.deepStrictEqual((await kommer()).sort(), ['mankarpen', 'trollmalen'], 'de som saknas'); assert.strictEqual(await ge({ saga: 'ingen' }), true);
+  assert.deepStrictEqual([await kommer(), (await S()).nasta.map(n => n.sp)], [[], ['gadda']], 'bara sagofiskarna togs bort'); await ge({ saga: 'finnsinte' }); assert.deepStrictEqual(await kommer(), []); await ge({ saga: 'alla' }); assert.deepStrictEqual(await kommer(), ids); await ge({ saga: 'ingen' });
+  await ge({ saga: 'fenixfisken' }); assert.strictEqual(await kasta(), 'fenixfisken', 'nappar på nästa kast'); await hugg(); await dra(3); await kort(); await valj('salj'); assert.deepStrictEqual([await kommer(), (await S()).nasta.map(n => n.sp), (await S()).saga.fenixfisken.antal], [[], ['gadda'], 2]);
+
   assert.deepStrictEqual(fel, []);
   console.log('Sagofiskarna fungerar.'); await br.close(); server.close();
 })().catch(e => { console.error(e); process.exit(1); });

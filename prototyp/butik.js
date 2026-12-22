@@ -1,7 +1,7 @@
 // ================= BUTIK-fliken: köp spön, beten och båtar =================
 // Sortimentet och effekterna finns i utrustning.js. Det spelaren äger sparas i S.utr.
 (() => {
-const U = window.UTRUSTNING, lista = document.getElementById('butikLista'), flikarna = document.getElementById('butikFlikar');
+const U = window.UTRUSTNING, lista = document.getElementById('butikLista'), flikarna = document.getElementById('butikFlikar'), sida = document.getElementById('butikSida');
 if (!U || !lista || !flikarna) return;
 const SPEL = () => window.SPEL;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -59,16 +59,17 @@ function sakKort(typ, s) {
 }
 function rita() {
   flikarna.querySelectorAll('button').forEach(b => {
-    b.classList.toggle('vald', b.dataset.f === flik);
-    const rea = window.LIVE && window.utrustning.kvar(b.dataset.f) ? window.LIVE.lapp(b.dataset.f) : 0;
-    if (rea) b.dataset.rea = andring(rea); else delete b.dataset.rea;
+    b.classList.toggle('vald', b.dataset.f === flik); b.setAttribute('aria-selected', b.dataset.f === flik);
+    const rea = window.LIVE && window.utrustning.kvar(b.dataset.f) ? window.LIVE.lapp(b.dataset.f) : 0, text = b.querySelector('span');
+    if (rea) text.dataset.rea = andring(rea); else delete text.dataset.rea;
   });
+  sida.dataset.f = flik;
   const u = window.utrustning;
   // spön och båtar: bara det man använder och det som är bättre (sämre saker försvinner, inga dåliga val)
   const synliga = U[LISTA[flik]].filter(s => !u.rangordnat(flik) || u[flik]().id === s.id || u.bättreAn(flik, s));
   lista.innerHTML = synliga.map(s => sakKort(flik, s)).join('');
 }
-flikarna.onclick = e => { const b = e.target.closest('[data-f]'); if (!b) return; flik = b.dataset.f; rita(); };
+flikarna.onclick = e => { const b = e.target.closest('[data-f]'); if (!b) return; const ny = b.dataset.f !== flik; flik = b.dataset.f; rita(); if (ny) sida.animate({ opacity: [0, 1] }, 250); };
 lista.onclick = e => {
   const sp = SPEL();
   const kop = e.target.closest('[data-kop]');

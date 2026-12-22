@@ -66,6 +66,10 @@ const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')
   await ny.evaluate(() => { Fiske.S.otur = 30; }); const vanlig = { sp: 'mort', storlek: 'normal', look: 'vanlig', orig: 'vanlig', pris: 8 };
   assert.strictEqual(await kort(ny, vanlig), 31, 'en vanlig fisk räknas'); assert.strictEqual(await kort(ny, { ...vanlig, look: 'guldig', pris: 40 }), 0, 'en sällsynt nollställer');
   await ny.reload(); await ny.waitForFunction(() => window.Fiske); assert.deepStrictEqual(await ny.evaluate(() => [Fiske.S.balans, Object.keys(Fiske.S.idx).length, Fiske.S.otur]), [2, 1, 0], 'nytt spel efter omladdning');
+  // Melvin låter en gammal spelare börja om från noll: då är spelet nytt. Tas det gamla spelet tillbaka har det kvar sina gamla chanser
+  const lage = () => gam.waitForFunction(() => window.Fiske && window.PROFIL && Fiske.S.profil && Fiske.S.profil.id).then(() => gam.evaluate(() => [Fiske.S.balans, Object.keys(Fiske.S.idx).length])); await lage();
+  await Promise.all([gam.waitForNavigation(), gam.evaluate(() => { Fiske.S.fatt = []; SPARNING.borjaOm(Fiske.S, true); })]); assert.deepStrictEqual(await lage(), [2, 0], 'börjar om');
+  await Promise.all([gam.waitForNavigation(), gam.evaluate(() => { SPARNING.taTillbaka({ ...Fiske.S, fatt: [] }); })]); assert.deepStrictEqual(await lage(), [undefined, 2], 'det gamla tillbaka');
   assert.deepStrictEqual(fel, []); console.log(`Sällsyntheten är som den ska. Sällsynt eller bättre: nytt spel ${(nyB[0] * 100).toFixed(1)} % i början och ${(nyS[0] * 100).toFixed(0)} % i slutet, gammalt spel ${(gamB[0] * 100).toFixed(0)} % och ${(gamS[0] * 100).toFixed(0)} %.`);
   await wb.close(); server.close();
 })().catch(e => { console.error(e); process.exit(1); });

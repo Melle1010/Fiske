@@ -23,6 +23,7 @@ Designen är inte spikad än. Just nu finns en prototyp för att prova fiskarna,
 | `batdesign/` | Båtens utseende: hur det fungerar, vilka filer det är och hur man lägger till något. Film och skärmbilder. Se `batdesign/LASMIG.md`. |
 | `samlingar/` | Film och skärmbilder på pokalerna för hela samlingar. |
 | `pengahog/` | Film och skärmbilder på pengahögen som visar vad en fisk är värd. |
+| `balans/` | Simuleringen som räknar ut speltiden och hur ofta man får sällsynta fiskar (`simulera.js`), samt film och bilder på den nya balansen, se "Från början till slut". |
 | `akvarium/` | Programmet som gör bilderna till akvariet (`rita_tank.py`, körs i Blender): väggen bakom, gräset på var sida och stenarna framför, var för sig så att fiskarna simmar mellan dem. Bilderna ligger i `prototyp/img/tank/`. |
 | `faglar/` | Programmet som bygger svanen, svanungen och måsen i 3D och tar bilderna av dem till kartan, se "Väder och liv på sjön". |
 | `butik/` | 3D-modellerna av betena (`beten.js`) och skriptet som tar deras bilder till butiken (`bilder.cjs`), samt skärmbilder. |
@@ -61,7 +62,7 @@ I ett nytt spel är nästan alla fiskar vanliga, och varje bättre spö och bete
 - **Gamla sparade spel har kvar sina gamla chanser.** Bara nya spel har `S.balans = 2`. Saknas fältet och något är fångat räknas spelet som gammalt. Ta aldrig bort den regeln: en spelare med Havsspöet skulle tjäna drygt 60 % mindre.
 - **Priserna** i `utrustning.js` och `omraden.js` är satta så att allt är köpt efter ungefär 28 timmar i ett nytt spel. De får sänkas men inte höjas, så att det aldrig blir dyrare för dem som redan spelar.
 - Simulera: `node balans/simulera.js 40` (nytt spel) och `GAMMAL=1 node balans/simulera.js 40` (gammalt sparat spel). `OTUR=0` räknar utan hjälpen vid otur, `BORJAN='{"sallsynt":0.1}'` provar andra tal och `FIL=namn.json` sparar allt som spelarna fångade och köpte.
-- Test: `node test/sallsynt.js`. Det provar också att spelet och simuleringen räknar lika. Film och bild: `balans/`.
+- Test: `node test/sallsynt.js`. Det provar också att spelet och simuleringen räknar lika. Film och bilder: `balans/bilder/`.
 
 ## Båtens utseende
 

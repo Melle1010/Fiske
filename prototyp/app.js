@@ -440,22 +440,12 @@ async function visaFangst(f, n, nya) {
     if (nya.art) { LJ.nyart(); burst(x, y, 40, { farger: ['#f2b630', '#fff1a8', '#ffffff'], form: 'stjarna', fart: 7, g: 0.05, st: 8, liv: 60 }); }
     else { LJ.nykombo(); burst(x, y, 20, { farger: ['#c9a0ff', '#ffffff'], form: 'stjarna', fart: 5, g: 0.04, st: 6, liv: 50 }); }
   }, 650);
-  // räkna upp värdet
-  const vtal = el.querySelector('.vtal');
-  const tid = Math.min(1800, 500 + n * 220);
-  let sista = 0;
-  // ju högre värde, desto mer växer siffran medan den räknar (sedan krymper den tillbaka)
-  const topp = 1 + Math.min(1.3, Math.max(0.08, Math.log10(Math.max(1, f.pris) / 40) * 0.38));
-  anim(tid, k => {
-    const v = Math.round(f.pris * (1 - Math.pow(1 - k, 3))); vtal.textContent = kr(v);
-    vtal.style.transform = `scale(${1 + (topp - 1) * Math.pow(Math.sin(Math.PI * k), 0.6)})`;
-    if (v !== sista && Math.random() < 0.35) LJ.tick(); sista = v;
-  }).then(() => { vtal.style.transform = ''; });
+  const visaPris = raknaPris(el.querySelector('.vtal'), f.pris);
   if (f.storlek === 'astronomisk' || f.storlek === 'galaktisk') { setTimeout(() => skaka(3), 300); }
   return new Promise(res => {
     let valt = false;      // bara det första trycket räknas: kortet ligger kvar en stund medan det flyger till hinken
     el.querySelector('[data-a=behall]').onclick = () => {
-      if (valt) return; valt = true;
+      if (valt) return; valt = true; visaPris();
       LJ.behall();
       S.hink.unshift(f); spara();
       const flik = document.querySelector('[data-v=hinken]');
@@ -466,11 +456,70 @@ async function visaFangst(f, n, nya) {
         .finished.then(() => { el.remove(); flik.classList.remove('studs'); void flik.offsetWidth; flik.classList.add('studs'); ritaAllt(); res(); });
     };
     el.querySelector('[data-a=salj]').onclick = e => {
-      if (valt) return; valt = true;
+      if (valt) return; valt = true; visaPris();
       saljEffekt(e.currentTarget, f.pris);
       el.remove(); ritaAllt(); res();
     };
   });
+}
+
+// ---- priset på fångstkortet hoppar uppåt i steg ----
+// Fisken får ett hopp till för varje siffra i priset: under 100 kr räknas det rakt upp, 100 kr ger två hopp, 1 000 kr tre och så vidare.
+// Bara priset styr, så många hopp betyder alltid att fisken är värd mycket. Varje hopp är större än det förra: 2 000 kr blir ungefär
+// 400, 700 och 2 000. Stoppen varierar lite, så att man inte kan räkna ut slutpriset efter det första hoppet.
+const HOPP = [2.85, 1.75, 1.6, 1.5, 1.45, 1.4];      // hur många gånger större varje hopp är, räknat bakifrån
+function prisSteg(pris) {
+  const steg = [pris], antal = Math.min(HOPP.length + 1, Math.max(1, String(Math.round(pris)).length - 1));
+  for (let i = 0, v = pris; i < antal - 1; i++) {
+    v /= HOPP[i] * slump(.95, 1.05);
+    const jamn = 10 ** Math.max(0, Math.floor(Math.log10(v)) - 1);      // två siffror räcker: 700, inte 702
+    steg.unshift(Math.round(v / jamn) * jamn);
+  }
+  return steg;
+}
+// Räknar upp priset hopp för hopp. Pauserna mellan hoppen krymper exponentiellt, så det går fortare och fortare. Knapparna går att
+// trycka på hela tiden: funktionen som kommer tillbaka avbryter och visar hela priset direkt.
+function raknaPris(tal, pris) {
+  const steg = prisSteg(pris), sist = steg.length - 1, lugn = reducera.matches;
+  let av = false;
+  const skala = s => { if (!lugn) tal.style.transform = `scale(${s})`; };
+  // ju högre pris, desto större blir siffran till slut, men aldrig så stor att den hamnar utanför skärmen
+  tal.textContent = kr(pris);
+  const r = tal.getBoundingClientRect(), mitt = r.left + r.width / 2;
+  tal.textContent = kr(0);
+  const ryms = 2 * (Math.min(mitt, innerWidth - mitt) - 6) / r.width / 1.18;      // 1.18 = studsen när ett hopp landar
+  const topp = Math.max(1, Math.min(ryms, 1 + Math.min(1.3, Math.max(.08, Math.log10(Math.max(1, pris) / 40) * .38))));
+  const spela = (ms, fn) => anim(ms, k => { if (!av && tal.isConnected) fn(k); });
+  (async () => {
+    if (sist) await vanta(250);                                     // låt fanfaren börja först
+    for (let i = 0, fran = 0, s0 = 1, visat = 0; i <= sist; i++) {
+      const s1 = 1 + (topp - 1) * (i + 1) / (sist + 1);
+      await spela(!sist ? 500 : i === sist ? 340 : Math.max(130, 320 * .72 ** i), k => {
+        const v = Math.round(fran + (steg[i] - fran) * (1 - (1 - k) ** 3)); tal.textContent = kr(v);
+        skala(s0 + (s1 - s0) * k);
+        if (v !== visat && Math.random() < .35) LJ.tick(); visat = v;
+      });
+      if (av || !tal.isConnected) return;
+      if (sist) landa(i);
+      if (i < sist) await spela(620 * .62 ** i, k => skala(s1 * (1 + .18 * (1 - k) ** 3)));
+      fran = steg[i]; s0 = s1;
+    }
+    await spela(750, k => { const u = Math.max(0, (k - .3) / .7); skala(1 + (topp * (1 + .18 * (1 - k) ** 3) - 1) * (1 - u * u * (3 - 2 * u))); });
+    tal.style.transform = '';
+  })();
+  function landa(i) {
+    const klart = i === sist;
+    LJ.hopp(i, klart);
+    if (lugn) return;
+    // en guldring som växer ut från rutan: bara transform och opacity, för rutan har backdrop-filter och är dyr att rita om
+    const ring = document.createElement('i'); ring.className = 'hoppring'; tal.parentElement.appendChild(ring);
+    ring.animate([{ transform: 'none', opacity: 1 }, { transform: klart ? 'scale(1.22,1.5)' : 'scale(1.12,1.26)', opacity: 0 }], { duration: klart ? 600 : 350, easing: 'ease-out', fill: 'forwards' }).finished.then(() => ring.remove(), () => {});
+    // gnistorna kommer från rutans båda sidor, så att de inte täcker siffran
+    const ruta = tal.parentElement.getBoundingClientRect();
+    for (const x of [ruta.left, ruta.right]) burst(x, ruta.top + ruta.height / 2, klart ? 4 + sist * 2 : 3 + i, { farger: ['#f7c948', '#fff1a8', '#e5a910', '#ffffff'], form: klart ? 'stjarna' : 'gnista', fart: klart ? 7 + sist : 5 + i, g: .06, st: klart ? 8 : 6, liv: klart ? 70 : 35 });
+    if (klart && sist >= 3) skaka(1);
+  }
+  return () => { av = true; tal.textContent = kr(pris); tal.style.transform = ''; };
 }
 
 // ---- ikoner runt kortet ----

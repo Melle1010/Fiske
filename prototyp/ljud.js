@@ -216,6 +216,14 @@
     }),
     // värdet räknas upp: mjukt mekaniskt tick (som ett räkneverk)
     tick: kor(() => klick(0, r(2800, 3300), 0.03)),
+    // priset hoppar uppåt: varje hopp landar en ton högre, och det sista är en hel klang med mynt
+    hopp: kor((i, klart) => {
+      const f = [523, 587, 659, 784, 880, 1047, 1175][i] || 1175;
+      klick(0, 1500 + i * 150, 0.07); not(0, f, klart ? 0.9 : 0.3, 0.13); metall(0, f * 3, 0.05, 0.3);
+      if (!klart) return;
+      not(0.02, f * 1.26, 0.9, 0.09); not(0.04, f * 1.5, 1, 0.09); metall(0.05, 2637, 0.07, 1, [1, 2.0, 2.76, 5.4]);
+      for (let j = 0; j < 3 + i * 2; j++) metall(0.08 + r(0, 0.35), r(2400, 3400), 0.025, 0.22);
+    }),
     // fyrverkeri: visslande raket och en smäll med gnistor
     fyrverkeri: kor(() => {
       tonP(0, 900, 2400, 0.45, 'sine', 0.025, 0.05);

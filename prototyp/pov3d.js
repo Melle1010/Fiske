@@ -684,6 +684,15 @@ function skrovForm(hk, mitt) {
   g.setIndex(idx); g.computeVertexNormals();
   return g;
 }
+// insidan slutar en bit in under relingen, annars sticker den glesa ytans hack ut genom skrovet
+function utanKant({ w, h, H }) {
+  const K = H.slice();
+  for (let i = 0; i < w; i++) {
+    let a = 0, b = h - 1; while (a < h && H[a * w + i] < 0) a++; while (b > a && H[b * w + i] < 0) b--;
+    for (let k = 0; k < 6; k++) for (const j of [a + k, b - k]) if (j >= 0 && j < h) K[j * w + i] = -1;
+  }
+  return { w, h, H: K };
+}
 const andraTyp = new Map(), andraBild = new Map(), andraMod = new Map();
 const batTex = src => { let t = andraBild.get(src); if (!t) { t = tl.load(src, x => R.initTexture(x)); t.anisotropy = 4; andraBild.set(src, t); } return t; };
 function batTyp(typ) {                      // båtens form, delas av alla som har samma båt
@@ -691,7 +700,7 @@ function batTyp(typ) {                      // båtens form, delas av alla som h
   if (!d) {
     andraTyp.set(typ.bild, d = { form: null });
     batTex(typ.bild); if (typ.ror) batTex(typ.ror);
-    lasHojdkarta(typ.bild.replace(/^.*\//, '').replace(/\.png$/, '')).then(hk => { if (hk) d.form = [batForm(hk, typ.mitt, 4).g, skrovForm(hk, typ.mitt)]; });
+    lasHojdkarta(typ.bild.replace(/^.*\//, '').replace(/\.png$/, '')).then(hk => { if (hk) d.form = [batForm(utanKant(hk), typ.mitt, 4).g, skrovForm(hk, typ.mitt)]; });
   }
   return d;
 }

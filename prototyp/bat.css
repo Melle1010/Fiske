@@ -3,6 +3,8 @@
 body:has(#vy-bat.aktiv){overflow:hidden}
 .bat-scen{position:absolute;inset:0;overflow:hidden}
 .bat-scen canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#omladdBild{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;transition:opacity .25s}
+#omladdBild.borta{opacity:0}
 #batCanvas{touch-action:none;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 @media (max-width:440px){
   .flikar{gap:3px;padding:6px}

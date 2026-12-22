@@ -130,8 +130,8 @@ En boss är en jättefisk som simmar på ett ställe på kartan. Alla spelare se
 
 Öppna spel laddar om sig själva när en ny version har lagts ut (`prototyp/uppdatering.js`), utan ruta eller text.
 
-- Det sker bara i ett lugnt läge: i bakgrunden när man har gått till en annan app, precis när man kommer tillbaka, eller när spelet har legat stilla i båtvyn i 30 sekunder (3 minuter i helskärm). Aldrig när man fiskar, åker, har ett kort öppet eller ligger på en guld- eller diamantplats eller vid en boss.
-- Allt sparas först, och spelet startar i samma flik med båten där den låg. Utan nät händer inget.
+- Spelet kollar var 30:e sekund om det finns en ny version, och laddar om i nästa lugna läge: ute med båten (även medan den åker) när ingen har tryckt på 2 sekunder, i bakgrunden när man har gått till en annan app, eller precis när man kommer tillbaka. Aldrig när man fiskar, håller ett finger på skärmen, har ett kort öppet eller ligger på en guld- eller diamantplats eller vid en boss.
+- Allt sparas först, och spelet startar i samma flik med båten där den låg. Var båten på väg någonstans fortsätter den dit. En bild av båtvyn visas tills spelet har startat, så att skärmen inte blinkar. Utan nät händer inget.
 - Versionen räknas ut från innehållet i `prototyp/` vid utläggningen (`test/version.js`) och skrivs i `version.json`. En ändring i bara servern, dokumentationen eller `live.json` laddar inte om någon.
 - Den som har spelet öppet sedan innan detta fanns (22 december 2026) måste stänga och öppna det en gång.
 - `node test/uppdatering.js` provar alla lägen i spelet (behöver Playwright).

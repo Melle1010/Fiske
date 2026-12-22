@@ -49,6 +49,9 @@
       <div class="bat-scen">
         <canvas id="batGL" aria-hidden="true"></canvas>
         <canvas id="batCanvas" aria-label="En stor karta med sjöar, åar och hav sedd uppifrån, med din båt. Tryck på vattnet så åker båten dit, eller håll inne för att styra."></canvas>
+        <script>/* spelet laddade om sig självt: visa hur det såg ut precis innan tills det har startat (uppdatering.js) */
+          try { const b = JSON.parse(sessionStorage.getItem('fiske-bild')); sessionStorage.removeItem('fiske-bild'); if (b) { const i = new Image(); i.id = 'omladdBild'; i.alt = ''; i.src = b[0]; document.currentScript.before(i); document.getElementById('pengarTal').textContent = b[1]; setTimeout(() => i.remove(), 8e3); } } catch (e) {}
+        </script>
         <button class="knapp bat-kasta dold" id="batKasta" aria-hidden="true" tabindex="-1"><span></span></button>
       </div>
     </section>

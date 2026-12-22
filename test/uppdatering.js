@@ -32,13 +32,15 @@ const server = http.createServer((q, s) => {
   await new Promise(r => server.listen(0, r)); const bas = `http://localhost:${server.address().port}/`;
   const wb = await chromium.launch({ args: ['--no-proxy-server', '--host-resolver-rules=MAP *.googleapis.com ~NOTFOUND, MAP *.gstatic.com ~NOTFOUND'] }), fel = [];
   async function oppna(namn, tider = {}) {
-    const P = prov[namn] = { version: 0, filer: 0, tider: { KOLLA: 700, STILLA: 1500, STILLA_HEL: 1500, STILLA_BEDD: 1500, DOLD: 400, BORTA: 600, NYSS: 1500, ...tider }, lagg(n = 1) { P.version = P.filer = n; } };
+    const P = prov[namn] = { version: 0, filer: 0, tider: { KOLLA: 700, LUGN: 1500, DOLD: 400, BORTA: 600, NYSS: 1500, ...tider }, lagg(n = 1) { P.version = P.filer = n; } };
     const c = await wb.newContext({ viewport: { width: 300, height: 480 } }), s = await c.newPage(); P.s = s; P.laddat = 0;
     s.on('pageerror', e => fel.push(namn + ': ' + e.stack)); s.on('load', () => P.laddat++);
     await s.addInitScript(() => {
       let dold = sessionStorage.getItem('prov-dold') === '1'; Object.defineProperty(document, 'hidden', { get: () => dold });
       window.__dolj = d => { sessionStorage.setItem('prov-dold', d ? '1' : '0'); dold = d; document.dispatchEvent(new Event('visibilitychange')); };
       Element.prototype.requestFullscreen = async () => {};
+      window.__tryck = () => { for (const t of ['pointerdown', 'pointerup']) dispatchEvent(new PointerEvent(t)); };
+      document.addEventListener('DOMContentLoaded', () => { window.__bild = document.getElementById('omladdBild')?.src.length || 0; window.__pengar = document.getElementById('pengarTal').textContent; });
       window.requestAnimationFrame = f => setTimeout(() => f(performance.now()), 60);      // färre bilder per sekund, så att proven hinner med
     });
     await s.goto(bas + namn + '/'); await redo(s);
@@ -50,27 +52,44 @@ const server = http.createServer((q, s) => {
   const inte = async (P, varfor, ms = 3500) => { const n = P.laddat; await vanta(ms); assert.strictEqual(P.laddat, n, 'laddade om ' + varfor); };
   const kvar = async P => { const S = await P.s.evaluate(() => { const S = window.SPEL.S; return [S.pengar, S.hink.length, S.hink[0].look, S.idx.gadda.antal]; }); assert.deepStrictEqual(S, [4321, 1, 'guldig', 1], 'det sparade spelet är detsamma'); };
 
+  // åker båten vidare dit den var på väg, därifrån den var?
+  const vidare = async (P, fore) => {
+    await P.s.waitForFunction(() => window.__bat.mal, null, { timeout: 15000 }); const e = await P.s.evaluate(() => ({ mal: { ...window.__bat.mal }, x: window.__bat.bat.x, y: window.__bat.bat.y }));
+    assert(Math.hypot(e.mal.x - fore.mal.x, e.mal.y - fore.mal.y) < 60, 'samma mål: ' + JSON.stringify([fore, e])); assert(Math.hypot(e.x - fore.mal.x, e.y - fore.mal.y) < Math.hypot(fore.x - fore.mal.x, fore.y - fore.mal.y) + 60, 'båten är inte längre bort än förut');
+    await P.s.waitForFunction(p => Math.hypot(window.__bat.bat.x - p.x, window.__bat.bat.y - p.y) > 100, e, { timeout: 15000 });
+  };
+  const resa = P => P.s.evaluate(() => ({ mal: { ...window.__bat.mal }, x: window.__bat.bat.x, y: window.__bat.bat.y }));
+
   const PROV = {
-    async stilla() {                               // båten ligger still och ingen rör spelet
+    async stilla() {                               // båten ligger still
       const P = await oppna('stilla'), fore = await P.s.evaluate(() => ({ ...window.__bat.bat })); await inte(P, 'utan ny version', 2500);
       P.lagg(); await ny(P); await kvar(P); const efter = await P.s.evaluate(() => ({ ...window.__bat.bat })); assert(Math.hypot(fore.x - efter.x, fore.y - efter.y) < 2 && Math.abs(fore.h - efter.h) < .01, 'båten ligger kvar');
       assert.strictEqual(await P.s.evaluate(() => window.Uppdatering.version), V[1].v); await inte(P, 'igen fast versionen redan är den nya');
     },
-    async ror() {                                  // spelaren rör skärmen, åker båt, tittar på kort eller är i en annan flik
-      const P = await oppna('ror'), s = P.s; const klocka = setInterval(() => s.mouse.move(100 + Math.random() * 50, 60).catch(() => {}), 300);
-      await vanta(400); P.lagg(); await inte(P, 'medan spelaren rör spelet');
+    async ror() {                                  // spelaren styr med fingret, trycker, tittar på kort eller är i en annan flik
+      const P = await oppna('ror'), s = P.s; await s.mouse.move(200, 200); await s.mouse.down(); await vanta(400); P.lagg(); await inte(P, 'medan fingret är nere'); await s.mouse.up();
+      const klocka = setInterval(() => s.evaluate(() => window.__tryck()).catch(() => {}), 300); await inte(P, 'medan spelaren trycker');
       await s.click('#flikar [data-v=index]'); clearInterval(klocka); await inte(P, 'i en annan flik');
-      await s.click('.profil-kort'); await s.waitForSelector('.profil'); await s.evaluate(() => document.querySelector('#flikar [data-v=bat]').click()); await inte(P, 'med profilen öppen'); await s.click('.profil .stang'); await ny(P); await kvar(P);
+      await s.click('.profil-kort'); await s.waitForSelector('.profil'); await s.evaluate(() => document.querySelector('#flikar [data-v=bat]').click()); await inte(P, 'med profilen öppen', 2500);
+      await s.evaluate(() => { const k = document.createElement('div'); k.className = 'omr-kort'; document.querySelector('.bat-scen').append(k); document.querySelector('.profil .stang').click(); }); await inte(P, 'med fiskekortet vid en bom öppet', 2500);
+      await s.evaluate(() => document.querySelector('.omr-kort').remove()); await ny(P); await kvar(P);
     },
-    async batfard() {
-      const P = await oppna('batfard'), s = P.s; await s.evaluate(() => { const B = window.__bat; window.__resa = setInterval(() => { if (!B.mal) B.planera({ x: B.bat.x + (B.bat.x > 7000 ? -500 : 500), y: B.bat.y }); }, 100); });
-      await vanta(500); P.lagg(); await inte(P, 'medan båten åker'); await s.evaluate(() => clearInterval(window.__resa)); await ny(P, 40000); await kvar(P);
+    async batfard() {                              // ute med båten: laddar om medan den åker, och den fortsätter till samma mål
+      const P = await oppna('batfard'), s = P.s; await s.evaluate(() => { const B = window.__bat; B.akTill(B.bat.x + (B.bat.x > 7000 ? -5000 : 5000), B.bat.y); }); await s.waitForFunction(() => window.__bat.bat.v > 60); await s.evaluate(() => window.__tryck());
+      const mal = await resa(P); assert(mal.mal.x, 'båten är på väg'); P.lagg(); let fore = mal; while (P.laddat < 2) { const nu = await resa(P).catch(() => null); if (nu && nu.mal.x) fore = nu; await vanta(100); if (!nu) break; }
+      await ny(P, 30000); await vidare(P, fore); await kvar(P);
+      const [bild, pengar] = await s.evaluate(() => [window.__bild, window.__pengar]); assert(bild > 5000, 'bilden från före omladdningen visades: ' + bild); assert.strictEqual(pengar.replace(/\D/g, ''), '4321');
+      await s.waitForFunction(() => !document.getElementById('omladdBild')); assert.strictEqual(await s.evaluate(() => sessionStorage.getItem('fiske-bild') || sessionStorage.getItem('fiske-resa')), null); await inte(P, 'igen fast versionen redan är den nya', 2500);
+    },
+    async kastaSen() {                             // har man tryckt på Kasta medan båten åker ska gubben kasta, inte spelet laddas om
+      const P = await oppna('kastaSen', { LUGN: 100, KOLLA: 200 }), s = P.s; await s.evaluate(() => { window.Haj.chans = window.Haj.morkChans = 0; const B = window.__bat; B.akTill(B.bat.x + (B.bat.x > 7000 ? -5000 : 5000), B.bat.y); }); await s.waitForFunction(() => window.__bat.bat.v > 60);
+      await s.evaluate(() => { document.getElementById('batKasta').click(); }); assert(await s.evaluate(() => window.__bat.kastarSnart)); P.lagg(); await s.waitForFunction(() => window.__bat.fiske.fas === 'vantar', null, { timeout: 30000 }); assert.strictEqual(P.laddat, 1);
     },
     async guldplats() {
       const P = await oppna('guldplats'); await P.s.evaluate(() => { const b = window.__bat.bat; window.Platser.ringar.push({ id: 'prov', typ: 'guld', x: b.x, y: b.y, kvar: 5, liv: 1e6, t: 0, borta: 0 }); }); P.lagg(); await inte(P, 'på en guldplats'); await P.s.evaluate(() => { window.Platser.ringar.length = 0; }); await ny(P);
     },
     async fiske() {                                // hela kastet, från att gubben siktar till att kortet stängs och kameran har åkt ut
-      const P = await oppna('fiske', { STILLA: 300, DOLD: 100 }), s = P.s; await s.evaluate(() => { window.Haj.chans = window.Haj.morkChans = 0; window.__bat.kasta(); }); assert.notStrictEqual(await s.evaluate(() => window.__bat.fiske.fas), 'sitter'); P.lagg();
+      const P = await oppna('fiske', { LUGN: 300, DOLD: 100 }), s = P.s; await s.evaluate(() => { window.Haj.chans = window.Haj.morkChans = 0; window.__bat.kasta(); }); assert.notStrictEqual(await s.evaluate(() => window.__bat.fiske.fas), 'sitter'); P.lagg();
       await inte(P, 'medan flötet ligger i', 2500); await s.evaluate(() => window.__dolj(true)); await inte(P, 'i en annan app mitt i fisket', 1500); await s.evaluate(() => window.__dolj(false));
       await s.waitForFunction(() => { window.__bat.hugg(); return document.querySelector('#lager .fangst, #lager .skym [data-a]') || window.Fiske.upptagen; }, null, { timeout: 60000, polling: 100 });
       await inte(P, 'med fångstkortet öppet', 2500); await s.evaluate(() => window.__dolj(true)); await inte(P, 'i en annan app med fångstkortet öppet', 1500); await s.evaluate(() => window.__dolj(false));
@@ -80,27 +99,27 @@ const server = http.createServer((q, s) => {
       await inte(P, 'medan gubben sitter kvar i 3D-vyn efter fångsten', 2000); await s.evaluate(() => window.__bat.avbrytVanta()); await ny(P, 40000); assert.strictEqual(await s.evaluate(() => window.SPEL.S.hink.length), 2, 'fångsten är kvar');
     },
     async dold() {                                 // en annan app: laddar om i bakgrunden, och man är kvar i samma flik
-      const P = await oppna('dold', { STILLA: 6e5 }), s = P.s; await s.click('#flikar [data-v=hinken]'); P.lagg(); await inte(P, 'medan man tittar i hinken', 2000); await s.evaluate(() => window.__dolj(true)); await ny(P); await kvar(P);
+      const P = await oppna('dold', { LUGN: 6e5 }), s = P.s; await s.click('#flikar [data-v=hinken]'); P.lagg(); await inte(P, 'medan man tittar i hinken', 2000); await s.evaluate(() => window.__dolj(true)); await ny(P); await kvar(P);
       assert.strictEqual(await s.evaluate(() => document.querySelector('.vy.aktiv').id), 'vy-hinken'); await s.evaluate(() => window.__dolj(false)); await inte(P, 'igen när man kommer tillbaka');
     },
     async tillbaka() {                             // telefonen stoppade spelet i bakgrunden: laddar om när man kommer tillbaka
-      const P = await oppna('tillbaka', { STILLA: 6e5, DOLD: 6e5 }), s = P.s; await s.evaluate(() => window.__dolj(true)); await vanta(900); P.lagg(); await s.evaluate(() => window.__dolj(false)); await ny(P); await kvar(P);
-      const Q = await oppna('tillbaka2', { STILLA: 6e5, DOLD: 6e5 }); await Q.s.evaluate(() => window.__dolj(true)); await vanta(900); await Q.s.evaluate(() => { window.__dolj(false); dispatchEvent(new PointerEvent('pointerdown')); }); await vanta(20); Q.lagg(); await inte(Q, 'fast spelaren hann trycka', 2500);
+      const P = await oppna('tillbaka', { LUGN: 6e5, DOLD: 6e5 }), s = P.s; await s.evaluate(() => window.__dolj(true)); await vanta(900); P.lagg(); await s.evaluate(() => window.__dolj(false)); await ny(P); await kvar(P);
+      const Q = await oppna('tillbaka2', { LUGN: 6e5, DOLD: 6e5 }); await Q.s.evaluate(() => window.__dolj(true)); await vanta(900); await Q.s.evaluate(() => { window.__dolj(false); window.__tryck(); }); await vanta(20); Q.lagg(); await inte(Q, 'fast spelaren hann trycka', 2500);
     },
     async halvvags() {                             // sidan är inte utlagd överallt än, och en omladdning som inte hjälper görs bara en gång
       const P = await oppna('halvvags'); P.version = 1; await inte(P, 'innan sidan är ny'); P.lagg(); await ny(P);
       const Q = await oppna('trasig'); Q.version = 1; Q.sida = 1; Q.sidaVidStart = 0; const n = Q.laddat; await vanta(9000); assert.strictEqual(Q.laddat, n + 1, 'bara ett försök'); await kvar(Q);
     },
     async utanNat() {
-      const P = await oppna('utanNat', { STILLA: 2500 }); await P.s.mouse.move(100, 60); await vanta(100); P.lagg(); await vanta(1200); await P.s.context().setOffline(true); await inte(P, 'utan nät', 4000); await P.s.context().setOffline(false); await ny(P); await kvar(P);
+      const P = await oppna('utanNat', { LUGN: 2500 }); await P.s.evaluate(() => window.__tryck()); await vanta(100); P.lagg(); await vanta(1200); await P.s.context().setOffline(true); await inte(P, 'utan nät', 4000); await P.s.context().setOffline(false); await ny(P); await kvar(P);
     },
     async annatFonster() {                         // samma spel är öppet i två fönster: det nyaste sparade vinner alltid
-      const P = await oppna('annatFonster', { STILLA: 6e5 }), s = P.s; await s.evaluate(() => { window.__dolj(true); const n = window.SPARNING.NYCKEL, S = JSON.parse(localStorage.getItem(n)); S.pengar = 99999; localStorage.setItem(n, JSON.stringify(S)); });
+      const P = await oppna('annatFonster', { LUGN: 6e5 }), s = P.s; await s.evaluate(() => { window.__dolj(true); const n = window.SPARNING.NYCKEL, S = JSON.parse(localStorage.getItem(n)); S.pengar = 99999; localStorage.setItem(n, JSON.stringify(S)); });
       P.lagg(); await ny(P); assert.strictEqual(await s.evaluate(() => window.SPEL.S.pengar), 99999);
     },
     async dashboarden() {                          // Melvin trycker på "Ladda om": samma lugna lägen, och bara en gång
-      const P = await oppna('dashboarden', { STILLA: 6e5 }), s = P.s, ge = () => s.evaluate(() => window.Gavor.taEmot([{ id: 'gomladda1', t: Date.now(), typ: 'omladdning' }]));
-      const klocka = setInterval(() => s.mouse.move(100 + Math.random() * 50, 60).catch(() => {}), 300); await ge(); await inte(P, 'medan spelaren rör spelet', 3000); clearInterval(klocka);
+      const P = await oppna('dashboarden'), s = P.s, ge = () => s.evaluate(() => window.Gavor.taEmot([{ id: 'gomladda1', t: Date.now(), typ: 'omladdning' }]));
+      const klocka = setInterval(() => s.evaluate(() => window.__tryck()).catch(() => {}), 300); await ge(); await inte(P, 'medan spelaren rör spelet', 3000); clearInterval(klocka);
       const n = P.laddat; for (let i = 0; i < 40 && P.laddat === n; i++) await vanta(200); assert.strictEqual(P.laddat, n + 1); await redo(s); await kvar(P); await ge(); await inte(P, 'en gång till för samma knapptryck', 4000);
       assert.deepStrictEqual(await s.evaluate(() => window.SPEL.S.fatt), ['gomladda1']);
     },

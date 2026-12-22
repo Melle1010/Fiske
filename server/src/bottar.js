@@ -5,7 +5,7 @@
 // Fisket är bara en tidtabell som ser ut som fiske för andra. Rutterna är ritade i förväg (rutter.js), så ingen karta behövs här.
 import { PLATSER, RUTTER } from './rutter.js';
 
-const VISA_BOTT = true;           // namnrutan i spelet visar "Bott" före leveln. false = visas inte.
+const VISA_BOTT = false;          // true = namnrutan i spelet visar "Bott" före leveln. Ska inte visas (Melvin 2026-12-22).
 // start = timmar den hade spelat när bottarna infördes. takt = hur mycket den hinner på en timme jämfört med en van spelare.
 // gillar = områden den helst fiskar i (0 Hemsjön, 1 Skogstjärnen, 2 Storsjön, 3 Myrtjärnen, 4 Långsjön, 5 Fjällsjön, 6 Skärgården, 7 Havet).
 // kast = antal kast på varje ställe, lugn = hur länge den dröjer mellan sakerna, paus = chans till en längre paus efter ett kast,

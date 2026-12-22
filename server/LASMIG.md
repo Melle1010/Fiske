@@ -28,7 +28,7 @@ favoritsjöar, tempo och båtar, och de väljer sällan samma ställe. Fisket ä
 - När ingen har varit inne på minst 15 minuter räknas pass på 20 minuter fram för tiden som gått, cirka 3 timmar per dygn.
 - Är någon alltid inne går det långsammare framåt efter 3 timmar, annars hade de haft allt efter några dagar.
 - Timmarna sparas i objektets lagring (nyckeln `bottar`) var femte minut och när den sista spelaren går.
-- `VISA_BOTT` styr om namnrutan i spelet visar "Bott" före leveln.
+- Namnrutan i spelet visar inte att det är en bott. `VISA_BOTT = true` visar "Bott" före leveln.
 - Har kartan ändrats: `node verktyg/rutter.mjs` (ungefär två minuter), sedan `node botttest.mjs`, och lägg ut servern.
 
 ## Lägga ut en ändring

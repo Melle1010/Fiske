@@ -272,7 +272,7 @@ function rollCatch(omrade, spo, bete, plats) {
   if (ur.id === 'kunglig' && S.idx[art.id]?.orig?.kunglig) ur = UR.vanlig; // en kunglig per art
   const f = kommande || skapaFisk(art.id, st.id, ut.id, ur.id);
   if (om && om.varde && om.varde !== 1) f.pris = Math.max(1, Math.round(f.pris * om.varde));   // fiskar längre bort är värda mer (karta.js varde)
-  if (ev('pris') > 1) f.pris = Math.round(f.pris * ev('pris'));
+  if (ev('pris') !== 1) f.pris = Math.max(1, Math.round(f.pris * ev('pris')));
   const omId = typeof omrade === 'string' ? omrade : om && om.id;
   if (omId) f.omrade = omId;
   return f;
@@ -280,6 +280,7 @@ function rollCatch(omrade, spo, bete, plats) {
 // hur många fiskar som nappar på en gång: spöets fler = { max, chans }. Varje extra fisk kommer med chansen,
 // så oftast blir det en, ibland två, och bara sällan ända upp till max.
 function antalFiskar(spo, bete) {
+  if (window.LIVE && window.LIVE.har('enfisk')) return 1;
   const f = hamta(SPON, spo, 'start').fler, extra = hamta(BETEN, bete, 'mask').fler || 0; let n = 1;   // betet ökar spöets chans
   if (f) while (n < f.max && Math.random() < f.chans + extra) n++;
   const till = window.LIVE ? window.LIVE.mer('fler') - 1 : 0;      // liveevent: 1 = alltid en till, 0,5 = varannan gång
@@ -331,10 +332,10 @@ function niva(f) {
   return n;
 }
 function registrera(f, fick) {      // fick = från dashboarden, inte från kroken
-  if (SP[f.sp].saga) return registreraSaga(f);
+  const xpMer = window.LIVE && window.PROFIL ? window.LIVE.mer('xp') - 1 : 0, xpFore = xpMer && window.PROFIL.xp;      // liveevent med mer eller mindre xp
+  if (SP[f.sp].saga) return registreraSaga(f, xpMer, xpFore);
   const e = S.idx[f.sp] || (S.idx[f.sp] = { antal: 0, tyngst: 0, bast: 0, forst: Date.now(), storlek: {}, look: {}, orig: {}, bastF: null });
   const nya = { art: e.antal === 0, storlek: !e.storlek[f.storlek], look: !e.look[f.look], orig: !e.orig[f.orig], kombo: !S.kombo[kNyckel(f)] };
-  const xpMer = window.LIVE && window.PROFIL ? window.LIVE.mer('xp') - 1 : 0, xpFore = xpMer && window.PROFIL.xp;      // liveevent med mer xp
   S.kombo[kNyckel(f)] = 1; if (window.Gavor) window.Gavor.fangst(f);
   e.antal++; e.storlek[f.storlek] = 1; e.look[f.look] = 1; e.orig[f.orig] = 1;
   if (f.kg > e.tyngst) { e.tyngst = f.kg; e.tyngstF = { storlek: f.storlek, look: f.look, orig: f.orig }; }
@@ -344,10 +345,11 @@ function registrera(f, fick) {      // fick = från dashboarden, inte från krok
   spara(); if (window.Dagbok) window.Dagbok.fangst(f, nya, fick);
   return nya;
 }
-function registreraSaga(f) {                   // för sig, så att arterna och kombinationerna är desamma som förut
+function registreraSaga(f, xpMer, xpFore) {    // för sig, så att arterna och kombinationerna är desamma som förut
   const alla = S.saga || (S.saga = {}), ny = !alla[f.sp], e = alla[f.sp] || (alla[f.sp] = { antal: 0, tyngst: 0, bast: 0, forst: Date.now() });
   e.antal++; e.tyngst = Math.max(e.tyngst, f.kg); e.bast = Math.max(e.bast, f.pris); S.totKg = (S.totKg || 0) + f.kg;
   if (window.Gavor) window.Gavor.fangst(f);
+  if (xpMer) S.profil.bonusXp = (S.profil.bonusXp || 0) + Math.round((window.PROFIL.xp - xpFore) * xpMer);
   spara(); if (window.Dagbok) window.Dagbok.fangst(f, { art: ny });
   return { art: ny };
 }

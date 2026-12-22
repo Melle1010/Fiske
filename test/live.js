@@ -50,10 +50,20 @@ LIVE.schema = null; LIVE.franServern([['e1', 'medvind', 900, 1, -60, 600], ['e2'
 assert.deepStrictEqual([LIVE.mer('fart'), LIVE.mer('pris'), LIVE.mer('xp'), LIVE.aktiva[1].vidare], [2, 1.2, 1, true]);
 LIVE.franServern([]); assert.strictEqual(utanBoss().length, 0);
 
+// negativa event: motsatserna. Bra och dåliga räknas ihop, och av två dåliga av samma sort gäller det starkaste
+spara.utr.ager = ['bambu', 'mask', 'traeka']; const nara = (a, b) => assert(Math.abs(a - b) < 1e-9, a + ' ska vara ' + b);
+LIVE.schema = { event: [dag('otur', 50), dag('otur', 20), dag('trogt', 100), dag('hajvarning', 1000), dag('motvind', 30), dag('dyrabatar', 20), dag('alltdyrare', 50, { visa: false }), dag('enfisk'), dag('grumligt')] }; kl('18:30');
+nara(LIVE.tur(), .5); nara(LIVE.mer('napp'), .5); nara(LIVE.mer('haj'), 11); nara(LIVE.mer('fart'), .7);
+assert.deepStrictEqual([utrustning.pris(bat), utrustning.pris(spo), LIVE.lapp('bat'), LIVE.lapp('spo'), LIVE.har('enfisk'), LIVE.har('grumligt'), LIVE.syns('tur')], [9000, 600, -50, 0, true, true, false], 'dyrare, och ett dolt event har ingen lapp');
+LIVE.schema = { event: [dag('otur', 50), dag('extratur', 100), dag('batrea', 50), dag('dyrabatar', 50), dag('akvarietrott', 100), dag('smafisk', 95), dag('langsamlevel', 100)] }; kl('18:30');
+nara(LIVE.tur(), 1); assert.strictEqual(utrustning.pris(bat), 4500); nara(LIVE.snitt('akvarium', vid('17:00'), vid('19:00')), .5); nara(LIVE.mer('storlek'), .05); nara(LIVE.mer('xp'), 0);
+LIVE.schema = null;
+
 // 5. Spelet, servern och dashboarden känner till samma event med samma gränser, och varje event går att visa
 const text = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), ut = (f, re) => vm.runInNewContext('(' + re.exec(text(f))[1] + ')');
 const iSpelet = Object.fromEntries(Object.values(LIVE.TYPER).map(t => [t.id, t.hogst]));
 assert.deepStrictEqual({ ...ut('server/src/register.js', /const EVENT = (\{[\s\S]*?\});/) }, iSpelet, 'EVENT i server/src/register.js');
+assert.deepStrictEqual(Array.from(ut('server/src/register.js', /export const NEGATIVA = (\[[\s\S]*?\]);/)).sort(), Object.values(LIVE.TYPER).filter(t => t.negativ).map(t => t.id).sort(), 'NEGATIVA i server/src/register.js');
 assert.deepStrictEqual(Array.from(ut('dashboard/sida.html', /const EVENT = (\[[\s\S]*?\n\]);/).filter(e => e.length > 1), e => e[0]).sort(), Object.keys(iSpelet).sort(), 'EVENT i dashboard/sida.html');
 for (const t of Object.values(LIVE.TYPER)) if (t.id !== 'boss') for (const p of [1, 50, t.hogst]) for (const x of [t.namn, t.marke(p), t.text(p), t.knapp, t.bild, t.vy, t.klass]) assert(typeof x === 'string' && x && !/undefined|NaN/.test(x), t.id);
 

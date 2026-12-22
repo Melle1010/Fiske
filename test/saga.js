@@ -66,7 +66,8 @@ if (require.main !== module) return;
   await s.emulateMedia({ reducedMotion: 'reduce' });      // utan animationerna, så att det går fort
   for (const id of ids.slice(1)) {
     await s.evaluate(id => { window.Saga.nasta = id; }, id); assert.strictEqual(await kasta(), id); await hugg(); await dra(3); k = await kort(); assert(k.h3.startsWith('Du fick '), k.h3);
-    assert.strictEqual(await s.evaluate(() => { const r = document.querySelector('.fangst').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth; }), true, 'kortet ryms: ' + id);
+    assert.strictEqual(await s.evaluate(() => { const k = document.querySelector('.fangst'); for (let e = k; e; e = e.parentElement) for (const a of e.getAnimations()) if (a.effect.getComputedTiming().endTime !== Infinity) a.finish();      // mät när det ligger stilla
+      const r = k.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth; }), true, 'kortet ryms: ' + id);
     await valj(id === ids[9] ? 'salj' : 'behall');
   }
   await s.evaluate(() => window.__kor(null, 2)); e = await S(); assert.strictEqual(Object.keys(e.saga).length, 10); assert.strictEqual(e.hink.length, 10); assert(e.pengar > fore.pengar);

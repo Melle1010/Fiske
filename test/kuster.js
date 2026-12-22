@@ -43,7 +43,7 @@ for (const namn of ['STORLEK', 'UTSEENDE', 'URSPRUNG']) for (const x of require(
     assert.strictEqual(r.kungliga, 0);
   }
   { // utseendet: alla sorter går att bygga och syns på vattnet, och Kasta-knappen får sortens färger med läsbar text
-    const sorter = await s.evaluate(() => [Object.keys(Kuster.SORTER), KustFarg.SORTER]); assert.deepStrictEqual([...sorter[0]].sort(), [...sorter[1]].sort());
+    const sorter = await s.evaluate(() => [Object.keys(Kuster.SORTER), KustFarg.SORTER, Object.keys(Kuster.SKATTER)]); assert.deepStrictEqual([...sorter[0], ...sorter[2]].sort(), [...sorter[1]].sort());
     const looks = new Set();
     for (const sort of sorter[0]) {
       await s.evaluate(x => { lagg(x); }, sort); await s.waitForFunction(x => document.getElementById('batKasta').classList.contains('plats-' + x), sort, { timeout: 15000 });
@@ -61,9 +61,25 @@ for (const namn of ['STORLEK', 'UTSEENDE', 'URSPRUNG']) for (const x of require(
     await s.evaluate(async () => { lagg('frusen'); const g = document.getElementById('batGL').getContext('webgl').getExtension('WEBGL_lose_context'); g.loseContext(); await new Promise(r => setTimeout(r, 400)); g.restoreContext(); await new Promise(r => setTimeout(r, 800)); });
     const gl = await s.evaluate(async () => { const g = document.getElementById('batGL').getContext('webgl'), q = Kuster.nu[0]; q.syn = 1; for (let i = 0; i < 40 && !(q.S.nat && q.S.nat.gl === g); i++) await new Promise(r => setTimeout(r, 100)); return [g.isContextLost(), g.getError(), !!q.S.nat]; }); assert.deepStrictEqual(gl, [false, 0, true]);
   }
-  { // ihop med guld: båda gäller, och knappen visar guld
-    const r = await s.evaluate(() => { lagg('vild'); const b = __bat.bat; Platser.ringar.push({ id: 'test', typ: 'guld', x: b.x, y: b.y, kvar: 3, liv: 1e9, t: 2, borta: 0 }); const p = Platser.vid(b.x, b.y); Platser.fangat(p); Kuster.fangat(p); const ut = [p.niva, p.tur > 1, p.kust.sort, Platser.ringar.find(q => q.id === 'test').kvar, Kuster.nu[0].kvar]; Platser.ringar.length = 0; const v = Platser.vid(b.x, b.y); return [...ut, v.niva, v.tur, v.napp, v.storlek]; });
-    assert.deepStrictEqual(r, ['guld', true, 'vild', 2, 3, 'vild', 1, 1, 1]);
+  { // guld och diamant ligger längs stranden och syns, få fångster kvar är mindre och blekare, och knappen byter utseende
+    for (const typ of ['guld', 'diamant']) {
+      const d = await s.evaluate(async typ => {
+        Kuster.nu.length = Platser.ringar.length = 0; const b = __bat, till = n => { Platser.ringar.length = 0; const q = Platser.prova(typ, n); q.syn = 1; [b.bat.x, b.bat.y] = [b.kam.x, b.kam.y] = Kuster.punkt(q.S, q.c, 280); Platser.uppdatera(1e-3, b); return q; };
+        const g = document.getElementById('batGL'), k = document.createElement('canvas'), X = k.getContext('2d', { willReadFrequently: true }), las = () => { X.drawImage(g, 0, 0, 98, 175); return X.getImageData(0, 0, 98, 175).data; }; k.width = 98; k.height = 175;
+        const yta = async n => { let r = [0, 0]; for (let forsok = 0; forsok < 60 && r[0] < 50; forsok++) { await new Promise(r => setTimeout(r, 50)); const q = till(n), t = 6e6; b.ritaNu(t); const med = las(); q.syn = 0; b.ritaNu(t + 1); const utan = las(); q.syn = 1; r = [0, 0]; for (let i = 0; i < med.length; i += 4) { const d = Math.abs(med[i] - utan[i]) + Math.abs(med[i + 1] - utan[i + 1]) + Math.abs(med[i + 2] - utan[i + 2]); if (d > 40) { r[0]++; r[1] += d; } } } return [r[0], r[1] / r[0]]; };
+        const ett = await yta(1), sju = await yta(7), p = Platser.vid(b.bat.x, b.bat.y); return { ett, sju, niva: p.niva, tur: p.tur > 3 };
+      }, typ);
+      assert(d.ett[0] > 150 && d.sju[0] > d.ett[0] * 1.4 && d.sju[1] > d.ett[1] * 1.03, `${typ}: ${JSON.stringify(d)}`); assert.deepStrictEqual([d.niva, d.tur], [typ, true]); await s.waitForFunction(x => document.getElementById('batKasta').classList.contains('plats-' + x), typ, { timeout: 15000 });
+    }
+  }
+  { // guld och kustområden hamnar inte på varandra. Växer en guldplats fram där båten redan ligger i ett område gäller båda, och knappen visar guld
+    const r = await s.evaluate(() => {
+      const b = __bat, K = Kuster; K.nu.length = Platser.ringar.length = 0; const q = Platser.prova('guld', 3), str = KUSTDATA[q.o].findIndex((_, i) => K.krockar(q.S, K.stracka(q.o, i))); q.syn = 1;
+      K.fast = false; for (const o in KUSTDATA) KUSTDATA[o].forEach((_, i) => K.laggTill({ id: '9-' + o + i, sort: 'vild', o, str: i, antal: 3, fran: 0, till: 9e15 })); b.bat.x = b.bat.y = 0; const innan = K.nu.length; Date.now = (d => () => d() + 5000)(Date.now); K.uppdatera(.1, b); for (let i = 0; i < 30; i++) K.uppdatera(.1, b); const krock = K.nu.filter(k => K.krockar(k.S, q.S)).length; K.fast = true; K.nu.length = 0;
+      const k = K.laggTill({ id: '5-vild', sort: 'vild', o: q.o, str, antal: 4, fran: 0, till: 9e15 }); k.syn = 1; for (let s = 0; s < q.S.L; s += 20) { const [x, y] = K.punkt(q.S, s, 250); if (K.innanfor(q, x, y) > 40 && K.innanfor(k, x, y) > 40) { b.bat.x = x; b.bat.y = y; } }
+      const p = Platser.vid(b.bat.x, b.bat.y); Platser.fangat(p); K.fangat(p); const ut = [innan > 40, krock, p.niva, p.tur > 1, p.kust && p.kust.sort, q.kvar, k.kvar]; Platser.ringar.length = 0; const v = Platser.vid(b.bat.x, b.bat.y); return [...ut, v.niva, v.tur, v.napp, v.storlek];
+    });
+    assert.deepStrictEqual(r, [true, 0, 'guld', true, 'vild', 2, 3, 'vild', 1, 1, 1]);
   }
   { // ett område i en låst sjö finns inte, och det sparade spelet rörs aldrig
     const r = await s.evaluate(() => { delete Fiske.S.omraden.havet; Kuster.nu.length = 0; const last = Kuster.laggTill({ id: '7-1', sort: 'vild', o: 'havet', str: 0, antal: 3, fran: 0, till: 9e15 }); return [last, Object.keys(JSON.parse(localStorage['fiske-prototyp-v1'] || '{}')).filter(k => /kust/i.test(k)), Object.keys(JSON.parse(localStorage['fiske-kuster'])).length]; });

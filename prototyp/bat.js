@@ -460,7 +460,7 @@ const NAPP_TID = 3.5;          // så länge man hinner trycka när det nappar (
 const knapp = document.getElementById('batKasta'), knappTxt = knapp && knapp.querySelector('span');
 const API = () => window.Fiske;
 let kortOppet = false;
-// fiskeplatsen där båten ligger (platser.js): vanlig, guld, diamant eller ett kustområde (kuster.js). Syns som ringar på vattnet och på Kasta-knappen
+// fiskeplatsen där båten ligger (platser.js): vanlig, guld, diamant eller ett kustområde (kuster.js). Syns på Kasta-knappen
 // eller en boss som har kommit på besök (boss.js)
 const platsHar = () => window.Boss && window.Boss.vid(bat.x, bat.y) || (window.Platser ? window.Platser.vid(bat.x, bat.y) : null);
 function nappVantan() {

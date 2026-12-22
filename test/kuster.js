@@ -24,21 +24,21 @@ for (const namn of ['STORLEK', 'UTSEENDE', 'URSPRUNG']) for (const x of require(
 
   { // fångsten: området ger sin egenskap ibland, och fisken blir aldrig sämre än den som lottades
     const r = await s.evaluate(m => {
-      const S = Fiske.S, idx = S.idx, ut = {}, N = 1500; S.idx = {}; delete S.nasta;
+      const S = Fiske.S, idx = S.idx, ut = {}, N = 1500, mer = LIVE.mer; S.idx = {}; delete S.nasta; LIVE.mer = () => 1;      // utan liveevent, för de ändrar chanserna
       const kasta = kust => Fiske.rollCatch('storsjon', 'start', 'mask', { niva: 'x', tur: 1, storlek: 1, napp: 1, kust });
       const falt = { storlek: 'storlek', look: 'look', orig: 'orig' };
       for (const [id, x] of Object.entries(Kuster.SORTER)) {
-        const f = falt[x.grupp], rakna = kust => { let n = 0; for (let i = 0; i < N; i++) if (x.ger.includes(kasta(kust)[f])) n++; return n / N; };
-        ut[id] = { andel: x.andel, vanligt: rakna(null), har: rakna({ grupp: x.grupp, ger: x.ger, andel: x.andel }) };
+        const f = falt[x.grupp], lagst = Math.min(...x.ger.map(g => m[g])), rakna = kust => { let n = 0, samre = 0; for (let i = 0; i < N; i++) { const v = kasta(kust)[f]; if (x.ger.includes(v)) n++; if (m[v] < lagst) samre++; } return [n / N, samre / N]; }, [vanligt, samre] = rakna(null);
+        ut[id] = { vantat: vanligt + x.andel * samre, vanligt, har: rakna({ grupp: x.grupp, ger: x.ger, andel: x.andel })[0] };      // de som är sämre blir områdets, med chansen andel
       }
       // med andel 1 har varje fisk egenskapen eller en finare
       const samst = {}; for (const [id, x] of Object.entries(Kuster.SORTER)) { let l = Infinity; for (let i = 0; i < 400; i++) l = Math.min(l, m[kasta({ grupp: x.grupp, ger: x.ger, andel: 1 })[falt[x.grupp]]]); samst[id] = [l, Math.min(...x.ger.map(g => m[g]))]; }
       // en kunglig per art: har man den får man det som lottades
       const arter = {}; for (const a of ARTER) arter[a.id] = { antal: 1, tyngst: 1, bast: 1, forst: 1, storlek: {}, look: {}, orig: { kunglig: 1 } }; S.idx = arter;
       let kungliga = 0; for (let i = 0; i < 1000; i++) if (kasta({ grupp: 'orig', ger: ['kunglig'], andel: 1 }).orig === 'kunglig') kungliga++;
-      S.idx = idx; return { ut, samst, kungliga };
+      S.idx = idx; LIVE.mer = mer; return { ut, samst, kungliga };
     }, M);
-    for (const [id, x] of Object.entries(r.ut)) assert(x.har > x.vanligt && x.har > x.andel * .75 && x.har < x.andel + x.vanligt + .08, `${id} ${JSON.stringify(x)}`);
+    for (const [id, x] of Object.entries(r.ut)) assert(x.har > x.vanligt && Math.abs(x.har - x.vantat) < .07, `${id} ${JSON.stringify(x)}`);
     for (const [id, [lagst, egen]] of Object.entries(r.samst)) assert(lagst >= egen, `${id}: ${lagst} är sämre än ${egen}`);
     assert.strictEqual(r.kungliga, 0);
   }

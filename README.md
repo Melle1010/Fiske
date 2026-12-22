@@ -62,7 +62,10 @@ Ett liveevent gäller för alla spelare under en bestämd tid, t.ex. båtrea ell
 - Öppna spel hämtar schemat var femte minut och när man kommer tillbaka till spelet. Lägg därför in eventet minst en kvart i förväg.
 - Eventet börjar och slutar av sig självt. Gamla rader gör ingen skada, men kan tas bort.
 - `node test/live.js` kontrollerar schemat och körs innan spelet läggs ut, så ett skrivfel stoppas i stället för att eventet tyst uteblir.
-- Nya sorters event läggs till i `TYPER` i `prototyp/live.js`. Inget om eventen sparas i spelarnas sparade spel.
+- `"visa": false` på en rad gör att eventet gäller utan att något syns i spelet. Sorterna utan styrka (`guldfiske`, `diamantfiske`, `hajfri`) skrivs utan `procent`.
+- Det finns 20 sorter, till exempel fler fiskar per kast, mer betalt för fisken, snabbare napp, mer level och rea på en eller alla saker. Alla står i `TYPER` i `prototyp/live.js` med högsta tillåtna styrka. En ny sort ska också in i `EVENT` i `server/src/register.js` och `dashboard/sida.html`; `test/live.js` kontrollerar att de är lika.
+- Event kan också startas från dashboarden (`dashboard/LASMIG.md`), för alla eller för en enda spelare, utan att något läggs ut. Då säger servern till de spel som är öppna direkt.
+- Inget event får göra något sämre för spelaren. Event för alla sparas inte i spelarnas sparade spel.
 
 ## Nya versioner
 

@@ -65,9 +65,19 @@ spelare, så att gratisnivåns 100 000 rader per dag räcker. Spelaren känns ig
 (`S.profil.id`). Det lämnar aldrig servern: dashboarden ser bara ett löpnummer. Den som inte har spelat på 180 dagar (`GLOM`) tas bort.
 Det som sparas står i `../prototyp/integritetspolicy.html`. **Börjar spelet skicka mer måste den ändras samtidigt.**
 
-**Gåvor** (pengar, utrustning, områden, fiskar, tur, rabatt, nytt namn, flyttad båt, och en omladdning av spelet) väntar på servern tills spelet har svarat
+**Gåvor** (pengar, utrustning, områden, fiskar, nästa fångst, liveevent, nytt namn, flyttad båt, och en omladdning av spelet) väntar på servern tills spelet har svarat
 `{ fatt: [id] }`. Spelet minns id:na i sparningen (`S.fatt`), så inget kommer fram två gånger. Det går bara att ge, aldrig att ta bort
 något ur ett sparat spel: `gava()` stoppar allt annat, och spelet tar inte emot det heller.
+
+Spelet talar om vad det klarar (`kan` i `{ jag }`, `KAN` i `../prototyp/gavor.js`). En gåva som den versionen inte förstår, se `NYARE` i `src/register.js`,
+ligger kvar tills spelaren har laddat om till en nyare. Kommer det en ny sorts gåva: höj `KAN` och lägg till sorten i `NYARE`.
+
+**Liveevent för alla** ligger i `val.event` och skickas till alla spel när de ansluter och när något ändras:
+`{ event: [[id, typ, procent, visa 1/0, börjar om (s), slutar om (s) eller null]] }`. Listan ersätter den förra. Tiderna är sekunder från nu, eftersom
+telefonernas klockor går olika. Sorterna och högsta styrkan står i `EVENT` i `src/register.js` och ska vara desamma som i `../prototyp/live.js`.
+Event för en enda spelare är gåvor (`event` och `avsluta`), och hur det har gått syns i spelarens rapport.
+
+**Egna guld- och diamantplatser** ligger i `val.platser` och skickas tillsammans med de vanliga. De kan bara läggas på vatten.
 
 **Bortkoppling** gäller spelaren, så länge man väljer. För den som har en äldre version av spelet, utan nummer, gäller den nätverket:
 IP-adressen sparas då tills tiden är slut, högst ett dygn.

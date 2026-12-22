@@ -99,6 +99,15 @@ assert.strictEqual(bossar(fran + 121 * MIN).length, 0); LIVE.schema = { event: [
 // från dashboarden: bossen ligger på samma ställe för alla, hur deras klockor än går, för stället väljs av eventets id
 LIVE.franServern([['ebossx0', 'boss', 100, 1, -60, 600, { boss: 'jattemal', omrade: 'langsjon' }], ['ebossx1', 'boss', 100, 1, 0, 600, { boss: 'finnsinte' }], ['ebossx2', 'boss', 100, 1, 0, 600]]);
 { const L = LIVE.aktiva.filter(e => e.typ.boss); assert.deepStrictEqual([L.length, L[0].typ.boss.id, L[0].typ.omrade, L[0].typ.fro, L[0].id], [1, 'jattemal', 'langsjon', 'ebossx0', 'ebossx0']); } LIVE.franServern([]);
+// En sagofisk kommer som boss med 1 procents chans varje hel timme, är kvar i tio minuter och går före den vanliga bossen, men inte före en inlagd
+for (const f of ['saga.js', 'bossplatser.js']) vm.runInContext(las(f), ctx);
+{ const TIM = 60 * MIN, sagor = []; for (let i = 0; i < 24 * 365 * 5; i++) if (Boss.autoSaga(T0 + i * TIM)) sagor.push(T0 + i * TIM); assert(Math.abs(sagor.length / (24 * 365 * 5) - .01) < .002, 'chansen: ' + sagor.length);
+  const med = sagor.find(t => Boss.auto(t)), utan = sagor.find(t => !Boss.auto(t)); for (const t of [med, utan]) {
+    const [e, ...fler] = bossar(t), v = t === med ? 1 : 0; assert.strictEqual(fler.length, 0); assert(e.typ.boss.saga && e.start === t && e.slut === t + 10 * MIN); assert.strictEqual(bossar(t + 10 * MIN - 1)[0].id, e.id); assert.deepStrictEqual(Array.from(bossar(t + 10 * MIN), x => !!x.typ.boss.saga), v ? [false] : [], 'sedan är den vanliga tillbaka');
+    for (const x of [e.typ.namn, e.typ.text(), e.typ.knapp, e.typ.bild, e.typ.topp, e.typ.klass]) assert(typeof x === 'string' && x && !/undefined|NaN|Nivå|×/.test(x), x); assert(ID.omraden.includes(e.typ.omrade)); assert.strictEqual(e.typ.niva, 0);
+  }
+  LIVE.schema = { event: [{ ...inlagd, start: new Date(med - MIN).toISOString() }] }; assert.strictEqual(bossar(med)[0].typ.boss.id, 'urstor'); LIVE.schema = { event: [] };
+  for (const f of window.Saga.FISKAR) { const [e] = boss({ boss: f.id, niva: 3 }); assert.deepStrictEqual([e.typ.namn, e.typ.niva], [f.namn, 0]); assert(fs.existsSync(path.join(__dirname, '..', 'prototyp', f.img))); } assert.strictEqual(boss({ boss: 'drakgaddan', omrade: 'finnsinte' }).length, 0); }
 // event utan styrka behöver ingen procent i live.json
 assert.strictEqual(LIVE.tolka({ event: [{ typ: 'hajfri', start: '2026-12-27T18:00', timmar: 2 }] }).length, 1); assert.strictEqual(LIVE.tolka({ event: [{ typ: 'napp', start: '2026-12-27T18:00', timmar: 2 }] }).length, 0);
 

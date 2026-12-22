@@ -521,7 +521,7 @@ function uppdateraFiske(dt, t) {
     case 'upp': if (f.t > f.langd) { f.upp = null; byt('sitter'); const F = API(); if (F && F.LJ && F.LJ.landar) F.LJ.landar(); visaKort(); } break;
     case 'haj': window.Haj.steg(tFore, f.t); if (f.t > f.langd) { byt('sitter'); visaKort(); } break;
     case 'boss': if (window.Boss.steg(dt)) {   // bossen är uppe: ett vanligt fångstkort
-      const F = API(), b = window.Boss.nu, x = b.gast ? F.sagoFisk(b.boss) : F.bossFisk(b.boss, b.id, b.niva);
+      const F = API(), b = window.Boss.nu, x = b.saga ? F.sagoFisk(b.boss, !b.gast && b.id) : F.bossFisk(b.boss, b.id, b.niva);
       f.fangst = x; f.fangster = [{ f: x, n: F.niva(x) }]; f.boss = true; byt('sitter'); visaKort();
     } break;
     case 'drillar':

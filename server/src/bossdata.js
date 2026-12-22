@@ -5,6 +5,20 @@ export const BOSSAR = [
   { id: 'urstor', namn: 'Urstören', omraden: ['langsjon', 'fjallsjon', 'havet'] },
 ];
 export const AUTO = { var: 3, timmar: 1.5 };
+// Sagofiskarna (../prototyp/saga.js) kan också vara boss: chansen varje hel timme, och hur länge den är kvar
+export const SAGOR = [
+  { id: 'drakgaddan', namn: 'Drakgäddan' },
+  { id: 'enhorningslaxen', namn: 'Enhörningslaxen' },
+  { id: 'fenixfisken', namn: 'Fenixfisken' },
+  { id: 'isdrottningen', namn: 'Isdrottningen' },
+  { id: 'mankarpen', namn: 'Månkarpen' },
+  { id: 'trollmalen', namn: 'Trollmalen' },
+  { id: 'nackrosfisken', namn: 'Näckrosfisken' },
+  { id: 'askhajen', namn: 'Åskhajen' },
+  { id: 'sjokungen', namn: 'Sjökungen' },
+  { id: 'storsjoodjuret', namn: 'Storsjöodjuret' },
+];
+export const SAGA = { chans: 0.01, minuter: 10 };
 // Ställena i varje område: x,y i hundratal världsenheter, och efter kolonet numren på bottarnas fiskeställen (rutter.js) som det går att åka
 // rakt från, det närmaste först
 export const STALLEN = {

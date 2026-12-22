@@ -1,0 +1,51 @@
+// Kontrollerar pokalerna för hela samlingar (prototyp/samlingar.js): att gamla sparade spel får sina pokaler utan firande, att den sista arten
+// ger pokalen och firandet, att fiskarna sedan är värda mer bara i den sjön, och att en pokal aldrig försvinner. Kör: node test/samlingar.js (Playwright, cirka 15 s).
+const { chromium } = require('playwright'), assert = require('assert'), fs = require('fs'), path = require('path'), http = require('http');
+const rot = path.join(__dirname, '..', 'prototyp'), MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', png: 'image/png', webp: 'image/webp' };
+const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')[0].slice(1) || 'index.html'; try { d = fs.readFileSync(path.join(rot, fil)); } catch (e) { s.writeHead(404); s.end(); return; } s.writeHead(200, { 'content-type': MIME[fil.split('.').pop()] || 'application/octet-stream' }); s.end(d); });
+
+(async () => {
+  await new Promise(r => server.listen(0, r)); const fel = [];
+  const wb = await chromium.launch({ args: ['--no-proxy-server', '--host-resolver-rules=MAP *.googleapis.com ~NOTFOUND, MAP *.gstatic.com ~NOTFOUND'] });
+  // ett gammalt sparat spel, utan S.pokaler, där bara arterna i listan är fångade
+  async function oppna(arter, mer = {}, o = {}) {
+    const s = await (await wb.newContext({ viewport: { width: 390, height: 760 }, serviceWorkers: 'block', ...o })).newPage(); s.on('pageerror', e => fel.push(e.stack));
+    await s.addInitScript(([arter, mer]) => {
+      Element.prototype.requestFullscreen = async () => {};
+      const post = { antal: 2, tyngst: 1, bast: 9, forst: 1000, storlek: { normal: 1 }, look: { vanlig: 1 }, orig: { vanlig: 1 }, bastF: null };
+      if (!localStorage.getItem('fiske-prototyp-v1')) localStorage.setItem('fiske-prototyp-v1', JSON.stringify({ pengar: 777, hink: [], idx: Object.fromEntries(arter.map(a => [a, post])), kombo: {}, uid: 5, ...mer }));
+    }, [arter, mer]);
+    await s.goto(`http://localhost:${server.address().port}/`); await s.waitForFunction(() => window.Samlingar && window.Pokal3D && window.__bat && window.__bat.redo, null, { timeout: 30000 });
+    await s.click('#flikar [data-v=hinken]');      // kartan ritas inte i den här fliken, så proven går fortare
+    return s;
+  }
+  const HEM = ['abborre', 'mort', 'gars', 'loja', 'braxen', 'gadda', 'sarv', 'bjorkna', 'sutare', 'ruda', 'id', 'storspigg', 'lake', 'al', 'karp'];
+  const snittpris = (s, id) => s.evaluate(id => { const om = { ...Fiske.omradeVid(0, 0), id }; const R = Math.random; Math.random = () => .4; const p = Fiske.rollCatch(om, 'legend', 'mask').pris; Math.random = R; return p; }, id);
+
+  await Promise.all([(async () => {   // alla utom en: ingen pokal. Den sista ger pokal, firande och högre värde
+    const s = await oppna(HEM.slice(0, -1)); assert.strictEqual(await s.evaluate(() => Samlingar.klar('hemsjon')), false); assert.strictEqual(await s.evaluate(() => SPEL.S.pengar), 777);
+    assert.deepStrictEqual([...await s.evaluate(() => Samlingar.SJOAR.find(o => o.id === 'hemsjon').arter.map(a => a.id))].sort(), [...HEM].sort(), 'listan i testet stämmer med kartan');
+    const fore = await snittpris(s, 'hemsjon');
+    await s.evaluate(() => { window.__klar = false; Fiske.visaFangst({ uid: 99, sp: 'karp', storlek: 'normal', look: 'vanlig', orig: 'vanlig', kg: 9, pris: 100, t: 1, omrade: 'hemsjon' }).then(() => { window.__klar = true; }); });
+    await s.waitForSelector('.saml-rad', { state: 'attached' }); assert.match(await s.textContent('.saml-rad'), /15 av 15 i Hemsjön/);
+    await s.waitForFunction(() => document.querySelector('#lager [data-a=behall]')?.onclick, null, { timeout: 10000 }); await s.evaluate(() => document.querySelector('#lager [data-a=behall]').click());
+    await s.waitForSelector('.saml-fest', { state: 'attached' }); assert.strictEqual(await s.evaluate(() => Fiske.upptagen), true, 'spelet laddar inte om sig självt under firandet');
+    await s.evaluate(() => document.querySelector('.saml-fest').click());      // hoppar över virveln
+    await s.waitForSelector('.saml-fest.fram', { state: 'attached', timeout: 15000 }); await s.evaluate(() => document.querySelector('.saml-fest .knapp').click());
+    await s.waitForFunction(() => window.__klar, null, { timeout: 5000 }); assert.strictEqual(await s.evaluate(() => document.querySelectorAll('#lager > *').length), 0);
+    assert.strictEqual(await snittpris(s, 'hemsjon'), Math.round(fore * 1.05), 'fem procent mer'); assert.strictEqual(await snittpris(s, 'havet'), fore, 'bara i den sjön');
+    const sparat = await s.evaluate(() => JSON.parse(localStorage.getItem('fiske-prototyp-v1'))); assert(sparat.pokaler.hemsjon > 0); assert.strictEqual(sparat.pengar, 777); assert.strictEqual(sparat.hink.length, 1);
+    await s.reload(); await s.waitForFunction(() => window.Samlingar); assert.strictEqual(await s.evaluate(() => Samlingar.klar('hemsjon') && !document.querySelector('.saml-fest')), true);
+  })(), (async () => {                // ett gammalt spel som redan har alla: pokalen finns direkt, inget firande. Index visar den
+    const s = await oppna(HEM, {}, { reducedMotion: 'reduce' }); assert.strictEqual(await s.evaluate(() => Samlingar.klar('hemsjon') && !document.querySelector('.saml-fest')), true);
+    await s.click('#flikar [data-v=index]'); await s.click('#idxFilter [data-f=sjoar]'); assert.strictEqual(await s.locator('.sjo').count(), 8); assert.strictEqual(await s.locator('.sjo.full').count(), 1);
+    await s.click('[data-sjo=hemsjon]'); assert.strictEqual(await s.locator('.sjo-arter .okand').count(), 0); await s.click('.sjo-arter [data-art=karp]'); await s.waitForSelector('.blad:not(.sjo-blad)'); await s.keyboard.press('Escape'); await s.keyboard.press('Escape');
+    assert.strictEqual(await s.locator('#lager > *').count(), 0); await s.click('#idxFilter [data-f=alla]'); assert.strictEqual(await s.locator('.ruta').count(), 124);
+    // mindre rörelse i telefonens inställningar: pokalen kommer direkt
+    await s.evaluate(() => { Samlingar.fest('havet'); }); await s.waitForSelector('.saml-fest.fram', { timeout: 15000 });
+  })(), (async () => {                // en pokal är för alltid, även om en art skulle saknas, och trasig data stoppar inget
+    const s = await oppna(HEM.slice(0, 5), { pokaler: { hemsjon: 1000 } }); assert.strictEqual(await s.evaluate(() => Samlingar.klar('hemsjon')), true);
+    const t = await oppna(HEM.slice(0, 5), { pokaler: 'x' }); assert.strictEqual(await t.evaluate(() => Samlingar.klar('hemsjon')), false);
+  })()]);
+  assert.deepStrictEqual(fel, []); await wb.close(); server.close(); console.log('Samlingarna: alla prov går igenom');
+})().catch(e => { console.error(e); process.exit(1); });

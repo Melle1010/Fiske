@@ -507,6 +507,7 @@ setInterval(() => {
   iOmrade = n;
   if (!visa) return;
   namnEl.textContent = n; namnEl.classList.remove('borta');
+  if (window.Samlingar) window.Samlingar.skylt(namnEl, o.id);      // en liten pokal bredvid namnet när alla sjöns arter är fångade
   clearTimeout(namnTimer); namnTimer = setTimeout(gomNamn, 3500);
 }, 400);
 

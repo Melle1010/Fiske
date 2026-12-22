@@ -17,6 +17,7 @@ Designen är inte spikad än. Just nu finns en prototyp för att prova fiskarna,
 | `prishopp/` | Rörlig bild på hur priset hoppar uppåt på fångstkortet. |
 | `boss/` | Film och skärmbilder på bossarna. |
 | `haj/` | Film och skärmbilder på vita hajen, tagna innan den dyraste fisken blev skyddad. |
+| `samlingar/` | Film och skärmbilder på pokalerna för hela samlingar. |
 | `pengahog/` | Film och skärmbilder på pengahögen som visar vad en fisk är värd. |
 
 ## Prototypen
@@ -38,6 +39,16 @@ Varje fisk kan få upp till tre sorters modifieringar, som multiplicerar priset:
 - **Ursprung**: Vild, Djuphavs, Frusen, Spöklik, Uråldrig, Månfisk, Stormfödd, Mytisk, Kunglig, Gudomlig.
 
 Den sista i varje grupp är nästan omöjlig att få (1 på 25 000 fiskar med startutrustningen, som bäst ungefär 1 på 3 000). De är en bonus: de visas som ??? i indexet tills man fångat en och räknas inte in i kombinationerna eller det som krävs för ett guldigt artkort.
+
+## Pokaler för hela samlingar
+
+Har man fångat alla arter som finns i en sjö får man sjöns pokal, och fiskarna man fångar där är värda 5 % mer för alltid (`BONUS` i `prototyp/samlingar.js`).
+
+- En art räknas var man än fångade den. Gamla sparade spel får därför sina pokaler direkt, utan firande.
+- Det syns bara på fyra ställen: valet **Sjöar** i Index, en rad när man får en ny art, firandet när sjön blir klar, och en liten pokal bredvid sjöns namn när man åker in i den.
+- Pokalerna sparas i `S.pokaler` och försvinner aldrig, inte ens om en sjö får fler arter senare.
+- Pokalerna är riktiga 3D-modeller (`prototyp/pokal3d.js`) och går att ställa var som helst i en 3D-vy med `Pokal3D.bygg()`. Fisken formas av artens vanliga bild. Bilderna i `prototyp/img/pokal/` ritas av `node prototyp/verktyg/rita_pokaler.js`.
+- Test: `node test/samlingar.js`. Speltiden utan bonusen: `POKAL=0 node balans/simulera.js 30`.
 
 ## Priset hoppar uppåt
 

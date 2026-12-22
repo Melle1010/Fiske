@@ -16,7 +16,7 @@ precision highp float;
 precision mediump float;
 #define NOGA mediump
 #endif
-varying vec4 v;uniform vec2 uKS,uM;uniform float uS,uT,uB;uniform vec4 uQ;uniform float uF;uniform sampler2D uN,uC,uVat;uniform NOGA sampler2D uD;
+varying vec4 v;uniform vec2 uKS,uM;uniform float uS,uT,uB;uniform vec4 uQ;uniform float uF,uNatt,uLjus;uniform vec3 uTon,uLyft;uniform vec2 uBat;uniform sampler2D uN,uC,uVat;uniform NOGA sampler2D uD;
 float sdf(vec2 p){vec4 t=texture2D(uD,p/uKS);return (t.r*65280.+t.g*255.-32896.)*.5;}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);vec2 u=f*f*(3.-2.*f);vec4 h=texture2D(uN,(mod(i,256.)+.5)/256.);return mix(mix(h.x,h.y,u.x),mix(h.z,h.w,u.x),u.y);}
 float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*noise(p);p=mat2(1.6,1.2,-1.2,1.6)*p;a*=.5;}return s;}
@@ -48,6 +48,9 @@ void main(){
  f*=smoothstep(-LAND,24.-LAND*.5,ut)*uQ.w;                       // tunnas ut precis vid strandkanten
  float va=vat(p).r;                                              // vassen sticker upp ur det
  if(va>.02){float fin=smoothstep(.45,1.1,uS),tack=fin<1.?vassLangt(p+vec2(sin(uT*1.1+p.y*.01),cos(uT*.9+p.x*.01))*3.).a:0.;f*=(1.-.3*vassSk)*(1.-mix(tack,.6*smoothstep(.12,.4,va),fin));}
+ // tiden på dygnet, som i bat.js: mörkare och blåare på natten, ljusare närmast båten. uLjus = hur mycket området lyser av sig självt
+ vec2 nb=p-uBat;vec3 mo=mix(f.rgb,vec3(dot(f.rgb,vec3(.3,.59,.11))),.3*uNatt)*(uTon+uNatt*vec3(.30,.29,.20)*exp(-dot(nb,nb)/140000.))+uLyft*f.a;
+ f.rgb=mix(mo,f.rgb,uLjus*uNatt);
  gl_FragColor=f;}`;
 
 const SORT = {
@@ -211,7 +214,7 @@ function bygg(gl, sort) {
   const P = program[sort]; if (P === undefined) starta(gl, sort); else if (!P || P.u) return P;
   const { pr, f } = program[sort], sida = gl.getExtension('KHR_parallel_shader_compile'); if (sida && !gl.isContextLost() && !gl.getProgramParameter(pr, sida.COMPLETION_STATUS_KHR)) return null;
   if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) { if (!gl.isContextLost()) console.error(sort, gl.getShaderInfoLog(f)); return (program[sort] = null); }
-  const u = {}; for (const n of ['uRes', 'uCtr', 'uCam', 'uS', 'uT', 'uB', 'uF', 'uQ', 'uM', 'uKS', 'uN', 'uC', 'uD', 'uVat']) u[n] = gl.getUniformLocation(pr, n);
+  const u = {}; for (const n of ['uRes', 'uCtr', 'uCam', 'uS', 'uT', 'uB', 'uF', 'uQ', 'uM', 'uNatt', 'uLjus', 'uTon', 'uLyft', 'uBat', 'uKS', 'uN', 'uC', 'uD', 'uVat']) u[n] = gl.getUniformLocation(pr, n);
   gl.useProgram(pr); gl.uniform1i(u.uN, 0); gl.uniform1i(u.uD, 1); gl.uniform1i(u.uVat, 3); gl.uniform1i(u.uC, 5);      // samma bilder som vattnet i bat.js
   return (program[sort] = { pr, u, a: gl.getAttribLocation(pr, 'a') });
 }
@@ -220,12 +223,13 @@ function starta(gl, sort) {
   const v = sh(gl.VERTEX_SHADER, VS), f = sh(gl.FRAGMENT_SHADER, `${GEMENSAMT}#define LAND ${LAND[sort] || '4.'}\nvec4 omr(vec2 p,float s,float d,float k,float ut){${SORT[sort]}\n}${MAIN}`), pr = gl.createProgram();
   gl.attachShader(pr, v); gl.attachShader(pr, f); gl.linkProgram(pr); program[sort] = { pr, f };
 }
-// v = { res, ctr, cam, s, t, varld }, q = området: { sort, nat: { buf, n }, fro, mitt, bred, halva, c, syn, blixt }
+// v = { res, ctr, cam, s, t, varld, bat, natt, ton, lyft }, q = området: { sort, ljus, nat: { buf, n }, fro, mitt, bred, halva, c, syn, blixt }
 function rita(gl, v, q) {
   const P = bygg(gl, q.sort); if (!P) return;
   gl.useProgram(P.pr); gl.bindBuffer(gl.ARRAY_BUFFER, q.nat.buf); gl.enableVertexAttribArray(P.a); gl.vertexAttribPointer(P.a, 4, gl.FLOAT, false, 0, 0);
   gl.uniform2fv(P.u.uRes, v.res); gl.uniform2fv(P.u.uCtr, v.ctr); gl.uniform2fv(P.u.uCam, v.cam); gl.uniform2fv(P.u.uKS, v.varld); gl.uniform1f(P.u.uS, v.s); gl.uniform1f(P.u.uT, v.t % 1000);
   gl.uniform1f(P.u.uB, q.blixt || 0); gl.uniform1f(P.u.uF, q.fro); gl.uniform2fv(P.u.uM, q.mitt); gl.uniform4f(P.u.uQ, q.c, q.halva, q.bred, q.syn);
+  gl.uniform1f(P.u.uNatt, v.natt); gl.uniform1f(P.u.uLjus, q.ljus); gl.uniform3fv(P.u.uTon, v.ton); gl.uniform3fv(P.u.uLyft, v.lyft); gl.uniform2fv(P.u.uBat, v.bat);
   gl.drawArrays(gl.TRIANGLES, 0, q.nat.n);
 }
 window.KustFarg = { rita, SORTER: Object.keys(SORT), glom: () => { for (const s in program) delete program[s]; } };

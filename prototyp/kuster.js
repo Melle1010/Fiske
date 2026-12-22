@@ -15,7 +15,7 @@
 (() => {
 // grupp + ger = vad fisken kan få (id i app.js). andel = chansen per fisk. vikt = hur ofta sorten kommer, hem = områden där den är tre gånger så vanlig.
 // Ju mer egenskapen är värd, desto lägre andel och desto ovanligare sort. Guldig och diamant har redan egna platser, och de nästan omöjliga
-// varianterna (Galaktisk, Norrsken, Gudomlig) ska vara nästan omöjliga. farg = vattnet i 3D-vyn (pov3d.js).
+// varianterna (Galaktisk, Norrsken, Gudomlig) ska vara nästan omöjliga. farg = vattnet i 3D-vyn (pov3d.js). lyser = syns lika bra på natten (dygn.js).
 const SORTER = {
   jatte:     { namn: 'Jättehålan',     grupp: 'storlek', ger: ['stor', 'gigantisk', 'kolossal', 'astronomisk'], andel: .6, vikt: 10, hem: ['storsjon', 'havet'], farg: [.01, .1, .24] },
   vild:      { namn: 'Tångskogen',     grupp: 'orig', ger: ['vild'],      andel: .6,  vikt: 10, hem: ['hemsjon', 'skogstjarnen', 'myrtjarnen'], farg: [.1, .38, .12] },
@@ -23,19 +23,20 @@ const SORTER = {
   albino:    { namn: 'Vita viken',     grupp: 'look', ger: ['albino'],    andel: .55, vikt: 8, hem: ['hemsjon'], farg: [.98, .86, .9] },
   silvrig:   { namn: 'Silverstimmet',  grupp: 'look', ger: ['silvrig'],   andel: .5,  vikt: 8, hem: ['skargarden'], farg: [.72, .8, .87] },
   flackig:   { namn: 'Prickviken',     grupp: 'look', ger: ['flackig'],   andel: .5,  vikt: 8, hem: ['skogstjarnen'], farg: [.85, .55, .2] },
-  glittrig:  { namn: 'Glitterviken',   grupp: 'look', ger: ['glittrig'],  andel: .4,  vikt: 7, hem: ['langsjon'], farg: [.66, .32, .78] },
-  djuphavs:  { namn: 'Djupet',         grupp: 'orig', ger: ['djuphavs'],  andel: .4,  vikt: 7, hem: ['havet'], farg: [0, .03, .1] },
+  glittrig:  { namn: 'Glitterviken',   grupp: 'look', ger: ['glittrig'],  andel: .4,  vikt: 7, hem: ['langsjon'], farg: [.66, .32, .78], lyser: true },
+  djuphavs:  { namn: 'Djupet',         grupp: 'orig', ger: ['djuphavs'],  andel: .4,  vikt: 7, hem: ['havet'], farg: [0, .03, .1], lyser: true },
   kristall:  { namn: 'Kristallkusten', grupp: 'look', ger: ['kristall'],  andel: .35, vikt: 6, hem: ['fjallsjon'], farg: [.62, .8, .97] },
   frusen:    { namn: 'Isviken',        grupp: 'orig', ger: ['frusen'],    andel: .35, vikt: 6, hem: ['fjallsjon', 'langsjon'], farg: [.84, .94, 1] },
-  glodande:  { namn: 'Mareldsviken',   grupp: 'look', ger: ['glodande'],  andel: .25, vikt: 5, hem: ['skargarden'], farg: [.05, .72, .58] },
-  spoklik:   { namn: 'Spökdimman',     grupp: 'orig', ger: ['spoklik'],   andel: .25, vikt: 5, hem: ['myrtjarnen', 'skogstjarnen'], farg: [.52, .46, .74] },
-  regnbage:  { namn: 'Regnbågsviken',  grupp: 'look', ger: ['regnbage'],  andel: .18, vikt: 4, hem: ['storsjon'], farg: [.35, .62, 1] },
-  uraldrig:  { namn: 'Runviken',       grupp: 'orig', ger: ['uraldrig'],  andel: .15, vikt: 4, hem: ['langsjon'], farg: [.6, .46, .24] },
-  manfisk:   { namn: 'Månviken',       grupp: 'orig', ger: ['manfisk'],   andel: .13, vikt: 3, hem: ['fjallsjon'], farg: [.03, .08, .25] },
-  stormfodd: { namn: 'Stormviken',     grupp: 'orig', ger: ['stormfodd'], andel: .13, vikt: 3, hem: ['havet', 'skargarden'], farg: [.2, .27, .36] },
-  mytisk:    { namn: 'Trollvirveln',   grupp: 'orig', ger: ['mytisk'],    andel: .07, vikt: 2, hem: [], farg: [.46, .16, .8] },
-  kunglig:   { namn: 'Kungsviken',     grupp: 'orig', ger: ['kunglig'],   andel: .05, vikt: 1, hem: [], farg: [.66, .05, .1] },
+  glodande:  { namn: 'Mareldsviken',   grupp: 'look', ger: ['glodande'],  andel: .25, vikt: 5, hem: ['skargarden'], farg: [.05, .72, .58], lyser: true },
+  spoklik:   { namn: 'Spökdimman',     grupp: 'orig', ger: ['spoklik'],   andel: .25, vikt: 5, hem: ['myrtjarnen', 'skogstjarnen'], farg: [.52, .46, .74], lyser: true },
+  regnbage:  { namn: 'Regnbågsviken',  grupp: 'look', ger: ['regnbage'],  andel: .18, vikt: 4, hem: ['storsjon'], farg: [.35, .62, 1], lyser: true },
+  uraldrig:  { namn: 'Runviken',       grupp: 'orig', ger: ['uraldrig'],  andel: .15, vikt: 4, hem: ['langsjon'], farg: [.6, .46, .24], lyser: true },
+  manfisk:   { namn: 'Månviken',       grupp: 'orig', ger: ['manfisk'],   andel: .13, vikt: 3, hem: ['fjallsjon'], farg: [.03, .08, .25], lyser: true },
+  stormfodd: { namn: 'Stormviken',     grupp: 'orig', ger: ['stormfodd'], andel: .13, vikt: 3, hem: ['havet', 'skargarden'], farg: [.2, .27, .36], lyser: true },
+  mytisk:    { namn: 'Trollvirveln',   grupp: 'orig', ger: ['mytisk'],    andel: .07, vikt: 2, hem: [], farg: [.46, .16, .8], lyser: true },
+  kunglig:   { namn: 'Kungsviken',     grupp: 'orig', ger: ['kunglig'],   andel: .05, vikt: 1, hem: [], farg: [.66, .05, .1], lyser: true },
 };
+for (const id in SORTER) SORTER[id].ljus = SORTER[id].lyser ? .75 : .25;      // hur mycket av nattens mörker som inte tar
 const BRED = 520;              // så långt ut från stranden når ett område (båten kommer som närmast 150)
 const STEG = 100, EXTRA = 6;   // avståndet mellan punkterna i kustdata.js, och så många i varje ände som bara visar hur stranden fortsätter
 const FANGSTER = [3, 6];       // så många fångster räcker ett område till
@@ -173,7 +174,7 @@ function ritaVatten(gl, v) {
     if (!synligt(q, B)) continue;
     if (!ritat) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); ritat = true; }
     const vaxt = mjuk(q), bl = q.sort === 'stormfodd' && blixten(v.t);
-    window.KustFarg.rita(gl, v, { sort: q.sort, nat: nat(gl, q.S), fro: q.fro, mitt: punkt(q.S, q.c - halva(q) * .52, BRED * .5).slice(0, 2), bred: BRED * (.35 + .65 * vaxt), halva: halva(q) * (.3 + .7 * vaxt), c: q.c, syn: vaxt, blixt: bl ? bl.kraft : 0 });
+    window.KustFarg.rita(gl, v, { sort: q.sort, ljus: SORTER[q.sort].ljus, nat: nat(gl, q.S), fro: q.fro, mitt: punkt(q.S, q.c - halva(q) * .52, BRED * .5).slice(0, 2), bred: BRED * (.35 + .65 * vaxt), halva: halva(q) * (.3 + .7 * vaxt), c: q.c, syn: vaxt, blixt: bl ? bl.kraft : 0 });
   }
   if (ritat) gl.disable(gl.BLEND);
   return ritat;
@@ -265,7 +266,7 @@ const RITA = {
     for (let i = -n; i <= n; i++) {
       if (!i) continue; const [x, y] = punkt(q.S, q.c + (i - Math.sign(i) * .35) * h / (n - .35), 270 + 70 * Math.sin(i * 2.3)), gl = .55 + .45 * Math.sin(t * 1.6 - i * .9), R = 88; ctx.save(); ctx.translate(x, y); ctx.rotate(i * .37);
       const form = r => { ctx.beginPath(); for (let k = 0; k < 7; k++) { const v = k * .8976, l = r * (.86 + .2 * slump(i + 50, k)); ctx.lineTo(Math.cos(v) * l, Math.sin(v) * l); } ctx.closePath(); };
-      ctx.save(); ctx.translate(10, 14); form(R * 1.04); ctx.fillStyle = 'rgba(30,18,4,.5)'; ctx.fill(); ctx.restore(); form(R); ctx.fillStyle = '#6d5a3c'; ctx.fill(); form(R * .86); ctx.fillStyle = '#8b7550'; ctx.fill();
+      ctx.save(); ctx.translate(10, 14); form(R * 1.04); ctx.fillStyle = 'rgba(30,18,4,.5)'; ctx.fill(); ctx.restore(); form(R); ctx.fillStyle = '#6d5a3c'; ctx.fill(); form(R * .86); ctx.fillStyle = '#8b7550'; ctx.fill(); if (window.DYGN && window.DYGN.morker) { form(R * 1.02); ctx.fillStyle = `rgba(8,14,58,${.5 * window.DYGN.morker})`; ctx.fill(); }      // bara runorna lyser på natten
       const r = RUNOR[(i + 60) % RUNOR.length]; ctx.lineCap = 'round'; for (const [b, f] of [[34, `rgba(255,150,20,${.35 * gl})`], [17, `rgba(255,176,40,${.55 + .45 * gl})`], [7, `rgba(255,246,205,${.5 + .5 * gl})`]]) { ctx.strokeStyle = f; ctx.lineWidth = b; ctx.beginPath(); for (let k = 0; k < r.length; k += 4) { ctx.moveTo(r[k] * R * .5, r[k + 1] * R * .5); ctx.lineTo(r[k + 2] * R * .5, r[k + 3] * R * .5); } ctx.stroke(); }
       ctx.restore();
     }
@@ -292,8 +293,9 @@ const RITA = {
     }
   },
 };
-function rita(ctx, t) {          // ritas på vattnet i båtvyn, före båtarna (bat.js)
-  const B = window.__bat; for (const q of nu) { if (!synligt(q, B)) continue; ctx.save(); ctx.globalAlpha = mjuk(q) ** 2; RITA[q.sort](ctx, q, t); ctx.restore(); }
+// ritas på vattnet i båtvyn, före båtarna (bat.js): först de som mörknar på natten, sedan de som lyser
+function rita(ctx, t, lyser) {
+  const B = window.__bat; for (const q of nu) { if (!!SORTER[q.sort].lyser !== lyser || !synligt(q, B)) continue; ctx.save(); ctx.globalAlpha = mjuk(q) ** 2; RITA[q.sort](ctx, q, t); ctx.restore(); }
 }
 // i webbläsarens konsol: Kuster.prova('frusen') lägger ett område på den närmaste stranden, helt nytt varje gång
 function prova(sort, antal = 6) {

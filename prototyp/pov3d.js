@@ -43,12 +43,14 @@ scene.fog = new THREE.Fog(HORISONT, 120, 760);
 const kamera = new THREE.PerspectiveCamera(60, 1, .05, 3000);
 kamera.rotation.order = 'YXZ';
 
-scene.add(new THREE.HemisphereLight(0xdbeaff, 0x5a6b4a, 1.25));
+const himmelsljus = new THREE.HemisphereLight(0xdbeaff, 0x5a6b4a, 1.25);
+scene.add(himmelsljus);
 const sol = new THREE.DirectionalLight(0xfff4e0, 1.25);
 sol.position.copy(SOL).multiplyScalar(100);
 scene.add(sol);
 
 // ---------- små verktyg ----------
+const DAG = [1, 1, 1], ton = window.DYGN ? window.DYGN.ton : DAG;      // det som inte får ljus av solen i scenen gångras med ton (dygn.js)
 const lerp = (a, b, k) => a + (b - a) * k;
 const klamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const sstep = (a, b, x) => { const t = klamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -82,13 +84,17 @@ function karta(namn, x, y) {
   return ut;
 }
 
+// material utan ljus (skum, stänk, ringar): färgen de har när de läggs in här gångras med ton, se uppdateraLjus
+const tonade = new Map();
+function tona(m) { tonade.set(m, m.color.clone()); m.color.setRGB(m.color.r * ton[0], m.color.g * ton[1], m.color.b * ton[2]); return m; }
+
 // ---------- spegelbilden och uppdelning i rutor ----------
 // I spegelbilden ska inget under vattenytan synas (sjöbotten hade annars täckt allt). De objekten har därför ett eget material i
 // spegelbilden som klipps vid ytan. (Att slå på och av klippning på alla material varje bild är dyrt för telefonen.)
 const YTA = [new THREE.Plane(new THREE.Vector3(0, -1, 0), .02)];
 const speglas = new Set();
 function spegelMat(m) {
-  if (!m.userData.spegel) { const s = m.clone(); s.color = m.color; s.clippingPlanes = YTA; m.userData.spegel = s; }
+  if (!m.userData.spegel) { const s = m.clone(); s.color = m.color; if (m.emissive) s.emissive = m.emissive; s.clippingPlanes = YTA; m.userData.spegel = s; }
   return m.userData.spegel;
 }
 function speglad(o) { o.userData.vanlig = o.material; o.userData.spegel = spegelMat(o.material); speglas.add(o); return o; }
@@ -133,19 +139,31 @@ function stada(grupp) { for (const m of grupp.children) { speglas.delete(m); m.d
 // ---------- himlen ----------
 const himmel = new THREE.Mesh(new THREE.SphereGeometry(1500, 32, 16), new THREE.ShaderMaterial({
   side: THREE.BackSide, depthWrite: false, fog: false,
-  uniforms: { uSol: { value: SOL }, uT: { value: 0 } },
+  uniforms: { uSol: { value: SOL.clone() }, uMane: { value: new THREE.Vector3(0, -1, 0) }, uT: { value: 0 }, uNatt: { value: 0 }, uSolF: { value: new THREE.Vector3(1, .93, .78) }, uKant: { value: 0 },
+    uHor: { value: HORISONT }, uTopp: { value: new THREE.Color(.33, .58, .89) }, uUnder: { value: new THREE.Color(.72, .80, .86) }, uMoln: { value: new THREE.Color(1, 1, 1) }, uMolnS: { value: new THREE.Color(.78, .83, .90) } },
   vertexShader: `varying vec3 vD;void main(){vD=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=gl_Position.w;}`,
-  fragmentShader: `varying vec3 vD;uniform vec3 uSol;uniform float uT;
+  fragmentShader: `varying vec3 vD;uniform vec3 uSol,uMane,uSolF,uHor,uTopp,uUnder,uMoln,uMolnS;uniform float uT,uNatt,uKant;
   float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
   float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
   float fb(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*n(p);p*=2.03;a*=.5;}return s;}
   void main(){vec3 d=normalize(vD);float y=d.y;
-   vec3 c=mix(vec3(.80,.89,.96),vec3(.33,.58,.89),pow(clamp(y,0.,1.),.55));
-   c=mix(c,vec3(.72,.80,.86),smoothstep(.0,-.2,y));
+   vec3 c=mix(uHor,uTopp,pow(clamp(y,0.,1.),.55));
+   c=mix(c,uUnder,smoothstep(.0,-.2,y));
    float s=max(dot(d,uSol),0.);
-   c+=vec3(1.,.93,.78)*(pow(s,900.)*3.+pow(s,40.)*.22+pow(s,6.)*.08);
+   c+=uSolF*(pow(s,900.)*3.+pow(s,40.)*.22+pow(s,6.)*.08);
+   if(uKant>0.)c+=vec3(.55,.20,.04)*uKant*pow(s,3.)*smoothstep(.45,0.,abs(y));      // himlen glöder där solen går ner
+   if(uNatt>0.&&y>0.){
+    // stjärnor: himlen delas i rutor och en del av rutorna har en stjärna
+    vec3 a=abs(d);vec2 q=a.x>a.y&&a.x>a.z?d.yz/a.x+vec2(3.,sign(d.x)):a.z>a.y?d.xy/a.z+vec2(sign(d.z),7.):d.xz/a.y+11.;q*=26.;
+    vec2 i=floor(q);float k=h(i);
+    if(k>.62){vec2 m=vec2(h(i+7.3),h(i+3.1))*.7+.15;float l=length(fract(q)-m),b=(k-.62)/.38;
+     c+=vec3(.86,.92,1.)*uNatt*smoothstep(0.,.12,y)*(.35+.65*b*b)*(.8+.2*sin(uT*(1.+3.*b)+k*90.))*smoothstep(.045+.05*b*b,.0,l)*1.3;}
+    // månen: en ljus skiva med mörkare fläckar och ett sken runt om
+    float o=dot(d,uMane);
+    if(o>.6){float w=acos(min(o,1.));c+=vec3(.45,.58,.85)*uNatt*(exp(-w*9.)*.42+exp(-w*2.6)*.10);
+     vec3 ma=vec3(.98,.96,.88)*(.80+.24*n(d.xy*38.+d.zz*31.));c=mix(c,ma,uNatt*smoothstep(.043,.039,w));}}
    if(y>0.){vec2 q=d.xz/(y+.12)*1.3+vec2(uT*.004,0.);
-    float m=smoothstep(.52,.78,fb(q));if(m>0.)c=mix(c,mix(vec3(1.),vec3(.78,.83,.90),smoothstep(.6,.9,fb(q+.3))),m*.85*smoothstep(0.,.18,y));}
+    float m=smoothstep(.52,.78,fb(q));if(m>0.)c=mix(c,mix(uMoln,uMolnS,smoothstep(.6,.9,fb(q+.3))),m*(.85-.5*uNatt)*smoothstep(0.,.18,y));}
    gl_FragColor=vec4(c,1.);}`,
 }));
 himmel.frustumCulled = false; himmel.renderOrder = 1000;   // ritas sist, så att den bara räknas där den syns (inte bakom skog och land)
@@ -331,10 +349,10 @@ const vatten = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000, 40, 40).rotate
   uniforms: {
     uT: { value: 0 }, uSpegel: { value: spegel.texture }, uNorm: { value: vagKarta() }, uDjup: { value: null }, uVarld: { value: new THREE.Vector2(1, 1) },
     uRes: { value: new THREE.Vector2(1, 1) }, uKam: { value: new THREE.Vector3() }, uSol: { value: SOL },
-    uDjupF: { value: new THREE.Color(.10, .30, .42) }, uKust: { value: [0, 0, 0, 0] }, uFog: { value: HORISONT }, uFogN: { value: 120 }, uFogF: { value: 760 },
+    uDjupF: { value: new THREE.Color(.10, .30, .42) }, uTon: { value: ton }, uKust: { value: [0, 0, 0, 0] }, uSolF: { value: new THREE.Vector3(1, .95, .82) }, uFog: { value: HORISONT }, uFogN: { value: 120 }, uFogF: { value: 760 },
   },
   vertexShader: `varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
-  fragmentShader: `varying vec3 vW;uniform float uT,uFogN,uFogF;uniform sampler2D uSpegel,uNorm,uDjup;uniform vec2 uRes,uVarld;uniform vec3 uKam,uSol,uDjupF,uFog;uniform vec4 uKust;
+  fragmentShader: `varying vec3 vW;uniform float uT,uFogN,uFogF;uniform sampler2D uSpegel,uNorm,uDjup;uniform vec2 uRes,uVarld;uniform vec3 uKam,uSol,uDjupF,uFog,uTon,uSolF;uniform vec4 uKust;
   vec3 nk(vec2 p){vec3 n=texture2D(uNorm,p).xyz*2.-1.;return n;}
   void main(){
    vec2 p=vW.xz;float dist=length(uKam-vW);
@@ -353,13 +371,13 @@ const vatten = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000, 40, 40).rotate
    vec3 kropp=mix(mix(vec3(.62,.66,.52),grunt,smoothstep(0.,.12,dj)),uDjupF,smoothstep(.05,.7,dj));
    // i ett kustområde (kuster.js) har vattnet runt båten områdets färg
    if(uKust.a>0.)kropp=mix(kropp,uKust.rgb*1.35,uKust.a*smoothstep(17.,9.,dist+(texture2D(uNorm,p*.02+uT*.002).x-.5)*7.));
-   kropp*=.62+.3*max(dot(n,uSol),0.);
+   kropp*=(.62+.3*max(dot(n,uSol),0.))*uTon;
    vec3 c=mix(kropp,sp,clamp(fr*1.5+.05,0.,.92));
    vec3 r=reflect(-v,n);float s=max(dot(r,uSol),0.);
-   c+=vec3(1.,.95,.82)*(pow(s,700.)*2.2+pow(s,60.)*.18);
+   c+=uSolF*(pow(s,700.)*2.2+pow(s,60.)*.18);
    // skum mot stranden
    float sk=smoothstep(.06,0.,dj)*(.45+.55*sin(dist*.0+p.x*.9+p.y*.7+uT*1.4)*.5+.25);
-   c=mix(c,vec3(.95,.98,1.),clamp(sk,0.,1.)*.6);
+   c=mix(c,vec3(.95,.98,1.)*uTon,clamp(sk,0.,1.)*.6);
    c=mix(c,uFog,smoothstep(uFogN,uFogF,dist));
    gl_FragColor=vec4(c,1.);}`,
 }));
@@ -374,9 +392,9 @@ const bildCache = {};
 // på de branta sidorna, där en bild uppifrån annars blir utdragen och suddig
 const batMat = (tex, plank) => new THREE.ShaderMaterial({
   side: THREE.DoubleSide,
-  uniforms: { map: { value: tex }, uSol: { value: SOL }, uPlank: { value: plank }, uTon: { value: 1 } },   // uTon: andra spelares båtar tonas in och ut
+  uniforms: { map: { value: tex }, uSol: { value: SOL }, uPlank: { value: plank }, uTon: { value: 1 }, uDag: { value: ton } },   // uTon: andra spelares båtar tonas in och ut
   vertexShader: `varying vec2 vUv;varying vec3 vP,vN;void main(){vUv=uv;vP=position;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-  fragmentShader: `uniform sampler2D map;uniform vec3 uSol;uniform float uPlank,uTon;varying vec2 vUv;varying vec3 vP,vN;
+  fragmentShader: `uniform sampler2D map;uniform vec3 uSol,uDag;uniform float uPlank,uTon;varying vec2 vUv;varying vec3 vP,vN;
   float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
   float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
   void main(){
@@ -392,7 +410,7 @@ const batMat = (tex, plank) => new THREE.ShaderMaterial({
    vec3 tra=bas*(.82+.32*korn)*mix(.62,1.,kant)+vec3(.05,.03,.0)*smoothstep(.86,.95,pl);
    vec3 slat=bas*(.92+.1*n(vec2(x*.05,y*.05)));
    vec3 d=mix(slat,tra,uPlank)*(.62+.55*max(dot(nn,uSol),0.));
-   gl_FragColor=vec4(mix(t.rgb,d,brant),1.);}`,
+   gl_FragColor=vec4(mix(t.rgb,d,brant)*mix(uDag,vec3(1.),.12),1.);}`,
 });
 // höjdkartan ska läsas in exakt; äldre telefoner som saknar createImageBitmap (eller dess inställningar) får en vanlig bild
 const lasHojd = src => fetch(src).then(r => r.blob()).then(b => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }))
@@ -534,7 +552,7 @@ const gubbTex = {};
 const tl = new THREE.TextureLoader();
 for (const k in GUBBE) { gubbTex[k] = tl.load('img/gubbe/' + k + '.webp'); }
 const gubbe = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }));
-gubbe.renderOrder = 2; scene.add(gubbe);
+gubbe.renderOrder = 2; tona(gubbe.material); scene.add(gubbe);
 let gubbBild = '';
 function stallGubbe(k) {
   if (k === gubbBild) return; gubbBild = k;
@@ -629,12 +647,13 @@ const egenKropp = new THREE.Group(); egenKropp.visible = false; scene.add(egenKr
   egenKropp.add(new THREE.Mesh(ihop(JA), JACKA), new THREE.Mesh(ihop(BY), new THREE.MeshLambertMaterial({ map: byxTex() })), new THREE.Mesh(slaIhop(UTAN.map(d => d[0]), UTAN.map(d => d[1])), tradMat));
 }
 const lina = new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(40 * 3), 3)), new THREE.LineBasicMaterial({ color: 0xf1f0e6, transparent: true, opacity: .85 }));
-lina.frustumCulled = false; scene.add(lina);
+lina.frustumCulled = false; tona(lina.material); scene.add(lina);
 
 // flötet (lite större än i verkligheten så att det syns bra)
-const flote = new THREE.Group();
+const flote = new THREE.Group(), FLOTLJUS = [];
 {
   const vit = new THREE.MeshLambertMaterial({ color: 0xf6f3ea }), rod = new THREE.MeshLambertMaterial({ color: 0xd8312a, emissive: 0x3a0806 });
+  FLOTLJUS.push([vit, vit.emissive.clone(), new THREE.Color(.42, .42, .36)], [rod, rod.emissive.clone(), new THREE.Color(.85, .14, .08)]);
   const kropp = new THREE.Mesh(new THREE.SphereGeometry(.07, 16, 12).scale(1, 1.4, 1), vit);
   const topp = new THREE.Mesh(new THREE.SphereGeometry(.071, 16, 8, 0, 6.29, 0, 1.6).scale(1, 1.4, 1), rod);
   topp.position.y = .002;
@@ -648,7 +667,7 @@ scene.add(flote);
 const ringar = [];
 for (let i = 0; i < 4; i++) {
   const r = new THREE.Mesh(new THREE.RingGeometry(.92, 1, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false }));
-  r.renderOrder = 1; scene.add(r); ringar.push(r);
+  r.renderOrder = 1; tona(r.material); scene.add(r); ringar.push(r);
 }
 // stänk
 const STANK = 320;
@@ -656,13 +675,13 @@ const stank = { p: new Float32Array(STANK * 3), v: new Float32Array(STANK * 3), 
 const stankG = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(stank.p, 3));
 const prick = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'); const g = x.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.5, 'rgba(255,255,255,.8)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 32, 32); return new THREE.CanvasTexture(c); })();
 const stankP = new THREE.Points(stankG, new THREE.PointsMaterial({ size: .07, map: prick, transparent: true, depthWrite: false, color: 0xf4fbff }));
-stankP.frustumCulled = false; stankP.visible = false; scene.add(speglad(stankP));
+tona(stankP.material); stankP.frustumCulled = false; stankP.visible = false; scene.add(speglad(stankP));
 // den vita hajen (haj.js) byggs i forbered(), eller när den behövs om det inte är gjort än
 let hajen = null;
-const byggHaj = () => hajen || (hajen = window.Haj ? window.Haj.bygg3D(THREE, { scene, kamera, speglad, plaska, prick, SOL, OGA }) : null);
+const byggHaj = () => hajen || (hajen = window.Haj ? window.Haj.bygg3D(THREE, { scene, kamera, speglad, plaska, prick, SOL, OGA, tona }) : null);
 // bossen (boss.js), byggs på samma sätt när ett boss-event är igång
 let bossen = null;
-const byggBoss = () => bossen || (bossen = window.Boss.bygg3D(THREE, { scene, kamera, speglad, plaska, prick, SOL, OGA }));
+const byggBoss = () => bossen || (bossen = window.Boss.bygg3D(THREE, { scene, kamera, speglad, plaska, prick, SOL, OGA, tona }));
 function plaska(x, y, z, n, kraft) {
   for (let k = 0; k < n; k++) {
     const i = stank.i++ % STANK, a = Math.random() * 6.28, r = Math.random() * kraft;
@@ -797,13 +816,13 @@ function nyAndra(typ) {
   const g = new THREE.Group(), mat = batMat(batTex(typ.bild), typ.motor ? 0 : 1), gm = gubbMat.clone(), sm = skumMat.clone(), form = batTyp(typ).form;
   const M = (geo, m) => { const o = new THREE.Mesh(geo, m); o.renderOrder = 1; return o; };
   const a = { typ, g, mat, gm, sm, gubbe: M(gubbDel.sitter, gm), spo: M(gubbDel.spo, gm), aror: gubbDel.aror.map(x => M(x, gm)), skum: M(skumG, sm) };
-  a.gubbe.scale.setScalar(1.12); a.spo.position.set(.47, .74, .03); a.gubbe.add(a.spo);
+  tona(sm); a.gubbe.scale.setScalar(1.12); a.spo.position.set(.47, .74, .03); a.gubbe.add(a.spo);
   a.skum.position.set(-2.6, .02, 0); a.skum.scale.set(7, 1, 3.2);
   a.bat = new THREE.Group(); a.bat.add(...form.map(x => new THREE.Mesh(x, mat)), a.gubbe, ...a.aror);
   g.add(a.bat, a.skum); scene.add(g);
   return a;
 }
-function slangAndra(id, a) { scene.remove(a.g); a.mat.dispose(); a.gm.dispose(); a.sm.dispose(); andraMod.delete(id); }
+function slangAndra(id, a) { scene.remove(a.g); a.mat.dispose(); a.gm.dispose(); a.sm.dispose(); tonade.delete(a.sm); andraMod.delete(id); }
 function uppdateraAndra(t) {
   const O = window.Online, kx = kamera.position.x, kz = kamera.position.z, avst = o => Math.hypot(o.plats.x * U - kx, o.plats.y * U - kz);
   const lista = O && O.andra.size ? [...O.andra.values()].filter(o => o.plats && batTyp(o.typ).form).sort((a, b) => avst(a) - avst(b)).slice(0, ANDRA_MAX) : [];
@@ -862,6 +881,39 @@ new ResizeObserver(() => { mat = storlek(); }).observe(scen);
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3(), tmp3 = new THREE.Vector3();
+// ---------- dag och natt (dygn.js) ----------
+// Solen går ner, månen och stjärnorna kommer fram, och allt ljus i scenen följer med. Mitt på dagen är alla värden exakt de som står här
+// i koden i övrigt. SOL är åt det håll ljuset kommer från just nu: solen, eller månen när solen är nere.
+// Listorna är [dag, solnedgång, natt].
+const C3 = (...x) => x.map(v => new THREE.Color(...v));
+const LJUS = {
+  topp: C3([.33, .58, .89], [.27, .34, .62], [.035, .065, .17]), hor: C3([.80, .89, .96], [.98, .70, .52], [.15, .22, .38]), under: C3([.72, .80, .86], [.62, .52, .54], [.07, .11, .19]),
+  moln: C3([1, 1, 1], [1, .76, .66], [.24, .31, .46]), molnS: C3([.78, .83, .90], [.60, .47, .58], [.11, .15, .27]),
+  himmel: C3([0xdb / 255, 0xea / 255, 1], [1, .80, .74], [.50, .66, 1]), mark: C3([0x5a / 255, 0x6b / 255, 0x4a / 255], [.40, .33, .32], [.24, .33, .46]),
+  sol: C3([1, 0xf4 / 255, 0xe0 / 255], [1, .62, .34], [.62, .75, 1]),
+};
+const blanda = (ut, [d, s, n], sk, mo) => ut.copy(d).lerp(s, sk).lerp(n, mo);
+const SJALVLJUS = [vassMat, JACKA, ...arm.children.map(o => o.material).filter(m => m !== JACKA)].map(m => [m, m.emissive.clone()]);
+let ljusVid = '';
+function uppdateraLjus() {
+  const N = window.DYGN; if (!N) return;
+  const mo = N.morker, sk = N.skymning * (1 - mo * .5), nyckel = N.tid.toFixed(3); if (nyckel === ljusVid) return;
+  ljusVid = nyckel;
+  const u = himmel.material.uniforms, v = vatten.material.uniforms, natt = N.sol[1] < 0 && N.manljus > 0, styrka = natt ? N.manljus : N.solljus;
+  for (const [a, b] of [['uTopp', 'topp'], ['uHor', 'hor'], ['uUnder', 'under'], ['uMoln', 'moln'], ['uMolnS', 'molnS']]) blanda(u[a].value, LJUS[b], sk, mo);
+  scene.fog.color.copy(HORISONT);                         // uHor och vattnets dimma är samma färg som HORISONT
+  u.uSol.value.fromArray(N.sol); u.uMane.value.fromArray(N.mane); u.uNatt.value = mo; u.uKant.value = sk;
+  u.uSolF.value.set(1, .93 - .30 * sk, .78 - .50 * sk).multiplyScalar(sstep(-.12, .02, N.sol[1]) * (1 - .45 * sk));
+  SOL.fromArray(natt ? N.mane : N.sol); sol.position.copy(SOL).multiplyScalar(100);
+  if (sol.position.y < 18) sol.position.y = 18;           // aldrig helt längs marken, då hade allt blivit randigt
+  blanda(sol.color, LJUS.sol, sk, natt ? 1 : 0); sol.intensity = 1.25 * styrka * (natt ? .5 : 1);
+  blanda(himmelsljus.color, LJUS.himmel, sk, mo); blanda(himmelsljus.groundColor, LJUS.mark, sk, mo); himmelsljus.intensity = lerp(1.25, .98, mo) * (1 + .15 * sk);
+  v.uSolF.value.set(1, .95 - .28 * sk, .82 - .42 * sk).multiplyScalar(natt ? 0 : styrka); if (natt) v.uSolF.value.set(.55, .68, .95).multiplyScalar(styrka);
+  for (const [m, bas] of tonade) m.color.setRGB(bas.r * ton[0], bas.g * ton[1], bas.b * ton[2]);
+  for (const [m, bas] of SJALVLJUS) m.emissive.setRGB(bas.r * ton[0], bas.g * ton[1], bas.b * ton[2]);
+  // flötet lyser svagt av sig självt i mörkret, som ett riktigt nattflöte, så att man alltid ser det
+  FLOTLJUS.forEach(([m, dag, n]) => m.emissive.copy(dag).lerp(n, mo));
+}
 function lokalt(v) { return v.clone().applyQuaternion(kamera.quaternion).add(kamera.position); }
 // kroppen är vänd mot kroken även när man tittar åt ett annat håll (gyro.js). Spöet och armen sitter fast i den, inte i blicken.
 const HALS = V3(0, .06, -.1), kropp = new THREE.Group(); kropp.rotation.order = 'YXZ';
@@ -1004,7 +1056,7 @@ function forbered(b) {
   } else if (varm === 2 && batKlar) {       // en osynlig bild, så att allt ligger klart i grafikminnet
     varm = 3;
     for (const k in gubbTex) if (gubbTex[k].image) R.initTexture(gubbTex[k]);
-    kamera.position.set(x, OGA, y); kamera.rotation.set(-.4, 0, 0);
+    uppdateraLjus(); kamera.position.set(x, OGA, y); kamera.rotation.set(-.4, 0, 0);
     batGrupp.position.set(x, 0, y); himmel.position.copy(kamera.position);
     R.setScissor(0, 0, 8, 8); R.setScissorTest(true);
     rita();
@@ -1059,6 +1111,8 @@ function uppdatera(t, dt) {
   // gubben vrider sig mjukt om nästa kast går åt andra hållet
   const km = Math.min(1, dt * 2.5);
   stod.x += (stodMal.x - stod.x) * km; stod.y += (stodMal.y - stod.y) * km; stod.a += vinkel(stodMal.a - stod.a) * km;
+
+  uppdateraLjus();
 
   // ---------- kameran ----------
   const bat = b.bat, k = mjuk(p);
@@ -1203,8 +1257,8 @@ function uppdatera(t, dt) {
   if (lever) stankG.attributes.position.needsUpdate = true; else stankP.visible = false;
   vatten.position.set(Math.round(kamera.position.x / 100) * 100, 0, Math.round(kamera.position.z / 100) * 100);
   const u = vatten.material.uniforms; u.uT.value = t; u.uKam.value.copy(kamera.position);
-  const kust = window.Kuster && b.fiske.plats && b.fiske.plats.kust, kf = kust && window.Kuster.SORTER[kust.sort].farg;      // vattnet får kustområdets färg
-  if (kf) for (let i = 0; i < 3; i++) u.uKust.value[i] = kf[i]; u.uKust.value[3] += ((kf ? .85 : 0) - u.uKust.value[3]) * Math.min(1, dt * 3);
+  const kust = window.Kuster && b.fiske.plats && b.fiske.plats.kust, kf = kust && window.Kuster.SORTER[kust.sort], nl = kf && window.DYGN ? kf.ljus * window.DYGN.morker : 0;      // vattnet får kustområdets färg
+  if (kf) for (let i = 0; i < 3; i++) u.uKust.value[i] = kf.farg[i] * lerp(1, 1 / ton[i], nl); u.uKust.value[3] += ((kf ? .85 : 0) - u.uKust.value[3]) * Math.min(1, dt * 3);
   // dimman på avstånd minskar när man är högt upp (annars blir allt grått ovanifrån)
   const dimma = Math.max(1, hNu / 8);
   scene.fog.near = 120 * dimma; scene.fog.far = 760 * dimma; u.uFogN.value = scene.fog.near; u.uFogF.value = scene.fog.far;

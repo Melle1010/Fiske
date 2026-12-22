@@ -22,6 +22,8 @@ Utseendet ska vara enkelt, gammaldags och tråkigt (Melvin 2026-12-22): vit bakg
 - **Statistik:** dag för dag, topplistor, senaste fångster och hur långt spelarna har kommit. Bara riktiga spelare räknas.
 - **Version:** överst står vilken version av spelet som är utlagd, och hur många av dem som är inne som har den. Spelarnas versioner står i listan,
   på deras sidor och i Statistik. Numret är hur många gånger spelet har lagts ut (`test/version.js`). "Äldre" är spel från före versionsnumren.
+- **Dygnet:** under versionen står vad klockan är i spelet (`prototyp/dygn.js`) och när det mörknar eller ljusnar härnäst. Loggen säger vilken tid på
+  dygnet varje fisk fångades, och listorna Alla arter visar när arten är som vanligast. Spelarna får inte se något av det i spelet.
 - **Karta** med alla som är inne, guld- och diamantplatser, kustområden och bossar (var de ligger, reservplatsen i Hemsjön och när nästa kommer). Det finns bara en
   sorts karta (`karta()` i `sida.html`), med samma rutor för vad som ska synas på alla sidor: Karta, Platser och varje spelares och botts sida.
 - **Logg:** allt som alla spelare har gjort, sekund för sekund, tillsammans med det som är gjort i dashboarden. Rutor väljer sorterna, och det går
@@ -42,6 +44,6 @@ anrop av gratisnivåns 100 000 per dag.
 ## Ändra sidan
 
 1. Ändra `sida.html` och kör `python3 bygg.py`. Den lägger in kartan och namnen på allt i spelet (`speldata.cjs`) och skriver
-   `index.html`. Kör den också om kartan har ändrats eller om det finns nya arter, båtar, spön, beten, områden eller bossar.
+   `index.html`. Kör den också om kartan eller dygnet har ändrats eller om det finns nya arter, båtar, spön, beten, områden eller bossar.
 2. Testa: `npx wrangler dev --persist-to /tmp/ny-mapp --var VERSION_JSON:http://127.0.0.1:8799/version.json` i `server/` (tom databas varje gång), sedan `node test.cjs /tmp/bilder` här (behöver Playwright).
 3. Publicera `index.html` som en ny version av samma artifact. Kopplingen som sidan får använda är `mcp: Cloudflare, execute`.

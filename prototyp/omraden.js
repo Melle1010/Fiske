@@ -27,6 +27,7 @@ const upplast = o => !o.arter || !!(S().omraden && S().omraden[o.id]);
 const antalArter = () => Object.keys(S().idx || {}).length;
 const pengar = () => S().pengar || 0;
 const kr = n => Math.round(n).toLocaleString('sv-SE') + ' kr';
+const pris = o => Math.round(o.kr * (1 - (window.LIVE ? window.LIVE.rea('kort') : 0) / 100));      // fiskekortet, lägre under en rea (live.js)
 // vissa områden kräver en tillräckligt stark båt (forsar, strömmar och vågor). Båtarna är rangordnade i utrustning.js.
 const batNamn = id => { const U = window.UTRUSTNING; const b = U && U.hitta('bat', id); return b ? b.namn : id; };
 const batOk = o => {
@@ -304,7 +305,7 @@ function ritaSkylt(ctx, s) {
   if (syns <= 0) return;
   const S0 = B.skala / B.zoom, k = Math.max(.92, Math.min(1.5, S0 / .117)), v = k / S0;   // v = världsenheter per px i skylten
   const w = skyltBredd(s.o), h = SKYLT_H, dpr = Math.min(2, devicePixelRatio || 1);
-  const ok = antalArter() >= s.o.arter && pengar() >= s.o.kr && batOk(s.o);
+  const ok = antalArter() >= s.o.arter && pengar() >= pris(s.o) && batOk(s.o);
   let bild = null;
   for (const p of skyltPlatser(s, (w / 2 + 9) * v, (h / 2 + 5) * v)) {
     const sx = B.W / 2 + (p.x - B.kam.x) * B.skala, sy = B.CY + (p.y - B.kam.y) * B.skala;
@@ -345,20 +346,20 @@ function kravRad(ok, text, status) {
 function visaKort(s) {
   stangKort();
   const o = s.o, a = antalArter(), p = pengar();
-  const okA = a >= o.arter, okP = p >= o.kr, okB = batOk(o), ok = okA && okP && okB;
+  const okA = a >= o.arter, okP = p >= pris(o), okB = batOk(o), ok = okA && okP && okB;
   const vad = o.boj ? 'Bojlinjen ut mot havet' : 'Bommen till ' + o.namn;
   let tips = '';
   if (!okA) tips = `Fånga ${o.arter - a} ${o.arter - a === 1 ? 'art' : 'arter'} till som du inte har fått förut.`;
   else if (!okB) tips = `Köp en ${batNamn(o.bat)} eller bättre i Butiken.`;
-  else if (!okP) tips = `Sälj fisk i Hinken så att du får ${kr(o.kr - p)} till.`;
+  else if (!okP) tips = `Sälj fisk i Hinken så att du får ${kr(pris(o) - p)} till.`;
   kort = el(`<div class="omr-kort" role="dialog" aria-label="${esc(vad)}">
     <p class="omr-liten">${esc(vad)} är stängd</p>
     <h3>Fiskekort för ${esc(o.namn)}</h3>
     ${kravRad(okA, `Fånga ${o.arter} olika arter`, `${Math.min(a, o.arter)} av ${o.arter}`)}
     ${o.bat ? kravRad(okB, `Du behöver ${batNamn(o.bat)} eller bättre`, okB ? 'Klart' : 'Saknas') : ''}
-    ${kravRad(okP, `Fiskekortet kostar ${kr(o.kr)}`, `Du har ${kr(p)}`)}
+    ${kravRad(okP, `Fiskekortet kostar ${kr(pris(o))}`, `Du har ${kr(p)}`)}
     ${tips ? `<p class="omr-tips">${tips}</p>` : ''}
-    <button class="knapp gron" data-a="kop" ${ok ? '' : 'disabled'}><span>Köp fiskekort för ${kr(o.kr)}</span></button>
+    <button class="knapp gron" data-a="kop" ${ok ? '' : 'disabled'}><span>Köp fiskekort för ${kr(pris(o))}</span></button>
     <button class="knapp vit-bla" data-a="stang"><span>Inte nu</span></button>
   </div>`);
   kort.style.bottom = (flikHojd() + 14) + 'px';
@@ -399,8 +400,8 @@ function kollaNarhet(t) {
     if (d < NARA && !avvisad[s.o.id] && kortFor !== s) { kortTryckt = null; visaKort(s); }
   }
   if (kortFor && kortFor !== kortTryckt && avstand(kortFor) > 900) stangKort();   // (tryckte man på skylten på håll får kortet vara kvar)
-  // håll kortets siffror aktuella (pengar och arter kan ändras medan det är öppet)
-  if (kortFor) { const k = antalArter() + '|' + pengar(); if (k !== senast) { senast = k; const s = kortFor; visaKort(s); } }
+  // håll kortets siffror aktuella (pengar, arter och priset kan ändras medan det är öppet)
+  if (kortFor) { const k = antalArter() + '|' + pengar() + '|' + pris(kortFor.o); if (k !== senast) { senast = k; const s = kortFor; visaKort(s); } }
   if (kortFor && (kortVisat += dt) >= KORT_TID) avvisaKort();
 }
 // tryck på en skylt öppnar kortet, och båten åker till bommen (bat.js frågar via skyltMal, för skylten står på land)
@@ -423,8 +424,8 @@ cv.addEventListener('pointerup', e => {
 // ---------------- köpa fiskekort och fira ----------------
 function kop(s) {
   const o = s.o, St = S();
-  if (antalArter() < o.arter || pengar() < o.kr || !batOk(o)) return;
-  St.pengar -= o.kr;
+  if (antalArter() < o.arter || pengar() < pris(o) || !batOk(o)) return;
+  St.pengar -= pris(o);
   St.omraden = St.omraden || {};
   St.omraden[o.id] = Date.now();
   SPEL.spara(); SPEL.ritaPengar();

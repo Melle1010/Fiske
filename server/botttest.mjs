@@ -22,7 +22,7 @@ let guld = platserNu(nu); const resor = new Map(); let vidGuld = 0;      // reso
 const bossar = new Map(); let vidBoss = 0;             // boss -> { bott: när den kom fram }
 for (let i = 0, forr = null; i < TIM * 14400; i++) {
   nu += 250; if (nu >= guld.nasta) guld = platserNu(nu);
-  const fas = B.lista.map(b => b.sim.lage), boss = auto(nu), lista = B.stega(nu, guld.finns, boss); n++;
+  const fas = B.lista.map(b => b.sim.lage), boss = auto(nu), lista = B.stega(nu, guld.finns, boss ? [boss] : []); n++;
   if (boss && !bossar.has(boss.fro)) bossar.set(boss.fro, {});
   assert.strictEqual(lista.length, 10, 'alltid tio inne');
   const nya = lista.filter(b => !innan.has(b)); assert(nya.length < 2, 'en i taget'); if (nya.length) { byten.push(nu); innan = new Set(lista); }

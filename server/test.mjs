@@ -8,6 +8,7 @@ const oppna = (origin = 'https://melle1010.github.io') => new Promise((ok, fel) 
   ws.onmessage = e => {
     if (e.data === 'o') { s.pong++; return; }
     const m = JSON.parse(e.data); if (m.platser) { s.platser.push(m); return; }      // guld- och diamantplatserna
+    if (!Array.isArray(m)) return;      // liveevent och frågor om registret har egna test
     const [allt, alla, bort] = m, batar = alla.filter(b => !b[0].startsWith('bott')), forr = s.ser.size;
     for (const b of alla) if (b[0].startsWith('bott')) s.bottar.set(b[0], { ...s.bottar.get(b[0]), plats: b.slice(1, 7), ...(b[7] && { namn: b[7], level: b[8], bott: b[9] }) });
     if (allt) s.ser.clear();

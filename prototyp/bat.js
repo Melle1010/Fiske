@@ -992,7 +992,7 @@ function slinga(n) {
   varAktiv = aktiv;
   if (aktiv) {
     if (!redo) redo = storlek();
-    if (redo && D) { const t = n / 1000; if (window.Vagsok) window.Vagsok.forbered(fritt, KW * VE, KH * VE, KANT, 3); VMAX = VMAX0 * batNu().fart; kollaPlats(); uppdatera(dt, t); minnsPlats(); if (window.Platser && window.Platser.uppdatera) window.Platser.uppdatera(dt, window.__bat); if (window.Boss) window.Boss.uppdatera(dt); uppdateraFiske(dt, t); if (window.Online) window.Online.uppdatera(dt);
+    if (redo && D) { const t = n / 1000; if (window.Vagsok) window.Vagsok.forbered(fritt, KW * VE, KH * VE, KANT, 3); VMAX = Math.min(1200, VMAX0 * batNu().fart * (window.LIVE ? window.LIVE.mer('fart') : 1)); kollaPlats(); uppdatera(dt, t); minnsPlats(); if (window.Platser && window.Platser.uppdatera) window.Platser.uppdatera(dt, window.__bat); if (window.Boss) window.Boss.uppdatera(dt); uppdateraFiske(dt, t); if (window.Online) window.Online.uppdatera(dt);
       // 3D-vyn från gubbens ögon (pov3d.js) täcker hela skärmen medan man fiskar: då behöver 2D-vyn inte ritas
       if (!(window.POV3D && window.POV3D.tacker) && !bakomKort(n, ritadVid)) ritaNu(n); }
   }

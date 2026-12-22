@@ -142,8 +142,9 @@ function mynt(belopp) {
 }
 let sparT = 0;
 // pengarna samlas i akvariet (S.akvKassa) tills man trycker på "Hämta"
-function tjana(sek, borta) {
-  const S = SPEL().S, v = totalPerMin() / 60 * sek;
+// fran = när tiden började (ms), för liveevent som gör att akvariet tjänar mer
+function tjana(sek, borta, fran) {
+  const S = SPEL().S, v = totalPerMin() / 60 * sek * (window.LIVE ? window.LIVE.snitt('akvarium', fran, fran + sek * 1000) : 1);
   if (!v) return 0;
   const fore = Math.floor(S.akvKassa || 0);
   S.akvKassa = (S.akvKassa || 0) + v;
@@ -174,7 +175,7 @@ function raknaTid() {
   const sek = S.akvTid ? Math.max(0, (nu - S.akvTid) / 1000) : 0;
   S.akvTid = nu;
   const borta = sek > 60;
-  tjana(Math.min(BORTA_MAX, sek), borta);
+  tjana(Math.min(BORTA_MAX, sek), borta, nu - sek * 1000);
   ritaHamta();
   if (borta) SPEL().spara();
 }

@@ -33,17 +33,41 @@ kl('21:00:00'); assert.deepStrictEqual([utanBoss().length, LIVE.tur()], [0, 1]);
 spara.utr.ager = UTRUSTNING.batar.map(b => b.id).concat('bambu', 'mask');
 kl('18:30:00'); assert.strictEqual(utanBoss().length, 0);
 
-// 4. Bossar: raden behöver en boss som finns (och ett område som finns), men ingen procent
+// 4. Dolda event gäller men syns inte, och av två likadana gäller det bästa
+spara.utr.ager = ['bambu', 'mask', 'traeka']; window.UPPLASNING = { lista: [{ id: 'hemsjon' }, { id: 'storsjon' }], upplast: id => id === 'hemsjon' };
+const dag = (typ, procent, egen = {}) => ({ typ, start: '2026-12-27T18:00', timmar: 2, procent, ...egen });
+LIVE.schema = { event: [dag('batrea', 50, { visa: false }), dag('napp', 40), dag('napp', 80), dag('sporea', 90), dag('allrea', 10)] }; kl('18:30');
+assert.deepStrictEqual([utrustning.pris(bat), LIVE.lapp('bat'), LIVE.rea('spo'), LIVE.rea('bete'), LIVE.rea('kort')], [3000, 50, 90, 10, 10], 'lappen visar alltid det riktiga priset');
+assert.strictEqual(LIVE.mer('napp'), 1.8); assert.deepStrictEqual(Array.from(LIVE.synliga, e => e.typ.id).filter(t => t !== 'boss').sort(), ['allrea', 'napp', 'sporea']);
+LIVE.schema = { event: [dag('batrea', 50, { visa: false }), dag('extratur', 50, { visa: false }), dag('hajfri', 100)] }; kl('18:30');
+assert.deepStrictEqual([utrustning.pris(bat), LIVE.lapp('bat'), LIVE.tur(), LIVE.har('hajfri'), LIVE.synliga.filter(e => !e.typ.boss).length], [3000, 0, 1.5, true, 1], 'ett dolt event har ingen lapp');
+// akvariets tid medan spelet var stängt: hälften av tiden med 100 % mer ger 50 % mer
+LIVE.schema = { event: [dag('akvarium', 100), dag('akvarium', 40)] };
+const vid = t => Date.parse('2026-12-27T' + t); assert.deepStrictEqual([LIVE.snitt('akvarium', vid('17:00'), vid('19:00')), LIVE.snitt('akvarium', vid('21:00'), vid('22:00')), LIVE.snitt('akvarium', vid('18:00'), vid('18:30'))], [1.5, 1, 2]);
+// serverns lista: tiderna är sekunder från nu, null = tills vidare, och okända sorter hoppas över
+LIVE.schema = null; LIVE.franServern([['e1', 'medvind', 900, 1, -60, 600], ['e2', 'fiskpris', 20, 1, 0, null], ['e3', 'finnsinte', 5, 1, 0, 9], ['e4', 'merxp', 50, 1, 500, 900]]);
+assert.deepStrictEqual([LIVE.mer('fart'), LIVE.mer('pris'), LIVE.mer('xp'), LIVE.aktiva[1].vidare], [2, 1.2, 1, true]);
+LIVE.franServern([]); assert.strictEqual(utanBoss().length, 0);
+
+// 5. Spelet, servern och dashboarden känner till samma event med samma gränser, och varje event går att visa
+const text = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), ut = (f, re) => vm.runInNewContext('(' + re.exec(text(f))[1] + ')');
+const iSpelet = Object.fromEntries(Object.values(LIVE.TYPER).map(t => [t.id, t.hogst]));
+assert.deepStrictEqual({ ...ut('server/src/register.js', /const EVENT = (\{[\s\S]*?\});/) }, iSpelet, 'EVENT i server/src/register.js');
+assert.deepStrictEqual(Array.from(ut('dashboard/sida.html', /const EVENT = (\[[\s\S]*?\n\]);/).filter(e => e.length > 1), e => e[0]).sort(), Object.keys(iSpelet).sort(), 'EVENT i dashboard/sida.html');
+for (const t of Object.values(LIVE.TYPER)) if (t.id !== 'boss') for (const p of [1, 50, t.hogst]) for (const x of [t.namn, t.marke(p), t.text(p), t.knapp, t.bild, t.vy, t.klass]) assert(typeof x === 'string' && x && !/undefined|NaN/.test(x), t.id);
+
+// 6. Bossar: raden behöver en boss som finns (och ett område som finns), men ingen procent
 const boss = o => LIVE.tolka({ event: [{ typ: 'boss', boss: 'storgadda', start: '2026-12-27T18:00', timmar: 2, ...o }] });
 assert.strictEqual(boss({}).length, 1); assert.strictEqual(boss({ omrade: 'storsjon' }).length, 1);
 for (const fel of [{ boss: undefined }, { boss: 'finnsinte' }, { boss: 'toString' }, { omrade: 'finnsinte' }, { timmar: 0 }]) assert.strictEqual(boss(fel).length, 0, 'ska hoppas över: ' + JSON.stringify(fel));
 for (const [id, b] of Object.entries(Boss.BOSSAR)) {
+  const t = boss({ boss: id })[0].typ; for (const x of [t.namn, t.text(), t.knapp, t.bild, t.topp, t.klass]) assert(typeof x === 'string' && x && !/undefined|NaN/.test(x), id);
   for (const [tabell, v] of [['arter', b.art], ['storlek', b.storlek], ['look', b.look], ['orig', b.orig], ['omraden', b.omrade]]) assert(ID[tabell].includes(v), `Bossen ${id}: "${v}" finns inte bland ${tabell}`);
   for (const o of b.fler) assert(ID.omraden.includes(o), `Bossen ${id}: området ${o} finns inte`);
   assert(fs.existsSync(path.join(__dirname, '..', 'prototyp', b.bild)), `Bossen ${id}: bilden ${b.bild} saknas`);
 }
 
-// 5. En boss kommer av sig själv var tredje timme och finns kvar i 1,5 timme. En inlagd boss går före, och det finns bara en åt gången
+// 7. En boss kommer av sig själv var tredje timme och finns kvar i 1,5 timme. En inlagd boss går före, och det finns bara en åt gången
 LIVE.schema = { event: [] };
 const T0 = Date.UTC(2026, 11, 27), MIN = 60e3, bossar = t => { LIVE.uppdatera(t); return LIVE.aktiva.filter(e => e.typ.boss); };
 const sedda = new Set(), platser = new Set();
@@ -58,5 +82,10 @@ const fran = T0 + 30 * MIN, inlagd = { typ: 'boss', boss: 'urstor', start: new D
 assert.notStrictEqual(bossar(fran)[0].typ.boss.id, 'urstor'); LIVE.schema = { event: [inlagd] };
 for (const m of [0, 45, 90, 119]) { const L = bossar(fran + m * MIN); assert.deepStrictEqual([L.length, L[0].typ.boss.id, L[0].slut], [1, 'urstor', fran + 120 * MIN]); }
 assert.strictEqual(bossar(fran + 121 * MIN).length, 0); LIVE.schema = { event: [] };
+// från dashboarden: bossen ligger på samma ställe för alla, hur deras klockor än går, för stället väljs av eventets id
+LIVE.franServern([['ebossx0', 'boss', 100, 1, -60, 600, { boss: 'jattemal', omrade: 'langsjon' }], ['ebossx1', 'boss', 100, 1, 0, 600, { boss: 'finnsinte' }], ['ebossx2', 'boss', 100, 1, 0, 600]]);
+{ const L = LIVE.aktiva.filter(e => e.typ.boss); assert.deepStrictEqual([L.length, L[0].typ.boss.id, L[0].typ.omrade, L[0].typ.fro, L[0].id], [1, 'jattemal', 'langsjon', 'ebossx0', 'ebossx0']); } LIVE.franServern([]);
+// event utan styrka behöver ingen procent i live.json
+assert.strictEqual(LIVE.tolka({ event: [{ typ: 'hajfri', start: '2026-12-27T18:00', timmar: 2 }] }).length, 1); assert.strictEqual(LIVE.tolka({ event: [{ typ: 'napp', start: '2026-12-27T18:00', timmar: 2 }] }).length, 0);
 
 console.log(`Liveeventen fungerar. Event i schemat: ${schema.event.length}`);

@@ -29,16 +29,16 @@ const omradet = id => (window.OMRADEN || []).find(o => o.id === id);
 const last = id => id !== HEM && !!window.UPPLASNING && !window.UPPLASNING.upplast(id);
 const bossOmrade = (b, e) => { const o = e.omrade || b.omrade; return last(o) ? HEM : o; };
 
-// eventet i live.js: e = raden i live.json. Ger null om raden är fel skriven
+// eventet i live.js: e = raden från schemat, servern eller live.json. Ger null om raden är fel skriven. fro = det som avgör var bossen är
 const IKON = '<path d="M76 29C67 18 50 13 35 18c-8 2-14 8-19 13L4 19c5 11 5 28 0 40l12-12c8 12 24 18 39 14 8-2 15-7 19-13L55 42Z" fill="#fff"/><circle cx="53" cy="29" r="4.6" fill="var(--lc,#4a2470)"/><path d="M33 23q6 15 0 32" fill="none" stroke="var(--lc,#4a2470)" stroke-width="3.4" stroke-linecap="round"/>';
 function typ(e) {
   const b = Object.keys(BOSSAR).includes(e.boss) && BOSSAR[e.boss];
   if (!b || (e.omrade && !omradet(e.omrade))) return null;
   return {
-    namn: b.namn, klass: 'boss', boss: b, omrade: e.omrade, fro: e.boss + e.start, utanProcent: true, bild: IKON,
+    namn: b.namn, boss: b, omrade: e.omrade, fro: typeof e.id === 'string' && e.id || e.boss + e.start, bild: IKON,
     topp: `<span class="look-${b.look}"><img src="${b.bild}" alt="" draggable="false"></span>`,
     text: () => `${b.en} har kommit till ${(omradet(bossOmrade(b, e)) || { namn: 'Hemsjön' }).namn}. Åk dit och fånga den.`,
-    knapp: 'Åk dit', knappKlass: 'boss-knapp', ga: akDit,
+    ga: akDit,
     nyttigt: id => !tagna[id],                           // har man fångat bossen är eventet slut för den spelaren
   };
 }
@@ -98,13 +98,20 @@ function uppdatera(dt) {
     nu = { id: e.id, slut: e.slut, boss: e.typ.boss, ...p, syn: 0, max: 0, kraft: 0 };
     Object.assign(skugga, { cx: p.x, cy: p.y, r: CIRKEL, v: 0, skala: 1 });
   }
-  if (!nu) { matare(); return; }
+  if (!nu) { matare(); musik(); return; }
   // bossen simmar iväg när eventet är slut, men aldrig mitt i ett kast
   const kvar = (e && e.id === nu.id) || fiskar();
   nu.syn = klamp(nu.syn + dt / (kvar ? 1.5 : -1.5), 0, 1);
   if (!nu.syn && !kvar) { nu = null; return; }
   if (!strid) simma(dt, fiskar());
-  matare();
+  matare(); musik();
+}
+// låg och diskret musik så länge man fiskar på bossen: lugn medan man väntar på napp, dramatisk i kampen (ljud.js)
+let spelar = 0;
+function musik() {
+  const f = B().fiske, niva = strid ? 2 : nu && f.plats && f.plats.boss && KASTAT[f.fas] ? 1 : 0;
+  if (niva || spelar) LJ('bossMusik', niva, strid ? 1 - nu.kraft / nu.max : 0);
+  spelar = niva;
 }
 const nara = () => window.POV3D && window.POV3D.aktiv ? 1 : .55;           // utan 3D-vyn syns bara vattnet närmast båten
 // Skuggan simmar i en ring runt stället. Har man kastat simmar den i en mindre ring där flötet ligger.

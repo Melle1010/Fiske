@@ -21,13 +21,15 @@
 //                                              (namn, level och bott följer bara med när de är nya för mottagaren, bott = 1 för bottarna)
 //                      {platser, allt}         guld- och diamantplatserna: [id, typ, x, y, antal, sekunder kvar]. allt = 1: hela kartan (när man
 //                                              ansluter), 0: de som just dök upp. Spelet tar själv bort dem när tiden är slut.
+//                      {event: […]}             liveeventen för alla (eventFor nedan), när man ansluter och när något har ändrats
 //                      {gava: [{id, typ, …}]}   gåvor från dashboarden (register.js)
 //   "p" -> "o"                                 livstecken, besvaras av Cloudflare utan att väcka objektet
 import { DurableObject, WorkflowEntrypoint } from 'cloudflare:workers';
 import { rentNamn } from './namn.js';
 import { Bottar } from './bottar.js';
 import { platserNu } from './platser.js';
-import { Register } from './register.js';
+import { bossarna } from './bossar.js';
+import { Register, bossdel } from './register.js';
 import { skotsel, tomt, visatNamn, natet, arStangd, stada } from './skotsel.js';
 
 const TILLATNA = ['https://melle1010.github.io'];
@@ -153,7 +155,7 @@ export class Varld extends DurableObject {
   // skickar gåvorna som väntar, om spelaren är inne. De ligger kvar tills spelet har svarat, och samma gåva två gånger gör inget.
   geTill(nr) {
     const p = this.reg.hamta(nr), [ws] = [...this.batar].filter(([, b]) => b.nr === nr).sort((a, b) => b[1].sedan - a[1].sedan)[0] || [];
-    if (p && ws && p.admin.gavor.length) try { ws.send(JSON.stringify({ gava: p.admin.gavor })); } catch (e) {}
+    const lista = p && ws ? this.reg.attGe(p) : []; if (lista.length) try { ws.send(JSON.stringify({ gava: lista })); } catch (e) {}
   }
 
   snart(ms) {
@@ -170,6 +172,7 @@ export class Varld extends DurableObject {
     await this.ctx.storage.put(sparade ? { skotsel: val, bottar: sparade } : { skotsel: val });
     // egna guld- eller diamantplatser har lagts ut eller tagits bort: alla får hela listan igen
     if (JSON.stringify(val.egnaPlatser) !== JSON.stringify(this.val.egnaPlatser)) { this.platser = null; for (const b of this.batar.values()) b.platsT = 0; }
+    if (JSON.stringify(val.event) !== JSON.stringify(this.val.event)) for (const b of this.batar.values()) b.eventT = 0;
     this.val = val; if (sparade) this.bottarSparade = sparade;
     if (this.bottar) this.bottar = new Bottar(structuredClone(sparade), nu, val, forst, sist);
     await this.stallKlockan();
@@ -206,7 +209,7 @@ export class Varld extends DurableObject {
     try {
       if (this.utanBottar || (!nagonInne && !this.bottar)) return [];
       if (!this.bottar) { this.bottar = new Bottar(this.bottarSparade, nu, this.val); this.sparT = 0; }
-      const lista = this.bottar.stega(nu, this.platserna(nu).finns);
+      const lista = this.bottar.stega(nu, this.platserna(nu).finns, bossarna(nu, this.val.event));
       if (!nagonInne || nu - this.sparT > SPARA_BOTTAR) {
         this.sparT = nu; this.bottarSparade = structuredClone(this.bottar.spara());
         this.ctx.storage.put('bottar', this.bottarSparade).catch(e => console.error(e));
@@ -234,6 +237,16 @@ export class Varld extends DurableObject {
       }
       this.snart(Math.max(TAKT, nasta - nu));
     } catch (e) { console.error(e); }             // båtarna syns ändå, och spelet gör egna platser när det inte hör något
+  }
+
+  // Liveeventen som Melvin har startat för alla: [id, sort, procent, syns (1 | 0), börjar om (s), slutar om (s, null = tills vidare)],
+  // och sist { boss, omrade } om det är en boss.
+  // Spelet räknar själv ut när de börjar och slutar.
+  skickaEvent(alla, nu) {
+    for (const [ws, b] of alla) {
+      if (b.eventT) continue; b.eventT = nu;
+      try { ws.send(JSON.stringify({ event: this.val.event.filter(e => e.slut === null || e.slut > nu).map(e => [e.id, e.typ, e.procent, e.visa ? 1 : 0, Math.round((e.start - nu) / 1000), e.slut === null ? null : Math.round((e.slut - nu) / 1000), ...(e.boss ? [bossdel(e)] : [])]) })); } catch (e) {}
+    }
   }
 
   // Berättar för varje spelare vad som har ändrats bland de närmaste båtarna
@@ -273,7 +286,7 @@ export class Varld extends DurableObject {
     }
     for (const [, b] of alla) b.andrad = b.nyttNamn = false;
     for (const b of bottar) b.andrad = b.nyttNamn = false;
-    this.skickaPlatser(alla, nu);
+    this.skickaPlatser(alla, nu); this.skickaEvent(alla, nu);
     if (bottar.length) this.snart(nagonNara ? TAKT : TAKT_BOTTAR);
     if (farMot && alla.length > 1) this.snart(TAKT_FARD);
   }

@@ -177,14 +177,15 @@ export class Bottar {
   }
   // Är en boss framme åker den dit (sant), var den än är. Den fångar varje boss högst en gång, precis som en spelare.
   tillBoss(b) {
-    const s = b.sim; if (!this.boss || this.boss.slut < this.t) return false;
-    if (!s.boss || s.boss.fro !== this.boss.fro) s.boss = { fro: this.boss.fro, nar: Math.random() < LUST ? this.t + mellan(0, BOSS_DROJ) * 60e3 : 0 };      // nar = när den ska dit, 0 = inte alls (längre)
-    if (!s.boss.nar || this.t < s.boss.nar) return false;
-    const g = platsFor(this.boss, oppnaVid(b.tim)), dar = this.lista.filter(a => a !== b && a.inne && a.sim.plats && a.sim.plats.id === g.id).map(a => a.sim.plats);
+    const s = b.sim, klara = s.klara || [], boss = this.bossar.find(q => q.slut > this.t && !klara.includes(q.fro)); if (!boss) return false;
+    const klar = () => { s.klara = [...klara, boss.fro].slice(-6); s.boss = null; return false; };      // den bryr sig inte om den bossen (längre)
+    if (!s.boss || s.boss.fro !== boss.fro) { if (Math.random() > LUST) return klar(); s.boss = { fro: boss.fro, nar: this.t + mellan(0, BOSS_DROJ) * 60e3 }; }
+    if (this.t < s.boss.nar) return false;
+    const g = platsFor(boss, oppnaVid(b.tim)), dar = this.lista.filter(a => a !== b && a.inne && a.sim.plats && a.sim.plats.id === g.id).map(a => a.sim.plats);
     if (dar.length >= VID_BOSS) return false;                            // den kommer när någon av de andra har åkt
-    const v = this.vagTill(b, g), antal = Math.round(mellan(...FORSOK)); s.boss.nar = 0;
-    if (!v || this.t + (v.l / (VMAX * BATAR.find(x => x[0] === batFor(b))[2]) / .75 + antal * (KAMP[1] + 20)) * 1000 > g.slut) return false;       // hinner den inte bryr den sig inte
-    if (v.stopp) { s.boss.nar = this.t; this.ivag(b, v.stopp.nod, v.stopp.p, [P[v.stopp.nod].x, P[v.stopp.nod].y], runt(v.stopp.nod, 150)); return true; }
+    const v = this.vagTill(b, g), antal = Math.round(mellan(...FORSOK));
+    if (!v || this.t + (v.l / (VMAX * BATAR.find(x => x[0] === batFor(b))[2]) / .75 + antal * (KAMP[1] + 20)) * 1000 > g.slut) return klar();       // hinner den inte bryr den sig inte
+    if (v.stopp) { this.ivag(b, v.stopp.nod, v.stopp.p, [P[v.stopp.nod].x, P[v.stopp.nod].y], runt(v.stopp.nod, 150)); return true; }
     // en bit från bossen, åt det håll där det är längst till de andra
     let mal = null, bast = -1;
     for (let i = 0; i < 12; i++) {
@@ -192,7 +193,7 @@ export class Bottar {
       if (fri > bast) { bast = fri; mal = m; }
     }
     this.ivag(b, v.nod, v.p, [g.x, g.y], mal, { id: g.id, antal, mx: mal[0], my: mal[1], boss: true });
-    return true;
+    klar(); return true;
   }
   // Kortaste vägen genom öppna områden till ett ställe som det går att åka rakt till g från: { nod, p, l, stopp } eller null.
   // stopp = det första stället där den måste vända tvärt. Dit åker den först och stannar, och sedan letar den igen.
@@ -249,9 +250,9 @@ export class Bottar {
   }
 
   // kör fram allt till tiden nu och markerar vad de andra behöver få veta. Ger bottarna som är inne.
-  // platser = guld- och diamantplatserna som finns nu (finns från platser.js), boss = bossen som är framme (bossar.js) eller null
-  stega(nu, platser = [], boss = null) {
-    this.platser = platser; this.boss = boss;
+  // platser = guld- och diamantplatserna som finns nu (finns från platser.js), bossar = bossarna som är framme (bossar.js)
+  stega(nu, platser = [], bossar = []) {
+    this.platser = platser; this.bossar = bossar;
     const dt = Math.max(0, Math.min(KORT, nu - this.t)) / 1000; this.t = nu;
     this.bytAv(nu);
     const inne = this.lista.filter(b => b.inne);

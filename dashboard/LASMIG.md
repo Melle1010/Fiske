@@ -11,6 +11,10 @@ Utseendet ska vara enkelt, gammaldags och tråkigt (Melvin 2026-12-22): vit bakg
   Det går aldrig att ta bort något ur ett sparat spel. Spelaren hamnar i listan första gången hen spelar med en version av spelet från
   den 22 december 2026 eller senare.
 - **Bottar:** alla inställningar per bott, logga in och ut, flytta, slå av, lägga till, ta bort och ta tillbaka, och några som gäller alla.
+- **Platser:** alla guld- och diamantplatser på kartan just nu, och egna som man lägger ut och tar bort själv.
+- **Event:** 20 sorters liveevent för alla spelare, med styrka, tid, starttid och en ruta för om spelaren ska se eventet. Färdiga paket och egna sparade.
+  Samma lista finns på varje spelares sida och när man ger något till flera.
+- **Statistik:** dag för dag, topplistor, senaste fångster och hur långt spelarna har kommit. Bara riktiga spelare räknas.
 - **Karta** med alla som är inne, och en **logg** över det som är gjort.
 
 ## Så hänger det ihop

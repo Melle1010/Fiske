@@ -40,6 +40,7 @@ const MAX_BATAR = 30;             // så många båtar som mest får varje spela
 const NARA = 5500, BORTA = 6500;  // en båt börjar synas inom NARA och slutar synas utanför BORTA (skärmen visar som mest ungefär 3 800)
 const TAKT = 250;                 // ändringar samlas ihop och skickas högst så här ofta (ms)
 const TAKT_FARD = 1000;           // åker någon rakt fram räknas det ändå om så här ofta vilka som är nära varandra
+const HOR_AV = 120e3;              // så ofta hör spelet minst något om guld- och diamantplatserna. Efter fem tysta minuter gör det egna (platser.js)
 const TAKT_BOTTAR = 2000;         // så ofta räknas bottarna fram när ingen är nära dem
 const SPARA_BOTTAR = 300000;      // hur långt bottarna har kommit sparas så här ofta, och när den sista spelaren går
 const GISSA_MAX = 6;              // sekunder en båt räknas framåt utan nya besked
@@ -73,7 +74,7 @@ export class Varld extends DurableObject {
     super(ctx, env);
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('p', 'o'));
     // Objektet somnar när ingen rör sig och tappar då sitt minne; båtarna ligger kvar hos sina anslutningar
-    this.batar = new Map();       // ws -> { id, ip, sedan, x, y, h, v, f, bat, t, namn, eget, level, andrad, nyttNamn, ser, kvot, kvotT, platsT, nr, dold }
+    this.batar = new Map();       // ws -> { id, ip, sedan, x, y, h, v, f, bat, t, namn, eget, level, andrad, nyttNamn, ser, kvot, kvotT, platsT, platsHord, nr, dold }
                                   // nr och dold: spelarens nummer i registret, och om Melvin alltid visar hen som Fiskare. 0 = äldre version av spelet
                                   // eget = spelarens namn, namn = det som visas för andra ("Fiskare" om Melvin har dolt det)
     for (const ws of ctx.getWebSockets()) {
@@ -232,10 +233,10 @@ export class Varld extends DurableObject {
       const { finns, nasta } = this.platserna(nu);
       for (const [ws, b] of alla) {
         const nya = finns.filter(p => p.till > nu && (!b.platsT || p.fran > b.platsT));
-        if (!b.platsT || nya.length) { try { ws.send(JSON.stringify({ platser: nya.map(p => [p.id, p.typ, p.x, p.y, p.antal, Math.round((p.till - nu) / 1000)]), allt: b.platsT ? 0 : 1 })); } catch (e) {} }
+        if (!b.platsT || nya.length || nu - b.platsHord >= HOR_AV) { b.platsHord = nu; try { ws.send(JSON.stringify({ platser: nya.map(p => [p.id, p.typ, p.x, p.y, p.antal, Math.round((p.till - nu) / 1000)]), allt: b.platsT ? 0 : 1 })); } catch (e) {} }
         b.platsT = nu;
       }
-      this.snart(Math.max(TAKT, nasta - nu));
+      this.snart(Math.max(TAKT, Math.min(nasta - nu, HOR_AV)));
     } catch (e) { console.error(e); }             // båtarna syns ändå, och spelet gör egna platser när det inte hör något
   }
 

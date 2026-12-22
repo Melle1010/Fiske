@@ -93,7 +93,7 @@ l = await skotsel(v, { gor: 'pass', min: 5, max: 9 }); assert.deepStrictEqual(l.
 v = varld(false); assert((await skotsel(v, { gor: 'bottin', id: 'bott1' })).fel.includes('vilar'));
 
 // egna guld- och diamantplatser
-v = varld(false); l = await skotsel(v, { gor: 'lage' }); assert(l.platser.length > 5 && l.platser.every(p => !p.egen));
+v = varld(false); l = await skotsel(v, { gor: 'lage' }); assert(l.platser.length > 1 && l.platser.every(p => !p.egen));
 const NY = { gor: 'nyplats', id: 'mabcdef1', typ: 'diamant', x: 7000, y: 15600, antal: 7, minuter: 90 }; l = await skotsel(v, NY); assert(!l.fel, l.fel); l = await skotsel(v, NY);
 { const egna = l.platser.filter(p => p.egen), p = egna[0]; assert.strictEqual(egna.length, 1, 'samma kommando två gånger ger en plats'); assert.deepStrictEqual([p.typ, p.antal, p.till - p.fran], ['diamant', 7, 90 * 60e3]); assert(Math.hypot(p.x - 7000, p.y - 15600) < 500); }
 for (const k of [{ typ: 'silver' }, { x: null }, { y: 'x' }, { antal: 0 }, { antal: 51 }, { antal: 1.5 }, { minuter: 0 }, { minuter: 10081 }, { id: 'g1-1' }]) assert((await skotsel(v, { ...NY, id: 'mabcdef2', ...k })).fel, JSON.stringify(k));

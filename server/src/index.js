@@ -6,15 +6,18 @@
 // Alla spelare är i samma Durable Object ("världen"). Det är billigast: ett objekt som är vaket dygnet runt använder
 // 10 800 GB-s, och gratisnivån är 13 000 per dag. Delar man upp världen i flera objekt kan den gränsen spräckas.
 //
+// Fem bottar (bottar.js) åker och fiskar medan minst en riktig spelare är inne. De räknas inte som spelare och kostar inga anrop.
+//
 // Meddelanden (JSON):
 //   spelet -> servern  [x, y, h, v, f, bat]    plats, riktning, fart, f = 0 åker/sitter, ±1 fiskar, ±2 drillar (tecknet = sida)
 //                      [namn, level]            när man ansluter och när något av dem ändras
 //   servern -> spelet  [allt, båtar, bort]     allt = 1: listan ersätter allt spelet visste, 0: bara det som ändrats
-//                                              båtar = [id, x, y, h, v, f, bat, namn, level], bort = id på båtar som försvann
-//                                              (namn och level följer bara med när de är nya för mottagaren)
+//                                              båtar = [id, x, y, h, v, f, bat, namn, level, bott], bort = id på båtar som försvann
+//                                              (namn, level och bott följer bara med när de är nya för mottagaren, bott = 1 för bottarna)
 //   "p" -> "o"                                 livstecken, besvaras av Cloudflare utan att väcka objektet
 import { DurableObject } from 'cloudflare:workers';
 import { rentNamn } from './namn.js';
+import { Bottar } from './bottar.js';
 
 const TILLATNA = ['https://melle1010.github.io'];
 const LOKALT = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
@@ -24,6 +27,8 @@ const MAX_BATAR = 30;             // så många båtar som mest får varje spela
 const NARA = 5500, BORTA = 6500;  // en båt börjar synas inom NARA och slutar synas utanför BORTA (skärmen visar som mest ungefär 3 800)
 const TAKT = 250;                 // ändringar samlas ihop och skickas högst så här ofta (ms)
 const TAKT_FARD = 1000;           // åker någon rakt fram räknas det ändå om så här ofta vilka som är nära varandra
+const TAKT_BOTTAR = 2000;         // så ofta räknas bottarna fram när ingen är nära dem
+const SPARA_BOTTAR = 300000;      // hur långt bottarna har kommit sparas så här ofta, och när den sista spelaren går
 const GISSA_MAX = 6;              // sekunder en båt räknas framåt utan nya besked
 const TYST_MAX = 90000;           // inga livstecken på så här länge: telefonen är borta
 const TAK = 20, PER_SEK = 5;      // högst 20 meddelanden i en klump och 5 per sekund i längden
@@ -52,6 +57,12 @@ export class Varld extends DurableObject {
       if (a) this.batar.set(ws, { ...a, andrad: false, nyttNamn: false, ser: null, kvot: TAK, kvotT: 0 });
     }
     this.klocka = 0; this.vidT = 0;
+    this.bottar = null; this.bottarSparade = null; this.sparT = 0;   // bottar: bara medan någon riktig spelare är inne
+    this.utanBottar = false;
+    ctx.blockConcurrencyWhile(async () => {
+      try { this.bottarSparade = await ctx.storage.get('bottar') || null; }
+      catch (e) { console.error(e); this.utanBottar = true; }      // går det inte att läsa ska de inte börja om från början
+    });
   }
 
   fetch(req) {
@@ -100,6 +111,22 @@ export class Varld extends DurableObject {
     this.klocka = setTimeout(() => { this.klocka = 0; this.skicka(); }, ms);
   }
 
+  // Bottarna fram till nu, eller inga alls när ingen riktig spelare är inne. Går något fel där syns de riktiga spelarna ändå.
+  bottarna(nagonInne, nu) {
+    try {
+      if (this.utanBottar || (!nagonInne && !this.bottar)) return [];
+      if (!this.bottar) { this.bottar = new Bottar(this.bottarSparade, nu); this.sparT = 0; }
+      const lista = this.bottar.stega(nu);
+      if (!nagonInne || nu - this.sparT > SPARA_BOTTAR) {
+        this.sparT = nu; this.bottarSparade = structuredClone(this.bottar.spara());
+        this.ctx.storage.put('bottar', this.bottarSparade).catch(e => console.error(e));
+      }
+      if (nagonInne) return lista;
+      this.bottar = null;
+    } catch (e) { console.error(e); this.bottar = null; this.utanBottar = true; }
+    return [];
+  }
+
   // Berättar för varje spelare vad som har ändrats bland de närmaste båtarna
   skicka() {
     const nu = Date.now(), alla = [];
@@ -114,25 +141,30 @@ export class Varld extends DurableObject {
       if (b.v && nu - b.t < GISSA_MAX * 1000) farMot = true;
       alla.push([ws, b]);
     }
+    const bottar = this.bottarna(alla.length > 0, nu); let nagonNara = false;
     for (const [ws, jag] of alla) {
       const forr = jag.ser, nara = [];
-      for (const [, b] of alla) {
-        if (b === jag) continue;
+      const kolla = (b, extra) => {
         const d = Math.hypot(b.nx - jag.nx, b.ny - jag.ny);
-        if (d < NARA || (d < BORTA && forr && forr.has(b.id))) nara.push([d, b]);
-      }
+        if (d < NARA || (d < BORTA && forr && forr.has(b.id))) nara.push([d + extra, b]);
+        return d < BORTA;
+      };
+      for (const [, b] of alla) if (b !== jag) kolla(b, 0);
+      for (const b of bottar) if (kolla(b, 1e6)) nagonNara = true;      // är det trångt går riktiga spelare före
       if (nara.length > MAX_BATAR) { nara.sort((a, b) => a[0] - b[0]); nara.length = MAX_BATAR; }
       const ser = new Set(), nytt = [];
       for (const [, b] of nara) {
         ser.add(b.id);
         const okand = !forr || !forr.has(b.id) || b.nyttNamn;
-        if (b.andrad || okand) nytt.push([b.id, b.nx, b.ny, b.h, b.v, b.f, b.bat, ...(okand && b.namn ? [b.namn, b.level] : [])]);
+        if (b.andrad || okand) nytt.push([b.id, b.nx, b.ny, b.h, b.v, b.f, b.bat, ...(okand && b.namn ? [b.namn, b.level, ...(b.bott ? [1] : [])] : [])]);
       }
       const borta = forr ? [...forr].filter(id => !ser.has(id)) : [];
       jag.ser = ser;
       if (!forr || nytt.length || borta.length) { try { ws.send(JSON.stringify([forr ? 0 : 1, nytt, borta])); } catch (e) {} }
     }
     for (const [, b] of alla) b.andrad = b.nyttNamn = false;
+    for (const b of bottar) b.andrad = b.nyttNamn = false;
+    if (bottar.length) this.snart(nagonNara ? TAKT : TAKT_BOTTAR);
     if (farMot && alla.length > 1) this.snart(TAKT_FARD);
   }
 }

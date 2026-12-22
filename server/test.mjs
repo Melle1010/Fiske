@@ -4,11 +4,13 @@ import assert from 'node:assert';
 const URL_ = process.argv[2] || 'ws://127.0.0.1:8787/v1';
 const vanta = ms => new Promise(r => setTimeout(r, ms));
 const oppna = (origin = 'https://melle1010.github.io') => new Promise((ok, fel) => {
-  const ws = new WebSocket(URL_, { headers: { origin } }), s = { ws, ser: new Map(), namn: new Map(), antal: 0, pong: 0 };
+  const ws = new WebSocket(URL_, { headers: { origin } }), s = { ws, ser: new Map(), namn: new Map(), bottar: new Map(), antal: 0, pong: 0 };
   ws.onmessage = e => {
     if (e.data === 'o') { s.pong++; return; }
-    const [allt, batar, bort] = JSON.parse(e.data); s.antal++;
+    const [allt, alla, bort] = JSON.parse(e.data), batar = alla.filter(b => !b[0].startsWith('bott')), forr = s.ser.size;
+    for (const b of alla) if (b[0].startsWith('bott')) s.bottar.set(b[0], { ...s.bottar.get(b[0]), plats: b.slice(1, 7), ...(b[7] && { namn: b[7], level: b[8], bott: b[9] }) });
     if (allt) s.ser.clear();
+    if (allt || batar.length || bort.some(id => s.ser.has(id)) || s.ser.size !== forr) s.antal++;      // bottarna räknas inte
     for (const b of batar) { if (b.length > 7) s.namn.set(b[0], b.slice(7)); s.ser.set(b[0], b.slice(0, 7)); }
     for (const id of bort) s.ser.delete(id);
   };
@@ -48,5 +50,11 @@ c.sag(X - 14000, Y, 0, 0, 0, 'alu'); await vanta(800);
 assert.strictEqual(a.ser.size, 0); assert.strictEqual(c.ser.size, 0);
 const n = a.antal; await vanta(2500);
 assert.strictEqual(a.antal, n, 'inget skickas när allt står still');
-a.ws.close(); c.ws.close();
+b.ws.close(); c.ws.close();
+
+// de fem bottarna är inne när någon är inne: a åker runt på kartan och letar upp dem
+for (let y = 4000; y < 22000; y += 7000) for (let x = 4000; x < 32000; x += 8000) { a.sag(x, y, 0, 0, 0, 'alu'); await vanta(450); }
+const bottar = [...a.bottar.values()]; console.log(bottar.map(b => `${b.namn} level ${b.level} ${b.plats[5]}`).join(', '));
+assert.strictEqual(bottar.length, 5, 'alla fem bottar'); assert.strictEqual(new Set(bottar.map(b => b.namn)).size, 5);
+a.ws.close();
 console.log('Servern fungerar.');

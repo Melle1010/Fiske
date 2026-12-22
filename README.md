@@ -17,6 +17,7 @@ Designen är inte spikad än. Just nu finns en prototyp för att prova fiskarna,
 | `live/` | Skärmbilder på hur liveeventen ser ut. |
 | `prishopp/` | Rörlig bild på hur priset hoppar uppåt på fångstkortet. |
 | `boss/` | Film och skärmbilder på bossarna. |
+| `droppar/` | Film och bild på vattendropparna när fisken dras upp, före och efter. |
 | `haj/` | Film och skärmbilder på vita hajen, tagna innan den dyraste fisken blev skyddad. |
 | `natur/` | Träden, vassen, marken och molnen i 3D-vyn och på kartan: programmen som gör bilderna, samt film och skärmbilder. Se `natur/LASMIG.md`. |
 | `batdesign/` | Båtens utseende: hur det fungerar, vilka filer det är och hur man lägger till något. Film och skärmbilder. Se `batdesign/LASMIG.md`. |
@@ -320,6 +321,7 @@ Varje spö i butiken har en egen 3D-modell i `prototyp/spomodell.js`: handtag, r
 
 - **3D-vyn:** spöet är en enda form med ett enda material, så det är billigt att rita. Grafikkortet böjer det längs en kurva (`uppdateraSpo` i `prototyp/pov3d.js`), och rullen vevar när man drar. Det byggs lite i taget i bakgrunden när man får ett nytt spö.
 - **När fisken flyger upp:** gubben rycker spöet hårt bakåt över axeln, och linan drar fisken ur vattnet i samma ögonblick. Sedan flyger den fritt i en kastbåge fram till spelaren, med nosen först och vattnet rinnande av sig. Siffrorna för spöet heter `RYCK` och fiskens bana `fiskBana` i `prototyp/pov3d.js`, och hur länge den flyger `UPP_TID` i `prototyp/bat.js`.
+- **Vattendropparna:** när fisken bryter ytan slår vattnet upp i en krona, och sedan slungas droppar av kanten på siluetten när den sprattlar (`brytYtan` och `rinner` i `prototyp/pov3d.js`). Dropparna är genomskinliga, olika stora, får sitt ljus av solen eller månen och gör små ringar där de landar. Grafikkortet räknar ut hela banan från platsen, farten och tiden då droppen föddes (`droppar`), så telefonen behöver inte flytta dem varje bild. Allt annat som stänker i 3D-vyn, som flötet, hajarna och bossarna, använder samma droppar genom `plaska`.
 - **Butiken och båten:** bilder av modellerna, `prototyp/img/spon/` och `prototyp/img/gubbe/spo/`. Kör `node spon/bilder.cjs` när en modell har ändrats.
 - **Ett nytt spö:** en rad i `SPON` i `prototyp/utrustning.js`, en modell med samma id i `BYGG` i `prototyp/spomodell.js`, och `node spon/bilder.cjs`. `node test/spon.js` kontrollerar att inget saknas.
 - Bambuspöet och glasfiberspöet har ingen rulle, precis som riktiga metspön. Rullen kommer med Kastspö med rulle.

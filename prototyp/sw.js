@@ -7,8 +7,11 @@ self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
+  // Spelets egna filer kontrolleras alltid mot servern. Annars kan webbläsaren blanda nya och upp till 10 minuter gamla filer
+  // precis efter en uppdatering, och då passar de inte ihop (så fastnade båten 2026-12-22). Oförändrade filer hämtas inte om.
+  const egen = new URL(e.request.url).origin === location.origin;
   e.respondWith(
-    fetch(e.request).then(svar => {
+    fetch(e.request, egen ? { cache: 'no-cache' } : {}).then(svar => {
       if (svar.ok || svar.type === 'opaque') {
         const kopia = svar.clone();
         caches.open(CACHE).then(c => c.put(e.request, kopia));

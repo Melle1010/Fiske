@@ -865,12 +865,17 @@ function planera(p) {
   else { mal = innanfor(p.x, p.y); vag = [mal]; }
   fast = 0;
 }
+// Andra spelares båtar (online.js) får aldrig stoppa den egna båten: saknas funktionen (webbläsaren kan ha en äldre online.js
+// sparad precis efter en uppdatering) eller går något fel där, åker båten som vanligt.
+function andrasBat(namn, ...a) {
+  try { return window.Online && window.Online[namn] ? window.Online[namn](...a) : null; } catch (e) { console.error(e); return null; }
+}
 cv.addEventListener('pointerdown', e => {
   e.preventDefault();
   if (hugg()) return;                              // nappar det räcker det att trycka var som helst
   // trycker man på en annan spelares båt visas namnet (online.js), och den egna båten åker inte dit
-  const [sx, sy] = skarm(e), annan = window.Online && !kortOppet ? window.Online.vid(sx, sy) : null;
-  if (window.POV3D && window.POV3D.aktiv) { if (annan) window.Online.visaNamn(annan); else window.POV3D.tryck(); return; }  // i 3D-vyn (pov3d.js) åker båten inte när man trycker
+  const [sx, sy] = skarm(e), annan = !kortOppet && andrasBat('vid', sx, sy) || null;
+  if (window.POV3D && window.POV3D.aktiv) { if (annan) andrasBat('visaNamn', annan); else window.POV3D.tryck(); return; }  // i 3D-vyn (pov3d.js) åker båten inte när man trycker
   if (!annan) kastaSen = false;                    // nytt mål: inget kast när båten stannar
   cv.setPointerCapture(e.pointerId);
   if (kortOppet || fiske.fas === 'fangst' || fiske.fas === 'upp') return;
@@ -886,7 +891,7 @@ cv.addEventListener('pointermove', e => {
 cv.addEventListener('pointerup', () => {
   clearTimeout(hallTimer);
   if (!ner) return;
-  if (window.Online) window.Online.visaNamn(hall ? null : ner.annan);
+  andrasBat('visaNamn', hall ? null : ner.annan);
   if (ner.annan && !hall) { ner = null; return; }
   // både efter ett kort tryck och när man hållit inne: båten åker till punkten där fingret släpptes
   hall = null;

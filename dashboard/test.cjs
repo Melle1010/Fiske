@@ -13,7 +13,7 @@ async function kor(code) { anrop++; if (felkod) return { fel: { code: felkod, me
 const nu = Date.now(), ID = n => String(n).padStart(20, 'dashtest');
 const f = (sp, storlek, look, orig, kg, pris, t) => [sp, storlek, look, orig, kg, pris, ...(t ? [nu - t * 60e3] : [])];
 const jag = (n, namn, o = {}) => ({ id: ID(n), namn, level: 5, xp: 700, start: nu - 3 * 864e5, pengar: 1234, tid: 3600, spo: 'bambu', bete: 'mask', bat: 'traeka', omr: ['hemsjon'], kg: 12, kombo: 3, kassa: 0, tjanat: 0, hinkN: 1, hinkV: 80,
-  hink: [f('abborre', 'stor', 'mork', 'vild', 1.2, 80)], akv: [], idx: [['abborre', 7, 1.2, 80, nu - 2 * 864e5], ['gadda', 3, 4, 90, nu - 864e5]], nya: [f('abborre', 'stor', 'mork', 'vild', 1.2, 80, 5)], event: [], kan: 2, ...o });
+  hink: [f('abborre', 'stor', 'mork', 'vild', 1.2, 80)], akv: [], idx: [['abborre', 7, 1.2, 80, nu - 2 * 864e5], ['gadda', 3, 4, 90, nu - 864e5]], nya: [f('abborre', 'stor', 'mork', 'vild', 1.2, 80, 5)], event: [], kan: 3, ...o });
 // plats = [x, y, h, v, f, båt], rapport = det spelet berättar (null = en äldre version av spelet)
 const spelare = (namn, level, plats, rapport) => new Promise(ok => {
   const s = { stangd: 0, platser: new Map(), namn: new Map(), gavor: [], ta: true, rapport }, koppla = () => { const ws = s.ws = new WebSocket('ws://127.0.0.1:8787/v1', { headers: { origin: 'https://melle1010.github.io' } });
@@ -51,7 +51,7 @@ const spelare = (namn, level, plats, rapport) => new Promise(ok => {
   await tryck('Pengar', 'Ge'); await svar('Markera minst en');
   await rad('Farfar Bo').locator('input').check(); await rad('Lugngös88').locator('input').check(); await text('2 markerade'); await s.fill('#mKr', '500'); await tryck('Pengar', 'Ge'); await svar('Skickat till 2 spelare');
   await rad('Farfar Bo').locator('a').click(); await text('Väntar på att komma fram'); assert.match(await s.locator('table', { hasText: 'Väntar på' }).last().innerText(), /500 kr/);
-  await s.getByRole('button', { name: 'Ta tillbaka' }).first().click(); await svar('Tillbakatagen'); await vanta(100); await bild(s, 'utloggad');
+  await s.getByRole('button', { name: 'Ångra' }).first().click(); await svar('Ångrat'); await vanta(100); await bild(s, 'utloggad');
 
   // ---------- en spelare ----------
   await ga('spelare'); await rad('Gammelgäddan').locator('a').click(); await s.waitForSelector('h2:has-text("Gammelgäddan")'); await text('Senaste fångsterna');
@@ -75,6 +75,13 @@ const spelare = (namn, level, plats, rapport) => new Promise(ok => {
   // event som pågår hos spelaren syns och går att avsluta
   eva.rapport.event = [{ id: eva.gavor[4].id, typ: 'extratur', start: new Date().toISOString(), timmar: 1, procent: 75 }]; eva.ws.send(JSON.stringify({ jag: { ...eva.rapport, tid: 22400 } })); await text('Liveevent just nu'); await bild(s, 'spelaren-event', { fullPage: true });
   await s.locator('table', { hasText: 'Liveevent just nu' }).last().getByRole('button', { name: 'Avsluta' }).click(); await svar('Eventet avslutas'); for (let i = 0; i < 30 && eva.gavor.length < 14; i++) await vanta(200); assert.deepStrictEqual([eva.gavor[13].typ, eva.gavor[13].event], ['avsluta', eva.gavor[4].id]);
+  // ta bort saker: frågar alltid först, och går att ge tillbaka. Hajen på nästa kast.
+  const ja = () => s.getByRole('button', { name: 'Ja', exact: true }).click(), fram = async n => { for (let i = 0; i < 40 && eva.gavor.length < n; i++) await vanta(200); assert.strictEqual(eva.gavor.length, n); return eva.gavor.at(-1); }, utanId = ({ id, t, ...g }) => g;
+  await s.fill('#tKr', '700'); await tryck('Pengar', 'Ta bort'); await text('700 kr tas bort. Säker?'); await vanta(1200); assert.strictEqual(eva.gavor.length, 14, 'inget händer före Ja'); await ja(); await svar('Skickat till'); assert.deepStrictEqual(utanId(await fram(15)), { typ: 'ta', vad: 'pengar', antal: 700 }); await text('Bort: 700 kr');
+  await s.locator('tr', { hasText: 'Bort: 700 kr' }).getByRole('button', { name: 'Ge tillbaka' }).click(); await svar('Skickat till'); assert.deepStrictEqual(utanId(await fram(16)), { typ: 'lamna', av: eva.gavor[14].id }); await text('Tillbaka det som togs bort'); assert.strictEqual(await s.getByRole('button', { name: 'Ge tillbaka' }).count(), 0);
+  await s.locator('#tSak').locator('xpath=..').getByRole('button').click(); await ja(); await svar('Skickat till'); { const g = await fram(17); assert.deepStrictEqual([g.vad, g.sak], ['sak', eva.rapport.bat]); }
+  await s.locator('summary', { hasText: 'Hinken' }).click(); await s.locator('details', { hasText: 'Hinken' }).locator('tbody tr').first().getByRole('button').click(); await ja(); await svar('Skickat till'); { const g = await fram(18); assert.strictEqual(g.vad, 'hink'); assert(eva.rapport.hink.some(f => f.join() === g.fisk.join())); }
+  await s.selectOption('#gHaj', 'mork'); await tryck('Haj på nästa kast', 'Lägg ut'); await svar('Skickat till'); assert.deepStrictEqual(utanId(await fram(19)), { typ: 'haj', haj: 'mork' }); await bild(s, 'spelaren-ta', { fullPage: true });
   await ga('spelare'); await rad('Farfar Bo').locator('a').click(); await text('Går bara när spelaren är inne'); assert(await faltrad('Ladda om spelet').getByRole('button').isDisabled());
   // anteckning, dölj, koppla bort, släpp in
   await ga('spelare'); await rad('Elak Kalle').locator('a').click(); await s.waitForSelector('h2:has-text("Elak Kalle")'); await s.fill('#sAnt', '<b>Håll koll'); await tryck('Anteckning', 'Spara anteckning'); await svar('sparad'); assert.strictEqual(await uppg('Anteckning'), '<b>Håll koll');

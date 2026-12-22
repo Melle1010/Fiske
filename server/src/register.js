@@ -16,7 +16,7 @@ export const EVENT = {
   fiskpris: 500, akvarium: 1000, batrea: 90, sporea: 90, betesrea: 90, kortrea: 90, allrea: 90, merxp: 1000, medvind: 100,
 };
 // gåvor som äldre versioner av spelet inte förstår: de väntar tills spelet har laddat om (KAN i prototyp/gavor.js)
-const NYARE = { event: 2, avsluta: 2, nasta: 2, haj: 3 };
+const NYARE = { event: 2, avsluta: 2, nasta: 2, haj: 3, ta: 3, lamna: 3 };
 const DAGAR = 30, FANGSTER = 40, GAVOR = 50, FATT = 40, LOGG = 1000, LISTA = 200, STATISTIK = 500;
 
 const ord = x => typeof x === 'string' && /^[a-z0-9_-]{1,24}$/.test(x) ? x : '';
@@ -162,6 +162,16 @@ export function gava(g, krav) {
     }
     case 'event': { const { typ, ...e } = event(g, krav); return { typ: 'event', event: typ, ...e }; }
     case 'haj': krav(['vit', 'mork', 'ingen'].includes(g.haj), 'Välj en haj.'); return { typ: 'haj', haj: g.haj };      // nästa kast blir en haj (prototyp/haj.js). ingen = ångra
+    // tar bort något från spelaren. Utan antal eller fisk = allt. Spelet minns vad som togs, så att lamna kan ge tillbaka exakt det.
+    case 'ta': {
+      const ut = { typ: 'ta', vad: g.vad };
+      if (g.vad === 'pengar') { if (g.antal !== undefined) ut.antal = n(g.antal, 1, 1e15, 'Skriv hur många kronor som ska tas bort.'); }
+      else if (g.vad === 'sak') { krav(ord(g.sak), 'Välj en sak.'); ut.sak = g.sak; }
+      else if (g.vad === 'omrade') { krav(ord(g.omrade), 'Välj ett område.'); ut.omrade = g.omrade; }
+      else { krav(g.vad === 'hink' || g.vad === 'akv', 'Välj vad du vill ta bort.'); const f = g.fisk; if (f !== undefined) { krav(Array.isArray(f) && f.length === 6 && f.slice(0, 4).every(ord) && f.slice(4).every(Number.isFinite), 'Välj en fisk.'); ut.fisk = f; } }
+      return ut;
+    }
+    case 'lamna': krav(ord(g.av), 'Välj vad du vill ge tillbaka.'); return { typ: 'lamna', av: g.av };
     case 'avsluta': krav(g.event === '*' || ord(g.event), 'Välj ett event.'); return { typ: 'avsluta', event: g.event };
     case 'tur': case 'rea': return { typ: g.typ, procent: n(g.procent, 1, g.typ === 'rea' ? 90 : 500, g.typ === 'rea' ? 'Skriv en rabatt mellan 1 och 90 %.' : 'Skriv mellan 1 och 500 % extra tur.'), minuter: n(g.minuter, 1, 10080, 'Skriv en tid mellan 1 minut och 7 dygn.') };
     case 'flytta': return { typ: 'flytta', x: n(g.x, 0, 32000, 'Välj en plats på kartan.'), y: n(g.y, 0, 22000, 'Välj en plats på kartan.') };

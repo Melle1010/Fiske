@@ -133,6 +133,11 @@ window.utrustning = {
     if (!u.ager.includes(id) || RANGORDNAT.includes(typ)) return false;
     u[typ] = id; window.SPEL.spara(); this.meddela(); return true;
   },
+  // tar bort en sak (från dashboarden, gavor.js). Startsakerna går inte att ta bort, och det bästa som är kvar används.
+  taBort(id) {
+    const u = lage(); if (!u.ager.includes(id) || START().ager.includes(id)) return false;
+    u.ager = u.ager.filter(x => x !== id); lage(); this.meddela(); return true;
+  },
   // anropas när något ändras (t.ex. ny båt) – bat.js och fiske-koden kan lyssna
   vidAndring: fn => lyssnare.push(fn),
   meddela: () => lyssnare.forEach(fn => { try { fn(); } catch (e) { console.error(e); } }),

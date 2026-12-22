@@ -48,6 +48,11 @@ assert((await ge({ typ: 'pengar', antal: 5 }, [999])).fel); assert((await ge({ t
   // hajen: bara de som finns, och spelet får den först när det förstår den
   assert((await ge({ typ: 'haj', haj: 'blå' })).fel); assert(!(await ge({ typ: 'haj', haj: 'mork' })).fel); const haj = () => R.attGe(R.hamta(1)).filter(g => g.typ === 'haj').map(g => g.haj); assert.deepStrictEqual(haj(), []);
   R.rapport({ ...jag(1), kan: 3, haj: 'mork' }, 'x', [1, 1], nu); assert.deepStrictEqual(haj(), ['mork']); assert.strictEqual(R.detalj(1).haj, 'mork');
+  // ta bort: allt kontrolleras, bara en spelare i taget, och tomt belopp blir aldrig "alla pengar"
+  const fisk = ['gadda', 'stor', 'vanlig', 'vild', 4.123, 90];
+  for (const g of [{ vad: 'pengar', antal: null }, { vad: 'pengar', antal: 0 }, { vad: 'pengar', antal: -5 }, { vad: 'pengar', antal: 1.5 }, { vad: 'sak' }, { vad: 'omrade' }, { vad: 'idx' }, {}, { vad: 'hink', fisk: ['<b>', 'stor', 'vanlig', 'vild', 1, 1] }, { vad: 'akv', fisk: null }]) assert((await ge({ typ: 'ta', ...g })).fel, JSON.stringify(g)); assert((await ge({ typ: 'lamna' })).fel);
+  for (const g of [{ vad: 'pengar', antal: 5 }, { vad: 'pengar' }, { vad: 'sak', sak: 'plast' }, { vad: 'omrade', omrade: 'storsjon' }, { vad: 'hink', fisk }, { vad: 'akv' }]) { l = await ge({ typ: 'ta', ...g }); assert(!l.fel, l.fel); const { id, t, ...sist } = l.spelaren.gavor.at(-1); assert.deepStrictEqual(sist, { typ: 'ta', ...g }); assert.match(R.detalj(1).logg[0].text, /^Tog bort /); }
+  assert((await ge({ typ: 'ta', vad: 'pengar', antal: 5 }, [1, 2])).fel, 'en i taget'); assert(!(await ge({ typ: 'lamna', av: 'gprov123' })).fel);
   const s = (await skotsel(v, { gor: 'lage', visa: { statistik: true } })).statistik; assert(s.antal > 1 && s.topp.level.length <= 10 && s.topp.level[0][2] >= s.topp.level[1][2] && s.dagar.length && s.arter.length && !JSON.stringify(s).includes(jag(1).id)); }
 
 // dölja, koppla bort, släppa in, ta bort ur registret

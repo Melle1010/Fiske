@@ -806,6 +806,12 @@ function flytta(x, y) {
   return true;                                             // inget vatten där: låt båten ligga
 }
 
+// Ligger båten i ett område som har låsts (gavor.js) flyttas den till närmaste vatten som går att nå. Ger false om det inte går att säga än.
+function friaBaten() {
+  if (!redo || !D || !window.Vagsok || fiske.fas !== 'sitter' || kortOppet || window.UPPLASNING.sparrar.some(s => s.oppen && !window.UPPLASNING.upplast(s.o.id))) return false;
+  const p = window.Vagsok.nabar(START, bat); return p === undefined ? false : p ? flytta(bat.x, bat.y) : true;
+}
+
 function ritaOverlay(t) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, cv.width, cv.height);
@@ -989,7 +995,7 @@ function slutaFiska() {
   if (f !== 'siktar' && f !== 'kastar' && f !== 'vantar' && f !== 'napp') return;
   fiske.flote = null; byt('sitter');
 }
-window.__bat = { ritaBat, flytta, ritaNu: n => { if (n !== ritadVid) ritaNu(n); }, bakomKort, bat, kam, fiske, kasta, hugg, slutaFiska, avbrytVanta: () => { zoomKvar = 0; }, vantaOm: () => { if (zoomKvar > 0) zoomKvar = ZOOM_VANTA; }, get zoom() { return zoom; }, get zoomKvar() { return zoomKvar; }, fiskPos: FISK_POS, CM, batNu, VE, get kortOppet() { return kortOppet; }, strand, fritt, get bojar() { return bojar; }, get spar() { return spar; }, set spar(v) { spar = v; }, get mal() { return mal; }, get vag() { return vag; }, planera, steg: (dt, t) => uppdatera(dt, t), get hall() { return hall; }, get splash() { return splash.length; }, gl: !!prog };
+window.__bat = { ritaBat, flytta, friaBaten, ritaNu: n => { if (n !== ritadVid) ritaNu(n); }, bakomKort, bat, kam, fiske, kasta, hugg, slutaFiska, avbrytVanta: () => { zoomKvar = 0; }, vantaOm: () => { if (zoomKvar > 0) zoomKvar = ZOOM_VANTA; }, get zoom() { return zoom; }, get zoomKvar() { return zoomKvar; }, fiskPos: FISK_POS, CM, batNu, VE, get kortOppet() { return kortOppet; }, strand, fritt, get bojar() { return bojar; }, get spar() { return spar; }, set spar(v) { spar = v; }, get mal() { return mal; }, get vag() { return vag; }, planera, steg: (dt, t) => uppdatera(dt, t), get hall() { return hall; }, get splash() { return splash.length; }, gl: !!prog };
 // för omraden.js (spärrarna mellan områdena)
 Object.defineProperties(window.__bat, { skala: { get: () => S }, W: { get: () => W }, H: { get: () => H }, CY: { get: () => CY }, vkant: { get: () => VK }, redo: { get: () => !!D }, varld: { get: () => [KW * VE, KH * VE] }, tillVarld: { value: tillVarld } });
 })();

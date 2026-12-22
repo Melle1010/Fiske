@@ -53,6 +53,7 @@ zonen räknas ut ur klockan, så inget sparas och platserna är desamma efter en
 
 `npx wrangler deploy` i den här mappen, inloggad på kontot. Servern läggs inte ut av GitHub när main ändras. Lägg ut servern före
 spelet om meddelandena ändras, och låt gamla versioner av spelet fungera (använd annars en ny adress, `/v2`).
+Är någon spelare inne kan servern köra kvar den gamla koden i upp till fem minuter efter utläggningen. Vänta innan du kollar live.
 Får spelet en ny adress ska den läggas till i `TILLATNA` i `src/index.js` och i `adress` i `prototyp/online.js`.
 
 ## Vad gratisnivån räcker till

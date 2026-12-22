@@ -1,17 +1,15 @@
 // Delar in stränderna i zoner för guld- och diamantplatserna. Skriver src/platsdata.js.
 // Sträckorna de kan ligga på står i GULDDATA i ../prototyp/kustdata.js, skapad av kuster.mjs. Kör efter kuster.mjs när kartan har ändrats:
-// node verktyg/platser.mjs   och sedan node verktyg/platsvagar.mjs och node platstest.mjs
+// node verktyg/platser.mjs   och sedan node verktyg/platsvagar.mjs och node platstest.mjs. En annan värld: --varld amazonas (se karta.mjs)
 import fs from 'node:fs';
-import vm from 'node:vm';
-import { strandfalt, omradesfalt, nabart, OMR, KANT } from './karta.mjs';
+import { strandfalt, omradesfalt, nabart, spelKuster, serverfil, perOmrade, OMR, KANT } from './karta.mjs';
 const { bredd, fritt } = strandfalt(), omrade = omradesfalt();
-const c = { window: {}, performance: { now: () => 0 } }; vm.createContext(c); for (const f of ['kustdata.js', 'kuster.js']) vm.runInContext(fs.readFileSync(new URL('../../prototyp/' + f, import.meta.url), 'utf8'), c);
-const K = c.window.Kuster, { KUSTDATA, GULDDATA } = c.window;
+const { K, KUSTDATA, GULDDATA } = spelKuster();
 
 // Antal zoner i varje område. En zon har högst en guldplats och en diamantplats åt gången. Hur ofta de dyker upp i varje område
 // finjusteras med TAKT i src/platser.js, så att man hittar lika många i alla områden (node platstest.mjs visar det).
 //            Hemsjön, Skogstj., Storsjön, Myrtj., Långsjön, Fjällsjön, Skärgården, Havet
-const ZONER = [2, 2, 4, 2, 3, 2, 2, 2];
+const ZONER = perOmrade([2, 2, 4, 2, 3, 2, 2, 2], [2, 3, 4]);
 const BREDVID = 140;                               // så långt från mitten lägger sig en bott, åt endera hållet längs stranden (tillPlats i src/bottar.js)
 
 let fro = 11; const slump = () => { fro = (fro * 48271) % 2147483647; return fro / 2147483647; };
@@ -43,7 +41,8 @@ OMR.forEach((namn, o) => {
   console.log(namn.padEnd(13), 'zoner med', bast.z.map(l => l.length).join(', '), 'stränder av', alla.length, ' minst till land', Math.round(Math.min(...alla.map(q => q.rum))));
 });
 const rad = (q, _, z) => [q.str, q.x, q.y, q.v, q.kust.map(k => OMR.indexOf(k.o) + '.' + k.str).join('/'), z.filter(a => a !== q && K.krockar(a.S, q.S)).map(a => a.str).join('/')].join();
-fs.writeFileSync(new URL('../src/platsdata.js', import.meta.url), `// Skapad av verktyg/platser.mjs, ändra inte för hand. En rad per zon: stränderna där guld- och diamantplatser kan dyka upp. För varje strand:
+fs.mkdirSync(new URL('.', serverfil('platsdata.js')), { recursive: true });
+fs.writeFileSync(serverfil('platsdata.js'), `// Skapad av verktyg/platser.mjs, ändra inte för hand. En rad per zon: stränderna där guld- och diamantplatser kan dyka upp. För varje strand:
 // numret i GULDDATA (../prototyp/kustdata.js), mitten x,y ute i vattnet, åt vilket håll stranden går, kustområdenas stränder (område.nummer) som
 // ligger på samma ställe, och de andra stränderna i zonen som går in i den här.
 export const ZONER = [

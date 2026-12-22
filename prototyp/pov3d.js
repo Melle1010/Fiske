@@ -9,7 +9,7 @@ import * as THREE from './tre.js';   // three.js r188 (MIT), bara de delar som a
 
 const B = () => window.__bat;
 const scen = document.querySelector('.bat-scen');
-if (scen) start();
+if (scen && window.Spomodell) start();      // saknas spöna (webbläsaren kan ha en äldre index.html precis efter en uppdatering) fiskar man i 2D-vyn som vanligt
 
 function start() {
 THREE.ColorManagement.enabled = false;        // färgerna skrivs som de ska synas (samma som 2D-shadern)
@@ -530,7 +530,7 @@ function byggBat(info) {
 const GUBBE = { siktar: [230, 145, 170, 50], kastar: [280, 110, 45, 50], vantar: [285, 120, 45, 50], drillar: [270, 170, 50, 50], sitter: [120, 90, 45, 45] };
 const gubbTex = {};
 function gubbTextur(k) {                    // samma bild som i 2D-vyn, med det spö man har (bat.js)
-  const im = B().gubbBild(k), g = gubbTex[k]; if (!im || (g && g.image === im)) return g;
+  const im = B().gubbBild && B().gubbBild(k), g = gubbTex[k]; if (!im || (g && g.image === im)) return g;
   if (g) g.dispose();
   const t = gubbTex[k] = new THREE.CanvasTexture(im); t.anisotropy = 4; return t;
 }

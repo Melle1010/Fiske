@@ -113,7 +113,7 @@ function haspelrulle(F, s, k, { hus, spole, detalj, lina = LINA, knopp }) {
   F.svarv(m([[.02, .0235], [.0215, .0242], [.0265, .0242], [.028, .0225]]), spole, G); F.svarv(m([[.028, .0205], [.036, .0208], [.05, .0203]]), { ...lina, t: 13 }, G);                      // spolen med lina
   F.svarv(m([[.05, .0215], [.0515, .0236], [.0535, .0236], [.056, .0205], [.0572, .0168]]), spole, G); F.svarv(m([[.0572, .0168], [.0572, .0135], [.0545, .013]]), MORK, G);
   F.svarv(m([[.0545, .0125], [.063, .0118], [.065, .0095], [.065, 0]]), { ...detalj, t: 7 }, G);                                                                     // bromsratten
-  for (const x of [-1, 1]) F.stag([x * .0245 * k, y, S(.012)], [x * .0285 * k, y, S(.046)], .0068 * k, .0045 * k, hus, { ank: s, del: 2, seg: 10, kx: x ? .55 : 1, ky: 1 });      // armarna
+  for (const x of [-1, 1]) F.stag([x * .0245 * k, y, S(.012)], [x * .0285 * k, y, S(.046)], .0068 * k, .0045 * k, hus, { ank: s, del: 2, seg: 10, kx: .55 });      // armarna
   const by = []; for (let i = 0; i <= 14; i++) { const v = i / 14 * Math.PI; by.push([-Math.cos(v) * .0285 * k, y + Math.sin(v) * .031 * k, S(.046 + Math.sin(v) * .013)]); } F.trad(by, .0013 * k, STAL, { ank: s, del: 2 });
   F.stag([-.026 * k, y, S(.044)], [-.0345 * k, y, S(.047)], .0042 * k, .0034 * k, detalj, { ank: s, del: 2, seg: 10 });                                                      // linrullen
   // veven sitter åt vänster
@@ -191,7 +191,7 @@ const BYGG = {
   // bambukäpp med snöre runt handtaget, linan knuten i toppen
   bambu(F) {
     const leder = [0]; for (let s = .075, d = .15; s < LANG; s += d, d = Math.min(.235, d * 1.07)) leder.push(s); leder.push(LANG);
-    const ute = leder.map((_, i) => [Math.sin(i * 2.4) * .0024, Math.cos(i * 1.7) * .002]), rb = s => lerp(.0142, .0026, Math.pow(s / LANG, .9)), gul = yta(0xd9b168, 0, .5, 2), led = yta(0x8d6a34, 0, .3, 2), ljus = yta(0xe9cf94, 0, .4, 2);
+    const rb = s => lerp(.0142, .0026, Math.pow(s / LANG, .9)), gul = yta(0xd9b168, 0, .5, 2), led = yta(0x8d6a34, 0, .3, 2), ljus = yta(0xe9cf94, 0, .4, 2);
     for (let i = 0; i < leder.length - 1; i++) {
       const a = leder[i], b = leder[i + 1], l = b - a, r = rb, p = [[a, r(a) * (i ? 1.02 : .9), led], [a + .0015, r(a) * 1.19, led], [a + .005, r(a) * 1.21, ljus], [a + .0085, r(a) * 1.06, ljus], [a + .011, r(a) * 1.0, gul], [a + l * .5, r(a + l * .5) * .97, gul], [b - .012, r(b) * 1.03, gul], [b, r(b) * 1.12, led]];
       const q = i === 0 ? [[0, 0, led], [.001, r(0) * .9, led], [.004, r(0), gul], ...p.slice(5)] : p;
@@ -202,7 +202,7 @@ const BYGG = {
     for (const s of [.1, .418]) lindning(F, () => R - .0012, s, .014, yta(0x7a3420, 0, .3, 5));
     lindning(F, rb, LANG - .035, .03, yta(0xa8301f, 0, .4, 5)); lindning(F, rb, LANG - .11, .016, yta(0xa8301f, 0, .4, 5));
     F.ring([0, .003, LANG + .003], [1, 0, 0], .004, .0009, yta(0xe8e2cc, 0, .3), { ank: LANG, seg: 10 });
-    return { lina: [[0, .0035, LANG - .035], [0, .003, LANG]], bojning: 1.15, ute };
+    return { lina: [[0, .0035, LANG - .035], [0, .003, LANG]], bojning: 1.15 };
   },
   // teleskopspö av glasfiber: varje del är smalare än den förra
   glasfiber(F) {
@@ -351,7 +351,7 @@ void main(){
     float fr=1.-max(dot(N,V),0.),n=br(vec2(a*2.,s*16.))+.5*br(vec2(a*5.,s*45.));vec3 skift=.5+.5*cos(6.2832*(fr*.9+n*.55+s*.35+uT*.06+vec3(0.,.33,.67)));
     f=mix(f,skift*1.05,.42);sjalv=.10+.10*pow(.5+.5*sin(s*5.-uT*1.6),8.);
   }else if(typ==11.){                                // graverade slingor i metall
-    float q=s/.03,p=a*3.,v=sin(p+sin(q*6.2832)*1.6)*sin(p-sin(q*6.2832)*1.6),w=smoothstep(.0,.12,abs(v))*1.;w=mix(1.,w,syns(q*6.));f*=.58+.42*w;b*=.75+.25*w;
+    float q=s/.03,p=a*3.,v=sin(p+sin(q*6.2832)*1.6)*sin(p-sin(q*6.2832)*1.6),w=smoothstep(0.,.12,abs(v));w=mix(1.,w,syns(q*6.));f*=.58+.42*w;b*=.75+.25*w;
   }else if(typ==12.){                                // ljusa blixtar inuti lacken
     float d=9.;for(int i=0;i<2;i++){float o=float(i)*3.1416+1.2,z=a-o+(br(vec2(s*26.,float(i)*9.))-.5)*2.4+(br(vec2(s*90.,float(i)*5.+2.))-.5)*.9;z=abs(mod(z+3.1416,6.2832)-3.1416);d=min(d,z);}
     float g=exp(-d*5.),k=.55+.45*pow(.5+.5*sin(uT*1.3-s*3.),6.);f=mix(f,vec3(.80,.93,1.),clamp(g*1.4,0.,1.)*k);sjalv=g*.55*k;metall*=1.-g;

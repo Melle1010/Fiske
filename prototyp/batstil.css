@@ -1,4 +1,4 @@
-/* Designa båten: 3D-vyn överst och menyn under (stående), eller menyn till höger (liggande). Samma stil som resten av spelet. */
+/* Ändra utseende (batvy.js): 3D-vyn överst och menyn under (stående), eller menyn till höger (liggande). Samma stil som resten av spelet. */
 .bd{position:fixed;inset:0;z-index:50;display:none;flex-direction:column;background:#cfe5f4}
 .bd.oppen{display:flex;animation:tona .25s}
 .bd-scen{position:relative;flex:1;min-height:0;margin-bottom:-30px}
@@ -29,8 +29,7 @@
 .bd-rutor button.vald::after{content:"";position:absolute;top:-6px;right:-5px;width:25px;height:25px;border-radius:50%;background:var(--gron) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center/19px no-repeat;box-shadow:0 0 0 3px #fff}
 .bd-bild{position:relative;display:flex;align-items:center;justify-content:center;width:100%;height:72px}
 .bd-bild img{max-width:100%;max-height:100%;object-fit:contain}
-.bd-bild img[data-sak]{height:100%;opacity:0}
-.bd-bild img.fram{opacity:1;transition:opacity .2s}
+.bd-bild img:not([src]){opacity:0}
 .bd-ingen{width:40px;height:40px;color:var(--grå)}
 .bd-namn{display:flex;align-items:center;min-height:2.24em;text-align:center}
 .bd-farg .bd-namn,.bd-monster .bd-namn,.bd-flagga .bd-namn,.bd-pryl .bd-namn{min-height:1.2em}
@@ -43,6 +42,7 @@ i.bd-farg.yta2{background:radial-gradient(circle at 34% 26%,rgba(255,255,255,.6)
 .bd-rutor .last{background:#eef2f6;color:var(--ink2);box-shadow:0 3px 0 #d5dde6}
 .bd-rutor .last .bd-bild>:not(.bd-las){filter:grayscale(1);opacity:.5}
 .bd-rutor .last.visad{border-color:#8fa0b4}
+.bd-rutor .ny .bd-bild::before{content:"Ny";position:absolute;left:0;top:-2px;z-index:1;padding:1px 9px;border-radius:12px;background:var(--rod);color:#fff;font-size:14px;font-weight:900}
 .bd-las{position:absolute;right:2px;bottom:-3px;width:27px;height:27px;border-radius:50%;background:#4a5d78;color:#fff;display:flex;align-items:center;justify-content:center}
 .bd-las svg{width:16px;height:16px}
 .bd-klar{flex:none;min-height:62px;font-size:26px;margin-top:4px}
@@ -78,5 +78,5 @@ i.bd-farg.yta2{background:radial-gradient(circle at 34% 26%,rgba(255,255,255,.6)
 }
 
 /* knappen i butiken, på kortet för båten man har */
-.sak-knapp .bd-oppna{background:var(--bla);color:#fff;box-shadow:0 6px 0 var(--blaK);margin-top:8px}
+.sak-knapp [data-utseende]{margin-top:8px}
 @media (prefers-reduced-motion:reduce){.bd,.bd *{animation:none}}

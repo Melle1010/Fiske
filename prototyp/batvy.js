@@ -1,15 +1,13 @@
-// ================= DESIGNA BÅTEN: vyn där man väljer hur båten ser ut =================
-// oppna({ bat, stil, spelare, klar }) visar vyn över hela skärmen. Allt man trycker på syns direkt på båten.
-// stil = { farg, monster, flagga, trofeer: [id|null, id|null, id|null], prylar: [id] } är allt som behöver sparas.
+// ================= ÄNDRA UTSEENDE: vyn där man väljer hur båten ser ut (listorna och det sparade finns i batstil.js) =================
+// BATVY.oppna({ bat, stil, art, klar }) visar vyn över hela skärmen. Allt man trycker på syns direkt på båten. klar(stil) när man är färdig.
+// BATVY.fota(bat, stil, egen) ritar båten rakt ovanifrån till kartan, butiken och andra spelare. Samma scen används, så det går inte medan vyn är öppen.
+// Scenen byggs första gången den behövs och släpps efter en stund, så att telefonens minne räcker till resten av spelet.
 import * as THREE from './tre.js';
-import { byggBat, FARG } from './bat3d.js';
-import { byggSak, stallSak, klocka } from './saker3d.js';
-import { byggScen, SOL } from './scen.js';
-import { FARGER, MONSTER, FLAGGOR, TROFEER, PRYLAR, PLATSER, ORIGINAL_M, kravFor, ritaSida } from './sortiment.js';
 
+const { byggBat, FARG, linj } = window.BAT3D, { byggSak, stallSak, klocka, TROFE } = window.BATSAKER, { byggScen, SOL } = window.BATSCEN;
+const { FARGER, MONSTER, FLAGGOR, TROFEER, PRYLAR, PLATSER, ORIGINAL_M, STANDARD, rena, malad, ritaSida, krav, arNy } = window.BATSTIL;
 const lerp = (a, b, k) => a + (b - a) * k, klamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const mjuk = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
-export const STANDARD = () => ({ farg: 'original', monster: 'inget', flagga: 'ingen', trofeer: Array(PLATSER).fill(null), prylar: [] });
 
 // ---------- flikarna ----------
 const svg = d => `<svg class="seg-ikon" viewBox="0 0 48 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
@@ -29,8 +27,8 @@ const VYER = {
   livboj: [12, 10, .52, [-.5, .2, .3]], fika: [38, 32, .46, [-.5, .25, -.1]], blommor: [18, 14, .5, [.6, .25, .4]], lykta: [58, 11, .6, [1.3, .4, 0]], hav: [44, 34, .56, [.35, .2, 0]], slinga: [38, 13, .86, [-.1, 0, 0]], ankare: [48, 10, .48, [1.3, .15, .3]], mas: [38, 15, .42, [-1.4, .55, -.3]],
 };
 
-let R = null, scen = null, kamera = null, skal = null, bat = null, batId = '', stil = STANDARD(), spelare = null, vidKlar = null, flik = 'farg', oppen = false, visad = null, bygger = 0;
-const saker = new Map();                    // nyckel -> { g, id, t (0–1 på väg in), ut }
+let R = null, scen = null, kamera = null, skal = null, bat = null, batId = '', stil = STANDARD(), art = '', vidKlar = null, flik = 'farg', oppen = false, visad = null, bygger = 0;
+let saker = new Map();                      // nyckel -> { g, id, t (0–1 på väg in), ut }
 const rorelse = new THREE.Group();          // allt som gungar tillsammans
 const gung = { r: 0, vr: 0, p: 0, vp: 0, y: 0, vy: 0 };
 const kam = { nu: [70, 34, 1.35, new THREE.Vector3(-.1, .2, 0)], fran: null, till: null, t: 1, drag: 0, dragH: 0, tyst: 0 };
@@ -38,7 +36,6 @@ let W = 0, H = 0, langre = 1, tid = 0, senast = 0, kvallNu = 0, kvallMal = 0, sv
 
 // ---------- 3D ----------
 function start() {
-  THREE.ColorManagement.enabled = true;
   R = new THREE.WebGLRenderer({ canvas: skal.querySelector('canvas'), antialias: true, alpha: true, powerPreference: 'high-performance' });
   R.toneMapping = THREE.NeutralToneMapping; R.toneMappingExposure = 1.06; R.shadowMap.enabled = true; R.shadowMap.autoUpdate = false; R.shadowMap.type = THREE.PCFShadowMap;
   scen = byggScen(R); kamera = new THREE.PerspectiveCamera(38, 1, .1, 900); scen.scene.add(rorelse); scen.kvall(0);
@@ -46,7 +43,7 @@ function start() {
   FARG.gammal.value = mk(); FARG.ny.value = mk();
   // gnistor när en trofé landar
   const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.translate(32, 32); x.fillStyle = '#fff'; x.beginPath(); for (let i = 0; i < 8; i++) { const r = i % 2 ? 6 : 30, a = i * Math.PI / 4; x.lineTo(Math.cos(a) * r, Math.sin(a) * r); } x.fill();
-  const m = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), color: 0xffe9a8, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+  const m = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), color: linj(0xffe9a8), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
   gnistor = Array.from({ length: 26 }, () => { const s = new THREE.Sprite(m.clone()); s.visible = false; s.renderOrder = 6; scen.scene.add(s); return s; });
 }
 const fargAv = id => FARGER.find(f => f.id === id) || FARGER[0];
@@ -55,7 +52,7 @@ function mala(direkt) {
   if (svepT < 1) svepT = FARG.svep.value = 1;
   byt(FARG.gammal, FARG.ny); FARG.ger.value.copy(FARG.ner.value); FARG.gyta.value.copy(FARG.nyta.value);
   const t = FARG.ny.value, c = t.image; ritaSida(c.getContext('2d'), c.width, c.height, f, stil.monster, ORIGINAL_M[batId]); t.needsUpdate = true;
-  const k = new THREE.Color(f.hex || '#ffffff'), [me, ma, sk] = f.yta || [0, .3, 0]; FARG.ner.value.set(k.r, k.g, k.b, f.hex ? 1 : 0); FARG.nyta.value.set(me, ma, sk, 0);
+  const k = linj(f.hex || '#ffffff'), [me, ma, sk] = f.yta || [0, .3, 0]; FARG.ner.value.set(k.r, k.g, k.b, f.hex ? 1 : 0); FARG.nyta.value.set(me, ma, sk, 0);
   svepT = FARG.svep.value = direkt ? 1 : 0;
 }
 async function stallIn(id) {                // bygger båten (och flyttar över allt som sitter på den)
@@ -68,22 +65,24 @@ const onskade = () => {                     // vilka saker som ska synas just nu
   const l = new Map(); if (stil.flagga !== 'ingen') l.set('flagga', 'flagga-' + stil.flagga);
   stil.trofeer.forEach((t, i) => { if (t) l.set('trofe' + i, t); }); for (const p of stil.prylar) l.set(p, p); return l;
 };
+// pokalerna räknar själva ut färgen som den ska synas, men i spegelbilden och på fotona ska den vara linjär som allt annat
+const fixaPokal = g => g.traverse(o => { const u = o.material && o.material.uniforms; if (u && u.linjar) o.onBeforeRender = R => { u.linjar.value = R.getRenderTarget() ? 1 : 0; u.t.value = tid; }; });
 async function ordna(direkt) {              // lägger till och tar bort saker så att båten stämmer med stilen
   const vill = onskade(), nr = ++bygger;
   for (const [k, s] of [...saker]) if (s.ut === undefined && vill.get(k) !== s.id) { if (direkt || k === 'flagga') { rorelse.remove(s.g); } else { s.ut = 0; saker.set(k + '~' + nr, s); } saker.delete(k); }
   for (const [k, id] of vill) {
     if (saker.has(k)) continue;
     const s = { id, t: direkt ? 1 : 0, g: new THREE.Group(), landat: !!direkt }; saker.set(k, s);
-    const g = await byggSak(id, spelare, bat); if (saker.get(k) !== s) continue;
+    const g = await byggSak(id, art, bat); if (saker.get(k) !== s) continue; fixaPokal(g);
     stallSak(g, id, bat, k.startsWith('trofe') ? +k[5] : 0); s.inne = g; s.g.add(g); rorelse.add(s.g); s.klar = true;
   }
   R.shadowMap.needsUpdate = true;
 }
 function landa(s) {                         // båten gungar till, ringar på vattnet, och gnistor runt en trofé
-  const p = s.inne.position, tung = /^(pokal|gadda|mal|stor|haj|rekord|ankare|fika)/.test(s.id) ? 1 : .45;
+  const p = s.inne.position, tung = TROFE.test(s.id) || s.id === 'ankare' || s.id === 'fika' ? 1 : .45;
   gung.vr += p.z * .32 * tung + .02; gung.vp += -p.x * .1 * tung; gung.vy -= .16 * tung;
   const u = scen.vatten.material.uniforms.uPlums.value; u.set(p.x * .4, p.z * .4, .5, tung);
-  if (/^(pokal|gadda|mal|stor|haj|rekord)/.test(s.id)) gnistor.forEach((g, i) => { const a = i / 26 * 6.283 * 3.1, r = .16 + .1 * ((i * 7) % 5) / 5; g.position.set(p.x + Math.cos(a) * r, p.y + .1 + .4 * ((i * 11) % 7) / 7, p.z + Math.sin(a) * r); g.userData = { t: -((i * 5) % 9) * .03, v: new THREE.Vector3(Math.cos(a) * .35, .35 + .3 * ((i * 3) % 5) / 5, Math.sin(a) * .35) }; g.visible = true; });
+  if (TROFE.test(s.id)) gnistor.forEach((g, i) => { const a = i / 26 * 6.283 * 3.1, r = .16 + .1 * ((i * 7) % 5) / 5; g.position.set(p.x + Math.cos(a) * r, p.y + .1 + .4 * ((i * 11) % 7) / 7, p.z + Math.sin(a) * r); g.userData = { t: -((i * 5) % 9) * .03, v: new THREE.Vector3(Math.cos(a) * .35, .35 + .3 * ((i * 3) % 5) / 5, Math.sin(a) * .35) }; g.visible = true; });
 }
 function till(vy, tidS = 1.1) {
   const v = VYER[vy] || VYER.start; kam.fran = kam.nu.map(x => x.clone ? x.clone() : x);
@@ -136,25 +135,22 @@ function slinga(n) {
 }
 
 // ---------- små bilder på knapparna ----------
-const bilder = new Map();
-async function sakBild(id) {                // samma 3D-sak som hamnar på båten, fotad från sidan
-  if (bilder.has(id)) return bilder.get(id);
-  const p = (async () => {
-    // ljusslingan går annars runt hela båten: på knappen syns bara en kort bit av den
-    const bit = { bagar: 6, kant: t => new THREE.Vector3(((t < .5 ? t : 1 - t) - .265) * .75, .1, 0) };
-    const s = new THREE.Scene(), g = await byggSak(id, spelare, id === 'slinga' ? bit : bat); g.rotation.set(0, id === 'mas' ? .5 : id === 'hav' ? .5 : id === 'livboj' || id === 'ankare' ? .25 : .3, 0); s.add(g); s.environment = scen.scene.environment; s.environmentIntensity = .85;
-    const bort = []; g.traverse(o => { if (o.userData.sken || o.isPointLight) bort.push(o); }); bort.forEach(o => o.removeFromParent());
-    const l = new THREE.DirectionalLight(0xfff1dc, 2.6); l.position.set(1.5, 3, 3); s.add(l); g.updateMatrixWorld(true);
-    const del = g.getObjectByName('bild'), b = new THREE.Box3().setFromObject(del || g), c = b.getCenter(new THREE.Vector3()), st = b.getSize(new THREE.Vector3()), k = new THREE.PerspectiveCamera(22, 1.18, .05, 40);
-    const d = Math.max(st.y * 1.08, st.x / 1.18 * 1.06, st.z) / 2 / Math.tan(11 * Math.PI / 180) + st.z / 2; k.position.set(c.x, c.y + d * .22, c.z + d); k.lookAt(c);
-    const B = 236, HO = 200, rt = new THREE.WebGLRenderTarget(B, HO, { samples: 4 }), e = R.getClearAlpha(); rt.texture.colorSpace = THREE.SRGBColorSpace;      // sRGB: färgerna kommer ut som de ska synas
-    // ritas i en egen bild, så att vyn bakom inte blinkar
-    R.setClearAlpha(0); R.setRenderTarget(rt); R.clear(); R.render(s, k); const px = new Uint8Array(B * HO * 4); R.readRenderTargetPixels(rt, 0, 0, B, HO, px); R.setRenderTarget(null); R.setClearAlpha(e); rt.dispose();
-    const cv = document.createElement('canvas'); cv.width = B; cv.height = HO; const x = cv.getContext('2d'), im = x.createImageData(B, HO);
-    for (let j = 0; j < HO; j++) for (let i = 0; i < B; i++) { const q = ((HO - 1 - j) * B + i) * 4, r = (j * B + i) * 4; for (let n = 0; n < 3; n++) im.data[r + n] = px[q + n]; im.data[r + 3] = px[q + 3]; } x.putImageData(im, 0, 0);
-    return cv.toDataURL('image/webp', .92);
-  })();
-  bilder.set(id, p); return p;
+// Sakernas bilder är färdiga filer (img/batstil/saker/), fotade av verktyg/rita_batsaker.js med sakfoto(). 
+const sakBild = id => `img/batstil/saker/${id}.webp`;
+async function sakfoto(id, B = 236) {       // -> { bild, b, h, y } canvasen, och hur stor den är i meter och hur högt dess mitt sitter
+  // ljusslingan går annars runt hela båten: på knappen syns bara en kort bit av den
+  const bit = { bagar: 6, kant: t => new THREE.Vector3(((t < .5 ? t : 1 - t) - .265) * .75, .1, 0) };
+  const s = new THREE.Scene(), g = await byggSak(id, art, id === 'slinga' ? bit : bat); fixaPokal(g); g.rotation.set(0, id === 'mas' ? .5 : id === 'hav' ? .5 : id === 'livboj' || id === 'ankare' ? .25 : .3, 0); s.add(g); s.environment = scen.scene.environment; s.environmentIntensity = .85;
+  const bort = []; g.traverse(o => { if (o.userData.sken || o.isPointLight) bort.push(o); }); bort.forEach(o => o.removeFromParent());
+  const l = new THREE.DirectionalLight(linj(0xfff1dc), 2.6); l.position.set(1.5, 3, 3); s.add(l); g.updateMatrixWorld(true);
+  const del = g.getObjectByName('bild'), b = new THREE.Box3().setFromObject(del || g), c = b.getCenter(new THREE.Vector3()), st = b.getSize(new THREE.Vector3()), k = new THREE.PerspectiveCamera(22, 1.18, .05, 40);
+  const d = Math.max(st.y * 1.08, st.x / 1.18 * 1.06, st.z) / 2 / Math.tan(11 * Math.PI / 180) + st.z / 2; k.position.set(c.x, c.y + d * .22, c.z + d); k.lookAt(c);
+  const HO = Math.round(B / 1.18), rt = new THREE.WebGLRenderTarget(B, HO, { samples: 4 }), e = R.getClearAlpha(); rt.texture.colorSpace = THREE.SRGBColorSpace;      // sRGB: färgerna kommer ut som de ska synas
+  // ritas i en egen bild, så att vyn bakom inte blinkar
+  R.setClearAlpha(0); R.setRenderTarget(rt); R.clear(); R.render(s, k); const px = new Uint8Array(B * HO * 4); R.readRenderTargetPixels(rt, 0, 0, B, HO, px); R.setRenderTarget(null); R.setClearAlpha(e); rt.dispose();
+  const cv = document.createElement('canvas'); cv.width = B; cv.height = HO; const x = cv.getContext('2d'), im = x.createImageData(B, HO);
+  for (let j = 0; j < HO; j++) for (let i = 0; i < B; i++) { const q = ((HO - 1 - j) * B + i) * 4, r = (j * B + i) * 4; for (let n = 0; n < 3; n++) im.data[r + n] = px[q + n]; im.data[r + 3] = px[q + 3]; } x.putImageData(im, 0, 0);
+  const h = 2 * Math.tan(11 * Math.PI / 180) * Math.hypot(d, d * .22); return { bild: cv, b: h * 1.18, h, y: c.y };
 }
 function sidBild(f, monster) {              // båten från sidan med mönstret på
   const c = document.createElement('canvas'), s = document.createElement('canvas'); s.width = 2048; s.height = 250; c.width = 260; c.height = 110; const x = c.getContext('2d');
@@ -171,20 +167,21 @@ function rutaBild(f, s) {
   if (f === 'farg') return `<i class="bd-farg${s.yta ? ' yta' + s.yta[2] + (s.yta[0] === 1 ? ' metall' : '') : ''}" style="--f:${s.hex || 'transparent'}">${s.hex ? '' : `<img src="${sidBild(s, 'inget')}" alt="">`}</i>`;
   if (f === 'monster') return `<img src="${sidBild(fargAv(stil.farg), s.id)}" alt="">`;
   if (s.id === 'ingen') return '<svg class="bd-ingen" viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><circle cx="20" cy="20" r="14"/><path d="M10.5 29.5 L29.5 10.5"/></svg>';
-  return `<img data-sak="${f === 'flagga' ? 'flagga-' : ''}${s.id}" alt="">`;
+  if (s.id === 'rekord' && art) return '<img data-rekord alt="">';           // tavlan har spelarens egen fisk
+  return `<img src="${sakBild((f === 'flagga' ? 'flagga-' : '') + s.id)}" alt="">`;
 }
 function ritaFlik() {
   const F = FLIKAR.find(f => f.id === flik), r = $('.bd-rutor');
   skal.querySelectorAll('.bd-flikar button').forEach(b => b.classList.toggle('vald', b.dataset.f === flik));
   r.className = 'bd-rutor bd-' + flik; r.scrollTop = 0;
-  r.innerHTML = F.lista.map(s => { const k = kravFor(s, spelare); return `<button data-id="${s.id}" class="${k.klar ? '' : 'last'}"><span class="bd-bild">${rutaBild(flik, s)}${k.klar ? '' : LAS}</span><span class="bd-namn">${s.namn}</span></button>`; }).join('');
-  r.querySelectorAll('img[data-sak]').forEach(async i => { i.src = await sakBild(i.dataset.sak); i.classList.add('fram'); });
+  r.innerHTML = F.lista.map(s => { const k = krav(flik, s); return `<button data-id="${s.id}" class="${k.klar ? '' : 'last'}${k.klar && arNy(flik, s.id) ? ' ny' : ''}"><span class="bd-bild">${rutaBild(flik, s)}${k.klar ? '' : LAS}</span><span class="bd-namn">${s.namn}</span></button>`; }).join('');
+  const re = r.querySelector('img[data-rekord]'); if (re) sakfoto('rekord').then(f => { re.src = f.bild.toDataURL(); }).catch(() => { re.src = sakBild('rekord'); });
   visad = null; markera();
 }
 function markera() {
   const F = FLIKAR.find(f => f.id === flik), i = $('.bd-info');
   $('.bd-rutor').querySelectorAll('button').forEach(b => { const v = vald(flik, b.dataset.id); b.classList.toggle('vald', v); b.setAttribute('aria-pressed', v); b.classList.toggle('visad', visad === b.dataset.id); });
-  const s = visad && F.lista.find(x => x.id === visad), k = s && kravFor(s, spelare);
+  const s = visad && F.lista.find(x => x.id === visad), k = s && krav(flik, s);
   if (k && !k.klar) i.innerHTML = `<b>${s.namn}</b><span>${k.text}${k.mal ? ` <em>${k.nu} av ${k.mal}</em>` : ''}</span>${k.mal ? `<i class="bd-stapel"><i style="width:${Math.round(k.nu / k.mal * 100)}%"></i></i>` : ''}`;
   else {
     const namn = F.lista.filter(x => vald(flik, x.id)).map(x => x.namn), rubrik = { farg: 'Båtens färg', monster: 'Mönster på sidan', flagga: 'Flagga i aktern', trofe: 'Troféer på båten', pryl: 'Prylar på båten' }[flik], antal = { trofe: PLATSER, pryl: PRYLAR.length }[flik];
@@ -192,7 +189,7 @@ function markera() {
   }
 }
 function valj(id) {
-  const F = FLIKAR.find(f => f.id === flik), s = F.lista.find(x => x.id === id), k = kravFor(s, spelare);
+  const F = FLIKAR.find(f => f.id === flik), s = F.lista.find(x => x.id === id), k = krav(flik, s);
   visad = null; kvallMal = 0;
   if (!k.klar) { visad = id; markera(); const b = $(`.bd-rutor button[data-id="${id}"] .bd-bild`); b.animate([{ transform: 'none' }, { transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'none' }], { duration: 260 }); return; }
   if (flik === 'farg') { if (stil.farg === id) return; stil.farg = id; mala(); till('farg'); }
@@ -213,8 +210,8 @@ function valj(id) {
 let turordning = [0, 1, 2];
 const slump = l => l[Math.floor(Math.random() * l.length)];
 function slumpa() {                         // en hel design på en gång, bara av sånt man har låst upp
-  const har = l => l.filter(s => kravFor(s, spelare).klar), blanda = l => l.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1].id), t = blanda(har(TROFEER)).slice(0, PLATSER);
-  stil = { farg: slump(har(FARGER).filter(f => f.id !== stil.farg)).id, monster: slump(har(MONSTER)).id, flagga: slump(har(FLAGGOR).slice(1)).id, trofeer: Array.from({ length: PLATSER }, (_, i) => t[i] || null), prylar: blanda(har(PRYLAR)).slice(0, 2 + Math.floor(Math.random() * 3)) };
+  const har = (typ, l) => l.filter(s => krav(typ, s).klar), blanda = l => l.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1].id), t = blanda(har('trofe', TROFEER)).slice(0, PLATSER);
+  stil = { farg: slump(har('farg', FARGER).filter(f => f.id !== stil.farg)).id, monster: slump(har('monster', MONSTER)).id, flagga: slump(har('flagga', FLAGGOR).slice(1)).id, trofeer: Array.from({ length: PLATSER }, (_, i) => t[i] || null), prylar: blanda(har('pryl', PRYLAR)).slice(0, 2 + Math.floor(Math.random() * 3)) };
   turordning = [0, 1, 2]; kvallMal = 0; mala(); ordna(); till('start', 1.4); if (flik === 'monster') ritaFlik(); else { visad = null; markera(); }
 }
 
@@ -242,25 +239,50 @@ function bygg() {
   $('.bd-rutor').onclick = e => { const b = e.target.closest('[data-id]'); if (b) valj(b.dataset.id); };
   $('.bd-klar').onclick = stang; $('.bd-slump').onclick = slumpa; styrning($('canvas'));
 }
-export async function oppna(o) {
-  spelare = o.spelare; vidKlar = o.klar; stil = { ...STANDARD(), ...structuredClone(o.stil || {}) }; if (!skal) { bygg(); start(); }
-  skal.classList.add('oppen'); oppen = true; flik = o.flik || 'farg'; kvallMal = 0; W = 0;
-  await stallIn(o.bat); mala(true); await ordna(true); matt(); ritaFlik();
+async function oppna(o) {
+  while (fotar) await fotar.catch(() => {});
+  clearTimeout(slappT); art = o.art; vidKlar = o.klar; stil = rena(o.stil); turordning = [0, 1, 2];
+  if (!skal) bygg(); if (!R) start();
+  skal.classList.add('oppen'); oppen = true; flik = 'farg'; kvallMal = 0; W = 0;
+  await stallIn(o.bat); mala(true); await ordna(true); matt(); ritaFlik(); $('.bd-klar').focus({ preventScroll: true });
   kam.nu = [78, 40, 1.4, new THREE.Vector3(-.1, .2, 0)]; till('start', 1.9); scen.rita(kamera, kam.nu[3]); skal.classList.add('redo'); senast = performance.now(); requestAnimationFrame(slinga);
 }
-function stang() { oppen = false; const s = structuredClone(stil), b = ovanifran(); skal.classList.remove('oppen', 'redo'); vidKlar && vidKlar(s, b); }
+function stang() { if (!oppen) return; oppen = false; skal.classList.remove('oppen', 'redo'); slappSnart(); if (vidKlar) vidKlar(structuredClone(stil)); }
+// släpper grafikminnet när vyn inte har använts på en stund
+let slappT = 0;
+const slappSnart = () => { clearTimeout(slappT); slappT = setTimeout(() => {
+  if (oppen || fotar || !R) return;
+  R.dispose(); if (R.forceContextLoss) R.forceContextLoss(); skal.remove(); skal = R = scen = kamera = bat = gnistor = null; batId = ''; saker = new Map(); rorelse.clear(); FARG.gammal.value = FARG.ny.value = null;
+}, 20000); };
 
-// Båten rakt uppifrån med genomskinlig bakgrund, i samma format som img/bat*.png. Det är den bilden kartan, butiken och andra spelare får.
-export function ovanifran(bredd = 1080) {
-  const L = batId === 'traeka' || batId === 'plast' ? [5.1, -2.72] : [5.38, -3], B = bredd, Ho = Math.round(bredd * 2 / L[0]), s = scen.scene, dolda = s.children.filter(o => o !== rorelse && !o.isLight && o.visible);
+// ---------- bilderna ovanifrån ----------
+// Båten rakt uppifrån med genomskinlig bakgrund, i samma format som img/bat*.png (och img/bat3d/ när den är bred). dolj = delar som inte ska synas.
+async function ovanifran(bredd, dolj) {
+  const L = batId === 'traeka' || batId === 'plast' ? [5.1, -2.72] : [5.38, -3], B = bredd, Ho = Math.round(bredd * 2 / L[0]), s = scen.scene, dolda = [...s.children.filter(o => o !== rorelse && !o.isLight && o.visible), ...dolj];
   const rt = new THREE.WebGLRenderTarget(B, Ho, { samples: 4, colorSpace: THREE.SRGBColorSpace }), k = new THREE.PerspectiveCamera(2 * Math.atan(1 / 40) * 180 / Math.PI, B / Ho, 30, 50); k.position.set(L[1] + L[0] / 2, 40.35, 0); k.up.set(0, 0, -1); k.lookAt(L[1] + L[0] / 2, 0, 0);
-  const rot = rorelse.rotation.clone(), y = rorelse.position.y, sp = scen.sol.position.clone(); rorelse.rotation.set(0, 0, 0); rorelse.position.y = 0; scen.kvall(0); FARG.svep.value = 1; dolda.forEach(o => o.visible = false); scen.sol.position.set(-.42, .74, -.52).multiplyScalar(9);
+  const sp = scen.sol.position.clone(); rorelse.rotation.set(0, 0, 0); rorelse.position.y = 0; scen.kvall(0); FARG.svep.value = 1; dolda.forEach(o => o.visible = false); scen.sol.position.set(-.42, .74, -.52).multiplyScalar(9);
   const duk = (saker.get('flagga') || {}).inne?.getObjectByName('bild'); if (duk) duk.rotation.x = -1.2;      // flaggan läggs ner, annars syns bara kanten uppifrån
   s.traverse(o => { if (o.userData.sken) o.material.opacity = .1; if (o.isPointLight) o.intensity = 0; });
-  R.shadowMap.needsUpdate = true; R.setClearAlpha(0); R.setRenderTarget(rt); R.clear(); R.render(s, k); const px = new Uint8Array(B * Ho * 4); R.readRenderTargetPixels(rt, 0, 0, B, Ho, px); R.setRenderTarget(null);
-  if (duk) duk.rotation.x = 0; dolda.forEach(o => o.visible = true); scen.sol.position.copy(sp); rorelse.rotation.copy(rot); rorelse.position.y = y; R.shadowMap.needsUpdate = true; scen.kvall(kvallNu); rt.dispose();
-  const c = document.createElement('canvas'); c.width = B; c.height = Ho; const x = c.getContext('2d'), im = x.createImageData(B, Ho);
-  for (let j = 0; j < Ho; j++) for (let i = 0; i < B; i++) { const q = ((Ho - 1 - j) * B + i) * 4, r = (j * B + i) * 4; for (let n = 0; n < 3; n++) im.data[r + n] = px[q + n]; im.data[r + 3] = px[q + 3]; } x.putImageData(im, 0, 0);
-  return c.toDataURL('image/png');
+  R.shadowMap.needsUpdate = true; R.setClearAlpha(0); R.setRenderTarget(rt); R.clear(); R.render(s, k); R.setRenderTarget(null);
+  if (duk) duk.rotation.x = 0; dolda.forEach(o => o.visible = true); scen.sol.position.copy(sp); R.shadowMap.needsUpdate = true;
+  const px = new Uint8Array(B * Ho * 4); await R.readRenderTargetPixelsAsync(rt, 0, 0, B, Ho, px); rt.dispose();
+  const c = document.createElement('canvas'); c.width = B; c.height = Ho; const im = new ImageData(B, Ho);
+  for (let j = 0; j < Ho; j++) im.data.set(px.subarray((Ho - 1 - j) * B * 4, (Ho - j) * B * 4), j * B * 4); c.getContext('2d').putImageData(im, 0, 0); return c;
 }
-export const _test = { valj: (f, id) => { if (flik !== f) { flik = f; ritaFlik(); } valj(id); }, vy: v => { VYER._ = v; till('_', .01); }, get stil() { return stil; }, steg, rita: () => scen.rita(kamera, kam.nu[3]), byt: async id => { await stallIn(id); mala(true); await ordna(true); }, set kvall(v) { kvallNu = kvallMal = v; scen.kvall(v); }, till, ordna, mala, sattStil: s => { stil = { ...STANDARD(), ...s }; }, skugga: () => { R.shadowMap.needsUpdate = true; }, get lugn() { return [...saker.values()].every(s => s.klar || s.ut !== undefined); } };
+let fotar = null;
+const bildruta = () => new Promise(r => { if (document.hidden) setTimeout(r, 30); else requestAnimationFrame(() => r()); });
+function fota(bt, st, egen) {               // -> { bild, ror?, skrov? } som canvas, se bilden() i batstil.js
+  return fotar = (fotar || Promise.resolve()).catch(() => {}).then(async () => {
+    while (oppen) await new Promise(r => setTimeout(r, 300));
+    clearTimeout(slappT); if (!skal) bygg(); if (!R) start(); await bildruta();
+    stil = rena(st); art = st.art || ''; await stallIn(bt); await bildruta(); mala(true); await ordna(true); await bildruta();
+    const ut = {}, aror = bat.g.getObjectByName('aror'), alla = [...saker.values()].map(s => s.g), b = egen ? 1080 : 720;
+    ut.bild = await ovanifran(b, []); await bildruta();
+    if (aror) { ut.ror = await ovanifran(b, [aror]); await bildruta(); }
+    if (malad(stil)) ut.skrov = await ovanifran(egen ? Math.min(3060, R.capabilities.maxTextureSize) : 720, [...alla, ...(aror ? [aror] : [])]);
+    return ut;
+  }).finally(() => { fotar = null; slappSnart(); });
+}
+window.BATVY = { oppna, fota, get redo() { return !!skal && skal.classList.contains('redo'); },
+  // för test och för verktyg/rita_batsaker.js
+  _test: { sakfoto, stang, valj: (f, id) => { if (flik !== f) { flik = f; ritaFlik(); } valj(id); }, get stil() { return stil; }, steg, rita: () => scen.rita(kamera, kam.nu[3]), byt: async id => { await stallIn(id); mala(true); await ordna(true); }, set kvall(v) { kvallNu = kvallMal = v; scen.kvall(v); }, till, info: () => R && R.info.render, start: async (id, a) => { bygg(); start(); art = a; await stallIn(id); }, get lugn() { return [...saker.values()].every(s => s.klar || s.ut !== undefined); } } };

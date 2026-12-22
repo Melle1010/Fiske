@@ -345,6 +345,7 @@ function registrera(f, fick) {      // fick = från dashboarden, inte från krok
   if (nya.art && window.Samlingar) window.Samlingar.kolla();      // var det sjöns sista art? Den firas efter fångstkortet (fanga)
   if (xpMer) S.profil.bonusXp = (S.profil.bonusXp || 0) + Math.round((window.PROFIL.xp - xpFore) * xpMer);
   spara(); if (window.Dagbok) window.Dagbok.fangst(f, nya, fick);
+  if (window.BATSTIL) { if (f.boss) window.BATSTIL.mott(f.boss); else window.BATSTIL.kolla(); }      // låste fisken upp något till båten?
   return nya;
 }
 function registreraSaga(f, xpMer, xpFore) {    // för sig, så att arterna och kombinationerna är desamma som förut

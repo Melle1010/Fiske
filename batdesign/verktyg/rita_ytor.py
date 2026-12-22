@@ -1,7 +1,7 @@
-# Gör båtarnas ytor för designvyn: samma ritning som bat/rita_varianter.py, men utan inbakat ljus, så att 3D-vyn kan
+# Gör båtarnas ytor för vyn Ändra utseende: samma ritning som bat/rita_varianter.py, men utan inbakat ljus, så att 3D-vyn kan
 # belysa båten själv (skuggor från troféer, blanka färger). Motorn och årorna är egna 3D-föremål och ritas inte här.
 #   python3 batdesign/verktyg/rita_ytor.py        (behöver numpy, scipy och Pillow; tar ett par minuter)
-# Per båt i batdesign/ytor/:
+# Per båt i prototyp/img/batstil/:
 #   <bat>-farg.webp   färgen utan ljus
 #   <bat>-yta.webp    R = hur mycket ljus som når ner (ao), G = matt/blank, B = där spelarens färg ska sitta
 #   <bat>-norm.webp   små ojämnheter (fogar, nitar, ådring)
@@ -13,7 +13,7 @@ from scipy import ndimage as ndi
 from PIL import Image
 
 HAR = os.path.dirname(os.path.abspath(__file__))
-UT = os.path.join(HAR, '..', 'ytor')
+UT = os.path.join(HAR, '..', '..', 'prototyp', 'img', 'batstil')
 KALLA = open(os.path.join(HAR, '..', '..', 'bat', 'rita_varianter.py'), encoding='utf-8').read()
 KALLA = KALLA.replace('def motor(', 'def _motor(').replace('def belys(', 'def _belys(')
 BATAR = {'A': 'traeka', 'B': 'plast', 'C': 'alu', 'D': 'snabb', 'E': 'fiskebat', 'F': 'lyx'}

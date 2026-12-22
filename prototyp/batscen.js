@@ -1,4 +1,4 @@
-// ================= SCENEN: vattnet, himlen, stranden och ljuset runt båten i designvyn =================
+// ================= SCENEN: vattnet, himlen, stranden och ljuset runt båten i vyn där man ändrar utseendet (batvy.js) =================
 import * as THREE from './tre.js';
 
 const lerp = (a, b, k) => a + (b - a) * k, klamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -9,7 +9,7 @@ function brus(x, y, per = 1e9) {
 }
 const duk = (w, h, rita) => { const c = document.createElement('canvas'); c.width = w; c.height = h; rita(c.getContext('2d'), w, h); return c; };
 
-export const SOL = new THREE.Vector3(.36, .70, .62).normalize();        // solen från höger framifrån, så att sidan man ser är ljus
+const SOL = new THREE.Vector3(.36, .70, .62).normalize();        // solen från höger framifrån, så att sidan man ser är ljus
 
 // ---------- himlen och stranden: en bild runt om (även det som speglas i lack och metall) ----------
 function himmelBild(kvall, reflex) {      // reflex: bilden som speglas i lack och metall, med ljusare och neutralare mark än vattnet, så att guld ser ut som guld
@@ -59,14 +59,19 @@ function vagKarta() {                       // samma sorts vågor som i 3D-vyn n
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
 }
 
-export function byggScen(R) {
-  const scene = new THREE.Scene(), uT = { value: 0 }, uKvall = { value: 0 };
-  const T = [[false], [true], [false, true]].map(k => { const t = new THREE.CanvasTexture(himmelBild(...k)); t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace; return t; });
+// Det som speglas i lack och metall, även i 3D-vyn när man fiskar (pov3d.js)
+function miljo() {
   // speglingarna behöver äkta ljusstyrka (solen är många gånger ljusare än himlen), annars ser guld och silver matta ut
-  { const c = duk(512, 256, x => x.drawImage(T[2].image, 0, 0, 512, 256)), d = c.getContext('2d').getImageData(0, 0, 512, 256).data, f = new Uint16Array(512 * 256 * 4), lin = v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
+  const c = duk(512, 256, x => x.drawImage(himmelBild(false, true), 0, 0, 512, 256)), d = c.getContext('2d').getImageData(0, 0, 512, 256).data, f = new Uint16Array(512 * 256 * 4), lin = v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
     const sx = (Math.atan2(SOL.z, SOL.x) / (2 * Math.PI) + .5) * 512, sy = (.5 - Math.asin(SOL.y) / Math.PI) * 256;
     for (let j = 0; j < 256; j++) for (let i = 0; i < 512; i++) { const a = (j * 512 + i) * 4, b = ((255 - j) * 512 + i) * 4, r = Math.hypot(i - sx, j - sy), k = (j < 128 ? 1.35 : 1) + 26 * Math.exp(-((r / 5) ** 2)) + 2.2 * Math.exp(-((r / 22) ** 2)); for (let n = 0; n < 3; n++) f[b + n] = THREE.DataUtils.toHalfFloat(lin(d[a + n]) * k); f[b + 3] = THREE.DataUtils.toHalfFloat(1); }
-    const t = new THREE.DataTexture(f, 512, 256, THREE.RGBAFormat, THREE.HalfFloatType); t.mapping = THREE.EquirectangularReflectionMapping; t.magFilter = t.minFilter = THREE.LinearFilter; t.colorSpace = THREE.LinearSRGBColorSpace; t.needsUpdate = true; scene.environment = t; }
+    const t = new THREE.DataTexture(f, 512, 256, THREE.RGBAFormat, THREE.HalfFloatType); t.mapping = THREE.EquirectangularReflectionMapping; t.magFilter = t.minFilter = THREE.LinearFilter; t.colorSpace = THREE.LinearSRGBColorSpace; t.needsUpdate = true; return t;
+}
+
+function byggScen(R) {
+  const scene = new THREE.Scene(), uT = { value: 0 }, uKvall = { value: 0 };
+  const T = [[false], [true]].map(k => { const t = new THREE.CanvasTexture(himmelBild(...k)); t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace; return t; });
+  scene.environment = miljo();
   const himmel = new THREE.Mesh(new THREE.SphereGeometry(400, 64, 32), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, uniforms: { a: { value: T[0] }, b: { value: T[1] }, uKvall },
     vertexShader: 'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -81,9 +86,9 @@ export function byggScen(R) {
   }));
   himmel.renderOrder = -10; scene.add(himmel);
 
-  const sol = new THREE.DirectionalLight(0xfff1dc, 3.1); sol.position.copy(SOL).multiplyScalar(9); sol.castShadow = true;
+  const sol = new THREE.DirectionalLight(BAT3D.linj(0xfff1dc), 3.1); sol.position.copy(SOL).multiplyScalar(9); sol.castShadow = true;
   sol.shadow.mapSize.set(2048, 2048); Object.assign(sol.shadow.camera, { left: -3.2, right: 3.2, top: 3.2, bottom: -3.2, near: 1, far: 18 }); sol.shadow.bias = -.0006; sol.shadow.normalBias = .012; sol.shadow.radius = 3;
-  const himmelsljus = new THREE.HemisphereLight(0xdfeeff, 0x5d7f86, .35);
+  const himmelsljus = new THREE.HemisphereLight(BAT3D.linj(0xdfeeff), BAT3D.linj(0x5d7f86), .35);
   scene.add(sol, sol.target, himmelsljus);
 
   // vattnet: speglar båten och stranden, och har samma vågor som i spelet
@@ -141,3 +146,5 @@ export function byggScen(R) {
     },
   };
 }
+
+window.BATSCEN = { byggScen, miljo, SOL };

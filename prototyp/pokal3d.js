@@ -12,7 +12,7 @@ void main(){ vUv = uv; vSlag = slag; vO = position; vec4 p = modelMatrix * vec4(
 // Guldet speglar en påhittad studio (himmel, två stora lampor och ett mörkt golv) i stället för riktiga ljus: det ser ut som metall och kostar nästan inget.
 // slag.x = vad ytan är: 0 guld, 1 mörkt trä, 2 vatten, 3 fisken, 4 skylten, 5 bägaren (guld med bandet i sjöns färg)
 const FRAG = `
-uniform vec3 farg; uniform sampler2D bild; uniform vec2 px; uniform float t, puls;
+uniform vec3 farg, ton; uniform float linjar; uniform sampler2D bild; uniform vec2 px; uniform float t, puls;
 varying vec3 vN, vP, vO; varying vec2 vUv, vSlag;
 float lampa(vec3 d, vec3 l, float a, float b){ return smoothstep(a, b, dot(d, normalize(l))); }
 vec3 studio(vec3 d){
@@ -54,8 +54,8 @@ void main(){
   }
   if (typ == 4.) { float g = texture2D(bild, vUv).r; c = mix(c * .92 + GULD * .10, vec3(.055, .022, .008), g); }
   c += puls * vec3(1., .85, .5) * (.25 + f);
-  c = c * (1. + c * .18) / (1. + c * .55); c = pow(max(c, 0.), vec3(1. / 2.2));
-  gl_FragColor = vec4(c, a);
+  c = c * (1. + c * .18) / (1. + c * .55); if (linjar < .5) c = pow(max(c, 0.), vec3(1. / 2.2));
+  gl_FragColor = vec4(c * ton, a);
 }`;
 
 // ---------- former ----------
@@ -143,10 +143,11 @@ function skyltbild(namn) {
   const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t;
 }
 const TOPP = 3.5;
-function bygg({ namn, farg, bild }) {
+// ton = [r, g, b] som pokalen gångras med (dygn.js: mörkare på natten). linjar: 1 när den ritas till en bild som räknar i linjärt ljus (batvy.js)
+function bygg({ namn, farg, bild, ton = [1, 1, 1] }) {
   const vatten = lin(farg);
   const mat = karta => new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide, alphaToCoverage: true,
-    uniforms: { farg: { value: new THREE.Vector3(...vatten) }, bild: { value: karta || null }, px: { value: new THREE.Vector2(1.6 / bild.naturalWidth, 1.6 / bild.naturalHeight) }, t: { value: 0 }, puls: { value: 0 } } });
+    uniforms: { farg: { value: new THREE.Vector3(...vatten) }, bild: { value: karta || null }, px: { value: new THREE.Vector2(1.6 / bild.naturalWidth, 1.6 / bild.naturalHeight) }, t: { value: 0 }, puls: { value: 0 }, ton: { value: ton }, linjar: { value: 0 } } });
   const grupp = new THREE.Group(), lagg = (d, karta) => { const n = new THREE.Mesh(form(d), mat(karta)); grupp.add(n); return n; };
 
   const bagare = kurva([[.50, .72], [.46, .755], [.30, .80], [.155, .90], [.105, 1.0], [.115, 1.045], [.185, 1.085], [.185, 1.12], [.115, 1.16], [.13, 1.19], [.30, 1.225], [.52, 1.34], [.665, 1.52], [.725, 1.72], [.715, 1.90], [.735, 2.02], [.80, 2.10], [.815, 2.125]], 7);

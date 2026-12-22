@@ -1,0 +1,333 @@
+// ================= BÅTENS UTSEENDE: vad man kan välja, vad som är valt och bilderna av båtarna =================
+// Spelaren kan ändra färg, mönster, flagga, troféer och prylar på sin båt (Butik, Båtar, "Ändra utseende"). Allt är ren dekoration: inget här
+// ändrar fart, tur, pengar eller något annat, och inget kostar pengar. Man låser upp saker genom att spela, och det man har låst upp kan
+// aldrig försvinna. Utseendet följer med när man köper en ny båt.
+//
+//   batstil.js    den här filen: listorna, det sparade, och bilderna av båtarna ovanifrån till kartan och butiken (även andra spelares)
+//   batvy.js      vyn där man väljer. Den ritar också bilderna        batscen.js  vattnet, himlen och ljuset i vyn
+//   bat3d.js      båten i 3D (ytorna i img/batstil/)                  batsaker.js flaggor, troféer och prylar i 3D, även i 3D-vyn när man fiskar
+//
+// I det sparade spelet (allt får saknas): S.batstil = { farg, monster, flagga, trofeer: [id|null x 3], prylar: [id] }
+//   S.batUpp = { 'flagga-pirat': 1 | 0 }   det man har låst upp. 0 = nytt, man har inte öppnat vyn sedan dess
+//   S.batMott = { haj: 1, storgadda: 1 }   hajen och bossarna man har mött
+// Till servern och de andra spelarna skickas stilen som en kort text, se kod(). Tom text = båten ser ut som vanligt.
+//
+// Lägg till något: en rad i en av listorna här, hur det ser ut i batsaker.js (flaggor, troféer, prylar) eller ritaSida (mönster), kör
+// node test/sparfiler.js --lagg-till och node prototyp/verktyg/rita_batsaker.js, och lägg ut dashboarden igen. Byt aldrig namn på ett id.
+//
+// krav (saknas = går att välja från början):
+//   { arter: n }        n olika arter i indexet          { omrade: id }     området är upplåst
+//   { sjo: id }         sjöns pokal (samlingar.js)       { look: id }       har fångat en fisk med det utseendet
+//   { boss: id }        har fångat bossen                { haj: true }      en haj har bitit
+(() => {
+// ---------- listorna ----------
+const FARGER = [
+  { id: 'original', namn: 'Original' },
+  { id: 'vit', namn: 'Vit', hex: '#f1f0ea', m: '#1d4e86' },
+  { id: 'himmel', namn: 'Ljusblå', hex: '#58a8dc', m: '#ffffff' },
+  { id: 'marin', namn: 'Marinblå', hex: '#1b3f78', m: '#ffffff' },
+  { id: 'turkos', namn: 'Turkos', hex: '#129a9c', m: '#ffffff' },
+  { id: 'gron', namn: 'Grön', hex: '#26774a', m: '#f6eec9' },
+  { id: 'gul', namn: 'Solgul', hex: '#f4b71c', m: '#17335e' },
+  { id: 'orange', namn: 'Orange', hex: '#e8641c', m: '#ffffff' },
+  { id: 'rod', namn: 'Röd', hex: '#c4202a', m: '#ffffff' },
+  { id: 'rosa', namn: 'Rosa', hex: '#e8659a', m: '#ffffff' },
+  { id: 'lila', namn: 'Lila', hex: '#6d3bb0', m: '#ffe08a' },
+  { id: 'svart', namn: 'Svart', hex: '#1a1d23', m: '#ffcc47' },
+  { id: 'silver', namn: 'Silver', hex: '#e9edf1', m: '#1b3f78', yta: [1, .24, 0], krav: { look: 'silvrig' } },
+  { id: 'guld', namn: 'Guld', hex: '#ffcb62', m: '#7d1420', yta: [1, .22, 0], krav: { look: 'guldig' } },
+  { id: 'parlemor', namn: 'Pärlemor', hex: '#ece6ee', m: '#6d3bb0', yta: [.15, .2, 1], krav: { look: 'diamant' } },
+  { id: 'norrsken', namn: 'Norrsken', hex: '#0f8f7a', m: '#ffffff', yta: [.35, .24, 2], krav: { look: 'norrsken' } },
+];
+// mönstrets färg när båten har sin vanliga färg
+const ORIGINAL_M = { traeka: '#f7f1e2', plast: '#1d4e86', alu: '#1b3f78', snabb: '#ffffff', fiskebat: '#f6eec9', lyx: '#f4dca0' };
+
+const MONSTER = [
+  { id: 'inget', namn: 'Inget' },
+  { id: 'rand', namn: 'Rand' },
+  { id: 'dubbel', namn: 'Två ränder' },
+  { id: 'vagor', namn: 'Vågor' },
+  { id: 'rutor', namn: 'Rutor' },
+  { id: 'fjall', namn: 'Fiskfjäll', krav: { arter: 25 } },
+  { id: 'blixt', namn: 'Blixt', krav: { arter: 40 } },
+  { id: 'lagor', namn: 'Lågor', krav: { arter: 60 } },
+  { id: 'hajgap', namn: 'Hajgap', krav: { haj: true } },
+];
+const FLAGGOR = [
+  { id: 'ingen', namn: 'Ingen' },
+  { id: 'sverige', namn: 'Sverige' },
+  { id: 'fiske', namn: 'Fiskeflaggan' },
+  { id: 'skane', namn: 'Skåne' },
+  { id: 'finland', namn: 'Finland' },
+  { id: 'norge', namn: 'Norge' },
+  { id: 'danmark', namn: 'Danmark' },
+  { id: 'mal', namn: 'Målflagga', krav: { arter: 30 } },
+  { id: 'regnbage', namn: 'Regnbåge', krav: { look: 'regnbage' } },
+  { id: 'pirat', namn: 'Pirat', krav: { haj: true } },
+  { id: 'guld', namn: 'Guldflagga', krav: { arter: 100 } },
+];
+// Tre får plats: fören och de två hörnen på akterbänken. Pokalerna är spelets egna (samlingar.js, pokal3d.js), en för varje sjö.
+const SJO = { skogstjarnen: 'Skogstjärnen', hemsjon: 'Hemsjön', storsjon: 'Storsjön', myrtjarnen: 'Myrtjärnen', langsjon: 'Långsjön', fjallsjon: 'Fjällsjön', skargarden: 'Skärgården', havet: 'Havet' };
+const pokal = sjo => ({ id: 'pokal-' + sjo, namn: SJO[sjo] + 's pokal', krav: { sjo } });
+const TROFEER = [
+  { id: 'rekord', namn: 'Din tyngsta fisk', krav: { arter: 1 } },
+  pokal('skogstjarnen'), pokal('hemsjon'),
+  { id: 'gadda', namn: 'Storgäddan', krav: { boss: 'storgadda' } },
+  { id: 'haj', namn: 'Hajkäften', krav: { haj: true } },
+  pokal('storsjon'), pokal('myrtjarnen'),
+  { id: 'mal', namn: 'Jättemalen', krav: { boss: 'jattemal' } },
+  pokal('langsjon'), pokal('fjallsjon'),
+  { id: 'stor', namn: 'Urstören', krav: { boss: 'urstor' } },
+  pokal('skargarden'), pokal('havet'),
+];
+// Varje pryl har en egen plats, så alla får vara med samtidigt.
+const PRYLAR = [
+  { id: 'livboj', namn: 'Livboj' },
+  { id: 'fika', namn: 'Fikakorg' },
+  { id: 'blommor', namn: 'Blomlåda', krav: { omrade: 'skogstjarnen' } },
+  { id: 'lykta', namn: 'Lykta', krav: { omrade: 'storsjon' }, ljus: true },
+  { id: 'hav', namn: 'Håv', krav: { omrade: 'myrtjarnen' } },
+  { id: 'slinga', namn: 'Ljusslinga', krav: { omrade: 'langsjon' }, ljus: true },
+  { id: 'ankare', namn: 'Ankare', krav: { omrade: 'skargarden' } },
+  { id: 'mas', namn: 'Fiskmås', krav: { omrade: 'havet' } },
+];
+const PLATSER = 3;
+
+const LISTOR = { farg: FARGER, monster: MONSTER, flagga: FLAGGOR, trofe: TROFEER, pryl: PRYLAR };
+const finns = (typ, id) => LISTOR[typ].some(x => x.id === id);
+
+// ---------- stilen ----------
+const STANDARD = () => ({ farg: 'original', monster: 'inget', flagga: 'ingen', trofeer: Array(PLATSER).fill(null), prylar: [] });
+// en stil som alltid går att rita, även om den sparade saknas, är trasig eller kommer från en nyare version av spelet
+function rena(s) {
+  const ut = STANDARD(); if (!s || typeof s !== 'object') return ut;
+  for (const typ of ['farg', 'monster', 'flagga']) if (finns(typ, s[typ])) ut[typ] = s[typ];
+  if (Array.isArray(s.trofeer)) s.trofeer.slice(0, PLATSER).forEach((id, i) => { if (finns('trofe', id) && !ut.trofeer.includes(id)) ut.trofeer[i] = id; });
+  if (Array.isArray(s.prylar)) ut.prylar = PRYLAR.map(p => p.id).filter(id => s.prylar.includes(id));
+  return ut;
+}
+// Stilen som text: farg/monster/flagga/trofé,trofé,trofé/pryl,pryl/fisken på rekordtavlan. '' = som vanligt. Servern släpper bara igenom text som ser ut så.
+function kod(stil, art = '') {
+  const s = rena(stil), t = s.trofeer.map(x => x || '').join(',');
+  if (s.farg === 'original' && s.monster === 'inget' && s.flagga === 'ingen' && t === ',,' && !s.prylar.length) return '';
+  return [s.farg, s.monster, s.flagga, t, s.prylar.join(','), s.trofeer.includes('rekord') ? art : ''].join('/');
+}
+function tolka(text) {                      // -> { ...stil, art }
+  const [farg, monster, flagga, t = '', p = '', art = ''] = String(text || '').split('/');
+  return { ...rena({ farg, monster, flagga, trofeer: t.split(','), prylar: p.split(',') }), art };
+}
+const malad = s => s.farg !== 'original';   // är insidan också målad, så att 3D-vyn behöver en egen bild av skrovet?
+
+// ---------- mönstren, ritade på båtens sida ----------
+// Bilden är 2048 x 250: vänster = aktern, höger = fören, överkanten = relingen, nederkanten = under vattnet.
+function ritaSida(x, W, H, farg, monster, original) {
+  x.clearRect(0, 0, W, H);
+  if (farg.hex) { x.fillStyle = farg.hex; x.fillRect(0, 0, W, H); }
+  const m = farg.m || original; x.fillStyle = x.strokeStyle = m; x.lineJoin = x.lineCap = 'round';
+  const band = (y, h) => x.fillRect(0, y, W, h);
+  switch (monster) {
+    case 'rand': band(H * .24, H * .17); break;
+    case 'dubbel': band(H * .2, H * .12); band(H * .39, H * .055); break;
+    case 'vagor': {
+      const vag = (y, a, l, f) => { x.beginPath(); x.moveTo(0, H); for (let i = 0; i <= W; i += 6) x.lineTo(i, y - a * (Math.sin(i / l + f) + .35 * Math.sin(i / l * 2 + f * 2))); x.lineTo(W, H); x.fill(); };
+      x.globalAlpha = .45; vag(H * .42, 19, 34, 1.2); x.globalAlpha = 1; vag(H * .6, 17, 34, 0); break;
+    }
+    case 'rutor': { const s = H * .125; for (let i = 0; i * s < W; i++) for (let j = 0; j < 2; j++) if ((i + j) % 2) x.fillRect(i * s, H * .18 + j * s, s + .5, s + .5); band(H * .18 - 5, 5); band(H * .18 + 2 * s, 5); break; }
+    case 'fjall': {
+      const r = 34; x.lineWidth = 5.5;
+      for (let j = -1; j * r * .78 < H + r; j++) for (let i = -1; i * r * 1.9 < W + r; i++) { const cx = i * r * 1.9 + (j % 2 ? r * .95 : 0), cy = j * r * .78, t = Math.max(0, Math.min(1, (cx / W - .12) / .5)); if (t <= 0) continue; x.globalAlpha = .16 * t; x.beginPath(); x.arc(cx, cy, r, 0, Math.PI); x.fill(); x.globalAlpha = .85 * t; x.beginPath(); x.arc(cx, cy, r, .12, Math.PI - .12); x.stroke(); }
+      x.globalAlpha = 1; break;
+    }
+    case 'blixt': {
+      x.beginPath(); const p = [[.97, .30], [.70, .20], [.73, .38], [.46, .24], [.49, .43], [.2, .27], [.23, .45], [.02, .34]], q = [[.02, .39], [.27, .62], [.24, .44], [.54, .60], [.51, .42], [.79, .54], [.76, .37], [.97, .30]];
+      [...p, ...q].forEach(([u, v], i) => i ? x.lineTo(u * W, v * H) : x.moveTo(u * W, v * H)); x.fill(); break;
+    }
+    case 'lagor': {                          // tungor från fören, tre färger ovanpå varandra
+      const spets = [[.46, .1], [.27, .37], [.5, .6], [.34, .88]], hak = [[.76, .25], [.68, .5], [.74, .75]];
+      for (const [f, k] of [['#b3140f', 1], ['#f0641a', .8], ['#ffd34a', .56]]) {
+        const X = u => W * (1 - (1 - u) * k), Y = v => H * (.5 + (v - .5) * (.4 + .6 * k)), kurva = (a, b, c, d, e, g) => x.bezierCurveTo(X(a), Y(b), X(c), Y(d), X(e), Y(g));
+        x.fillStyle = f; x.beginPath(); x.moveTo(W, Y(-.06)); let [pu, pv] = [1, -.06];
+        spets.forEach(([u, v], i) => {
+          kurva(i ? pu - .005 : .9, i ? pv + .12 : -.02, u + .2, v + (i % 2 ? .1 : -.06), u, v);
+          const [hu, hv] = hak[i] || [1, 1.06]; kurva(u + .12, v + (i % 2 ? -.02 : .06), hak[i] ? hu - .01 : .85, hv - .11, hu, hv); [pu, pv] = [hu, hv];
+        }); x.lineTo(W, Y(1.06)); x.fill();
+      }
+      break;
+    }
+    case 'hajgap': {
+      const X = u => W * u, Y = v => H * v; x.fillStyle = '#7d1018'; x.strokeStyle = '#14161a'; x.lineWidth = 7;
+      const gap = () => { x.beginPath(); x.moveTo(X(1), Y(.44)); x.quadraticCurveTo(X(.86), Y(.46), X(.68), Y(.36)); x.quadraticCurveTo(X(.7), Y(.6), X(.8), Y(.76)); x.quadraticCurveTo(X(.9), Y(.86), X(1), Y(.84)); }; gap(); x.fill();
+      x.save(); gap(); x.lineTo(X(1), Y(.44)); x.clip(); x.fillStyle = '#ffffff';
+      for (let i = 0; i < 12; i++) { const u = .7 + i * .0262, y = .37 + .085 * Math.min(1, i / 7); x.beginPath(); x.moveTo(X(u - .014), Y(y - .06)); x.lineTo(X(u + .014), Y(y - .04)); x.lineTo(X(u + .002), Y(y + .15)); x.fill(); }
+      for (let i = 0; i < 10; i++) { const u = .745 + i * .0262, y = .70 + .15 * Math.sin(Math.min(1, i / 6) * 1.5); x.beginPath(); x.moveTo(X(u - .013), Y(y + .06)); x.lineTo(X(u + .013), Y(y + .08)); x.lineTo(X(u + .001), Y(y - .12)); x.fill(); }
+      x.restore(); gap(); x.stroke();
+      x.fillStyle = '#ffffff'; x.beginPath(); x.ellipse(X(.80), Y(.2), 34, 21, .12, 0, 7); x.fill(); x.lineWidth = 6; x.stroke(); x.fillStyle = '#14161a'; x.beginPath(); x.arc(X(.804), Y(.205), 12, 0, 7); x.fill();
+      x.lineWidth = 6; x.strokeStyle = m; for (const k of [0, 1, 2]) { x.beginPath(); x.moveTo(X(.60 - k * .018), Y(.24)); x.quadraticCurveTo(X(.588 - k * .018), Y(.42), X(.60 - k * .018), Y(.6)); x.stroke(); }
+      break;
+    }
+  }
+  x.globalAlpha = 1;
+}
+
+const B = window.BATSTIL = { FARGER, MONSTER, FLAGGOR, TROFEER, PRYLAR, PLATSER, ORIGINAL_M, LISTOR, SJO, STANDARD, rena, kod, tolka, malad, ritaSida, oppen: false };
+if (!window.SPEL) return;                   // dashboarden och testerna behöver bara listorna
+
+// ---------- det man har låst upp ----------
+const S = () => window.SPEL.S, arObjekt = x => !!x && typeof x === 'object' && !Array.isArray(x);
+const LOOK = { silvrig: 'en silvrig fisk', guldig: 'en guldig fisk', diamant: 'en diamantfisk', regnbage: 'en regnbågsfisk', norrsken: 'en norrskensfisk' };
+const BOSS = { storgadda: 'Storgäddan', jattemal: 'Jättemalen', urstor: 'Urstören' };
+const OMRADE = { ...SJO };
+const upp = () => arObjekt(S().batUpp) ? S().batUpp : (S().batUpp = {});
+const mott = () => arObjekt(S().batMott) ? S().batMott : (S().batMott = {});
+const arter = () => Object.keys(S().idx || {}).length;
+// { klar, text, nu, mal } för en sak. text = vad man ska göra, nu och mal = hur långt man har kommit
+function krav(typ, sak) {
+  const k = sak.krav; if (!k) return { klar: true };
+  const ut = uppfyllt(k); if (typ + '-' + sak.id in upp()) ut.klar = true;      // det man har fått en gång har man alltid kvar
+  return ut;
+}
+function uppfyllt(k) {
+  const s = S();
+  if (k.arter) { const n = arter(); return { klar: n >= k.arter, text: k.arter === 1 ? 'Fånga en fisk' : `Fånga ${k.arter} olika arter`, nu: Math.min(n, k.arter), mal: k.arter > 1 ? k.arter : 0 }; }
+  if (k.omrade) return { klar: !!(window.UPPLASNING && window.UPPLASNING.upplast(k.omrade)), text: `Lås upp ${OMRADE[k.omrade]}` };
+  if (k.sjo) { const P = window.Samlingar, o = P && P.SJOAR.find(x => x.id === k.sjo), mal = o ? o.arter.length : 0; return { klar: !!P && P.klar(k.sjo), text: `Fånga alla arter i ${SJO[k.sjo]}`, nu: o ? Math.min(P.antal(k.sjo), mal) : 0, mal }; }
+  if (k.look) return { klar: Object.values(s.idx || {}).some(e => e && e.look && e.look[k.look]), text: `Fånga ${LOOK[k.look]}` };
+  if (k.boss) return { klar: !!mott()[k.boss], text: `Fånga ${BOSS[k.boss]}` };
+  return { klar: !!mott().haj, text: 'Möt en haj' };
+}
+// Skriver upp det som är nytt sedan sist. Första gången räknas allt som redan sett, annars vore allt "nytt" för den som har spelat länge.
+function kolla() {
+  try {
+    const forsta = !arObjekt(S().batUpp), u = upp(); let nytt = false;
+    for (const f of [...(S().hink || []), ...(S().akv || [])]) if (f && f.boss && BOSS[f.boss] && !mott()[f.boss]) { mott()[f.boss] = 1; nytt = true; }      // bossar från innan det här fanns
+    for (const typ in LISTOR) for (const x of LISTOR[typ]) if (x.krav && !(typ + '-' + x.id in u) && uppfyllt(x.krav).klar) { u[typ + '-' + x.id] = forsta ? 1 : 0; nytt = true; if (!forsta && window.Dagbok) window.Dagbok.skriv('batsak', typ + '-' + x.id); }
+    if (nytt || forsta) window.SPEL.spara();
+  } catch (e) { console.error(e); }
+}
+// från dashboarden (gavor.js): lås upp en sak ('flagga-pirat') eller allt ('*')
+function lasUpp(id) {
+  for (const typ in LISTOR) for (const x of LISTOR[typ]) { const n = typ + '-' + x.id; if (x.krav && (id === '*' || id === n) && !(n in upp())) upp()[n] = 0; }
+}
+const arNy = (typ, id) => upp()[typ + '-' + id] === 0;
+// den tyngsta fisken man har fångat, till rekordtavlan
+function rekord() {
+  let bast = '', kg = 0; for (const lista of [S().idx, S().saga]) for (const id in lista || {}) if (lista[id] && lista[id].tyngst > kg && window.SPEL.SP[id]) { kg = lista[id].tyngst; bast = id; }
+  return bast;
+}
+const minKod = () => kod(S().batstil, rekord());
+
+// ---------- bilderna av båtarna ovanifrån ----------
+// En båt som har ett eget utseende ritas av batvy.js första gången den syns: en bild med allt på, en utan åror till träekan när gubben ror, och
+// en av bara det målade skrovet till 3D-vyn. Bilderna sparas i webbläsarens lager, så att de finns direkt nästa gång. Tills de är klara, och om
+// telefonen inte klarar 3D, används båtens vanliga bild. De ritas en i taget och bara när inget händer, så att spelet inte hackar.
+const LAGER = 'fiske-batar-1', I_LAGRET = 240, I_MINNET = 40;      // nytt nummer på LAGER = alla ritas om. Byt när båtarna eller sakerna ser annorlunda ut
+const DELAR = ['bild', 'ror', 'skrov'], bilder = new Map(), ko = [], lyssnare = [];
+let jobbar = false;
+const adress = (k, del) => location.origin + '/batstil/' + encodeURIComponent(k) + '/' + del;
+const somBild = async blob => { const i = new Image(); i.src = URL.createObjectURL(blob); await i.decode(); return i; };
+async function urLagret(k) {
+  try {
+    const L = await caches.open(LAGER), ut = {}; let nagot = false;
+    for (const del of DELAR) { const r = await L.match(adress(k, del)); if (r) { ut[del] = await somBild(await r.blob()); nagot = true; } }
+    return nagot && ut.bild ? ut : null;
+  } catch (e) { return null; }
+}
+async function tillLagret(k, blobbar) {
+  try {
+    const L = await caches.open(LAGER); for (const del in blobbar) await L.put(adress(k, del), new Response(blobbar[del]));
+    const alla = await L.keys(); for (const r of alla.slice(0, Math.max(0, alla.length - I_LAGRET))) await L.delete(r);
+  } catch (e) {}
+}
+const vantaMs = ms => new Promise(r => setTimeout(r, ms));
+// inget händer just nu som skulle hacka om en båt ritas. Efter en stund ritas den ändå om båten bara åker, men aldrig mitt i ett kast.
+function ledigt(sedan) {
+  const A = window.__bat, P = window.POV3D; if (document.hidden || B.oppen) return false;
+  if (P && P.aktiv || A && !['sitter', 'ror'].includes(A.fiske.fas)) return false;
+  return !A || !document.getElementById('vy-bat').classList.contains('aktiv') || A.bat.v < 8 || Date.now() - sedan > 5000;
+}
+const tillBlob = c => new Promise((ok, fel) => c.toBlob(b => b ? ok(b) : fel(new Error('ingen bild')), 'image/webp', .92));
+async function arbeta() {
+  if (jobbar) return; jobbar = true;
+  while (ko.length) {
+    ko.sort((a, b) => b.egen - a.egen); const b = ko.shift();
+    try {
+      let d = await urLagret(b.k);
+      if (!d) {
+        const sedan = Date.now(); while (!window.BATVY || (!b.egen && !ledigt(sedan)) || B.oppen) await vantaMs(300);
+        const c = await window.BATVY.fota(b.bat, tolka(b.kod), b.egen), blobbar = {}; d = {};
+        for (const del in c) { blobbar[del] = await tillBlob(c[del]); d[del] = await somBild(blobbar[del]); }
+        tillLagret(b.k, blobbar);
+      }
+      Object.assign(b, d, { klar: true }); for (const f of lyssnare) f(b);
+    } catch (e) { b.fel = true; console.warn('Båten kunde inte ritas', e); }
+    if (!b.egen) await vantaMs(250);
+  }
+  jobbar = false;
+}
+// { bild, ror, skrov } för en båt med ett utseende, eller null om den ser ut som vanligt eller inte är ritad än. egen = spelarens egen (skarpare)
+function bilden(bat, text, egen = false) {
+  if (!text) return null;
+  const k = bat + '|' + text + (egen ? '|e' : ''); let b = bilder.get(k);
+  if (!b) {
+    bilder.set(k, b = { k, bat, kod: text, egen, klar: false }); ko.push(b); arbeta();
+    if (bilder.size > I_MINNET) for (const [n, g] of bilder) if (g.klar && !g.egen && g !== b) { bilder.delete(n); setTimeout(() => DELAR.forEach(del => g[del] && URL.revokeObjectURL(g[del].src)), 6e4); break; }
+  } else if (!egen && bilder.size > 1) { bilder.delete(k); bilder.set(k, b); }      // den som senast användes ligger sist
+  return b.klar ? b : null;
+}
+let egenKod = null, egenBat = '';
+// spelarens egen båt. Medan en ny bild ritas visas den förra, om det är samma båt
+let forra = null;
+function min() {
+  if (egenKod === null) egenKod = minKod();
+  const bat = window.utrustning.bat().id, b = bilden(bat, egenKod, true);
+  if (b) forra = b; else if (!egenKod || !forra || forra.bat !== bat) return null;
+  egenBat = bat; return b || forra;
+}
+// ny stil från vyn. Bilden ritas direkt, medan man tittar på butiken.
+function satt(stil) {
+  const innan = egenKod; S().batstil = rena(stil); egenKod = minKod(); window.SPEL.spara();
+  if (egenKod !== innan && window.Dagbok) window.Dagbok.skriv('utseende', egenKod);
+  min(); if (!egenKod) for (const f of lyssnare) f(null);
+}
+const sedda = () => { for (const n in upp()) upp()[n] = 1; };
+
+// ---------- lyktor och ljusslingor på kartan när det är mörkt ----------
+// Samma ljus som i 3D: en varm lykta i fören och små kulörta lampor längs relingen. DYGN (dygn.js) säger hur mörkt det är.
+const morker = () => window.DYGN ? Math.max(0, Math.min(1, window.DYGN.morker || 0)) : 0;
+const KANT = [[190, 33], [150, 54], [110, 69], [70, 77], [30, 81], [-10, 82], [-50, 82], [-90, 80], [-130, 77], [-170, 72]], LAMPOR = ['255,211,107', '255,107,94', '127,214,255', '155,227,125', '255,154,208'];
+const skenbilder = {};
+const skenbild = farg => skenbilder[farg] || (skenbilder[farg] = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+  for (const [p, a] of [[0, 1], [.08, .75], [.2, .34], [.45, .12], [1, 0]]) g.addColorStop(p, `rgba(${farg},${a})`); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return c;
+})());
+const harLjus = s => s.prylar.includes('lykta') || s.prylar.includes('slinga');
+const stilar = new Map();                   // text -> stil, så att texten bara tolkas en gång
+const stilAv = text => { let s = stilar.get(text); if (!s) { if (stilar.size > 200) stilar.clear(); stilar.set(text, s = tolka(text)); } return s; };
+function lysBat(ctx, t, plats, text, alfa, k) {
+  const s = stilAv(text); if (!harLjus(s)) return;
+  const CM = window.__bat.CM, fl = 1 + .03 * Math.sin(t * 9 + plats.x) + .02 * Math.sin(t * 23);
+  ctx.save(); ctx.translate(plats.x, plats.y); ctx.rotate(plats.h + Math.sin(t * 1.9) * .018); ctx.globalCompositeOperation = 'lighter';
+  const prick = (farg, x, y, r, a) => { ctx.globalAlpha = a * alfa * k; ctx.drawImage(skenbild(farg), (x - r) * CM, (y - r) * CM, r * 2 * CM, r * 2 * CM); };
+  if (s.prylar.includes('lykta')) { prick('255,176,84', 214, 0, 330, .42 * fl); prick('255,214,150', 214, 0, 46, .95); }
+  if (s.prylar.includes('slinga')) { prick('255,196,130', 0, 0, 330, .24); KANT.forEach(([x, y], i) => { prick(LAMPOR[i % 5], x, y, 26, .9); prick(LAMPOR[(i + 2) % 5], x, -y, 26, .9); }); }
+  ctx.restore();
+}
+// ritas sist i bat.js ritaOverlay, ovanpå allt
+function ritaLjus(ctx, t) {
+  const k = morker(); if (k < .02) return;
+  const O = window.Online, A = window.__bat; if (O) for (const o of O.andra.values()) if (o.stil && o.plats) lysBat(ctx, t, o.plats, o.stil, Math.max(0, o.alfa), k);
+  if (egenKod) lysBat(ctx, t, A.bat, egenKod, 1, k);
+  ctx.globalAlpha = 1;
+}
+
+// ---------- vyn ----------
+async function oppna() {
+  if (B.oppen || !window.BATVY) return;
+  kolla(); const bat = window.utrustning.bat().id; B.oppen = true;
+  try { await window.BATVY.oppna({ bat, stil: rena(S().batstil), art: rekord(), klar(stil) { B.oppen = false; sedda(); satt(stil); } }); }
+  catch (e) { B.oppen = false; console.warn('Vyn kunde inte öppnas', e); }
+}
+Object.assign(B, { krav, kolla, lasUpp, arNy, rekord, mott(id) { if (!mott()[id]) { mott()[id] = 1; window.SPEL.spara(); } kolla(); }, bilden, min, satt, oppna, ritaLjus, stilAv, harLjus, morker, vidBild: f => lyssnare.push(f) });
+Object.defineProperty(B, 'kod', { get: () => egenKod === null ? egenKod = minKod() : egenKod });      // spelarens egen stil som text
+addEventListener('DOMContentLoaded', () => { kolla(); min(); });
+})();

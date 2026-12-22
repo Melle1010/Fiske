@@ -13,7 +13,7 @@ const p0 = S().profil;
 if (!/^[a-z0-9]{20}$/.test(p0.id || '')) { p0.id = Array.from(crypto.getRandomValues(new Uint8Array(20)), x => (x % 36).toString(36)).join(''); SPEL.spara(); }
 
 // ---------------- rapporten ----------------
-const KAN = 8;                       // vilka gåvor den här versionen förstår (NYARE i server/src/register.js). Servern väntar med de andra.
+const KAN = 9;                       // vilka gåvor den här versionen förstår (NYARE i server/src/register.js). Servern väntar med de andra.
 const fangster = [];                 // de senaste sedan spelet startade
 const kort = f => [f.sp, f.storlek, f.look, f.orig, Math.round(f.kg * 1000) / 1000, Math.round(f.pris)];
 const levande = lista => (Array.isArray(lista) ? lista : []).filter(e => e && Date.parse(e.start) + e.timmar * 36e5 > Date.now());
@@ -25,7 +25,7 @@ function rapport() {
     kg: Math.round(s.totKg || 0), kombo: Object.keys(s.kombo).length, tjanat: Math.round(s.akvTjanat || 0), hinkN: s.hink.length, hinkV: Math.round(s.hink.reduce((a, f) => a + f.pris, 0)),
     hink: [...s.hink].sort((a, b) => b.pris - a.pris).slice(0, 40).map(kort), akv: akv.map(kort),
     idx: Object.entries(s.idx).map(([id, e]) => [id, e.antal, Math.round(e.tyngst * 1000) / 1000, Math.round(e.bast), e.forst || 0]),
-    nya: fangster, event: levande(s.egnaEvent), haj: s.nastaHaj || '', kan: KAN, version: window.Uppdatering ? window.Uppdatering.egen : null,
+    nya: fangster, event: levande(s.egnaEvent), haj: s.nastaHaj || '', stil: window.BATSTIL ? window.BATSTIL.kod : '', batupp: Object.keys(s.batUpp || {}), kan: KAN, version: window.Uppdatering ? window.Uppdatering.egen : null,
   };
 }
 let sagt = '', sagtT = -1e9, fatt = [];
@@ -87,6 +87,7 @@ const GOR = {
   fisk: g => { for (let i = 0; i < Math.max(1, heltal(g.antal, 50)); i++) SPEL.geFisk(g); },
   nasta: g => { S().nasta = [...(S().nasta || []), ...Array(Math.max(1, heltal(g.antal, 50))).fill({ sp: g.sp, storlek: g.storlek, look: g.look, orig: g.orig })].slice(-50); },      // blir nästa fångst på kroken (app.js rollCatch)
   haj: g => { window.Haj.nasta = g.haj; },      // nästa kast blir en haj (haj.js). 'ingen' = ångra. Inget syns förrän den kommer.
+  batsak: g => { if (window.BATSTIL) window.BATSTIL.lasUpp(g.sak); },      // något till båtens utseende (batstil.js), '*' = allt
   ta, lamna,
   // exakt en viss fisk, till exempel den som hajen tog. Är akvariet fullt hamnar den i hinken. Räknas inte som fångad.
   ater: g => { const s = S(), f = SPEL.likadanFisk(g.fisk, g.boss, g.niva); if (!f) return; if (g.till === 'akv' && (s.akv || []).length < window.Akvarium.PLATSER) s.akv = [...(s.akv || []), f]; else s.hink.unshift(f); rita(); },
@@ -108,7 +109,7 @@ function taEmot(lista) {
     if ((S().fatt || []).includes(g.id)) fatt.push(g.id); else ko.push(g);
   }
 }
-const lugnt = () => { const B = window.__bat; return !document.hidden && !window.Fiske.upptagen && !document.querySelector('#lager .skym') && (!B || (!B.kortOppet && ['sitter', 'ror'].includes(B.fiske.fas))); };
+const lugnt = () => { const B = window.__bat; return !document.hidden && !window.Fiske.upptagen && !(window.BATSTIL && window.BATSTIL.oppen) && !document.querySelector('#lager .skym') && (!B || (!B.kortOppet && ['sitter', 'ror'].includes(B.fiske.fas))); };
 setInterval(() => {
   if (!ko.length || !lugnt()) return;
   for (const g of [...ko]) {

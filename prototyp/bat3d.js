@@ -1,12 +1,15 @@
-// ================= BÅTEN I 3D (designvyn) =================
+// ================= BÅTEN I 3D (vyn där man ändrar båtens utseende, se batstil.js) =================
 // Bygger spelarens båt som man kan titta på från alla håll. Ovansidan kommer från samma ritning som resten av spelet
-// (batdesign/ytor/, se verktyg/rita_ytor.py), och skrovet, relingen, motorn och årorna byggs här av båtens kontur.
+// (img/batstil/, se batdesign/verktyg/rita_ytor.py), och skrovet, relingen, motorn och årorna byggs här av båtens kontur.
 // Mått i meter: x = framåt, y = upp (0 = vattenytan), z = åt höger.
 import * as THREE from './tre.js';
 
 const lerp = (a, b, k) => a + (b - a) * k, klamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const sstep = (a, b, x) => { const t = klamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-const YTOR = new URL('./ytor/', import.meta.url).href;
+const YTOR = 'img/batstil/';
+// Färgerna skrivs som de ska synas, men ljuset räknas ut på linjära värden. three.js kan göra om dem själv (ColorManagement), men det är avstängt
+// i hela spelet för 3D-vyns skull (pov3d.js), så här görs det för hand: linj(0xff8800) i stället för 0xff8800.
+const linj = hex => { const n = typeof hex === 'string' ? parseInt(hex.slice(1), 16) : hex, k = v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; return new THREE.Color().setRGB(k(n >> 16 & 255), k(n >> 8 & 255), k(n & 255)); };
 
 // Hur varje båt ser ut från sidan. list = relingens profil: [cm in från kanten, höjd i cm].
 const TRALIST = [[7.6, 55], [7.3, 59.5], [5.8, 62.2], [3.5, 63], [1.2, 62.2], [-.6, 59.8], [-.9, 56.5], [-.3, 53.5], [1.2, 52.4]];
@@ -48,7 +51,7 @@ async function hojdkarta(namn) {
 
 // ---------- spelarens färg ----------
 // Färgen ligger i två lager: den gamla och den nya. När man väljer en ny färg dras gränsen mellan dem från fören till aktern.
-export const FARG = {
+const FARG = {
   gammal: { value: null }, ny: { value: null }, svep: { value: 1 },       // skrovets färg och mönster (bilder)
   ger: { value: new THREE.Vector4(1, 1, 1, 0) }, ner: { value: new THREE.Vector4(1, 1, 1, 0) },   // färgen inuti båten, a = 1: målad, 0: som den var
   gyta: { value: new THREE.Vector4() }, nyta: { value: new THREE.Vector4() },     // [metall, matthet, pärlemor/norrsken, 0]
@@ -105,7 +108,7 @@ function konturen(K) {
   }).map(p => { if (p.nx * p.x + p.nz * p.z < 0) { p.nx = -p.nx; p.nz = -p.nz; } return p; });
 }
 // relingen: profilen dras runt hela kanten. Fören lyfts lite, som på en riktig båt.
-export const sprang = x => .055 * sstep(20, 215, x) ** 1.4;
+const sprang = x => .055 * sstep(20, 215, x) ** 1.4;
 function reling(K, profil) {
   const pos = [], uv = [], idx = [], n = K.length, kol = n + 1; let l = 0;
   profil.forEach(([inn, h], r) => {
@@ -120,7 +123,7 @@ function reling(K, profil) {
 }
 // skrovets utsida: smalnar av neråt, fören lutar bakåt. Klinkbyggda båtar får bordläggning (plankor som ligger omlott).
 const DJUP = 24;                            // cm under vattnet
-export function skrovPunkt(p, h, extra = 0) {        // p = punkt på konturen, h = cm (samma mått som höjdkartan)
+function skrovPunkt(p, h, extra = 0) {        // p = punkt på konturen, h = cm (samma mått som höjdkartan)
   const t = klamp((56 - h) / (56 + DJUP - 10), 0, 1.2), smal = .045 * t + .30 * t ** 2.6, bak = p.x < 0 ? .035 * t + .05 * t * t : .05 * t + .17 * t ** 2;
   return [(p.x - p.nx * 1) * (1 - bak) + p.nx * extra, h, (p.z - p.nz * 1) * (1 - smal) + p.nz * extra];
 }
@@ -165,7 +168,7 @@ function insida(hk, form, kant) {
   return nat(pos, uv, idx);
 }
 // en stång mellan två punkter
-export function ror(a, b, r0, r1, mat, kanter = 14) {
+function ror(a, b, r0, r1, mat, kanter = 14) {
   const A = new THREE.Vector3(...a), d = new THREE.Vector3(...b).sub(A), L = d.length();
   const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, L, kanter).translate(0, L / 2, 0), mat);
   m.position.copy(A); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); m.castShadow = m.receiveShadow = true; return m;
@@ -173,8 +176,8 @@ export function ror(a, b, r0, r1, mat, kanter = 14) {
 // utombordsmotorn: kåpan är samma rundade form som i ritningen ovanifrån
 function motor(m, detalj) {
   const g = new THREE.Group(), cm = v => v / 100, x0 = m.x - 8 - m.l / 2;
-  const kapa = new THREE.MeshPhysicalMaterial({ color: m.kapa, metalness: m.metall, roughness: .26, clearcoat: 1, clearcoatRoughness: .08 });
-  const svart = new THREE.MeshStandardMaterial({ color: 0x24272c, roughness: .5, metalness: .2 }), stal = new THREE.MeshStandardMaterial({ color: 0xaeb4ba, roughness: .32, metalness: .9 });
+  const kapa = new THREE.MeshPhysicalMaterial({ color: linj(m.kapa), metalness: m.metall, roughness: .26, clearcoat: 1, clearcoatRoughness: .08 });
+  const svart = new THREE.MeshStandardMaterial({ color: linj(0x24272c), roughness: .5, metalness: .2 }), stal = new THREE.MeshStandardMaterial({ color: linj(0xaeb4ba), roughness: .32, metalness: .9 });
   const NU = 64, NR = 26, pos = [], uv = [], idx = [];
   for (let r = 0; r <= NR; r++) for (let i = 0; i <= NU; i++) {     // r: från toppen ut till kanten och sedan ner längs sidan
     const a = i / NU * 2 * Math.PI, c = Math.cos(a), s = Math.sin(a), e = 2 / 2.6, ex = Math.sign(c) * Math.abs(c) ** e, ez = Math.sign(s) * Math.abs(s) ** e;
@@ -196,10 +199,10 @@ function motor(m, detalj) {
   box(.36, .014, .2, cm(x0 + 1), -.17, svart, .006);
   box(.16, .3, .035, cm(m.x + 1), .4, stal, .012); box(.05, .24, .2, cm(m.x + 4.5), .4, svart, .012);     // fästet på akterspegeln
   const y = .655;                                                  // rorkulten
-  g.add(huv, rand, ror([cm(m.x - 10), y - .02, .02], [cm(m.x + 40), y + .03, .1], .021, .019, svart), ror([cm(m.x + 26), y + .017, .085], [cm(m.x + 41), y + .032, .103], .027, .026, new THREE.MeshStandardMaterial({ color: 0x101113, roughness: .85 })));
+  g.add(huv, rand, ror([cm(m.x - 10), y - .02, .02], [cm(m.x + 40), y + .03, .1], .021, .019, svart), ror([cm(m.x + 26), y + .017, .085], [cm(m.x + 41), y + .032, .103], .027, .026, new THREE.MeshStandardMaterial({ color: linj(0x101113), roughness: .85 })));
   return g;
 }
-export function rundLada(l, h, b, r) {      // låda med rundade kanter
+function rundLada(l, h, b, r) {      // låda med rundade kanter
   const N = 5, g = new THREE.BoxGeometry(l, h, b, N * 2, N * 2, N * 2), p = g.attributes.position.array, n = g.attributes.normal.array, L = [l, h, b].map(v => v / 2);
   r = Math.min(r, ...L);
   for (let i = 0; i < p.length; i += 3) {
@@ -225,32 +228,41 @@ function aror(mat) {                        // årorna ligger på toftarna
   return g;
 }
 
+// ---------- båtens mått ----------
+// Var saker kan stå på båten. lyft = hur mycket fören höjer sig: 1 i vyn, 0 i 3D-vyn när man fiskar (där båten är platt i kanten, som höjdkartan).
+async function matt(id, lyft = 1) {
+  const [form, hk] = await Promise.all([formen().then(f => f[id]), hojdkarta(id)]), K = konturen(form.kontur);
+  // höjden på ytan i en punkt (meter), så att saker kan ställas på bänkar och däck
+  const yta = (x, z) => { const i = Math.round(x * 100 - form.x0), j = Math.round(z * 100 + hk.h / 2), h = hk.H[j * hk.w + i]; return h >= 0 ? h / 100 - .1 + lyft * sprang(x * 100) * klamp((h - 20) / 38, 0, 1) : 0; };
+  // en punkt på relingen: t = 0 mitt bak, .5 = fören, 1 = mitt bak igen
+  const kant = (t, inn = 3) => { const n = K.length, i = ((t % 1) + 1) % 1 * n, a = K[Math.floor(i) % n], b = K[(Math.floor(i) + 1) % n], f = i % 1, x = lerp(a.x, b.x, f), nx = lerp(a.nx, b.nx, f), nz = lerp(a.nz, b.nz, f); return new THREE.Vector3((x - nx * inn) / 100, .53 + lyft * sprang(x), (lerp(a.z, b.z, f) - nz * inn) / 100); };
+  const kantvinkel = t => { const a = kant(t - .004), b = kant(t + .004); return Math.atan2(-(a.z - b.z), a.x - b.x); };
+  return { id, form, hk, K, yta, kant, kantvinkel, dack: id === 'plast' || id === 'snabb' };
+}
+
 // ---------- hela båten ----------
-export async function byggBat(id) {
-  const sort = SORT[id], vantar = [], [form, hk] = await Promise.all([formen().then(f => f[id]), hojdkarta(id)]);
-  const K = konturen(form.kontur), g = new THREE.Group(), skuggar = m => { m.castShadow = m.receiveShadow = true; return m; };
+async function byggBat(id) {
+  const sort = SORT[id], vantar = [], m = await matt(id), { form, hk, K } = m;
+  const g = new THREE.Group(), skuggar = o => { o.castShadow = o.receiveShadow = true; return o; };
   const metall = sort.metall || 0;
   // insidan
   const inneMat = new THREE.MeshPhysicalMaterial({ map: tex(id + '-farg', true, vantar), normalMap: tex(id + '-norm', false, vantar), normalScale: sort.virke ? new THREE.Vector2(.6, -.6) : new THREE.Vector2(.9, -.9), roughness: 1, metalness: metall * .8, clearcoat: sort.virke ? sort.lack.coat * .5 : 0, clearcoatRoughness: .25 });
   inneMat.userData.yta = tex(id + '-yta', false, vantar);
   g.add(skuggar(new THREE.Mesh(insida(hk, form, 2), malbar(inneMat, 'inne'))));
   // utsidan
-  const ut = new THREE.MeshPhysicalMaterial({ color: sort.virke ? 0xffffff : sort.farg, roughness: sort.lack.rough, metalness: metall, clearcoat: sort.lack.coat, clearcoatRoughness: .12, side: THREE.DoubleSide });
+  const ut = new THREE.MeshPhysicalMaterial({ color: linj(sort.virke ? 0xffffff : sort.farg), roughness: sort.lack.rough, metalness: metall, clearcoat: sort.lack.coat, clearcoatRoughness: .12, side: THREE.DoubleSide });
   if (sort.virke) { const t = tex(sort.virke, true, vantar).clone(); t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.channel = 1; ut.map = t; ut.userData.grund = sort.virke === 'tra' ? .3 : .06; ut.userData.adring = .3; }
   g.add(skuggar(new THREE.Mesh(skrov(K, sort), malbar(ut, 'skrov'))));
   // relingen
-  const lm = new THREE.MeshPhysicalMaterial({ color: sort.listFarg, roughness: sort.listMatt ? .7 : sort.lack.rough, metalness: sort.listMetall || 0, clearcoat: sort.listMatt ? 0 : sort.lack.coat, clearcoatRoughness: .12, side: THREE.DoubleSide });
+  const lm = new THREE.MeshPhysicalMaterial({ color: linj(sort.listFarg), roughness: sort.listMatt ? .7 : sort.lack.rough, metalness: sort.listMetall || 0, clearcoat: sort.listMatt ? 0 : sort.lack.coat, clearcoatRoughness: .12, side: THREE.DoubleSide });
   if (sort.listTex) { const t = tex(sort.listTex, true, vantar); t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; lm.map = t; }
   g.add(skuggar(new THREE.Mesh(reling(K, sort.list), sort.listMetall || sort.listMalad ? malbar(lm, 'list') : lm)));
   // motor eller åror
-  const detalj = malbar(new THREE.MeshPhysicalMaterial({ color: sort.virke ? 0x8a4a2c : sort.farg, roughness: .3, clearcoat: 1, clearcoatRoughness: .1 }), 'list');
+  const detalj = malbar(new THREE.MeshPhysicalMaterial({ color: linj(sort.virke ? 0x8a4a2c : sort.farg), roughness: .3, clearcoat: 1, clearcoatRoughness: .1 }), 'list');
   if (sort.motor) g.add(motor(sort.motor, detalj));
-  else { const t = tex('tra', true, vantar).clone(); t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; g.add(aror(new THREE.MeshPhysicalMaterial({ map: t, color: 0xfff0dc, roughness: .45, clearcoat: .4, clearcoatRoughness: .3 }))); }
+  else { const t = tex('tra', true, vantar).clone(); t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; const a = aror(new THREE.MeshPhysicalMaterial({ map: t, color: linj(0xfff0dc), roughness: .45, clearcoat: .4, clearcoatRoughness: .3 })); a.name = 'aror'; g.add(a); }
   await Promise.all(vantar);
-  // höjden på ytan i en punkt (meter), så att saker kan ställas på bänkar och däck
-  const yta = (x, z) => { const i = Math.round(x * 100 - form.x0), j = Math.round(z * 100 + hk.h / 2), h = hk.H[j * hk.w + i]; return h >= 0 ? h / 100 - .1 + sprang(x * 100) * klamp((h - 20) / 38, 0, 1) : 0; };
-  // en punkt på relingen: t = 0 mitt bak, .5 = fören, 1 = mitt bak igen
-  const kant = (t, inn = 3) => { const n = K.length, i = ((t % 1) + 1) % 1 * n, a = K[Math.floor(i) % n], b = K[(Math.floor(i) + 1) % n], f = i % 1, x = lerp(a.x, b.x, f), nx = lerp(a.nx, b.nx, f), nz = lerp(a.nz, b.nz, f); return new THREE.Vector3((x - nx * inn) / 100, .53 + sprang(x), (lerp(a.z, b.z, f) - nz * inn) / 100); };
-  const kantvinkel = t => { const a = kant(t - .004), b = kant(t + .004); return Math.atan2(-(a.z - b.z), a.x - b.x); };
-  return { id, g, yta, kant, kantvinkel, K, sort, dack: id === 'plast' || id === 'snabb', motor: !!sort.motor, material: [inneMat, ut, lm] };
+  return { ...m, g, sort, motor: !!sort.motor, material: [inneMat, ut, lm] };
 }
+
+window.BAT3D = { byggBat, matt, FARG, ror, rundLada, linj };

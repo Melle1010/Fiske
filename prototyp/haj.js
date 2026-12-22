@@ -383,6 +383,7 @@ const HANDER = [
   [T.bett, () => {
     const utlagd = bestamd; if (bestamd) { bestamd = false; H.nasta = ''; }
     if (sort === 'guld') tog = taPengar(); else fisk = fisk && AKV().ta(fisk.uid, sort === 'mork');
+    if (window.BATSTIL) window.BATSTIL.mott('haj');      // låser upp hajsakerna till båten
     if (window.Dagbok) window.Dagbok.skriv('haj', sort, fisk && window.Dagbok.fisk(fisk), utlagd ? 1 : 0, ...(sort === 'guld' ? [tog ? tog.kr : 0] : []));
     stangGap(); lj('hajBett'); if (window.VIBRATION) window.VIBRATION.haj();
   }],

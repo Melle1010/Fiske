@@ -322,7 +322,7 @@ function lage(v, nu) {
   const vaken = !!v.bottar, sparade = v.bottarSparade;
   const bottar = bottlista(val).map(B => {
     const b = vaken ? v.bottar.lista.find(b => b.id === B.id) : null, s = b || (sparade && sparade.b[B.id]) || null, tim = s ? s.tim : B.start, sim = s && s.sim;
-    return { id: B.id, namn: B.namn, level: levelVid(tim), bat: B.bat || (sim ? sim.bat : null), egenBat: !!B.bat, stil: bottstil(B.id, B.bat || (sim ? sim.bat : '')), gillar: B.gillar, av: !!B.av, inne: !!(b && b.inne),
+    return { id: B.id, namn: B.namn, level: levelVid(tim), bat: B.bat || (sim ? sim.bat : null), egenBat: !!B.bat, stil: bottstil(B.smak, B.bat || (sim ? sim.bat : '')), gillar: B.gillar, av: !!B.av, inne: !!(b && b.inne),
       tim: Math.round(tim * 100) / 100, xp: Math.round(xpVid(tim)), oppna: oppnaVid(tim), klart: Math.min(1, Math.round(tim / KLART * 100) / 100), hogst: B.hogst ?? null, takt: B.takt, kast: B.kast, lugn: B.lugn, paus: B.paus, langt: B.langt,
       egen: val.egna.some(e => e.id === B.id), andrad: !!val.bottar[B.id], ut: b && b.inne ? Math.round((b.ut - nu) / 1000) : null,
       ...(sim && { x: Math.round(sim.x), y: Math.round(sim.y), h: Math.round(sim.h * 100) / 100, v: sim.v > 8 ? Math.round(sim.v) : 0, f: sim.f }) };

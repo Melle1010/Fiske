@@ -39,7 +39,12 @@ const FLAGGOR = {
     ritaFisk(x, w * .53, h * .46, h * .34, '#ffffff'); x.fillStyle = '#14507f'; x.beginPath(); x.arc(w * .53 + h * .2, h * .42, h * .028, 0, 7); x.fill();
     x.strokeStyle = 'rgba(255,255,255,.75)'; x.lineWidth = h * .035; x.lineCap = 'round'; x.beginPath(); for (let i = 0; i <= 60; i++) { const u = w * (.12 + .78 * i / 60), v = h * .87 + Math.sin(i / 60 * 25) * h * .022; i ? x.lineTo(u, v) : x.moveTo(u, v); } x.stroke();
   },
-  regnbage(x, w, h) { ['#e23b35', '#f08a24', '#f6d32f', '#37a34a', '#2a68c4', '#7a3fb0'].forEach((f, i) => { x.fillStyle = f; x.fillRect(0, i * h / 6, w, h / 6 + 1); }); },
+  // Norrlandsflaggan: vit med ett gult kors i blå kant, måtten är 6-1-2-1-6 på höjden och 7,6-1-2-1-14 på längden. Bytte ut regnbågen 2026-12-22 och har kvar
+  // dess id, så att den som hade regnbågen får den här i stället (id står i sparade spel och får aldrig ändras)
+  regnbage(x, w, h) {
+    x.fillStyle = '#ffffff'; x.fillRect(0, 0, w, h);
+    for (const [farg, b] of [['#1062ae', 4], ['#fccb16', 2]]) { x.fillStyle = farg; x.fillRect((9.6 - b / 2) / 25.6 * w, 0, b / 25.6 * w, h); x.fillRect(0, (8 - b / 2) / 16 * h, w, b / 16 * h); }
+  },
   pirat(x, w, h) {
     x.fillStyle = '#15171b'; x.fillRect(0, 0, w, h); const cx = w / 2, cy = h * .42, r = h * .2; x.strokeStyle = x.fillStyle = '#f3f1ea'; x.lineCap = 'round'; x.lineWidth = h * .075;
     for (const s of [-1, 1]) { x.beginPath(); x.moveTo(cx - s * h * .36, h * .62); x.lineTo(cx + s * h * .36, h * .88); x.stroke(); for (const e of [-1, 1]) for (const q of [-1, 1]) { x.beginPath(); x.arc(cx + e * h * .37, h * .75 + e * s * h * .135 + q * h * .034, h * .052, 0, 7); x.fill(); } }
@@ -142,12 +147,14 @@ async function rekord(src, namn) {          // den tyngsta fisken man har fånga
 const glod = (() => { let t; return () => t || (t = bild(64, 64, x => { const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.25, 'rgba(255,255,255,.45)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); })); })();
 const sken = (farg, s) => { const o = new THREE.Sprite(new THREE.SpriteMaterial({ map: glod(), color: linj(farg), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: .0 })); o.scale.setScalar(s); o.userData.sken = 1; return o; };
 const lampmat = (farg, dag, natt) => { const m = new THREE.MeshStandardMaterial({ color: linj(farg), emissive: linj(farg), emissiveIntensity: dag, roughness: .3 }); m.userData.ljus = [dag, natt]; return m; };
+// glaset lägger bara till ljus, annars blir lågan bakom det grå
+const glas = (farg = 0xffffff, opacity = .26) => new THREE.MeshPhysicalMaterial({ color: linj(farg), transparent: true, opacity, roughness: .05, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
 function lykta() {
   const g = new THREE.Group(), j = std(0x2f3f38, .4, .6), H = .62;
   g.add(ror([0, 0, 0], [0, H, 0], .013, .011, j), M(slang([V(0, H, 0), V(.02, H + .05, 0), V(.08, H + .06, 0), V(.115, H + .025, 0)], .009), j), M(new THREE.CylinderGeometry(.03, .036, .03, 20), j, 0, .015, 0));
   const l = new THREE.Group(); l.position.set(.115, H + .015, 0); l.name = 'bild';
   l.add(M(new THREE.TorusGeometry(.017, .004, 8, 20), j, 0, -.012, 0), M(svarv([[0, -.03], [.02, -.032], [.03, -.055], [.062, -.075], [.064, -.084], [0, -.084]]), j), M(svarv([[0, -.222], [.056, -.222], [.06, -.212], [.056, -.2], [0, -.2]]), j));
-  const glas = new THREE.Mesh(svarv([[.044, -.2], [.052, -.17], [.052, -.12], [.044, -.085]]), new THREE.MeshPhysicalMaterial({ color: linj(0xfff2d8), transparent: true, opacity: .28, roughness: .05, side: THREE.DoubleSide, depthWrite: false })); l.add(glas, new THREE.Mesh(klot(.024).scale(1, 1.6, 1), lampmat(0xffc061, 1.6, 9)));
+  l.add(new THREE.Mesh(svarv([[.044, -.2], [.052, -.17], [.052, -.12], [.044, -.085]]), glas(0xfff2d8, .28)), new THREE.Mesh(klot(.024).scale(1, 1.6, 1), lampmat(0xffc061, 1.6, 9)));
   l.children[4].position.y = -.145; for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + .78; l.add(ror([Math.cos(a) * .055, -.205, Math.sin(a) * .055], [Math.cos(a) * .055, -.08, Math.sin(a) * .055], .0032, .0032, j, 6)); }
   const s = sken(0xffb457, .95); s.position.y = -.145; const p = new THREE.PointLight(linj(0xffa94d), 0, 4.5, 1.6); p.position.y = -.145; p.userData.ljus = [0, 5]; l.add(s, p); g.add(l); return g;
 }
@@ -163,6 +170,96 @@ function slinga(bat) {                      // kulörta lampor som hänger i bå
   });
   g.add(...gl); for (const [x, z] of [[1.1, .8], [-.9, 1.1], [1.1, -.8], [-.9, -1.1]]) { const p = new THREE.PointLight(linj(0xffc98a), 0, 3, 1.7); p.position.set(x, .42, z); p.userData.ljus = [0, 1.5]; g.add(p); }
   return g;
+}
+// Genomskinligt ljus (strålar och skenet i vattnet). styrka = [på dagen, på natten], satt av vyn (batvy.js) och 3D-vyn när man fiskar (iSpelet)
+const VAG = `float vag(vec2 p,float t){return .74+.26*sin(p.x*6.3+t*1.3+sin(p.y*5.1-t))*sin(p.y*7.1-t*1.1+sin(p.x*4.3+t*.7));}`;
+function ljusmat(farg, natt, frag, vert = '') {
+  const m = new THREE.ShaderMaterial({ uniforms: { styrka: { value: 0 }, farg: { value: new THREE.Color(farg) }, uT }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+    vertexShader: `attribute float u;varying float vU,vK;varying vec2 vP;void main(){vU=u;vec4 w=modelMatrix*vec4(position,1.),p=viewMatrix*w;vP=w.xz;vK=1.;${vert}gl_Position=projectionMatrix*p;}`,
+    fragmentShader: `uniform float styrka,uT;uniform vec3 farg;varying float vU,vK;varying vec2 vP;${VAG}void main(){float a;vec3 f=farg;${frag}gl_FragColor=vec4(f,a*styrka);}` });
+  m.userData.styrka = [0, natt]; return m;
+}
+const lysande = (geo, mat, ordning = 4) => { const o = new THREE.Mesh(geo, mat); o.frustumCulled = false; o.renderOrder = ordning; return o; };
+// en ljusstråle längs x-axeln: starkast vid lampan och mitt i, borta längst ut
+function strale(langd, r0, r1, farg, natt) {
+  const g = new THREE.CylinderGeometry(r1, r0, langd, Math.max(16, Math.round(32 * fin)), 1, true).translate(0, langd / 2, 0), y = g.attributes.position.array;
+  g.setAttribute('u', new THREE.Float32BufferAttribute(Array.from({ length: y.length / 3 }, (_, i) => y[i * 3 + 1] / langd), 1)); g.rotateZ(-Math.PI / 2);
+  return lysande(g, ljusmat(farg, natt, 'a=pow(1.-vU,1.5)*smoothstep(.0,.9,vK);', 'vK=abs(dot(normalize(normalMatrix*normal),normalize(p.xyz)));'));
+}
+// en ljusfläck på vattnet
+function flack(langd, bredd, farg, natt) {
+  const n = 32, P = [0, 0, 0], U = [0], I = []; for (let i = 0; i <= n; i++) { const a = i / n * 2 * Math.PI; P.push(Math.cos(a) * langd / 2, 0, Math.sin(a) * bredd / 2); U.push(1); if (i < n) I.push(0, i + 1, i + 2); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('u', new THREE.Float32BufferAttribute(U, 1)); g.setIndex(I);
+  return lysande(g, ljusmat(farg, natt, 'a=pow(1.-vU,1.4)*vag(vP,uT);'), 3);
+}
+const punktljus = (farg, natt, langt, x, y, z) => { const p = new THREE.PointLight(linj(farg), 0, langt, 1.6); p.position.set(x, y, z); p.userData.ljus = [0, natt]; return p; };
+const vidLampan = (farg, storlek, x, y, z) => { const s = sken(farg, storlek); s.position.set(x, y, z); return s; };
+const laga = (x, y, z, s = 1) => { const m = new THREE.Mesh(klot(.013 * s, 14, 12).scale(1, 2.1, 1).translate(0, .012 * s, 0), lampmat(0xffb648, 1.7, 9)); m.position.set(x, y, z); return m; };
+function burk() {                           // ett stearinljus i en glasburk med snöre om halsen
+  const g = new THREE.Group(), R = .056, trad = std(0x8b9096, .35, .8);
+  g.add(M(new THREE.CylinderGeometry(.032, .033, .056, 24), std(0xfff3dc, .6, 0, { emissive: linj(0xff9c3a), emissiveIntensity: .12 }), 0, .036, 0), laga(0, .068, 0), new THREE.Mesh(svarv([[0, .004], [R - .006, .004], [R, .012], [R, .098], [.044, .112], [.044, .13], [.047, .132]]), glas(0xf2fbff, .3)));
+  for (const y of [.112, .117, .122]) g.add(M(new THREE.TorusGeometry(.0465, .0034, 8, 28).rotateX(Math.PI / 2), REP(), 0, y, 0)); for (const s of [-1, 1]) g.add(ror([.046, .116, .004 * s], [.062, .083, .013 * s], .003, .003, REP(), 6));
+  g.add(M(slang([V(-.046, .125, 0), V(-.044, .175, 0), V(0, .212, 0), V(.044, .175, 0), V(.046, .125, 0)], .0024), trad), vidLampan(0xffa94a, .62, 0, .085, 0), punktljus(0xffa040, 3, 3.6, 0, .16, 0)); g.scale.setScalar(1.3); return g;
+}
+function fotogen() {                        // röd stormlykta för fotogen
+  const g = new THREE.Group(), rod = lack(0xb3222b), stal = std(0xb9bec4, .3, .9);
+  g.add(M(svarv([[0, 0], [.066, 0], [.072, .008], [.072, .042], [.058, .058], [.026, .066], [.026, .082], [.04, .088], [.04, .098], [0, .098]]), rod), M(new THREE.CylinderGeometry(.013, .013, .012, 14), stal, .05, .058, .02));
+  g.add(new THREE.Mesh(svarv([[.034, .098], [.052, .125], [.055, .15], [.046, .185], [.032, .208]]), glas(0xfff4e2, .28)), laga(0, .118, 0, 1.25), M(svarv([[.036, .206], [.043, .21], [.043, .22], [.03, .236], [.03, .262], [.04, .268], [.026, .286], [0, .29]]), rod));
+  for (const s of [-1, 1]) g.add(M(slang([V(0, .035, s * .068), V(0, .07, s * .084), V(0, .15, s * .086), V(0, .222, s * .078), V(0, .248, s * .03)], .0075), rod));      // luftrören på sidorna
+  for (const y of [.13, .165]) g.add(M(new THREE.TorusGeometry(y < .15 ? .0555 : .0535, .0022, 6, 28).rotateX(Math.PI / 2), stal, 0, y, 0));
+  g.add(M(slang([V(0, .23, -.08), V(.02, .3, -.07), V(.03, .352, 0), V(.02, .3, .07), V(0, .23, .08)], .0035), stal), vidLampan(0xffa64a, .85, 0, .15, 0), punktljus(0xffa246, 3.6, 4, 0, .19, 0)); g.scale.setScalar(1.12); return g;
+}
+function krafta() {                         // den leende månen från kräftskivan, i en böjd stång
+  const g = new THREE.Group(), R = .155, H = .86, tra = std(0x7b4f2c, .7), n = 512;
+  g.add(ror([0, 0, 0], [0, H - .1, 0], .0125, .01, tra), M(new THREE.CylinderGeometry(.024, .03, .035, 16), MASSING(), 0, .0175, 0), M(slang([V(0, H - .11, 0), V(.012, H, 0), V(.09, H + .055, 0), V(.19, H + .03, 0), V(.215, H - .01, 0)], .0095), tra));
+  const t = bild(n * 2, n, (x, w, h) => {
+    const b = x.createLinearGradient(0, 0, 0, h); b.addColorStop(0, '#ffd23f'); b.addColorStop(.5, '#ffe37a'); b.addColorStop(1, '#ffc02e'); x.fillStyle = b; x.fillRect(0, 0, w, h);
+    for (const m of [w * .25, w * .75]) {     // ett ansikte på var sida
+      const p = (a, b) => [m + a * h * .5, h * .5 + b * h * .5]; x.fillStyle = 'rgba(240,110,40,.5)'; for (const s of [-1, 1]) { x.beginPath(); x.ellipse(...p(s * .3, .1), h * .055, h * .045, 0, 0, 7); x.fill(); }
+      x.fillStyle = x.strokeStyle = '#7a3410'; x.lineCap = 'round'; x.lineWidth = h * .022; for (const s of [-1, 1]) { x.beginPath(); x.ellipse(...p(s * .165, -.12), h * .026, h * .042, 0, 0, 7); x.fill(); x.beginPath(); x.moveTo(...p(s * .245, -.27)); x.quadraticCurveTo(...p(s * .165, -.335), ...p(s * .085, -.275)); x.stroke(); }
+      x.beginPath(); x.moveTo(...p(-.25, .13)); x.quadraticCurveTo(...p(0, .43), ...p(.25, .13)); x.stroke(); x.lineWidth = h * .017; x.beginPath(); x.moveTo(...p(0, -.09)); x.quadraticCurveTo(...p(.075, .05), ...p(-.01, .06)); x.stroke();
+    }
+    for (let k = 1; k < 15; k++) { x.fillStyle = 'rgba(190,95,10,.2)'; x.fillRect(0, k * h / 15 - 1.5, w, 3); x.fillStyle = 'rgba(255,255,255,.22)'; x.fillRect(0, k * h / 15 + 2, w, 3); }      // vecken i papperet
+  });
+  const m = new THREE.MeshStandardMaterial({ map: t, emissive: linj(0xffc890), emissiveMap: t, emissiveIntensity: .3, roughness: .85 }); m.userData.ljus = [.3, .72];
+  const l = new THREE.Group(); l.name = 'bild'; l.position.set(.215, H - .22, 0); l.add(M(klot(R, 40, 26).scale(1, 1, .62), m), ror([0, R * .97, 0], [0, .2, 0], .0025, .0025, std(0x3b3f45), 6)); for (const s of [-1, 1]) l.add(M(new THREE.CylinderGeometry(.034, .034, .012, 20), std(0x3b2a18, .8), 0, s * R * .985, 0));
+  for (let k = 0; k < 7; k++) { const a = k / 7 * 6.283; l.add(ror([Math.cos(a) * .012, -R, Math.sin(a) * .012], [Math.cos(a) * .022, -R - .075, Math.sin(a) * .022], .0055, .004, std(k % 2 ? 0xe0452b : 0xf6b52c, .9), 6)); }
+  l.add(vidLampan(0xffa63c, 1.1, 0, 0, -.03), punktljus(0xffb050, 3.6, 4.4, 0, -.24, .1)); g.add(l); return g;
+}
+function lanternor(bat) {                   // röd lanterna till vänster och grön till höger i fören, som på riktiga båtar
+  const g = new THREE.Group(), svart = std(0x1c1f24, .45, .3), krom = std(0xd5dade, .16, 1);
+  for (const [t, farg, ljus] of [[.455, 0xff2a20, 0xff3b30], [.545, 0x0fd468, 0x27f08a]]) {
+    const l = new THREE.Group(), s = t < .5 ? -1 : 1, p = bat.kant(t, 3); l.position.copy(p); l.rotation.y = bat.foto ? -Math.PI / 2 + s * .3 : -s * .8;      // glaset sitter mot x
+    l.add(M(new THREE.CylinderGeometry(.034, .04, .014, 24), krom, 0, .007, 0), M(new THREE.CylinderGeometry(.031, .031, .05, 24), svart, 0, .039, 0), new THREE.Mesh(new THREE.CylinderGeometry(.0345, .0345, .036, 24, 1, false, Math.PI / 2 - 1.2, 2.4), lampmat(farg, .7, 5)), M(svarv([[.036, 0], [.037, .006], [.024, .018], [0, .022]]), svart, 0, .062, 0));
+    l.children[2].position.y = .04; l.add(vidLampan(ljus, .5, .03, .042, 0)); g.add(l);
+  }
+  return g;
+}
+function stralkastare() {                   // en strålkastare på fot: strålen går framåt och ner mot vattnet
+  const g = new THREE.Group(), krom = std(0xdfe4e8, .14, 1), vit = lack(0xf2f1ec), h = new THREE.Group(), LUT = .155, L = 3.6;
+  g.add(M(new THREE.CylinderGeometry(.036, .046, .02, 24), krom, 0, .01, 0), ror([0, .015, 0], [0, .075, 0], .014, .014, krom), M(slang([V(0, .185, -.092), V(0, .11, -.09), V(0, .078, 0), V(0, .11, .09), V(0, .185, .092)], .009), krom));
+  h.position.y = .185; h.rotation.z = -LUT; h.name = 'bild'; const lada = svarv([[0, -.085], [.04, -.08], [.066, -.05], [.075, 0], [.077, .055]]).rotateZ(-Math.PI / 2);
+  h.add(M(lada, vit), M(new THREE.TorusGeometry(.078, .0085, 12, 36).rotateY(Math.PI / 2), krom, .056, 0, 0)); for (const s of [-1, 1]) h.add(M(new THREE.CylinderGeometry(.014, .014, .02, 16).rotateX(Math.PI / 2), krom, 0, 0, s * .088));
+  const lins = new THREE.Mesh(klot(.074, 28, 14).scale(.22, 1, 1), lampmat(0xfff3d2, .55, 7)); lins.position.x = .05; h.add(lins, vidLampan(0xfff0c8, .75, .075, 0, 0)); const st = strale(L, .07, .58, 0xffefc6, .28); st.position.x = .06; h.add(st); g.add(h);
+  const f = flack(2.5, 1.15, 0xffefc6, .45); f.position.set(3.5, -.5, 0); g.add(f); g.scale.setScalar(1.08); return g;
+}
+function vatten(bat) {                      // blå lampor under båten, så att vattnet lyser runt skrovet
+  const g = new THREE.Group(), krom = std(0xd9dee3, .15, 1);
+  if (bat.foto) { g.add(M(svarv([[0, 0], [.1, 0], [.112, .008], [.112, .02], [.086, .034], [.078, .03]]).rotateX(Math.PI / 2), krom), M(klot(.08, 30, 16).scale(1, 1, .32), lampmat(0x35c8ff, .85, 4), 0, 0, .018)); for (let k = 0; k < 6; k++) { const a = k / 6 * 6.283; g.add(M(klot(.0075, 10, 8), std(0x7d858d, .3, .9), Math.cos(a) * .099, Math.sin(a) * .099, .024)); } return g; }
+  const n = Math.round(72 * Math.max(fin, .7)), R = [[12, 0], [-6, .1], [-28, .25], [-60, .45], [-105, .7], [-165, 1]], P = [], U = [], I = [];
+  for (let i = 0; i <= n; i++) for (const [inn, u] of R) { const p = bat.kant(i / n, inn); P.push(p.x, .05, p.z); U.push(u); }
+  for (let i = 0; i < n; i++) for (let k = 0; k < R.length - 1; k++) { const a = i * R.length + k, b = a + R.length; I.push(a, b, a + 1, b, b + 1, a + 1); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('u', new THREE.Float32BufferAttribute(U, 1)); geo.setIndex(I);
+  g.add(lysande(geo, ljusmat(0x1498ff, .62, 'float k=1.-vU;a=k*k*vag(vP,uT);f=mix(farg,vec3(.45,.9,1.),pow(k,6.)*.7);'), 3)); return g;
+}
+function fyr() {                            // en liten fyr vars ljus går runt
+  const g = new THREE.Group(), H = .4, rand = bild(16, 256, (x, w, h) => { for (let k = 0; k < 5; k++) { x.fillStyle = k % 2 ? '#f6f3ea' : '#c4252c'; x.fillRect(0, k * h / 5, w, h / 5 + 1); } }), svart = std(0x202429, .45, .4), sten = std(0x7d8288, .95), rod = lack(0xc4252c);
+  for (let k = 0; k < 9; k++) { const a = k / 9 * 6.283 + hash(k) * .4, r = .085 + .018 * hash(k + 5); g.add(M(klot(.036 + .014 * hash(k + 9), 10, 7).scale(1.15, .72, 1), sten, Math.cos(a) * r, .02, Math.sin(a) * r)); }
+  g.add(M(new THREE.CylinderGeometry(.1, .11, .03, 24), sten, 0, .015, 0), M(new THREE.CylinderGeometry(.05, .078, H, 36, 1), std(0xffffff, .5, 0, { map: rand }), 0, .03 + H / 2, 0), M(new THREE.CylinderGeometry(.068, .056, .02, 32), svart, 0, .04 + H, 0), M(new THREE.TorusGeometry(.066, .003, 6, 32).rotateX(Math.PI / 2), svart, 0, .083 + H, 0));
+  for (let k = 0; k < 10; k++) { const a = k / 10 * 6.283; g.add(ror([Math.cos(a) * .066, .05 + H, Math.sin(a) * .066], [Math.cos(a) * .066, .083 + H, Math.sin(a) * .066], .0022, .0022, svart, 5)); }
+  const Y = .092 + H; g.add(new THREE.Mesh(new THREE.CylinderGeometry(.038, .038, .082, 24, 1, true).translate(0, Y, 0), glas(0xfff8e0, .3)), M(svarv([[0, .072], [.008, .068], [.012, .05], [.036, .026], [.052, .004], [.052, 0], [0, 0]]), rod, 0, Y + .04, 0), M(klot(.009), MASSING(), 0, Y + .118, 0));
+  const lampa = new THREE.Mesh(klot(.021, 18, 12).scale(1, 1.35, 1), lampmat(0xffe9b0, 1.2, 9)); lampa.position.y = Y; const snurr = new THREE.Group(); snurr.position.y = Y; for (const a of [0, Math.PI]) { const s = strale(1.9, .028, .26, 0xffe6a6, .42); s.rotation.y = a; snurr.add(s); } snurr.userData.rors = t => { snurr.rotation.y = -t * .85; };
+  g.add(lampa, snurr, vidLampan(0xffdf9a, .72, 0, Y, 0), punktljus(0xffd894, 3.4, 4, 0, Y + .1, 0)); g.scale.setScalar(1.15); return g;
 }
 function livboj() {
   const t = bild(1024, 64, (x, w, h) => { x.fillStyle = '#f3f1ea'; x.fillRect(0, 0, w, h); x.fillStyle = '#e4521b'; for (let k = 0; k < 4; k++) x.fillRect(k * w / 4 + w * .055, 0, w * .14, h); });
@@ -217,6 +314,7 @@ const BYGG = {
   drake: () => staty(BILD + 'saga/drakgaddan-stor.webp', .8, GULD, .7, 'DRAKGÄDDAN', .6, true), kung: () => staty(BILD + 'saga/sjokungen-stor.webp', .76, GULD, .6, 'SJÖKUNGEN', .6, true),
   rekord(art) { const SP = window.SPEL.SP, f = SP[art] || SP.gadda; return rekord(f.img, f.namn.toUpperCase()); },
   lykta, slinga: (art, bat) => slinga(bat), livboj, mas, blommor, fika, ankare, hav,
+  burk, fotogen, krafta, lanternor: (art, bat) => lanternor(bat), stralk: stralkastare, vatten: (art, bat) => vatten(bat), fyr,
 };
 const arTrofe = id => window.BATSTIL.TROFEER.some(t => t.id === id);
 // id som i listorna i batstil.js, men flaggorna heter flagga-<id>. art = fisken på rekordtavlan
@@ -234,7 +332,12 @@ function stallSak(g, id, bat, plats = 0) {
   const k = t => bat.kant(t, 3.4);
   switch (id) {
     case 'lykta': { const p = bat.kant(.5, 7); return s(p.x, p.y, p.z); }
-    case 'slinga': return s(0, 0, 0);
+    case 'slinga': case 'lanternor': case 'vatten': return s(0, 0, 0);
+    case 'burk': { const p = k(.74); return s(p.x, p.y, p.z, .5); }
+    case 'fotogen': { const p = k(.4); return s(p.x, p.y, p.z, .9); }
+    case 'krafta': { const p = k(.165); return s(p.x, p.y, p.z, .68); }
+    case 'stralk': { const p = k(.31); return s(p.x, p.y, p.z, -.3); }
+    case 'fyr': return s(-1.02, bat.yta(-1.02, .32) + .002, .32);
     case 'livboj': { const p = bat.kant(.8, -5.4); return s(p.x, p.y - .2, p.z, bat.kantvinkel(.8), .1); }
     case 'mas': { const p = k(.115); return s(p.x, p.y, p.z, -.6); }
     case 'blommor': { const p = bat.kant(.675, -7.5); return s(p.x, p.y - .13, p.z, bat.kantvinkel(.675)); }
@@ -250,9 +353,10 @@ function stallSak(g, id, bat, plats = 0) {
 const SLUT = `{ vec3 c = gl_FragColor.rgb * 1.55; float t = max(max(c.r, c.g), c.b); if (t > .8) c *= (1. - .2 * .2 / (t - .8 + .2)) / t;      // starka glimtar mjukas av
   gl_FragColor.rgb = mix(1.055 * pow(max(c, 0.), vec3(.41666)) - .055, c * 12.92, vec3(lessThan(c, vec3(.0031308)))); }`;
 const HANGER = { livboj: 1.25, ankare: 1.08, blommor: 1.35 };      // hänger på utsidan: lite mindre, så att de inte doppas i vattnet
+const HELA = new Set(['slinga', 'lanternor', 'vatten']);        // är byggda efter hela båten, inte på ett ställe
 function placera(g, id, bat, plats, skala) {
   stallSak(g, id, bat, plats); g.position.x *= skala; g.position.z *= skala;
-  if (id === 'slinga') g.scale.set(skala, 1, skala); else g.scale.multiplyScalar(HANGER[id] || skala);
+  if (HELA.has(id)) g.scale.set(skala, 1, skala); else g.scale.multiplyScalar(HANGER[id] || skala);
 }
 const allaSaker = stil => [...(stil.flagga === 'ingen' ? [] : [['flagga-' + stil.flagga, 0]]), ...stil.trofeer.map((id, i) => [id, i]).filter(x => x[0]), ...stil.prylar.map(id => [id, 0])];
 // Allt i en sak som har samma material och sitter still blir en enda form, så att den ritas på en gång
@@ -294,7 +398,7 @@ async function iSpelet(bat, stil, skala, miljo, ton, vila) {
       if (o.isPointLight) { bort.push(o); return; }
       if (o.userData.rors) rors.push(o);
       for (const m of o.material ? [].concat(o.material) : []) { if (mat.has(m)) continue; mat.add(m);
-      if (m.uniforms) { if (m.uniforms.ton) m.uniforms.ton.value = ton; if (m.uniforms.styrka) ljus.push([m, null]); continue; }
+      if (m.uniforms) { if (m.uniforms.ton) m.uniforms.ton.value = ton; if (m.uniforms.styrka) ljus.push([m, m.userData.styrka || [.08, .85]]); continue; }
       if (m.userData.ljus) ljus.push([m, m.userData.ljus]);
       if (!m.isMeshStandardMaterial) continue;
       const innan = m.onBeforeCompile, nyckel = 'spel' + (Object.hasOwn(m, 'onBeforeCompile') ? 'duk' : ''); m.envMap = miljo; if (m.clearcoat) m.clearcoat *= .25;
@@ -306,7 +410,7 @@ async function iSpelet(bat, stil, skala, miljo, ton, vila) {
     steg(t, morker, himmel) {
       uT.value = t; for (const o of rors) o.userData.rors(t);
       for (const m of mat) if (m.envMap) m.envMapIntensity = (m.metalness > .5 ? .7 : .12) * himmel;      // himlens ljus på det matta finns redan i vyns lampor
-      for (const [m, l] of ljus) { const bl = 1 + .04 * Math.sin(t * 9 + m.id); if (l) m.emissiveIntensity = lerp(l[0], l[1], morker) * bl; else m.uniforms.styrka.value = lerp(.08, .85, morker) * bl; }
+      for (const [m, l] of ljus) { const bl = 1 + .04 * Math.sin(t * 9 + m.id); const v = lerp(l[0], l[1], morker) * bl; if (m.uniforms) { m.uniforms.styrka.value = v; m.visible = v > 0; } else m.emissiveIntensity = v; }
     },
     slang() { g.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.dispose && o.isInstancedMesh) o.dispose(); }); for (const m of mat) { if (m.map && m.map !== glod()) m.map.dispose(); if (m.uniforms && m.uniforms.bild && m.uniforms.bild.value) m.uniforms.bild.value.dispose(); m.dispose(); } } };
 }
@@ -321,25 +425,30 @@ function dukMat(id) {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vVag;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb*=vVag;'); };
   m.customProgramCacheKey = () => 'dukgles'; return m;
 }
+// var bilden sitter i sidled när lampan hänger i en arm, och skenet från lamporna: [x, höjd, färg, storlek]
+const ARM = { lykta: .07, krafta: .1 };
+const GLOD = { lykta: [.115, .5, 0xffb457, .8], burk: [0, .11, 0xffa94a, .7], fotogen: [0, .17, 0xffa64a, .85], krafta: [.215, .64, 0xffb64c, 1.15], stralk: [.08, .2, 0xfff0c8, .9], fyr: [0, .57, 0xffdf9a, .95] };
 async function iSpeletGles(bat, stil, skala, tex) {
-  const M = await bildmatt(), g = new THREE.Group(), plana = [], mat = [], lampor = [], ny = (geo, m) => { const o = new THREE.Mesh(geo, m); o.renderOrder = 1; mat.push(m); return o; };
+  const M = await bildmatt(), g = new THREE.Group(), plana = [], mat = [], lampor = [], ytor = [], ny = (geo, m) => { const o = new THREE.Mesh(geo, m); o.renderOrder = 1; mat.push(m); return o; };
   for (const [id, plats] of allaSaker(stil)) {
     const s = new THREE.Group(); placera(s, id, bat, plats, skala);
     if (id.startsWith('flagga-')) { const d = ny(dukG, dukMat(stil.flagga)); d.position.set(.014, 1.03, 0); const v = grupp(d); v.rotation.y = Math.PI; s.add(ny(stangG, new THREE.MeshBasicMaterial({ color: 0xf4f1e8, transparent: true })), v); g.add(s); continue; }
     if (id === 'slinga') {
       const n = 26, F = [0xffd36b, 0xff6b5e, 0x7fd6ff, 0x9be37d, 0xff9ad0].map(f => new THREE.Color(f)), o = prickar(Array.from({ length: n }, (_, i) => { const k = bat.kant((i + .5) / n, -1.6); return [k.x, k.y - .06, k.z, F[i % 5], .24]; })); lampor.push(o); s.add(o); g.add(s); continue;
     }
+    if (id === 'lanternor') { const o = prickar([[.455, 0xff3b30], [.545, 0x27f08a]].map(([t, f]) => { const k = bat.kant(t, 3); return [k.x, k.y + .042, k.z, new THREE.Color(f), .5]; })); lampor.push(o); s.add(o); g.add(s); continue; }
+    if (id === 'vatten') { fin = .5; const v = vatten(bat); fin = 1; ytor.push(v.children[0]); s.add(v); g.add(s); continue; }
     if (!M[id]) continue;
-    const [b, h, y] = M[id], r = ny(ruta, new THREE.MeshBasicMaterial({ map: tex(`img/batstil/saker/${id}.webp`), transparent: true, alphaTest: .3 })); r.scale.set(b, h, 1); r.position.y = id === 'hav' ? 0 : y; if (id === 'lykta') r.position.x = .07; plana.push(s); s.add(r); s.rotation.set(0, 0, 0);
-    if (id === 'lykta') { const l = prickar([[.115, y - .02, 0, new THREE.Color(0xffb457), .8]]); lampor.push(l); s.add(l); }
+    const [b, h, y] = M[id], r = ny(ruta, new THREE.MeshBasicMaterial({ map: tex(`img/batstil/saker/${id}.webp`), transparent: true, alphaTest: .3 })); r.scale.set(b, h, 1); r.position.y = id === 'hav' ? 0 : y; if (ARM[id]) r.position.x = ARM[id]; plana.push(s); s.add(r); s.rotation.set(0, 0, 0);
+    if (GLOD[id]) { const [x, h, farg, stor] = GLOD[id], l = prickar([[x, h, 0, new THREE.Color(farg), stor]]); lampor.push(l); s.add(l); }
     g.add(s);
   }
-  return { g, steg(vridning, alfa, morker, ton) { for (const s of plana) s.rotation.y = vridning; for (const m of mat) { m.opacity = alfa; m.color.setRGB(ton[0], ton[1], ton[2]); } for (const l of lampor) l.material.uniforms.styrka.value = alfa * lerp(.12, .95, morker); },
-    slang() { for (const m of mat) m.dispose(); for (const l of lampor) { l.material.dispose(); l.geometry.dispose(); } } };
+  return { g, steg(vridning, alfa, morker, ton) { for (const s of plana) s.rotation.y = vridning; for (const m of mat) { m.opacity = alfa; m.color.setRGB(ton[0], ton[1], ton[2]); } for (const l of lampor) l.material.uniforms.styrka.value = alfa * lerp(.12, .95, morker); for (const y of ytor) { y.visible = morker > 0; y.material.uniforms.styrka.value = alfa * morker * y.material.userData.styrka[1]; } },
+    slang() { for (const m of mat) m.dispose(); for (const l of [...lampor, ...ytor]) { l.material.dispose(); l.geometry.dispose(); } } };
 }
 // en osynlig av varje sort, så att grafikprogrammen för andras båtar byggs i förväg
 function prov() {
-  const g = grupp(new THREE.Mesh(dukG, dukMat('sverige')), new THREE.Mesh(ruta, new THREE.MeshBasicMaterial({ map: glod(), transparent: true, alphaTest: .3 })), new THREE.Mesh(stangG, new THREE.MeshBasicMaterial({ transparent: true })), prickar([[0, 0, 0, new THREE.Color(), 1]]));
+  const g = grupp(new THREE.Mesh(dukG, dukMat('sverige')), new THREE.Mesh(ruta, new THREE.MeshBasicMaterial({ map: glod(), transparent: true, alphaTest: .3 })), new THREE.Mesh(stangG, new THREE.MeshBasicMaterial({ transparent: true })), prickar([[0, 0, 0, new THREE.Color(), 1]]), vatten({ kant: () => V(0, 0, 0) }));
   g.visible = false; return g;
 }
 

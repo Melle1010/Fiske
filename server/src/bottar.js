@@ -10,7 +10,7 @@ import { PLATSER, RUTTER } from './rutter.js';
 import { ZONER } from './platsdata.js';
 import { VAGAR } from './platsvagar.js';
 import { platsFor } from './bossar.js';
-import { bottstil } from './bottstil.js';
+import { bottstil, smaker } from './bottstil.js';
 
 const VISA_BOTT = false;          // true = namnrutan i spelet visar "Bott" före leveln. Ska inte visas (Melvin 2026-12-22).
 // Ingen bott har något tak: de spelar vidare tills de har klarat hela spelet, med alla områden och båtar, och leveln fortsätter uppåt
@@ -91,7 +91,8 @@ const vila = (ork, ms, dygn) => Math.min(ORK, ork + ms / 36e5 * dygn / 24);
 const batVid = h => BATAR.filter(b => h >= b[1]).pop();
 const batFor = b => b.B.bat || batVid(b.tim)[0];
 // Alla bottar, med ändringarna från dashboarden: bottar = { id: det som är ändrat }, egna = nya bottar
-export const bottlista = ({ bottar = {}, egna = [] } = {}) => [...BOTTAR, ...egna].map(B => ({ ...B, ...bottar[B.id] })).filter(B => !B.borta);
+// smak = hur botten vill ha sin båt (bottstil.js)
+export const bottlista = ({ bottar = {}, egna = [] } = {}) => { const smak = smaker(egna); return [...BOTTAR, ...egna].map(B => ({ ...B, ...bottar[B.id], smak: smak[B.id] || B.id })).filter(B => !B.borta); };
 function valj(lista, vikt) {
   const v = lista.map(vikt); let r = Math.random() * v.reduce((a, b) => a + b, 0);
   for (let i = 0; i < lista.length; i++) if ((r -= v[i]) <= 0) return lista[i];
@@ -295,7 +296,7 @@ export class Bottar {
   beskriv(b, nu) {
     const s = b.sim;
     Object.assign(b, { x: s.x, y: s.y, nx: Math.round(s.x), ny: Math.round(s.y), h: Math.round(vinkel(s.h) * 100) / 100, v: s.v > 8 ? Math.round(s.v) : 0, f: s.f, bat: s.bat, t: nu, andrad: true });
-    const stil = bottstil(b.id, s.bat); if (stil !== b.stil) { b.stil = stil; b.nyttNamn = true; }      // en ny båt kan se annorlunda ut
+    const stil = bottstil(b.B.smak, s.bat); if (stil !== b.stil) { b.stil = stil; b.nyttNamn = true; }      // en ny båt kan se annorlunda ut
   }
   // ett steg på högst kvar sekunder, ger tillbaka hur långt det blev
   steg(b, kvar) {

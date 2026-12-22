@@ -25,6 +25,7 @@ const VYER = {
   hajgap: [44, 7, .56, [1.12, .1, .1]], lagor: [40, 8, .62, [.95, .1, .1]],
   plats0: [52, 15, .46, [1.0, .42, 0]], plats1: [24, 18, .48, [-1.35, .42, .2]], plats2: [30, 24, .5, [-1.35, .42, -.15]],
   livboj: [12, 10, .52, [-.5, .2, .3]], fika: [38, 32, .46, [-.5, .25, -.1]], blommor: [18, 14, .5, [.6, .25, .4]], lykta: [58, 11, .6, [1.3, .4, 0]], hav: [44, 34, .56, [.35, .2, 0]], slinga: [38, 13, .86, [-.1, 0, 0]], ankare: [48, 10, .48, [1.3, .15, .3]], mas: [38, 15, .42, [-1.4, .55, -.3]],
+  burk: [24, 14, .46, [0, .35, .4]], fotogen: [40, 14, .5, [1.05, .4, -.2]], krafta: [34, 9, .6, [-.6, .55, -.2]], lanternor: [74, 12, .5, [1.45, .35, 0]], stralk: [52, 15, .8, [.7, .25, -.2]], vatten: [40, 24, .95, [-.1, -.1, 0]], fyr: [36, 15, .56, [-.8, .4, 0]],
 };
 
 let R = null, scen = null, kamera = null, skal = null, bat = null, batId = '', stil = STANDARD(), art = '', vidKlar = null, flik = 'farg', oppen = false, visad = null, bygger = 0;
@@ -76,7 +77,14 @@ async function ordna(direkt) {              // lägger till och tar bort saker s
     const g = await byggSak(id, art, bat); if (saker.get(k) !== s) continue; fixaPokal(g);
     stallSak(g, id, bat, k.startsWith('trofe') ? +k[5] : 0); s.inne = g; s.g.add(g); rorelse.add(s.g); s.klar = true;
   }
-  R.shadowMap.needsUpdate = true;
+  glesaLjus(); R.shadowMap.needsUpdate = true;
+}
+// Varje lampa som lyser upp båten kostar i varenda bildpunkt, så högst sex gör det samtidigt. De andra glöder ändå.
+// Fler än två lampor lyser svagare var för sig, annars blir båten vit.
+const LJUSMAX = 6; let dampning = 1;
+function glesaLjus() {
+  const l = []; for (const s of saker.values()) if (s.inne && s.ut === undefined) s.inne.traverse(o => { if (o.isPointLight) l.push([s.id === 'slinga' ? 1 : 0, o]); });
+  l.sort((a, b) => a[0] - b[0]).forEach(([, o], i) => { o.visible = i < LJUSMAX; }); dampning = Math.min(1, (2 / Math.max(1, l.filter(x => !x[0]).length)) ** .75);
 }
 function landa(s) {                         // båten gungar till, ringar på vattnet, och gnistor runt en trofé
   const p = s.inne.position, tung = arTrofe(s.id) || s.id === 'ankare' || s.id === 'fika' ? 1 : .45;
@@ -113,9 +121,9 @@ function steg(dt) {
       if (x < fall) y = 1 - (x / fall) ** 2; else { const q = (x - fall) / (1 - fall); y = Math.abs(Math.sin(q * Math.PI * 2)) * .11 * (1 - q) ** 2; }
       s.g.position.y = y * .95; s.inne.scale.setScalar(s.skala * lerp(.5, 1, klamp(x / .25, 0, 1))); if (fore < fall && x >= fall) landa(s); R.shadowMap.needsUpdate = true;
     }
-    if (s.rors === undefined) { s.rors = []; s.ljus = []; s.inne.traverse(o => { if (o.userData.rors) s.rors.push(o); const m = o.userData.ljus || (o.material && o.material.userData && o.material.userData.ljus); if (m || o.userData.sken) s.ljus.push([o, m]); }); }
+    if (s.rors === undefined) { s.rors = []; s.ljus = []; s.inne.traverse(o => { if (o.userData.rors) s.rors.push(o); const d = o.material && o.material.userData || {}, m = o.userData.ljus || d.ljus || d.styrka; if (m || o.userData.sken) s.ljus.push([o, m]); }); }
     for (const o of s.rors) o.userData.rors(tid);
-    for (const [o, m] of s.ljus) { const bl = 1 + .04 * Math.sin(tid * 9 + o.id); if (o.isLight) o.intensity = lerp(m[0], m[1], kvallNu) * bl; else if (o.userData.sken) o.material.opacity = lerp(.1, .85, kvallNu) * bl; else o.material.emissiveIntensity = lerp(m[0], m[1], kvallNu) * bl; }
+    for (const [o, m] of s.ljus) { const bl = 1 + .04 * Math.sin(tid * 9 + o.id); if (o.isLight) o.intensity = lerp(m[0], m[1], kvallNu) * bl * dampning; else if (o.material.uniforms) { o.material.uniforms.styrka.value = lerp(m[0], m[1], kvallNu) * bl; o.visible = kvallNu > 0; } else if (o.userData.sken) o.material.opacity = lerp(.1, .85, kvallNu) * bl; else o.material.emissiveIntensity = lerp(m[0], m[1], kvallNu) * bl; }
   }
   for (const g of gnistor) if (g.visible) { const q = g.userData; q.t += dt; if (q.t > .8) { g.visible = false; continue; } const k = klamp(q.t / .8, 0, 1); if (q.t > 0) g.position.addScaledVector(q.v, dt * (1 - k)); g.scale.setScalar(.085 * Math.sin(k * Math.PI)); g.material.rotation = q.t * 4; }
   if (kvallNu !== kvallMal) { kvallNu = kvallNu < kvallMal ? Math.min(kvallMal, kvallNu + dt / 1.2) : Math.max(kvallMal, kvallNu - dt / .9); scen.kvall(kvallNu * kvallNu * (3 - 2 * kvallNu)); }
@@ -139,9 +147,9 @@ function slinga(n) {
 const sakBild = id => `img/batstil/saker/${id}.webp`;
 async function sakfoto(id, B = 236) {       // -> { bild, b, h, y } canvasen, och hur stor den är i meter och hur högt dess mitt sitter
   // ljusslingan går annars runt hela båten: på knappen syns bara en kort bit av den
-  const bit = { bagar: 6, kant: t => new THREE.Vector3(((t < .5 ? t : 1 - t) - .265) * .75, .1, 0) };
-  const s = new THREE.Scene(), g = await byggSak(id, art, id === 'slinga' ? bit : bat); fixaPokal(g); g.rotation.set(0, id === 'mas' ? .5 : id === 'hav' ? .5 : id === 'livboj' || id === 'ankare' ? .25 : .3, 0); s.add(g); s.environment = scen.scene.environment; s.environmentIntensity = .85;
-  const bort = []; g.traverse(o => { if (o.userData.sken || o.isPointLight) bort.push(o); }); bort.forEach(o => o.removeFromParent());
+  const bit = { bagar: 6, foto: true, kant: t => new THREE.Vector3(id === 'slinga' ? ((t < .5 ? t : 1 - t) - .265) * .75 : t < .5 ? -.062 : .062, .1, 0) };
+  const s = new THREE.Scene(), g = await byggSak(id, art, ['slinga', 'lanternor', 'vatten'].includes(id) ? bit : bat); fixaPokal(g); g.rotation.set(0, id === 'mas' ? .5 : id === 'hav' ? .5 : id === 'livboj' || id === 'ankare' ? .25 : id === 'stralk' ? -1 : id === 'lanternor' ? 0 : .3, 0); s.add(g); s.environment = scen.scene.environment; s.environmentIntensity = .85;
+  const bort = []; g.traverse(o => { if (o.userData.sken || o.isPointLight || (o.material && o.material.userData && o.material.userData.styrka)) bort.push(o); }); bort.forEach(o => o.removeFromParent());
   const l = new THREE.DirectionalLight(linj(0xfff1dc), 2.6); l.position.set(1.5, 3, 3); s.add(l); g.updateMatrixWorld(true);
   const del = g.getObjectByName('bild'), b = new THREE.Box3().setFromObject(del || g), c = b.getCenter(new THREE.Vector3()), st = b.getSize(new THREE.Vector3()), k = new THREE.PerspectiveCamera(22, 1.18, .05, 40);
   const d = Math.max(st.y * 1.08, st.x / 1.18 * 1.06, st.z) / 2 / Math.tan(11 * Math.PI / 180) + st.z / 2; k.position.set(c.x, c.y + d * .22, c.z + d); k.lookAt(c);
@@ -277,7 +285,7 @@ async function ovanifran(bredd, dolj) {
   const rt = new THREE.WebGLRenderTarget(B, Ho, { samples: 4, colorSpace: THREE.SRGBColorSpace }), k = new THREE.PerspectiveCamera(2 * Math.atan(1 / 40) * 180 / Math.PI, B / Ho, 30, 50); k.position.set(L[1] + L[0] / 2, 40.35, 0); k.up.set(0, 0, -1); k.lookAt(L[1] + L[0] / 2, 0, 0);
   const sp = scen.sol.position.clone(); rorelse.rotation.set(0, 0, 0); rorelse.position.y = 0; scen.kvall(0); FARG.svep.value = 1; dolda.forEach(o => o.visible = false); scen.sol.position.set(-.42, .74, -.52).multiplyScalar(9);
   const duk = (saker.get('flagga') || {}).inne?.getObjectByName('bild'); if (duk) duk.rotation.x = -1.2;      // flaggan läggs ner, annars syns bara kanten uppifrån
-  s.traverse(o => { if (o.userData.sken) o.material.opacity = .1; if (o.isPointLight) o.intensity = 0; });
+  s.traverse(o => { if (o.userData.sken) o.material.opacity = .1; if (o.isPointLight) o.intensity = 0; if (o.material && o.material.userData && o.material.userData.styrka) o.material.uniforms.styrka.value = 0; });
   R.shadowMap.needsUpdate = true; R.setClearAlpha(0); R.setRenderTarget(rt); R.clear(); R.render(s, k); R.setRenderTarget(null);
   if (duk) duk.rotation.x = 0; dolda.forEach(o => o.visible = true); scen.sol.position.copy(sp); R.shadowMap.needsUpdate = true;
   const px = new Uint8Array(B * Ho * 4); await R.readRenderTargetPixelsAsync(rt, 0, 0, B, Ho, px); rt.dispose();

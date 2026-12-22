@@ -10,7 +10,7 @@ form(p) ritar en vanlig fisk från sidan, med det här utöver fishgens fält:
     skagg    [(t, v, längd, riktning, böj, tjocklek, färg)] skäggtömmar. skagg_bak = de på andra sidan
     bak, fram   funktioner (b) -> svg, för det som sitter bakom eller framför kroppen
 Rockorna, sågfisken och sjöhästen har egna funktioner längst ner."""
-import math, os, random, sys
+import math, os, random, sys, types
 HAR = os.path.dirname(os.path.abspath(__file__))
 for m in ('verktyg', 'saga'):
     if (d := os.path.join(HAR, '..', '..', m)) not in sys.path: sys.path.insert(0, d)
@@ -298,3 +298,147 @@ def form(p, bredd=1200):
     p = dict(p); b = Bygge(p)
     bak = (p['bak'](b) if p.get('bak') else '') + skagg(b, p.get('skagg_bak', [])); fram = skagg(b, p.get('skagg', [])) + (p['fram'](b) if p.get('fram') else '')
     return ihop(b, p, bak, fram, bredd)
+
+
+# ================= hajar, stim- och storfiskar =================
+def bez(A, B, C, D, n=10): return [((1-u)**3*A[0] + 3*(1-u)**2*u*B[0] + 3*(1-u)*u*u*C[0] + u**3*D[0], (1-u)**3*A[1] + 3*(1-u)**2*u*B[1] + 3*(1-u)*u*u*C[1] + u**3*D[1]) for u in (i / n for i in range(n + 1))]
+
+
+def skara(b, t0, t1, h, drag, col, upp=True, stralar=0, flik=.0, kurv=1, op=(1, .95)):
+    """en fena som en skära: från t0 till t1 på ryggen (eller buken), spetsen h bort och drag bakom bakkanten. stralar = antal strålar, flik = hajfenans fria hörn"""
+    F = b.F; s = -1 if upp else 1; y = lambda t: (F.yt(t) + 7) if upp else (F.yb(t) - 7); A, B = (F.x(t0), y(t0)), (F.x(t1), y(t1)); w = A[0] - B[0]; T = (B[0] - drag, (A[1] + B[1]) / 2 + s * h); dx = A[0] - T[0]
+    fram_ = bez(A, (A[0] - dx * .2, A[1] + s * h * .5 * kurv), (T[0] + dx * .42, T[1] - s * h * .06), T); E = (B[0] - w * flik, B[1] + s * h * .03 * (flik > 0) * 3)
+    bakre = bez(T, (T[0] + (B[0] - T[0]) * .45 + w * .1, T[1] - s * h * .3), (B[0] + w * .16, B[1] + s * h * .26), E); pts = fram_ + bakre[1:] + ([B] if flik else [])
+    b.extra_pts += pts; d = f'M {P(pts)} Z'; f = lin(b, 0, A[1], 0, T[1], [(i / (len(col) - 1), c, lerp(op[0], op[1], i / (len(col) - 1))) for i, c in enumerate(col)])
+    ut = f'<path d="{d}" fill="{f}" stroke="rgba(20,20,20,.25)" stroke-width="1.5"/>'
+    for i in range(stralar): u = (i + .5) / stralar; q, g = bakre[round(u ** .8 * 9)], lerp_(A, B, u); ut += f'<path d="M {g[0]:.1f} {g[1]:.1f} Q {lerp(g[0], q[0], .4)+w*.03:.1f} {lerp(g[1], q[1], .56):.1f} {q[0]:.1f} {q[1]:.1f}" fill="none" stroke="rgba(20,20,20,.3)" stroke-width="1.8"/>'
+    return ut + f'<path d="M {P([(x - 6, yy - s * 6) for x, yy in fram_[2:-1]])}" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="{max(4, h*.05):.1f}" stroke-linecap="round" filter="url(#b1)"/>'
+
+
+def brost(b, t, v, l, w, ang, col, stralar=0, buk=.5, op=.96):
+    """lång spetsig bröstfena från (t, v): l lång, w bred vid fästet, ang grader nedåt"""
+    x, y = b.F.pkt(t, v); c, s_ = math.cos(r(ang)), math.sin(r(ang)); q = lambda u, k: (x - c * l * u - s_ * w * k, y + s_ * l * u - c * w * k)      # u längs fenan, k tvärs över (1 = överkanten)
+    ne, up = bez(q(-.03, -.5), q(.3, -.5 - buk), q(.75, -.3 - buk * .5), q(1, 0)), bez(q(1, 0), q(.7, .12), q(.3, .3), q(.02, .5)); pts = ne + up[1:]; b.extra_pts += pts
+    ut = f'<path d="M {P(pts)} Z" fill="{lin(b, x, y, *q(1, 0), [(i / (len(col) - 1), k) for i, k in enumerate(col)])}" stroke="rgba(20,20,20,.3)" stroke-width="1.5"/>'
+    for i in range(stralar): u = (i + .5) / stralar; a, e = q(0, lerp(-.42, .42, u)), up[int(lerp(0, 8, u))]; ut += f'<path d="M {a[0]:.1f} {a[1]:.1f} L {e[0]:.1f} {e[1]:.1f}" stroke="rgba(20,20,20,.25)" stroke-width="1.6"/>'
+    return f'<g opacity="{op}">{ut}<path d="M {P([lerp_(p_, q(.5, .1), .12) for p_ in ne[1:-1]])}" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="{max(3, w*.1):.1f}" stroke-linecap="round" filter="url(#b1)"/></g>'
+
+
+def lerp_(a, c, u): return (lerp(a[0], c[0], u), lerp(a[1], c[1], u))
+
+
+def hammare(b, h, w, farg, buk, rund=0, oga=9):
+    """hammarhajens huvud, sett lite uppifrån: en bred balk tvärs över nosen med ett öga i var ände. rund = skyffelhajens spadform (0–1)"""
+    F = b.F; x, y = NOSE - 6, F.cap_cy + 2; R = lambda u: (x + w * (.62 - (.35 + .9 * rund) * abs(u) ** (2 - .3 * rund)), y + h * u)
+    fr = [R(-1 + i / 6) for i in range(13)]; ba = [(p[0] - w * (.62 - .5 * rund + (.72 + 1.1 * rund) * (1 - abs(-1 + i / 6)) ** (2 - .9 * rund)), p[1] + (h * .02 if i > 6 else -h * .02)) for i, p in enumerate(fr)]; K = fr + ba[::-1]; b.extra_pts += K; d = mjuk(K, True); c = b.nid('hk'); b.defs.append(f'<clipPath id="{c}"><path d="{d}"/></clipPath>')
+    ut = f'<g opacity=".96"><path d="{d}" fill="{lin(b, 0, y - h, 0, y + h, [(0, farg[0]), (.42, farg[1]), (.62, farg[1]), (1, farg[2])])}" stroke="rgba(20,20,20,.3)" stroke-width="1.5"/><g clip-path="url(#{c})"><path d="{d}" fill="none" stroke="rgba(15,20,25,.5)" stroke-width="{w*.24:.1f}" filter="url(#b8)"/>'
+    ut += f'<path d="M {P([(p[0] - w * .3, p[1]) for p in fr[1:-1]])}" fill="none" stroke="rgba(255,255,255,.4)" stroke-width="{w*.16:.1f}" filter="url(#b8)" stroke-linecap="round"/><path d="M {P([(p[0] - w * .1, p[1]) for p in fr[1:-1]])}" fill="none" stroke="{buk}" stroke-width="{w*.1:.1f}" opacity=".55" filter="url(#b4)"/></g></g>'
+    for sg in (-1, 1):
+        px, py = R(sg * .92); px -= w * (.2 - .12 * rund); ut += f'<ellipse cx="{px:.1f}" cy="{py:.1f}" rx="{oga*1.3:.1f}" ry="{oga*1.2:.1f}" fill="rgba(15,15,15,.5)" filter="url(#b4)"/><circle cx="{px:.1f}" cy="{py:.1f}" r="{oga}" fill="#d8dcc0"/><circle cx="{px:.1f}" cy="{py:.1f}" r="{oga*.68:.1f}" fill="#0c0c0a"/><circle cx="{px-oga*.3:.1f}" cy="{py-oga*.36:.1f}" r="{oga*.26:.1f}" fill="#fff"/>'
+        nx, ny = R(sg * .66); ut += f'<path d="M {nx-5:.1f} {ny-5:.1f} l -7 {10}" stroke="rgba(20,20,20,.6)" stroke-width="3" stroke-linecap="round"/>'
+    return ut
+
+
+# ================= utan vanlig kropp: rockor och sjöhäst =================
+class Duk:
+    """det av Builder som lin, rad, horn och de andra byggdelarna behöver, för sådant som inte är en fiskkropp"""
+    def __init__(self, p): self.p, self.defs, self.extra_pts, self.k, self.F = p, [], [], 0, types.SimpleNamespace(rng=random.Random(p.get('seed', 1)))
+    def nid(self, pre): self.k += 1; return f'{pre}{self.k}'
+    def klipp(self, d): c = self.nid('kl'); self.defs.append(f'<clipPath id="{c}"><path d="{d}"/></clipPath>'); return f'url(#{c})'
+
+    def svg(self, g, bredd=1200, marg=26):
+        X, Y = [q[0] for q in self.extra_pts], [q[1] for q in self.extra_pts]; x0, y0, w, h = min(X) - marg, min(Y) - marg, max(X) - min(X) + 2 * marg, max(Y) - min(Y) + 2 * marg; H = round(bredd * h / w)
+        f = ''.join(f'<filter id="b{n}" filterUnits="userSpaceOnUse" x="-900" y="-900" width="3400" height="2700"><feGaussianBlur stdDeviation="{s}"/></filter>' for n, s in ((1, 1.2), (4, 4), (8, 8), (16, 16), (30, 30)))
+        return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{x0:.0f} {y0:.0f} {w:.0f} {h:.0f}" width="{bredd}" height="{H}"><defs>{f}{"".join(self.defs)}</defs>{g}</svg>', (bredd, H)
+
+
+def inne(x, y, L):
+    ut = False
+    for (x1, y1), (x2, y2) in zip(L, L[1:] + L[:1]):
+        if (y1 > y) != (y2 > y) and x < (x2 - x1) * (y - y1) / (y2 - y1) + x1: ut = not ut
+    return ut
+
+
+def ror(K):
+    """ett rör genom [(x, y, halva bredden), ...]: (ena sidan, andra sidan)"""
+    v, h = [], []
+    for i, (x, y, w) in enumerate(K): A, B = K[max(0, i - 1)], K[min(len(K) - 1, i + 1)]; d = math.hypot(B[0] - A[0], B[1] - A[1]) or 1; nx, ny = -(B[1] - A[1]) / d * w, (B[0] - A[0]) / d * w; v.append((x + nx, y + ny)); h.append((x - nx, y - ny))
+    return v, h
+
+
+def tat(K, n):
+    """fler punkter längs en kurva genom K, med alla värden mjukt mellan"""
+    f = [rundad([(i, q[j]) for i, q in enumerate(K)]) for j in range(len(K[0]))]; return [tuple(g(i / n * (len(K) - 1)) for g in f) for i in range(n + 1)]
+
+
+def rocka(p, bredd=1200):
+    """rocka uppifrån. halv = [(x, halva bredden), ...] från nosen till svansroten, svans = [(x, y, halva bredden), ...], farg = (kant, mellan, mitt), prickar(b, L) -> svg"""
+    b = Duk(p); cy = 450; c0, c1, c2 = p['farg']; H = p['halv']; K = [(x, cy - y) for x, y in H] + [(x, cy + y) for x, y in H[::-1] if y > 0]; L = tathorn(K); d = 'M ' + P(L) + ' Z'; b.extra_pts += L; kl = b.klipp(d); xs = [q[0] for q in L]; mx = max(H, key=lambda q: q[1]); V = mx[1]
+    v, h = ror(tat(p['svans'], 40)); b.extra_pts += v + h; sx, sy = p['svans'][0][:2]
+    s = '<g opacity=".97">'
+    for sg in (-1, 1):      # bukfenorna sticker ut bakom skivan
+        q = [(sx + 60, cy + sg * 14), (sx - 10, cy + sg * 20), (sx - 52, cy + sg * 44), (sx - 26, cy + sg * 78), (sx + 40, cy + sg * 74), (sx + 90, cy + sg * 50)]; b.extra_pts += q; s += f'<path d="{mjuk(q, True)}" fill="{lin(b, sx + 60, 0, sx - 52, 0, [(0, c1), (1, c0)])}" stroke="rgba(20,14,8,.3)" stroke-width="1.5"/>'
+    s += f'<path d="{mjuk(v + h[::-1], True)}" fill="{lin(b, sx, cy - 16, sx, cy + 16, [(0, c1), (.4, c2), (1, c0)]) if p.get("ljussvans") else lin(b, sx, 0, p["svans"][-1][0], 0, [(0, c1), (.5, c0), (1, c0)])}" stroke="rgba(20,14,8,.35)" stroke-width="1.2"/><path d="{mjuk(v[2:-6])}" fill="none" stroke="rgba(255,255,240,.25)" stroke-width="3" filter="url(#b1)"/>'
+    for i, (tx, ty, tl) in enumerate(p.get('tagg', [])): b.extra_pts.append((tx - tl, ty + 5)); s += f'<path d="M {tx} {ty-5} L {tx-tl} {ty+3} L {tx} {ty+6} Z" fill="#e8dcc0" stroke="rgba(50,35,20,.7)" stroke-width="1.5"/>'
+    s += f'</g><path d="{d}" fill="{rad(b, mx[0] + 40, cy, V * 1.15, [(0, c2), (.45, c1), (1, c0)])}"/><g clip-path="{kl}">'
+    st = ''      # vingarnas muskler: svaga strålar från ryggraden ut mot kanten
+    for sg in (-1, 1):
+        for i in range(26): u = i / 25; x0 = lerp(mx[0] + 170, sx + 40, u); x1 = lerp(max(xs) - 60, sx - 40, u ** .9); st += f'M {x0:.0f} {cy+sg*40} Q {lerp(x0, x1, .5)+30:.0f} {cy+sg*V*.5:.0f} {x1:.0f} {cy+sg*V*1.02:.0f} '
+    s += f'<path d="{st}" fill="none" stroke="{c0}" stroke-width="5" opacity=".28" filter="url(#b4)"/>'
+    s += p['prickar'](b, L) if p.get('prickar') else ''
+    s += f'<path d="{d}" fill="none" stroke="rgba(20,14,6,.6)" stroke-width="{V*.12:.0f}" filter="url(#b16)"/>'
+    for sg in (-1, 1): s += f'<ellipse cx="{mx[0]+30}" cy="{cy+sg*V*.4:.0f}" rx="{V*.3:.0f}" ry="{V*.13:.0f}" fill="rgba(255,255,240,{.3 if sg < 0 else .1})" filter="url(#b30)"/>'
+    hx = p.get('huvud', max(xs) - 150)      # upphöjd kropp längs mitten, med ljuset uppifrån
+    s += f'<path d="M {hx+90} {cy+44} C {hx-40} {cy+74}, {sx+160} {cy+58}, {sx+10} {cy+22}" fill="none" stroke="rgba(20,14,6,.42)" stroke-width="20" filter="url(#b8)"/><path d="M {hx+90} {cy-40} C {hx-40} {cy-70}, {sx+160} {cy-52}, {sx+10} {cy-20}" fill="none" stroke="rgba(20,14,6,.26)" stroke-width="14" filter="url(#b8)"/><path d="M {hx+80} {cy-14} C {hx-60} {cy-26}, {sx+160} {cy-18}, {sx} {cy-4}" fill="none" stroke="rgba(255,255,240,.4)" stroke-width="24" filter="url(#b16)" stroke-linecap="round"/>'
+    s += f'<path d="{d}" fill="none" stroke="rgba(255,255,240,.32)" stroke-width="4" filter="url(#b1)" transform="translate(0 4)"/></g><path d="{d}" fill="none" stroke="rgba(20,14,6,.4)" stroke-width="1.6"/>'
+    s += p['fram'](b) if p.get('fram') else ''
+    ex, ey = p['ogon']
+    for sg in (-1, 1): y = cy + sg * ey; s += (f'<ellipse cx="{ex-30}" cy="{y+sg*3}" rx="15" ry="9" fill="rgba(18,12,6,.72)" filter="url(#b1)"/><ellipse cx="{ex}" cy="{y+2}" rx="21" ry="15" fill="{c1}" stroke="rgba(20,14,6,.55)" stroke-width="2"/><ellipse cx="{ex+2}" cy="{y+sg*3}" rx="14" ry="10" fill="#e0b050"/>'
+        f'<ellipse cx="{ex+4}" cy="{y+sg*4}" rx="8" ry="6.5" fill="#0d0d08"/><ellipse cx="{ex-2}" cy="{y+sg*3-4}" rx="4.4" ry="2.8" fill="rgba(255,255,255,.9)"/>')
+    return b.svg(s, bredd)
+
+
+def tathorn(K, n=8):
+    """sluten mjuk kurva genom K som många punkter"""
+    m = len(K); ut = []
+    for i in range(m):
+        a, c, d, e = K[i - 1], K[i], K[(i + 1) % m], K[(i + 2) % m]
+        for j in range(n): u = j / n; ut.append(tuple(.5 * (2 * c[k] + (d[k] - a[k]) * u + (2 * a[k] - 5 * c[k] + 4 * d[k] - e[k]) * u * u + (3 * c[k] - a[k] - 3 * d[k] + e[k]) * u ** 3) for k in (0, 1)))
+    return ut
+
+
+def spridda(b, L, r0, luft, kant, forsok=2600):
+    """punkter jämnt spridda inne i L: ingen närmare en annan än luft, eller kanten än kant"""
+    X, Y = [q[0] for q in L], [q[1] for q in L]; ut = []
+    for _ in range(forsok):
+        x, y = b.F.rng.uniform(min(X), max(X)), b.F.rng.uniform(min(Y), max(Y))
+        if inne(x, y, L) and all(math.hypot(x - q[0], y - q[1]) > luft for q in ut) and min(math.hypot(x - q[0], y - q[1]) for q in L[::2]) > kant: ut.append((x, y))
+    return ut
+
+
+def sjohast(p, bredd=700):
+    """sjöhästen: ett rör genom kroppens mittlinje från nacken till den ihoprullade svansen, och huvudet för sig. farg = (rygg, mitt, buk, skugga)"""
+    b = Duk(p); c0, c1, c2, c3 = p['farg']; R = b.F.rng
+    K = tat([(520, 262, 44), (476, 318, 56), (462, 392, 76), (474, 474, 96), (494, 556, 92), (498, 634, 64), (482, 712, 44), (452, 790, 34), (420, 866, 27), (404, 938, 22), (424, 1002, 18), (480, 1026, 15), (522, 992, 12), (516, 944, 9), (478, 936, 6), (464, 958, 3)], 150)
+    v, h = ror(K); d = mjuk(v + h[::-1], True); kl = b.klipp(d); b.extra_pts += v + h
+    s = ''
+    # ryggfenan
+    q = [K[i] for i in range(56, 74, 2)]; bas_ = [h[i] if h[i][0] < v[i][0] else v[i] for i in range(54, 74, 2)]; tips = [(x - 78 - 26 * math.sin(i / 9 * 3.14), y - 12 + i * 5) for i, (x, y) in enumerate(bas_)]; b.extra_pts += tips; f = f'M {P([(bas_[0][0]+10, bas_[0][1])])} L {P(tips[:1])} {catmull(tips)} L {P([(x + 10, y) for x, y in bas_[::-1]])} Z'
+    s += f'<g opacity=".96"><path d="{f}" fill="{lin(b, bas_[4][0], 0, bas_[4][0]-100, 0, [(0, c1, .95), (.8, c2, .7), (1, c0, .9)])}" stroke="rgba(40,20,8,.3)" stroke-width="1.5"/><path d="{" ".join(f"M {a[0]:.1f} {a[1]:.1f} L {e[0]:.1f} {e[1]:.1f}" for a, e in zip(bas_, tips))}" stroke="rgba(50,25,10,.45)" stroke-width="2.4" fill="none"/></g>'
+    knol = ''
+    for i in range(8, 128, 5):      # knölar där ringarna möter ryggkanten
+        for L, sg in ((v, 1), (h, -1)): x, y = L[i]; w = K[i][2]; knol += f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{max(2.4, w*.13):.1f}"/>'
+    s += f'<g fill="{c0}">{knol}</g><path d="{d}" fill="{c1}"/><g clip-path="{kl}">'
+    for L, farg, w, o in ((h, c0, .9, .85), (v, c2, .8, .8)): s += f'<path d="{mjuk(L)}" fill="none" stroke="{farg}" stroke-width="70" opacity="{o}" filter="url(#b16)"/>'
+    s += ''.join(f'<ellipse cx="{(k := K[R.randrange(6, 120)])[0] + R.uniform(-1, 1)*k[2]*.8:.0f}" cy="{k[1]:.0f}" rx="{R.uniform(7, 18):.0f}" ry="{R.uniform(6, 13):.0f}" fill="{R.choice((c3, c3, c2))}" opacity=".45" filter="url(#b4)"/>' for _ in range(34))
+    ring = ''.join(f'M {v[i][0]:.1f} {v[i][1]:.1f} Q {K[i+3][0]:.1f} {K[i+3][1]:.1f} {h[i][0]:.1f} {h[i][1]:.1f} ' for i in range(8, 138, 5)); lang = ''.join(f'M {P([(lerp(K[i][0], h[i][0], u), lerp(K[i][1], h[i][1], u)) for i in range(8, 130)])} ' for u in (.45, -.35))
+    s += f'<path d="{ring}" fill="none" stroke="{c3}" stroke-width="5" opacity=".75"/><path d="{ring}" fill="none" stroke="rgba(255,245,215,.55)" stroke-width="3.4" transform="translate(1 -5)" filter="url(#b1)"/><path d="{lang}" fill="none" stroke="{c3}" stroke-width="4" opacity=".4" filter="url(#b1)"/><path d="{lang}" fill="none" stroke="rgba(255,245,215,.35)" stroke-width="4" transform="translate(4 0)" filter="url(#b1)"/>'
+    s += f'<path d="{d}" fill="none" stroke="rgba(40,18,6,.55)" stroke-width="16" filter="url(#b8)"/></g>'
+    # huvudet: hals, kind och den långa nosen
+    H = tathorn([(476, 300), (470, 232), (498, 178), (552, 150), (610, 158), (650, 190), (700, 214), (776, 232), (806, 226), (816, 246), (804, 268), (770, 270), (694, 268), (644, 286), (602, 316), (560, 330), (512, 336)]); hd = 'M ' + P(H) + ' Z'; hk = b.klipp(hd); b.extra_pts += H
+    krona = ''.join(horn(b, x, y, a, l, w, (c2, c1, c0), boj=bj) for x, y, a, l, w, bj in ((520, 172, 128, 52, 26, 20), (540, 160, 104, 66, 28, 12), (566, 156, 80, 54, 26, -14)))
+    s += f'<g opacity=".97">{krona}</g><path d="{hd}" fill="{lin(b, 560, 150, 600, 330, [(0, c0), (.4, c1), (1, c2)])}"/><g clip-path="{hk}"><path d="M 470 330 C 500 250, 480 200, 540 150" fill="none" stroke="{c0}" stroke-width="40" opacity=".6" filter="url(#b16)"/><path d="M 588 306 C 560 290, 556 240, 584 214" fill="none" stroke="{c3}" stroke-width="5" opacity=".7" filter="url(#b1)"/><path d="M 660 214 C 710 230, 760 240, 800 240" fill="none" stroke="rgba(255,250,225,.5)" stroke-width="9" filter="url(#b4)" stroke-linecap="round"/>'
+    s += ''.join(f'<path d="M {x} {y} q 5 {hh/2} -2 {hh}" fill="none" stroke="{c3}" stroke-width="4" opacity=".5" filter="url(#b1)"/>' for x, y, hh in ((690, 210, 60), (722, 218, 54), (752, 226, 46))) + f'<path d="{hd}" fill="none" stroke="rgba(40,18,6,.5)" stroke-width="16" filter="url(#b8)"/></g><path d="M 806 252 q -14 4 -26 0" stroke="rgba(40,18,6,.7)" stroke-width="3" fill="none" stroke-linecap="round"/>'
+    s += f'<path d="M 576 292 q -44 6 -58 40 q 26 14 60 -8 Z" fill="{c2}" opacity=".85" stroke="rgba(60,30,12,.4)" stroke-width="1.5"/>'
+    x, y = 612, 222; s += f'<circle cx="{x}" cy="{y}" r="27" fill="{c3}" opacity=".5" filter="url(#b4)"/><circle cx="{x}" cy="{y}" r="21" fill="{rad(b, x, y, 22, [(.3, "#ffe89a"), (.75, "#d89a2a"), (1, "#5a3408")])}"/><circle cx="{x+2}" cy="{y}" r="11" fill="#0d0d08"/><ellipse cx="{x-6}" cy="{y-8}" rx="6" ry="4" fill="#fff" opacity=".9"/><circle cx="{x}" cy="{y}" r="21" fill="none" stroke="rgba(40,25,5,.6)" stroke-width="2.5"/>'
+    return b.svg(s, bredd, 20)

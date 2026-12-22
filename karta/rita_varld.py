@@ -171,7 +171,7 @@ class Varld:
 
     def sprid(s, var, antal, r, mellan=.42, tillland=.36, fro=0, platt=(.45, 1), forsok=60, ojamn=.4, berg=None, rikt=None, klungor=0, intill=.3):
         """Strör ut öar där var är sant. r = (minst, störst) radie i tusental, mellan = fritt vatten mellan öarna, tillland = fritt vatten till stranden,
-        rikt = åt vilket håll de är avlånga (annars hur som helst). klungor 0..1 = samlade på några ställen i stället för jämnt. intill = så stor del som får
+        rikt = åt vilket håll de är avlånga (annars hur som helst), eller "langs": längs floden. klungor 0..1 = samlade på några ställen i stället för jämnt. intill = så stor del som får
         ligga tätt intill stranden, där båten ändå inte åker emellan. Alltid så att båten kommer runt dem."""
         g = np.random.default_rng(s.fro * 31 + fro)
         ys, xs = np.nonzero(var & (s.F > 0))
@@ -180,6 +180,9 @@ class Varld:
         D, klara = s.avst(s.F > 0), []
         gy, gx = np.gradient(ndimage.gaussian_filter(D, 4))
         tat = s.brus(1900, 600 + fro, 2) if klungor else None
+        if rikt == "langs":                             # åt vilket håll stränderna runt om går
+            Jxx, Jyy, Jxy = (ndimage.gaussian_filter(q, 22) for q in (gx * gx, gy * gy, gx * gy))
+            langs = .5 * np.arctan2(2 * Jxy, Jxx - Jyy) + math.pi / 2
         for _ in range(antal * forsok):
             if len(klara) >= antal:
                 break
@@ -201,7 +204,7 @@ class Varld:
                     continue
             klara.append((x, y, rad))
         for x, y, rad in klara:
-            q = s.o(x, y, rad, rad * g.uniform(*platt), g.uniform(0, 3.14) if rikt is None else rikt + g.normal() * .22, int(g.integers(1 << 20)), ojamn)
+            q = s.o(x, y, rad, rad * g.uniform(*platt), g.uniform(0, 3.14) if rikt is None else (langs[int(y * 1000 / VE), int(x * 1000 / VE)] if rikt == "langs" else rikt) + g.normal() * (.12 if rikt == "langs" else .22), int(g.integers(1 << 20)), ojamn)
             if berg is not None and q:
                 berg[q[0]] = np.maximum(berg[q[0]], (q[1] > -60) * 1.0)
         return klara
@@ -302,6 +305,7 @@ class Varld:
             f, b = np.roll(a, 1, ax), np.roll(v, 1, ax)
             k = v & b & (((a == nr) & (f == fnr)) | ((a == fnr) & (f == nr)))
             granne |= k
+        granne[0], granne[:, 0] = False, False                     # np.roll går runt kanten
         n = ndimage.label(ndimage.binary_dilation(granne, iterations=3))[1]
         q["fri"] = float(s.D[granne].max() * 2) if granne.any() else 0
         q["bitar"] = n
@@ -471,7 +475,7 @@ class Varld:
                 nr, m = s.OMR.index(id) + 1, s.vatten_
                 gr = m & np.roll(m, 1, 1) & (s.omr != np.roll(s.omr, 1, 1)) & ((s.omr == nr) | (np.roll(s.omr, 1, 1) == nr))
                 gr |= m & np.roll(m, 1, 0) & (s.omr != np.roll(s.omr, 1, 0)) & ((s.omr == nr) | (np.roll(s.omr, 1, 0) == nr))
-                sista = None
+                gr[0], gr[:, 0] = False, False
                 fr = s.OMR.index(next(o["lasUpp"]["fran"] for o in s.data["omraden"] if o["id"] == id)) + 1
                 gr &= np.isin(ndimage.minimum_filter(s.omr, 3), (nr, fr)) & np.isin(ndimage.maximum_filter(s.omr, 3), (nr, fr))
                 val = []

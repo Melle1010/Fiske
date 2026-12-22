@@ -452,11 +452,11 @@ function hugg() {               // spelaren trycker när det nappar
   if (fiske.fas !== 'napp') return false;
   const F = API();
   if (F && fiske.plats && fiske.plats.boss) {
-    fiske.fangst = null; fiske.fangster = null; fiske.fisk = null; fiske.flote = null; fiske.haj = false; byt('boss');
+    fiske.fangst = null; fiske.fangster = null; fiske.fisk = null; fiske.flote = null; fiske.haj = ''; byt('boss');
     if (F.LJ) F.LJ.hugg();
     window.Boss.borja(); return true;
   }
-  fiske.haj = !!(F && window.Haj && window.Haj.slump());   // 1 gång av 100 är det en vit haj (haj.js). Den räknas inte av från guld-/diamantplatsen
+  fiske.haj = F && window.Haj ? window.Haj.slump() : '';   // 'vit' (1 gång av 200), 'mork' (1 av 1200) eller '' (haj.js). En haj räknas inte av från guld-/diamantplatsen
   if (fiske.haj) { fiske.fangst = null; fiske.fangster = null; }
   else if (F) {
     const u = F.utrustning();
@@ -487,7 +487,7 @@ async function visaKort() {
     else await new Promise(r => setTimeout(r, 1500));
     if (fiske.boss) window.Boss.tagen();                              // först nu, så att bossen är kvar om spelet stängs innan man har valt
   }
-  finally { kortOppet = false; fiske.fisk = null; fiske.fangst = null; fiske.fangster = null; fiske.haj = fiske.boss = false; byt('sitter'); zoomKvar = ZOOM_VANTA; }
+  finally { kortOppet = false; fiske.fisk = null; fiske.fangst = null; fiske.fangster = null; fiske.haj = ''; fiske.boss = false; byt('sitter'); zoomKvar = ZOOM_VANTA; }
 }
 const FISKE_ZOOM = 8;      // (båten är 50 % större, så lite mindre inzoomning än förr)
 const ZOOM_VANTA = 7;      // sekunder kameran ligger kvar efter fångstkortet (knappen Tillbaka i 3D-vyn hoppar över väntan)
@@ -523,7 +523,7 @@ function uppdateraFiske(dt, t) {
     } break;
     case 'drillar':
       if (f.t > f.langd && f.haj) {     // linan går av, och en fena dyker upp ute i vattnet
-        f.flote = null; byt('haj', window.Haj.T.slut); window.Haj.borja();
+        f.flote = null; byt('haj', window.Haj.T.slut); window.Haj.borja(fiske.haj);
         const F = API(); if (F && F.LJ) F.LJ.slapp();
       } else if (f.t > f.langd) {
         // fisken dras upp ur vattnet som en siluett i sällsynthetens färg; när den landar hos gubben kommer fångstkortet

@@ -18,6 +18,7 @@ const AKV = { platser: +(/const PLATSER = (\d+)/.exec(P('akvarium.js'))[1]), ran
 
 // vita hajen (haj.js): så ofta kommer den i stället för en fisk och tar en slumpmässig akvariefisk, men aldrig den dyraste. HAJ=0 räknar utan den
 const HAJ = process.env.HAJ !== undefined ? +process.env.HAJ : 1 / +(/const CHANS = 1 \/ (\d+)/.exec(P('haj.js'))[1]);
+const MORK = process.env.MORK !== undefined ? +process.env.MORK : HAJ && 1 / +(/const MORK_CHANS = 1 \/ (\d+)/.exec(P('haj.js'))[1]);   // den mörka hajen tar alltid den dyraste. MORK=0 räknar utan den
 const HAJ_TID = 2.7 + 6.9 + 3;   // drillning, hajen och kortet efteråt
 
 // bossarna (boss.js): en per så här många timmars spelande, värd en del av nästa spö (bossFisk i app.js). BOSS=0 räknar utan dem
@@ -96,7 +97,13 @@ function spela(utskrift) {
       if (S.akv.length < AKV.platser) S.akv.push(pris); else { const min = Math.min(...S.akv); if (pris > 3 * min) { S.akv[S.akv.indexOf(min)] = pris; S.kr += min; } else S.kr += pris; }
       continue;
     }
-    if (Math.random() < HAJ) {
+    const lott = Math.random();
+    if (lott < MORK) {
+      S.morka = (S.morka || 0) + 1; S.t += (2.5 + Math.random() * 4.5 + 2.2 + HAJ_TID) * SPILL;
+      if (S.akv.length) { const [f] = S.akv.splice(S.akv.indexOf(Math.max(...S.akv)), 1); S.morkKr = (S.morkKr || 0) + f; }
+      continue;
+    }
+    if (lott < MORK + HAJ) {
       S.hajar = (S.hajar || 0) + 1; S.t += (2.5 + Math.random() * 4.5 + 2.2 + HAJ_TID) * SPILL;
       if (S.akv.length > 1) {
         const dyrast = S.akv.indexOf(Math.max(...S.akv)); let i = Math.random() * (S.akv.length - 1) | 0; if (i >= dyrast) i++;
@@ -126,6 +133,7 @@ console.log('Spelare som fick en nästan omöjlig variant:', res.filter(r => r.b
 const r = res[N >> 1];
 if (HAJ) console.log('Vita hajar per spelare:', (res.reduce((s, x) => s + (x.hajar || 0), 0) / N).toFixed(0), ' fiskar för', Math.round(res.reduce((s, x) => s + (x.hajKr || 0), 0) / N), 'kr togs ur akvariet i snitt');
 if (BOSS) console.log('Bossar per spelare:', (res.reduce((s, x) => s + (x.bossar || 0), 0) / N).toFixed(1), ' värda', Math.round(res.reduce((s, x) => s + (x.bossKr || 0), 0) / N), 'kr i snitt');
+if (MORK) console.log('Mörka hajar per spelare:', (res.reduce((s, x) => s + (x.morka || 0), 0) / N).toFixed(1), ' fiskar för', Math.round(res.reduce((s, x) => s + (x.morkKr || 0), 0) / N), 'kr togs i snitt');
 console.log('Kast:', r.kast, ' arter:', r.arter.size, ' fångat för', Math.round(r.salj), 'kr, akvariet gav', Math.round(r.akvTot), 'kr');
 for (const [h, namn] of r.logg) console.log(h.toFixed(2).padStart(6), 'h ', namn);
 if (process.env.EV) {

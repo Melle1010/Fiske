@@ -19,7 +19,7 @@ assert.strictEqual(LIVE.tolka(null).length, 0);
 const spara = { pengar: 5000 }, bat = UTRUSTNING.hitta('bat', 'plast'), spo = UTRUSTNING.hitta('spo', 'glasfiber');
 window.SPEL = { S: spara, spara() {}, ritaPengar() {} };
 LIVE.schema = { event: [{ typ: 'batrea', start: '2026-12-27T18:00', timmar: 2, procent: 20 }, { typ: 'extratur', start: '2026-12-27T19:00', timmar: 2, procent: 50 }] };
-const kl = t => LIVE.uppdatera(Date.parse('2026-12-27T' + t));
+const kl = t => LIVE.uppdatera(Date.parse('2026-12-27T' + t)), utanBoss = () => LIVE.aktiva.filter(e => !e.typ.boss);      // en boss kan vara framme av sig själv
 kl('17:59:59'); assert.deepStrictEqual([utrustning.pris(bat), LIVE.tur()], [6000, 1]);
 assert.strictEqual(utrustning.kop('plast'), false, '5 000 kr räcker inte utan rea');
 kl('18:00:00'); assert.deepStrictEqual([utrustning.pris(bat), utrustning.pris(spo), LIVE.tur()], [4800, 400, 1], 'bara båtarna blir billigare');
@@ -27,11 +27,11 @@ kl('19:30:00'); assert.deepStrictEqual([utrustning.pris(bat), LIVE.tur()], [4800
 assert.strictEqual(utrustning.kop('plast'), true); assert.strictEqual(spara.pengar, 200, 'köpet kostar reapriset');
 assert.strictEqual(utrustning.bat().id, 'plast');
 kl('20:00:00'); assert.deepStrictEqual([utrustning.pris(bat), LIVE.tur()], [6000, 1.5]);
-kl('21:00:00'); assert.deepStrictEqual([LIVE.aktiva.length, LIVE.tur()], [0, 1]);
+kl('21:00:00'); assert.deepStrictEqual([utanBoss().length, LIVE.tur()], [0, 1]);
 
 // 3. Den som redan har den bästa båten ser ingen båtrea
 spara.utr.ager = UTRUSTNING.batar.map(b => b.id).concat('bambu', 'mask');
-kl('18:30:00'); assert.strictEqual(LIVE.aktiva.length, 0);
+kl('18:30:00'); assert.strictEqual(utanBoss().length, 0);
 
 // 4. Bossar: raden behöver en boss som finns (och ett område som finns), men ingen procent
 const boss = o => LIVE.tolka({ event: [{ typ: 'boss', boss: 'storgadda', start: '2026-12-27T18:00', timmar: 2, ...o }] });
@@ -39,7 +39,24 @@ assert.strictEqual(boss({}).length, 1); assert.strictEqual(boss({ omrade: 'stors
 for (const fel of [{ boss: undefined }, { boss: 'finnsinte' }, { boss: 'toString' }, { omrade: 'finnsinte' }, { timmar: 0 }]) assert.strictEqual(boss(fel).length, 0, 'ska hoppas över: ' + JSON.stringify(fel));
 for (const [id, b] of Object.entries(Boss.BOSSAR)) {
   for (const [tabell, v] of [['arter', b.art], ['storlek', b.storlek], ['look', b.look], ['orig', b.orig], ['omraden', b.omrade]]) assert(ID[tabell].includes(v), `Bossen ${id}: "${v}" finns inte bland ${tabell}`);
+  for (const o of b.fler) assert(ID.omraden.includes(o), `Bossen ${id}: området ${o} finns inte`);
   assert(fs.existsSync(path.join(__dirname, '..', 'prototyp', b.bild)), `Bossen ${id}: bilden ${b.bild} saknas`);
 }
+
+// 5. En boss kommer av sig själv var tredje timme och finns kvar i 1,5 timme. En inlagd boss går före, och det finns bara en åt gången
+LIVE.schema = { event: [] };
+const T0 = Date.UTC(2026, 11, 27), MIN = 60e3, bossar = t => { LIVE.uppdatera(t); return LIVE.aktiva.filter(e => e.typ.boss); };
+const sedda = new Set(), platser = new Set();
+for (let m = 0; m < 9 * 24 * 60; m += 5) {
+  const L = bossar(T0 + m * MIN), pass = Math.floor(m / 180);
+  assert.strictEqual(L.length, m % 180 < 90 ? 1 : 0, `fel antal bossar efter ${m} minuter`);
+  if (L.length) { assert.deepStrictEqual([L[0].start, L[0].slut], [T0 + pass * 180 * MIN, T0 + (pass * 180 + 90) * MIN]); sedda.add(L[0].id); platser.add(L[0].typ.boss.id + ' ' + L[0].typ.omrade); }
+}
+assert.strictEqual(sedda.size, 9 * 8, 'varje boss har ett eget id, så att den som är fångad inte blandas ihop med nästa');
+assert.strictEqual(platser.size, Object.values(Boss.BOSSAR).reduce((n, b) => n + 1 + b.fler.length, 0), 'alla bossar kommer till alla sina områden');
+const fran = T0 + 30 * MIN, inlagd = { typ: 'boss', boss: 'urstor', start: new Date(fran).toISOString(), timmar: 2 };
+assert.notStrictEqual(bossar(fran)[0].typ.boss.id, 'urstor'); LIVE.schema = { event: [inlagd] };
+for (const m of [0, 45, 90, 119]) { const L = bossar(fran + m * MIN); assert.deepStrictEqual([L.length, L[0].typ.boss.id, L[0].slut], [1, 'urstor', fran + 120 * MIN]); }
+assert.strictEqual(bossar(fran + 121 * MIN).length, 0); LIVE.schema = { event: [] };
 
 console.log(`Liveeventen fungerar. Event i schemat: ${schema.event.length}`);

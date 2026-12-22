@@ -3,7 +3,7 @@
 // Schemat ligger i live.json bredvid spelet. Starta ett event genom att lägga in en rad där och pusha till main:
 //   { "typ": "batrea",   "start": "2026-12-27T18:00", "timmar": 2, "procent": 20 }
 //   { "typ": "extratur", "start": "2026-12-28T18:00", "timmar": 2, "procent": 50 }
-//   { "typ": "boss",     "start": "2026-12-29T18:00", "timmar": 2, "boss": "storgadda" }     (se boss.js)
+//   { "typ": "boss",     "start": "2026-12-29T18:00", "timmar": 2, "boss": "storgadda" }     (en extra boss, se boss.js)
 // start är svensk tid (telefonens klocka). Öppna spel hämtar schemat var femte minut, så lägg in eventet lite i förväg.
 // Nya sorters event läggs till i TYPER. Inget sparas i spelarens sparade spel.
 (() => {
@@ -37,7 +37,9 @@ const bast = kollar => aktiva.filter(e => kollar(e.typ)).reduce((m, e) => Math.m
 // en rea visas bara om det finns något kvar att köpa, och en boss bara tills man har fångat den
 const nyttigt = e => e.typ.nyttigt ? e.typ.nyttigt(e.id) : !e.typ.rea || !window.utrustning || window.utrustning.kvar(e.typ.rea);
 function uppdatera(nu = Date.now()) {
-  const nya = [...schema, ...egna].filter(e => nu >= e.start && nu < e.slut && nyttigt(e)), id = L => L.map(e => e.id + e.slut + e.procent).join();
+  const auto = window.Boss ? tolka({ event: [window.Boss.auto(nu) || {}] }) : [];        // bossen som kommer av sig själv var tredje timme
+  let nya = [...schema, ...egna, ...auto].filter(e => nu >= e.start && nu < e.slut && nyttigt(e)); const id = L => L.map(e => e.id + e.slut + e.procent).join();
+  const boss = nya.find(e => e.typ.boss); nya = nya.filter(e => !e.typ.boss || e === boss);  // en boss i taget, och de som är inlagda går före
   const andrat = id(nya) !== id(aktiva);
   aktiva = nya;
   if (andrat) lyssnare.forEach(fn => { try { fn(); } catch (e) { console.error(e); } });

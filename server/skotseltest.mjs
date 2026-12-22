@@ -2,6 +2,7 @@
 import assert from 'node:assert';
 import { skotsel, tomt, arStangd, natet, stada, visatNamn } from './src/skotsel.js';
 import { Bottar, bottlista, levelVid, timVid, oppnaVid, LEVEL_MAX, BATTYPER } from './src/bottar.js';
+import { narmasteVatten } from './src/platser.js';
 import { strandfalt, omradesfalt } from './verktyg/karta.mjs';
 
 // en låtsasvärld med samma delar som Varld i src/index.js
@@ -89,6 +90,16 @@ l = await skotsel(v, { gor: 'bottflytta', id: 'bott6', x: 30000, y: 11000 }); as
 l = await skotsel(v, { gor: 'pass', min: 5, max: 9 }); assert.deepStrictEqual(l.pass, [5, 9]); l = await skotsel(v, { gor: 'dygn', timmar: 0 }); assert.strictEqual(l.dygn, 0); assert((await skotsel(v, { gor: 'pass', min: 9, max: 5 })).fel);
 { const innan = v.bottar.spara(), sen = new Bottar(structuredClone(innan), Date.now() + 5 * 864e5, v.val); assert.deepStrictEqual(sen.lista.map(b => b.tim.toFixed(9)), v.bottar.lista.map(b => b.tim.toFixed(9)), 'noll timmar per dygn: ingen utveckling när ingen är inne'); }
 v = varld(false); assert((await skotsel(v, { gor: 'bottin', id: 'bott1' })).fel.includes('vilar'));
+
+// egna guld- och diamantplatser
+v = varld(false); l = await skotsel(v, { gor: 'lage' }); assert(l.platser.length > 5 && l.platser.every(p => !p.egen));
+const NY = { gor: 'nyplats', id: 'mabcdef1', typ: 'diamant', x: 7000, y: 15600, antal: 7, minuter: 90 }; l = await skotsel(v, NY); assert(!l.fel, l.fel); l = await skotsel(v, NY);
+{ const egna = l.platser.filter(p => p.egen), p = egna[0]; assert.strictEqual(egna.length, 1, 'samma kommando två gånger ger en plats'); assert.deepStrictEqual([p.typ, p.antal, p.till - p.fran], ['diamant', 7, 90 * 60e3]); assert(Math.hypot(p.x - 7000, p.y - 15600) < 500); }
+for (const k of [{ typ: 'silver' }, { x: null }, { y: 'x' }, { antal: 0 }, { antal: 51 }, { antal: 1.5 }, { minuter: 0 }, { minuter: 10081 }, { id: 'g1-1' }]) assert((await skotsel(v, { ...NY, id: 'mabcdef2', ...k })).fel, JSON.stringify(k));
+{ const { strand } = strandfalt(); for (let i = 0; i < 300; i++) { const [x, y] = narmasteVatten(Math.random() * 32000, Math.random() * 22000); assert(strand(x, y) > 380, 'aldrig nära land'); } }
+v.val.egnaPlatser[0].till = Date.now() - 1; l = await skotsel(v, { gor: 'lage' }); assert(!l.platser.some(p => p.egen), 'slut'); assert((await skotsel(v, { gor: 'tabortplats', id: NY.id })).fel);
+for (let i = 0; i < 30; i++) l = await skotsel(v, { ...NY, id: 'mnummer' + i }); assert.strictEqual(l.platser.filter(p => p.egen).length, 30, l.fel); assert((await skotsel(v, { ...NY, id: 'mnummer30' })).fel);
+l = await skotsel(v, { gor: 'tabortplats', id: 'mnummer3' }); assert(!l.fel); assert.strictEqual(l.platser.filter(p => p.egen).length, 29);
 
 // alla båtar klarar rutterna utan att åka upp på land, även de som bara går att välja i dashboarden
 const { strand } = strandfalt();

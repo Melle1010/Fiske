@@ -5,7 +5,7 @@
 // Hur många som är inne spelar ingen roll. Hur många fångster en plats räcker till räknar spelet för varje spelare
 // (prototyp/platser.js), så ingen kan fiska upp en plats för någon annan. Perioderna och antalet zoner är valda så att en spelare får
 // fiska på guld och diamant lika ofta som när alla hade egna platser. Ändras något här: kör node platstest.mjs, som jämför dem.
-import { ZONER } from './platsdata.js';
+import { ZONER, VATTEN } from './platsdata.js';
 
 export const GULD = { typ: 'guld', nr: 1, period: 540, liv: [300, 420] };          // sekunder
 export const DIAMANT = { typ: 'diamant', nr: 2, period: 1800, liv: [200, 300] };
@@ -39,11 +39,24 @@ function runt(T, zon, a, b) {
   return ut;
 }
 
-// alla platser som finns nu, och när nästa dyker upp
-export function platserNu(nu) {
+// alla platser som finns nu, och när nästa dyker upp. egna = de som Melvin har lagt ut från dashboarden (skotsel.js)
+export function platserNu(nu, egna = []) {
   const finns = []; let nasta = Infinity;
   for (let z = 0; z < Z.length; z++) for (const T of [GULD, DIAMANT]) {
     for (const p of runt(T, z, nu / 1000, nu / 1000 + 2 * T.period)) if (p.fran <= nu) finns.push(p); else nasta = Math.min(nasta, p.fran);
   }
-  return { finns, nasta };
+  return { finns: [...finns, ...egna.filter(p => p.fran <= nu && p.till > nu)], nasta };
+}
+
+// Det öppna vatten som är närmast (x, y), så att Melvins egna platser aldrig hamnar på land eller i en å
+export function narmasteVatten(x, y) {
+  // ett ställe ur zonerna om det finns ett alldeles intill, för dit hittar bottarna (platsvagar.js)
+  const langt = q => Math.hypot(q[0] - x, q[1] - y), q = Z.flat().reduce((a, b) => langt(b) < langt(a) ? b : a); if (langt(q) < 400) return [...q];
+  let i = 0, v = 0, bast = null, bastD = Infinity;
+  for (const n of VATTEN.langder.split(' ')) {
+    const slut = i + parseInt(n, 36);
+    if (v) for (; i < slut; i++) { const px = i % VATTEN.bredd * 100, py = Math.floor(i / VATTEN.bredd) * 100, d = (px - x) ** 2 + (py - y) ** 2; if (d < bastD) { bastD = d; bast = [px, py]; } }
+    i = slut; v ^= 1;
+  }
+  return bast;
 }

@@ -464,7 +464,9 @@ async function visaFangst(f, n, nya) {
   }).then(() => { vtal.style.transform = ''; });
   if (f.storlek === 'astronomisk' || f.storlek === 'galaktisk') { setTimeout(() => skaka(3), 300); }
   return new Promise(res => {
+    let valt = false;      // bara det första trycket räknas: kortet ligger kvar en stund medan det flyger till hinken
     el.querySelector('[data-a=behall]').onclick = () => {
+      if (valt) return; valt = true;
       LJ.behall();
       S.hink.unshift(f); spara();
       const flik = document.querySelector('[data-v=hinken]');
@@ -475,6 +477,7 @@ async function visaFangst(f, n, nya) {
         .finished.then(() => { el.remove(); flik.classList.remove('studs'); void flik.offsetWidth; flik.classList.add('studs'); ritaAllt(); res(); });
     };
     el.querySelector('[data-a=salj]').onclick = e => {
+      if (valt) return; valt = true;
       saljEffekt(e.currentTarget, f.pris);
       el.remove(); ritaAllt(); res();
     };

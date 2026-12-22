@@ -65,9 +65,14 @@ const zoner = mitt.map((m, z) => {
   console.log(OMR[m[2]].padEnd(13), 'zon', String(z).padStart(2), 'mitt', m[0], m[1], ' ställen', val.length, 'av', egna.length);
   return val.map(q => q.map(v => v / 50).join(',')).join(' ');
 });
+// allt öppet vatten i ett rutnät med 100 enheter mellan punkterna: växelvis så många som inte går och så många som går, i bas 36
+const vatten = new Uint8Array(GB / 2 * GH / 2), langder = []; for (const [x, y] of kand.flat()) vatten[y / 100 * GB / 2 + x / 100] = 1;
+for (let i = 0, v = 0; i < vatten.length; v ^= 1) { const fran = i; while (i < vatten.length && vatten[i] === v) i++; langder.push((i - fran).toString(36)); }
 fs.writeFileSync(new URL('../src/platsdata.js', import.meta.url), `// Skapad av verktyg/platser.mjs, ändra inte för hand. En rad per zon: ställen där guld- och diamantplatser kan dyka upp (x,y i femtiotal
 // världsenheter).
 export const ZONER = [
 ${zoner.map(z => `  '${z}',`).join('\n')}
 ];
+// Allt vatten som är öppet nog för en plats, för Melvins egna platser (narmasteVatten i platser.js)
+export const VATTEN = { bredd: ${GB / 2}, langder: '${langder.join(' ')}' };
 `);

@@ -16,8 +16,8 @@ const jag = (n, namn, o = {}) => ({ id: ID(n), namn, level: 5, xp: 700, start: n
   hink: [f('abborre', 'stor', 'mork', 'vild', 1.2, 80)], akv: [], idx: [['abborre', 7, 1.2, 80, nu - 2 * 864e5], ['gadda', 3, 4, 90, nu - 864e5]], nya: [f('abborre', 'stor', 'mork', 'vild', 1.2, 80, 5)], event: [], ...o });
 // plats = [x, y, h, v, f, båt], rapport = det spelet berättar (null = en äldre version av spelet)
 const spelare = (namn, level, plats, rapport) => new Promise(ok => {
-  const s = { stangd: 0, namn: new Map(), gavor: [], ta: true, rapport }, koppla = () => { const ws = s.ws = new WebSocket('ws://127.0.0.1:8787/v1', { headers: { origin: 'https://melle1010.github.io' } });
-    ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (x) { return; } if (Array.isArray(m)) for (const b of m[1] || []) if (b[7]) s.namn.set(b[0], b[7]); if (m.gava && s.ta) { s.gavor.push(...m.gava); ws.send(JSON.stringify({ fatt: m.gava.map(g => g.id) })); } };
+  const s = { stangd: 0, platser: new Map(), namn: new Map(), gavor: [], ta: true, rapport }, koppla = () => { const ws = s.ws = new WebSocket('ws://127.0.0.1:8787/v1', { headers: { origin: 'https://melle1010.github.io' } });
+    ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (x) { return; } if (Array.isArray(m)) for (const b of m[1] || []) if (b[7]) s.namn.set(b[0], b[7]); if (m.platser) { if (m.allt) s.platser.clear(); for (const p of m.platser) s.platser.set(p[0], p); } if (m.gava && s.ta) { s.gavor.push(...m.gava); ws.send(JSON.stringify({ fatt: m.gava.map(g => g.id) })); } };
     ws.onopen = () => { ws.send(JSON.stringify([namn, level])); ws.send(JSON.stringify(plats)); if (rapport) ws.send(JSON.stringify({ jag: s.rapport })); ok(s); }; ws.onclose = () => s.stangd++; ws.onerror = () => {}; };
   s.koppla = koppla; koppla();
 });
@@ -100,15 +100,22 @@ const spelare = (namn, level, plats, rapport) => new Promise(ok => {
 
   // ---------- kartan och loggen ----------
   await ga('karta'); await s.waitForSelector('.bat.spelare'); await vanta(400); await bild(s, 'karta'); assert.strictEqual(await s.locator('.bat.spelare').count(), 2); assert.strictEqual(await s.locator('.bat.bott').count(), 10); await s.locator('.bat.spelare').first().click({ force: true }); await s.waitForSelector('h2:has-text("Spelare nr")');
-  await ga('logg'); await text('Loggade in botten'); await text('Gav 2'); await bild(s, 'logg');
+  // guld- och diamantplatserna: egna hamnar på vattnet, kommer fram till spelarna och går att ta bort
+  await ga('karta'); await s.waitForSelector('.bat.guld'); assert(await s.locator('.bat.guld').count() > 5); await ga('platser'); await text('Inga av dem är dina egna'); const antalP = await s.locator('#vy tbody tr').count(); assert.strictEqual(await s.locator('.kan .guld, .kan .diamant').count(), antalP); assert(await s.getByRole('button', { name: 'Lägg ut' }).isDisabled());
+  eva.platser.clear(); await s.selectOption('#pTyp', 'diamant'); await s.fill('#pAntal', '7'); await s.fill('#pMin', '90'); await s.locator('.kan').click({ position: { x: 225, y: 490 } }); await text('Vald plats: Hemsjön'); await bild(s, 'platser', { fullPage: true });
+  await s.getByRole('button', { name: 'Lägg ut' }).click(); await svar('Diamantplatsen är utlagd'); await text('1 av dem är din egen'); assert.match(await rad('Ta bort').innerText(), /Diamant\s+Hemsjön\s+7\s+1 h (29|30) min/); await bild(s, 'platser-egen', { fullPage: true });
+  for (let i = 0; i < 20 && !eva.platser.size; i++) await vanta(100); { const p = [...eva.platser.values()].find(p => p[0][0] === 'm'); assert(eva.platser.size > 5 && p && p[1] === 'diamant' && p[4] === 7 && p[5] > 5300, 'spelarna får den nya platsen'); }
+  await vanta(5600); assert.strictEqual(await s.inputValue('#pAntal'), '7'); await s.fill('#pMin', '0'); await s.locator('.kan').click({ position: { x: 500, y: 100 } }); await s.getByRole('button', { name: 'Lägg ut' }).click(); await svar('mellan 1 minut och 7 dygn'); assert(!(await s.getByRole('button', { name: 'Lägg ut' }).isDisabled()));
+  await rad('Ta bort').getByRole('button').click(); await svar('Diamantplatsen är borttagen'); await text('Inga av dem är dina egna'); await vanta(500); assert(![...eva.platser.keys()].some(id => id[0] === 'm'), 'och den försvinner för spelarna');
+  await ga('logg'); await text('Loggade in botten'); await text('La ut en diamantplats: 7 fångster, 90 minuter'); await text('Gav 2'); await bild(s, 'logg');
   // fel: det senaste läget ligger kvar, och sidan frågar inte igen av sig själv
   await ga('bottar'); await text('10 inne nu'); await vanta(1500); felkod = 'approval_required'; await s.click('#live'); await s.click('#live'); await s.waitForSelector('#fel:not([hidden])'); const a0 = anrop; await vanta(6000); assert.strictEqual(anrop, a0, 'frågar inte igen av sig själv'); assert((await s.locator('#vy tbody tr').count()) > 10); await bild(s, 'fel'); felkod = null; await s.click('#igen'); await s.waitForSelector('#fel', { state: 'hidden' });
   // alla sidor på mobil och på en smal skärm
   const evas = (await kor(`async () => { const { result: { id } } = await cloudflare.request({ method: 'POST', path: '/accounts/x/workflows/fiske-skotsel/instances', body: { params: JSON.stringify({ gor: 'lage' }) } }); for (;;) { const r = (await cloudflare.request({ method: 'GET', path: '/accounts/x/workflows/fiske-skotsel/instances/' + id })).result; if (r.status === 'complete') return r.output; } }`)).payload.spelare.find(p => p.namn === 'Gammelgäddan').nr;
   for (const [n, o] of [['mobil', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }], ['smal', { viewport: { width: 340, height: 700 } }], ['liggande', { viewport: { width: 844, height: 390 } }]]) {
     const m = await oppna(o);
-    for (const h of ['spelare', 'spelare-' + evas, 'bottar', bott.slice(1), 'nybott', 'karta', 'logg']) {
-      await m.evaluate(h => { location.hash = h; }, h); await m.waitForFunction(h => document.querySelector('#vy h2') && (!/^spelare/.test(h) && h !== 'logg' || document.querySelectorAll('#vy tbody tr').length > 2), h, { timeout: 15000 }); await vanta(h === 'spelare-' + evas ? 1500 : 300);
+    for (const h of ['spelare', 'spelare-' + evas, 'bottar', bott.slice(1), 'nybott', 'karta', 'platser', 'logg']) {
+      await m.evaluate(h => { location.hash = h; }, h); await m.waitForFunction(h => document.querySelector('#vy h2') && (!/^spelare/.test(h) && !['logg', 'platser'].includes(h) || document.querySelectorAll('#vy tbody tr').length > 2), h, { timeout: 15000 }); await vanta(h === 'spelare-' + evas ? 1500 : 300);
       const bred = await m.evaluate(() => [document.documentElement.scrollWidth, document.body.scrollWidth, innerWidth]); assert(Math.max(bred[0], bred[1]) <= bred[2], `${n} ${h} är för bred: ${bred}`); if (n !== 'liggande') await bild(m, n + '-' + h.replace(/-.*/, 'n'), { fullPage: true });
     }
     await m.context().close();

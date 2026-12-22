@@ -72,6 +72,12 @@ assert.strictEqual(a.vid(7000, 15000).niva, 'vanlig', 'uppfiskad för a'); asser
 const a2 = nyttSpel(minne); a2.delade(lista, 1);
 assert.strictEqual(a2.vid(7000, 15000).niva, 'vanlig', 'fortfarande uppfiskad efter omstart'); a2.fangat(a2.vid(9000, 15000));
 assert.strictEqual(a2.vid(9000, 15000).niva, 'vanlig', 'nästa guldplats direkt efter räcker till en fångst');
+// Melvins egna platser (id på m) räcker alltid till så många fångster som han har valt, och de vanliga platserna påverkas inte
+{
+  const c = nyttSpel(minne), d = nyttSpel(), M = [['mabcdef1', 'guld', 12000, 13000, 3, 900]], ta = (P, x, y, n) => { for (let i = 0; i < n; i++) { assert.strictEqual(P.vid(x, y).niva, 'guld'); P.fangat(P.vid(x, y)); } assert.strictEqual(P.vid(x, y).niva, 'vanlig'); };
+  c.delade(M, 1); ta(c, 12000, 13000, 3); d.delade([...M, ...lista], 1); ta(d, 12000, 13000, 3); ta(d, 7000, 15000, 3);
+  d.delade([lista[1], ['mabcdef2', 'guld', 20000, 13000, 3, 900]], 1); d.uppdatera(.05, B); d.uppdatera(2, B); assert.deepStrictEqual([...d.ringar].map(q => q.id), ['g2-1', 'mabcdef2'], 'borttagna platser försvinner');
+}
 // servern försvinner: egna platser i stället
 klocka += 301e3; a2.uppdatera(.05, B); assert.strictEqual(a2.delat, false); Object.assign(B.bat, { x: 7000, y: 15600 });
 for (let i = 0; i < 6000 && !a2.ringar.some(q => !q.delad); i++) { klocka += 50; a2.uppdatera(.05, B); } assert(a2.ringar.some(q => !q.delad), 'egna platser utan server');

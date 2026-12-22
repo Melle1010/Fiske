@@ -62,6 +62,7 @@ const klamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + 
 const sstep = (a, b, x) => { const t = klamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const vinkel = a => Math.atan2(Math.sin(a), Math.cos(a));
 const B = () => window.__bat;
+let vald = '';                // är flera bossar igång samtidigt: den man senast valde att åka till
 let nu = null;                // bossen som finns just nu: { id, slut, boss, x, y, syn (0–1), kraft, max }
 const skugga = { x: 0, y: 0, h: 0, v: 0, r: CIRKEL, cx: 0, cy: 0, skala: 1 };   // skuggan i vattnet, i världen
 
@@ -85,7 +86,7 @@ const fiskar = () => { const f = B().fiske; return !!(f.plats && f.plats.boss &&
 // anropas av bat.js varje bild
 function uppdatera(dt) {
   const b = B(); if (!b || !b.redo || !kartaInne || !window.LIVE || !window.UPPLASNING || !window.UPPLASNING.sparrar.length) return;
-  const e = window.LIVE.aktiva.find(x => x.typ.boss);
+  const L = window.LIVE.aktiva.filter(x => x.typ.boss), e = L.find(x => x.id === vald) || L[0];
   if (!nu && e) {
     const p = hittaPlats(e.typ.fro, bossOmrade(e.typ.boss, e.typ)); if (!p) return;
     nu = { id: e.id, slut: e.slut, boss: e.typ.boss, ...p, syn: 0, max: 0, kraft: 0 };
@@ -117,7 +118,8 @@ function gubben() {
 // ligger båten vid bossen? Då blir Kasta-knappen bossens (bat.js platsHar). Bossen nappar fort.
 const PLATS = { niva: 'boss', namn: 'Boss', boss: true, tur: 1, storlek: 1, napp: 2.2 };
 const vid = (x, y) => nu && nu.syn > .3 && !tagna[nu.id] && Math.hypot(nu.x - x, nu.y - y) < RADIE ? PLATS : null;
-function akDit() {
+function akDit(e) {
+  if (nu && nu.id !== e.id && !fiskar()) { vald = e.id; nu = null; uppdatera(0); }      // flera bossar samtidigt: den man trycker på
   document.querySelector('#flikar [data-v=bat]').click();
   if (nu && B().akTill) B().akTill(nu.x, nu.y);
 }

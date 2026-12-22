@@ -85,7 +85,7 @@ function visa(e) {
     <button class="knapp ${e.typ.knappKlass}" data-a="ga"><span>${e.typ.knapp}</span></button></div>`;
   el.addEventListener('click', ev => {
     if (ev.target.closest('[data-a=ga]')) {
-      if (e.typ.ga) { stang(); e.typ.ga(); return; }
+      if (e.typ.ga) { stang(); e.typ.ga(e); return; }
       document.querySelector(`#flikar [data-v=${e.typ.rea ? 'butik' : 'bat'}]`).click();
       if (e.typ.rea) document.querySelector(`#butikFlikar [data-f=${e.typ.rea}]`).click();
     } else if (ev.target !== el && !ev.target.closest('.stang')) return;

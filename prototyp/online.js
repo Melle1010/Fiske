@@ -47,6 +47,7 @@ function anslut() {
     svarT = nuS();
     if (e.data === 'o') { vantetid = 3; return; }
     let m; try { m = JSON.parse(e.data); } catch (x) { return; }
+    if (m && m.klocka && window.DYGN) window.DYGN.synka(m.klocka);                          // serverns klocka: samma dag och natt för alla (dygn.js)
     if (Array.isArray(m)) taEmot(m);
     else if (m && Array.isArray(m.platser) && window.Platser && window.Platser.delade) window.Platser.delade(m.platser, m.allt);   // guld- och diamantplatserna
     else if (m && Array.isArray(m.kuster) && window.Kuster) window.Kuster.egna(m.kuster);                                         // kustområden som är utlagda från dashboarden

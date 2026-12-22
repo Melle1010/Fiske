@@ -20,7 +20,7 @@
 //   servern -> spelet  [allt, båtar, bort]     allt = 1: listan ersätter allt spelet visste, 0: bara det som ändrats
 //                                              båtar = [id, x, y, h, v, f, bat, namn, level, bott], bort = id på båtar som försvann
 //                                              (namn, level och bott följer bara med när de är nya för mottagaren, bott = 1 för bottarna)
-//                      {platser, allt}         guld- och diamantplatserna: [id, typ, x, y, antal, sekunder kvar]. allt = 1: hela kartan (när man
+//                      {platser, allt, klocka} guld- och diamantplatserna: [id, typ, x, y, antal, sekunder kvar]. allt = 1: hela kartan (när man
 //                                              ansluter), 0: de som just dök upp. Spelet tar själv bort dem när tiden är slut.
 //                      {kuster: […]}            kustområdena som Melvin har lagt ut: [id, sort, sjö, sträcka, antal, sekunder kvar], när man ansluter och när
 //                                              något har ändrats. De andra räknar spelet ut själv (prototyp/kuster.js).
@@ -265,7 +265,7 @@ export class Varld extends DurableObject {
       const { finns, nasta } = this.platserna(nu);
       for (const [ws, b] of alla) {
         const nya = finns.filter(p => p.till > nu && (!b.platsT || p.fran > b.platsT));
-        if (!b.platsT || nya.length || nu - b.platsHord >= HOR_AV) { b.platsHord = nu; try { ws.send(JSON.stringify({ platser: nya.map(p => [p.id, p.typ, p.x, p.y, p.antal, Math.round((p.till - nu) / 1000)]), allt: b.platsT ? 0 : 1 })); } catch (e) {} }
+        if (!b.platsT || nya.length || nu - b.platsHord >= HOR_AV) { b.platsHord = nu; try { ws.send(JSON.stringify({ platser: nya.map(p => [p.id, p.typ, p.x, p.y, p.antal, Math.round((p.till - nu) / 1000)]), allt: b.platsT ? 0 : 1, klocka: nu })); } catch (e) {} }
         b.platsT = nu;
       }
       this.snart(Math.max(TAKT, Math.min(nasta - nu, HOR_AV)));

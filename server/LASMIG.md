@@ -58,6 +58,7 @@ loggar in där den var sist. De byts en i taget. De har olika favoritsjöar, tem
 Alla spelare ser samma platser på hela kartan. Vattnet är indelat i 22 zoner, ungefär en skärm stora. Var och när en plats dyker upp i
 zonen räknas ut ur klockan, så inget sparas och platserna är desamma efter en omstart. Hur många som spelar ändrar ingenting.
 
+- Samma meddelande har med serverns klocka (`klocka`), som spelet ställer dag och natt efter (`../prototyp/dygn.js`). Så är det samma tid för alla.
 - Fångsterna (2–7 per plats, `FANGSTER`) räknas i spelet för varje spelare, i `../prototyp/platser.js`. Ingen kan fiska upp en plats för någon annan.
   Skenets storlek och färg visar hur många som är kvar för spelaren, så två spelare kan se samma plats olika stor.
 - Man ska stöta på guld och diamant ungefär lika ofta i alla sjöar, och lika ofta med som utan server. `TAKT` i `src/platser.js` styr hur ofta

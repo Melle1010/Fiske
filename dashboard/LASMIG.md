@@ -23,7 +23,7 @@ Utseendet ska vara enkelt, gammaldags och tråkigt (Melvin 2026-12-22): vit bakg
 - **Statistik:** dag för dag, topplistor, senaste fångster och hur långt spelarna har kommit. Bara riktiga spelare räknas.
 - **Version:** överst står vilken version av spelet som är utlagd, och hur många av dem som är inne som har den. Spelarnas versioner står i listan,
   på deras sidor och i Statistik. Numret är hur många gånger spelet har lagts ut (`test/version.js`). "Äldre" är spel från före versionsnumren.
-- **Dygnet:** under versionen står vad klockan är i spelet (`prototyp/dygn.js`) och när det mörknar eller ljusnar härnäst. Loggen säger vilken tid på
+- **Dygnet:** under versionen står vad klockan är i spelet (`prototyp/dygn.js`) och när solen går ner eller upp härnäst. Loggen säger vilken tid på
   dygnet varje fisk fångades, och listorna Alla arter visar när arten är som vanligast. Spelarna får inte se något av det i spelet.
 - **Karta** med alla som är inne, guld- och diamantplatser, kustområden och bossar (var de ligger, reservplatsen i Hemsjön och när nästa kommer). Det finns bara en
   sorts karta (`karta()` i `sida.html`), med samma rutor för vad som ska synas på alla sidor: Karta, Platser och varje spelares och botts sida.

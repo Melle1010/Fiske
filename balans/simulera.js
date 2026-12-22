@@ -66,7 +66,7 @@ function valj(lista, nyckel, faktor) {
 }
 // bonusvarianterna (chans) lottas för sig, som valjModif i app.js
 const modif = (lista, faktor, tur, bonus = 1) => { const b = lista.find(x => x.chans); return b && !process.env.UTAN_BONUS && Math.random() < b.chans * bonus * Math.sqrt(Math.max(1, tur)) ? b : valj(lista, 'p', faktor); };
-function fanga(om, spo, bete, plats, arter, tid = Math.random() * 24) {
+function fanga(om, spo, bete, plats, arter, tid = DYGN ? DYGN.tidVid(Math.random() * 1e9) : 0) {
   const tur = spo.sallsynt * (bete.sallsynt || 1) * (plats.tur || 1), sall = x => x.r && x.r !== 'vanlig' ? tur : 1;
   const bv = DYGN ? DYGN.vikt(om.lista, tid) : () => 1, urT = id => DYGN ? DYGN.ursprung(id, tid) : 1;
   const kand = om.lista.map(x => ({ id: x.id, p: x.vikt * bv(x.id), r: x.r === 'v' ? 'vanlig' : 'x' }));

@@ -61,7 +61,7 @@ window.Dagbok = {
   // en fångst (app.js registrera). nya = vad som var nytt, fick = den kom från dashboarden och inte på kroken
   fangst(f, nya, fick) {
     const k = !fick && window.__bat && window.__bat.fiske.kast || {}, avrunda = x => Math.round((x || 0) * 10) / 10;
-    skriv(fick ? 'fick' : 'fangst', fisk(f), k.plats || '', avrunda(k.vantade), avrunda(k.tryckte), nya.art ? 'art' : nya.kombo ? 'kombo' : ''); kollaLevel();
+    skriv(fick ? 'fick' : 'fangst', fisk(f), k.plats || '', avrunda(k.vantade), avrunda(k.tryckte), nya.art ? 'art' : nya.kombo ? 'kombo' : '', window.DYGN ? Math.round(window.DYGN.tid * 100) / 100 : ''); kollaLevel();
   },
   // något från dashboarden har kommit fram (gavor.js)
   gava({ id, ...g }) { skriv('gava', g); kollaLevel(); if (!['namn', 'flytta', 'omladdning', 'event', 'avsluta', 'haj', 'saga'].includes(g.typ)) lager(); },

@@ -261,7 +261,7 @@ const minKod = () => kod(S().batstil, rekord());
 // En båt som har ett eget utseende ritas av batvy.js första gången den syns: en bild med allt på, en utan åror till träekan när gubben ror, och
 // en av bara det målade skrovet till 3D-vyn. Bilderna sparas i webbläsarens lager, så att de finns direkt nästa gång. Tills de är klara, och om
 // telefonen inte klarar 3D, används båtens vanliga bild. De ritas en i taget och bara när inget händer, så att spelet inte hackar.
-const LAGER = 'fiske-batar-2', I_LAGRET = 240, I_MINNET = 40;      // nytt nummer på LAGER = alla ritas om. Byt när båtarna eller sakerna ser annorlunda ut
+const LAGER = 'fiske-batar-3', I_LAGRET = 240, I_MINNET = 40;      // nytt nummer på LAGER = alla ritas om. Byt när båtarna eller sakerna ser annorlunda ut
 const DELAR = ['bild', 'ror', 'skrov'], bilder = new Map(), ko = [], lyssnare = [];
 let jobbar = false;
 const adress = (k, del) => location.origin + '/batstil/' + encodeURIComponent(k) + '/' + del;

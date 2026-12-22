@@ -17,11 +17,11 @@
 //   pov3d.js   ritar bossen i 3D-vyn med bygg3D()  app.js    bossFisk() och fångstkortet
 (() => {
 const BOSSAR = {
-  // langd = meter i 3D-vyn, tjock = kroppens bredd mot höjden. storlek/look/orig = varianterna man får på fisken
+  // langd = meter i 3D-vyn, tjock = kroppens bredd mot höjden. look = utseendet på fisken. Storlek, ursprung och värde slumpas (bossFisk i app.js)
   // omrade = där den dyker upp om inget annat sägs, fler = andra områden där den kan komma av sig själv
-  storgadda: { namn: 'Storgäddan', art: 'gadda', en: 'En jättegädda', omrade: 'hemsjon', fler: ['skogstjarnen', 'skargarden'], bild: 'img/boss/gadda.webp', langd: 6.6, tjock: .62, storlek: 'astronomisk', look: 'guldig', orig: 'vild' },
-  jattemal: { namn: 'Jättemalen', art: 'mal', en: 'En jättemal', omrade: 'storsjon', fler: ['hemsjon', 'myrtjarnen'], bild: 'img/boss/mal.webp', langd: 6.8, tjock: .85, storlek: 'astronomisk', look: 'albino', orig: 'djuphavs' },
-  urstor: { namn: 'Urstören', art: 'stor', en: 'En uråldrig jättestör', omrade: 'langsjon', fler: ['fjallsjon', 'havet'], bild: 'img/boss/stor.webp', langd: 7, tjock: .8, storlek: 'astronomisk', look: 'silvrig', orig: 'uraldrig' },
+  storgadda: { namn: 'Storgäddan', art: 'gadda', en: 'En jättegädda', omrade: 'hemsjon', fler: ['skogstjarnen', 'skargarden'], bild: 'img/boss/gadda.webp', langd: 6.6, tjock: .62, look: 'guldig' },
+  jattemal: { namn: 'Jättemalen', art: 'mal', en: 'En jättemal', omrade: 'storsjon', fler: ['hemsjon', 'myrtjarnen'], bild: 'img/boss/mal.webp', langd: 6.8, tjock: .85, look: 'albino' },
+  urstor: { namn: 'Urstören', art: 'stor', en: 'En uråldrig jättestör', omrade: 'langsjon', fler: ['fjallsjon', 'havet'], bild: 'img/boss/stor.webp', langd: 7, tjock: .8, look: 'silvrig' },
 };
 for (const id in BOSSAR) BOSSAR[id].id = id;
 const HEM = 'hemsjon';
@@ -80,12 +80,16 @@ const skugga = { x: 0, y: 0, h: 0, v: 0, r: CIRKEL, cx: 0, cy: 0, skala: 1 };   
 
 // Samma ställe för alla: slumpen börjar på det som står i raden (fro) och väljer ett av områdets ställen i bossplatser.js. De ligger på
 // öppet vatten med plats för många båtar. Servern räknar ut samma ställe när bottarna ska dit (platsFor i server/src/bossar.js).
+function hash(text) {
+  let h = 2166136261; for (const c of text) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return (h ^ (h >>> 16)) >>> 0;
+}
 function platsFor(fro, omrade) {
-  let h = 2166136261; for (const c of fro) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
-  h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); h ^= h >>> 16;
-  const L = window.BOSSPLATSER[omrade].split(' '), [x, y] = L[(h >>> 0) % L.length].split(',').map(n => n * 100);
+  const L = window.BOSSPLATSER[omrade].split(' '), [x, y] = L[hash(fro) % L.length].split(',').map(n => n * 100);
   return { x, y };
 }
+// slumptal 0–1 som alltid blir desamma för samma text (bossens värde, bossFisk i app.js)
+function slump(text) { let n = 0; return () => hash(text + '/' + n++) / 4294967296; }
 const KASTAT = { siktar: 1, kastar: 1, vantar: 1, napp: 1, boss: 1 };
 const fiskar = () => { const f = B().fiske; return !!(f.plats && f.plats.boss && KASTAT[f.fas]) || strid !== null || B().kortOppet && f.boss; };
 
@@ -430,5 +434,5 @@ function bygg3D(THREE, h) {
   return { uppdatera, gom, boss, kropp };
 }
 
-window.Boss = { BOSSAR, AUTO, auto, platsFor, typ, uppdatera, rita, vid, borja, steg, tryck, tagen, avsluta, ivagen, spo, bygg3D, get nu() { return nu; }, get strid() { return strid; } };
+window.Boss = { BOSSAR, AUTO, auto, platsFor, slump, typ, uppdatera, rita, vid, borja, steg, tryck, tagen, avsluta, ivagen, spo, bygg3D, get nu() { return nu; }, get strid() { return strid; } };
 })();

@@ -89,7 +89,8 @@ En boss är en jättefisk som simmar på ett ställe på kartan. Alla spelare se
 
 - Området i tabellen gäller när inget annat är valt. Lägg till `"omrade": "havet"` på raden för att flytta bossen (id:n står i `test/sparade-id.json`). Har en spelare inte låst upp området ligger bossen i Hemsjön för den spelaren, så att alla kan vara med.
 - Kampen: vänta när bossen rusar, tryck när den är trött och knappen blir en fisk. Det går inte att förlora. Trycker man inte i tid orkar bossen en stund till, och slutar man mitt i är den lika trött när man kommer tillbaka.
-- Antal drag: 7 med bambuspöet, 4 med Legendspöet. Belöningen är en astronomisk fisk värd 15 % av nästa spö i butiken (minst 300 kr), alltså ungefär lika mycket fiske för alla.
+- Antal drag: 7 med bambuspöet, 4 med Legendspöet.
+- Värdet följer spelarens level (`BOSS_SNITT` i `prototyp/app.js`), med mycket slump (`BOSS_SPRIDNING`): i snitt ungefär 1 500 kr på level 10, 7 400 kr på level 30 och 26 000 kr på level 60. Var tionde boss är värd minst det dubbla, och var tredje hälften eller mindre. Storlek och ursprung väljs så att de passar värdet, och en boss är aldrig mindre värd än en vanlig fisk med samma etiketter brukar vara. Laddar man om spelet får man samma värde igen.
 - Prova direkt i webbläsarens konsol: `LIVE.egna = [{ typ: 'boss', boss: 'storgadda', start: new Date().toISOString(), timmar: 2 }]`. Fånga den igen: `localStorage.removeItem('fiske-boss')` och ladda om.
 - Ny boss: en rad i `BOSSAR` i `prototyp/boss.js` och en bild i `prototyp/img/boss/`. 3D-kroppen byggs av bilden. Kör sedan `node server/verktyg/bossar.mjs`, `node server/bosstest.mjs` och `python3 dashboard/bygg.py`, och lägg ut servern. Fisken i det sparade spelet är en vanlig art med vanliga varianter, så gamla sparade spel påverkas inte.
 - Var i varje område bossen kan vara står i `prototyp/bossplatser.js`, som skapas av `server/verktyg/bossar.mjs`. Kör den också när kartan har ändrats.

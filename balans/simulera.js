@@ -21,9 +21,11 @@ const HAJ = process.env.HAJ !== undefined ? +process.env.HAJ : 1 / +(/const CHAN
 const MORK = process.env.MORK !== undefined ? +process.env.MORK : HAJ && 1 / +(/const MORK_CHANS = 1 \/ (\d+)/.exec(P('haj.js'))[1]);   // den mörka hajen tar alltid den dyraste. MORK=0 räknar utan den
 const HAJ_TID = 2.7 + 6.9 + 3;   // drillning, hajen och kortet efteråt
 
-// bossarna (boss.js): en per så här många timmars spelande, värd en del av nästa spö (bossFisk i app.js). BOSS=0 räknar utan dem
+// bossarna (boss.js): en per så här många timmars spelande, värd efter leveln (bossFisk i app.js). BOSS=0 räknar utan dem
 const BOSS = process.env.BOSS !== undefined ? +process.env.BOSS : +(/const AUTO = \{ var: ([\d.]+)/.exec(P('boss.js'))[1]);
-const BOSS_PRIS = (() => { const m = /f\.pris = Math\.max\((\d+), Math\.round\(nasta\.pris \* ([\d.]+)/.exec(P('app.js')); return spo => Math.max(+m[1], ((U.SPON[U.SPON.indexOf(spo) + 1] || U.SPON[U.SPON.length - 1]).pris) * +m[2]); })();
+const BV = vm.runInContext(`(()=>{${del(P('app.js'), 'const BOSS_SNITT', '// etiketterna')}; return { BOSS_SNITT, BOSS_TUR }; })()`, ctx);
+const XP = vm.runInContext(`(()=>{${del(P('profil.js'), 'const XP_FISK', 'const omraden')}; return { XP_FISK, XP_ART, XP_KOMBO, XP_OMRADE }; })()`, ctx);
+const niva = S => Math.floor((1 + Math.sqrt(1 + (S.xp + (S.omr.size - 1) * XP.XP_OMRADE) * 4 / 25)) / 2);   // leveln, som i profil.js
 const BOSS_TID = 60 + 45 + 8;    // åka dit, kampen och kortet
 
 // ---------- samma fångstlogik som app.js rollCatch/skapaFisk/niva ----------
@@ -44,7 +46,7 @@ function fanga(om, spo, bete, plats) {
   const pris = Math.max(1, Math.round(T.ART_RAR[sp.r].p * (0.6 + 0.8 * r) * st.m * ut.m * ur.m * (om.varde || 1)));
   const m = (st.m > 1 ? st.m : 1) * ut.m * ur.m;
   const n = m < 1.5 ? 0 : m < 3 ? 1 : m < 6 ? 2 : m < 15 ? 3 : m < 60 ? 4 : m < 500 ? 5 : 6;
-  return { sp: art.id, pris, n, bonus: !!(st.chans || ut.chans || ur.chans) };
+  return { sp: art.id, kombo: [art.id, st.id, ut.id, ur.id].join(), pris, n, bonus: !!(st.chans || ut.chans || ur.chans) };
 }
 const antalFiskar = (spo, bete) => { let n = 1; const f = spo.fler; if (!f) return 1; while (n < f.max && Math.random() < f.chans + (bete.fler || 0)) n++; return n; };
 // andel av kasten på guld- och diamantplatser (platser.js): en vanlig spelare åker till ringarna när de dyker upp. node server/platstest.mjs mäter den
@@ -67,7 +69,7 @@ function ev(om, spo, bete) {
 const ARTER_I = om => om.lista.map(x => x.id);
 
 function spela(utskrift) {
-  const S = { kr: 0, t: 0, arter: new Set(), spo: U.SPON[0], bat: U.BATAR[0], beten: new Set(['mask']), omr: new Set(['hemsjon']), akv: [], logg: [] };
+  const S = { kr: 0, t: 0, arter: new Set(), kombon: new Set(), xp: 0, spo: U.SPON[0], bat: U.BATAR[0], beten: new Set(['mask']), omr: new Set(['hemsjon']), akv: [], logg: [] };
   const OMRK = id => K.OMRADEN.find(o => o.id === id);
   const SPILL = 1.15;   // en vanlig spelare är inte perfekt: menyer, åka runt, titta på index
   let plats = slumpPlats(), platsTid = 0, kast = 0;
@@ -93,7 +95,7 @@ function spela(utskrift) {
     if (bast.om.id !== S.omHar) { S.t += 60 / S.bat.fart; S.omHar = bast.om.id; }   // åka dit
     if ((platsTid -= 1) <= 0) { plats = slumpPlats(); platsTid = 25; }
     if (BOSS && S.t > ((S.bossar || 0) + .5) * BOSS * 3600) {
-      const pris = BOSS_PRIS(S.spo); S.bossar = (S.bossar || 0) + 1; S.bossKr = (S.bossKr || 0) + pris; S.t += BOSS_TID * SPILL; S.omHar = '';
+      const pris = BV.BOSS_SNITT(niva(S)) * BV.BOSS_TUR(Math.random); S.bossar = (S.bossar || 0) + 1; S.bossKr = (S.bossKr || 0) + pris; S.t += BOSS_TID * SPILL; S.omHar = '';
       if (S.akv.length < AKV.platser) S.akv.push(pris); else { const min = Math.min(...S.akv); if (pris > 3 * min) { S.akv[S.akv.indexOf(min)] = pris; S.kr += min; } else S.kr += pris; }
       continue;
     }
@@ -114,6 +116,7 @@ function spela(utskrift) {
     const fiskar = Array.from({ length: antalFiskar(S.spo, bast.b) }, () => fanga(bast.om, S.spo, bast.b, plats));
     const dt = kastTid(S.spo, plats, fiskar, bast.b) * SPILL; S.t += dt; kast++;
     for (const f of fiskar) {
+      if (!S.arter.has(f.sp)) S.xp += XP.XP_ART; if (!S.kombon.has(f.kombo)) S.xp += XP.XP_KOMBO; S.xp += XP.XP_FISK[SP[f.sp].r]; S.kombon.add(f.kombo);
       S.arter.add(f.sp); if (f.bonus) S.bonus = (S.bonus || 0) + 1;
       // akvariet: behåll de värdefullaste, sälj resten
       if (S.akv.length < AKV.platser) S.akv.push(f.pris);

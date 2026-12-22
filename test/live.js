@@ -62,7 +62,7 @@ assert.strictEqual(boss({}).length, 1); assert.strictEqual(boss({ omrade: 'stors
 for (const fel of [{ boss: undefined }, { boss: 'finnsinte' }, { boss: 'toString' }, { omrade: 'finnsinte' }, { timmar: 0 }]) assert.strictEqual(boss(fel).length, 0, 'ska hoppas över: ' + JSON.stringify(fel));
 for (const [id, b] of Object.entries(Boss.BOSSAR)) {
   const t = boss({ boss: id })[0].typ; for (const x of [t.namn, t.text(), t.knapp, t.bild, t.topp, t.klass]) assert(typeof x === 'string' && x && !/undefined|NaN/.test(x), id);
-  for (const [tabell, v] of [['arter', b.art], ['storlek', b.storlek], ['look', b.look], ['orig', b.orig], ['omraden', b.omrade]]) assert(ID[tabell].includes(v), `Bossen ${id}: "${v}" finns inte bland ${tabell}`);
+  for (const [tabell, v] of [['arter', b.art], ['look', b.look], ['omraden', b.omrade]]) assert(ID[tabell].includes(v), `Bossen ${id}: "${v}" finns inte bland ${tabell}`);
   for (const o of b.fler) assert(ID.omraden.includes(o), `Bossen ${id}: området ${o} finns inte`);
   assert(fs.existsSync(path.join(__dirname, '..', 'prototyp', b.bild)), `Bossen ${id}: bilden ${b.bild} saknas`);
 }

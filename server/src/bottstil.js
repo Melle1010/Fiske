@@ -33,8 +33,71 @@ const VILL = {
   x9: 'vit>original/vagor/finland>sverige/,,/lykta,lanternor,livboj,mas',
   x10: 'turkos>himmel/rand>dubbel/skane>sverige/pokal-langsjon>pokal-skogstjarnen,haj,/burk,slinga,ankare',
 };
+// bottarna i de andra världarna. De har redan klarat Norden, så de kan ha allt därifrån på båten
+const VARLDARNA = {
+  bottna1: 'original/rand/regnbage/,pokal-hemsjon,pokal-fjallsjon/burk,livboj,ankare',
+  bottna2: 'lila/fjall/norge/pokal-fjallsjon,pokal-skogstjarnen,/livboj,mas',
+  bottna3: 'gul/dubbel/skane/stor,,pokal-myrtjarnen/krafta,stralk,slinga,blommor,ankare',
+  bottna4: 'marin/inget/fiske/pokal-storsjon,stor,/krafta,slinga,fyr,livboj',
+  bottna5: 'himmel/rand/skane/pokal-storsjon,,haj/burk,vatten,blommor,hav,ankare',
+  bottna6: 'rosa/hajgap/skane/pokal-fjallsjon,,rekord/lykta,lanternor,slinga/gadda',
+  bottna7: 'turkos/vagor/finland/,,pokal-skargarden/burk,lykta,fotogen,stralk,hav',
+  bottna8: 'orange/blixt/regnbage/pokal-skargarden,,/burk,krafta,fika,mas,ankare',
+  bottna9: 'vit/fjall/regnbage/pokal-havet,pokal-fjallsjon,pokal-skargarden/lykta,stralk,vatten,hav',
+  bottna10: 'gron/fjall/norge/pokal-fjallsjon,,/fotogen,livboj',
+  bottna11: 'himmel/dubbel/danmark/gadda,pokal-hemsjon,haj/lykta,lanternor,livboj,ankare',
+  bottna12: 'vit/lagor/regnbage/pokal-havet,rekord,/fotogen,fika/karp',
+  bottna13: 'svart/rutor/skane/pokal-fjallsjon,,gadda/stralk,livboj,hav,mas,ankare',
+  bottna14: 'rod/lagor/finland/,,pokal-skogstjarnen/krafta,slinga,hav,mas',
+  bottna15: 'original/lagor/norge/pokal-skargarden,,haj/lykta,krafta,mas',
+  bottam1: 'original/fjall/sverige/gadda,,/stralk,fika,livboj',
+  bottam2: 'rosa/rutor/norge/pokal-fjallsjon,,pokal-storsjon/burk,blommor,fika',
+  bottam3: 'turkos/blixt/danmark/stor,,/krafta,lanternor,slinga,livboj,mas',
+  bottam4: 'original/lagor/finland/pokal-myrtjarnen,pokal-skargarden,stor/lykta,blommor,fika,ankare',
+  bottam5: 'himmel/rutor/norge/,haj,/lykta,hav,mas',
+  bottam6: 'marin/blixt/regnbage/pokal-skogstjarnen,,/burk,fotogen,krafta,ankare',
+  bottam7: 'vit/blixt/danmark/pokal-myrtjarnen,,/fotogen,stralk,vatten,livboj,ankare',
+  bottam8: 'parlemor/fjall/ingen/pokal-skargarden,,haj/krafta,livboj,mas',
+  bottam9: 'gron/rand/sverige/pokal-skargarden,pokal-myrtjarnen,pokal-langsjon/fika,hav',
+  bottam10: 'vit/lagor/pirat/pokal-havet,,/stralk,slinga,blommor,mas',
+  bottam11: 'rod/fjall/finland/pokal-langsjon,,pokal-storsjon/lanternor,fyr',
+  bottam12: 'orange/hajgap/fiske/pokal-skargarden,pokal-storsjon,pokal-myrtjarnen/burk,lykta,vatten,blommor',
+  bottam13: 'gul/dubbel/pirat/stor,pokal-langsjon,pokal-fjallsjon/lykta,blommor,mas',
+  bottam14: 'himmel/vagor/ingen/pokal-skogstjarnen,,/stralk,vatten,blommor,ankare',
+  bottam15: 'svart/fjall/ingen/pokal-storsjon,,/stralk,vatten,blommor,mas',
+  bottaf1: 'original/blixt/fiske/pokal-hemsjon,pokal-skargarden,/fotogen,krafta,blommor,mas',
+  bottaf2: 'norrsken/dubbel/fiske/pokal-hemsjon,,/fotogen,blommor,fika',
+  bottaf3: 'svart/inget/fiske/stor,,rekord/burk,vatten,livboj/id',
+  bottaf4: 'himmel/fjall/ingen/pokal-skogstjarnen,,pokal-storsjon/burk,lykta,fyr',
+  bottaf5: 'marin/blixt/skane/pokal-skogstjarnen,pokal-storsjon,pokal-skargarden/fika,mas',
+  bottaf6: 'turkos/vagor/skane/pokal-myrtjarnen,,pokal-langsjon/stralk,slinga,fyr,ankare',
+  bottaf7: 'orange/lagor/sverige/rekord,pokal-hemsjon,pokal-storsjon/lykta,vatten/id',
+  bottaf8: 'himmel/vagor/danmark/rekord,pokal-skogstjarnen,pokal-fjallsjon/lanternor,slinga,ankare/abborre',
+  bottaf9: 'lila/hajgap/finland/pokal-myrtjarnen,pokal-langsjon,pokal-fjallsjon/stralk,vatten,hav',
+  bottaf10: 'vit/lagor/sverige/pokal-storsjon,stor,pokal-myrtjarnen/burk,lykta,fotogen,fika,livboj',
+  bottaf11: 'original/rand/pirat/pokal-skogstjarnen,,/stralk,fika',
+  bottaf12: 'silver/rand/ingen/pokal-skargarden,gadda,/krafta,stralk',
+  bottaf13: 'rod/rand/skane/pokal-fjallsjon,,/krafta,livboj',
+  bottaf14: 'vit/hajgap/ingen/pokal-skogstjarnen,rekord,/krafta,lanternor,slinga,fika,ankare/karp',
+  bottaf15: 'gul/vagor/ingen/pokal-hemsjon,pokal-skargarden,/fotogen,stralk',
+  bottko1: 'gul/lagor/skane/pokal-myrtjarnen,pokal-skargarden,/slinga,blommor,fika,ankare',
+  bottko2: 'orange/lagor/fiske/,,pokal-myrtjarnen/fotogen,krafta,vatten,livboj,hav',
+  bottko3: 'original/rand/fiske/pokal-skogstjarnen,,/lanternor,vatten,ankare',
+  bottko4: 'silver/lagor/norge/pokal-myrtjarnen,pokal-havet,stor/burk,slinga',
+  bottko5: 'turkos/rand/pirat/rekord,,pokal-skargarden/lykta,krafta,lanternor,slinga,livboj/id',
+  bottko6: 'vit/vagor/sverige/pokal-fjallsjon,,/fotogen,stralk',
+  bottko7: 'svart/lagor/danmark/pokal-havet,pokal-skogstjarnen,pokal-fjallsjon/krafta,slinga,vatten,ankare',
+  bottko8: 'gron/lagor/norge/pokal-havet,pokal-storsjon,pokal-hemsjon/burk,lykta,livboj,hav',
+  bottko9: 'rod/vagor/skane/rekord,gadda,stor/krafta,livboj,hav/id',
+  bottko10: 'original/rutor/norge/pokal-fjallsjon,,/lykta,fotogen,krafta,lanternor,ankare',
+  bottko11: 'norrsken/rutor/pirat/pokal-hemsjon,pokal-fjallsjon,stor/stralk,hav',
+  bottko12: 'parlemor/lagor/pirat/haj,rekord,/lykta,vatten,hav/id',
+  bottko13: 'vit/blixt/fiske/gadda,pokal-storsjon,pokal-skargarden/blommor,fika,hav',
+  bottko14: 'himmel/inget/norge/pokal-fjallsjon,pokal-langsjon,/lykta,stralk,blommor,hav,mas',
+  bottko15: 'guld/lagor/ingen/,,pokal-havet/burk,krafta,livboj,mas,ankare',
+};
 // efter ungefär så här många timmar har en spelare låst upp saken (BATSAK=180 node balans/simulera.js 12), och när båtarna köps (BATAR i bottar.js).
-// Med den första båten räknas det som har hunnit låsas upp en bit in
+// Med den första båten räknas det som har hunnit låsas upp en bit in. Den som har en båt från en annan värld (med _ i id) har låst upp allt i Norden
 const TIM = {
   farg: { himmel: .1, vit: .8, gron: .9, orange: 2, turkos: 4.1, gul: 5.1, rod: 8.5, svart: 13.6, rosa: 16.2, lila: 17.3 }, monster: { dubbel: .4, vagor: 1.3, rand: 1.9, rutor: 11, fjall: 19.5 },
   flagga: { sverige: .1, skane: 3, regnbage: 6.3, norge: 7.5, finland: 12, pirat: 22 },
@@ -45,8 +108,8 @@ const KOPT = { traeka: .6, plast: 1.3, alu: 3.3, snabb: 8.5, fiskebat: 13.6, lyx
 
 // bottens utseende på en båt, som text (kod() i prototyp/batstil.js). smak = en rad i VILL
 export function bottstil(smak, bat) {
-  const vill = VILL[smak]; if (!vill) return '';
-  const h = KOPT[bat] ?? 0, har = (typ, x) => (TIM[typ][x] || 0) <= h, en = (typ, text, annars) => text.split('>').find(x => har(typ, x)) || annars;
+  const vill = VILL[smak] || VARLDARNA[smak]; if (!vill) return '';
+  const h = bat.includes('_') ? Infinity : KOPT[bat] ?? 0, har = (typ, x) => (TIM[typ][x] || 0) <= h, en = (typ, text, annars) => text.split('>').find(x => har(typ, x)) || annars;
   const [farg, monster, flagga, t, p, art = ''] = vill.split('/'), trofeer = t.split(',').map(x => x && en('trofe', x, '')), prylar = p.split(',').filter(x => x && har('pryl', x)).join();
   return [en('farg', farg, 'original'), en('monster', monster, 'inget'), en('flagga', flagga, 'ingen'), trofeer.join(), prylar, trofeer.includes('rekord') ? art : ''].join('/');
 }
@@ -57,5 +120,5 @@ export function smaker(egna) {
   for (const { id } of egna) { let i = [...id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % EXTRA.length; for (let n = 0; n < EXTRA.length && tagna.has(i); n++) i = (i + 1) % EXTRA.length; tagna.add(i); ut[id] = EXTRA[i]; }
   return ut;
 }
-// alla utseenden som finns: [[båt, text, smak]]
+// Alla utseenden i Norden: [[båt, text, smak]]. De andra världarnas båtar har inga bilder ritade i förväg, dem ritar telefonen själv
 export const allaStilar = () => Object.keys(KOPT).flatMap(b => Object.keys(VILL).map(smak => [b, bottstil(smak, b), smak]));

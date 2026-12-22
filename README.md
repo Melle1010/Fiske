@@ -59,6 +59,13 @@ Ett liveevent gäller för alla spelare under en bestämd tid, t.ex. båtrea ell
 - Fiskarna är realistiska: ingen kontur, men skuggade så att de nästan ser 3D ut. Alla är vända åt höger.
 - Gränssnittet har ljusblå bakgrund, vita rundade kort, mörk marinblå text och gröna Kasta/Behåll-knappar med en fet, rundad font.
 
+## Liggande läge
+
+- Allt för liggande läge ligger i `prototyp/liggande.css`, som laddas sist. Stående läge påverkas inte av filen.
+- Flikarna står till vänster. `--skena` är hur långt in de når; det som annars skulle hamna under dem flyttas så mycket.
+- Kasta-knappen (och Vänta och Dra upp) är nere till höger och följer skärmens höjd (`--kn`).
+- Fångstkortet och "NY ART!" får två spalter på låga skärmar. `passa()` i `prototyp/app.js` ser till att de alltid ryms utan att man rullar, även stående på små telefoner: först blir bilden lägre, sedan krymper hela kortet.
+
 ## Titta runt i 3D-vyn
 
 I 3D-vyn kan man titta runt i båten genom att vrida telefonen (`prototyp/gyro.js`). Alla siffror som styr känslan står överst i filen.

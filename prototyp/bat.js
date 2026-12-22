@@ -25,7 +25,7 @@ const kam = { x: bat.x, y: bat.y };
 let mal = null, hall = null;
 let vag = null;   // kurvan båten åker längs till målet (se kurva i vag.js), vag.i och vag.pa: hur långt den kommit
 let spar = [], sparT = 0, splash = [];
-let S = 1, S0 = 1, W = 0, H = 0, DPR = 1, GDPR = 1, CY = 0;
+let S = 1, S0 = 1, W = 0, H = 0, DPR = 1, GDPR = 1, CY = 0, VK = 0;
 let zoom = 1;   // kameran zoomar in mot båten när man fiskar, så att gubben, flötet och fisken syns
 
 // ---------------- WebGL: vatten, strand och land ----------------
@@ -861,7 +861,10 @@ function storlek() {
   cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
   gl0.width = Math.round(W * GDPR); gl0.height = Math.round(H * GDPR);
   const f = document.getElementById('flikar');
-  const fh = f ? Math.max(0, H - f.getBoundingClientRect().top) : 0;
+  // flikarna täcker skärmens nederkant (stående) eller vänsterkant (liggande, liggande.css)
+  const fr = f ? f.getBoundingClientRect() : null, vid = fr && fr.height > fr.width;
+  const fh = fr && !vid ? Math.max(0, H - fr.top) : 0;
+  VK = vid ? Math.max(0, fr.right) : 0;
   CY = (H - fh) / 2 + 10;
   S0 = (W + (H - fh)) / 2 / SYN; S = S0 * zoom;
   return true;
@@ -964,5 +967,5 @@ function slutaFiska() {
 }
 window.__bat = { ritaBat, ritaNu: n => { if (n !== ritadVid) ritaNu(n); }, bakomKort, bat, kam, fiske, kasta, hugg, slutaFiska, avbrytVanta: () => { zoomKvar = 0; }, vantaOm: () => { if (zoomKvar > 0) zoomKvar = ZOOM_VANTA; }, get zoom() { return zoom; }, get zoomKvar() { return zoomKvar; }, fiskPos: FISK_POS, CM, batNu, VE, get kortOppet() { return kortOppet; }, strand, fritt, get bojar() { return bojar; }, get spar() { return spar; }, set spar(v) { spar = v; }, get mal() { return mal; }, get vag() { return vag; }, planera, steg: (dt, t) => uppdatera(dt, t), get hall() { return hall; }, get splash() { return splash.length; }, gl: !!prog };
 // för omraden.js (spärrarna mellan områdena)
-Object.defineProperties(window.__bat, { skala: { get: () => S }, W: { get: () => W }, H: { get: () => H }, CY: { get: () => CY }, redo: { get: () => !!D }, varld: { get: () => [KW * VE, KH * VE] }, tillVarld: { value: tillVarld } });
+Object.defineProperties(window.__bat, { skala: { get: () => S }, W: { get: () => W }, H: { get: () => H }, CY: { get: () => CY }, vkant: { get: () => VK }, redo: { get: () => !!D }, varld: { get: () => [KW * VE, KH * VE] }, tillVarld: { value: tillVarld } });
 })();

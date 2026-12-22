@@ -33,6 +33,8 @@ const VS = `attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}`;
 // Snabbhet: shadern räknar bara det som syns i varje pixel (t.ex. ingen sjöbotten på djupt vatten, ingen mark under en trädkrona)
 // och slumptexturerna är packade så att en läsning räcker där det annars behövs fyra. Alla gränser i if-satserna är valda så
 // att det som hoppas över ändå hade blivit noll: bilden är densamma som om allt räknades överallt.
+// Hur land, träd och vass ser ut på håll står i land.js (läggs in vid LAND nedan).
+const LAND = window.LAND || { nr: 0, GLSL: '#define LAND 0' };
 const FS = `#ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #else
@@ -66,6 +68,7 @@ vec3 trad(vec2 p,float tat,vec3 sun){vec3 b=vec3(0.,0.,-1.);
   vec3 n=normalize(vec3(d*1.1,sqrt(1.-L)));
   b=vec3(1.,.42+.75*max(dot(n,sun),0.),h);}
  return b;}
+${LAND.GLSL}
 // kölvattnet räknas bara nära båtens spår (uTrB = rutan runt spåret)
 bool iSpar=false;
 float wake(vec2 p){float w=0.;
@@ -100,11 +103,14 @@ void main(){
  vec2 p=vec2(uCam.x+(fc.x-uCtr.x)/uS,uCam.y-(fc.y-uCtr.y)/uS);
  float edge=sdf(p);
  float swash=0.;
- if(edge>-165.&&edge<60.)swash=(noise(p*.02+vec2(uT*.35,0.))-.5)*6.+(noise(p*.03+uT*.08)-.5)*16.;   // bara vid stranden
+ if(edge>-165.&&edge<60.)swash=(noise(p*.02+vec2(uT*.35,0.))-.5)*6.+(noise(p*.03+uT*.08)-.5)*(LAND>0?7.:16.);   // bara vid stranden
  float e2=edge+swash;
  vec3 sun=normalize(vec3(-.42,-.52,.74));
  vec3 col;
  if(e2<0.){
+#if LAND>0
+  col=landFarg(p,e2);
+#else
   vec3 T=ter(p);float berg=T.g,myr=T.b;
   float sno=0.;if(berg>.65)sno=smoothstep(.72,.82,berg+(fbm(p*.01)-.5)*.15);
   // skog
@@ -149,6 +155,7 @@ void main(){
    vec3 nn=normalize(vec3(-hx*25.,-hy*25.,1.));
    col*=.78+.38*max(dot(nn,sun),0.);
   }
+#endif
   if(e2>-6.)col=mix(col,vec3(.97,.98,1.),smoothstep(-6.,0.,e2)*.5*(.5+noise(p*.1+uT*.4)));
  }else{
   vec3 v=normalize(vec3((uCam-p)*uS,1250.));   // blickriktning i skärmpixlar, så att reflexen ser likadan ut vid alla zoomnivåer
@@ -193,6 +200,11 @@ void main(){
    sf+=smoothstep(40.,24.,e2)*smoothstep(10.,24.,e2)*.35*noise(p*.2-uT*.3);
    col=mix(col,vec3(.97,.99,1.),clamp(sf,0.,1.)*.85);}
   // vass: tuvor av strån (uppifrån) med vatten emellan, vajar lite i vinden
+#if LAND>0
+  float fin=nara();vec3 langt=col;
+  if(fin<1.&&V.r>.02)langt=vassLangt(p+vec2(sin(uT*1.1+p.y*.01),cos(uT*.9+p.x*.01))*3.,col,V.r);
+  if(fin>0.){
+#endif
   float va=V.r+(noise(p*.12)-.5)*.25;
   if(va>.03||V.r>.08){   // annars kan det varken bli vass eller näckrosor här
   va+=(fbm(p*.045+1.)-.5)*.6;
@@ -224,6 +236,10 @@ void main(){
      col=mix(col,lc*(.8+.3*sun.z),.95);}
     if(b.w>.85&&L<r*.32){float k=L/(r*.32);col=mix(col,mix(vec3(1.,.96,.6),vec3(1.,.97,.93),smoothstep(.2,.5,k)),.95);}}}
   }
+#if LAND>0
+  }
+  col=mix(langt,col,fin);
+#endif
  }
  vec2 q=(fc-uRes*.5)/uRes;col*=1.-.35*dot(q,q);
  gl_FragColor=vec4(pow(col,vec3(.98)),1.);
@@ -275,12 +291,27 @@ function startaGL() {
   bildTex(2, 'uTer', 'img/terrang.png'); bildTex(3, 'uVat', 'img/vatten.png'); bildTex(4, 'uNy', 'img/nyans.png');
   laddaAvstand();
 }
+// Kartans pixlar ger en kantig strandlinje. Bilden (inte krockarna) får därför ett utjämnat avståndsfält: två svep med
+// medelvärdet av 5 pixlar åt varje håll.
+function mjuktAvstand() {
+  let a = D, b = new Float32Array(D.length);
+  for (let n = 0; n < 4; n++) {                    // vågrätt, lodrätt, vågrätt, lodrätt
+    const lod = n & 1, st = lod ? KW : 1, langd = lod ? KH : KW, rader = lod ? KW : KH, rad = lod ? 1 : KW;
+    for (let r = 0; r < rader; r++) {
+      const o = r * rad;
+      for (let i = 0, p = o; i < langd; i++, p += st)
+        b[p] = i < 2 || i > langd - 3 ? a[p] : (a[p - 2 * st] + a[p - st] + a[p] + a[p + st] + a[p + 2 * st]) / 5;
+    }
+    const t = a === D ? new Float32Array(D.length) : a; a = b; b = t;
+  }
+  return a;
+}
 // avståndsfältet som textur (16 bitar i två kanaler)
 function laddaAvstand() {
   if (!prog || !D) return;
-  const tex = new Uint8Array(D.length * 4);
+  const tex = new Uint8Array(D.length * 4), F = LAND.nr ? mjuktAvstand() : D;
   for (let i = 0, j = 0; i < D.length; i++, j += 4) {
-    const k = Math.max(0, Math.min(65535, Math.round(D[i] * 2) + 32768));
+    const k = Math.max(0, Math.min(65535, Math.round(F[i] * 2) + 32768));
     tex[j] = k >> 8; tex[j + 1] = k & 255; tex[j + 3] = 255;
   }
   const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, t);

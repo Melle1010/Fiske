@@ -2,7 +2,7 @@
 // Dashboarden är en privat sida på claude.ai. Den når bara servern genom Melvins Cloudflare-konto: den startar Workflowet
 // "fiske-skotsel" (klassen Skotsel i index.js) med ett kommando och får tillbaka läget. Det finns ingen adress på nätet och inget lösenord,
 // så den som inte är inloggad på kontot kan inte göra något. Spelarnas sparade spel ligger i deras egna telefoner. Härifrån går det att
-// ge dem saker (gåvor, se register.js), men aldrig att ta bort något.
+// ge dem saker, ta bort saker och låta dem börja om från noll (gåvor, se register.js). Spelet gör det själv när det tar emot gåvan.
 //
 // Kommandon: { gor: 'lage' }                                         bara titta
 //            { gor: 'bott', id, namn?, level?, bat?, gillar?, av?, hogst?, takt?, kast?, lugn?, paus?, langt? }
@@ -255,7 +255,7 @@ function gor(v, k, nu) {
 }
 
 const eventtext = (e, minuter) => (e.boss ? 'bossen ' + ([...BOSSAR, ...SAGOR].find(b => b.id === e.boss) || { namn: e.boss }).namn + (e.niva ? ` nivå ${e.niva}` : '') + (e.omrade ? ` (${e.omrade})` : '') : `${e.typ} ${e.procent} %`) + (minuter === undefined ? '' : minuter === null ? ' tills vidare' : ` i ${minuter} min`);
-const gavotext = g => ({ ater: () => `${g.fisk[0]} (${g.fisk[5]} kr) i ${g.till === 'akv' ? 'akvariet' : 'hinken'}`, satt: () => 'exakt ' + g.antal.toLocaleString('sv-SE') + ' kr', xp: () => g.level ? 'level ' + g.level : g.antal + ' xp', rensa: () => 'inga bestämda fångster', event: () => 'liveevent: ' + eventtext({ ...g, typ: g.event }, g.minuter) + (g.visa ? '' : ', dolt'), avsluta: () => 'slut på liveevent', nasta: () => 'nästa fångst: ' + g.sp, haj: () => ({ vit: 'vit haj på nästa kast', mork: 'mörk haj på nästa kast', guld: 'guldhaj på nästa kast', ingen: 'ingen haj på nästa kast' })[g.haj], saga: () => ({ ingen: 'inga sagofiskar på kroken', alla: 'alla sagofiskar på kroken', slump: 'slumpad sagofisk på kroken' }[g.saga] || 'sagofisk på kroken: ' + g.saga) + (g.antal ? ` (${g.antal} st)` : ''), lamna: () => 'tillbaka det som togs',
+const gavotext = g => ({ ater: () => `${g.fisk[0]} (${g.fisk[5]} kr) i ${g.till === 'akv' ? 'akvariet' : 'hinken'}`, satt: () => 'exakt ' + g.antal.toLocaleString('sv-SE') + ' kr', xp: () => g.level ? 'level ' + g.level : g.antal + ' xp', rensa: () => 'inga bestämda fångster', nollstall: () => 'allt från noll' + (g.namn ? '' : ', med ett nytt namn'), aterta: () => 'spelet som var före återställningen', event: () => 'liveevent: ' + eventtext({ ...g, typ: g.event }, g.minuter) + (g.visa ? '' : ', dolt'), avsluta: () => 'slut på liveevent', nasta: () => 'nästa fångst: ' + g.sp, haj: () => ({ vit: 'vit haj på nästa kast', mork: 'mörk haj på nästa kast', guld: 'guldhaj på nästa kast', ingen: 'ingen haj på nästa kast' })[g.haj], saga: () => ({ ingen: 'inga sagofiskar på kroken', alla: 'alla sagofiskar på kroken', slump: 'slumpad sagofisk på kroken' }[g.saga] || 'sagofisk på kroken: ' + g.saga) + (g.antal ? ` (${g.antal} st)` : ''), lamna: () => 'tillbaka det som togs',
   ta: () => ({ pengar: () => g.antal === undefined ? 'alla pengar' : g.antal.toLocaleString('sv-SE') + ' kr', sak: () => 'utrustning: ' + g.sak, omrade: () => 'område: ' + g.omrade, hink: () => g.fisk ? 'en fisk i hinken: ' + g.fisk[0] : 'allt i hinken', akv: () => g.fisk ? 'en fisk i akvariet: ' + g.fisk[0] : 'allt i akvariet' })[g.vad](), pengar: () => g.antal.toLocaleString('sv-SE') + ' kr', sak: () => 'utrustning: ' + g.sak, omrade: () => 'område: ' + g.omrade, batsak: () => g.sak === '*' ? 'alla saker till båtens utseende' : 'till båtens utseende: ' + g.sak, fisk: () => 'en fisk: ' + g.sp, tur: () => `${g.procent} % extra tur i ${g.minuter} min`,
   rea: () => `${g.procent} % rabatt på båtar i ${g.minuter} min`, flytta: () => 'flyttad båt', namn: () => 'nytt namn', omladdning: () => 'en omladdning av spelet' })[g.typ]();
 // Kommandona för en eller flera spelare i registret. Ger false om kommandot är ett annat.
@@ -269,9 +269,10 @@ function spelarna(v, k, nu) {
     krav(k.gavor === undefined || (Array.isArray(k.gavor) && k.gavor.length && k.gavor.length <= 30), 'Kryssa i minst ett event.');
     const lista = (k.gavor || [k.gava]).map((g, i) => ({ id: k.id + (i ? 'x' + i : ''), t: nu, ...gava(g, krav) })), g = lista[0], alla = nr.map(n => R.hamta(n)).filter(Boolean); krav(alla.length, 'Spelaren finns inte längre.');
     krav(!lista.some(x => x.typ === 'ta') || (nr.length === 1 && lista.every(x => x.typ === 'ta')), 'Det går bara att ta bort från en spelare i taget.');
+    krav(!lista.some(x => x.typ === 'nollstall' || x.typ === 'aterta') || (nr.length === 1 && lista.length === 1), 'Det går bara att återställa en spelare i taget.');
     krav(alla.every(p => p.admin.gavor.length + lista.length <= MAX_GAVOR), `En spelare har redan ${MAX_GAVOR} gåvor som väntar.`);
     if (g.typ === 'omladdning') krav(alla.every(p => [...v.batar.values()].some(b => b.nr === p.nr)), 'Spelaren är inte inne. Den senaste versionen kommer ändå nästa gång spelet öppnas.');
-    for (const p of alla) { if ([...p.admin.gavor, ...p.admin.fatt].some(x => x.id === k.id)) continue; p.admin.gavor.push(...lista); klar(p, (g.typ === 'ta' ? 'Tog bort ' : 'Gav ') + lista.map(gavotext).join(', ')); }
+    for (const p of alla) { if ([...p.admin.gavor, ...p.admin.fatt].some(x => x.id === k.id)) continue; p.admin.gavor.push(...lista); klar(p, ({ ta: 'Tog bort ', nollstall: 'Återställde ', aterta: 'Tog tillbaka ' }[g.typ] || 'Gav ') + lista.map(gavotext).join(', ')); }
     return true;
   }
   const p = R.hamta(k.nr); krav(p, 'Spelaren finns inte längre.');

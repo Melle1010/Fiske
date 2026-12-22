@@ -1,13 +1,13 @@
 // ================= FILMGRAFIK: det höga grafikläget i 3D-vyn =================
-// Så ser 3D-vyn ut för alla. I profilen (profil.js) går det att välja vanlig grafik. Valet gäller bara den här telefonen (localStorage, inte det
-// sparade spelet). Spelet byter aldrig till vanlig grafik för att telefonen är långsam, utan anpassar filmgrafiken:
+// Så ser 3D-vyn ut för alla, och det finns inget att välja på. Spelet byter aldrig till vanlig grafik för att telefonen är långsam, utan anpassar
+// filmgrafiken:
 //   1. Första gången ritas några osynliga bilder medan båten ligger still, och telefonen tar tid på dem (U.prova). Är de för långsamma blir de mindre
 //      skarpa i steg, innan spelaren har sett något.
 //   2. Medan man fiskar mäts varje bild (U.matt), för en telefon kan bli varm och långsam. Då sänks skärpan också. Speglingarna är alltid kvar.
 //   3. Telefoner med lite minne har samma bilder på träden som den vanliga grafiken (latt nedan). Så ser det också ut medan de skarpa bilderna hämtas.
 //   4. Medan filmgrafiken används ligger en lapp i localStorage. Kraschar sidan ligger lappen kvar, och nästa gång används de lättare bilderna. Kraschar
-//      det ändå blir det vanlig grafik, annars skulle spelet inte gå att öppna på den telefonen.
-// Svaret sparas, så att telefonen inte prövas om vid varje start.
+//      det ändå blir det vanlig grafik i en månad, annars skulle spelet inte gå att öppna på den telefonen. Sedan får den en ny chans.
+// Svaret sparas (localStorage, inte det sparade spelet), så att telefonen inte prövas om vid varje start.
 //
 // Samma värld och samma spel som vanligt, men med skarpare träd, mark och moln, riktiga skuggor, botten som syns genom vattnet, dis och
 // morgondimma, och en bild som behandlas som i en film: ljus som bländar, strålar från solen, mjuka toppar och lite korn.
@@ -21,6 +21,7 @@ const STEG = [[2.5, 4, .8, 3072, 3.2], [2, 4, .7, 3072, 2.4], [1.5, 4, .65, 2048
 const MJUKT = 1000 / 34, SEG = 1000 / 27;  // ms per bild: långsammare än MJUKT ger mindre skärpa. Är det snabbare än SEG och hjälper det inte att sänka får skärpan vara kvar
 const PROV_BRA = 24;                       // så många ms får en osynlig bild ta. De ritas utan att vänta på skärmen
 const DAGAR = 7 * 864e5;                   // så länge gäller en sänkt skärpa. Sedan prövas steget över igen, för telefonen var kanske bara varm
+const VILA = 30 * 864e5;                   // så länge har en telefon där spelet har kraschat två gånger vanlig grafik
 const RACKVIDD = 78;                       // meter: så långt bort från båten finns riktiga skuggor
 
 // iPhone och iPad: systemets version. De som har kvar 16 eller äldre har lite minne. 0 = något annat än Apple
@@ -28,27 +29,25 @@ const ua = navigator.userAgent, APPLE = /AppleWebKit/.test(ua) && !/Chrom|Androi
 // lite minne (Android talar om hur mycket den har), har kraschat, eller sparar surf: inga extra bilder på träden
 let latt = navigator.deviceMemory < 3 || (APPLE > 0 && APPLE < 17) || !!(navigator.connection && navigator.connection.saveData) || las(LATT) === '1', kanInte = false;
 
-// NYCKEL: '1' = spelaren har valt filmgrafik, '0' = spelaren har valt vanlig, 'krasch' = telefonen klarade den inte, inget = spelaren har inte valt.
-// 'tung' fanns en kort tid och betydde att telefonen var för långsam. De får filmgrafik igen
-let val = las(NYCKEL); if (val === 'tung') skriv(NYCKEL, val = null); let pa = val === '1' || val === null;
+// NYCKEL: 'krasch tid' = telefonen klarade inte filmgrafiken, '1' = filmgrafik även utan grafikkort (testerna), annars inget. Från den 22 december 2026 kan
+// det också stå '0' (valde vanlig grafik, när det gick att välja) eller 'tung' (telefonen var för långsam). De får filmgrafik igen
+let [val, kraschTid] = (las(NYCKEL) || '').split(' '); const nyChans = val === 'krasch' && !(Date.now() - kraschTid < VILA);
+if (val && val !== '1' && (val !== 'krasch' || nyChans)) { skriv(NYCKEL, null); val = ''; } let pa = val !== 'krasch';
 // STEGET: 'steg tid', finns när telefonen är provad
 let [steg, stegTid] = (las(STEGET) || '0 0').split(' ').map(Number), provad = stegTid > 0;
 if (!(steg >= 0 && steg <= SISTA)) { steg = 0; provad = false; }
-if (provad && steg > 0 && Date.now() - stegTid > DAGAR) { steg--; provad = false; }
+if (nyChans) { steg = SISTA; provad = false; } else if (provad && steg > 0 && Date.now() - stegTid > DAGAR) { steg--; provad = false; }
 const spara = n => { steg = n; provad = true; skriv(STEGET, n + ' ' + Date.now()); };
 
 const logga = (...x) => { const f = () => { if (window.Dagbok) window.Dagbok.skriv('grafik', ...x); }; if (document.readyState === 'complete') f(); else addEventListener('load', f); };
 const F = window.Film = {
   APPLE, tid: () => performance.now(),
   get pa() { return pa; },
-  get kan() { return !kanInte; },
   get tung() { return val === 'krasch'; },
   get latt() { return latt; },
-  vidAndring: null,                        // anropas när spelet byter av sig självt (profil.js)
-  satt(v, varfor) {                        // varfor = spelet slår av det självt: 'krasch' eller 'grafik' (grafikkortet gav upp)
-    v = !!v && !kanInte; if (v === pa && (v || varfor || val === '0')) return; const bytte = v !== pa; pa = v; skriv(NYCKEL, val = v ? '1' : varfor ? 'krasch' : '0');
-    if (v) { steg = 0; provad = false; skriv(STEGET, null); }        // spelaren vill försöka igen
-    if (bytte) logga(v ? 1 : 0, ...(varfor ? [varfor] : [])); if (!v) lapp(false); if (varfor && F.vidAndring) F.vidAndring();
+  satt(v, varfor) {                        // varfor = 'krasch' eller 'grafik' (grafikkortet gav upp). Utan varfor är det bara testerna som byter
+    v = !!v && !kanInte; if (v === pa) return; pa = v; val = v ? '1' : varfor ? 'krasch' : ''; skriv(NYCKEL, val === 'krasch' ? val + ' ' + Date.now() : val || null);
+    if (v) { steg = 0; provad = false; skriv(STEGET, null); } else lapp(false); if (varfor) logga(0, varfor);
   },
 };
 // telefonen klarade det inte: lättare bilder, och har den redan dem blir det vanlig grafik
@@ -93,7 +92,7 @@ F.bygg = (THREE, h) => {
   if (!R.extensions.has('EXT_color_buffer_float') && !R.extensions.has('EXT_color_buffer_half_float')) { kanInte = true; pa = false; return null; }      // går inte att rita alls
   if (R.capabilities.maxTextureSize < 4096) latt = true;
   // en dator utan grafikkort: vanlig grafik om man inte väljer något annat
-  if (val === null && /swiftshader|llvmpipe|softpipe|software|basic render/i.test(gl.getParameter(kort ? kort.UNMASKED_RENDERER_WEBGL : gl.RENDERER))) pa = false;
+  if (!val && /swiftshader|llvmpipe|softpipe|software|basic render/i.test(gl.getParameter(kort ? kort.UNMASKED_RENDERER_WEBGL : gl.RENDERER))) pa = false;
   const V2 = (x, y) => new THREE.Vector2(x, y), V3 = (x, y, z) => new THREE.Vector3(x, y, z);
   let niva = steg, igang = false, mark = null, bilder = null, laddar = null, mal = null, spegel = null, skugga = null, skuggVid = '', malVid = '', bredd = 0, hojd = 0;
 

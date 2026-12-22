@@ -39,9 +39,10 @@ const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')
     await s.reload(); await s.waitForFunction(() => window.Samlingar); assert.strictEqual(await s.evaluate(() => Samlingar.klar('hemsjon') && !document.querySelector('.saml-fest')), true);
   })(), (async () => {                // ett gammalt spel som redan har alla: pokalen finns direkt, inget firande. Index visar den
     const s = await oppna(HEM, {}, { reducedMotion: 'reduce' }); assert.strictEqual(await s.evaluate(() => Samlingar.klar('hemsjon') && !document.querySelector('.saml-fest')), true);
-    await s.click('#flikar [data-v=index]'); await s.click('#idxFilter [data-f=sjoar]'); assert.strictEqual(await s.locator('.sjo').count(), 8); assert.strictEqual(await s.locator('.sjo.full').count(), 1);
+    await s.click('#flikar [data-v=index]'); assert.strictEqual(await s.locator('#idxFlikar button').count(), 2); assert.strictEqual(await s.locator('#idxTrofeer').isVisible(), false);
+    await s.click('#idxFlikar [data-f=trofeer]'); assert.strictEqual(await s.locator('#idxFiskar').isVisible(), false); assert.match(await s.textContent('.trof-topp'), /1 av 8 sjöar klara/); assert.strictEqual(await s.locator('.sjo').count(), 8); assert.strictEqual(await s.locator('.sjo.full').count(), 1);
     await s.click('[data-sjo=hemsjon]'); assert.strictEqual(await s.locator('.sjo-arter .okand').count(), 0); await s.click('.sjo-arter [data-art=karp]'); await s.waitForSelector('.blad:not(.sjo-blad)'); await s.keyboard.press('Escape'); await s.keyboard.press('Escape');
-    assert.strictEqual(await s.locator('#lager > *').count(), 0); await s.click('#idxFilter [data-f=alla]'); assert.strictEqual(await s.locator('#idxGrid .ruta').count(), 124);
+    assert.strictEqual(await s.locator('#lager > *').count(), 0); await s.click('#idxFlikar [data-f=fiskar]'); assert.strictEqual(await s.locator('#idxTrofeer').isVisible(), false); assert.strictEqual(await s.locator('#idxGrid .ruta:visible').count(), 124);
     // mindre rörelse i telefonens inställningar: pokalen kommer direkt
     await s.evaluate(() => { Samlingar.fest('havet'); }); await s.waitForSelector('.saml-fest.fram', { timeout: 15000 });
   })(), (async () => {                // en pokal är för alltid, även om en art skulle saknas, och trasig data stoppar inget

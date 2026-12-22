@@ -45,7 +45,7 @@ Den sista i varje grupp är nästan omöjlig att få (1 på 25 000 fiskar med st
 Har man fångat alla arter som finns i en sjö får man sjöns pokal, och fiskarna man fångar där är värda 5 % mer för alltid (`BONUS` i `prototyp/samlingar.js`).
 
 - En art räknas var man än fångade den. Gamla sparade spel får därför sina pokaler direkt, utan firande.
-- Det syns bara på fyra ställen: valet **Sjöar** i Index, en rad när man får en ny art, firandet när sjön blir klar, och en liten pokal bredvid sjöns namn när man åker in i den.
+- Det syns bara på fyra ställen: fliken **Troféer** i Index, en rad när man får en ny art, firandet när sjön blir klar, och sjöns namn i guld när man åker in i den.
 - Pokalerna sparas i `S.pokaler` och försvinner aldrig, inte ens om en sjö får fler arter senare.
 - Pokalerna är riktiga 3D-modeller (`prototyp/pokal3d.js`) och går att ställa var som helst i en 3D-vy med `Pokal3D.bygg()`. Fisken formas av artens vanliga bild. Bilderna i `prototyp/img/pokal/` ritas av `node prototyp/verktyg/rita_pokaler.js`.
 - Test: `node test/samlingar.js`. Speltiden utan bonusen: `POKAL=0 node balans/simulera.js 30`.

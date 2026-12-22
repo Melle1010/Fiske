@@ -191,13 +191,13 @@ function folj(el, pris) {
   }
   function las() {
     if (dod) return;
-    const v = Math.min(pris, +tal.textContent.replace(/\D/g, '') || 0); if (v <= visat) return;
+    const v = Math.min(pris, +(tal.dataset.varde || tal.textContent).replace(/\D/g, '') || 0); if (v <= visat) return;      // data-varde: om siffrorna rullar i egna rutor går talet inte att läsa ur texten
     if (!lugn && niva(v) > niva(visat) && v < pris) spruta(3 + niva(v));            // priset passerade en gräns på vägen upp
     visat = v; mal = hojd(grad(v));
     if (v >= pris) final();
     if (lugn) { ritaRader(1e5); nu = mal = H; plats(); }
   }
-  const vakt = new MutationObserver(las); vakt.observe(tal, { childList: true, characterData: true, subtree: true });
+  const vakt = new MutationObserver(las); vakt.observe(tal, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['data-varde'] });
 
   // man trycker Behåll eller Sälj: högen sjunker undan medan kortet flyger till hinken
   const tryck = e => {

@@ -401,6 +401,7 @@ const FLOTE = [300, 58];                            // där flötet landar (gubb
 
 const fiske = { fas: 'ror', t: 0, langd: 0, rodd: 0, flote: null, fisk: null, fiskBild: null, fangst: null, gast: null };      // gast = sagofisken som nappar på det här kastet (saga.js)
 const slump = (a, b) => a + Math.random() * (b - a);
+const dagbok = (...x) => { if (window.Dagbok) window.Dagbok.skriv(...x); };      // det som händer skrivs ner (dagbok.js)
 function byt(fas, langd) { fiske.fas = fas; fiske.t = 0; fiske.langd = langd || 0; }
 function gubbeTillVarld(px, py, t) {
   // gubbens cm -> världen. Med t räknas båtens gungning (och ryckningarna i spöet) med, precis som när gubben ritas,
@@ -446,12 +447,13 @@ function kasta() {
   if (!vatten(forr) && !vatten(-forr)) { FISK_POS.r = forr; nekaKast(); return; }
   fiske.plats = platsHar();          // platsen gäller hela kastet
   fiske.gast = null;
+  fiske.kast = { plats: fiske.plats && fiske.plats.boss ? 'boss' : fiske.plats && fiske.plats.tur > 1 ? fiske.plats.ring ? fiske.plats.niva : 'event' : '', vantade: 0, tryckte: 0 };      // till dagboken
   byt('siktar', .7);
 }
 function hugg() {               // spelaren trycker när det nappar
   if (fiske.fas === 'boss') { window.Boss.tryck(); return true; }   // i kampen mot en boss drar man när den är trött (boss.js)
   if (fiske.fas !== 'napp') return false;
-  const F = API();
+  const F = API(); if (fiske.kast) fiske.kast.tryckte = fiske.t;
   if (F && (fiske.gast || fiske.plats && fiske.plats.boss)) {
     fiske.fangst = null; fiske.fangster = null; fiske.fisk = null; fiske.flote = null; fiske.haj = ''; byt('boss');
     if (F.LJ) F.LJ.hugg();
@@ -503,7 +505,7 @@ function uppdateraFiske(dt, t) {
   S = S0 * zoom;
   const ror = (mal || hall || bat.v > 8) && !kortOppet && f.fas !== 'fangst' && f.fas !== 'upp' && f.fas !== 'haj' && f.fas !== 'boss';
   if (ror) {
-    if (f.fas !== 'ror') { byt('ror'); f.flote = null; f.fisk = null; f.fangst = null; }
+    if (f.fas !== 'ror') { if (f.flote || f.fas === 'siktar') dagbok('avbrot', 'akte'); byt('ror'); f.flote = null; f.fisk = null; f.fangst = null; }
     f.rodd += dt * (.55 + 1.1 * Math.min(1, bat.v / VMAX));
     ritaKnapp();
     return;
@@ -513,9 +515,9 @@ function uppdateraFiske(dt, t) {
     case 'sitter': if (kastaSen) { kastaSen = false; kasta(); } break;
     case 'siktar': if (f.t > f.langd) { byt('kastar', .55); const p = gubbeTillVarld(...FLOTE); f.flote = { x: p.x, y: p.y, t0: t, landat: false }; const F = API(); if (F && F.LJ) F.LJ.kast(); } break;
     case 'kastar': if (f.t > f.langd) { byt('vantar', nappVantan()); f.flote.landat = true; f.flote.t0 = t; const F = API(); if (F && F.LJ) F.LJ.plopp(); if (window.Saga && window.Boss && !(f.plats && f.plats.boss)) f.gast = window.Saga.slump(); } break;
-    case 'vantar': if (f.t > f.langd) { byt('napp', NAPP_TID); const F = API(); if (F && F.LJ) F.LJ.napp(); if (navigator.vibrate) navigator.vibrate(150); } break;
+    case 'vantar': if (f.t > f.langd) { if (f.kast) f.kast.vantade += f.t; byt('napp', NAPP_TID); const F = API(); if (F && F.LJ) F.LJ.napp(); if (navigator.vibrate) navigator.vibrate(150); } break;
     case 'napp': if (f.t > f.langd) {     // för sent: fisken slapp, men flötet ligger kvar och det nappar snart igen
-      byt('vantar', nappVantan()); f.flote.t0 = t; const F = API(); if (F && F.LJ && F.LJ.slapp) F.LJ.slapp(); } break;
+      byt('vantar', nappVantan()); f.flote.t0 = t; dagbok('miss'); const F = API(); if (F && F.LJ && F.LJ.slapp) F.LJ.slapp(); } break;
     case 'upp': if (f.t > f.langd) { f.upp = null; byt('sitter'); const F = API(); if (F && F.LJ && F.LJ.landar) F.LJ.landar(); visaKort(); } break;
     case 'haj': window.Haj.steg(tFore, f.t); if (f.t > f.langd) { byt('sitter'); visaKort(); } break;
     case 'boss': if (window.Boss.steg(dt)) {   // bossen är uppe: ett vanligt fångstkort
@@ -1004,6 +1006,7 @@ function slutaFiska() {
   const f = fiske.fas;
   if (f !== 'siktar' && f !== 'kastar' && f !== 'vantar' && f !== 'napp' && f !== 'boss') return;
   if (f === 'boss') { if (window.Boss.strid.lage === 'slut') return; window.Boss.avsluta(false); }   // inte när bossen redan är på väg upp
+  else dagbok('avbrot', 'slutade');
   fiske.flote = null; byt('sitter');
 }
 // båten åker till (x, y), som när man trycker där (knappen Åk dit på en boss kort, boss.js)

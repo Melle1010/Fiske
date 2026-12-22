@@ -15,7 +15,7 @@
 (() => {
 const CHANS = 1 / 1000;       // per kast, för någon av de tio
 const ORK = 3;                // så många drag orkar den (plupparna högst upp)
-const VARDE = 4;              // gånger snittet för en boss på samma level (BOSS_SNITT i app.js). En boss på nivå 3 är värd 2
+const VARDE = 3;              // gånger snittet för en boss på samma level (BOSS_SNITT i app.js). En boss på nivå 3 är värd 2
 // min/max = kilo. langd = meter i 3D-vyn, tjock = kroppens bredd mot höjden, oga = var ögat är i bilden (0–1), som i boss.js
 const FISKAR = [
   { id: 'drakgaddan', namn: 'Drakgäddan', latin: 'Esox draconis', min: 400, max: 900, langd: 8.2, tjock: .62, oga: [.87, .59] },

@@ -357,8 +357,9 @@ function ljusna() { if (morker) morker.remove(); morker = null; }
 const HANDER = [
   [T.hopp + .15, () => lj('hajHopp')],
   [T.bett, () => {
-    if (bestamd) { bestamd = false; H.nasta = ''; }
+    const utlagd = bestamd; if (bestamd) { bestamd = false; H.nasta = ''; }
     fisk = fisk && AKV().ta(fisk.uid, sort === 'mork');
+    if (window.Dagbok) window.Dagbok.skriv('haj', sort, fisk && window.Dagbok.fisk(fisk), utlagd ? 1 : 0);
     stangGap(); lj('hajBett'); if (window.VIBRATION) window.VIBRATION.haj();
   }],
   [T.slapp, oppnaGap],

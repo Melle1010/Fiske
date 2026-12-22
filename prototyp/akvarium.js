@@ -13,15 +13,16 @@ const tank = $('#akvTank'), simLager = $('#akvSim');
 
 const lista = () => { const S = SPEL().S; return S.akv || (S.akv = []); };
 const perMin = f => f.pris * RANTA;
+const dagbok = (sort, ...data) => { if (window.Dagbok) window.Dagbok.skriv(sort, ...data); }, rad = f => window.Dagbok && window.Dagbok.fisk(f);      // det som händer skrivs ner (dagbok.js)
 const totalPerMin = () => lista().reduce((a, f) => a + perMin(f), 0);
 const krMin = v => (v < 10 ? v.toLocaleString('sv-SE', { maximumFractionDigits: v < 1 ? 2 : 1 }) : Math.round(v).toLocaleString('sv-SE')) + ' kr';
 
 // ---------- flytta fiskar ----------
 function tillAkvariet(uid, knapp) {
   const S = SPEL().S, f = S.hink.find(x => x.uid === uid); if (!f) return;
-  if (lista().length >= PLATSER) { SPEL().toast(`Akvariet är fullt (${PLATSER} fiskar)`); return; }
+  if (lista().length >= PLATSER) { SPEL().toast(`Akvariet är fullt (${PLATSER} fiskar)`); dagbok('fullt', rad(f)); return; }
   S.hink = S.hink.filter(x => x.uid !== uid);
-  lista().push(f); SPEL().spara();
+  lista().push(f); SPEL().spara(); dagbok('tillakv', rad(f));
   const post = knapp && knapp.closest('.post');
   if (post) post.classList.add('ut');
   const flik = document.querySelector('[data-v=akvarium]');
@@ -31,7 +32,7 @@ function tillAkvariet(uid, knapp) {
 function tillHinken(uid) {
   const S = SPEL().S, f = lista().find(x => x.uid === uid); if (!f) return;
   S.akv = lista().filter(x => x.uid !== uid);
-  S.hink.unshift(f); SPEL().spara();
+  S.hink.unshift(f); SPEL().spara(); dagbok('franakv', rad(f));
   SPEL().ritaHink(); rita();
 }
 // den vita hajen (haj.js) väljer en av fiskarna och tar den. Den dyraste är alltid skyddad (Melvin), så har man bara en fisk
@@ -167,6 +168,7 @@ $('#akvHamta').addEventListener('click', e => {
   if (hela < 1) return;
   S.akvKassa -= hela; S.akvTjanat = (S.akvTjanat || 0) + hela;
   SPEL().saljEffekt(e.currentTarget, hela);   // mynt flyger till pengarna och sparar
+  dagbok('hamta', hela);
   ritaHamta();
 });
 // Räknar in tiden sedan S.akvTid. När man inte är inne (spelet stängt, annan app, släckt skärm) står S.akvTid still
@@ -176,7 +178,7 @@ function raknaTid() {
   const sek = S.akvTid ? Math.max(0, (nu - S.akvTid) / 1000) : 0;
   S.akvTid = nu;
   const borta = sek > 60;
-  tjana(Math.min(BORTA_MAX, sek), borta, nu - sek * 1000);
+  const fick = tjana(Math.min(BORTA_MAX, sek), borta, nu - sek * 1000); if (borta && fick >= 1) dagbok('akvborta', Math.round(fick), Math.round(sek));
   ritaHamta();
   if (borta) SPEL().spara();
 }

@@ -75,7 +75,7 @@ summary{cursor:pointer;font-weight:bold;margin:20px 0 6px}
 <div id="status"><span id="svar" role="status">Klar.</span><span id="tid"></span><label><input type="checkbox" id="live" checked> Uppdatera själv</label></div>
 <script>
 // ================= DAG OCH NATT =================
-// Ett dygn i spelet tar en timme, 40 minuter dag och 20 minuter natt (Melvin 2026-12-22), och följer serverns klocka, så att det är samma tid för alla spelare även om en telefon går fel (Melvin
+// Ett dygn i spelet tar 36 minuter, 24 minuter dag och 12 minuter natt (Melvin 2026-12-22), och följer serverns klocka, så att det är samma tid för alla spelare även om en telefon går fel (Melvin
 // 2026-12-22). Spelet minns hur fel telefonen går. Går servern inte att nå gäller det, och annars telefonens egen klocka.
 // Inget i spelet säger vad klockan är (Melvin 2026-12-22): det syns bara på ljuset, och på vilka fiskar som nappar.
 //
@@ -91,11 +91,9 @@ summary{cursor:pointer;font-weight:bold;margin:20px 0 6px}
 //   synka(ms)  serverns klocka, från online.js
 //   prova      sätt till ett klockslag (0-24) för att frysa tiden i ett test, null = vanlig tid
 (() => {
-const MINUTER = 60, NATTEN = 20;          // så lång tid tar ett dygn, och så mycket av det är solen nere. Klockan går lite fortare på natten än på dagen
+const MINUTER = 36, NATTEN = 12;          // så lång tid tar ett dygn, och så mycket av det är solen nere. Klockan går lite fortare på natten än på dagen
 const SOLUPP = 5.5, SOLNER = 20.5;                 // klockslag i spelet
 const GRYNING = [4.5, 7], KVALL = [19, 21.5];      // då ljusnar det och då mörknar det
-const UPP = 30;                           // solen går upp så här många minuter över varje hel timme, och alltså ner tio över. Eventen (live.js) börjar på hela
-                                          // timmar och håller på en kvart, så i varje event hinner det vara dag, skymning och natt
 
 const klamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + (b - a) * k;
 const sstep = (a, b, x) => { const t = klamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -119,7 +117,7 @@ const minut = h => h >= SOLUPP && h < SOLNER ? (h - SOLUPP) / LJUST * DAGEN : DA
 
 const D = {
   MINUTER, NATTEN, SOLUPP, SOLNER, GRYNING, KVALL, prova: null, ton: [1, 1, 1], lyft: [0, 0, 0], hinna: [0, 0, 0, 0], sol: [...MIDDAG], mane: [0, -1, 0],
-  tidVid: ms => klockslag(((ms / 6e4 - UPP) % MINUTER + MINUTER) % MINUTER), minuterTill: (h, fran = D.tid) => (minut(h) - minut(fran) + MINUTER) % MINUTER, morkerVid, skymningVid,
+  tidVid: ms => klockslag(ms / 6e4 % MINUTER), minuterTill: (h, fran = D.tid) => (minut(h) - minut(fran) + MINUTER) % MINUTER, morkerVid, skymningVid,
 };
 
 // ---------------- serverns klocka ----------------
@@ -132,7 +130,7 @@ const fel = nu => till === fran ? till : fran + (till - fran) * sstep(0, GLID, M
 D.synka = server => {
   const nu = Date.now(), d = Number.isFinite(server) ? inom(server - nu) : till; if (Math.abs(inom(d - till)) < NOGA) return;
   fran = inom(fel(nu)); till = fran + inom(d - fran); bytt = nu;
-  try { localStorage.setItem(NYCKEL, Math.round(till)); } catch (e) {}
+  try { localStorage.setItem(NYCKEL, Math.round(server - nu)); } catch (e) {}
 };
 
 let raknat = -1, tid = 13, morker = 0, skymning = 0, solljus = 1, manljus = 0;

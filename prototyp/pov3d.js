@@ -1024,7 +1024,7 @@ function uppdatera(t, dt) {
   if (G) {
     G.pa(titta);
     if (kort || (nyFas && (fas === 'siktar' || fas === 'drillar'))) G.hem();   // när man kastar eller drar upp fisken ser man mot kroken
-    if (lage !== 'upp' && G.steg(dt) && titta && b.vantaOm) b.vantaOm();       // vrider man tydligt börjar de 3 sekunderna före utzoomningen om
+    if (lage !== 'upp' && G.steg(dt) && titta && b.vantaOm) b.vantaOm();       // vrider man tydligt börjar tiden före utzoomningen om
   }
   if (lage === 'dyk') { p = Math.min(1, p + dt / 1.25); if (p >= 1) lage = 'inne'; }
   if (lage === 'upp') {

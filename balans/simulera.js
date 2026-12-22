@@ -29,22 +29,35 @@ const niva = S => Math.floor((1 + Math.sqrt(1 + (S.xp + (S.omr.size - 1) * XP.XP
 const NIVAER = vm.runInContext('(' + /const NIVAER = (\{.*?\} \})/.exec(P('boss.js'))[1] + ')', ctx), bossNiva = () => Math.random() < 1 / 8 ? NIVAER[3] : NIVAER[Math.random() < .5 ? 1 : 2];      // som autoNiva i boss.js
 const BOSS_TID = n => 60 + 45 * n.ork + 8;    // åka dit, kampen och kortet
 
+// det slumpade eventet varannan timme (AUTO i live.js), räknat i speltid. EVENT=0 räknar utan. Medvind och Snabbare level räknas inte
+const EVENT = process.env.EVENT === '0' ? null : vm.runInNewContext('(' + /const AUTO = (\{[\s\S]*?\} \});/.exec(P('live.js'))[1] + ')');
+function handelse(S) {
+  if (!EVENT) return {};
+  const h = S.t / 3600 + S.evStart, pass = Math.floor(h / EVENT.var), sorter = Object.keys(EVENT.sorter); if (h % EVENT.var >= EVENT.minuter / 60) return {};
+  if (S.evPass !== pass) { S.evPass = pass; S.evId = sorter[Math.floor(Math.random() * sorter.length)]; }
+  return { [S.evId]: EVENT.sorter[S.evId] / 100 };
+}
+const medEvent = (pl, e) => { const p = e.diamantfiske ? PL.diamant : e.guldfiske && pl === PL.vanlig ? PL.guld : pl, x = v => 1 + (v || 0);
+  return { ...p, tur: p.tur * x(e.extratur), storlek: p.storlek * x(e.storfisk), napp: p.napp * x(e.napp), art: x(e.arttur), nyart: x(e.nyaarter), variant: x(e.varianter), bonus: x(e.stjarnfall), pris: x(e.fiskpris) }; };
+const rea = (e, kat) => 1 - (e.allrea || e[kat] || 0);
+
 // ---------- samma fångstlogik som app.js rollCatch/skapaFisk/niva ----------
 function valj(lista, nyckel, faktor) {
   const v = lista.map(x => Math.max(0, x[nyckel] * faktor(x))); let r = Math.random() * v.reduce((a, b) => a + b, 0);
   for (let i = 0; i < lista.length; i++) { r -= v[i]; if (r <= 0) return lista[i]; } return lista[lista.length - 1];
 }
 // bonusvarianterna (chans) lottas för sig, som valjModif i app.js
-const modif = (lista, faktor, tur) => { const b = lista.find(x => x.chans); return b && !process.env.UTAN_BONUS && Math.random() < b.chans * Math.sqrt(Math.max(1, tur)) ? b : valj(lista, 'p', faktor); };
-function fanga(om, spo, bete, plats) {
+const modif = (lista, faktor, tur, bonus = 1) => { const b = lista.find(x => x.chans); return b && !process.env.UTAN_BONUS && Math.random() < b.chans * bonus * Math.sqrt(Math.max(1, tur)) ? b : valj(lista, 'p', faktor); };
+function fanga(om, spo, bete, plats, arter) {
   const tur = spo.sallsynt * (bete.sallsynt || 1) * (plats.tur || 1), sall = x => x.r && x.r !== 'vanlig' ? tur : 1;
   const bv = id => 1;
   const kand = om.lista.map(x => ({ id: x.id, p: x.vikt * bv(x.id), r: x.r === 'v' ? 'vanlig' : 'x' }));
-  const art = valj(kand, 'p', sall), stor = spo.storlek * (bete.storlek || 1) * (plats.storlek || 1);
-  const st = modif(T.STORLEK, x => sall(x) * (x.m > 1 ? stor : x.m < 1 ? 1 / stor : 1), tur);
-  const ut = modif(T.UTSEENDE, sall, tur), ur = modif(T.URSPRUNG, sall, tur);
+  const mer = (vad, x) => x.r && x.r !== 'vanlig' ? plats[vad] || 1 : 1, variant = x => sall(x) * mer('variant', x);
+  const art = valj(kand, 'p', x => sall(x) * mer('art', x) * (arter && !arter.has(x.id) ? plats.nyart || 1 : 1)), stor = spo.storlek * (bete.storlek || 1) * (plats.storlek || 1);
+  const st = modif(T.STORLEK, x => sall(x) * (x.m > 1 ? stor : x.m < 1 ? 1 / stor : 1), tur, plats.bonus);
+  const ut = modif(T.UTSEENDE, variant, tur, plats.bonus), ur = modif(T.URSPRUNG, variant, tur, plats.bonus);
   const sp = SP[art.id], r = Math.pow(Math.random(), 1.6);
-  const pris = Math.max(1, Math.round(T.ART_RAR[sp.r].p * (0.6 + 0.8 * r) * st.m * ut.m * ur.m * (om.varde || 1)));
+  const pris = Math.max(1, Math.round(T.ART_RAR[sp.r].p * (0.6 + 0.8 * r) * st.m * ut.m * ur.m * (om.varde || 1) * (plats.pris || 1)));
   const m = (st.m > 1 ? st.m : 1) * ut.m * ur.m;
   const n = m < 1.5 ? 0 : m < 3 ? 1 : m < 6 ? 2 : m < 15 ? 3 : m < 60 ? 4 : m < 500 ? 5 : 6;
   return { sp: art.id, kombo: [art.id, st.id, ut.id, ur.id].join(), pris, n, bonus: !!(st.chans || ut.chans || ur.chans) };
@@ -70,19 +83,19 @@ function ev(om, spo, bete) {
 const ARTER_I = om => om.lista.map(x => x.id);
 
 function spela(utskrift) {
-  const S = { kr: 0, t: 0, arter: new Set(), kombon: new Set(), xp: 0, spo: U.SPON[0], bat: U.BATAR[0], beten: new Set(['mask']), omr: new Set(['hemsjon']), akv: [], logg: [] };
+  const S = { kr: 0, t: 0, arter: new Set(), kombon: new Set(), xp: 0, spo: U.SPON[0], bat: U.BATAR[0], evStart: Math.random() * 2, beten: new Set(['mask']), omr: new Set(['hemsjon']), akv: [], logg: [] };
   const OMRK = id => K.OMRADEN.find(o => o.id === id);
   const SPILL = 1.15;   // en vanlig spelare är inte perfekt: menyer, åka runt, titta på index
   let plats = slumpPlats(), platsTid = 0, kast = 0;
   const kopt = (namn) => { S.logg.push([S.t / 3600, namn]); };
   while (true) {
     // köp det billigaste man har råd med (spö, båt, bete, fiskekort)
-    const val = [];
-    const nSpo = U.SPON[U.SPON.indexOf(S.spo) + 1]; if (nSpo) val.push({ pris: nSpo.pris, namn: nSpo.namn, gor: () => S.spo = nSpo });
-    const nBat = U.BATAR[U.BATAR.indexOf(S.bat) + 1]; if (nBat) val.push({ pris: nBat.pris, namn: nBat.namn, gor: () => S.bat = nBat });
-    const nBete = U.BETEN.find(b => !S.beten.has(b.id)); if (nBete) val.push({ pris: nBete.pris, namn: nBete.namn, gor: () => S.beten.add(nBete.id) });   // låst: bara nästa bete
+    const val = [], hand = handelse(S);
+    const nSpo = U.SPON[U.SPON.indexOf(S.spo) + 1]; if (nSpo) val.push({ pris: nSpo.pris * rea(hand, 'sporea'), namn: nSpo.namn, gor: () => S.spo = nSpo });
+    const nBat = U.BATAR[U.BATAR.indexOf(S.bat) + 1]; if (nBat) val.push({ pris: nBat.pris * rea(hand, 'batrea'), namn: nBat.namn, gor: () => S.bat = nBat });
+    const nBete = U.BETEN.find(b => !S.beten.has(b.id)); if (nBete) val.push({ pris: nBete.pris * rea(hand, 'betesrea'), namn: nBete.namn, gor: () => S.beten.add(nBete.id) });   // låst: bara nästa bete
     for (const o of OMR) if (o.arter && !S.omr.has(o.id) && S.omr.has(o.fran) && S.arter.size >= o.arter && (!o.bat || U.BATAR.indexOf(S.bat) >= U.BATAR.findIndex(b => b.id === o.bat)))
-      val.push({ pris: o.kr, namn: 'Fiskekort ' + o.namn, gor: () => S.omr.add(o.id) });
+      val.push({ pris: o.kr * rea(hand, 'kortrea'), namn: 'Fiskekort ' + o.namn, gor: () => S.omr.add(o.id) });
     if (!val.length && !OMR.some(o => o.arter && !S.omr.has(o.id))) break;
     val.sort((a, b) => a.pris - b.pris);
     if (val.length && S.kr >= val[0].pris) { S.kr -= val[0].pris; val[0].gor(); kopt(val[0].namn); continue; }
@@ -100,7 +113,7 @@ function spela(utskrift) {
       if (S.akv.length < AKV.platser) S.akv.push(pris); else { const min = Math.min(...S.akv); if (pris > 3 * min) { S.akv[S.akv.indexOf(min)] = pris; S.kr += min; } else S.kr += pris; }
       continue;
     }
-    const lott = Math.random();
+    const lott = hand.hajfri ? 1 : Math.random();
     if (lott < MORK) {
       S.morka = (S.morka || 0) + 1; S.t += (2.5 + Math.random() * 4.5 + 2.2 + HAJ_TID) * SPILL;
       if (S.akv.length) { const [f] = S.akv.splice(S.akv.indexOf(Math.max(...S.akv)), 1); S.morkKr = (S.morkKr || 0) + f; }
@@ -114,8 +127,8 @@ function spela(utskrift) {
       }
       continue;
     }
-    const fiskar = Array.from({ length: antalFiskar(S.spo, bast.b) }, () => fanga(bast.om, S.spo, bast.b, plats));
-    const dt = kastTid(S.spo, plats, fiskar, bast.b) * SPILL; S.t += dt; kast++;
+    const har = medEvent(plats, hand), antal = antalFiskar(S.spo, bast.b), fiskar = Array.from({ length: hand.flerfisk ? Math.max(antal, Math.min(5, antal + hand.flerfisk)) : antal }, () => fanga(bast.om, S.spo, bast.b, har, S.arter));
+    const dt = kastTid(S.spo, har, fiskar, bast.b) * SPILL; S.t += dt; kast++;
     for (const f of fiskar) {
       if (!S.arter.has(f.sp)) S.xp += XP.XP_ART; if (!S.kombon.has(f.kombo)) S.xp += XP.XP_KOMBO; S.xp += XP.XP_FISK[SP[f.sp].r]; S.kombon.add(f.kombo);
       S.arter.add(f.sp); if (f.bonus) S.bonus = (S.bonus || 0) + 1;
@@ -124,7 +137,7 @@ function spela(utskrift) {
       else { const min = Math.min(...S.akv); if (f.pris > min * 1.0 && f.pris > 3 * min) { S.akv[S.akv.indexOf(min)] = f.pris; S.kr += min; } else S.kr += f.pris; }
       S.salj = (S.salj || 0) + f.pris;
     }
-    const ak = S.akv.reduce((a, b) => a + b, 0) * AKV.ranta * dt / 60; S.kr += ak; S.akvTot = (S.akvTot || 0) + ak;
+    const ak = S.akv.reduce((a, b) => a + b, 0) * AKV.ranta * dt / 60 * (1 + (hand.akvarium || 0)); S.kr += ak; S.akvTot = (S.akvTot || 0) + ak;
   }
   S.kast = kast;
   return S;

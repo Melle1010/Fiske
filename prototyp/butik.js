@@ -41,21 +41,27 @@ function effekter(typ, s) {
 const LISTA = { spo: 'spon', bete: 'beten', bat: 'batar' };
 let flik = 'spo';
 function sakKort(typ, s) {
-  const u = window.utrustning, ager = u.ager(s.id), anv = u[typ]().id === s.id, pengar = SPEL().S.pengar;
+  const u = window.utrustning, ager = u.ager(s.id), anv = u[typ]().id === s.id, pengar = SPEL().S.pengar, pris = u.pris(s);
   let knapp;
+  // under en rea (live.js): röd lapp på bilden och det vanliga priset ovanför knappen
+  const rea = !ager && pris < s.pris, lapp = rea ? `<span class="rea-lapp">−${window.LIVE.rea(typ)} %</span>` : '', ord = rea ? `<div class="ord-pris">Vanligt pris <s>${kr(s.pris)}</s></div>` : '';
   const last = !ager && !u.upplast(typ, s);
   if (last) {
     const fore = u.foregaende(typ, s);
-    return `<div class="sak last"><div class="sak-bild">${bildFor(typ, s)}<span class="las" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="12" rx="3" fill="currentColor"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.6"/></svg></span></div><div class="sak-text"><h4>${esc(s.namn)}</h4><p>Låst. Köp ${esc(fore ? fore.namn : '')} först.</p></div><div class="sak-knapp"><button class="knapp liten" disabled><span>Låst · ${kr(s.pris)}</span></button></div></div>`;
+    return `<div class="sak last"><div class="sak-bild">${bildFor(typ, s)}<span class="las" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="12" rx="3" fill="currentColor"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.6"/></svg></span>${lapp}</div><div class="sak-text"><h4>${esc(s.namn)}</h4><p>Låst. Köp ${esc(fore ? fore.namn : '')} först.</p></div><div class="sak-knapp">${ord}<button class="knapp liten" disabled><span>Låst · ${kr(pris)}</span></button></div></div>`;
   }
   if (anv) knapp = `<div class="anvands">Används nu</div>`;
   else if (ager) knapp = `<button class="knapp gron liten" data-anvand="${s.id}"><span>Använd</span></button>`;
-  else if (pengar >= s.pris) knapp = `<button class="knapp guld liten" data-kop="${s.id}"><span>Köp för ${kr(s.pris)}</span></button>`;
-  else knapp = `<button class="knapp liten" disabled><span>${kr(s.pris)}</span></button><div class="saknas">Du behöver ${kr(s.pris - pengar)} till</div>`;
-  return `<div class="sak${anv ? ' anv' : ''}"><div class="sak-bild">${bildFor(typ, s)}</div><div class="sak-text"><h4>${esc(s.namn)}</h4><p>${esc(s.text)}</p>${effekter(typ, s)}</div><div class="sak-knapp">${knapp}</div></div>`;
+  else if (pengar >= pris) knapp = `<button class="knapp guld liten" data-kop="${s.id}"><span>Köp för ${kr(pris)}</span></button>`;
+  else knapp = `<button class="knapp liten" disabled><span>${kr(pris)}</span></button><div class="saknas">Du behöver ${kr(pris - pengar)} till</div>`;
+  return `<div class="sak${anv ? ' anv' : ''}"><div class="sak-bild">${bildFor(typ, s)}${lapp}</div><div class="sak-text"><h4>${esc(s.namn)}</h4><p>${esc(s.text)}</p>${effekter(typ, s)}</div><div class="sak-knapp">${ord}${knapp}</div></div>`;
 }
 function rita() {
-  flikarna.querySelectorAll('button').forEach(b => b.classList.toggle('vald', b.dataset.f === flik));
+  flikarna.querySelectorAll('button').forEach(b => {
+    b.classList.toggle('vald', b.dataset.f === flik);
+    const rea = window.LIVE ? window.LIVE.rea(b.dataset.f) : 0;
+    if (rea) b.dataset.rea = `−${rea} %`; else delete b.dataset.rea;
+  });
   const u = window.utrustning;
   // spön och båtar: bara det man använder och det som är bättre (sämre saker försvinner, inga dåliga val)
   const synliga = U[LISTA[flik]].filter(s => !u.rangordnat(flik) || u[flik]().id === s.id || u.bättreAn(flik, s));
@@ -80,5 +86,6 @@ lista.onclick = e => {
 };
 // rita om när fliken öppnas (pengarna kan ha ändrats)
 document.getElementById('flikar').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b && b.dataset.v === 'butik') rita(); });
+if (window.LIVE) window.LIVE.vidAndring(rita);   // en rea började eller slutade
 rita();
 })();

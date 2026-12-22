@@ -56,7 +56,6 @@ const tid = ms => {
   const m = Math.ceil(s / 60), h = Math.floor(m / 60);
   return (h ? h + ' tim' : '') + (h && m % 60 ? ' ' : '') + (m % 60 ? m % 60 + ' min' : '');
 };
-const klocka = ms => new Date(ms).toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' }).replace(':', '.');
 const ikoner = document.createElement('div'); ikoner.id = 'liveIkoner';   // sitter på pengabrickan, så att den följer med när beloppet blir längre
 document.getElementById('pengar').append(ikoner);
 let oppet = null;                                          // kortet som visas just nu: { el, id }
@@ -79,7 +78,7 @@ function visa(e) {
     <div class="live-topp">${svg(e)}<b>${e.typ.marke(e.procent)}</b></div>
     <h3>${e.typ.namn}!</h3>
     <p>${e.typ.text(e.procent)}</p>
-    <div class="live-slut"><b><span data-live-slut="${e.slut}"></span> kvar</b><small>Slutar klockan ${klocka(e.slut)}</small></div>
+    <div class="live-slut"><b><span data-live-slut="${e.slut}"></span> kvar</b></div>
     <button class="knapp ${e.typ.knappKlass}" data-a="ga"><span>${e.typ.knapp}</span></button></div>`;
   el.addEventListener('click', ev => {
     if (ev.target.closest('[data-a=ga]')) {

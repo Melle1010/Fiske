@@ -1,11 +1,11 @@
 /* BUTIK-fliken (UI-stil Klassisk) */
-/* flikarna (.parmflikar i style.css): grönt som Kasta, rött som ett drag, blått som vattnet */
+/* flikarna (.parmflikar i style.css): grönt som Kasta, rött som masken, blått som vattnet */
 #butikSida[data-f=spo],#butikFlikar [data-f=spo]{--fb:#d3efda;--fm:#7ac694;--ft:#0e3b1d}
 #butikSida[data-f=bete],#butikFlikar [data-f=bete]{--fb:#ffdccb;--fm:#f0a07b;--ft:#54200d}
 #butikSida[data-f=bat],#butikFlikar [data-f=bat]{--fb:#d2e7f9;--fm:#82b4e0;--ft:#0d3357}
 #butikFlikar img{width:min(110px,94%)}
 #butikFlikar [data-f=spo] img{height:62px}
-#butikFlikar [data-f=bete] img{height:54px}
+#butikFlikar [data-f=bete] img{height:64px}
 #butikFlikar [data-f=bat] img{width:min(110px,88%)}
 .butik-topp{overflow:hidden;background:linear-gradient(var(--fb),#fff)}
 #butikSida[data-f=spo]>.kort{border-top-left-radius:0}

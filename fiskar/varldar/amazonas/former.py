@@ -118,7 +118,7 @@ class Rit(Builder):
                  rak=([(-.08, -q), (.35, -.62), (.75, -.93), (.93, -1)], [(.99, -.9), (1.0, -.5), (1, 0)]),
                  rund=([(-.08, -q), (.3, -.7), (.62, -.98), (.76, -.97)], [(.9, -.78), (.985, -.42), (1, 0)]),
                  spets=([(-.08, -q), (.2, -.75), (.5, -.72), (.7, -.52)], [(.85, -.3), (.95, -.12), (1, 0)]))
-        ov, kant = s.get('kontur') or D[typ]; pt = lambda a, sg: (px - a[0] * l * (ned if sg > 0 and typ != 'rund' and a[0] > .5 else 1), cy + sg * -a[1] * h * (ned if sg > 0 else 1))
+        ov, kant = s.get('kontur') or D.get(typ, (None, None)); pt = lambda a, sg: (px - a[0] * l * (ned if sg > 0 and typ != 'rund' and a[0] > .5 else 1), cy + sg * -a[1] * h * (ned if sg > 0 else 1))
         if typ == 'haj': ov, kant = None, None
         if ov:
             O1 = [pt(a, -1) for a in ov]; K1 = [pt(a, -1) for a in kant]; K2 = [pt(a, 1) for a in kant[::-1]][1:]; O2 = [pt(a, 1) for a in ov[::-1]]

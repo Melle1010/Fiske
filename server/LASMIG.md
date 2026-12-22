@@ -49,11 +49,19 @@ zonen räknas ut ur klockan, så inget sparas och platserna är desamma efter en
 - Ändras perioderna, zonerna eller kartan: `node verktyg/platser.mjs`, sedan `node platstest.mjs`, som jämför förr och nu i alla områden
   med spelets riktiga kod, och lägg ut servern.
 
+## Dashboarden
+
+Melvin kan se och hantera spelare och bottar från en privat sida, se `../dashboard/LASMIG.md`. `src/skotsel.js` har alla kommandon och
+regler, och Workflowet `fiske-skotsel` (klassen `Skotsel` i `src/index.js`) är vägen in. Det som är valt där sparas i objektets lagring
+(nyckeln `skotsel`) och läggs ovanpå `BOTTAR`, så en ändring i `BOTTAR` gäller bara det som inte är ändrat i dashboarden.
+IP-adressen till en bortkopplad spelare sparas bara tills tiden är slut, högst ett dygn. `skotseltest.mjs` testar allt utan server.
+
 ## Lägga ut en ändring
 
 `npx wrangler deploy` i den här mappen, inloggad på kontot. Servern läggs inte ut av GitHub när main ändras. Lägg ut servern före
 spelet om meddelandena ändras, och låt gamla versioner av spelet fungera (använd annars en ny adress, `/v2`).
 Är någon spelare inne kan servern köra kvar den gamla koden i upp till fem minuter efter utläggningen. Vänta innan du kollar live.
+Läggs servern ut genom Cloudflares API i stället: skicka med alla filer i `src/`. Klassen `Skotsel` måste finnas kvar i `index.js`.
 Får spelet en ny adress ska den läggas till i `TILLATNA` i `src/index.js` och i `adress` i `prototyp/online.js`.
 
 ## Vad gratisnivån räcker till

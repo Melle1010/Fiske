@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fiske dashboard</title>
+<meta name="claude:search" content="Kontrollpanel (admin) för spelet Fiske. Visar en karta med alla båtar som är inne just nu, en lista med riktiga spelare och en lista med bottar. Här ändrar man bottarnas namn, level, båt och favoritsjöar, slår av och på dem, lägger till och tar bort, döljer olämpliga spelarnamn och kopplar bort spelare. Ljusblå bakgrund, vita rundade kort och gröna knappar som i spelet.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&display=swap">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#e3ecf5,#0c1828);--kort:light-dark(#fff,#16273c);--ink:light-dark(#14243d,#eaf2fb);--ink2:light-dark(#4a5d78,#a8bcd3);
+  --kant:light-dark(#c9d6e4,#091220);--linje:light-dark(#dfe8f1,#24384f);--falt:light-dark(#f3f7fb,#0f1d2f);
+  --gron:light-dark(#2a8f48,#2f9a50);--gronK:light-dark(#1c6532,#1b6132);--rod:light-dark(#b3261e,#ff9c92);--bla:light-dark(#1f5f99,#8cc4f2);
+  --vatten:light-dark(#5aa9d6,#1c628f);--land:light-dark(#c3d9a4,#22392e);--guld:#f2b630}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:600 16px/1.4 Nunito,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:18px 16px 60px;display:grid;gap:16px}
+h1,h2,h3,p{margin:0}h1{font-size:34px;line-height:1.05;font-weight:900}h2{font-size:24px;line-height:1.1;font-weight:900}h3{font-size:17px;font-weight:900}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--bla);outline-offset:2px}
+.kort{background:var(--kort);border-radius:24px;box-shadow:0 4px 0 var(--kant);padding:18px}
+.topp{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between}
+.topp p{color:var(--ink2);font-weight:800;font-size:18px;margin-top:4px}
+.live,.live label{display:flex;align-items:center;gap:10px;color:var(--ink2);font-size:15px;white-space:nowrap}
+.knapp{white-space:nowrap;min-height:44px;padding:6px 18px;border:0;border-radius:16px;font-weight:800;background:var(--gron);color:#fff;box-shadow:0 4px 0 var(--gronK)}
+.knapp.vit{background:var(--kort);color:var(--ink);border:2px solid var(--ink2);box-shadow:none}
+.knapp.rod{background:var(--kort);color:var(--rod);border:2px solid var(--rod);box-shadow:none}
+.knapp:active:not(:disabled){transform:translateY(3px);box-shadow:none}
+.knapp:disabled{opacity:.55;cursor:default}
+.bricka{border-radius:18px;padding:14px 18px;background:var(--kort);border:3px solid var(--guld);display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
+.bricka[hidden],[hidden]{display:none!important}
+
+/* kartan */
+#karta{position:relative;aspect-ratio:16/11;border-radius:24px;background:var(--land);box-shadow:0 4px 0 var(--kant);overflow:hidden;isolation:isolate}
+#karta::before{content:"";position:absolute;inset:0;background:var(--vatten);-webkit-mask:url("data:image/webp;base64,@@KARTA@@") 0 0/100% 100%;mask:url("data:image/webp;base64,@@KARTA@@") 0 0/100% 100%}
+.sjo{position:absolute;transform:translate(-50%,-50%);font-weight:800;font-size:clamp(11px,1.1vw,14px);color:var(--ink);opacity:.72;pointer-events:none;white-space:nowrap}
+.bat{position:absolute;width:44px;height:44px;margin:-22px;padding:0;border:0;background:none;display:grid;place-items:center;transition:left 1s linear,top 1s linear;z-index:1}
+.bat svg{width:26px;height:26px;overflow:visible;transition:transform .6s}
+.bat.spelare{z-index:3}.bat.spelare svg{width:32px;height:32px}
+.bat b{position:absolute;top:35px;left:50%;transform:translateX(-50%);font-size:13px;line-height:1.25;font-weight:800;padding:0 7px;border-radius:8px;background:var(--kort);color:var(--ink);white-space:nowrap;pointer-events:none}
+.bat.tyst b{display:none}.bat.vald,.bat:hover{z-index:5}.bat.vald b,.bat:hover b{display:block;background:var(--ink);color:var(--kort)}
+.skrov{fill:#fff;stroke:#14243d;stroke-width:2.4;stroke-linejoin:round}.spelare .skrov{fill:var(--guld)}
+.tomkarta{position:absolute;inset:auto 0 0;padding:10px 16px;font-weight:800;background:color-mix(in srgb,var(--kort) 88%,transparent)}
+
+/* listorna */
+.tva{display:grid;gap:16px;align-items:start}
+@media(min-width:960px){.tva{grid-template:"karta bottar" auto "spelare bottar" auto "ovrigt bottar" 1fr/minmax(0,13fr) minmax(0,11fr)}#karta{grid-area:karta}#kS{grid-area:spelare}#kB{grid-area:bottar}#ovrigt{grid-area:ovrigt}}
+.rubrik{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;margin-bottom:8px}
+.rubrik h2{display:flex;align-items:center;gap:9px}.rubrik svg{width:26px;height:26px;overflow:visible}
+.antal{display:flex;align-items:center;gap:6px;color:var(--ink2);font-size:15px}
+.antal output{min-width:26px;text-align:center;font-size:20px;font-weight:900;color:var(--ink)}
+.antal button{width:44px;height:44px;border-radius:14px;border:2px solid var(--linje);background:var(--falt);font-size:22px;font-weight:900;line-height:1}
+.rad{border-top:2px solid var(--linje)}
+.rad>div:first-child{display:flex;align-items:center;gap:10px}
+.oppna{flex:1;display:block;text-align:start;padding:10px 0;min-height:60px;border:0;background:none}
+.oppna b{font-size:18px;font-weight:800;overflow-wrap:anywhere}.oppna small{display:block;font-size:15px;color:var(--ink2)}
+.gor{color:var(--ink2);font-size:15px;text-align:end;flex:none;max-width:38%}
+.ute .oppna b,.ute .gor{opacity:.6}
+.marke{font-size:13px;font-weight:800;padding:1px 8px;border-radius:8px;background:var(--linje);margin-inline-start:6px;white-space:nowrap}
+.vax{flex:none;position:relative;width:60px;height:44px;display:grid;place-items:center}
+.vax input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.vax i{pointer-events:none;width:52px;height:30px;border-radius:15px;background:var(--ink2);opacity:.55;position:relative;transition:background .15s}
+.vax i::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s}
+.vax input:checked+i{background:var(--gron);opacity:1}.vax input:checked+i::after{left:25px}
+.vax input:focus-visible+i{outline:3px solid var(--bla);outline-offset:2px}
+.panel{background:var(--falt);border-radius:18px;padding:14px;margin:2px 0 14px;display:grid;gap:12px}
+.falt{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+.falt label,.sjoar legend{font-size:14px;font-weight:800;color:var(--ink2);display:grid;gap:4px}
+.panel input[type=text],.panel input[type=number],.panel select{width:100%;min-height:44px;padding:6px 12px;border-radius:12px;border:2px solid var(--linje);background:var(--kort);color:var(--ink);font-size:16px;font-weight:800}
+.sjoar{border:0;margin:0;padding:0}.sjoar div{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.sjoar label{position:relative;display:inline-flex;align-items:center;min-height:44px;padding:4px 14px;border-radius:12px;border:2px solid var(--linje);background:var(--kort);font-weight:800;cursor:pointer}
+.sjoar input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.sjoar label:has(:checked){background:var(--gron);border-color:var(--gron);color:#fff}.sjoar label:has(:focus-visible){outline:3px solid var(--bla);outline-offset:2px}
+.knappar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.knappar .sist{margin-inline-start:auto}
+.liten{font-size:15px;color:var(--ink2)}
+.felet{color:var(--rod);font-weight:800}
+.tom{padding:12px 0 4px;color:var(--ink2)}
+#ovrigt{display:grid;gap:16px;align-content:start;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+.post{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:2px solid var(--linje);padding:8px 0;margin-top:8px}
+.post+.post{margin-top:0}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);max-width:calc(100% - 32px);z-index:20;background:var(--ink);color:var(--kort);font-weight:800;padding:8px 10px 8px 20px;border-radius:18px;display:flex;align-items:center;gap:14px;min-height:52px}
+#toast button{border:0;background:none;color:inherit;text-decoration:underline;font-weight:900;min-height:44px;padding:0 10px}
+@media(max-width:600px){h1{font-size:30px}.kort{padding:14px;border-radius:20px}.gor{display:none}.bat b{font-size:12px;}.live{width:100%;justify-content:space-between}.antal{order:3;width:100%}.antal span{flex:1}.bat svg{width:17px;height:17px}.bat.spelare svg{width:22px;height:22px}.bat b{top:31px}.skrov{stroke-width:2.8}}
+@media(min-width:601px){.smal{display:none!important}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <header class="topp">
+    <div><h1>Fiske just nu</h1><p id="summa" aria-live="polite">Hämtar läget från servern …</p></div>
+    <div class="live"><span id="tid"></span><label>Live<span class="vax"><input type="checkbox" id="live" checked><i></i></span></label></div>
+  </header>
+  <div class="bricka" id="fel" role="alert" hidden><span id="felText"></span><button class="knapp" id="igen">Försök igen</button></div>
+  <div class="tva">
+    <section id="karta" aria-label="Karta över alla båtar som är inne"></section>
+    <section class="kort" id="kS" aria-labelledby="hS">
+      <div class="rubrik"><h2 id="hS"><svg class="spelare" viewBox="-14 -14 28 28" aria-hidden="true"><path class="skrov" d="M13 0C8-6 1-7-10-6Q-12 0-10 6C1 7 8 6 13 0Z"/></svg>Spelare</h2></div>
+      <div id="spelare"></div><p class="tom" id="ingaSpelare" hidden>Ingen riktig spelare är inne just nu.</p>
+    </section>
+    <section class="kort" id="kB" aria-labelledby="hB">
+      <div class="rubrik"><h2 id="hB"><svg viewBox="-14 -14 28 28" aria-hidden="true"><path class="skrov" d="M13 0C8-6 1-7-10-6Q-12 0-10 6C1 7 8 6 13 0Z"/></svg>Bottar</h2>
+        <div class="antal"><span id="antalT">Inne samtidigt</span><button id="farre" aria-label="Färre bottar inne">−</button><output id="antal" aria-labelledby="antalT">–</output><button id="fler" aria-label="Fler bottar inne">+</button></div>
+        <button class="knapp" id="ny">Ny bott</button></div>
+      <div id="nyPlats"></div><div id="bottar"></div>
+    </section>
+    <div id="ovrigt"></div>
+  </div>
+</main>
+<div id="toast" role="status" hidden></div>
+<script>
+{
+// Sidan når spelets server genom Melvins egen Cloudflare-koppling: den startar Workflowet "fiske-skotsel" med ett kommando och får läget
+// tillbaka (server/src/skotsel.js i repot melle1010/fiske). Här finns inga lösenord, och den som inte har kontot får bara ett felmeddelande.
+// Den här filen byggs av dashboard/bygg.py från sida.html.
+const KOPPLING = 'Cloudflare', FLODE = 'fiske-skotsel', B = 32000, H = 22000;
+const OMR = ['Hemsjön', 'Skogstjärnen', 'Storsjön', 'Myrtjärnen', 'Långsjön', 'Fjällsjön', 'Skärgården', 'Havet'];
+const SJOAR = [[.22, .845], [.13, .34], [.43, .735], [.47, .945], [.42, .15], [.185, .03], [.72, .7], [.94, .36]];   // var namnen står på kartan
+const BATAR = { traeka: 'Träeka', plast: 'Plastbåt', alu: 'Aluminiumbåt', snabb: 'Snabbåt', fiskebat: 'Fiskebåt', lyx: 'Mahognybåten' };
+// kartans områden i ett grovt rutnät (@@GW@@ x @@GH@@), siffra + antal i bas 36
+const GW = @@GW@@, GH = @@GH@@, RUTOR = '@@RUTOR@@'.split(' ').map(r => r[0].repeat(parseInt(r.slice(1), 36))).join('');
+const omrade = (x, y) => OMR[RUTOR[Math.min(GH - 1, y / H * GH | 0) * GW + Math.min(GW - 1, x / B * GW | 0)]] || '';
+
+const $ = id => document.getElementById(id);
+// el('div', {class: 'x', onclick}, barn …): text sätts alltid som text, aldrig som HTML
+function el(typ, egen = {}, ...barn) {
+  const e = document.createElement(typ);
+  for (const [k, v] of Object.entries(egen)) { if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k in e && k !== 'list') e[k] = v; else e.setAttribute(k, v); }
+  e.append(...barn.filter(b => b != null)); return e;
+}
+const batNamn = id => BATAR[id] || id || '';
+const lang = s => s < 3600 ? Math.floor(s / 60) + ' min' : Math.floor(s / 3600) + ' h ' + Math.floor(s % 3600 / 60) + ' min';
+const flera = (n, en, manga) => n + ' ' + (n === 1 ? en : manga);
+
+// ---------------- prata med servern ----------------
+let mcp = null, lage = null, ko = Promise.resolve(), klocka = 0, pagar = 0;
+const kod = k => `async () => {
+  const bas = '/accounts/' + accountId + '/workflows/${FLODE}/instances', vanta = ms => new Promise(r => setTimeout(r, ms));
+  for (let forsok = 0; ; forsok++) {
+    const { result: { id } } = await cloudflare.request({ method: 'POST', path: bas, body: { params: ${JSON.stringify(JSON.stringify(k))}, instance_retention: { success_retention: '5 minutes', error_retention: '1 day' } } });
+    let r; const slut = Date.now() + 20000;
+    do { await vanta(250); r = (await cloudflare.request({ method: 'GET', path: bas + '/' + id, query: { simple: true } })).result; } while (!['complete', 'errored', 'terminated'].includes(r.status) && Date.now() < slut);
+    if (r.status === 'complete') return r.output;
+    const text = r.error && r.error.message || r.status;
+    if (forsok < 2 && /not found/i.test(text)) { await vanta(700); continue; }     // servern håller på att läggas ut
+    return { trasig: text };
+  }
+}`;
+function fraga(k) {                                   // en i taget
+  const nu = ko.then(async () => {
+    mcp ||= await (window.claude ? claude.use('mcp') : null);
+    if (!mcp) throw { code: 'saknas' };
+    const r = await mcp.callTool(KOPPLING, 'execute', { code: kod(k), truncate: false }, { cache: false });
+    let p = r.payload; if (typeof p === 'string') try { p = JSON.parse(p); } catch (e) {}
+    if (!p || !Array.isArray(p.bottar)) throw { code: 'svar', message: p && p.trasig || 'Oväntat svar' };
+    return p;
+  });
+  ko = nu.catch(() => {}); return nu;
+}
+const FELEN = {
+  saknas: 'Sidan kan bara hämta läget när du är inloggad på claude.ai.',
+  needs_reauth: 'Inloggningen till Cloudflare har gått ut. Koppla Cloudflare igen i inställningarna på claude.ai, under Connectors.',
+  server_not_connected: 'Cloudflare är inte kopplat till ditt konto på claude.ai. Koppla det i inställningarna, under Connectors.',
+  selection_required: 'Du har flera Cloudflare-kopplingar. Välj en av dem när claude.ai frågar.',
+  approval_required: 'Sidan behöver ditt ja för att använda Cloudflare. Tryck på knappen och välj att tillåta.',
+  not_in_manifest: 'Du har sagt nej till att sidan använder Cloudflare. Ändra det i sidans behörigheter.',
+  consent_required: 'Sidan behöver ditt ja för att använda Cloudflare. Tryck på knappen och välj att tillåta.',
+  blocked_by_policy: 'Verktyget "execute" i Cloudflare-kopplingen är avstängt för den här sidan. Kolla det i inställningarna på claude.ai, under Connectors.',
+  server_unavailable: 'Cloudflare svarar inte just nu. Försök igen om en stund.',
+  tool_error: 'Cloudflare svarade med ett fel. Försök igen om en stund.',
+  svar: 'Spelets server svarade med ett fel. Försök igen om en stund.',
+};
+const STOPP = ['saknas', 'needs_reauth', 'server_not_connected', 'selection_required', 'approval_required', 'not_in_manifest', 'consent_required', 'blocked_by_policy', 'held_export', 'not_granted', 'capability_disabled'];
+function visaFel(e) {
+  const k = e && e.code;
+  $('felText').textContent = k === 'held_export' && e.message ? e.message : FELEN[k] || 'Det gick inte att nå servern. Försök igen om en stund.';
+  $('fel').hidden = false; if (!lage) $('summa').textContent = 'Inget läge att visa än.';
+  console.error('dashboard', k, e && e.message);
+}
+async function uppdatera() {
+  clearTimeout(klocka);
+  try { taEmot(await fraga({ gor: 'lage' })); }
+  catch (e) { visaFel(e); if (STOPP.includes(e && e.code)) return; }
+  planera();
+}
+function planera() {                                  // ofta när någon spelar, annars sällan så att servern får vila
+  clearTimeout(klocka);
+  if ($('live').checked && !document.hidden) klocka = setTimeout(uppdatera, !$('fel').hidden ? 30000 : lage && lage.spelare.length ? 5000 : 20000);
+}
+function taEmot(l) { lage = l; $('fel').hidden = true; $('tid').textContent = 'Uppdaterad ' + new Date().toLocaleTimeString('sv-SE'); rita(); }
+// Gör något och visar resultatet. klar = text när det gick, angra = kommando som tar tillbaka det. Ger felet som text, annars ''.
+async function gor(k, klar, angra) {
+  clearTimeout(klocka); pagar++; document.body.setAttribute('aria-busy', 'true');
+  let fel = '';
+  try { const l = await fraga(k); fel = l.fel || ''; taEmot(l); if (!fel && klar) toast(klar, angra); }
+  catch (e) { visaFel(e); fel = $('felText').textContent; }
+  if (!--pagar) document.body.removeAttribute('aria-busy');
+  planera(); return fel;
+}
+let toastT = 0;
+function toast(text, angra) {
+  clearTimeout(toastT); $('toast').replaceChildren(text, ...(angra ? [el('button', { onclick: () => { $('toast').hidden = true; gor(angra, 'Ångrat'); } }, 'Ångra')] : [el('span')]));
+  $('toast').hidden = false; toastT = setTimeout(() => $('toast').hidden = true, angra ? 8000 : 3500);
+}
+
+// ---------------- kartan ----------------
+const SKROV = '<svg viewBox="-14 -14 28 28" aria-hidden="true"><path class="skrov" d="M13 0C8-6 1-7-10-6Q-12 0-10 6C1 7 8 6 13 0Z"/></svg>';
+const batar = new Map(); let vald = null;
+OMR.forEach((n, i) => $('karta').append(el('span', { class: 'sjo', style: `left:${SJOAR[i][0] * 100}%;top:${SJOAR[i][1] * 100}%` }, n)));
+const tomt = el('p', { class: 'tomkarta', hidden: true }, 'Ingen riktig spelare är inne, så bottarna vilar. De börjar åka när någon öppnar spelet.'); $('karta').append(tomt);
+function ritaKarta() {
+  const finns = new Set(), vill = [];
+  for (const [typ, lista] of [['spelare', lage.spelare], ['bott', lage.bottar.filter(b => b.inne)]]) for (const b of lista) {
+    const id = typ + b.id; finns.add(id);
+    let m = batar.get(id);
+    if (!m) { m = el('button', { class: 'bat ' + typ, onclick: () => valj(typ, b.id) }); m.innerHTML = SKROV; m.append(el('b')); batar.set(id, m); $('karta').append(m); }
+    m.style.left = b.x / B * 100 + '%'; m.style.top = b.y / H * 100 + '%';
+    m.firstChild.style.transform = `rotate(${b.h * 57.3}deg)`;
+    m.lastChild.textContent = b.namn || 'Fiskare'; m.setAttribute('aria-label', (typ === 'bott' ? 'Bott: ' : 'Spelare: ') + (b.namn || 'Fiskare'));
+    m.classList.toggle('vald', vald === id); vill.push([m, b, typ]);
+  }
+  for (const [id, m] of batar) if (!finns.has(id)) { m.remove(); batar.delete(id); }
+  // namnen visas där de får plats, spelarnas först
+  const W = $('karta').clientWidth, tagna = [];
+  for (const [m, b] of vill) {
+    m.classList.remove('tyst'); const w = m.lastChild.offsetWidth / 2, x = b.x / B * W, y = b.y / H * W * 11 / 16 + 22, r = [x - w, y - 12, x + w, y + 14];
+    if (tagna.some(t => r[0] < t[2] && r[2] > t[0] && r[1] < t[3] && r[3] > t[1])) m.classList.add('tyst'); else tagna.push(r);
+  }
+  tomt.hidden = lage.spelare.length > 0;
+}
+addEventListener('resize', () => lage && ritaKarta());
+function valj(typ, id) {
+  vald = typ + id; ritaKarta();
+  const r = rader.get(vald); if (r) { oppna(r, true); r.el.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); }
+}
+
+// ---------------- listorna ----------------
+// Varje rad behåller sitt element, så att ett öppet formulär inte ändras när läget hämtas på nytt.
+const rader = new Map(); let oppen = null;
+const syssla = b => b.v > 8 ? 'Åker' : Math.abs(b.f) === 2 ? 'Drar upp en fisk' : b.f ? 'Väntar på napp' : 'Ligger still';
+function rad(typ, d) {
+  const r = { typ, id: d.id, d, namn: el('b'), marke: el('span', { class: 'marke', hidden: true }), info: el('small'), gor: el('span', { class: 'gor' }), panel: null };
+  r.knapp = el('button', { class: 'oppna', 'aria-expanded': 'false', onclick: () => oppna(r, r !== oppen) }, r.namn, r.marke, r.info);
+  if (typ === 'bott') r.pa = el('input', { type: 'checkbox', onchange: async () => { const av = !r.pa.checked, n = r.d.namn; const fel = await gor({ gor: 'bott', id: r.id, av }, n + (av ? ' är avstängd' : ' är på')); if (fel) { toast(fel); rita(); } } });
+  r.el = el('div', { class: 'rad' }, el('div', {}, r.knapp, r.gor, r.pa && el('span', { class: 'vax' }, r.pa, el('i'))));
+  rader.set(typ + d.id, r); return r;
+}
+function fyll(r, d) {
+  r.d = d; const bott = r.typ === 'bott', inne = !bott || d.inne, plats = d.x != null ? omrade(d.x, d.y) : '';
+  r.namn.textContent = d.namn || 'Utan namn'; r.marke.hidden = !d.dold; r.marke.textContent = 'Visas som Fiskare';
+  const gor = inne ? syssla(d) : d.av ? 'Avstängd' : lage.vaken ? 'Väntar på sin tur' : 'Vilar';
+  r.info.replaceChildren(['Level ' + d.level, batNamn(d.bat), inne && plats, !bott && (d.inne < 60 ? 'kom nyss' : 'inne ' + lang(d.inne))].filter(Boolean).join(' · '), el('span', { class: 'smal' }, ' · ' + gor));
+  r.gor.textContent = gor; r.el.classList.toggle('ute', !inne);
+  if (r.pa) { if (!pagar) r.pa.checked = !d.av; r.pa.setAttribute('aria-label', d.namn + ' på eller av'); }
+}
+function lista(plats, typ, data) {
+  const el_ = data.map(d => { const r = rader.get(typ + d.id) || rad(typ, d); fyll(r, d); return r.el; });
+  const kvar = new Set(data.map(d => typ + d.id));
+  for (const [k, r] of rader) if (r.typ === typ && !kvar.has(k)) { if (oppen === r) oppen = null; r.el.remove(); rader.delete(k); }
+  el_.forEach((e, i) => { if (plats.children[i] !== e) plats.insertBefore(e, plats.children[i] || null); });
+}
+function rita() {
+  const s = lage.spelare, b = lage.bottar, inne = b.filter(x => x.inne).length;
+  $('summa').textContent = `${flera(s.length, 'spelare', 'spelare')} och ${flera(inne, 'bott', 'bottar')} är inne`;
+  lista($('spelare'), 'spelare', [...s].sort((a, c) => c.inne - a.inne)); $('ingaSpelare').hidden = s.length > 0;
+  // formuläret som är öppet flyttar sig inte medan man skriver
+  if (!(oppen && oppen.typ === 'bott' && oppen.panel && b.length === $('bottar').children.length)) lista($('bottar'), 'bott', [...b].sort((a, c) => c.inne - a.inne || a.av - c.av || c.level - a.level));
+  else for (const d of b) { const r = rader.get('bott' + d.id); if (r) fyll(r, d); }
+  if (!pagar) $('antal').textContent = lage.inne;
+  $('farre').disabled = lage.inne <= 0; $('fler').disabled = lage.inne >= Math.min(lage.granser.inne, b.filter(x => !x.av).length);
+  $('ny').disabled = b.length >= lage.granser.bottar;
+  ritaOvrigt(); ritaKarta(); aterstallUtkast();
+}
+function ritaOvrigt() {
+  const kl = t => new Date(t).toLocaleString('sv-SE', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
+  const grupper = [
+    ['Dolda namn', 'De här namnen visas som Fiskare för andra spelare.', lage.dolda.map(n => [n, 'Visa igen', { gor: 'visa', namn: n }, n + ' visas igen'])],
+    ['Bortkopplade', 'De kan spela, men ser inga andra båtar och syns inte.', lage.stangda.map(x => [(x.namn || 'Utan namn') + ', till ' + kl(x.till), 'Släpp in', { gor: 'slapp', id: x.id }, (x.namn || 'Spelaren') + ' får komma in igen'])],
+    ['Borttagna bottar', '', lage.borttagna.map(x => [x.namn + ', level ' + x.level, 'Ta tillbaka', { gor: 'aterstall', id: x.id }, x.namn + ' är tillbaka'])],
+  ];
+  $('ovrigt').replaceChildren(...grupper.filter(g => g[2].length).map(([h, t, poster]) => el('section', { class: 'kort' }, el('h3', {}, h), t && el('p', { class: 'liten' }, t),
+    ...poster.map(([text, knapp, k, klar]) => el('div', { class: 'post' }, el('span', {}, text), el('button', { class: 'knapp vit', onclick: async e => { e.target.disabled = true; const fel = await gor(k, klar); if (fel) toast(fel); } }, knapp))))));
+}
+function oppna(r, visa) {
+  if (oppen) { oppen.panel?.remove(); oppen.panel = null; oppen.knapp.setAttribute('aria-expanded', 'false'); if (oppen === r && !visa) { oppen = null; vald = null; if (lage) rita(); return; } oppen = null; }
+  if (!visa) return;
+  stangNy(); oppen = r; vald = r.typ + r.id; r.knapp.setAttribute('aria-expanded', 'true');
+  r.panel = r.typ === 'bott' ? formular(r.d) : spelarpanel(r); r.el.append(r.panel); ritaKarta();
+}
+function spelarpanel(r) {
+  const d = r.d, fel = el('p', { class: 'felet', hidden: true });
+  const kor = async (k, klar, angra) => { const f = await gor(k, klar, angra); fel.textContent = f; fel.hidden = !f; if (!f && oppen === r) oppna(r, false); };
+  const namn = d.namn || 'Spelaren', stang = (min, t) => el('button', { class: 'knapp rod', onclick: () => kor({ gor: 'stang', id: r.id, minuter: min }, namn + ' är bortkopplad', { gor: 'slapp', id: r.id }) }, t);
+  return el('div', { class: 'panel' },
+    d.namn && d.namn !== 'Fiskare' && el('div', { class: 'knappar' }, d.dold
+      ? el('button', { class: 'knapp', onclick: () => kor({ gor: 'visa', namn: d.namn }, namn + ' visas igen') }, 'Visa namnet igen')
+      : el('button', { class: 'knapp', onclick: () => kor({ gor: 'dolj', namn: d.namn }, 'Namnet är dolt', { gor: 'visa', namn: d.namn }) }, 'Dölj namnet'),
+      el('span', { class: 'liten' }, d.dold ? 'Andra ser Fiskare i stället.' : 'Andra ser då Fiskare i stället.')),
+    el('h3', {}, 'Koppla bort'), el('div', { class: 'knappar' }, stang(60, '1 timme'), stang(1440, '1 dygn')),
+    el('p', { class: 'liten' }, 'Spelet fortsätter för spelaren, men utan andra båtar, och ingen annan ser båten. Det gäller alla på samma wifi.'), fel);
+}
+// formuläret för en bott. d = null: en ny
+function formular(d, utkast) {
+  const g = lage.granser, v = utkast || { namn: d ? d.namn : '', level: d ? d.level : 5, bat: d && d.egenBat ? d.bat : '', gillar: d ? d.gillar : [0, 2] };
+  const namn = el('input', { type: 'text', id: 'fNamn', maxLength: 16, value: v.namn, autocomplete: 'off' });
+  const level = el('input', { type: 'number', id: 'fLevel', min: 1, max: g.level, value: v.level, inputMode: 'numeric' });
+  const bat = el('select', { id: 'fBat' }, el('option', { value: '' }, 'Följer leveln'), ...g.batar.map(b => el('option', { value: b }, batNamn(b)))); bat.value = v.bat;
+  const sjoar = OMR.slice(0, g.omraden).map((n, i) => [i, el('input', { type: 'checkbox', checked: v.gillar.includes(i) }), n]);
+  const fel = el('p', { class: 'felet', role: 'alert', hidden: true }), spara = el('button', { class: 'knapp' }, d ? 'Spara' : 'Lägg till');
+  const las = () => ({ namn: namn.value, level: +level.value, bat: bat.value, gillar: sjoar.filter(s => s[1].checked).map(s => s[0]) });
+  const nyttId = 'bottx' + Array.from(crypto.getRandomValues(new Uint8Array(8)), x => (x % 36).toString(36)).join('');
+  const f = el('form', { class: 'panel', noValidate: true, onsubmit: async e => {
+    e.preventDefault(); const n = las(), k = d ? { gor: 'bott', id: d.id } : { gor: 'nybott', id: nyttId };
+    if (!d || n.namn !== d.namn) k.namn = n.namn;
+    if (!d || n.level !== v0.level) k.level = n.level;
+    if (!d || n.bat !== v0.bat) k.bat = n.bat || null;
+    if (!d || n.gillar.join() !== v0.gillar.slice().sort().join()) k.gillar = n.gillar;
+    spara.disabled = true; const t = await gor(k, n.namn.trim() + (d ? ' är sparad' : ' är inne')); spara.disabled = false;
+    fel.textContent = t; fel.hidden = !t; if (t) return;
+    if (!d) stangNy(); else if (oppen && oppen.id === d.id) oppna(oppen, false);
+  } },
+    el('div', { class: 'falt' }, el('label', {}, 'Namn', namn), el('label', {}, 'Level, högst ' + g.level, level), el('label', {}, 'Båt', bat)),
+    el('fieldset', { class: 'sjoar' }, el('legend', {}, 'Favoritsjöar'), el('div', {}, ...sjoar.map(([, i, n]) => el('label', {}, i, n)))),
+    el('div', { class: 'knappar' }, spara, el('button', { type: 'button', class: 'knapp vit', onclick: () => d ? oppna(oppen, false) : stangNy() }, 'Avbryt'),
+      d && el('button', { type: 'button', class: 'knapp rod sist', onclick: async () => { const t = await gor({ gor: 'tabort', id: d.id }, d.namn + ' är borttagen', { gor: 'aterstall', id: d.id }); fel.textContent = t; fel.hidden = !t; } }, 'Ta bort')), fel);
+  const v0 = { level: d ? d.level : null, bat: d && d.egenBat ? d.bat : '', gillar: d ? d.gillar : [] };
+  f.las = las; return f;
+}
+const stangNy = () => $('nyPlats').replaceChildren();
+$('ny').onclick = () => { if (!lage) return; if ($('nyPlats').firstChild) return stangNy(); if (oppen) oppna(oppen, false); $('nyPlats').append(formular(null)); $('fNamn').focus(); };
+async function antal(steg) {
+  if (!lage) return; const n = Math.max(0, Math.min(lage.granser.inne, +$('antal').textContent + steg));
+  $('antal').textContent = n; clearTimeout(antal.t);     // vänta tills man har tryckt klart
+  antal.t = setTimeout(async () => { const fel = await gor({ gor: 'inne', antal: n }, flera(n, 'bott', 'bottar') + ' inne samtidigt'); if (fel) toast(fel); }, 700);
+}
+$('farre').onclick = () => antal(-1); $('fler').onclick = () => antal(1);
+
+// ---------------- start ----------------
+// det man höll på att skriva finns kvar om sidan uppdateras
+let utkast = null;
+function start(sparat) {
+  utkast = sparat && sparat.utkast || null;
+  try { $('live').checked = localStorage.getItem('live') !== 'nej'; } catch (e) {}
+  $('live').onchange = () => { try { localStorage.setItem('live', $('live').checked ? 'ja' : 'nej'); } catch (e) {} $('live').checked ? uppdatera() : clearTimeout(klocka); };
+  $('igen').onclick = async () => { $('igen').disabled = true; await uppdatera(); $('igen').disabled = false; };
+  document.addEventListener('visibilitychange', () => document.hidden ? clearTimeout(klocka) : $('live').checked && !pagar && uppdatera());
+  uppdatera();
+}
+function aterstallUtkast() {
+  const u = utkast; utkast = null; if (!u) return;
+  if (!u.id) { $('nyPlats').replaceChildren(formular(null, u.falt)); return; }
+  const r = rader.get('bott' + u.id); if (r) { oppna(r, true); const f = formular(r.d, u.falt); r.panel.replaceWith(f); r.panel = f; }
+}
+const hot = window.claude && window.claude.hot;
+hot?.snapshot?.(() => { const f = $('nyPlats').firstChild || (oppen && oppen.typ === 'bott' && oppen.panel); return { utkast: f && f.las ? { id: $('nyPlats').firstChild ? null : oppen.id, falt: f.las() } : null }; });
+if (hot?.ready) hot.ready(start); else start(hot?.data);
+}
+</script>
+</body>
+</html>

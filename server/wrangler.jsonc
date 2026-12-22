@@ -4,6 +4,8 @@
   "main": "src/index.js",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
+  // vägen in för Melvins dashboard (src/skotsel.js). Svaren sparas inte längre än de behövs.
+  "workflows": [{ "name": "fiske-skotsel", "binding": "SKOTSEL", "class_name": "Skotsel", "default_retention": { "success_retention": "5 minutes", "error_retention": "1 day" } }],
   "durable_objects": { "bindings": [{ "name": "VARLD", "class_name": "Varld" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Varld"] }]
 }

@@ -6,8 +6,8 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import { platserNu, GULD, DIAMANT } from './src/platser.js';
 import { ZONER } from './src/platsdata.js';
-import { strandfalt, omradesfalt, OMR } from './verktyg/karta.mjs';
-const { fritt } = strandfalt(), omrade = omradesfalt(), TIM = +process.argv[2] || 60;
+import { strandfalt, omradesfalt, nabart, oppnaFor, OMR } from './verktyg/karta.mjs';
+const { fritt, bredd } = strandfalt(), omrade = omradesfalt(), TIM = +process.argv[2] || 60;
 
 // ---------- var och när ----------
 const start = 1.8e12, sedda = new Map(); let guld = 0, dia = 0, n = 0, paus = 0;
@@ -30,12 +30,12 @@ function nyttSpel(lagring = {}) {
   vm.createContext(c); vm.runInContext(kod, c); return c.window.Platser;
 }
 const somLista = f => f.map(p => [p.id, p.typ, p.x, p.y, p.antal, Math.round((p.till - klocka) / 1000)]);
-const mellan = (a, b) => a + Math.random() * (b - a), FRAN = [0, 0, 0, 2, 2, 4, 2, 6];
+const mellan = (a, b) => a + Math.random() * (b - a), NAR = OMR.map((_, o) => nabart(o, fritt, omrade)), GB = bredd / 50;
 // fiskar där den är, åker till en ny plats då och då, och åker till guld och diamant när den ser dem på skärmen
 function spela(delade, o, fart) {
-  const P = nyttSpel(), oppna = new Set([0, o]); for (let k = o; k; k = FRAN[k]) oppna.add(FRAN[k]);
+  const P = nyttSpel(), oppna = oppnaFor(o), sett = new Set();
   const B = { redo: true, bat: { x: 0, y: 0 }, fritt: (x, y) => oppna.has(omrade(x, y)) ? fritt(x, y) : -100 }, b = B.bat;
-  const vatten = nara => { for (let i = 0; ; i++) { if (i > 300) nara = false; const x = nara ? b.x + mellan(-3000, 3000) : mellan(800, 31200), y = nara ? b.y + mellan(-3000, 3000) : mellan(800, 21200); if (omrade(x, y) === o && fritt(x, y) > 200) return { x, y }; } };
+  const vatten = nara => { for (let i = 0; ; i++) { if (i > 300) nara = false; const x = nara ? b.x + mellan(-3000, 3000) : mellan(800, 31200), y = nara ? b.y + mellan(-3000, 3000) : mellan(800, 21200); if (omrade(x, y) === o && fritt(x, y) > 200 && NAR[o][Math.floor(y / 50) * GB + Math.floor(x / 50)]) return { x, y }; } };
   Object.assign(b, vatten()); klocka = start + mellan(0, 1e10);
   let s = 0, koll = 0, kast = 0, flytt = 6; const fangst = { vanlig: 0, guld: 0, diamant: 0 };
   const steg = dt => {
@@ -45,26 +45,26 @@ function spela(delade, o, fart) {
   const aka = m => { const t = Math.hypot(m.x - b.x, m.y - b.y) * 1.25 / fart, x = b.x, y = b.y; for (let i = 1; i <= t; i++) { b.x = x + (m.x - x) * i / t; b.y = y + (m.y - y) * i / t; steg(1); } b.x = m.x; b.y = m.y; steg(1); };
   while (s < TIM * 3600) {
     const syns = P.ringar.filter(q => !q.borta && Math.abs(q.x - b.x) < 1655 && Math.abs(q.y - b.y) < 3268 && B.fritt(q.x, q.y) > 150);
+    for (const q of syns) if (q.typ === 'guld') sett.add(q.id);
     const q = syns.sort((a, c) => (a.typ === 'guld') - (c.typ === 'guld') || Math.hypot(a.x - b.x, a.y - b.y) - Math.hypot(c.x - b.x, c.y - b.y))[0];
     if (q && Math.hypot(q.x - b.x, q.y - b.y) > 280) { aka(q); continue; }
     if (!q && --flytt < 0) { flytt = mellan(4, 12); aka(vatten(true)); }
     const plats = P.vid(b.x, b.y); for (let t = (4.75 / 1.3 / plats.napp + 8.8) * 1.15; t > 0; t -= 1.5) steg(1.5);
     fangst[plats.niva]++; P.fangat(plats); kast++;
   }
-  return [fangst.guld / kast, fangst.diamant / kast];
+  return [fangst.guld / kast, fangst.diamant / kast, s / 60 / sett.size];
 }
-const pr = x => (x * 100).toFixed(1).padStart(5) + ' %', summa = [0, 0, 0, 0];
-console.log('Andel av kasten på    guld: egna  delade  diamant: egna  delade');
-OMR.forEach((namn, o) => {
-  const m = [false, true].map(d => { const r = [190, 500].map(f => spela(d, o, f)); return [0, 1].map(i => (r[0][i] + r[1][i]) / 2); });
-  console.log(namn.padEnd(26), pr(m[0][0]), pr(m[1][0]), '        ', pr(m[0][1]), pr(m[1][1]));
-  [m[0][0], m[1][0], m[0][1], m[1][1]].forEach((v, i) => summa[i] += v / 8);
-});
-console.log('Alla områden'.padEnd(26), pr(summa[0]), pr(summa[1]), '        ', pr(summa[2]), pr(summa[3]));
-assert(Math.abs(summa[1] / summa[0] - 1) < .2, 'guld är lika sällsynt som med egna platser'); assert(Math.abs(summa[3] / summa[2] - 1) < .25, 'diamant är lika sällsynt');
-// hälften så ofta som före 2026-12-22, då det var 18 % guld och 4,8 % diamant (Melvin)
-assert(Math.abs(summa[1] / .09 - 1) < .2, 'andelen guld'); assert(Math.abs(summa[3] / .024 - 1) < .25, 'andelen diamant');
-
+// guld och diamant (andel av kasten) och minuter mellan nya guldplatser på skärmen, i snitt för en långsam och en snabb båt
+const pr = x => (x * 100).toFixed(1).padStart(5) + ' %', snitt = l => l.reduce((a, b) => a + b) / l.length;
+const matt = OMR.map((_, o) => [false, true].map(d => { const [a, b] = [190, 500].map(f => spela(d, o, f)); return a.map((v, i) => (v + b[i]) / 2); }));
+const alla = [0, 1].map(d => [0, 1, 2].map(i => snitt(matt.map(m => m[d][i]))));
+console.log('Andel av kasten på    guld: egna  delade  diamant: egna  delade   minuter mellan nya guldplatser: egna  delade');
+[...matt, alla].forEach((m, o) => console.log((OMR[o] || 'Alla områden').padEnd(26), pr(m[0][0]), pr(m[1][0]), '        ', pr(m[0][1]), pr(m[1][1]), '                          ', m[0][2].toFixed(1).padStart(5), m[1][2].toFixed(1).padStart(6)));
+if (process.env.MATT) process.exit();                    // bara siffrorna
+assert(Math.abs(alla[1][0] / alla[0][0] - 1) < .2, 'guld är lika sällsynt som med egna platser'); assert(Math.abs(alla[1][1] / alla[0][1] - 1) < .25, 'diamant är lika sällsynt');
+// ungefär lika ofta i alla sjöar, och 10 % mer sällan än förut (Melvin 2026-12-22: 9,5 % guld och 2,5 % diamant blev 8,6 och 2,3)
+matt.forEach((m, o) => { for (const [i, t] of [[0, .2], [1, .35], [2, .2]]) assert(Math.abs(m[1][i] / alla[1][i] - 1) < t, `${OMR[o]} har lika många som de andra`); });
+assert(Math.abs(alla[1][0] / .086 - 1) < .12, 'andelen guld'); assert(Math.abs(alla[1][1] / .023 - 1) < .2, 'andelen diamant');
 // ---------- två spelare på samma plats, och omstart ----------
 klocka = start; const B = { redo: true, bat: { x: 0, y: 0 }, fritt }, lista = [['g1-1', 'guld', 7000, 15000, 3, 300], ['g2-1', 'guld', 9000, 15000, 4, 300]], minne = {};
 const a = nyttSpel(minne), b = nyttSpel(); for (const P of [a, b]) { P.delade(lista, 1); P.uppdatera(.05, B); }

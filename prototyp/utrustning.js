@@ -116,11 +116,15 @@ window.utrustning = {
     const hogsta = L.reduce((m, x, j) => ager.includes(x.id) ? j : m, 0);
     return i <= hogsta + 1;
   },
+  // priset just nu: lägre under en rea (live.js). Rangordningen räknas alltid på det vanliga priset.
+  pris: s => Math.round(s.pris * (1 - (window.LIVE ? window.LIVE.rea(typAv(s.id)) : 0) / 100)),
+  // finns det något bättre kvar att köpa i kategorin?
+  kvar(typ) { return typer[typ].some(s => this.bättreAn(typ, s)); },
   foregaende: (typ, s) => typer[typ][typer[typ].indexOf(s) - 1] || null,
   kop(id) {
-    const typ = typAv(id), sak = hitta(typ, id), S = window.SPEL.S, u = lage();
-    if (u.ager.includes(id) || S.pengar < sak.pris || !this.bättreAn(typ, sak) || !this.upplast(typ, sak)) return false;
-    S.pengar -= sak.pris; u.ager.push(id); u[typ] = id;
+    const typ = typAv(id), sak = hitta(typ, id), S = window.SPEL.S, u = lage(), pris = this.pris(sak);
+    if (u.ager.includes(id) || S.pengar < pris || !this.bättreAn(typ, sak) || !this.upplast(typ, sak)) return false;
+    S.pengar -= pris; u.ager.push(id); u[typ] = id;
     window.SPEL.spara(); window.SPEL.ritaPengar(); this.meddela();
     return true;
   },

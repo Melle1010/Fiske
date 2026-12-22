@@ -11,6 +11,7 @@ Designen är inte spikad än. Just nu finns en prototyp för att prova fiskarna,
 | `prototyp/` | Den spelbara prototypen (HTML, CSS och JavaScript, inga byggsteg). |
 | `fiskar/` | 124 svenska fiskarter som `png` och `svg`, `fiskar.json` med namn och fakta, en översiktsbild, stilmallen (abborren) och verktygen som ritar fiskarna. Se `fiskar/LASMIG.md`. |
 | `fiskdesign/` | De allra första fiskdesignerna. |
+| `live/` | Skärmbilder på hur liveeventen ser ut. |
 
 ## Prototypen
 
@@ -31,6 +32,25 @@ Varje fisk kan få upp till tre sorters modifieringar, som multiplicerar priset:
 - **Ursprung**: Vild, Djuphavs, Frusen, Spöklik, Uråldrig, Månfisk, Stormfödd, Mytisk, Kunglig, Gudomlig.
 
 Den sista i varje grupp är nästan omöjlig att få (1 på 25 000 fiskar med startutrustningen, som bäst ungefär 1 på 3 000). De är en bonus: de visas som ??? i indexet tills man fångat en och räknas inte in i kombinationerna eller det som krävs för ett guldigt artkort.
+
+## Liveevent
+
+Ett liveevent gäller för alla spelare under en bestämd tid, t.ex. båtrea eller extra tur i 2 timmar. Starta ett genom att lägga in en rad i `prototyp/live.json` och pusha till `main`:
+
+```json
+{
+  "event": [
+    { "typ": "batrea", "start": "2026-12-27T18:00", "timmar": 2, "procent": 20 },
+    { "typ": "extratur", "start": "2026-12-28T18:00", "timmar": 2, "procent": 50 }
+  ]
+}
+```
+
+- `start` är klockslaget på spelarens telefon, alltså svensk tid för den som är i Sverige.
+- Öppna spel hämtar schemat var femte minut och när man kommer tillbaka till spelet. Lägg därför in eventet minst en kvart i förväg.
+- Eventet börjar och slutar av sig självt. Gamla rader gör ingen skada, men kan tas bort.
+- `node test/live.js` kontrollerar schemat och körs innan spelet läggs ut, så ett skrivfel stoppas i stället för att eventet tyst uteblir.
+- Nya sorters event läggs till i `TYPER` i `prototyp/live.js`. Inget om eventen sparas i spelarnas sparade spel.
 
 ## Stil
 

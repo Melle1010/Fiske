@@ -25,6 +25,8 @@ jobs:
       - uses: actions/checkout@v4
       # stoppar utläggningen om ändringen skulle förstöra gamla sparade spel
       - run: node test/sparfiler.js
+      # stoppar utläggningen om det står något fel i liveevent-schemat (live.json)
+      - run: node test/live.js
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

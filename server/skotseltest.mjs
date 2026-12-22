@@ -1,7 +1,7 @@
 // Testar dashboardens del av servern (src/skotsel.js) utan server: node skotseltest.mjs
 import assert from 'node:assert';
 import { skotsel, tomt, arStangd, natet, stada, visatNamn } from './src/skotsel.js';
-import { Bottar, bottlista, levelVid, timVid, oppnaVid, LEVEL_MAX, BATTYPER } from './src/bottar.js';
+import { Bottar, bottlista, levelVid, timVid, oppnaVid, LEVEL_MAX, BATTYPER, KLART } from './src/bottar.js';
 import { narmasteVatten } from './src/platser.js';
 import { bossarna } from './src/bossar.js';
 import { strandfalt, omradesfalt } from './verktyg/karta.mjs';
@@ -28,7 +28,8 @@ l = await skotsel(v, { gor: 'bott', id: 'bott1', namn: ' Gäddkalle ', level: 22
 assert(!l.fel, l.fel); assert.strictEqual(bott(l, 'bott1').namn, 'Gäddkalle'); assert.strictEqual(bott(l, 'bott1').level, 22); assert.strictEqual(bott(l, 'bott1').bat, 'alu'); assert(bott(l, 'bott1').egenBat);
 for (const b of l.bottar) assert.deepStrictEqual([b.x, b.y, b.inne], fore[b.id], 'alla fortsätter där de var');
 l = await skotsel(v, { gor: 'bott', id: 'bott1', bat: null }); assert.strictEqual(bott(l, 'bott1').bat, 'plast', 'båten följer leveln igen'); assert.strictEqual(bott(l, 'bott1').namn, 'Gäddkalle');
-for (let i = 1; i <= LEVEL_MAX; i++) { l = await skotsel(v, { gor: 'bott', id: 'bott5', level: i }); assert.strictEqual(bott(l, 'bott5').level, i); assert(oppnaVid(v.bottar.lista[4].tim) < 32, 'aldrig Fjällsjön'); }
+for (let i = 1; i <= LEVEL_MAX; i += i < 100 ? 1 : 29) { l = await skotsel(v, { gor: 'bott', id: 'bott5', level: i }); assert.strictEqual(bott(l, 'bott5').level, i); }
+l = await skotsel(v, { gor: 'bott', id: 'bott5', level: LEVEL_MAX }); assert.deepStrictEqual([bott(l, 'bott5').level, bott(l, 'bott5').oppna, bott(l, 'bott5').klart], [LEVEL_MAX, 255, 1], 'hela spelet');
 // lägre level: den får inte bli kvar i ett område som är låst för den
 for (let i = 0; i < 40; i++) {
   const w = varld(); await skotsel(w, { gor: 'bott', id: 'bott5', level: 1 }); const b = w.bottar.lista[4];
@@ -38,7 +39,7 @@ for (let i = 0; i < 40; i++) {
 function omradesfaltet(x, y) { return (omradesfaltet.f ??= omradesfalt())(x, y); }
 
 // det som inte går
-for (const [k, text] of [[{ namn: 'Kuk' }, 'Det namnet'], [{ namn: 'a' }, 'minst två'], [{ namn: 'storgäddan' }, 'redan'], [{ level: 0 }, 'level'], [{ level: LEVEL_MAX + 1 }, 'level'], [{ level: 2.5 }, 'level'], [{ bat: 'ubåt' }, 'båten'], [{ gillar: [] }, 'område'], [{ gillar: [6] }, 'område'], [{ namn: 5 }, 'namn']]) {
+for (const [k, text] of [[{ namn: 'Kuk' }, 'Det namnet'], [{ namn: 'a' }, 'minst två'], [{ namn: 'storgäddan' }, 'redan'], [{ level: 0 }, 'level'], [{ level: LEVEL_MAX + 1 }, 'level'], [{ level: 2.5 }, 'level'], [{ bat: 'ubåt' }, 'båten'], [{ gillar: [] }, 'område'], [{ gillar: [8] }, 'område'], [{ namn: 5 }, 'namn']]) {
   const innan = JSON.stringify(v.val); l = await skotsel(v, { gor: 'bott', id: 'bott1', ...k });
   assert(l.fel && l.fel.includes(text), JSON.stringify(k) + ' ' + l.fel); assert.strictEqual(JSON.stringify(v.val), innan);
 }
@@ -75,10 +76,11 @@ await skotsel(v, { gor: 'stang', id: 'p1', minuter: 5 }); l = await skotsel(v, {
 v.utanVal = true; assert((await skotsel(v, { gor: 'inne', antal: 2 })).fel); assert(!(await skotsel(v, { gor: 'lage' })).fel);
 
 // bottarnas vanor, flera på en gång, in och ut, flytta
-v = varld(); l = await skotsel(v, { gor: 'bott', id: 'bott2', tak: 25, takt: .5, kast: [2, 9], lugn: 2, paus: .5, langt: 0 }); assert(!l.fel, l.fel);
-{ const b = bott(l, 'bott2'); assert.deepStrictEqual([b.tak, b.takt, b.kast, b.lugn, b.paus, b.langt, b.andrad], [25, .5, [2, 9], 2, .5, 0, true]); }
-for (const k of [{ tak: 34 }, { takt: -1 }, { kast: [5, 2] }, { kast: [1] }, { lugn: 0 }, { paus: 2 }, { langt: 'x' }]) assert((await skotsel(v, { gor: 'bott', id: 'bott2', ...k })).fel, JSON.stringify(k));
-l = await skotsel(v, { gor: 'bottoriginal', id: 'bott2' }); assert.deepStrictEqual([bott(l, 'bott2').takt, bott(l, 'bott2').andrad], [.25, false]);
+v = varld(); l = await skotsel(v, { gor: 'bott', id: 'bott2', hogst: 25, takt: .5, kast: [2, 9], lugn: 2, paus: .5, langt: 0 }); assert(!l.fel, l.fel);
+{ const b = bott(l, 'bott2'); assert.deepStrictEqual([b.hogst, b.takt, b.kast, b.lugn, b.paus, b.langt, b.andrad], [25, .5, [2, 9], 2, .5, 0, true]); }
+l = await skotsel(v, { gor: 'bott', id: 'bott2', hogst: null }); assert(!l.fel && bott(l, 'bott2').hogst === null, 'inget tak');
+for (const k of [{ hogst: 1000 }, { hogst: 0 }, { takt: -1 }, { kast: [5, 2] }, { kast: [1] }, { lugn: 0 }, { paus: 2 }, { langt: 'x' }]) assert((await skotsel(v, { gor: 'bott', id: 'bott2', ...k })).fel, JSON.stringify(k));
+l = await skotsel(v, { gor: 'bottoriginal', id: 'bott2' }); assert.deepStrictEqual([bott(l, 'bott2').takt, bott(l, 'bott2').andrad], [.9, false]);
 l = await skotsel(v, { gor: 'bottgrupp', ids: ['bott1', 'bott2', 'bott3'], vad: 'av' }); assert.strictEqual(l.bottar.filter(b => b.av).length, 3); assert.strictEqual(inne(l), 10);
 l = await skotsel(v, { gor: 'bottgrupp', ids: ['bott1', 'bott2'], vad: 'tabort' }); assert.strictEqual(l.bottar.length, 13); assert.strictEqual(l.borttagna.length, 2);
 l = await skotsel(v, { gor: 'bottgrupp', ids: ['bott3'], vad: 'pa' }); assert(!bott(l, 'bott3').av); assert((await skotsel(v, { gor: 'bottgrupp', ids: [], vad: 'av' })).fel);
@@ -125,7 +127,7 @@ l = await skotsel(v, { gor: 'sparapaket', namn: 'min fest', event: EV.event.slic
 // alla båtar klarar rutterna utan att åka upp på land, även de som bara går att välja i dashboarden
 const { strand } = strandfalt();
 for (const bat of BATTYPER) {
-  v = varld(); v.val.bottar = Object.fromEntries(bottlista().map(b => [b.id, { bat }])); v.val.inne = 20; const b = new Bottar(null, 0, v.val); let mitt = 1e9, minst = 1e9;
+  v = varld(); v.val.bottar = Object.fromEntries(bottlista().map((b, i) => [b.id, { bat, start: i % 2 ? KLART : 11 }])); v.val.inne = 20; const b = new Bottar(null, 0, v.val); let mitt = 1e9, minst = 1e9;
   for (let t = 0; t < 4 * 36e5;) for (const a of b.stega(t += 250)) { const s = a.sim; assert.strictEqual(s.bat, bat); mitt = Math.min(mitt, strand(s.x, s.y)); for (const d of [-120, 120]) minst = Math.min(minst, strand(s.x + Math.cos(s.h) * d, s.y + Math.sin(s.h) * d)); }
   console.log(bat.padEnd(9), 'närmast land:', Math.round(mitt), 'fören:', Math.round(minst)); assert(mitt > 75 && minst > -20, 'aldrig på land');
 }

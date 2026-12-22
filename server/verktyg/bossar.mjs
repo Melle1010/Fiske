@@ -10,7 +10,8 @@ const { bredd, hojd, strand, fritt } = strandfalt(), omrade = omradesfalt();
 const FLEST = 10;                                  // så många ställen att välja mellan i varje område
 const OPPET = 520;                                 // så långt till land och till andra områden, så att det finns plats för allas båtar runt bossen
 const KARTKANT = 2600;                             // inte närmare kartans kant än så här, så att det är hav åt alla håll i 3D-vyn
-const BOTT_OMR = 5;                                // bottarna kommer aldrig till Fjällsjön, Skärgården och Havet (OPPET_MAX i src/bottar.js)
+const MED_VAG = 5;                                 // i de fem första områdena väljs bara ställen som bottarna kan åka till. I de tre sista valdes de innan
+                                                   // bottarna kom dit och får ligga kvar. Tre av dem saknar väg, och till dem åker bottarna inte.
 const BREDD = 340, LANGST = 3500, VAGAR = 6;       // botten stannar högst BREDD från mitten (tillBoss i src/bottar.js)
 const nod = PLATSER.split(' ').map(t => { const [x, y, o] = t.split(',').map(Number); return [x * 5, y * 5, o]; });
 const avst = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -27,7 +28,7 @@ let fro = 5; const slump = () => { fro = (fro * 48271) % 2147483647; return fro 
 const platser = OMR.map((namn, o) => {
   const kand = [];
   for (let y = KARTKANT; y <= hojd - KARTKANT; y += 100) for (let x = KARTKANT; x <= bredd - KARTKANT; x += 100) {
-    if (omrade(x, y) === o && strand(x, y) > OPPET && inne(x, y, OPPET, o) && (o >= BOTT_OMR || vagar([x, y], o).length)) kand.push([x, y]);
+    if (omrade(x, y) === o && strand(x, y) > OPPET && inne(x, y, OPPET, o) && (o >= MED_VAG || vagar([x, y], o).length)) kand.push([x, y]);
   }
   // utspridda: så långt ifrån varandra som det går om alla ska få rum
   let val = [];
@@ -54,6 +55,6 @@ export const AUTO = { var: ${AUTO.var}, timmar: ${AUTO.timmar} };
 // Ställena i varje område: x,y i hundratal världsenheter, och efter kolonet numren på bottarnas fiskeställen (rutter.js) som det går att åka
 // rakt från, det närmaste först
 export const STALLEN = {
-${OMR.map((n, o) => `  ${n}: '${platser[o].map(q => q.map(v => v / 100).join() + (o < BOTT_OMR ? ':' + vagar(q, o).join('/') : '')).join(' ')}',`).join('\n')}
+${OMR.map((n, o) => `  ${n}: '${platser[o].map(q => [q.map(v => v / 100).join(), vagar(q, o).join('/')].filter(Boolean).join(':')).join(' ')}',`).join('\n')}
 };
 `);

@@ -5,8 +5,9 @@
 // ge dem saker (gåvor, se register.js), men aldrig att ta bort något.
 //
 // Kommandon: { gor: 'lage' }                                         bara titta
-//            { gor: 'bott', id, namn?, level?, bat?, gillar?, av?, tak?, takt?, kast?, lugn?, paus?, langt? }
-//                                                                    ändra en bott (bat: null = båten följer leveln, tak = högsta level)
+//            { gor: 'bott', id, namn?, level?, bat?, gillar?, av?, hogst?, takt?, kast?, lugn?, paus?, langt? }
+//                                                                    ändra en bott (bat: null = båten följer leveln, hogst = leveln där den
+//                                                                    slutar utvecklas, null = aldrig)
 //            { gor: 'nybott', id, namn, level, bat?, gillar? }       id väljs av sidan, så att samma kommando två gånger ger en bott
 //            { gor: 'tabort' | 'aterstall', id }                     en bott
 //            { gor: 'bottgrupp', ids, vad: 'pa' | 'av' | 'tabort' }  flera bottar
@@ -40,7 +41,7 @@
 // Varje kommando kan ha visa: { lista: sökord } | { nr } | { logg: true } | { statistik: true }, och då följer det med i svaret.
 // Svaret är alltid läget (se lage() längst ner), med { fel: text } om det inte gick.
 import { rentNamn, RESERV } from './namn.js';
-import { bottlista, levelVid, timVid, xpVid, oppnaVid, Bottar, BATTYPER, INNE, PASSTID, DYGN, LEVEL_MAX, OPPET_MAX, TAK_MAX } from './bottar.js';
+import { bottlista, levelVid, timVid, xpVid, oppnaVid, Bottar, BATTYPER, INNE, PASSTID, DYGN, KLART, LEVEL_MAX, OMRADEN } from './bottar.js';
 import { gava, event, bossdel, EVENT, MAX_GAVOR } from './register.js';
 import { kommande } from './bossar.js';
 import { BOSSAR } from './bossdata.js';
@@ -87,13 +88,13 @@ function egenskaper(val, k, id) {
   }
   if (k.bat !== undefined) { krav(k.bat === null || BATTYPER.includes(k.bat), 'Den båten finns inte.'); ut.bat = k.bat; }
   if (k.gillar !== undefined) {
-    krav(Array.isArray(k.gillar) && k.gillar.length && k.gillar.every(o => Number.isInteger(o) && o >= 0 && o < OPPET_MAX), 'Välj minst ett område.');
+    krav(Array.isArray(k.gillar) && k.gillar.length && k.gillar.every(o => Number.isInteger(o) && o >= 0 && o < OMRADEN), 'Välj minst ett område.');
     ut.gillar = [...new Set(k.gillar)];
   }
   if (k.av !== undefined) ut.av = !!k.av;
   // vanorna, se BOTTAR i bottar.js
   const mellan = (x, a, b, text) => { krav(Number.isFinite(x) && x >= a && x <= b, text); return Math.round(x * 1000) / 1000; };
-  if (k.tak !== undefined) { krav(Number.isInteger(k.tak) && k.tak >= 1 && k.tak <= LEVEL_MAX, `Välj en högsta level mellan 1 och ${LEVEL_MAX}.`); ut.tak = k.tak === LEVEL_MAX ? TAK_MAX : Math.min(TAK_MAX, timVid(k.tak + 1) - 1e-6); }
+  if (k.hogst !== undefined) { krav(k.hogst === null || (Number.isInteger(k.hogst) && k.hogst >= 1 && k.hogst <= LEVEL_MAX), `Lämna tomt eller välj en level mellan 1 och ${LEVEL_MAX}.`); ut.hogst = k.hogst; }
   if (k.takt !== undefined) ut.takt = mellan(k.takt, 0, 5, 'Utvecklingen ska vara mellan 0 och 500 %.');
   if (k.kast !== undefined) { krav(Array.isArray(k.kast) && k.kast.length === 2 && k.kast.every(Number.isInteger) && k.kast[0] >= 1 && k.kast[0] <= k.kast[1] && k.kast[1] <= 50, 'Skriv antal kast från 1 till 50, det minsta först.'); ut.kast = k.kast; }
   if (k.lugn !== undefined) ut.lugn = mellan(k.lugn, .2, 5, 'Pauserna ska vara mellan 20 och 500 %.');
@@ -115,10 +116,7 @@ function gor(v, k, nu) {
       krav(B, 'Den botten finns inte längre.');
       const e = egenskaper(val, k, B.id);
       if (e.start !== undefined && levelVid(nuTim) === k.level) delete e.start;       // samma level: den behåller det den har spelat
-      if (e.start !== undefined) {
-        e.tak = e.tak !== undefined ? Math.max(e.tak, e.start) : Math.min(TAK_MAX, Math.max(B.tak, e.start * 1.2 + .5));       // så att den kommer lite längre än så
-        if (sparade && sparade.b[B.id]) sparade.b[B.id].tim = e.start;
-      }
+      if (e.start !== undefined && sparade && sparade.b[B.id]) sparade.b[B.id].tim = e.start;
       val.bottar[B.id] = { ...val.bottar[B.id], ...e };
       if (e.av === false && B.av) forst = B.id;
       logg = `Ändrade botten ${e.namn && e.namn !== B.namn ? B.namn + ' till ' + e.namn : B.namn}` + (k.av === undefined ? '' : e.av ? ': avstängd' : ': på');
@@ -131,7 +129,7 @@ function gor(v, k, nu) {
       const e = egenskaper(val, { level: 1, gillar: [0], ...k }, k.id), r = (a, b) => Math.round((a + Math.random() * (b - a)) * 100) / 100, lugn = r(.7, 1.5);
       krav(e.namn, 'Skriv ett namn.');
       // vanorna slumpas, så att den inte spelar likadant som någon annan
-      val.egna.push({ id: k.id, tak: Math.min(TAK_MAX, e.start * 1.2 + 1), takt: r(.15, .3), kast: lugn > 1.1 ? [3, 6] : [1, 4], lugn, paus: r(.02, .08), langt: r(.25, .7), ...e }); forst = k.id; logg = 'Ny bott: ' + e.namn;
+      val.egna.push({ id: k.id, takt: r(.5, 1), kast: lugn > 1.1 ? [3, 6] : [1, 4], lugn, paus: r(.02, .08), langt: r(.25, .7), ...e }); forst = k.id; logg = 'Ny bott: ' + e.namn;
       break;
     }
     case 'tabort':
@@ -302,7 +300,7 @@ function lage(v, nu) {
   const bottar = bottlista(val).map(B => {
     const b = vaken ? v.bottar.lista.find(b => b.id === B.id) : null, s = b || (sparade && sparade.b[B.id]) || null, tim = s ? s.tim : B.start, sim = s && s.sim;
     return { id: B.id, namn: B.namn, level: levelVid(tim), bat: B.bat || (sim ? sim.bat : null), egenBat: !!B.bat, gillar: B.gillar, av: !!B.av, inne: !!(b && b.inne),
-      tim: Math.round(tim * 100) / 100, xp: Math.round(xpVid(tim)), oppna: oppnaVid(tim), tak: levelVid(B.tak), takt: B.takt, kast: B.kast, lugn: B.lugn, paus: B.paus, langt: B.langt,
+      tim: Math.round(tim * 100) / 100, xp: Math.round(xpVid(tim)), oppna: oppnaVid(tim), klart: Math.min(1, Math.round(tim / KLART * 100) / 100), hogst: B.hogst ?? null, takt: B.takt, kast: B.kast, lugn: B.lugn, paus: B.paus, langt: B.langt,
       egen: val.egna.some(e => e.id === B.id), andrad: !!val.bottar[B.id], ut: b && b.inne ? Math.round((b.ut - nu) / 1000) : null,
       ...(sim && { x: Math.round(sim.x), y: Math.round(sim.y), h: Math.round(sim.h * 100) / 100, v: sim.v > 8 ? Math.round(sim.v) : 0, f: sim.f }) };
   });
@@ -314,6 +312,6 @@ function lage(v, nu) {
     event: val.event.filter(e => e.slut === null || e.slut > nu), paket: val.paket, bossar: kommande(nu, 4),
     platser: platserNu(nu, val.egnaPlatser).finns.map(p => ({ id: p.id, typ: p.typ, x: p.x, y: p.y, antal: p.antal, fran: Math.round(p.fran), till: Math.round(p.till), egen: p.id[0] === 'm' })),
     dolda: val.dolda, stangda: val.stangda.filter(s => s.till > nu).map(({ id, namn, till }) => ({ id, namn, till })),
-    granser: { level: LEVEL_MAX, bottar: MAX_BOTTAR, inne: MAX_INNE, omraden: OPPET_MAX, batar: BATTYPER, event: EVENT },
+    granser: { level: LEVEL_MAX, bottar: MAX_BOTTAR, inne: MAX_INNE, omraden: OMRADEN, batar: BATTYPER, event: EVENT },
   };
 }

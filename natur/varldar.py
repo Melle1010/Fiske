@@ -115,7 +115,7 @@ def snar(fro, delar, gras_, farg, ormar=2, orm=N.BUNKE, blommor_=None):
             for k in range(nb): v = k * 2.4 + r.random(); z = h * (k + 1) / nb; q.append(T.blad(c + UPP * z + ut(v) * r.uniform(0, .16), ut(v, r.uniform(-.1, .7)).normalized(), UPP, l0 * r.uniform(.7, 1.2), b0))
             if blommor_ and i == 0: bl += blommor(r, [c + UPP * (h + .05) + ut(r.uniform(0, 6)) * r.uniform(0, .14) for _ in range(3)], blommor_)
         ut_.append((f's{i}', q, f, .4))
-    for _ in range(9): g += gro(r, r.uniform(-1.8, 1.8), r.uniform(-.35, .35), *gras_)
+    for _ in range(13): g += gro(r, r.uniform(-1.8, 1.8), r.uniform(-.35, .35), *gras_)
     visa(ut_ + [('o', o, orm, .45), ('g', g, farg, .4), ('b', bl, [(0, blommor_ or (1, 1, 1)), (1, blommor_ or (1, 1, 1))], .3)])
 def remsa(varld, n, bygg): SAKER[varld][n] = (bygg, 1.25, 4.4, 400, 10)
 
@@ -124,7 +124,7 @@ SAKER['afrika'], UPPIFRAN['afrika'] = {}, {}
 GULD = [(0, (.26, .175, .045)), (.45, (.46, .33, .095)), (1, (.68, .52, .20))]; GULDAX = [(0, (.40, .26, .10)), (1, (.72, .56, .30))]; SAVGRON = [(0, (.075, .095, .020)), (.5, (.145, .170, .036)), (1, (.27, .27, .075))]; AKACIA = [(0, (.055, .080, .014)), (.5, (.105, .140, .024)), (1, (.20, .225, .050))]; AKBARK = [(.3, (.075, .055, .040)), (.5, (.19, .145, .105)), (.7, (.33, .26, .195))]
 BAOBARK = [(.3, (.16, .125, .105)), (.5, (.33, .275, .24)), (.7, (.48, .42, .37))]; MAHOGNY = [(0, (.022, .058, .012)), (.5, (.045, .105, .018)), (1, (.10, .175, .034))]; TORN = [(0, (.090, .095, .035)), (.5, (.17, .175, .065)), (1, (.29, .28, .13))]; DADELGRON = [(0, (.055, .085, .030)), (.5, (.105, .145, .055)), (1, (.20, .235, .105))]; ROST = [(.045, .024, .016), (.20, .105, .062), (.36, .215, .135)]
 AF = SAKER['afrika']
-def af_akacia(fro, H, b, stammar, **k): r = R(fro); trad(L.paraply(r, H, .50, b, .042, 9, 46, 105, .80, .017, kupol=.20, krok=.75, stammar=stammar, spret=.30, **k), L.bark('b', AKBARK, (5, 5, 1.6)), kvist('k', AKACIA, r, .38, 30, .042, .020, .35, .05))
+def af_akacia(fro, H, b, stammar, **k): r = R(fro); trad(L.paraply(r, H, .50, b, .042, 9, 46, 105, .80, .017, kupol=.20, krok=.5, stammar=stammar, spret=.30, **k), L.bark('b', AKBARK, (5, 5, 1.6)), kvist('k', AKACIA, r, .38, 30, .042, .020, .35, .05))
 AF.update({
     'akacia1': (lambda: af_akacia(1, 10.5, .66, 1), 11.0, 15.8, 1024), 'akacia2': (lambda: af_akacia(2, 8.2, .66, 2), 8.7, 12.4, 896), 'akacia3': (lambda: af_akacia(3, 5.4, .62, 3), 5.9, 8.0, 640),
     'baobab1': (lambda: trad(L.baobab(R(4), 13), L.bark('b', BAOBARK, (2.4, 2.4, 1.2)), kvist('k', SAVGRON, R(14), .40, 20, .085, .045, .3)), 13.4, 13.0, 1152), 'baobab2': (lambda: trad(L.baobab(R(5), 8.5, .16, 7), L.bark('b', BAOBARK, (3, 3, 1.4)), kvist('k', SAVGRON, R(15), .34, 18, .075, .04, .3)), 9.2, 9.4, 832),
@@ -144,11 +144,11 @@ def af_aloe():
         for _ in range(2): P = T.boj(r, c + UPP * .1, V((r.gauss(0, .1), r.gauss(0, .1), 1)), 1.15 * q, 6, .02); ror.lagg(P, [.016] * 7, 5); s += [T.blad(P[-1] - UPP * (.36 * j / 60), ut(j * 2.4, -.5).normalized(), UPP, .055, .016) for j in range(60)]
     ror.objekt('st', L.bark('st', [(.3, (.12, .10, .05)), (.7, (.24, .17, .08))])); visa([('b', b, [(0, (.075, .130, .060)), (.7, (.13, .20, .10)), (1, (.30, .17, .08))], .1, .15), ('s', s, [(0, (.72, .09, .015)), (1, (.92, .30, .03))], .3)])
 AF.update({
-    'fynbos1': (af_fynbos, 1.7, 2.4, 384), 'aloe1': (af_aloe, 1.45, 2.7, 416), 'papyrus1': (lambda: L.papyrus(R(51)), 3.4, 2.9, 1024), 'papyrus2': (lambda: L.papyrus(R(52), 17, .6, (1.2, 2.2), 66, .30), 2.7, 2.4, 832), 'nackros1': (lambda: nackrosor(53, [(x, y + 1.1, q) for x, y, q in pladder(R(53), 26, 1.7, 1.0, .13, .27)], [(0, (.045, .090, .020)), (.6, (.075, .150, .030)), (1, (.16, .15, .05))], [(0, (.30, .32, .80)), (1, (.52, .56, .92))], .14), .55, 3.8, 192, 8),
+    'fynbos1': (af_fynbos, 1.7, 2.4, 384), 'aloe1': (af_aloe, 1.45, 2.7, 416), 'papyrus1': (lambda: L.papyrus(R(51), 40, .85, stral=86, r=.36), 3.4, 2.9, 1024), 'papyrus2': (lambda: L.papyrus(R(52), 28, .7, (1.2, 2.2), 78, .33), 2.7, 2.4, 832), 'nackros1': (lambda: nackrosor(53, [(x, y + 1.1, q) for x, y, q in pladder(R(53), 26, 1.7, 1.0, .13, .27)], [(0, (.045, .090, .020)), (.6, (.075, .150, .030)), (1, (.16, .15, .05))], [(0, (.30, .32, .80)), (1, (.52, .56, .92))], .14), .55, 3.8, 192, 8),
     'gras1': (lambda: axgras(61, 1, 0, 170, .42, (.7, 1.45), GULD, GULDAX, vippor=.6), 1.65, 2.2, 512, 5), 'gras2': (lambda: tuva(62, 150, .40, (.45, 1.0), (.5, 1.7), (.007, .013), f=SAVGRON), 1.05, 1.9, 384, 6), 'gras3': (lambda: tuva(63, 170, .34, (.25, .6), (.6, 1.8), (.005, .009), f=GULD), .65, 1.6, 288, 7),
     'termit1': (lambda: L.termitstack(R(71), 2.5, L.stensort([(.15, .065, .032), (.33, .150, .075), (.48, .25, .135)])), 2.7, 2.3, 640), 'stock1': (lambda: L.drivved(R(72)), 1.2, 4.8, 352, 9),
 }); stenar('afrika', ROST)
-remsa('afrika', 'kant1', lambda: snar(73, [(7, 16, .09, .04, SAVGRON), (3, 12, .08, .035, TORN)], (34, .16, (.35, .95), (.5, 1.6), (.006, .012)), GULD, 0)); remsa('afrika', 'kant2', lambda: snar(74, [(12, 20, .14, .07, MAHOGNY)], (26, .15, (.3, .75), (.5, 1.6), (.008, .015)), SAVGRON, 3))
+remsa('afrika', 'kant1', lambda: snar(73, [(16, 22, .10, .045, SAVGRON), (6, 20, .08, .035, TORN)], (34, .16, (.35, .95), (.5, 1.6), (.006, .012)), GULD, 0)); remsa('afrika', 'kant2', lambda: snar(74, [(22, 26, .16, .08, MAHOGNY)], (26, .15, (.3, .75), (.5, 1.6), (.008, .015)), SAVGRON, 3))
 upp_av('afrika', ('akacia1', 'akacia2', 'akacia3', 'baobab1', 'baobab2', 'mahogny1', 'mahogny2', 'jatte1', 'kokos1', 'dadel1', 'dum1'), ('torne1', 'buske1', 'fynbos1', 'aloe1', 'termit1', 'stock1', 'sten1', 'sten2', 'sten3'))
 UPPIFRAN['afrika'].update({
     'papyrus1': (lambda: L.papyrus(R(51), 62, 1.5, stral=60, r=.40), 4.4, 320), 'papyrus2': (lambda: L.papyrus(R(52), 40, 1.1, (1.3, 2.3), 56, .36), 3.4, 288), 'nackros1': (lambda: nackrosor(53, pladder(R(54), 44, 1.5, 1.5, .13, .29), [(0, (.045, .090, .020)), (.6, (.075, .150, .030)), (1, (.16, .15, .05))], [(0, (.30, .32, .80)), (1, (.52, .56, .92))], .1), 3.4, 320),
@@ -187,7 +187,7 @@ def ko_matta(fro, b, d, n): m, f = L.matta(R(fro), b, d, n, .075, 1); visa([('m'
 def ko_lava(fro, lista):
     r = R(fro); m = L.stensort(LAVA, None, 1.6); [L.kantig(r, x, y, q, m) for x, y, q in lista]
 KO.update({'matta1': (lambda: ko_matta(65, 1.7, .8, 1100), .45, 3.8, 192, 12), 'lava1': (lambda: ko_lava(84, [(0, 0, .62), (.75, -.1, .28)]), 1.1, 2.3, 352, 8), 'lava2': (lambda: ko_lava(85, [(-.6, .1, .42), (.35, 0, .50), (1.0, -.2, .26), (-1.1, -.2, .2)]), .95, 3.0, 320, 8), 'lava3': (lambda: ko_lava(86, [(0, 0, 1.15), (1.35, -.2, .5), (-1.2, -.1, .55)]), 2.0, 4.6, 448, 8)}); stenar('korallhavet', KALK)
-remsa('korallhavet', 'kant1', lambda: snar(73, [(13, 18, .13, .07, STRANDGRON)], (22, .15, (.3, .8), (.5, 1.6), (.006, .012)), STRANDSTRA, 0, blommor_=(.90, .86, .80))); remsa('korallhavet', 'kant2', lambda: a_kant(74))
+remsa('korallhavet', 'kant1', lambda: snar(73, [(22, 26, .14, .075, STRANDGRON)], (22, .15, (.3, .8), (.5, 1.6), (.006, .012)), STRANDSTRA, 0, blommor_=(.90, .86, .80))); remsa('korallhavet', 'kant2', lambda: a_kant(74))
 upp_av('korallhavet', ('kokos1', 'kokos2', 'kokos3', 'kokos4', 'mandel1', 'regn1', 'mangrove1', 'mangrove2', 'pandan1', 'ormtrad1'), ('banan1', 'buske1', 'buske2', 'drivved1', 'lava1', 'lava2', 'lava3', 'sten1', 'sten2', 'sten3'))
 UPPIFRAN['korallhavet'].update({'gras1': (lambda: axgras(61, 5, .7, 110, .38, (.5, 1.0), STRANDSTRA, GULDAX, vippor=.3, B=(.009, .016)), 3.2, 224), 'gras2': (lambda: tuvor(62, 5, .7, 130, .36, (.35, .8), (.7, 1.9), (.010, .017), f=SLY), 2.8, 224), 'matta1': (lambda: ko_matta(65, 1.5, 1.5, 1900), 3.4, 256)})
 
@@ -217,7 +217,7 @@ NA.update({
     'vass1': (lambda: na_vass(51, 46, .85, (1.5, 2.35)), 2.75, 2.5, 896), 'dun1': (lambda: na_kaveldun(53, 30, .6, (1.3, 2.0)), 2.3, 2.0, 800), 'nackros1': (lambda: nackrosor(54, [(x, y + 1.1, q) for x, y, q in pladder(R(54), 26, 1.7, 1.0, .12, .24)], NACKGRON, VITROS), .42, 3.8, 160, 8), 'starr1': (lambda: visa([('g', T.gras(R(61)), KAVEL, .4)]), .95, 1.5, 416, 7), 'prarie1': (lambda: axgras(62, 1, 0, 180, .42, (.55, 1.2), PRARIE, PRARIE, vippor=.5), 1.35, 2.0, 448, 6),
     'bunke': (lambda: visa([('o', T.ormbunke(R(73), 13, 1.0), HOSTBUNKE, .45)]), 1.15, 2.1, 352, 14), 'stock1': (lambda: N.gor_stock(84), .95, 4.6, 352, 9),
 }); stenar('nordamerika', GRAGRANIT, (.045, .075, .018))
-remsa('nordamerika', 'kant1', lambda: snar(71, [(10, 22, .055, .035, HOSTRIS), (5, 16, .06, .04, RODLONN)], (30, .15, (.3, .75), (.5, 1.7), (.005, .010)), PRARIE, 3, HOSTBUNKE)); remsa('nordamerika', 'kant2', lambda: snar(72, [(11, 18, .11, .055, EKGRON)], (30, .15, (.35, .85), (.5, 1.7), (.007, .013)), SLY, 3))
+remsa('nordamerika', 'kant1', lambda: snar(71, [(20, 34, .065, .042, HOSTRIS), (8, 26, .07, .05, RODLONN)], (30, .15, (.3, .75), (.5, 1.7), (.005, .010)), PRARIE, 3, HOSTBUNKE)); remsa('nordamerika', 'kant2', lambda: snar(72, [(22, 26, .13, .065, EKGRON)], (30, .15, (.35, .85), (.5, 1.7), (.007, .013)), SLY, 3))
 upp_av('nordamerika', ('lonn1', 'lonn2', 'lonn3', 'lonn4', 'asp1', 'douglas1', 'gran1', 'gran2', 'tall1', 'cypress1', 'cypress2', 'ek1', 'sabal1', 'kokos1', 'mangrove1'), ('hostbuske1', 'hostbuske2', 'palmetto1', 'buske1', 'stock1', 'sten1', 'sten2', 'sten3'))
 UPPIFRAN['nordamerika'].update({
     'vass1': (lambda: na_vass(51, 170, 1.7, (1.5, 2.3)), 4.2, 320), 'dun1': (lambda: na_kaveldun(53, 90, 1.3, (1.3, 2.0)), 3.4, 256), 'nackros1': (lambda: nackrosor(54, pladder(R(55), 44, 1.4, 1.4, .13, .26), NACKGRON, VITROS), 3.2, 288),

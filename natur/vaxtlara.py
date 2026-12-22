@@ -159,7 +159,7 @@ def styltrotter(R, H, antal, r, mat):
 def baobab(R, H, tjock=.13, grenar=8):
     """tjock flaskformad stam och knotiga grenar högst upp"""
     ror, kv = T.Ror(), T.Kvistar(); Hs = H * .52; n = 22; P = [V((math.sin(i * .5) * .03 * H * .1, 0, Hs * i / n)) for i in range(n + 1)]; ror.lagg(P, [H * tjock * (1.12 - .30 * (i / n) ** 1.6 + .30 * math.exp(-i * .8) - .34 * klamp((i - n + 4) / 4) ** 2) for i in range(n + 1)], 28, 1)
-    for k in range(5): v = k * 1.257 + R.gauss(0, .2); a = H * tjock; ror.lagg([ut(v) * a * (.86 + .1 * math.sin(i)) + UPP * (Hs * .92 * i / 9 - .05) for i in range(10)], [a * .34 * (1 - .25 * i / 9) for i in range(10)], 12, 1)      # valkar i stammen
+    for k in range(5): v = k * 1.257 + R.gauss(0, .2); a = H * tjock; ror.lagg([ut(v) * a * (.86 + .1 * math.sin(i)) + UPP * (Hs * .92 * i / 9 - .05) for i in range(10)], [a * .34 * (1 - .25 * i / 9) * max(.12, 1 - (i / 9) ** 4) for i in range(10)], 12, 1)      # valkar i stammen, som går ihop upptill
     def gren(p, d, L, r, niva):
         m = 6; P = boj(R, p, d, L, m, .16, 0, .05); ror.lagg(P, [lerp(r, r * .45, i / m) for i in range(m + 1)], 9 if niva == 0 else 6, .8)
         if niva == 2:

@@ -248,6 +248,7 @@ Varje boss finns i tre nivåer (`NIVAER` i `prototyp/boss.js`, `"niva": 1`, `2` 
 ## Liggande läge
 
 - Allt för liggande läge ligger i `prototyp/liggande.css`, som laddas sist. Stående läge påverkas inte av filen.
+- Sluta fiska/Tillbaka ligger längst upp i vänstra hörnet när den ryms ovanför flikarna (platta och dator), annars bredvid dem (telefon). Det räknas ut i CSS av flikarnas höjd, `--flikh`.
 - Flikarna står till vänster. `--skena` är hur långt in de når; det som annars skulle hamna under dem flyttas så mycket.
 - Kasta-knappen (och Vänta och Dra upp) är nere till höger och följer skärmens höjd (`--kn`).
 - Fångstkortet och "NY ART!" får två spalter på låga skärmar. `passa()` i `prototyp/app.js` ser till att de alltid ryms utan att man rullar, även stående på små telefoner: först blir bilden lägre, sedan krymper hela kortet.

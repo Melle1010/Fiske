@@ -27,7 +27,7 @@ vec4 ljuskarta(vec2 p){return texture2D(uSk,(p-uSkM.xy)*uSkM.zw+.5);}
 // tiden på dygnet (dygn.js): på natten bleknar färgerna lite och allt blir mörkare och blåare, men närmast den egna båten är det ljusare så att man
 // alltid ser var man är. Sist ljusas det mörka upp och färgerna dras isär lite, som på ett foto, och hörnen blir en aning mörkare
 vec3 slut(vec3 c,vec2 nb,vec2 q){
- c=mix(c,vec3(dot(c,vec3(.3,.59,.11))),.28*uNatt-.12)*(uTon+uNatt*vec3(.30,.29,.20)*exp(-dot(nb,nb)/140000.))+uLyft;
+ c=mix(c,vec3(dot(c,vec3(.3,.59,.11))),.40*uNatt-.24)*(uTon+uNatt*vec3(.30,.29,.20)*exp(-dot(nb,nb)/140000.))+uLyft;
  c=pow(clamp(c*(1.+.42*uNatt),0.,1.),vec3(.76+.10*uNatt));c=mix(c,c*c*(3.-2.*c),.26);return c*(1.-.30*dot(q,q));}`;
 
 const HUVUD = `#ifdef GL_FRAGMENT_PRECISION_HIGH
@@ -81,7 +81,7 @@ void main(){
 let gl = null, P = null, bitar = new Map(), yta = null, atlas = null, MAXI = 0, helt = null;
 let TERR = null;                                   // terrang.png som tal, till var träden står
 const BILD = {}, bildFil = n => 'img/natur/' + n + '.webp';
-const FILER = ['karta-farg', 'karta-ljus1', 'karta-ljus2', 'karta-tack', 'karta-mark', 'karta-form', 'vagor'];
+const FILER = ['karta-farg', 'karta-ljus1', 'karta-ljus2', 'karta-tack', 'karta-mark', 'karta-form'];
 const laddade = () => FILER.every(n => BILD[n] && BILD[n].complete && BILD[n].naturalWidth);
 function hamta() { for (const n of FILER) if (!BILD[n]) { BILD[n] = new Image(); BILD[n].src = bildFil(n); } }
 function lasTerrang(im) {
@@ -171,8 +171,8 @@ function program(V, F, attr) {
   const u = {}; for (let i = 0, n = gl.getProgramParameter(pr, gl.ACTIVE_UNIFORMS); i < n; i++) { const a = gl.getActiveUniform(pr, i).name; u[a] = gl.getUniformLocation(pr, a); }
   return { pr, u };
 }
-// texturenheter: 6 vågor, 7 mark, 8 form, 9 ljuskartan, 10 färg, 11-12 ljus, 13 täckning (0-5 används av bat.js)
-const ENHET = { vagor: 6, 'karta-mark': 7, 'karta-form': 8, ljuskarta: 9, farg: 10, ljusA: 11, ljusB: 12, tack: 13 };
+// texturenheter: 7 mark, 8 form, 9 ljuskartan, 10 färg, 11-12 ljus, 13 täckning (0-5 används av bat.js, 6 är ledig)
+const ENHET = { 'karta-mark': 7, 'karta-form': 8, ljuskarta: 9, farg: 10, ljusA: 11, ljusB: 12, tack: 13 };
 function textur(enhet, im, upprepa) {
   const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + enhet); gl.bindTexture(gl.TEXTURE_2D, t);
   if (im) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D); }
@@ -202,7 +202,7 @@ function starta(nyGl) {
   helt = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, helt); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   const mm = gl.getExtension('EXT_blend_minmax'); MAXI = mm ? mm.MAX_EXT : 0;
   P = { skugg: program(SKUGG_V, SKUGG_F, ['aP', 'aQ']), moln: program(MOLN_V, MOLN_F, ['a']), vaxt: program(VAXT_V, VAXT_F, ['aP', 'aUv', 'aR', 'aT']) };
-  for (const n of ['vagor', 'karta-mark', 'karta-form']) { const e = ENHET[n]; textur(e, null, true); if (!laddad(n)) BILD[n].addEventListener('load', () => { if (gl === nyGl && !gl.isContextLost()) textur(e, BILD[n], true); }, { once: true }); else textur(e, BILD[n], true); }
+  for (const n of ['karta-mark', 'karta-form']) { const e = ENHET[n]; textur(e, null, true); if (!laddad(n)) BILD[n].addEventListener('load', () => { if (gl === nyGl && !gl.isContextLost()) textur(e, BILD[n], true); }, { once: true }); else textur(e, BILD[n], true); }
   textur(9, null);
 }
 const laddad = n => BILD[n].complete && BILD[n].naturalWidth;

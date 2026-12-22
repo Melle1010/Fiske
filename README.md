@@ -323,7 +323,8 @@ Båtvyn ser ut som ett flygfoto av samma värld som 3D-vyn. Allt är bara utseen
 
 - **Träden** är samma träd på samma ställen som i 3D-vyn. Var de står räknas ut på ett ställe, `prototyp/vaxter.js`, som båda vyerna använder. De är fotograferade rakt uppifrån (`natur/uppifran.py`), och varje träd är en låg kon, så att skogen får djup när båten åker.
 - **Skuggorna** (`prototyp/kartnatur.js`) ritas först till en egen liten bild, ljuskartan, som marken, vattnet och träden sedan läser. De följer solen och månen, och är som längst morgon och kväll.
-- **Marken** ritas av `prototyp/land.js` och vattnet av `prototyp/bat.js`. Vattnet har samma vågbild som i 3D-vyn.
+- **Marken** ritas av `prototyp/land.js`.
+- **Vattnet** ritas av `prototyp/bat.js`: vågor åt tre håll, byar som drar över sjön, himlen och solglittret, och ljusnätet på botten där det är grunt. Färgerna är lite lugnare än nyansen i `img/nyans.png` (`vattenTon`).
 - Kustområden, guld och diamant ligger ovanpå vattnet men under vassen och träden. Bossar, båtar, bojar och skyltar ritas överst som förut.
 - Tills bilderna är hämtade, eller om det inte går att hämta dem, visas vatten och land utan träd. Spelet fungerar ändå.
 - `node test/karta.js` kontrollerar bilderna, att kartan ritas utan fel, även utan bilder, och att den kommer tillbaka när telefonen har tömt grafikminnet.

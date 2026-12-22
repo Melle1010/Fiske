@@ -46,7 +46,7 @@ void main(){
  // tiden på dygnet, som i bat.js: mörkare och blåare på natten, ljusare närmast båten. uLjus = hur mycket området lyser av sig självt
  vec2 nb=p-uBat;vec3 mo=mix(f.rgb,vec3(dot(f.rgb,vec3(.3,.59,.11))),.3*uNatt)*(uTon+uNatt*vec3(.30,.29,.20)*exp(-dot(nb,nb)/140000.))+uLyft*f.a;
  f.rgb=mix(mo,f.rgb,uLjus*uNatt);
- f.rgb*=.88;gl_FragColor=f;}`;       // en aning mörkare, så att områdena smälter in i det mörka vattnet
+ f.rgb*=.88;gl_FragColor=f;}`;       // en aning mörkare än de andra färgerna, så att områdena smälter in
 
 const SORT = {
 // stora fiskar: en djup håla i avsatser, mörkare och mörkare

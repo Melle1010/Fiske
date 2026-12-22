@@ -19,7 +19,7 @@ const GISSA = 6;             // en båt som inte hörs av gissas framåt så hä
 const TONA = 1.2;            // båtar tonas in och ut (s)
 const SYNS = .75;            // andras båtar är lite genomskinliga på kartan, så att man ser vilken som är ens egen (Melvin 2026-12-22)
 const MELLAN = 300;          // båtar som ligger på samma ställe ritas minst så här långt isär
-const FAS = { siktar: 1, kastar: 1, vantar: 1, napp: 1, drillar: 2, upp: 2 };   // vad gubben gör, som siffra till servern
+const FAS = { siktar: 1, kastar: 1, vantar: 1, napp: 1, drillar: 2, upp: 2, boss: 2 };   // vad gubben gör, som siffra till servern
 
 const andra = new Map();     // id -> båt
 const vy = document.getElementById('vy-bat');

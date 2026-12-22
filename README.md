@@ -14,6 +14,7 @@ Designen är inte spikad än. Just nu finns en prototyp för att prova fiskarna,
 | `dashboard/` | Melvins privata sida för att se och hantera spelare och bottar. Se `dashboard/LASMIG.md`. |
 | `fiskdesign/` | De allra första fiskdesignerna. |
 | `live/` | Skärmbilder på hur liveeventen ser ut. |
+| `boss/` | Film och skärmbilder på bossarna. |
 | `haj/` | Film och skärmbilder på vita hajen, tagna innan den dyraste fisken blev skyddad. |
 | `pengahog/` | Film och skärmbilder på pengahögen som visar vad en fisk är värd. |
 
@@ -67,13 +68,14 @@ Färgerna, strålarna och konfettin på fångstkortet visar hur sällsynt fisken
 
 ## Liveevent
 
-Ett liveevent gäller för alla spelare under en bestämd tid, t.ex. båtrea eller extra tur i 2 timmar. Starta ett genom att lägga in en rad i `prototyp/live.json` och pusha till `main`:
+Ett liveevent gäller för alla spelare under en bestämd tid, t.ex. båtrea, extra tur eller en boss i 2 timmar. Starta ett genom att lägga in en rad i `prototyp/live.json` och pusha till `main`:
 
 ```json
 {
   "event": [
     { "typ": "batrea", "start": "2026-12-27T18:00", "timmar": 2, "procent": 20 },
-    { "typ": "extratur", "start": "2026-12-28T18:00", "timmar": 2, "procent": 50 }
+    { "typ": "extratur", "start": "2026-12-28T18:00", "timmar": 2, "procent": 50 },
+    { "typ": "boss", "start": "2026-12-29T18:00", "timmar": 2, "boss": "storgadda" }
   ]
 }
 ```
@@ -82,16 +84,42 @@ Ett liveevent gäller för alla spelare under en bestämd tid, t.ex. båtrea ell
 - Öppna spel hämtar schemat var femte minut och när man kommer tillbaka till spelet. Lägg därför in eventet minst en kvart i förväg.
 - Eventet börjar och slutar av sig självt. Gamla rader gör ingen skada, men kan tas bort.
 - `node test/live.js` kontrollerar schemat och körs innan spelet läggs ut, så ett skrivfel stoppas i stället för att eventet tyst uteblir.
-- `"visa": false` på en rad gör att eventet gäller utan att något syns i spelet. Sorterna utan styrka (`guldfiske`, `diamantfiske`, `hajfri`) skrivs utan `procent`.
-- Det finns 20 sorter, till exempel fler fiskar per kast, mer betalt för fisken, snabbare napp, mer level och rea på en eller alla saker. Alla står i `TYPER` i `prototyp/live.js` med högsta tillåtna styrka. En ny sort ska också in i `EVENT` i `server/src/register.js` och `dashboard/sida.html`; `test/live.js` kontrollerar att de är lika.
+- `"visa": false` på en rad gör att eventet gäller utan att något syns i spelet. Sorterna utan styrka (`boss`, `guldfiske`, `diamantfiske`, `hajfri`) skrivs utan `procent`.
+- Det finns 21 sorter, till exempel fler fiskar per kast, mer betalt för fisken, snabbare napp, mer level och rea på en eller alla saker. Alla står i `TYPER` i `prototyp/live.js` med högsta tillåtna styrka. En ny sort ska också in i `EVENT` i `server/src/register.js` och `dashboard/sida.html`; `test/live.js` kontrollerar att de är lika.
 - Event kan också startas från dashboarden (`dashboard/LASMIG.md`), för alla eller för en enda spelare, utan att något läggs ut. Då säger servern till de spel som är öppna direkt.
 - Inget event får göra något sämre för spelaren. Event för alla sparas inte i spelarnas sparade spel.
+
+### Bossar
+
+En boss är en jättefisk som simmar på ett ställe på kartan. Alla spelare ser den på samma plats, men var och en fångar sin egen, en gång per boss.
+
+- **Av sig själv:** var tredje timme kommer en ny boss. Den är kvar i en och en halv timme, eller tills spelaren har fångat den. På vintertid kommer den klockan 01, 04, 07, 10, 13, 16, 19 och 22, på sommartid en timme senare. Tiderna räknas ut ur klockan (`AUTO` i `prototyp/boss.js`), så det fungerar även när servern inte går att nå. De tre bossarna turas om, och området byts från gång till gång.
+- **Från dashboarden:** starta eventet Boss, välj vilken och var. Den kommer fram direkt i alla öppna spel.
+- **I `live.json`:** en rad som i exemplet ovan.
+- Det är aldrig mer än en boss framme åt gången. En boss från dashboarden eller `live.json` går före den som kommer av sig själv.
+- Bottarna åker till bossen och fiskar på den, högst tre åt gången (`server/LASMIG.md`).
+- I kampen spelas låg musik (`bossMusik` i `prototyp/ljud.js`): lugn medan man väntar, lite mer driv under själva kampen. Den görs av webbläsaren, så det finns ingen ljudfil.
+
+| `boss` | Fisk | Område |
+| --- | --- | --- |
+| `storgadda` | Storgäddan, en guldig jättegädda | Hemsjön |
+| `jattemal` | Jättemalen, en vit jättemal | Storsjön |
+| `urstor` | Urstören, en silvrig jättestör | Långsjön |
+
+- Området i tabellen gäller när inget annat är valt. Lägg till `"omrade": "havet"` på raden för att flytta bossen (id:n står i `test/sparade-id.json`). Har en spelare inte låst upp området ligger bossen i Hemsjön för den spelaren, så att alla kan vara med.
+- Kampen: vänta när bossen rusar, tryck när den är trött och knappen blir en fisk. Det går inte att förlora. Trycker man inte i tid orkar bossen en stund till, och slutar man mitt i är den lika trött när man kommer tillbaka.
+- Antal drag: 7 med bambuspöet, 4 med Legendspöet.
+- Värdet följer spelarens level (`BOSS_SNITT` i `prototyp/app.js`), med mycket slump (`BOSS_SPRIDNING`): i snitt ungefär 1 500 kr på level 10, 7 400 kr på level 30 och 26 000 kr på level 60. Var tionde boss är värd minst det dubbla, och var tredje hälften eller mindre. Storlek och ursprung väljs så att de passar värdet, och en boss är aldrig mindre värd än en vanlig fisk med samma etiketter brukar vara. Laddar man om spelet får man samma värde igen.
+- Prova direkt i webbläsarens konsol: `LIVE.egna = [{ typ: 'boss', boss: 'storgadda', start: new Date().toISOString(), timmar: 2 }]`. Fånga den igen: `localStorage.removeItem('fiske-boss')` och ladda om.
+- Ny boss: en rad i `BOSSAR` i `prototyp/boss.js` och en bild i `prototyp/img/boss/`. 3D-kroppen byggs av bilden. Kör sedan `node server/verktyg/bossar.mjs`, `node server/bosstest.mjs` och `python3 dashboard/bygg.py`, och lägg ut servern. Fisken i det sparade spelet är en vanlig art med vanliga varianter, så gamla sparade spel påverkas inte.
+- Var i varje område bossen kan vara står i `prototyp/bossplatser.js`, som skapas av `server/verktyg/bossar.mjs`. Kör den också när kartan har ändrats.
+- Speltiden med och utan bossar: `node balans/simulera.js 100` och `BOSS=0 node balans/simulera.js 100`.
 
 ## Nya versioner
 
 Öppna spel laddar om sig själva när en ny version har lagts ut (`prototyp/uppdatering.js`), utan ruta eller text.
 
-- Det sker bara i ett lugnt läge: i bakgrunden när man har gått till en annan app, precis när man kommer tillbaka, eller när spelet har legat stilla i båtvyn i 30 sekunder (3 minuter i helskärm). Aldrig när man fiskar, åker, har ett kort öppet eller ligger på en guld- eller diamantplats.
+- Det sker bara i ett lugnt läge: i bakgrunden när man har gått till en annan app, precis när man kommer tillbaka, eller när spelet har legat stilla i båtvyn i 30 sekunder (3 minuter i helskärm). Aldrig när man fiskar, åker, har ett kort öppet eller ligger på en guld- eller diamantplats eller vid en boss.
 - Allt sparas först, och spelet startar i samma flik med båten där den låg. Utan nät händer inget.
 - Versionen räknas ut från innehållet i `prototyp/` vid utläggningen (`test/version.js`) och skrivs i `version.json`. En ändring i bara servern, dokumentationen eller `live.json` laddar inte om någon.
 - Den som har spelet öppet sedan innan detta fanns (22 december 2026) måste stänga och öppna det en gång.

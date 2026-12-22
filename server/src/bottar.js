@@ -5,10 +5,11 @@
 // 20 minuter, sammanlagt cirka 3 timmar per dygn. Level, båt och öppna områden följer av hur många timmar de har spelat.
 // Fisket är bara en tidtabell som ser ut som fiske för andra. Rutterna är ritade i förväg (rutter.js), så ingen karta behövs här.
 // Dyker det upp en guld- eller diamantplats i närheten åker de dit och fiskar upp den, precis som en spelare. Det tar inget från
-// spelarna, som har sina egna fångster där (platser.js).
+// spelarna, som har sina egna fångster där (platser.js). Är en boss framme (bossar.js) åker de dit på samma sätt, var de än är.
 import { PLATSER, RUTTER } from './rutter.js';
 import { ZONER } from './platsdata.js';
 import { VAGAR } from './platsvagar.js';
+import { platsFor } from './bossar.js';
 
 const VISA_BOTT = false;          // true = namnrutan i spelet visar "Bott" före leveln. Ska inte visas (Melvin 2026-12-22).
 // start = timmar den hade spelat när bottarna infördes. takt = hur mycket den hinner på en timme jämfört med en van spelare.
@@ -63,6 +64,9 @@ const VAG = new Map(ZONER.flatMap((z, i) => { const v = VAGAR[i].split(' '); ret
 const SER = 3300, LANGST = 4500;  // så nära (rakt och längs rutten) ska platsen vara för att en bott ska åka dit, ungefär det som syns på en skärm
 const LUST = .85;                 // chansen att den bryr sig om en plats som den ser
 const DELAR = { guld: 1, diamant: 2 };       // så många bottar får vara på samma plats, så att de inte samlas i klunga
+const VID_BOSS = 3;                // så många bottar får vara vid bossen samtidigt
+const BOSS_DROJ = 60;             // de märker bossen vid olika tid, som mest så här många minuter efter att den har kommit eller de har loggat in
+const KAMP = [35, 70], FORSOK = [2, 4];         // sekunder den kämpar varje gång, och hur många gånger innan den är uppe
 const VERSION = PLATSER.length + '.' + RUTTER.join().length;   // nya rutter: gamla sparade platser gäller inte längre
 
 // en slumpad punkt inom r från platsen, så att de inte alltid åker och stannar exakt likadant
@@ -171,6 +175,44 @@ export class Bottar {
     this.ivag(b, nod, p, [g.x, g.y], mal, { id: g.id, antal: g.antal, mx: mal[0], my: mal[1] });
     return true;
   }
+  // Är en boss framme åker den dit (sant), var den än är. Den fångar varje boss högst en gång, precis som en spelare.
+  tillBoss(b) {
+    const s = b.sim, klara = s.klara || [], boss = this.bossar.find(q => q.slut > this.t && !klara.includes(q.fro)); if (!boss) return false;
+    const klar = () => { s.klara = [...klara, boss.fro].slice(-6); s.boss = null; return false; };      // den bryr sig inte om den bossen (längre)
+    if (!s.boss || s.boss.fro !== boss.fro) { if (Math.random() > LUST) return klar(); s.boss = { fro: boss.fro, nar: this.t + mellan(0, BOSS_DROJ) * 60e3 }; }
+    if (this.t < s.boss.nar) return false;
+    const g = platsFor(boss, oppnaVid(b.tim)), dar = this.lista.filter(a => a !== b && a.inne && a.sim.plats && a.sim.plats.id === g.id).map(a => a.sim.plats);
+    if (dar.length >= VID_BOSS) return false;                            // den kommer när någon av de andra har åkt
+    const v = this.vagTill(b, g), antal = Math.round(mellan(...FORSOK));
+    if (!v || this.t + (v.l / (VMAX * BATAR.find(x => x[0] === batFor(b))[2]) / .75 + antal * (KAMP[1] + 20)) * 1000 > g.slut) return klar();       // hinner den inte bryr den sig inte
+    if (v.stopp) { this.ivag(b, v.stopp.nod, v.stopp.p, [P[v.stopp.nod].x, P[v.stopp.nod].y], runt(v.stopp.nod, 150)); return true; }
+    // en bit från bossen, åt det håll där det är längst till de andra
+    let mal = null, bast = -1;
+    for (let i = 0; i < 12; i++) {
+      const a = mellan(-3.1, 3.1), d = mellan(270, 330), m = [g.x + Math.cos(a) * d, g.y + Math.sin(a) * d], fri = Math.min(1e9, ...dar.map(q => Math.hypot(q.mx - m[0], q.my - m[1])));
+      if (fri > bast) { bast = fri; mal = m; }
+    }
+    this.ivag(b, v.nod, v.p, [g.x, g.y], mal, { id: g.id, antal, mx: mal[0], my: mal[1], boss: true });
+    klar(); return true;
+  }
+  // Kortaste vägen genom öppna områden till ett ställe som det går att åka rakt till g från: { nod, p, l, stopp } eller null.
+  // stopp = det första stället där den måste vända tvärt. Dit åker den först och stannar, och sedan letar den igen.
+  vagTill(b, g) {
+    const s = b.sim, ok = oppnaVid(b.tim), klara = new Set(), borjan = [s.plats ? [s.x, s.y] : [P[s.nod].x, P[s.nod].y]];
+    const ko = [{ nod: s.nod, l: s.plats ? Math.hypot(P[s.nod].x - s.x, P[s.nod].y - s.y) : 0, a: s.plats ? borjan[0] : null, p: borjan }];      // a = punkten den kommer ifrån
+    while (ko.length) {
+      const v = ko.splice(ko.reduce((m, k, i) => k.l < ko[m].l ? i : m, 0), 1)[0]; if (v.framme) return v;
+      const id = v.nod + ' ' + v.fran, { x, y } = P[v.nod], p = v.a ? [...v.p, runt(v.nod, 50)] : v.p; if (klara.has(id)) continue; klara.add(id);
+      const till = (q, l, mer) => { const tvart = v.a && arTvart(v.a, x, y, ...q); ko.push({ ...mer, l: v.l + l + (tvart ? 1200 : 0), stopp: v.stopp || (tvart ? { nod: v.nod, p: v.p } : null) }); };
+      if (g.noder.includes(v.nod)) till([g.x, g.y], Math.hypot(g.x - x, g.y - y), { framme: true, nod: v.nod, p });
+      for (const r of P[v.nod].till) {
+        if (r.omr & ~ok) continue; const q = [...r.p, [P[r.nod].x, P[r.nod].y]];
+        let l = 0, a = [x, y]; for (const n of q) { l += Math.hypot(n[0] - a[0], n[1] - a[1]); a = n; }
+        till(q[0], l, { nod: r.nod, fran: v.nod, a: r.p[r.p.length - 1] || [x, y], p: [...p, ...r.p] });
+      }
+    }
+    return null;
+  }
   // startar resan längs p till stället vid q. Den följer rutten ända tills det är en liten bit kvar och stannar vid mal.
   ivag(b, nod, p, q, mal, plats = null) {
     const s = b.sim, a = p[p.length - 1], d = Math.hypot(q[0] - a[0], q[1] - a[1]), k = 1 - Math.min(.5, 400 / d);
@@ -197,7 +239,7 @@ export class Bottar {
   // en i taget: någon som har varit inne länge nog loggar ut när den står still, och någon av de andra loggar in där den var sist
   bytAv(nu) {
     if (nu < this.bytT) return;
-    const gar = this.lista.find(b => b.inne && nu > b.ut && b.sim.lage === 'vila' && !b.sim.plats); if (!gar) return;      // aldrig mitt på en guldplats
+    const gar = this.lista.find(b => b.inne && nu > b.ut && b.sim.lage === 'vila' && !b.sim.plats); if (!gar) return;      // aldrig mitt på en guldplats eller vid en boss
     const ute = this.lista.filter(b => !b.inne && !b.B.av); if (!ute.length) return;
     const fria = ute.filter(b => !this.upptagen(b.sim.nod, b));      // helst någon vars plats ingen annan har tagit
     const b = valj(fria.length ? fria : ute, b => 1 + Math.max(0, nu - b.ut) / 60e3), s = b.sim;
@@ -208,9 +250,9 @@ export class Bottar {
   }
 
   // kör fram allt till tiden nu och markerar vad de andra behöver få veta. Ger bottarna som är inne.
-  // platser = guld- och diamantplatserna som finns nu (finns från platser.js)
-  stega(nu, platser = []) {
-    this.platser = platser;
+  // platser = guld- och diamantplatserna som finns nu (finns från platser.js), bossar = bossarna som är framme (bossar.js)
+  stega(nu, platser = [], bossar = []) {
+    this.platser = platser; this.bossar = bossar;
     const dt = Math.max(0, Math.min(KORT, nu - this.t)) / 1000; this.t = nu;
     this.bytAv(nu);
     const inne = this.lista.filter(b => b.inne);
@@ -235,10 +277,10 @@ export class Bottar {
     if (s.lage !== 'aker') {
       const d = Math.min(kvar, s.kvar); s.kvar -= d; if (s.kvar > 0) return d;
       if (s.lage === 'vila') {
-        if (!(s.plats && s.kast > 0) && this.tillPlats(b)) return d + 1e-6;
+        if (!(s.plats && s.kast > 0) && (this.tillBoss(b) || this.tillPlats(b))) return d + 1e-6;
         if (s.kast > 0) { if (Math.random() < .25) s.sida *= -1; s.lage = 'vantar'; s.f = s.sida; s.kvar = 1.25 + mellan(2.5, 7) + mellan(.4, 1.6) * l; }
         else this.nyResa(b);
-      } else if (s.lage === 'vantar') { s.lage = 'drillar'; s.f = 2 * s.sida; s.kvar = mellan(3.3, 4.8); }
+      } else if (s.lage === 'vantar') { s.lage = 'drillar'; s.f = 2 * s.sida; s.kvar = s.plats && s.plats.boss ? mellan(...KAMP) : mellan(3.3, 4.8); }
       else { s.lage = 'vila'; s.f = 0; s.kast--; s.kvar = (Math.random() < b.B.paus ? mellan(15, 80) : mellan(2.6, 7)) * l; }
       return d + 1e-6;
     }

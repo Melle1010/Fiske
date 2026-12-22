@@ -90,8 +90,49 @@
     tonP(t, f * 4, 0, dur * 0.18, 'sine', vol * 0.18, 0.002);
   }
 
+  // ---- musiken när man fiskar på en boss (boss.js) ----
+  // Låg och diskret (Melvin 2026-12-22): alltid svagare än ljuden i kampen. D-moll i lugn takt, fyra takter som går runt.
+  // Bara korta toner som läggs ut strax innan de ska höras. Slutar spelet att anropa (man byter app) tystnar den alltså av sig själv.
+  const TAKT = 60 / 92 / 2, MOLL = [0, 0, 3, 0, 0, 2, 3, 2], DUR = [0, 0, 4, 0, 0, 2, 4, 2];       // sekunder per åttondel, och basens steg från grundtonen
+  const ACKORD = [{ bas: 73.42, steg: MOLL, over: [220, 293.66, 349.23] }, { bas: 58.27, steg: DUR, over: [233.08, 293.66, 349.23] },
+    { bas: 49, steg: MOLL, over: [196, 293.66, 466.16] }, { bas: 55, steg: [0, 0, 1, 0, 0, 1, 4, 1], over: [220, 277.18, 329.63] }];
+  const M = { buss: null, nasta: 0, n: 0, niva: 0 };
+  // stråke: två sågtandade toner som skaver lite mot varandra, genom ett filter som tar bort det vassa
+  function strakP(vid, f, dur, vol, ljus, a) {
+    const g = AC.createGain(), fi = AC.createBiquadFilter(); fi.type = 'lowpass'; fi.frequency.value = ljus; fi.Q.value = .6;
+    g.gain.setValueAtTime(.0001, vid); g.gain.linearRampToValueAtTime(vol, vid + a); g.gain.setValueAtTime(vol, vid + Math.max(a, dur * .55)); g.gain.linearRampToValueAtTime(.0001, vid + dur);
+    for (const d of [-5, 6]) { const o = AC.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = d; o.connect(fi); o.start(vid); o.stop(vid + dur + .05); }
+    fi.connect(g).connect(M.buss);
+  }
+  function pukaP(vid, vol) {
+    const o = AC.createOscillator(), g = AC.createGain(); o.frequency.setValueAtTime(128, vid); o.frequency.exponentialRampToValueAtTime(58, vid + .16);
+    g.gain.setValueAtTime(.0001, vid); g.gain.exponentialRampToValueAtTime(vol, vid + .008); g.gain.exponentialRampToValueAtTime(.0001, vid + .5);
+    o.connect(g).connect(M.buss); o.start(vid); o.stop(vid + .55);
+  }
+  // Anropas varje bild. niva: 0 = tyst, 1 = väntar på att bossen ska nappa (bara långa stråkar), 2 = kampen. trott = 0 till 1, hur trött bossen är: då blir klangen ljusare
+  function musik(niva, trott) {
+    if (!niva && !M.niva) return;
+    const t = AC.currentTime;
+    if (!M.buss) { M.buss = AC.createGain(); M.buss.gain.value = 0; M.buss.connect(ut); }
+    if (niva && !M.niva) { M.nasta = t + .06; M.n = 0; }
+    if (!niva !== !M.niva) { M.buss.gain.cancelScheduledValues(t); M.buss.gain.setTargetAtTime(niva ? .36 : 0, t, .4); }      // tonas in och ut
+    M.niva = niva;
+    if (!niva) return;
+    if (M.nasta < t) M.nasta = t + .05;                    // spelet har stått stilla en stund: fortsätt härifrån
+    for (; M.nasta < t + .4; M.nasta += TAKT, M.n++) {
+      const i = M.n % 8, A = ACKORD[(M.n >> 3) % ACKORD.length], v = M.nasta;
+      if (!i) for (const f of [A.bas * 2, ...A.over]) strakP(v, f, TAKT * 8.6, .022, 620 + trott * 500, .5);          // ackordet, en hel takt
+      if (niva < 2) { if (!i) pukaP(v, .12); continue; }
+      const bas = A.bas * 2 ** (A.steg[i] / 12);
+      for (const [okt, vol] of [[2, .05], [4, .042]]) strakP(v, bas * okt, TAKT * .92, i % 4 ? vol * .7 : vol, 700 + trott * 600, .02);      // basgången, och samma en oktav upp för små högtalare
+      if (i === 0 || i === 3 || i === 6) pukaP(v, i ? .11 : .18);
+      if (trott > .5 && i % 2) strakP(v, A.over[(i >> 1) % 3] * 2, TAKT * .8, .012, 1500, .03);                       // sista delen: lite högre toner emellan
+    }
+  }
+
   const LJUD = {
     ctx,
+    bossMusik: kor((niva, trott) => musik(niva, trott || 0)),
     // spöet svischar och linan rusar ut från rullen
     kast: kor(() => {
       sus(0, 0.32, 350, 2600, 700, 0.22);

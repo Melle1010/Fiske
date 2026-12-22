@@ -38,12 +38,15 @@ const pokalbild = o => { const k = klar(o.id) ? 1 : antal(o) / o.arter.length; r
 const las = '<svg class="sjo-las" viewBox="0 0 24 24" aria-label="Låst"><path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="2.6"/><rect x="4.5" y="10.5" width="15" height="11" rx="3" fill="currentColor"/></svg>';
 
 // ---------- Troféer i Index ----------
-function kort() {
+// fliken Troféer i Index: det som står i kortet överst, och en ruta för varje sjö
+function topp() {
   const klara = SJOAR.filter(o => klar(o.id)).length, alla = klara === SJOAR.length;
-  return `<div class="kort trof-topp"><h2>Dina troféer</h2>
+  return `<h2>Dina troféer</h2>
     <div class="prog-rad"><span>${klara} av ${SJOAR.length} sjöar klara</span><span>${Math.round(klara / SJOAR.length * 100)} %</span></div><div class="prog"><i style="width:${klara / SJOAR.length * 100}%"></i></div>
-    <p class="sub">${alla ? 'Du har alla troféer!' : `Fånga alla arter i en sjö så får du sjöns pokal, och fiskarna där blir värda ${procent} mer.`}</p></div>
-    <div class="idx-grid sjoar">` + SJOAR.map(o => {
+    <p class="sub">${alla ? 'Du har alla troféer!' : `Fånga alla arter i en sjö så får du sjöns pokal, och fiskarna där blir värda ${procent} mer.`}</p>`;
+}
+function lista() {
+  return '<div class="idx-grid sjoar">' + SJOAR.map(o => {
     const n = antal(o), k = klar(o.id), kvar = o.arter.filter(a => !har(a));
     const under = k ? `<span class="sjo-text">Fisken är värd ${procent} mer</span>` : kvar.length <= 3 ? `<span class="sjo-kvar"><b>Bara ${kvar.length} kvar</b>${kvar.map(a => `<img src="${a.img}" alt="">`).join('')}</span>` : '';
     return `<button class="sjo ${k ? 'full' : ''} ${oppen(o) ? '' : 'last'}" data-sjo="${o.id}" style="${farger(o)}">${pokalbild(o)}
@@ -133,5 +136,5 @@ function fest(o) {
   });
 }
 
-window.Samlingar = { SJOAR, bonus: id => klar(id) ? 1 + BONUS : 1, klar, antal: id => antal(sjo(id)), kolla: () => kolla(), fira, fest: id => fest(sjo(id)), kort, oppna, rad, skylt };
+window.Samlingar = { SJOAR, bonus: id => klar(id) ? 1 + BONUS : 1, klar, antal: id => antal(sjo(id)), kolla: () => kolla(), fira, fest: id => fest(sjo(id)), topp, lista, oppna, rad, skylt };
 })();

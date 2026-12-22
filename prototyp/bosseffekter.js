@@ -149,7 +149,7 @@ function nattduk(THREE, styrka) {
   const uN = { uFarg: { value: new THREE.Vector3(1, 1, 1) }, uK: { value: 0 } };
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, uniforms: uN,
     vertexShader: 'varying vec2 vP;void main(){vP=position.xy;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'uniform vec3 uFarg;uniform float uK;varying vec2 vP;void main(){gl_FragColor=vec4(mix(vec3(1.),uFarg,uK*(.78+.22*min(1.,dot(vP,vP)))),1.);}' }));
-  mesh.onBeforeRender = r => { uN.uK.value = r.getRenderTarget() ? 0 : styrka() * (1 - .8 * (window.DYGN ? window.DYGN.morker : 0)); };      // på natten är det redan mörkt
+  mesh.onBeforeRender = (r, scen) => { uN.uK.value = scen.scale.y < 0 ? 0 : styrka() * (1 - .8 * (window.DYGN ? window.DYGN.morker : 0)); };      // på natten är det redan mörkt
   return { mesh, uN };
 }
 // taggiga band av ström som alltid är vända mot kameran. rita(nr, från, till, bredd, hur taggigt, styrka, hur högt det välver sig)

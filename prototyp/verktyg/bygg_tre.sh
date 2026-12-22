@@ -5,7 +5,7 @@
 set -e
 cd "$(dirname "$0")/.."
 UT="$PWD/tre.js"
-FILER="pov3d.js spomodell.js haj.js boss.js bosseffekter.js sagaeffekter.js pokal3d.js bat3d.js batsaker.js batscen.js batvy.js"
+FILER="pov3d.js spomodell.js haj.js boss.js bosseffekter.js sagaeffekter.js pokal3d.js bat3d.js batsaker.js batscen.js batvy.js natur.js film.js"
 NAMN=$(grep -oh 'THREE\.[A-Za-z0-9]*' $FILER | sed 's/THREE\.//' | sort -u | paste -sd, -)
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 cd "$TMP"

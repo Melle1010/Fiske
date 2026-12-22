@@ -18,6 +18,7 @@ Designen är inte spikad än. Just nu finns en prototyp för att prova fiskarna,
 | `prishopp/` | Rörlig bild på hur priset hoppar uppåt på fångstkortet. |
 | `boss/` | Film och skärmbilder på bossarna. |
 | `haj/` | Film och skärmbilder på vita hajen, tagna innan den dyraste fisken blev skyddad. |
+| `natur/` | Träden, vassen, marken och molnen i 3D-vyn: programmen som gör bilderna, samt film och skärmbilder. Se `natur/LASMIG.md`. |
 | `batdesign/` | Båtens utseende: hur det fungerar, vilka filer det är och hur man lägger till något. Film och skärmbilder. Se `batdesign/LASMIG.md`. |
 | `samlingar/` | Film och skärmbilder på pokalerna för hela samlingar. |
 | `pengahog/` | Film och skärmbilder på pengahögen som visar vad en fisk är värd. |
@@ -262,6 +263,32 @@ Varje boss finns i tre nivåer (`NIVAER` i `prototyp/boss.js`, `"niva": 1`, `2` 
 - Kasta-knappen (och Vänta och Dra upp) är nere till höger och följer skärmens höjd (`--kn`).
 - Fångstkortet och "NY ART!" får två spalter på låga skärmar. `passa()` i `prototyp/app.js` ser till att de alltid ryms utan att man rullar, även stående på små telefoner: först blir bilden lägre, sedan krymper hela kortet.
 
+## Naturen i 3D-vyn
+
+Träden, buskarna, vassen, gräset och stenarna i 3D-vyn är riktiga 3D-modeller som är fotograferade i förväg (`natur/`, se `natur/LASMIG.md`). I spelet är varje träd en platt bild som alltid är vänd mot kameran. Kameran står still medan man fiskar, så det syns inte att de är platta, och en skog med tusentals träd blir lättare att rita än de gamla trädkonerna.
+
+- **Ljuset stämmer hela dygnet.** Varje träd är fotograferat med solen från fem håll och en gång med bara himlens ljus. Grafikkortet blandar bilderna efter var solen eller månen står (`prototyp/natur.js`).
+- **Vad som växer var** bestäms av samma kartbilder som i båtvyn: gran och tall i skogen, björk och al närmare stranden, vass och starr i vattenbrynet. Samma plats ser alltid likadan ut.
+- **Vattnet** speglar stranden och himlen och har vågor ur ett riktigt vågspektrum. Molnen är framräknade som riktiga volymer.
+- Saknas bilderna (inget nät) går det att fiska ändå, men utan träd.
+
+### Filmgrafik
+
+Så ser 3D-vyn ut för alla vars telefon klarar det (`prototyp/film.js`). Samma värld och samma spel som den vanliga grafiken, men med skarpare träd, mark och moln, riktiga skuggor, botten som syns genom vattnet, solglitter, morgondimma, trä med fibrer i båten, och en bild som behandlas som i en film (ljus som bländar, strålar från solen, lite korn). De skarpa bilderna (4,3 MB) hämtas i bakgrunden, och bytet sker när 3D-vyn är stängd.
+
+**Så vet spelet om telefonen klarar det.** Webbläsaren berättar inte hur snabb telefonen är, så spelet mäter själv. Alla gränser står överst i filen.
+
+1. Telefoner som säger att de har 2 GB minne eller mindre, iPhone med iOS 16 eller äldre och för gamla grafikkort får vanlig grafik direkt. Den som har slagit på sparläge för surf slipper hämta bilderna.
+2. Första gången ritas några osynliga bilder medan båten ligger still, och telefonen tar tid på dem. Tar en bild mer än 24 ms sänks skärpan i högst tre steg. Tar den mer än 45 ms även med lägst skärpa blir det vanlig grafik, utan att spelaren har märkt något.
+3. Medan man fiskar mäts varje bild, för en telefon kan bli varm. Under 34 bilder i sekunden sänks skärpan. Under 27 i det lägsta steget blir det vanlig grafik så fort 3D-vyn stängs.
+4. Kraschar sidan, eller ger grafikkortet upp, startar spelet med vanlig grafik nästa gång.
+
+- Svaret sparas i webbläsaren (inte i det sparade spelet), så telefonen provas inte vid varje start. En sänkt skärpa prövas om efter en vecka.
+- I Profil går det att byta mellan Film och Vanlig. Den som väljer Vanlig har kvar det. Reglaget syns bara om telefonen kan ha filmgrafik.
+- Loggen i dashboarden visar vad varje telefon klarade, och när någon byter.
+- En dator utan grafikkort (som testerna) har vanlig grafik om man inte väljer något annat.
+- `node test/natur.js` provar allt det, och att alla bilder finns (behöver Playwright).
+
 ## Titta runt i 3D-vyn
 
 I 3D-vyn kan man titta runt i båten genom att vrida telefonen (`prototyp/gyro.js`). Alla siffror som styr känslan står överst i filen.
@@ -295,6 +322,7 @@ Varje spö i butiken har en egen 3D-modell i `prototyp/spomodell.js`: handtag, r
 - Land, träd, strand och vass i båtvyn ritas av `prototyp/land.js` (en del av samma shader). På håll ritas bara stora former, för allt som är mindre än ett par pixlar blir brus. Det finaste syns först när kameran zoomar in.
 - Strandlinjen är kantutjämnad: på den pixelbreda remsan där land möter vatten räknas båda och blandas. Brus som blir mindre än ett par pixlar tonas ut med `brusLangt()`, annars flimrar det när båten åker.
 - 3D-vyn (`prototyp/pov3d.js`) förbereds lite i taget medan man åker båt (`forbered()`), och bara de rutor av världen som kameran ser ritas.
+- Skogen i 3D-vyn är delad i 16 tårtbitar runt båten, och bara de som syns ritas. Träd som är helt skymda av andra träd tas bort när man lägger sig på ett nytt ställe (`N.blick` och `N.valj` i `prototyp/natur.js`), och de närmaste ritas först så att det bakom dem inte räknas i onödan.
 - `prototyp/tre.js` är three.js med bara de delar som används. Använder `pov3d.js` något nytt ur `THREE`: kör `sh prototyp/verktyg/bygg_tre.sh`.
 - `prototyp/stod.js` lägger till sådant som saknas i äldre webbläsare (t.ex. iOS 15).
 - Akvariet: det som rör sig flyttas med `transform` i egna lager, och filter ligger innanför på sådant som står still. Medan man rullar pausas korteffekterna (klassen `rullar`).

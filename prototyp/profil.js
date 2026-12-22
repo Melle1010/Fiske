@@ -58,7 +58,7 @@ const tidText = sek => {
 
 // ---------- profilen ----------
 function visa() {
-  const { esc } = window.SPEL, p = S().profil, { l, del } = level(), [oppna, alla] = omraden();
+  const { esc } = window.SPEL, film = window.Film, p = S().profil, { l, del } = level(), [oppna, alla] = omraden();
   const procent = Math.floor(del * 100);
   const ruta = (titel, varde) => `<div><small>${titel}</small><b>${esc(varde)}</b></div>`;
   const el = document.createElement('div');
@@ -69,8 +69,19 @@ function visa() {
     <div class="prog-rad"><span>Level ${l}</span><span>${procent} %</span></div>
     <div class="prog"><i style="width:${procent}%"></i></div>
     <div class="idx-stat">${ruta('Speltid', tidText(p.tid))}${ruta('Började spela', new Date(p.start).toLocaleDateString('sv-SE', { day: 'numeric', month: 'short', year: 'numeric' }).replace('.', ''))}${ruta('Områden', `${oppna} av ${alla}`)}${ruta('Båt', window.utrustning ? window.utrustning.bat().namn : 'Träeka')}</div>
+    ${film && film.kan ? `<div class="profil-grafik"><span id="grafikText">Grafik</span><div role="radiogroup" aria-labelledby="grafikText"><button type="button" role="radio" data-film="1">Film</button><button type="button" role="radio" data-film="">Vanlig</button></div><small></small></div>` : ''}
   </div>`;
   const topp = el.querySelector('.profil-topp');
+  // vilken grafik 3D-vyn har (film.js). Spelet väljer själv, men man kan byta. Gäller bara den här telefonen
+  const grafik = el.querySelector('.profil-grafik');
+  if (grafik) {
+    const knappar = grafik.querySelectorAll('button'), visa = () => {
+      for (const k of knappar) k.setAttribute('aria-checked', !!k.dataset.film === film.pa);
+      grafik.querySelector('small').textContent = film.tung ? 'Film blev för tungt för telefonen' : '';
+    };
+    for (const k of knappar) k.onclick = () => { film.satt(!!k.dataset.film); visa(); };
+    film.vidAndring = visa; visa();
+  }
   const visaNamn = () => {
     topp.innerHTML = `<h3>${esc(p.namn)}</h3><button class="knapp liten profil-byt" type="button"><span>Byt namn</span></button>`;
     topp.querySelector('button').onclick = andra;

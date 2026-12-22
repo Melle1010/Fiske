@@ -31,7 +31,7 @@ for (let i = 0, forr = null; i < TIM * 14400; i++) {
 stat.forEach((s, k) => {
   const b = B.lista[k], ok = oppnaVid(b.tim), pr = x => Math.round(x / n * 100) + ' %';
   console.log(b.namn.padEnd(16), 'åker', pr(s.aker), 'fiskar', pr(s.fiskar), 'minst till land', Math.round(s.mitt), 'högsta fart', Math.round(s.max), 'platser', s.nod.size, s.omr.map((x, i) => x && OMR[i] + ' ' + pr(x)).filter(Boolean).join(', '));
-  assert(s.mitt > 60 && s.minst > -20, 'aldrig på land'); assert(s.max < 800, 'inga hopp'); assert(s.nod.size > 6, 'åker till många ställen');
+  assert(s.mitt > 75 && s.minst > -20, 'aldrig på land'); assert(s.max < 800, 'inga hopp'); assert(s.nod.size > 6, 'åker till många ställen');
   assert(s.omr.every((x, i) => !x || ok >> i & 1), 'aldrig i ett låst område'); assert(s.fiskar / n > .25 && s.aker / n > .05);
 });
 B.lista.forEach((b, k) => assert(b.tim - timFore[k] < (3.2 + TIM / 8) * b.B.takt, 'går långsamt framåt även om någon alltid är inne'));

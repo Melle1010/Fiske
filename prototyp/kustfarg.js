@@ -206,15 +206,19 @@ kunglig: `
 // dimman väller in en bit över land, allt annat stannar i vattnet
 const LAND = { spoklik: '210.' };
 const program = {};                                  // sort -> { pr, u, a } eller null om det inte gick att bygga
+// Programmet byggs i bakgrunden på telefoner som kan det, så att bilden aldrig hackar till. Under tiden syns området inte (null).
 function bygg(gl, sort) {
-  if (sort in program) return program[sort];
-  const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; };
-  const v = sh(gl.VERTEX_SHADER, VS), f = sh(gl.FRAGMENT_SHADER, `${GEMENSAMT}#define LAND ${LAND[sort] || '4.'}\nvec4 omr(vec2 p,float s,float d,float k,float ut){${SORT[sort]}\n}${MAIN}`), pr = gl.createProgram();
-  gl.attachShader(pr, v); gl.attachShader(pr, f); gl.linkProgram(pr);
+  const P = program[sort]; if (P === undefined) starta(gl, sort); else if (!P || P.u) return P;
+  const { pr, f } = program[sort], sida = gl.getExtension('KHR_parallel_shader_compile'); if (sida && !gl.isContextLost() && !gl.getProgramParameter(pr, sida.COMPLETION_STATUS_KHR)) return null;
   if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) { if (!gl.isContextLost()) console.error(sort, gl.getShaderInfoLog(f)); return (program[sort] = null); }
   const u = {}; for (const n of ['uRes', 'uCtr', 'uCam', 'uS', 'uT', 'uB', 'uF', 'uQ', 'uM', 'uKS', 'uN', 'uC', 'uD', 'uVat']) u[n] = gl.getUniformLocation(pr, n);
   gl.useProgram(pr); gl.uniform1i(u.uN, 0); gl.uniform1i(u.uD, 1); gl.uniform1i(u.uVat, 3); gl.uniform1i(u.uC, 5);      // samma bilder som vattnet i bat.js
   return (program[sort] = { pr, u, a: gl.getAttribLocation(pr, 'a') });
+}
+function starta(gl, sort) {
+  const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; };
+  const v = sh(gl.VERTEX_SHADER, VS), f = sh(gl.FRAGMENT_SHADER, `${GEMENSAMT}#define LAND ${LAND[sort] || '4.'}\nvec4 omr(vec2 p,float s,float d,float k,float ut){${SORT[sort]}\n}${MAIN}`), pr = gl.createProgram();
+  gl.attachShader(pr, v); gl.attachShader(pr, f); gl.linkProgram(pr); program[sort] = { pr, f };
 }
 // v = { res, ctr, cam, s, t, varld }, q = området: { sort, nat: { buf, n }, fro, mitt, bred, halva, c, syn, blixt }
 function rita(gl, v, q) {

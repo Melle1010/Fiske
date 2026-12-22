@@ -7,6 +7,8 @@
 // - Fångsten lottas precis som vanligt. Med chansen andel får fisken sedan områdets egenskap, men bara om den är finare än den som
 //   lottades (lyft i app.js). Ett kustområde kan alltså aldrig göra en fisk sämre.
 // - Var, när och vilken sort räknas ut ur klockan, som bossarna (boss.js). Alla spelare ser samma, och servern behövs inte.
+//   Servern räknar likadant (server/src/kuster.js), för att kunna visa dem i dashboarden.
+// - Melvin kan lägga ut egna från dashboarden. De kommer från servern (online.js), har id som börjar på m och går före de andra.
 // - Ett område räcker till FANGSTER fångster för varje spelare och drar ihop sig runt båten för varje fångst. Sedan är det borta.
 // - Guld- och diamantplatserna (platser.js) är som förut. Ligger man i båda samtidigt gäller båda.
 // Sträckorna står i kustdata.js (skapad av server/verktyg/kuster.mjs). Vattnets utseende ritas av kustfarg.js, det som rör sig ovanpå ritas här.
@@ -39,7 +41,7 @@ const STEG = 100, EXTRA = 6;   // avståndet mellan punkterna i kustdata.js, och
 const FANGSTER = [3, 6];       // så många fångster räcker ett område till
 const PASS = 900;              // var femtonde minut kommer ett nytt på varje ställe i SAMTIDIGT, vid en slumpad tid
 const LIV = [360, 540];        // så länge ligger det kvar (s)
-const SAMTIDIGT = { hemsjon: 1, skogstjarnen: 1, storsjon: 2, myrtjarnen: 1, langsjon: 2, fjallsjon: 1, skargarden: 2, havet: 2 };   // hur många som kan finnas samtidigt i området
+const SAMTIDIGT = { hemsjon: 1, skogstjarnen: 1, storsjon: 2, myrtjarnen: 1, langsjon: 2, fjallsjon: 1, skargarden: 1, havet: 2 };   // hur många som kan finnas samtidigt i området
 const FULL = .5;               // med en fångst kvar är området så här stor del av hela sträckan
 
 const klamp = (x, a, b) => Math.max(a, Math.min(b, x)), sstep = (a, b, x) => { const t = klamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -105,21 +107,31 @@ const NYCKEL = 'fiske-kuster';   // det spelaren har fiskat upp ligger för sig,
 let tagna = {}; try { const m = JSON.parse(localStorage.getItem(NYCKEL)); if (m && typeof m === 'object' && !Array.isArray(m)) for (const id in m) if (Array.isArray(m[id])) tagna[id] = m[id]; } catch (e) {}
 const last = o => o !== 'hemsjon' && !!window.UPPLASNING && !window.UPPLASNING.upplast(o);
 const storlek = q => FULL + (1 - FULL) * (q.kvar - 1) / (q.max - 1 || 1);
-let koll = 0;
+let koll = 0, lagda = [];        // lagda = Melvins egna, utlagda från dashboarden
+const egen = x => String(x.id)[0] === 'm', samma = (a, b) => a.o === b.o && a.str === b.str;
+function egna(lista) {           // [id, sort, sjö, sträcka, fångster, sekunder kvar]. Servern skickar alltid hela listan
+  const t = Date.now(); lagda = lista.filter(x => Array.isArray(x) && SORTER[x[1]] && window.KUSTDATA[x[2]] && window.KUSTDATA[x[2]][x[3]] && x[4] > 0 && x[5] > 0).map(([id, sort, o, str, antal, s]) => ({ id, sort, o, str, antal, fran: t, till: t + s * 1000 }));
+  for (const q of nu) if (egen(q)) { const l = lagda.find(x => x.id === q.id); q.till = l ? l.till : 0; } koll = 0;
+}
+const mitten = (q, mot, del) => { const ryms = q.S.halv * (1 - del); return klamp(mot, q.S.mitt - ryms, q.S.mitt + ryms); };      // så nära mot som området får plats på sträckan
 function laggTill(x) {
-  const t = tagna[x.id]; if (t && !(t[0] > 0) || last(x.o) || !SORTER[x.sort] || nu.some(q => q.id === x.id)) return null;
-  const S = stracka(x.o, x.str), q = { ...x, S, max: x.antal, kvar: t ? Math.min(t[0], x.antal) : x.antal, c: S.mitt, fro: slump(...String(x.id).split('-'), 8) * 6.28, t: 0, syn: 0, borta: false }; q.del = storlek(q); nu.push(q); return q;
+  const t = tagna[x.id]; if (t && !(t[0] > 0) || last(x.o) || !SORTER[x.sort] || nu.some(q => q.id === x.id || samma(q, x))) return null;
+  const S = stracka(x.o, x.str), q = { ...x, S, max: x.antal, kvar: t ? Math.min(t[0], x.antal) : x.antal, c: S.mitt, fro: slump(...String(x.id).split('-'), 8) * 6.28, t: 0, syn: 0, borta: false }; q.del = storlek(q);
+  if (t && Number.isFinite(t[2])) q.c = mitten(q, q.mot = t[2], q.del); nu.push(q); return q;      // drog ihop sig hit innan spelet startades om
 }
 function uppdatera(dt, B) {      // anropas av bat.js varje bild
   if (!B || !B.redo || !window.KUSTDATA) return;
   const t = Date.now();
-  if (Math.abs(t - koll) > 1000) { koll = t; if (!Kuster.fast) for (const x of finnsNu(t)) laggTill(x); }
+  if (Math.abs(t - koll) > 1000) { koll = t; if (!Kuster.fast) {
+    const mina = lagda.filter(x => x.till > t), upptagen = x => mina.some(y => samma(x, y)); for (const q of nu) if (!egen(q) && upptagen(q)) q.till = 0;
+    for (const x of [...mina, ...finnsNu(t).filter(x => !upptagen(x))]) laggTill(x);
+  } }
   for (let i = nu.length - 1; i >= 0; i--) {
     const q = nu[i], inne = innanfor(q, B.bat.x, B.bat.y) > 0, fiskar = B.fiske && B.fiske.plats && B.fiske.plats.kust && B.fiske.plats.kust.id === q.id && B.fiske.fas !== 'ror' && B.fiske.fas !== 'sitter';
     if (!q.borta && (q.kvar <= 0 || t > q.till && !inne) && !fiskar) q.borta = true;      // aldrig medan båten ligger där
     q.t += dt; q.syn = klamp(q.syn + dt / (q.borta ? -1.6 : 2.4), 0, 1); if (q.borta && !q.syn) { nu.splice(i, 1); continue; }
     // området drar ihop sig när det tar slut, mot båten så att den alltid ligger kvar i det
-    const del = storlek({ ...q, kvar: Math.max(1, q.kvar) }), ryms = q.S.halv * (1 - del), mal = klamp(q.mot ?? q.c, q.S.mitt - ryms, q.S.mitt + ryms), f = 1 - Math.exp(-dt * 1.6);
+    const del = storlek({ ...q, kvar: Math.max(1, q.kvar) }), mal = mitten(q, q.mot ?? q.c, del), f = 1 - Math.exp(-dt * 1.6);
     q.del += (del - q.del) * f; q.c += (mal - q.c) * f;
   }
 }
@@ -130,9 +142,10 @@ function vid(x, y) {
 }
 function fangat(plats) {         // en fångst i området (bat.js)
   const q = plats && plats.kust && nu.find(q => q.id === plats.kust.id); if (!q || q.borta) return;
-  q.kvar--; q.mot = narmast(q.S, window.__bat.bat.x, window.__bat.bat.y)[0];
+  if (!--q.kvar && window.Dagbok) window.Dagbok.skriv('platsslut', q.sort);
+  q.mot = narmast(q.S, window.__bat.bat.x, window.__bat.bat.y)[0];
   const t = Date.now(); for (const id in tagna) if (!(tagna[id][1] > t - 60e3)) delete tagna[id];
-  tagna[q.id] = [q.kvar, q.till]; try { localStorage.setItem(NYCKEL, JSON.stringify(tagna)); } catch (e) {}
+  tagna[q.id] = [q.kvar, q.till, Math.round(q.mot)]; try { localStorage.setItem(NYCKEL, JSON.stringify(tagna)); } catch (e) {}
 }
 
 // ---------------- vattnet (kustfarg.js) ----------------
@@ -282,6 +295,11 @@ const RITA = {
 function rita(ctx, t) {          // ritas på vattnet i båtvyn, före båtarna (bat.js)
   const B = window.__bat; for (const q of nu) { if (!synligt(q, B)) continue; ctx.save(); ctx.globalAlpha = mjuk(q) ** 2; RITA[q.sort](ctx, q, t); ctx.restore(); }
 }
-const Kuster = { SORTER, BRED, nu, vid, fangat, uppdatera, rita, ritaVatten, glom, finnsNu, laggTill, stracka, punkt, innanfor, fast: false };      // fast = inget kommer av sig självt (prov och skärmbilder)
+// i webbläsarens konsol: Kuster.prova('frusen') lägger ett område på den närmaste stranden, helt nytt varje gång
+function prova(sort, antal = 6) {
+  const { x, y } = window.__bat.bat, [, o, str] = Object.entries(window.KUSTDATA).filter(([o]) => !last(o)).flatMap(([o, l]) => l.map((_, i) => { const S = stracka(o, i), p = punkt(S, S.mitt, 280); return [Math.hypot(p[0] - x, p[1] - y), o, i]; })).sort((a, b) => a[0] - b[0])[0];
+  const i = nu.findIndex(q => samma(q, { o, str })); if (i >= 0) nu.splice(i, 1); return !!laggTill({ id: 'prov' + Date.now(), sort, o, str, antal, fran: 0, till: Date.now() + 36e5 });
+}
+const Kuster = { SORTER, TIDER: { PASS, LIV, FANGSTER, SAMTIDIGT }, egna, prova, BRED, nu, vid, fangat, uppdatera, rita, ritaVatten, glom, finnsNu, laggTill, stracka, punkt, innanfor, fast: false };      // fast = inget kommer av sig självt (prov och skärmbilder)
 window.Kuster = Kuster;
 })();

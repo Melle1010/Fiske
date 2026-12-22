@@ -1,7 +1,8 @@
-// Letar upp kuststräckor där kustområdena (../prototyp/kuster.js) kan dyka upp, och skriver ../prototyp/kustdata.js.
-// Kör när kartan har ändrats: node verktyg/kuster.mjs   och sedan node ../test/kuster.js
+// Letar upp kuststräckor där kustområdena (../prototyp/kuster.js) kan dyka upp, och skriver ../prototyp/kustdata.js och src/kustdata.js (servern).
+// Kör när kartan, sorterna eller tiderna i kuster.js har ändrats: node verktyg/kuster.mjs   och sedan node kusttest.mjs
 // En sträcka är en mjuk linje längs stranden med vattnet på vänster sida (när man går framåt längs linjen är normalen (dy, -dx) ute i vattnet).
 import fs from 'node:fs';
+import vm from 'node:vm';
 import { strandfalt, omradesfalt, OMR, VE, KANT } from './karta.mjs';
 const { bredd, hojd, strand, fritt } = strandfalt(), omrade = omradesfalt();
 
@@ -78,5 +79,19 @@ fs.writeFileSync(new URL('../../prototyp/kustdata.js', import.meta.url), `// Ska
 // världsenheter, ${STEG} enheter mellan punkterna och vattnet till vänster. De ${EXTRA} första och sista punkterna är bara stranden bredvid, dit området inte når.
 window.KUSTDATA = {
 ${OMR.map((n, o) => `  ${n}: [\n${ut[o].map(v => `    '${v}',`).join('\n')}\n  ],`).join('\n')}
+};
+`);
+
+// Serverns del (src/kuster.js): sorterna och tiderna ur kuster.js, och för varje sträcka tre punkter ute i vattnet: ena änden, mitten och andra änden
+const c = { window: {}, performance: { now: () => 0 } }; vm.createContext(c); for (const f of ['kustdata.js', 'kuster.js']) vm.runInContext(fs.readFileSync(new URL('../../prototyp/' + f, import.meta.url), 'utf8'), c);
+const K = c.window.Kuster, punkter = (n, i) => { const S = K.stracka(n, i); return [-.7, 0, .7].map(d => K.punkt(S, S.mitt + S.halv * d, 280).slice(0, 2).map(t => Math.round(t / 10)).join()).join(' '); };
+fs.writeFileSync(new URL('../src/kustdata.js', import.meta.url), `// Skapad av verktyg/kuster.mjs, ändra inte för hand. Sorterna (namn, hur vanliga de är och områdena där de är tre gånger så vanliga) och tiderna i
+// ../prototyp/kuster.js, och sträckorna i ../prototyp/kustdata.js: tre punkter ute i vattnet, den mittersta är mitten. x,y i tiotal världsenheter.
+export const SORTER = {
+${Object.entries(K.SORTER).map(([id, x]) => `  ${id}: ['${x.namn}', ${x.vikt}${x.hem.map(h => `, '${h}'`).join('')}],`).join('\n')}
+};
+export const TIDER = ${JSON.stringify(K.TIDER)};
+export const STRACKOR = {
+${OMR.map((n, o) => `  ${n}: [${ut[o].map((_, i) => `'${punkter(n, i)}'`).join(', ')}],`).join('\n')}
 };
 `);

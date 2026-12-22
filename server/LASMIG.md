@@ -11,6 +11,7 @@ kvar på GitHub Pages.
 - `src/bottar.js`: de femton bottarna, se nedan. `src/rutter.js`: deras fiskeplatser och rutter, skapad av `verktyg/rutter.mjs`.
 - `src/platser.js`: guld- och diamantplatserna, se nedan. `src/platsdata.js`: ställena där de kan dyka upp, skapad av
   `verktyg/platser.mjs`.
+- `src/kuster.js`: kustområdena, se nedan. `src/kustdata.js`: sorterna och sträckorna, skapad av `verktyg/kuster.mjs`.
 - `src/bossar.js`: bossarna, se nedan. `src/bossdata.js`: ställena och bottarnas vägar dit, skapad av `verktyg/bossar.mjs`.
 - `../prototyp/online.js`: spelets del. Ansluter tyst 1,5 s efter start. Går det inte fortsätter spelet som single player, och
   nya försök görs efter 3 s, 6 s, 12 s … som mest var femte minut.
@@ -18,6 +19,7 @@ kvar på GitHub Pages.
   `botttest.mjs`: kör bottarna i många timmar, i början, mitten och slutet av spelet, och kollar att de håller sig på vattnet och i öppna
   områden och att alla klarar hela spelet (behöver ingen server).
   `platstest.mjs`: guld- och diamantplatserna, och att de är lika sällsynta som förut (behöver ingen server).
+  `kusttest.mjs`: kustområdena, att servern och spelet räknar likadant, och hur ofta man hittar dem (behöver ingen server).
   `bosstest.mjs`: att servern och spelet alltid menar samma boss på samma ställe (behöver ingen server).
 
 ## Prova på den egna datorn
@@ -49,7 +51,7 @@ loggar in där den var sist. De byts en i taget. De har olika favoritsjöar, tem
 - Timmarna sparas i objektets lagring (nyckeln `bottar`) var femte minut och när den sista spelaren går.
 - Namnrutan i spelet visar inte att det är en bott. `VISA_BOTT = true` visar "Bott" före leveln.
 - Har kartan ändrats: `node verktyg/rutter.mjs` (ungefär två minuter), `node verktyg/platser.mjs`, `node verktyg/platsvagar.mjs`,
-  `node verktyg/bossar.mjs`, sedan `node botttest.mjs` och `node bosstest.mjs`, och lägg ut servern.
+  `node verktyg/bossar.mjs`, `node verktyg/kuster.mjs`, sedan `node botttest.mjs`, `node bosstest.mjs` och `node kusttest.mjs`, och lägg ut servern.
 
 ## Guld- och diamantplatserna
 
@@ -65,6 +67,13 @@ zonen räknas ut ur klockan, så inget sparas och platserna är desamma efter en
 - Hör spelet inget om platser på fem minuter gör det egna platser nära båten.
 - Ändras perioderna, zonerna eller kartan: `node verktyg/platser.mjs` och `node verktyg/platsvagar.mjs`, sedan `node platstest.mjs`, som jämför förr och nu i alla områden
   med spelets riktiga kod, och lägg ut servern.
+
+## Kustområdena
+
+Spelet räknar själv ut var de är (`../prototyp/kuster.js`, beskrivna i `../README.md`). Servern räknar likadant för att kunna visa dem i dashboarden.
+De som Melvin lägger ut själv sparas i `val.egnaKuster` och skickas till spelen som `{kuster: […]}`. Ett eget går före det som annars
+hade legat på samma strand. Bottarna åker inte till kustområdena. Ändras sorterna eller tiderna: `node verktyg/kuster.mjs`, sedan `node kusttest.mjs`,
+bygg dashboarden och lägg ut servern.
 
 ## Dashboarden
 

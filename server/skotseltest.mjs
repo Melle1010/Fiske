@@ -104,6 +104,15 @@ v.val.egnaPlatser[0].till = Date.now() - 1; l = await skotsel(v, { gor: 'lage' }
 for (let i = 0; i < 30; i++) l = await skotsel(v, { ...NY, id: 'mnummer' + i }); assert.strictEqual(l.platser.filter(p => p.egen).length, 30, l.fel); assert((await skotsel(v, { ...NY, id: 'mnummer30' })).fel);
 l = await skotsel(v, { gor: 'tabortplats', id: 'mnummer3' }); assert(!l.fel); assert.strictEqual(l.platser.filter(p => p.egen).length, 29);
 
+// egna kustområden
+{
+  v = varld(false); l = await skotsel(v, { gor: 'lage' }); assert(l.kuster.length > 1 && l.kuster.every(p => !p.egen && p.till > l.nu)); const NYK = { gor: 'nykust', id: 'mabcdef1', sort: 'frusen', x: 6000, y: 17000, antal: 7, minuter: 90 };
+  l = await skotsel(v, NYK); assert(!l.fel, l.fel); l = await skotsel(v, NYK); const egna = l.kuster.filter(p => p.egen), p = egna[0]; assert.strictEqual(egna.length, 1, 'samma kommando två gånger ger ett'); assert.deepStrictEqual([p.sort, p.antal, p.till - p.fran], ['frusen', 7, 90 * 60e3]); assert(Math.hypot(p.x - 6000, p.y - 17000) < 1500);
+  assert((await skotsel(v, { ...NYK, id: 'mabcdef2', sort: 'albino' })).fel.includes('redan'), 'samma strand');
+  for (const k of [{ sort: 'guldig' }, { sort: 'toString' }, { x: null }, { y: 'x' }, { antal: 0 }, { antal: 51 }, { minuter: 0 }, { minuter: 10081 }, { id: '3-7' }]) assert((await skotsel(v, { ...NYK, id: 'mabcdef3', x: 20000, ...k })).fel, JSON.stringify(k));
+  l = await skotsel(v, { gor: 'tabortkust', id: NYK.id }); assert(!l.fel && !l.kuster.some(p => p.egen)); assert((await skotsel(v, { gor: 'tabortkust', id: NYK.id })).fel);
+}
+
 // liveevent för alla
 v = varld(false); const EV = { gor: 'nyttevent', id: 'eabcdef1', event: [{ event: 'napp', procent: 50, minuter: 60, visa: true }, { event: 'allrea', procent: 20, minuter: 90, visa: false, start: Date.now() + 36e5 }, { event: 'hajfri', procent: 100, minuter: null }] };
 l = await skotsel(v, EV); assert(!l.fel, l.fel); l = await skotsel(v, EV); assert.deepStrictEqual(l.event.map(e => [e.typ, e.procent, e.visa, e.slut === null ? null : Math.round((e.slut - e.start) / 6e4)]), [['napp', 50, true, 60], ['allrea', 20, false, 90], ['hajfri', 100, true, null]], 'samma kommando två gånger ger ett av varje');

@@ -7,7 +7,7 @@ Utseendet ska vara enkelt, gammaldags och tråkigt (Melvin 2026-12-22): vit bakg
 
 - **Spelare:** en lista över alla som har spelat, även de som inte är inne, med sökning. Varje spelare har en egen sida med pengar, level,
   utrustning, områden, speltid, fångster, hinken, akvariet, arter och dagar. Därifrån går det att ge saker, byta namn, dölja namnet,
-  flytta båten, koppla bort, skriva en anteckning och ta bort spelaren ur registret. Det går också att ge något till flera på en gång.
+  flytta båten, ladda om spelet (vid nästa lugna läge, `prototyp/uppdatering.js`), koppla bort, skriva en anteckning och ta bort spelaren ur registret. Det går också att ge något till flera på en gång.
   Det går aldrig att ta bort något ur ett sparat spel. Spelaren hamnar i listan första gången hen spelar med en version av spelet från
   den 22 december 2026 eller senare.
 - **Bottar:** alla inställningar per bott, logga in och ut, flytta, slå av, lägga till, ta bort och ta tillbaka, och några som gäller alla.

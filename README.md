@@ -64,6 +64,16 @@ Ett liveevent gäller för alla spelare under en bestämd tid, t.ex. båtrea ell
 - `node test/live.js` kontrollerar schemat och körs innan spelet läggs ut, så ett skrivfel stoppas i stället för att eventet tyst uteblir.
 - Nya sorters event läggs till i `TYPER` i `prototyp/live.js`. Inget om eventen sparas i spelarnas sparade spel.
 
+## Nya versioner
+
+Öppna spel laddar om sig själva när en ny version har lagts ut (`prototyp/uppdatering.js`), utan ruta eller text.
+
+- Det sker bara i ett lugnt läge: i bakgrunden när man har gått till en annan app, precis när man kommer tillbaka, eller när spelet har legat stilla i båtvyn i 30 sekunder (3 minuter i helskärm). Aldrig när man fiskar, åker, har ett kort öppet eller ligger på en guld- eller diamantplats.
+- Allt sparas först, och spelet startar i samma flik med båten där den låg. Utan nät händer inget.
+- Versionen räknas ut från innehållet i `prototyp/` vid utläggningen (`test/version.js`) och skrivs i `version.json`. En ändring i bara servern, dokumentationen eller `live.json` laddar inte om någon.
+- Den som har spelet öppet sedan innan detta fanns (22 december 2026) måste stänga och öppna det en gång.
+- `node test/uppdatering.js` provar alla lägen i spelet (behöver Playwright).
+
 ## Stil
 
 - Fiskarna är realistiska: ingen kontur, men skuggade så att de nästan ser 3D ut. Alla är vända åt höger.

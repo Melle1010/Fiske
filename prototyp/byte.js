@@ -94,7 +94,7 @@ function scen(byte) {
     el.classList.toggle('ligg', ligg);
     // var fiskarna ligger: i rader framför lådan, eller på liggande skärm i två högar bredvid den
     const hogar = ligg ? 2 : 1, iHog = Math.ceil(antal / hogar), rader = Math.min(ligg ? 3 : 4, Math.ceil(iHog / (ligg ? 3 : 4))), perRad = Math.ceil(iHog / rader);
-    const bredd = ligg ? Math.min((w - g * .98) / 2 - 12, g * .95) : Math.min(w - 32, g), fb = Math.min(g * .30, bredd / perRad * 1.25), yta = ligg ? [disk + g * .10, disk + g * .33] : [disk + g * .24, Math.min(h - 74, disk + g * .52)];
+    const bredd = ligg ? Math.min((w - g * .98) / 2 - 12, g * .95) : Math.min(w - 32, g), fb = Math.min(g * .30, bredd / perRad * 1.25), yta = ligg ? [disk + g * .09, Math.min(h - fb * .42, disk + g * .33)] : [disk + g * .24, Math.min(h - 74, disk + g * .52)];
     el.style.setProperty('--bredf', fb + 'px');
     fiskarna.forEach((x, i) => {
       if (x.classList.contains('i')) return;      // ligger redan i lådan

@@ -36,10 +36,10 @@ Designen är inte spikad än. Just nu finns en prototyp för att prova fiskarna,
 - **Hinken**: behåll eller sälj det du fångat. En fisk per rad, så att flera syns på en gång.
 - **Index**: alla 124 arter och vilka varianter du har hittat. Det lila kortet Profil öppnar profilen med namn, level och speltid (`profil.js`), som i spelet bara visas där. Andra spelare ser namn och level om de trycker på ens båt (`online.js`). Statistiken ligger bakom en egen knapp bredvid. Trycker man på en fisk som saknas står det i vilka vatten den finns (`finnsHar` i `app.js`), med de öppna sjöarna först. Bilderna på sjöarna är tagna ur kartan: kör `node prototyp/verktyg/rita_sjobilder.js` när en sjö ändras.
 - **Testa**: välj exakt vilken fisk och variant du vill se.
-- **Båt**: sjön sedd uppifrån, tryck på vattnet så åker båten dit. Vid en låst sjö visar fiskekortet en bild av sjön, fiskarna som man inte har än och vad som krävs (`omraden.js`). I ett helt nytt spel visar en hand var man ska trycka, först på vattnet och sedan på Kasta. Efter första kastet är den borta för alltid (`hand.js`, `S.hand`).
+- **Båt**: sjön sedd uppifrån, tryck på vattnet så åker båten dit. Vid en låst sjö visar fiskekortet en bild av sjön, fiskarna som man inte har än och vad som krävs (`omraden.js`). I ett helt nytt spel visar en hand var man ska trycka: på vattnet, på Kasta och på den gula knappen när det nappar. När den första fisken är på väg upp är den borta för alltid (`hand.js`, `S.hand`). Handen är en 3D-bild med skuggan för sig: ändra formen i `prototyp/verktyg/rita_hand.js` och kör den. Test: `node test/hand.js`.
 - **Medan man fiskar** är flikarna och pengarna undan och Vänta är en genomskinlig knapp, så att hela vyn syns (`fritt()` i `pov3d.js`).
 
-`node test/menyer.js` provar fiskekortet på alla skärmar, butiken, Index, handen och den fria vyn.
+`node test/menyer.js` provar fiskekortet på alla skärmar, butiken, Index och den fria vyn.
 
 ## Sällsynthet
 

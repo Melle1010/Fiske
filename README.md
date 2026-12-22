@@ -17,7 +17,7 @@ Designen är inte spikad än. Just nu finns en prototyp för att prova fiskarna,
 | `prishopp/` | Rörlig bild på hur priset hoppar uppåt på fångstkortet. |
 | `boss/` | Film och skärmbilder på bossarna. |
 | `haj/` | Film och skärmbilder på vita hajen, tagna innan den dyraste fisken blev skyddad. |
-| `batdesign/` | Förslag, inte i spelet: designa sin båt i 3D med färger, flaggor och troféer. Film, skärmbilder och en sida att prova på. Se `batdesign/LASMIG.md`. |
+| `batdesign/` | Båtens utseende: hur det fungerar, vilka filer det är och hur man lägger till något. Film och skärmbilder. Se `batdesign/LASMIG.md`. |
 | `samlingar/` | Film och skärmbilder på pokalerna för hela samlingar. |
 | `pengahog/` | Film och skärmbilder på pengahögen som visar vad en fisk är värd. |
 | `butik/` | 3D-modellerna av betena (`beten.js`) och skriptet som tar deras bilder till butiken (`bilder.cjs`), samt skärmbilder. |
@@ -42,6 +42,10 @@ Varje fisk kan få upp till tre sorters modifieringar, som multiplicerar priset:
 - **Ursprung**: Vild, Djuphavs, Frusen, Spöklik, Uråldrig, Månfisk, Stormfödd, Mytisk, Kunglig, Gudomlig.
 
 Den sista i varje grupp är nästan omöjlig att få (1 på 25 000 fiskar med startutrustningen, som bäst ungefär 1 på 3 000). De är en bonus: de visas som ??? i indexet tills man fångat en och räknas inte in i kombinationerna eller det som krävs för ett guldigt artkort.
+
+## Båtens utseende
+
+I Butik, under Båtar, designar man sin båt i 3D med färger, mönster, flaggor, troféer och prylar (`prototyp/batstil.js`). Det kostar inget och gör inte båten bättre. Allt om det står i `batdesign/LASMIG.md`. Test: `node test/batstil.js`.
 
 ## Pokaler för hela samlingar
 

@@ -10,7 +10,7 @@ const lerp = (a, b, k) => a + (b - a) * k, klamp = (x, a, b) => Math.max(a, Math
 const mjuk = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
 
 // ---------- flikarna ----------
-const svg = d => `<svg class="seg-ikon" viewBox="0 0 48 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const svg = d => `<svg viewBox="0 0 48 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const FLIKAR = [
   { id: 'farg', namn: 'Färg', lista: FARGER, ikon: svg('<path d="M8 6 H34 V16 H8 Z"/><path d="M34 11 H41 V21 H24 V26"/><path d="M21 26 H27 V37 H21 Z"/>') },
   { id: 'monster', namn: 'Mönster', lista: MONSTER, ikon: svg('<path d="M4 11 q5 -5 10 0 t10 0 t10 0 t10 0"/><path d="M4 21 q5 -5 10 0 t10 0 t10 0 t10 0"/><path d="M4 31 q5 -5 10 0 t10 0 t10 0 t10 0"/>') },
@@ -233,7 +233,7 @@ function styrning(el) {
 function bygg() {
   skal = document.createElement('div'); skal.className = 'bd'; skal.setAttribute('role', 'dialog'); skal.setAttribute('aria-label', 'Båtens utseende');
   skal.innerHTML = `<div class="bd-scen"><canvas aria-label="Din båt i 3D. Dra för att vrida den."></canvas><button class="bd-slump"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y="5" width="30" height="30" rx="8" fill="none" stroke="currentColor" stroke-width="3.4"/><g fill="currentColor"><circle cx="13.5" cy="13.5" r="3"/><circle cx="26.5" cy="13.5" r="3"/><circle cx="20" cy="20" r="3"/><circle cx="13.5" cy="26.5" r="3"/><circle cx="26.5" cy="26.5" r="3"/></g></svg><span>Slumpa</span></button></div>
-    <div class="bd-panel"><div class="seg bd-flikar">${FLIKAR.map(f => `<button data-f="${f.id}">${f.ikon}<span>${f.namn}</span></button>`).join('')}</div><div class="bd-info" aria-live="polite"></div><div class="bd-rutor"></div><button class="knapp gron bd-klar"><span>Klar</span></button></div>`;
+    <div class="bd-panel"><div class="bd-flikar">${FLIKAR.map(f => `<button data-f="${f.id}">${f.ikon}<span>${f.namn}</span></button>`).join('')}</div><div class="bd-info" aria-live="polite"></div><div class="bd-rutor"></div><button class="knapp gron bd-klar"><span>Klar</span></button></div>`;
   document.body.appendChild(skal);
   $('.bd-flikar').onclick = e => { const b = e.target.closest('[data-f]'); if (!b || b.dataset.f === flik) return; flik = b.dataset.f; kvallMal = 0; ritaFlik(); till(flik); };
   $('.bd-rutor').onclick = e => { const b = e.target.closest('[data-id]'); if (b) valj(b.dataset.id); };

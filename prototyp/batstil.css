@@ -11,9 +11,9 @@
 .bd-slump:active svg{transform:rotate(40deg)}
 
 .bd-panel{position:relative;flex:none;display:flex;flex-direction:column;height:min(56%,470px);background:var(--bg);border-radius:30px 30px 0 0;padding:10px 12px max(16px,env(safe-area-inset-bottom));box-shadow:0 -6px 24px rgba(20,36,61,.16)}
-.bd-flikar{margin:0;padding:6px;gap:4px;border-radius:24px}
-.bd-flikar button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:62px;padding:4px 0;border-radius:19px;font-size:16px}
-.bd-flikar .seg-ikon{width:32px;height:27px}
+.bd-flikar{flex:none;display:flex;gap:4px;padding:6px;background:#fff;border-radius:24px;box-shadow:0 4px 0 var(--kant)}
+.bd-flikar button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:62px;padding:4px 0;border:none;border-radius:19px;background:transparent;color:var(--ink2);font-size:16px;font-weight:900;cursor:pointer}
+.bd-flikar svg{width:32px;height:27px}
 .bd-flikar button.vald{background:var(--bla);color:#fff}
 .bd-info{position:relative;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 12px;padding:10px 8px 8px;min-height:44px;font-size:17px;color:var(--ink2);line-height:1.25}
 .bd-info b{font-size:20px;font-weight:900;color:var(--ink)}
@@ -62,7 +62,7 @@ i.bd-farg.yta2{background:radial-gradient(circle at 34% 26%,rgba(255,255,255,.6)
   .bd-rutor.bd-farg{grid-template-columns:repeat(5,minmax(0,1fr))}
 }
 @media (orientation:landscape) and (max-height:480px){
-  .bd-flikar{padding:5px}.bd-flikar button{min-height:50px;font-size:15px}.bd-flikar .seg-ikon{width:27px;height:22px}
+  .bd-flikar{padding:5px}.bd-flikar button{min-height:50px;font-size:15px}.bd-flikar svg{width:27px;height:22px}
   .bd-info{padding:6px 8px 5px;min-height:34px;font-size:16px}.bd-info b{font-size:18px}
   .bd-rutor.bd-farg .bd-bild{height:44px}i.bd-farg{width:42px;height:42px}
   .bd-klar{min-height:52px;font-size:23px}
@@ -72,7 +72,7 @@ i.bd-farg.yta2{background:radial-gradient(circle at 34% 26%,rgba(255,255,255,.6)
 /* små telefoner: lägre flikar och knapp, så att fler rutor syns */
 @media (orientation:portrait) and (max-height:700px){
   .bd-panel{height:59%;padding-top:8px;padding-bottom:12px}
-  .bd-flikar{padding:4px}.bd-flikar button{min-height:52px;font-size:15px}.bd-flikar .seg-ikon{width:28px;height:23px}
+  .bd-flikar{padding:4px}.bd-flikar button{min-height:52px;font-size:15px}.bd-flikar svg{width:28px;height:23px}
   .bd-info{padding:7px 8px 6px;min-height:36px}
   .bd-klar{min-height:52px;font-size:23px}
 }

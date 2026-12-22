@@ -47,6 +47,7 @@ loggar in där den var sist. De byts en i taget. De har olika favoritsjöar, tem
 - När ingen har varit inne på minst 15 minuter räknas pass på 20 minuter fram för tiden som gått, cirka 3 timmar per dygn.
 - Är någon alltid inne går det långsammare framåt efter 3 timmar, annars hade alla klarat spelet på ett par dygn.
 - Timmarna sparas i objektets lagring (nyckeln `bottar`) var femte minut och när den sista spelaren går.
+- De flesta har gjort om sin båt, precis som spelarna kan (`src/bottstil.js`, se `../batdesign/LASMIG.md`). Utseendet följer av vilken bott och vilken båt det är.
 - Namnrutan i spelet visar inte att det är en bott. `VISA_BOTT = true` visar "Bott" före leveln.
 - Har kartan ändrats: `node verktyg/rutter.mjs` (ungefär två minuter), `node verktyg/platser.mjs`, `node verktyg/platsvagar.mjs`,
   `node verktyg/bossar.mjs`, sedan `node botttest.mjs` och `node bosstest.mjs`, och lägg ut servern.

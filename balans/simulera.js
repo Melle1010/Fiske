@@ -37,7 +37,7 @@ const SAGOR = ctx.window.Saga, SAGA = process.env.SAGA !== undefined ? +process.
 
 // kustområdena (kuster.js): så stor del av kasten hamnar i ett (uppmätt med node server/kusttest.mjs), och vad de kan ge. KUST=0 räknar utan dem
 ctx.performance = { now: () => 0 }; vm.runInContext(P('kuster.js'), ctx);
-const KUST = process.env.KUST !== undefined ? +process.env.KUST : .078, KUSTER = Object.values(ctx.window.Kuster.SORTER);
+const KUST = process.env.KUST !== undefined ? +process.env.KUST : .065, KUSTER = Object.values(ctx.window.Kuster.SORTER);
 const kustsort = om => { let r = Math.random() * KUSTER.reduce((s, x) => s + x.vikt * (x.hem.includes(om.id) ? 3 : 1), 0); return KUSTER.find(x => (r -= x.vikt * (x.hem.includes(om.id) ? 3 : 1)) <= 0) || KUSTER[0]; };
 
 // det slumpade eventet varannan timme (AUTO i live.js), räknat i speltid. EVENT=0 räknar utan. Medvind och Snabbare level räknas inte
@@ -84,7 +84,7 @@ function fanga(om, spo, bete, plats, arter, tid = DYGN ? DYGN.tidVid(Math.random
 }
 const antalFiskar = (spo, bete) => { let n = 1; const f = spo.fler; if (!f) return 1; while (n < f.max && Math.random() < f.chans + (bete.fler || 0)) n++; return n; };
 // andel av kasten på guld- och diamantplatser (platser.js): en vanlig spelare åker till ringarna när de dyker upp. node server/platstest.mjs mäter den
-const ANDEL = { guld: +(process.env.GULD || .086), diamant: +(process.env.DIAMANT || .023) };
+const ANDEL = { guld: +(process.env.GULD || .074), diamant: +(process.env.DIAMANT || .02) };
 const slumpPlats = () => { const r = Math.random(); return r < ANDEL.diamant ? PL.diamant : r < ANDEL.diamant + ANDEL.guld ? PL.guld : PL.vanlig; };
 // sekunder för ett kast: sikta + kasta + vänta + reagera + drill + siluett + kort(en per fisk)
 const KORT = [2.6, 2.8, 3.2, 3.6, 5.2, 6.2, 7.5];

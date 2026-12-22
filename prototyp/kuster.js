@@ -40,7 +40,7 @@ for (const id in SORTER) SORTER[id].ljus = SORTER[id].lyser ? .75 : .25;      //
 const BRED = 520;              // så långt ut från stranden når ett område (båten kommer som närmast 150)
 const STEG = 100, EXTRA = 6;   // avståndet mellan punkterna i kustdata.js, och så många i varje ände som bara visar hur stranden fortsätter
 const FANGSTER = [3, 6];       // så många fångster räcker ett område till
-const PASS = 900;              // var femtonde minut kommer ett nytt på varje ställe i SAMTIDIGT, vid en slumpad tid
+const PASS = 1060;             // ungefär var artonde minut kommer ett nytt på varje ställe i SAMTIDIGT, vid en slumpad tid
 const LIV = [360, 540];        // så länge ligger det kvar (s)
 const SAMTIDIGT = { hemsjon: 1, skogstjarnen: 1, storsjon: 2, myrtjarnen: 1, langsjon: 2, fjallsjon: 1, skargarden: 1, havet: 2 };   // hur många som kan finnas samtidigt i området
 const FULL = .5;               // med en fångst kvar är området så här stor del av hela sträckan

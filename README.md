@@ -92,11 +92,11 @@ Då och då växer det fram ett område längs en strand där en viss sorts fisk
 | Kungsviken | Kunglig | röd sammet med guld och kronor |
 
 - Fisken lottas precis som vanligt. Sedan får den ibland områdets egenskap (`andel` i `SORTER`, `prototyp/kuster.js`), men bara om den är finare än den som lottades. Ett område kan alltså aldrig göra en fisk sämre. Ju finare egenskap, desto ovanligare område och desto lägre andel.
-- Var och när de kommer räknas ut ur klockan, så alla spelare ser samma och ingen server behövs. Varje sjö har en eller två platser (`SAMTIDIGT`), och på varje kommer det ett nytt område ungefär var femtonde minut som ligger kvar i 6 till 9 minuter. Det försvinner aldrig medan båten ligger där.
+- Var och när de kommer räknas ut ur klockan, så alla spelare ser samma och ingen server behövs. Varje sjö har en eller två platser (`SAMTIDIGT`), och på varje kommer det ett nytt område ungefär var artonde minut (`PASS`) som ligger kvar i 6 till 9 minuter. Det försvinner aldrig medan båten ligger där.
 - Ett område räcker till 3–6 fångster för varje spelare (`FANGSTER`) och drar ihop sig mot båten för varje. Det som är uppfiskat minns i `localStorage` under `fiske-kuster`, inte i det sparade spelet.
 - På natten (`dygn.js`) mörknar områdena som allt annat, men sorterna med `lyser: true` i `SORTER` (till exempel mareld, runor och månen) syns nästan lika starkt som på dagen: [så ser alla ut på natten](kuster/pa-natten.jpg).
 - Guld- och diamantplatserna är som förut. Ligger båten i båda samtidigt gäller båda, och knappen visar guld eller diamant.
-- Ungefär 8 % av kasten hamnar i ett kustområde, nästan lika många som på guld (`node server/kusttest.mjs`). Speltiden med och utan: `node balans/simulera.js 100` och `KUST=0 node balans/simulera.js 100`.
+- Ungefär 6,5 % av kasten hamnar i ett kustområde, nästan lika många som på guld (7,4 %) (`node server/kusttest.mjs`). Speltiden med och utan: `node balans/simulera.js 100` och `KUST=0 node balans/simulera.js 100`.
 - Melvin ser dem i dashboarden och kan lägga ut egna där.
 - Prova: skriv `Kuster.prova('frusen')` i webbläsarens konsol, så läggs ett på den närmaste stranden. Namnen på sorterna står i `SORTER`.
 - Vattnet ritas av `prototyp/kustfarg.js`, ett litet shaderprogram per sort som bara körs där området syns. Det som simmar, snöar och blixtrar ovanpå ritas i `kuster.js`, knapparna i `kuster.css`.

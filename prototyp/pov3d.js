@@ -829,7 +829,7 @@ function utanKant({ w, h, H }) {
   }
   return { w, h, H: K };
 }
-const andraTyp = new Map(), andraBild = new Map(), andraMod = new Map();
+const tl = new THREE.TextureLoader(), andraTyp = new Map(), andraBild = new Map(), andraMod = new Map();
 const batTex = src => { let t = andraBild.get(src); if (!t) { t = tl.load(src, x => R.initTexture(x)); t.anisotropy = 4; andraBild.set(src, t); } return t; };
 function batTyp(typ) {                      // båtens form, delas av alla som har samma båt
   let d = andraTyp.get(typ.bild);

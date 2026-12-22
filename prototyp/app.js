@@ -929,9 +929,12 @@ function ritaIdxStat() {
     + ruta('Guldiga arter', `${guld} av ${ARTER.length}`, 'Alla kombinationer')
     + profil;
 }
+// byter bara innehållet om det är något nytt, så att bilderna inte laddas om i onödan
+const ritat = new WeakMap(), fyll = (el, html) => { if (ritat.get(el) !== html) { ritat.set(el, html); el.innerHTML = html; } };
+function ritaTrofeer() { fyll($('#idxToppTrofeer'), window.Samlingar.topp()); fyll($('#idxTrofeer'), window.Samlingar.lista()); }
 function ritaIndex() {
   indexGammalt = !syns('index'); if (indexGammalt) return;
-  if (idxFlik === 'trofeer') { $('#idxTrofeer').innerHTML = window.Samlingar.kort(); return; }
+  ritaTrofeer();
   const antal = Object.keys(S.idx).length;
   $('#idxTal').textContent = `${antal} av ${ARTER.length} arter`;
   $('#idxPct').textContent = Math.round(antal / ARTER.length * 100) + ' %';
@@ -942,10 +945,10 @@ function ritaIndex() {
   const sett = { storlek: new Set(), look: new Set(), orig: new Set() };
   for (const e of Object.values(S.idx)) { Object.keys(e.storlek).forEach(k => sett.storlek.add(k)); Object.keys(e.look).forEach(k => sett.look.add(k)); Object.keys(e.orig).forEach(k => sett.orig.add(k)); }
   const vc = (x, har) => har ? chip(x) : `<span class="chip av">${x.chans ? '???' : x.n}</span>`;   // bonusvarianterna är hemliga tills man fångat en
-  $('#idxVarianter').innerHTML = STORLEK.filter(x => x.r).map(x => vc(x, sett.storlek.has(x.id))).join('') + UTSEENDE.filter(x => x.r).map(x => vc(x, sett.look.has(x.id))).join('') + URSPRUNG.filter(x => x.r).map(x => vc(x, sett.orig.has(x.id))).join('');
+  fyll($('#idxVarianter'), STORLEK.filter(x => x.r).map(x => vc(x, sett.storlek.has(x.id))).join('') + UTSEENDE.filter(x => x.r).map(x => vc(x, sett.look.has(x.id))).join('') + URSPRUNG.filter(x => x.r).map(x => vc(x, sett.orig.has(x.id))).join(''));
   const kPerArt = {};
   for (const k of ordKombos()) { const id = k.slice(0, k.indexOf('|')); kPerArt[id] = (kPerArt[id] || 0) + 1; }
-  $('#idxGrid').innerHTML = ARTER.map(a => {
+  fyll($('#idxGrid'), ARTER.map(a => {
     const e = S.idx[a.id], h = hittade(e), guldig = e && kPerArt[a.id] >= KOMBO_ART;
     return `<button class="ruta ${e ? '' : 'okand'} ${h === TOTAL_VAR && !guldig ? 'komplett' : ''} ${guldig ? 'guldig' : ''}" data-art="${a.id}">
       <span class="nr">Nr ${a.nr}</span>
@@ -953,13 +956,13 @@ function ritaIndex() {
       <span class="namn">${e ? esc(a.namn) : '???'}</span>
       <span class="minibar"><i style="width:${h / TOTAL_VAR * 100}%"></i></span>
     </button>`;
-  }).join('');
+  }).join(''));
   // sagofiskarna längst ner, för sig: hemliga tills man har fångat dem
   const har = id => !!(S.saga && S.saga[id]);
-  $('#idxSaga').innerHTML = `<h3 class="smal">Sagofiskar <span>${SAGOR.filter(a => har(a.id)).length} av ${SAGOR.length}</span></h3><div class="idx-grid">${SAGOR.map(a => `<button class="ruta saga ${har(a.id) ? '' : 'okand'}" data-art="${a.id}">
+  fyll($('#idxSaga'), `<h3 class="smal">Sagofiskar <span>${SAGOR.filter(a => har(a.id)).length} av ${SAGOR.length}</span></h3><div class="idx-grid">${SAGOR.map(a => `<button class="ruta saga ${har(a.id) ? '' : 'okand'}" data-art="${a.id}">
       <span class="bild"><img src="${a.img}" alt="" loading="lazy"></span>
       <span class="namn">${har(a.id) ? esc(a.namn) : '???'}</span>
-    </button>`).join('')}</div>`;
+    </button>`).join('')}</div>`);
 }
 function ritaAllt() { ritaPengar(); ritaHink(); ritaIndex(); }
 
@@ -1053,8 +1056,9 @@ $('#idxFlikar').onclick = e => {
   const b = e.target.closest('button'); if (!b || b.dataset.f === idxFlik) return;
   idxFlik = b.dataset.f;
   document.querySelectorAll('#idxFlikar button').forEach(x => { x.classList.toggle('vald', x === b); x.setAttribute('aria-selected', x === b); });
-  $('#idxFiskar').hidden = idxFlik !== 'fiskar'; $('#idxTrofeer').hidden = idxFlik !== 'trofeer';
-  ritaIndex();
+  $('#idxSida').dataset.f = idxFlik;
+  if (idxFlik === 'trofeer') { ritaTrofeer(); window.PARMFLIKAR.byt($('#idxToppTrofeer'), $('#idxTrofeer')); }
+  else window.PARMFLIKAR.byt($('#idxToppFiskar'), $('#idxFiskar'));
 };
 $('#idxGrid').onclick = e => { const b = e.target.closest('[data-art]'); if (b) visaArt(b.dataset.art); };
 $('#idxSaga').onclick = e => { const b = e.target.closest('[data-art]'); if (b) visaSaga(b.dataset.art); };

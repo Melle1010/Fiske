@@ -106,25 +106,35 @@ button{font-family:inherit}
 .prog-rad{display:flex;justify-content:space-between;font-size:20px;margin:10px 0 6px}
 .prog{height:18px;background:#e3ecf5;border-radius:999px;overflow:hidden}
 .prog i{display:block;height:100%;width:0;background:var(--gron);border-radius:999px;transition:width .8s cubic-bezier(.2,.9,.3,1.2)}
-/* Flikar som i en pärm (Index och Butik). Den valda sitter ihop med kortet under, de andra sticker upp bakom det.
-   --fb = kortets färg längst upp, --fm = fliken när den inte är vald, --ft = texten på den */
+/* Flikar som i en pärm (Index och Butik). Alla flikar går ner bakom kortet under. Den valda är högre och har kortets färg.
+   --fb = kortets färg längst upp, --fm = fliken när den inte är vald, --ft = texten på den.
+   När man byter flik (parmflikar.js) blir färgerna, höjden och kortets hörn mjukt de nya. Kortet står kvar hela tiden.
+   --yta = flikens färg just nu, --skugga = hur mörk den är längst ner. De är @property för att kunna tonas. */
+@property --fb{syntax:"<color>";inherits:true;initial-value:#fff}
+@property --yta{syntax:"<color>";inherits:true;initial-value:#fff}
+@property --skugga{syntax:"<number>";inherits:false;initial-value:0}
 .parmflikar{display:flex;align-items:flex-end;height:112px}
-.parmflikar button{--h:98px;flex:1 1 0;position:relative;height:var(--h);padding:0 8px 12px;border:none;border-radius:28px 28px 0 0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;font-size:23px;font-weight:900;line-height:1.1;cursor:pointer;transition:height .18s}
-.parmflikar button.vald{z-index:2;background:var(--fb);color:var(--ink)}
-.parmflikar button:not(.vald){--h:118px;margin-bottom:-32px;padding-bottom:42px;background:linear-gradient(var(--fm),var(--fm) 60%,rgba(20,36,61,.28)) var(--fm);color:var(--ft)}
-.parmflikar img{height:48px;width:110px;object-fit:contain;transform-origin:50% 100%;transition:transform .25s cubic-bezier(.2,1.6,.4,1)}
+.parmflikar button{--yta:var(--fm);--skugga:.28;flex:1 1 0;position:relative;height:118px;margin-bottom:-32px;padding:0 8px 42px;border:none;border-radius:28px 28px 0 0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;background:linear-gradient(transparent 60%,rgba(20,36,61,var(--skugga))) var(--yta);color:var(--ft);font-size:23px;font-weight:900;line-height:1.1;cursor:pointer;transition:height .3s cubic-bezier(.25,.8,.3,1),padding .3s,--yta .3s,--skugga .3s,color .3s}
+.parmflikar button.vald{--yta:var(--fb);--skugga:0;z-index:1;height:130px;padding-bottom:44px;color:var(--ink)}
+.parmflikar img{height:48px;width:110px;object-fit:contain;transform-origin:50% 100%;transition:transform .3s cubic-bezier(.2,1.6,.4,1)}
 .parmflikar .vald img{transform:scale(1.12)}
 /* de små innerkurvorna där den valda fliken går över i kortet */
-.parmflikar .vald:not(:first-child)::before,.parmflikar .vald:not(:last-child)::after{content:"";position:absolute;bottom:0;width:20px;height:20px}
-.parmflikar .vald::before{right:100%;background:radial-gradient(circle at 0 0,transparent 19.5px,var(--fb) 20px)}
-.parmflikar .vald::after{left:100%;background:radial-gradient(circle at 100% 0,transparent 19.5px,var(--fb) 20px)}
-.parmflikar~div>.kort:first-child{position:relative;z-index:1}
-#idxFlikar [data-f=fiskar]{--fb:#e6d8f5;--fm:#b896d8;--ft:#3d1d5c}
-#idxFlikar [data-f=trofeer]{--fb:#ffefbd;--fm:#eebf4e;--ft:#4a3000}
+.parmflikar button::before,.parmflikar button::after{content:"";position:absolute;bottom:32px;width:20px;height:20px;transform:scale(0);transition:transform .3s cubic-bezier(.25,.8,.3,1)}
+.parmflikar button::before{right:100%;transform-origin:100% 100%;background:radial-gradient(circle at 0 0,transparent 19.5px,var(--yta) 20px)}
+.parmflikar button::after{left:100%;transform-origin:0 100%;background:radial-gradient(circle at 100% 0,transparent 19.5px,var(--yta) 20px)}
+.parmflikar .vald:not(:first-child)::before,.parmflikar .vald:not(:last-child)::after{transform:none}
+.parmflikar~div>.kort:first-child{position:relative;z-index:2;transition:--fb .3s,border-radius .3s}
+#idxSida[data-f=fiskar],#idxFlikar [data-f=fiskar]{--fb:#e6d8f5;--fm:#b896d8;--ft:#3d1d5c}
+#idxSida[data-f=trofeer],#idxFlikar [data-f=trofeer]{--fb:#ffefbd;--fm:#eebf4e;--ft:#4a3000}
 #idxFlikar [data-f=trofeer] img{height:66px}      /* pokalen sticker upp ovanför fliken */
-#idxFiskar>.kort:first-child{border-top-left-radius:0}
-#idxTrofeer>.kort:first-child{border-top-right-radius:0}
-#idxFiskar,#idxTrofeer{animation:tona .25s}
+#idxSida[data-f=fiskar]>.kort{border-top-left-radius:0}
+#idxSida[data-f=trofeer]>.kort{border-top-right-radius:0}
+.idx-kort{padding:0;overflow:hidden;background:linear-gradient(var(--fb),#fff 190px)}
+.idx-kort>*{position:relative;padding:22px}
+/* sidorna som hör till flikarna ligger på samma plats. Den som är på väg ut tar ingen höjd. */
+.flikbyte{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;align-items:start}
+.flikbyte>*{grid-area:1/1}
+.flikbyte>.lamnar{height:0;overflow:visible;pointer-events:none}
 @keyframes tona{from{opacity:0}}
 .idx-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
 .ruta{background:#fff;border:none;border-radius:22px;box-shadow:0 4px 0 var(--kant);padding:10px 10px 12px;cursor:pointer;display:flex;flex-direction:column;gap:6px;text-align:left;color:var(--ink);font-family:inherit}

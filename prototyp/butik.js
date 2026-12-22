@@ -16,8 +16,8 @@ const nivaFart = v => skala(v, U.batar, 'fart');
 // bilder på sakerna
 function bildFor(typ, s) {
   if (typ === 'bat') { const egen = BS && window.utrustning.bat().id === s.id && BS.min(); return `<img src="${egen ? egen.bild.src : s.bild}" alt="" class="sak-bat">`; }      // båten man har visas som man har gjort den (batstil.js)
-  if (typ === 'spo') return `<img src="img/spon/${s.id}.webp" alt="" width="400" height="400" loading="lazy" decoding="async" class="sak-spo">`;   // samma modell som i 3D-vyn (spon/bilder.cjs)
-  return `<img src="img/beten/${s.id}.webp" alt="" width="330" height="220" loading="lazy" decoding="async" class="sak-bete">`;      // tas av butik/bilder.cjs
+  if (typ === 'spo') return `<img src="img/spon/${s.id}.webp" alt="" width="400" height="400" loading="lazy" class="sak-spo">`;   // samma modell som i 3D-vyn (spon/bilder.cjs)
+  return `<img src="img/beten/${s.id}.webp" alt="" width="330" height="220" loading="lazy" class="sak-bete">`;      // tas av butik/bilder.cjs
 }
 function effekter(typ, s) {
   if (typ === 'spo') return `<div class="eff"><span>Större fiskar</span>${prickar(nivaStorlek(s.storlek))}</div><div class="eff"><span>Sällsynta fiskar</span>${prickar(nivaSallsynt(s.sallsynt))}</div>${s.napp < 1 ? `<div class="eff"><span>Snabbare napp</span><b>${Math.round((1 - s.napp) * 100)} %</b></div>` : ''}${s.fler ? `<div class="eff"><span>Fiskar per kast</span><b>upp till ${s.fler.max}</b></div>` : ''}`;
@@ -43,6 +43,8 @@ function sakKort(typ, s) {
   else knapp = `<button class="knapp liten" disabled><span>${kr(pris)}</span></button><div class="saknas">Du behöver ${kr(pris - pengar)} till</div>`;
   return `<div class="sak${anv ? ' anv' : ''}"><div class="sak-bild ${typ}">${bildFor(typ, s)}${lapp}</div><div class="sak-text"><h4>${esc(s.namn)}</h4><p>${esc(s.text)}</p>${effekter(typ, s)}</div><div class="sak-knapp">${ord}${knapp}</div></div>`;
 }
+const sidor = {}, ritat = {};      // varje flik har sin egen lista, som bara ritas om när något i den har ändrats
+for (const el of lista.children) sidor[el.dataset.f] = el;
 function rita() {
   flikarna.querySelectorAll('button').forEach(b => {
     b.classList.toggle('vald', b.dataset.f === flik); b.setAttribute('aria-selected', b.dataset.f === flik);
@@ -51,11 +53,15 @@ function rita() {
   });
   sida.dataset.f = flik;
   const u = window.utrustning;
-  // spön och båtar: bara det man använder och det som är bättre (sämre saker försvinner, inga dåliga val)
-  const synliga = U[LISTA[flik]].filter(s => !u.rangordnat(flik) || u[flik]().id === s.id || u.bättreAn(flik, s));
-  lista.innerHTML = synliga.map(s => sakKort(flik, s)).join('');
+  for (const typ in sidor) {
+    // spön och båtar: bara det man använder och det som är bättre (sämre saker försvinner, inga dåliga val)
+    const synliga = U[LISTA[typ]].filter(s => !u.rangordnat(typ) || u[typ]().id === s.id || u.bättreAn(typ, s)), html = synliga.map(s => sakKort(typ, s)).join('');
+    if (ritat[typ] !== html) sidor[typ].innerHTML = ritat[typ] = html;
+  }
+  // när man är i butiken hämtas bilderna i alla tre flikarna, så att de finns när man byter
+  if (lista.closest('.vy').classList.contains('aktiv')) lista.querySelectorAll('img[loading=lazy]').forEach(i => { i.loading = 'eager'; });
 }
-flikarna.onclick = e => { const b = e.target.closest('[data-f]'); if (!b) return; const ny = b.dataset.f !== flik; flik = b.dataset.f; rita(); if (ny) sida.animate({ opacity: [0, 1] }, 250); };
+flikarna.onclick = e => { const b = e.target.closest('[data-f]'); if (!b || b.dataset.f === flik) return; flik = b.dataset.f; rita(); window.PARMFLIKAR.byt(sidor[flik]); };
 lista.onclick = e => {
   const sp = SPEL();
   const kop = e.target.closest('[data-kop]');
@@ -76,7 +82,7 @@ lista.onclick = e => {
 // rita om när fliken öppnas (pengarna kan ha ändrats)
 document.getElementById('flikar').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b && b.dataset.v === 'butik') rita(); });
 window.utrustning.vidAndring(rita);              // något köptes, eller kom från dashboarden (gavor.js)
-if (BS) BS.vidBild(b => { if (flik === 'bat' && (!b || b.egen)) rita(); });      // båten har fått ett nytt utseende
+if (BS) BS.vidBild(b => { if (!b || b.egen) rita(); });      // båten har fått ett nytt utseende
 if (window.LIVE) window.LIVE.vidAndring(rita);   // en rea började eller slutade
 rita();
 })();

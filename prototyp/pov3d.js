@@ -393,10 +393,10 @@ const bildCache = {};
 const batMat = (tex, plank) => new THREE.ShaderMaterial({
   side: THREE.DoubleSide,
   // uTon: andra spelares båtar tonas in och ut. uSida: färgen och mönstret på båtens utsida om spelaren har ändrat den (batstil.js), där attributet sida
-  // säger var på sidan punkten är: (längs båten, 1 + höjden), 0 = inte utsidan. uBlank: 1 = metall. uLykta och uSlinga: ljuset från lyktor på båten
-  uniforms: { map: { value: tex }, uSol: { value: SOL }, uPlank: { value: plank }, uTon: { value: 1 }, uSida: { value: null }, uMalad: { value: 0 }, uBlank: { value: 0 }, uLykta: { value: new THREE.Vector4(0, 1, 0, 0) }, uSlinga: { value: 0 }, uDag: { value: ton } },
+  // säger var på sidan punkten är: (längs båten, 1 + höjden), 0 = inte utsidan. uBlank: 1 = metall. uLykta: ljuset från lyktan i fören, uSlinga: från alla andra lampor på båten
+  uniforms: { map: { value: tex }, uSol: { value: SOL }, uPlank: { value: plank }, uTon: { value: 1 }, uSida: { value: null }, uMalad: { value: 0 }, uBlank: { value: 0 }, uLykta: { value: new THREE.Vector4(0, 1, 0, 0) }, uSlinga: { value: new THREE.Vector3() }, uDag: { value: ton } },
   vertexShader: `attribute vec2 sida;varying vec2 vUv,vSida;varying vec3 vP,vN;void main(){vUv=uv;vSida=sida;vP=position;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-  fragmentShader: `uniform sampler2D map;uniform vec3 uSol,uDag;uniform float uPlank,uTon,uMalad,uBlank,uSlinga;uniform sampler2D uSida;uniform vec4 uLykta;varying vec2 vUv,vSida;varying vec3 vP,vN;
+  fragmentShader: `uniform sampler2D map;uniform vec3 uSol,uDag;uniform vec3 uSlinga;uniform float uPlank,uTon,uMalad,uBlank;uniform sampler2D uSida;uniform vec4 uLykta;varying vec2 vUv,vSida;varying vec3 vP,vN;
   float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
   float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
   void main(){
@@ -415,7 +415,7 @@ const batMat = (tex, plank) => new THREE.ShaderMaterial({
    vec3 d=mix(slat,tra,uPlank)*(.62+.55*max(dot(nn,uSol),0.));
    d=mix(d,d*(.72+.75*smoothstep(-.2,.75,nn.y+.35*sin(vP.x*1.7+.6))),uBlank*malad);
    vec3 f=mix(t.rgb,d,brant)*mix(uDag,vec3(1.),.12),l=uLykta.xyz-vP;
-   f+=bas*(vec3(1.,.70,.36)*uLykta.w*1.2/(1.+dot(l,l)*.9)+vec3(1.,.80,.58)*uSlinga*.34);
+   f+=bas*(vec3(1.,.70,.36)*uLykta.w*1.2/(1.+dot(l,l)*.9)+uSlinga);
    gl_FragColor=vec4(f,1.);}`,
 });
 // höjdkartan ska läsas in exakt; äldre telefoner som saknar createImageBitmap (eller dess inställningar) får en vanlig bild
@@ -535,8 +535,11 @@ function sidTex(typ, stil) {
   if (sidor.size > 24) { const [n, g] = sidor.entries().next().value; g.dispose(); sidor.delete(n); } sidor.set(k, t); return t;
 }
 const mala = (m, t) => { const u = m.uniforms; u.uSida.value = t; u.uMalad.value = t ? 1 : 0; u.uBlank.value = t ? t.userData.blank : 0; };
-// ljuset från lyktan och ljusslingan på båten. front = var fören är (meter)
-function lys(m, stil, k, front) { const u = m.uniforms, har = id => stil && k > 0 && stil.prylar.includes(id); u.uLykta.value.set(front, 1.15, 0, har('lykta') ? k : 0); u.uSlinga.value = har('slinga') ? k : 0; }
+// ljuset från lamporna på båten: lyktan i fören har en egen plats, de andra (GLANS i batstil.js) lyser upp hela båten lite var. front = var fören är (meter)
+function lys(m, stil, k, front) {
+  const u = m.uniforms, pa = stil && k > 0; u.uLykta.value.set(front, 1.15, 0, pa && stil.prylar.includes('lykta') ? k : 0);
+  if (pa) u.uSlinga.value.fromArray(BS.glans(stil)).multiplyScalar(k); else u.uSlinga.value.set(0, 0, 0);
+}
 async function byggSaker(info, st) {
   const nyckel = batId, stil = BS.stilAv(st.kod), vila = () => new Promise(r => setTimeout(r, 0));
   if (!allaSakerna(stil)) return;

@@ -7,7 +7,7 @@ import { Bottar, bottlista, levelVid, oppnaVid, KLART } from './src/bottar.js';
 import { platserNu } from './src/platser.js';
 import { auto, platsFor } from './src/bossar.js';
 import { rentNamn } from './src/namn.js';
-import { allaStilar, bottstil } from './src/bottstil.js';
+import { allaStilar, bottstil, smaker } from './src/bottstil.js';
 import { STIL } from './src/register.js';
 import { readFileSync } from 'node:fs';
 import { strandfalt, omradesfalt, OMR } from './verktyg/karta.mjs';
@@ -17,7 +17,10 @@ const DYGN = 864e5; let nu = 1.8e12, B;
 const spelat = (B, a, b) => (b - a) / B.takt;
 // bottarnas utseenden är giltiga, olika varandra, och bilderna av dem är ritade (prototyp/verktyg/rita_bottbatar.js)
 { const alla = allaStilar(), ritade = JSON.parse(readFileSync(new URL('../prototyp/img/batstil/fardiga/lista.json', import.meta.url))); assert(alla.every(([, kod]) => kod && STIL.test(kod))); assert.strictEqual(Object.keys(ritade).length, alla.length, 'kör rita_bottbatar.js');
-  assert.strictEqual(bottstil('bott1', 'lyx'), ''); assert.strictEqual(bottstil('bott11', 'plast').split('/')[0], 'gron', 'solgul är inte upplåst än'); assert.strictEqual(typeof bottstil('egen123', 'alu'), 'string'); }
+  assert.strictEqual(new Set(alla.map(([bat, kod]) => bat + kod)).size, alla.length, 'två bottar har likadana båtar'); assert(alla.every(([, kod]) => kod.split('/').filter((d, i) => i < 5 && /[a-z]/.test(d) && !['original', 'inget', 'ingen'].includes(d)).length > 1), 'en båt ser nästan ut som vanligt');
+  assert.strictEqual(bottstil('bott11', 'plast').split('/')[0], 'gron', 'solgul är inte upplåst än');
+  // de tillagda i dashboarden får var sin, och den ändras inte när det kommer fler
+  const egna = Array.from({ length: 10 }, (_, i) => ({ id: 'bottx' + (i * 7919 + 1e6).toString(36) })), s = smaker(egna); assert.strictEqual(new Set(Object.values(s)).size, 10); for (let n = 1; n < 10; n++) for (const [id, x] of Object.entries(smaker(egna.slice(0, n)))) assert.strictEqual(x, s[id]); }
 for (const s of process.argv[3] ? [process.argv[3]] : ['bara', '12', '30']) prova(+s || 0);
 sagofiskar();
 
@@ -49,7 +52,7 @@ for (let i = 0, forr = null; i < TIM * 14400; i++) {
   nu += 250; if (nu >= guld.nasta) guld = platserNu(nu);
   const fas = B.lista.map(b => b.sim.lage), boss = auto(nu), lista = B.stega(nu, guld.finns, boss ? [boss] : []); n++;
   if (boss && !bossar.has(boss.fro)) bossar.set(boss.fro, {});
-  assert.strictEqual(lista.length, 10, 'alltid tio inne'); for (const b of lista) assert.strictEqual(b.stil, bottstil(b.id, b.bat));
+  assert.strictEqual(lista.length, 10, 'alltid tio inne'); for (const b of lista) assert.strictEqual(b.stil, bottstil(b.B.smak, b.bat));
   const nya = lista.filter(b => !innan.has(b)); assert(nya.length < 2, 'en i taget'); if (nya.length) { byten.push(nu); innan = new Set(lista); }
   lista.forEach((b, j_) => {
     const k = B.lista.indexOf(b), s = stat[k], v = b.sim; s.n = (s.n || 0) + 1;

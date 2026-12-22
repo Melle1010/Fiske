@@ -1,4 +1,4 @@
-/* LIGGANDE LÄGE (Melvin 2026-12-22): flikarna till vänster, en större Kasta-knapp nere till höger och ett fångstkort
+/* LIGGANDE LÄGE (Melvin 2026-12-22): flikarna till vänster, en större Kasta-knapp (nere till höger på kartan) och ett fångstkort
    som alltid ryms utan att man rullar. Stående läge påverkas inte av något i den här filen (laddas sist).
    --skena = så långt in från vänster kant som flikarna når; allt som annars skulle hamna under dem flyttas så mycket. */
 :root{--skena:0px}
@@ -12,14 +12,16 @@
   .flikar b{top:3px;right:3px}
   #app{max-width:calc(760px + var(--skena));padding-left:calc(var(--skena) + 16px);padding-right:max(16px,env(safe-area-inset-right));padding-bottom:28px}
 
-  /* Kasta, Vänta och Dra upp: stor, efter skärmens höjd, och nere till höger där tummen är och den inte täcker båten */
-  .bat-kasta{--kn:clamp(146px,46vh,220px)}
-  .bat-kasta.napp{--kn:clamp(178px,57vh,270px)}
-  .bat-kasta,.bat-kasta.napp{left:auto;right:max(26px,env(safe-area-inset-right));bottom:max(26px,env(safe-area-inset-bottom));width:var(--kn);height:var(--kn);font-size:calc(var(--kn)*.235)}
+  /* Kasta, Vänta och Dra upp: stor, efter skärmens höjd. På kartan sitter den nere till höger, där tummen är och den inte täcker båten.
+     I 3D-vyn (body.i3d, pov3d.js) sitter den i mitten som i stående läge (Melvin 2026-12-22). left är knappens mitt, så att den glider dit
+     i stället för att hoppa, och så att den växer åt båda hållen när det nappar. */
+  .bat-kasta{--kn:clamp(146px,46vh,220px);transition:left .45s cubic-bezier(.4,0,.2,1),opacity .25s,transform .12s}
+  .bat-kasta,.bat-kasta.napp{left:calc(100% - max(26px,env(safe-area-inset-right)) - var(--kn)/2);margin-left:calc(var(--kn)/-2);bottom:max(26px,env(safe-area-inset-bottom));width:var(--kn);height:var(--kn);font-size:calc(var(--kn)*.235)}
   .bat-kasta.vantar{font-size:calc(var(--kn)*.22)}
   .bat-kasta span{max-width:88%}
-  body.fritt .bat-kasta.vantar{--kn:clamp(104px,30vh,150px);left:auto;bottom:max(26px,env(safe-area-inset-bottom));width:var(--kn);height:var(--kn);font-size:calc(var(--kn)*.23)}
-  body.fritt .bat-kasta.napp{bottom:max(26px,env(safe-area-inset-bottom))}
+  body.i3d .bat-kasta,body.i3d .bat-kasta.vantar{left:50%}
+  body.fritt .bat-kasta.vantar{--kn:clamp(104px,30vh,150px);bottom:max(26px,env(safe-area-inset-bottom));width:var(--kn);height:var(--kn);font-size:calc(var(--kn)*.23)}
+  body.fritt .bat-kasta.napp{--kn:clamp(120px,43vh,250px);bottom:max(14px,env(safe-area-inset-bottom))}      /* så stor den kan bli utan att täcka flötet och fisken */
   body.fritt .flikar{transform:translate(calc(-100% - 40px),-50%)}
   body.fritt .pov-sluta{left:max(14px,env(safe-area-inset-left))}
   .bat-kasta .fiskikon{width:calc(var(--kn)*.66)}
@@ -36,6 +38,7 @@
   .omr-kort{width:min(720px,calc(100% - var(--skena) - 24px))}
   body:has(.omr-kort) #liveIkoner{visibility:hidden}   /* eventikonen skulle täcka kortets rubrik på de minsta telefonerna */
 }
+@media (orientation:landscape) and (prefers-reduced-motion:reduce){.bat-kasta{transition:opacity .25s}}
 /* platta: lite större flikar */
 @media (orientation:landscape) and (min-width:900px) and (min-height:600px){
   :root{--skena:calc(max(14px,env(safe-area-inset-left)) + 108px);--flikh:600px}

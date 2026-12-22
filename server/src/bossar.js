@@ -33,3 +33,11 @@ export function platsFor(b, ok) {
   const omr = ok >> OMRADEN.indexOf(b.omrade) & 1 ? b.omrade : HEM;
   return { id: 'boss' + b.fro + omr, slut: b.slut, ...S[omr][hash(b.fro) % S[omr].length] };
 }
+// Var bossarna ligger just nu, till kartan i dashboarden. hem = stället i Hemsjön, för den som inte har öppnat området. slut = null: tills vidare.
+// egna = bossar som bara en spelare har fått: [{ nr, namn, id, boss, niva, omrade, fran, till }]
+export function framme(nu, event = [], egna = []) {
+  const sjalv = auto(nu), stalle = (b, ok) => { const { x, y } = platsFor(b, ok); return { x, y }; };
+  const rad = (b, mer) => ({ boss: b.boss, niva: b.niva, omrade: b.omrade, start: b.start, slut: Number.isFinite(b.slut) ? b.slut : null, ...stalle(b, -1), hem: b.omrade === HEM ? null : stalle(b, 0), ...mer });
+  return [...bossarna(nu, event).map(b => rad(b, { lagd: !sjalv || b.fro !== sjalv.fro })), ...egna.flatMap(({ nr, namn, id, fran, till, ...e }) => {
+    const b = bossarna(nu, [{ ...e, id, typ: 'boss', start: fran, slut: till }])[0]; return b && b.fro === id ? [rad(b, { lagd: true, nr, namn })] : []; })];
+}

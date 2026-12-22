@@ -31,9 +31,6 @@ float stj(vec2 d,float r){d=sqrt(abs(d)/max(r,.001));return clamp((1.-d.x-d.y)*2
 // stjärnor som tänds och släcks: C = avståndet mellan dem, tat = hur många av rutorna som har en
 float glitter(vec2 p,float C,float tat,float fart){vec2 i=floor(p/C),f=p/C-i;vec4 r=rnd4(i+7.,1.);if(r.x>tat)return 0.;
  float b=max(0.,sin(uT*fart*(.6+.8*r.w)+r.y*40.));return stj(f-.32-.36*r.yz,.32*b)*b;}
-vec3 vat(vec2 p){return texture2D(uVat,p/uKS).rgb;}
-const vec2 SOLXY=vec2(-.63,-.78);const vec3 VASS1=vec3(.36,.47,.18),VASS2=vec3(.62,.66,.30);      // samma som i land.js
-${window.VASS}
 vec4 farg(vec3 c,float a){return vec4(c*a,a);}
 vec4 ovanpa(vec4 u,vec4 o){return o+u*(1.-o.a);}
 #define KANT(stor,liten) (k+(noise(p*.0045+uT*.07)-.5)*stor+(noise(p*.013-uT*.09)-.5)*liten)
@@ -46,12 +43,10 @@ void main(){
  vec4 f=omr(p,v.z,v.w,k,ut);
  f.rgb*=.88+.24*noise(p*.014+vec2(uT*.32,uT*.18));                // vattnets vågor skuggar och lyser upp det som ligger i det
  f*=smoothstep(-LAND,24.-LAND*.5,ut)*uQ.w;                       // tunnas ut precis vid strandkanten
- float va=vat(p).r;                                              // vassen sticker upp ur det
- if(va>.02){float fin=smoothstep(.45,1.1,uS),tack=fin<1.?vassLangt(p+vec2(sin(uT*1.1+p.y*.01),cos(uT*.9+p.x*.01))*3.).a:0.;f*=(1.-.3*vassSk)*(1.-mix(tack,.6*smoothstep(.12,.4,va),fin));}
  // tiden på dygnet, som i bat.js: mörkare och blåare på natten, ljusare närmast båten. uLjus = hur mycket området lyser av sig självt
  vec2 nb=p-uBat;vec3 mo=mix(f.rgb,vec3(dot(f.rgb,vec3(.3,.59,.11))),.3*uNatt)*(uTon+uNatt*vec3(.30,.29,.20)*exp(-dot(nb,nb)/140000.))+uLyft*f.a;
  f.rgb=mix(mo,f.rgb,uLjus*uNatt);
- gl_FragColor=f;}`;
+ f.rgb*=.88;gl_FragColor=f;}`;       // en aning mörkare, så att områdena smälter in i det mörka vattnet
 
 const SORT = {
 // stora fiskar: en djup håla i avsatser, mörkare och mörkare

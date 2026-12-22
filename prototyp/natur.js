@@ -14,11 +14,7 @@ const SEKTORER = 16;                      // allt runt båten delas i tårtbitar
 const RAD = 280, NARA = 75;               // meter: så långt bort finns träd, och så långt bort finns gräs, ris och stenar
 const klamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + (b - a) * k;
 const sstep = (a, b, x) => { const t = klamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-function hash(x, y) { let h = (x * 374761393 + y * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
-function brus(x, y) {
-  const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy, ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
-  return lerp(lerp(hash(ix, iy), hash(ix + 1, iy), ux), lerp(hash(ix, iy + 1), hash(ix + 1, iy + 1), ux), uy);
-}
+const { hash, brus } = window.Vaxter;       // slumpen, och var träden står: samma skog som på kartan (vaxter.js)
 
 // ---------------- koden som delas av allt i naturen ----------------
 // dis(): luften mellan ögat och det man ser, blåare och ljusare ju längre bort. Allt ljus räknas som riktigt ljus och blir färg med en rot sist.
@@ -252,7 +248,7 @@ vec3 batFilm(vec3 farg,vec3 ut,vec3 n,float brant,float metall){
 
 // ---------------- vad som växer var ----------------
 // Listan byggs lite i taget. Varje sak: x, y (meter), höjd över vattnet, sort, skala, färg och hur djupt inne i skogen den står.
-const GRANAR = ['gran1', 'gran2', 'gran3'], TALLAR = ['tall1', 'tall2'], BJORKAR = ['bjork1', 'bjork2', 'bjork3'], ALAR = ['al1', 'al2'], STARR = ['starr1', 'starr1', 'starr2'], STENAR = ['sten1', 'sten2', 'sten3'];
+const STARR = ['starr1', 'starr1', 'starr2'], STENAR = ['sten1', 'sten2', 'sten3'];
 const VINDEN = { gran: .05, tall: .10, bjork: .16, al: .10, buske: .04, vass: .10, dun: .08, starr: .05, kant: .012, bunke: .02, sten: 0, stock: 0 };
 const ur = (lista, k) => lista[Math.min(lista.length - 1, Math.floor(k * lista.length))];
 
@@ -310,14 +306,14 @@ window.Natur = { bygg3D(THREE, h) {
   const lagg = (L, sort, x, y, z, sk, djup, r = 1, g = 1, b = 1) => { L.x.push(x); L.y.push(y); L.z.push(z); L.sort.push(sort); L.sk.push(sk); L.djup.push(djup); L.r.push(r); L.g.push(g); L.b.push(b); };
   N.mitt = () => mitt;
   N.kandidater = function* (cx, cy) {
-    const L = nyLista(), STEG = 3.2, [VX, VY] = varld();
+    const L = nyLista(), STEG = window.Vaxter.STEG, [VX, VY] = varld();
     for (let gy = Math.floor((cy - RAD) / STEG); gy <= (cy + RAD) / STEG; gy++) {
       yield;
       for (let gx = Math.floor((cx - RAD) / STEG); gx <= (cx + RAD) / STEG; gx++) {
-        const x = (gx + .1 + .8 * hash(gx, gy)) * STEG, y = (gy + .1 + .8 * hash(gy, gx + 7)) * STEG, avst = Math.hypot(x - cx, y - cy);
+        const [x, y] = window.Vaxter.plats(gx, gy), avst = Math.hypot(x - cx, y - cy);
         if (avst > RAD || x < 0 || y < 0 || x > VX || y > VY) continue;
         const d = strand(x / U, y / U) * U;
-        if (d < -2.2) trad(L, gx, gy, x, y, d);
+        if (d < -2.2) trad(L, gx, gy);
         else if (d > .4 && avst < 190) {                    // vass i grunt vatten vid stranden
           const V = karta('vatten', x / U, y / U)[0]; if (V < .3) continue;
           for (let k = 0; k < 3; k++) {
@@ -331,20 +327,9 @@ window.Natur = { bygg3D(THREE, h) {
     }
     lista = L; mitt = { x: cx, y: cy };
   };
-  function trad(L, gx, gy, x, y, d) {
-    const T = karta('terrang', x / U, y / U), land = -d, tat = T[0] * (1 - sstep(.7, .8, T[1])) * 1.1 + .035 * (1 - T[1]);
-    if (hash(gx * 3 + 1, gy * 5 + 2) > tat) return;
-    const a = hash(gx, gy + 31), v = .86 + .24 * hash(gx + 9, gy + 3), t = brus(x * .035 + 4, y * .035), torr = sstep(.12, .4, T[1]) + sstep(.3, .7, T[2]) * .8;      // tallar på berg och myr
-    // vid stranden och i glest land växer björk och al, längre in gran och tall
-    const lovtrad = lerp(.62, .10, sstep(3, 22, land)) * (1 - .7 * sstep(.2, .5, T[1])) + (t - .5) * .5, djup = sstep(5, 16, land) * sstep(.25, .7, T[0]) * .9;
-    let sort, sk = .62 + .36 * hash(gx + 11, gy) + .12 * T[0];
-    if (a < lovtrad) { const al = land < 12 && hash(gx + 17, gy) < .38; sort = al ? ur(ALAR, hash(gy, gx + 23)) : ur(BJORKAR, hash(gy, gx + 23)); sk *= .95; }
-    else if (hash(gx + 41, gy + 2) < .26 + .5 * torr - .1 * T[0]) sort = ur(TALLAR, hash(gy + 5, gx));
-    else { sort = hash(gx + 3, gy + 71) < .16 ? 'gran4' : ur(GRANAR, hash(gy + 5, gx)); }
-    if (T[2] > .45) sk *= .6;                               // små träd på myren
-    const gul = hash(gx, gy + 1);
-    const bj = sort[0] === 'b' ? .86 : 1;                    // björkarna lite lugnare i färgen
-    lagg(L, sort, x, y, hojdVid(x, y) - .12, sk * (sort === 'gran4' ? 1.25 : 1), djup, v * lerp(.92, 1.10, gul) * bj, v * bj, v * lerp(1.04, .9, gul) * (bj < 1 ? 1.12 : 1));
+  const strandM = (x, y) => strand(x / U, y / U) * U, terrangM = (x, y) => karta('terrang', x / U, y / U);
+  function trad(L, gx, gy) {
+    const t = window.Vaxter.trad(gx, gy, strandM, terrangM); if (t) lagg(L, t.sort, t.x, t.y, hojdVid(t.x, t.y) - .12, t.sk, t.djup, t.r, t.g, t.b);
   }
   function marken(L, gx, gy, STEG) {
     for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) {

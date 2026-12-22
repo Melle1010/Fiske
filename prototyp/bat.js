@@ -30,10 +30,8 @@ let zoom = 1;   // kameran zoomar in mot båten när man fiskar, så att gubben,
 
 // ---------------- WebGL: vatten, strand och land ----------------
 const VS = `attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}`;
-// Snabbhet: shadern räknar bara det som syns i varje pixel (t.ex. ingen sjöbotten på djupt vatten, ingen mark under en trädkrona)
-// och slumptexturerna är packade så att en läsning räcker där det annars behövs fyra. Alla gränser i if-satserna är valda så
-// att det som hoppas över ändå hade blivit noll: bilden är densamma som om allt räknades överallt.
-// Land, träd, strand och vass på håll ritas av koden i land.js, som läggs in här nedan (window.LAND).
+// Allt brus kommer ur bilder som går att lägga kant i kant, med mindre kopior för håll (mipmaps): en läsning i stället för tiotals, och inget flimmer.
+// Marken ritas av koden i land.js, som läggs in här nedan (window.LAND). Träden, vassen och stenarna, och alla skuggor, ritas av kartnatur.js.
 const FS = `#ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #define NOGA highp
@@ -41,48 +39,28 @@ precision highp float;
 precision mediump float;
 #define NOGA mediump
 #endif
-uniform vec2 uRes,uCtr,uCam,uKS;uniform float uS,uT,uTrN,uNatt;uniform vec3 uTon,uLyft,uGlans;uniform vec4 uTr[${SPAR_N}];uniform vec4 uTrB,uBoat;uniform sampler2D uN,uC,uTer,uVat,uNy;uniform NOGA sampler2D uD;
+uniform vec2 uRes,uCtr,uCam,uKS;uniform float uS,uT,uTrN,uNatt;uniform vec3 uTon,uLyft,uGlans,uSol;uniform vec4 uTr[${SPAR_N}];uniform vec4 uTrB,uBoat;uniform sampler2D uTer,uVat,uNy,uVag,uMark,uForm;uniform NOGA sampler2D uD;
+${window.KartNatur.LJUSKOD}
 // avstånd till stranden (världsenheter), lagrat i två kanaler (16 bitar, se laddaAvstand). Många telefoner läser texturer med
 // låg noggrannhet om man inte ber om mer (NOGA), och då blir strandlinjen taggig
 float sdf(vec2 p){vec4 t=texture2D(uD,p/uKS);return (t.r*65280.+t.g*255.-32896.)*.5;}
-// brus från en slumptextur (stabilt även på mobilers grafikkort, ingen sin/fract-hash).
-// uN: varje pixel har sitt eget slumptal och grannarnas (höger, under, snett under), så att en läsning räcker
-float noise(vec2 p){vec2 i=floor(p),f=fract(p);vec2 u=f*f*(3.-2.*f);
- vec4 h=texture2D(uN,(mod(i,256.)+.5)/256.);
- return mix(mix(h.x,h.y,u.x),mix(h.z,h.w,u.x),u.y);}
-// brus med f rutor per världsenhet, som tonas ut mot sitt medelvärde när rutorna blir mindre än ett par pixlar (annars flimmer)
-float brusLangt(vec2 p,float f,float t){return mix(noise(p*f+t),.5,smoothstep(.25,1.1,f/uS));}
-float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*noise(p);p=mat2(1.6,1.2,-1.2,1.6)*p;a*=.5;}return s;}
+vec3 form(vec2 p){return texture2D(uForm,p).rgb;}
+vec3 mark(vec2 p){return texture2D(uMark,p).rgb;}
+vec3 vag(vec2 p){return texture2D(uVag,p).rgb-vec3(.5,.5,0.);}
+float noise2(vec2 p){return texture2D(uForm,p*.09).b;}
 // terräng (karta/rita_karta.py): uTer = skog, berg (0,5 häll, 1 snö), myr; uVat = vass, djup, salt
 vec3 ter(vec2 p){return texture2D(uTer,p/uKS).rgb;}
 vec3 vat(vec2 p){return texture2D(uVat,p/uKS).rgb;}
 // varje område har en egen vattennyans (img/nyans.png), så att man ser var man är
 vec3 nyans(vec2 p){return texture2D(uNy,p/uKS).rgb;}
-// uC: fyra slumptal per ruta och läsning. rnd4(c,0.) = nr 1-4, rnd4(c,1.) = nr 5-8 osv.
-vec4 rnd4(vec2 c,float k){return texture2D(uC,vec2((mod(c.x,256.)+.5)/2048.+k*.125,(mod(c.y,256.)+.5)/256.));}
 ${window.LAND}
 // kölvattnet räknas bara nära båtens spår (uTrB = rutan runt spåret)
-bool iSpar=false;
 float wake(vec2 p){float w=0.;
  for(int i=0;i<${SPAR_N};i++){if(float(i)>=uTrN)break;vec4 q=uTr[i];if(q.w<=0.)continue;
   vec2 d=p-q.xy;float r=length(d);float R=q.z*60.+12.;if(r>R+30.)continue;
   w+=sin((r-R)*.24)*exp(-q.z*1.0)*q.w*smoothstep(R+30.,R-10.,r)*smoothstep(0.,R*.6,r)*1.4;}
  return w;}
-// vind i stora fläckar (byar och lugna stråk) och en mjuk förvrängning av vågornas riktning, räknas en gång per pixel i main.
-// Utan dem blir vågorna ett jämnt rutmönster som syns tydligt när man zoomar ut.
-float gV=1.;vec2 gW=vec2(0.);
-float hgt(vec2 p){float t=uT,w=0.;float lod=clamp(uS*1.4-.15,0.,1.); // små vågor tonas bort när man zoomar ut (annars flimmer)
- vec2 q=p+gW;float a=.25+1.35*gV;
- w+=sin(dot(q,vec2(.8,.6))*.035+t*1.0)*1.2*a;
- w+=sin(dot(q,vec2(-.55,.83))*.052+t*1.35)*.8*a;
- w+=sin(dot(q,vec2(.96,-.28))*.083+t*1.8)*.5*a;
- w+=(fbm(p*.018+vec2(t*.04,t*.025))-.5)*(2.2+1.8*gV);
- if(lod>0.){
-  w+=sin(dot(q,vec2(.2,.98))*.13+t*2.4)*.28*lod*a;
-  w+=(noise(p*.07+vec2(-t*.25,t*.16))-.5)*.35*lod;}
- if(iSpar)w+=wake(p);
- return w;}
-float foam(vec2 p){float f=0.;
+float foam(vec2 p,bool iSpar){float f=0.;
  if(iSpar)for(int i=0;i<${SPAR_N};i++){if(float(i)>=uTrN)break;vec4 q=uTr[i];if(q.w<=0.)continue;
   float wd=6.+q.z*10.;vec2 d=p-q.xy;f+=exp(-dot(d,d)/(wd*wd))*max(0.,1.-q.z/2.4)*q.w*.5;}
  vec2 d=p-uBoat.xy;
@@ -90,118 +68,51 @@ float foam(vec2 p){float f=0.;
   float e=length((l-vec2(6.,0.))/vec2(135.,56.));
   f+=smoothstep(1.3,1.,e)*uBoat.w*(.7+smoothstep(38.,112.,l.x)*1.2);}
  return f;}
+// vattnet: mörkt och klart ute på djupet, botten syns där det är grunt, och vågorna glittrar i solen. e = avståndet till land, r = p i meter från kameran
+vec3 vattenFarg(vec2 p,vec2 r,float e,vec3 F,vec4 k){
+ vec3 V=vat(p);vec2 m=p*.0255;
+ float vind=smoothstep(.34,.66,form(p*.000083+vec2(uT*.0011,uT*.0007)).b);                 // vinden drar över sjön i stråk
+ vec3 a=vag(m*.0118+vec2(uT*.0040,uT*.0026)),b=vag(mat2(.83,-.56,.56,.83)*m*.041-vec2(uT*.0085,-uT*.0064)),f=vag(mat2(.35,.94,-.94,.35)*m*.151+vec2(-uT*.021,uT*.026));
+ float lugn=smoothstep(0.,150.,e);                                                             // lä nära land
+ vec2 g=(a.rg*.55+b.rg*.75+f.rg*.50)*mix(.30,1.,vind)*mix(.45,1.,lugn)*(1.+V.b*.35);
+ if(uS>.4)g+=vag(mat2(-.71,.71,-.71,-.71)*m*.53+vec2(uT*.055,-uT*.043)).rg*.45*smoothstep(.4,1.1,uS);
+ bool iSpar=uTrN>0.&&p.x>uTrB.x&&p.y>uTrB.y&&p.x<uTrB.z&&p.y<uTrB.w;
+ if(iSpar){float q=max(1.5,.8/uS),h=wake(p);g-=vec2(wake(p+vec2(q,0.))-h,wake(p+vec2(0.,q))-h)/q*1.6;}
+ // djupet i meter: långgrunt eller brant som i kartans bilder
+ float D=(.10+max(e,0.)*.0255*.17)*mix(.45,1.7,V.g)+V.g*1.4*smoothstep(0.,260.,e);
+ vec3 dj=nyans(p);dj=mix(vec3(dot(dj,vec3(.3,.5,.2))),dj,.80)*vec3(.62,.70,.66)+vec3(.004,.012,.012);
+ float sol=(1.-k.g*.85)*(1.-k.a),ljus=.60+.40*sol;
+ vec3 kropp=dj*(.86+.28*F.b)*ljus;
+ vec3 T=exp(-D*vec3(1.35,.80,1.02));
+ if(T.y>.02){                                                                                  // botten: sten och grus, och solens ljusnät
+  vec2 bp=p+g*D*22.;vec3 B=mix(mark(bp*.000488),mark(mat2(.6,-.8,.8,.6)*bp*.00131),.35);
+  float k1=vag(bp*.0021+uT*.010).b,k2=vag(bp.yx*.0024-uT*.008).b,ka=pow(max(1.-abs(k1-k2)*3.,0.),6.);
+  vec3 bo=mix(vec3(.60,.54,.41),vec3(.34,.27,.15),ter(p).b*.8)*(.42+.80*B.b)*(ljus+ka*.38*sol*exp(-D*.9));
+  kropp=mix(kropp,bo*mix(vec3(1.),dj*2.2+.35,.35),T);}
+ kropp*=1.-.30*smoothstep(.06,.4,V.r);                                                       // mörkt mellan vassens strån
+ // himlen speglas svagt, mest i vågornas sluttningar. Solen glittrar där vågorna lutar rätt
+ vec3 n=normalize(vec3(-g*.62,1.)),v=normalize(vec3(-r,200.));
+ float mot=dot(g,uSolR);vec3 c=kropp*(1.-mot*.95*(.5+.5*sol))+vec3(.40,.52,.62)*(.035+.055*vind+max(0.,-mot)*.16)*(.55+.45*sol);
+ float s=max(dot(n,normalize(v+uSol)),0.);
+ c+=uGlans*sol*(pow(s,420.)*.55*(.25+vind)+pow(s,36.)*.05);
+ float w=foam(p,iSpar);
+ if(w>0.){w*=smoothstep(.15,.75,w*.6+(b.b*.5+f.b*.5)*.8);c=mix(c,vec3(.90,.94,.96)*(.72+.28*sol),clamp(w,0.,1.)*.88);}
+ // små vågor som slår in: en tunn ljus rand som kommer och går
+ float br=smoothstep(13.,1.,e)*(.22+.5*smoothstep(.35,.7,b.b))+smoothstep(9.,0.,abs(e-24.-9.*sin(uT*.55+F.b*24.)))*.20*smoothstep(.45,.65,f.b*.5+b.b*.5)*(.4+.6*vind);
+ return mix(c,vec3(.86,.90,.90)*(.7+.3*sol),clamp(br,0.,1.)*.62);}
 void main(){
- vec2 fc=gl_FragCoord.xy;
- vec2 p=vec2(uCam.x+(fc.x-uCtr.x)/uS,uCam.y-(fc.y-uCtr.y)/uS);
- float edge=sdf(p);
- float swash=0.;
- if(edge>-165.&&edge<60.)swash=(noise(p*.02+vec2(uT*.35,0.))-.5)*6.+(noise(p*.03+uT*.08)-.5)*7.;   // bara vid stranden
- float e2=edge+swash;
- vec3 sun=normalize(vec3(-.42,-.52,.74));
- vec3 col=vec3(0.);
- // långt ifrån är vassen ett mjukt bälte (land.js). Den räknas först, för där den är tät syns inget vatten
- float fin=nara();vec4 vl=vec4(0.);
- if(e2*uS>-.72&&fin<1.&&vat(p).r>.02)vl=vassLangt(p+vec2(sin(uT*1.1+p.y*.01),cos(uT*.9+p.x*.01))*3.);
- // strandlinjen: på den smala remsan (ungefär en pixel) där land och vatten möts räknas båda och blandas, annars hackar kanten när båten åker
- float land=clamp(.5-e2*uS*.7,0.,1.);
- if(fin<=0.&&vl.a>=1.){
-  col=vl.rgb;
- }else if(land<1.){
-  vec3 v=normalize(vec3((uCam-p)*uS,1250.));   // blickriktning i skärmpixlar, så att reflexen ser likadan ut vid alla zoomnivåer
-  vec3 V=vat(p);
-  iSpar=uTrN>0.&&p.x>uTrB.x&&p.y>uTrB.y&&p.x<uTrB.z&&p.y<uTrB.w;
-  gV=smoothstep(.25,.75,fbm(p*.0011+vec2(uT*.012,uT*.007)));
-  gW=vec2(fbm(p*.0016+4.),fbm(p*.0016+9.))*520.-260.;
-  float e=max(1.5,.8/uS);float h0=hgt(p),hx=hgt(p+vec2(e,0.)),hy=hgt(p+vec2(0.,e));
-  float damp=mix(.3,1.,smoothstep(0.,140.,edge));
-  float k=4.2*damp*(1.+V.b*.5);
-  vec3 n=normalize(vec3(-(hx-h0)/e*k,-(hy-h0)/e*k,1.));
-  float depth=clamp(V.g*1.25,0.,1.);
-  vec3 deep=nyans(p);
-  vec3 shallow=deep*1.25+vec3(.17,.30,.24);
-  vec3 body=mix(shallow,deep,pow(depth,.65));
-  float sh=smoothstep(.0,.28,V.g);
-  if(sh<1.){   // botten syns bara på grunt vatten
-   vec2 rp=p+n.xy*14.;
-   float c1=noise(rp*.045+vec2(uT*.12,uT*.07)),c2=noise(rp*.045*1.37-vec2(uT*.09,-uT*.11));
-   // ljusnätet på botten: medelvärdet av pow(1.-abs(c1-c2),12.) över en pixel, så att de tunna strecken inte flimrar på håll
-   float cb=clamp(.018/uS,.02,.3);
-   vec2 c3=c1-c2+vec2(cb,-cb),c4=1.-min(abs(c3),1.),c5=c4*c4;c5*=c5;c4*=c5*c5*c5;   // c4 upphöjt till 13
-   c3=sign(c3)*(1.-c4);float ca=(c3.x-c3.y)/(26.*cb);
-   vec3 bed=vec3(.80,.72,.52)*(.75+.35*fbm(rp*.04))+ca*.45;
-   bed=mix(bed,vec3(.30,.24,.12),ter(p).b*.75);
-   bed=mix(bed,bed*shallow*1.7,.4);
-   body=mix(bed*vec3(.62,.86,.84),body,sh);}
-  float sd=max(dot(n,sun),0.);
-  body*=.62+.55*sd;
-  float ndv=max(dot(n,v),0.);
-  float fr=.03+.97*pow(1.-ndv,5.);
-  vec3 r=reflect(-v,n);
-  vec3 sky=mix(vec3(.86,.93,.98),vec3(.36,.60,.90),clamp(r.z*1.3-.2,0.,1.));
-  sky=mix(sky,vec3(1.),smoothstep(.5,.75,fbm(r.xy/max(r.z,.2)*1.6+vec2(uT*.006,0.)))*.55);
-  body*=.9+.22*fbm(p*.0007+2.)+.08*(gV-.5);
-  col=mix(body,sky,clamp(fr*2.2+.05,0.,.85));
-  float sp=max(dot(r,sun),0.);
-  col+=uGlans*(pow(sp,600.)*1.6*(.2+1.1*gV)+pow(sp,50.)*.16);
-  float f=foam(p);
-  if(f>0.){
-   f*=smoothstep(.15,.75,f*.6+fbm(p*.07+vec2(uT*.3,0.))*.8);
-   col=mix(col,vec3(.94,.97,1.),clamp(f,0.,1.)*.9);}
-  if(e2<40.){
-   float sf=smoothstep(16.,0.,e2)*(.55+.6*brusLangt(p,.11,uT*.35));
-   sf+=smoothstep(40.,24.,e2)*smoothstep(10.,24.,e2)*.35*brusLangt(p,.2,-uT*.3);
-   col=mix(col,vec3(.97,.99,1.),clamp(sf,0.,1.)*.85);}
-  // vass: tuvor av strån (uppifrån) med vatten emellan, vajar lite i vinden
-  // tuvorna och näckrosorna ritas bara på nära håll
-  if(edge<108.)col=strandsten(p,col);
-  vec3 langt=mix(col*(1.-.32*vassSk),vl.rgb,vl.a);
-  if(fin>0.){
-  float va=V.r+(noise(p*.12)-.5)*.25;
-  if(va>.03||V.r>.08){   // annars kan det varken bli vass eller näckrosor här
-  va+=(fbm(p*.045+1.)-.5)*.6;
-  float vs=smoothstep(.3,.42,va);
-  if(vs>0.){vec2 q=p+vec2(sin(uT*1.3+p.y*.02),cos(uT*1.1+p.x*.02))*1.2;
-   col*=1.-.22*vs;                                  // skugga i vattnet mellan tuvorna
-   vec2 c0=floor(q/22.);float best=0.,ton=0.;
-   for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 c=c0+vec2(i,j);
-    vec4 a=rnd4(c,3.);if(a.x>vs*1.3)continue;
-    vec2 m=(c+.2+.6*a.yz)*22.;float r=(9.+9.*a.w)*(.7+.6*vs);
-    vec2 d=q-m;float L=length(d)/r;if(L>=1.)continue;
-    vec4 b=rnd4(c,4.);
-    float an=atan(d.y,d.x);
-    float stra=.5+.5*sin(an*(11.+7.*floor(b.x*3.))+b.y*6.28);   // strån som strålar ut från tuvans mitt
-    float h=(1.-L)*(.55+.45*stra)+.15*stra*(1.-L*L);
-    if(h>best){best=h;ton=b.z;}}
-   vec3 vc=mix(vec3(.24,.36,.12),vec3(.60,.62,.30),ton*.6+best*.6);
-   vc*=.55+.75*best;
-   col=mix(col,vc,smoothstep(.04,.2,best));}
-  // näckrosblad i lugna, söta vikar
-  float nk=smoothstep(.08,.22,V.r)*(1.-smoothstep(.32,.45,va))*(1.-V.b);
-  if(nk>0.){vec2 c=floor(p/56.);vec4 a=rnd4(c,1.),b=rnd4(c,2.);   // a.zw = nr 7 och 8, b = nr 9-12
-   vec2 m=(c+.25+.5*a.zw)*56.;float r=13.+9.*b.x;
-   vec2 d=p-m;float L=length(d);
-   if(b.z<nk*.9&&L<r){
-    float ang=atan(d.y,d.x)-b.y*6.28;
-    float hack=step(.35,abs(mod(ang+3.14,6.28)-3.14));
-    if(hack>0.){vec3 lc=mix(vec3(.22,.45,.16),vec3(.35,.58,.22),L/r);
-     col=mix(col,lc*(.8+.3*sun.z),.95);}
-    if(b.w>.85&&L<r*.32){float k=L/(r*.32);col=mix(col,mix(vec3(1.,.96,.6),vec3(1.,.97,.93),smoothstep(.2,.5,k)),.95);}}}
-  }
-  }
-  col=mix(langt,col,fin);
- }
- if(land>0.){
-  vec3 lf=landFarg(p,e2);
-  if(e2>-6.)lf=mix(lf,vec3(.97,.98,1.),smoothstep(-6.,0.,e2)*.5*(.5+brusLangt(p,.1,uT*.4)));
-  col=mix(col,lf,land);}
- // tiden på dygnet (dygn.js): på natten bleknar färgerna lite och allt blir mörkare och blåare, men närmast den egna båten är det
- // ljusare så att man alltid ser var man är. På dagen ändras inget
- vec2 nb=p-uBoat.xy;
- col=mix(col,vec3(dot(col,vec3(.3,.59,.11))),.3*uNatt)*(uTon+uNatt*vec3(.30,.29,.20)*exp(-dot(nb,nb)/140000.))+uLyft;
- vec2 q=(fc-uRes*.5)/uRes;col*=1.-.35*dot(q,q);
- gl_FragColor=vec4(pow(col,vec3(.98)),1.);
+ vec2 fc=gl_FragCoord.xy,r=vec2(fc.x-uCtr.x,uCtr.y-fc.y)/uS,p=uCam+r;
+ vec3 F=form(p*.000488);vec4 k=ljuskarta(r);
+ // strandlinjen är ojämn i naturen: uddar och små vikar på någon meter (bara i bilden, inte i krockarna)
+ float d=sdf(p),e=d;
+ if(abs(d)<170.)e+=(F.b-.5)*34.+(form(p*.0021).b-.5)*20.+(vag(p*.0011+uT*.006).b-.5)*5.;
+ // på den smala remsan (ungefär en pixel) där land och vatten möts räknas båda och blandas, annars hackar kanten när båten åker
+ float land=clamp(.5-e*uS*.7,0.,1.);vec3 c=vec3(0.);
+ if(land<1.)c=vattenFarg(p,r*.0255,e,F,k);
+ if(land>0.)c=mix(c,landFarg(p,e,F,k),land);
+ gl_FragColor=vec4(slut(c,p-uBoat.xy,fc/uRes-.5),1.);
 }`;
-const gl = gl0.getContext('webgl', { antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance' });
+const gl = gl0.getContext('webgl', { antialias: false, alpha: false, depth: true, stencil: false, powerPreference: 'high-performance' });
 let prog = null, U = {}, hela = null;      // hela = triangeln som täcker skärmen: { buf, a }
 const KARTBILD = {};          // bilderna till shadern, sparas så att de kan läggas in igen om telefonen kastar ut grafikminnet
 function startaGL() {
@@ -216,7 +127,8 @@ function startaGL() {
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   const a = gl.getAttribLocation(prog, 'a'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0); hela = { buf: b, a };
   if (window.Kuster) window.Kuster.glom();
-  for (const n of ['uRes', 'uCtr', 'uCam', 'uKS', 'uS', 'uT', 'uTr', 'uTrN', 'uTrB', 'uBoat', 'uNatt', 'uTon', 'uLyft', 'uGlans', 'uN', 'uC', 'uD', 'uTer', 'uVat', 'uNy']) U[n] = gl.getUniformLocation(prog, n);
+  for (const n of ['uRes', 'uCtr', 'uCam', 'uKS', 'uS', 'uT', 'uTr', 'uTrN', 'uTrB', 'uBoat', 'uNatt', 'uTon', 'uLyft', 'uGlans', 'uSol', 'uD', 'uTer', 'uVat', 'uNy', 'uVag', 'uMark', 'uForm', 'uSk', 'uSkM', 'uSkd', 'uSolR', 'uSolF', 'uHimF']) U[n] = gl.getUniformLocation(prog, n);
+  window.KartNatur.starta(gl); gl.useProgram(prog); gl.uniform1i(U.uVag, 6); gl.uniform1i(U.uMark, 7); gl.uniform1i(U.uForm, 8);
   // 256×256 slumptal till bruset (upprepas, interpoleras i shadern för full precision)
   const N = 256, M = N - 1, r = new Uint8Array(N * N);
   let sd = 12345; for (let i = 0; i < N * N * 4; i++) { sd = (sd * 1103515245 + 12345) >>> 0; if (!(i & 3)) r[i >> 2] = sd >>> 24; }
@@ -225,13 +137,13 @@ function startaGL() {
     const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + enhet); gl.bindTexture(gl.TEXTURE_2D, t);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, N, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
-    gl.uniform1i(U[uni], enhet);
   };
+  // de två slumptexturerna används av kustområdena och guld- och diamantplatserna (kustfarg.js)
   // uN: slumptalet i rutan och i de tre grannrutorna
   const brus = new Uint8Array(N * N * 4);
   for (let y = 0, i = 0; y < N; y++) for (let x = 0; x < N; x++) { brus[i++] = tal(x, y); brus[i++] = tal(x + 1, y); brus[i++] = tal(x, y + 1); brus[i++] = tal(x + 1, y + 1); }
   slumpTex(0, 'uN', N, brus);
-  // uC: slumptal nr 1-20 för varje ruta (träd, vass, näckrosor), fyra per pixel, 8 block bredvid varandra
+  // uC: slumptal nr 1-20 för varje ruta, fyra per pixel, 8 block bredvid varandra
   const rutor = new Uint8Array(N * 8 * N * 4);
   for (let y = 0; y < N; y++) for (let k = 0; k < 20; k++) for (let x = 0; x < N; x++) rutor[(y * N * 8 + (k >> 2) * N + x) * 4 + (k & 3)] = tal(x * 7 + (k + 1) * 31, y * 7 + (k + 1) * 17);
   slumpTex(5, 'uC', N * 8, rutor);
@@ -357,15 +269,19 @@ function utOm(x, y, m) {
 const trData = new Float32Array(SPAR_N * 4);
 function ritaVatten(t) {
   if (!prog) return;
+  const N = window.DYGN, m = N ? N.morker : 0, r = N ? N.skymning * (1 - m) : 0, X = window.KartNatur;
+  const v = { w: gl0.width, h: gl0.height, ctr: [W / 2 * GDPR, (H - CY) * GDPR], cam: [kam.x, kam.y], s: S * GDPR, t, natt: m, ton: N ? N.ton : [1, 1, 1], lyft: N ? N.lyft : [0, 0, 0], bat: [bat.x, bat.y] };
+  X.ljus(v);                                                       // solen och alla skuggor (kartnatur.js)
+  gl.useProgram(prog); gl.bindBuffer(gl.ARRAY_BUFFER, hela.buf); gl.enableVertexAttribArray(hela.a); gl.vertexAttribPointer(hela.a, 2, gl.FLOAT, false, 0, 0); X.satt(U, v);
   gl.viewport(0, 0, gl0.width, gl0.height);
-  gl.uniform2f(U.uRes, gl0.width, gl0.height);
-  gl.uniform2f(U.uCtr, W / 2 * GDPR, (H - CY) * GDPR);
+  gl.uniform2f(U.uRes, v.w, v.h);
+  gl.uniform2fv(U.uCtr, v.ctr);
   gl.uniform2f(U.uCam, kam.x, kam.y);
   gl.uniform1f(U.uS, S * GDPR);
   gl.uniform1f(U.uT, t % 1000);
   // ljuset följer tiden på dygnet: solens glitter blir rött när den går ner, och på natten är det månen som glittrar
-  const N = window.DYGN, m = N ? N.morker : 0, r = N ? N.skymning * (1 - m) : 0;
-  gl.uniform1f(U.uNatt, m); gl.uniform3fv(U.uTon, N ? N.ton : [1, 1, 1]); gl.uniform3fv(U.uLyft, N ? N.lyft : [0, 0, 0]);
+  gl.uniform1f(U.uNatt, m); gl.uniform3fv(U.uTon, v.ton); gl.uniform3fv(U.uLyft, v.lyft);
+  gl.uniform3f(U.uSol, X.LJ.sol[0] * .62, X.LJ.sol[1] * .62, .785);      // glittret ligger alltid i bild, som när solen står högt
   gl.uniform3f(U.uGlans, 1 + .25 * r + .7 * m, .96 - .2 * r + .75 * m, .86 - .4 * r + .7 * m);
   // kölvattnet: punkterna och rutan runt dem (en ring når högst 234 enheter ut)
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, i = 0;
@@ -377,10 +293,9 @@ function ritaVatten(t) {
   if (i) { gl.uniform4fv(U.uTr, trData); gl.uniform4f(U.uTrB, x0 - 250, y0 - 250, x1 + 250, y1 + 250); }
   gl.uniform4f(U.uBoat, bat.x, bat.y, bat.h, Math.min(1, bat.v / VMAX));
   gl.drawArrays(gl.TRIANGLES, 0, 3);
-  // kustområdena och guld- och diamantplatserna läggs ovanpå vattnet med egna små program (kuster.js, kustfarg.js). Sedan ställs allt tillbaka till nästa bild
-  if (window.Kuster && D && window.Kuster.ritaVatten(gl, { res: [gl0.width, gl0.height], ctr: [W / 2 * GDPR, (H - CY) * GDPR], cam: [kam.x, kam.y], s: S * GDPR, t, varld: [KW * VE, KH * VE], bat: [bat.x, bat.y], natt: m, ton: N ? N.ton : [1, 1, 1], lyft: N ? N.lyft : [0, 0, 0] })) {
-    gl.useProgram(prog); gl.bindBuffer(gl.ARRAY_BUFFER, hela.buf); gl.enableVertexAttribArray(hela.a); gl.vertexAttribPointer(hela.a, 2, gl.FLOAT, false, 0, 0);
-  }
+  // kustområdena och guld- och diamantplatserna läggs ovanpå vattnet med egna små program (kuster.js, kustfarg.js), och vassen och träden ovanpå dem
+  if (window.Kuster && D) window.Kuster.ritaVatten(gl, { ...v, res: [v.w, v.h], varld: [KW * VE, KH * VE] });
+  X.rita(v);
 }
 
 // ---------------- båten: färdigrenderad bild, träekan (se bat/rita_varianter.py A) ----------------
@@ -1083,9 +998,9 @@ function akTill(x, y) {
 }
 // har allt laddats, så att en ny bild av båtvyn blir komplett? (uppdatering.js)
 function klar() {
-  return ritadVid >= 0 && !!(window.UPPLASNING && window.UPPLASNING.sparrar.length) && [...Object.values(KARTBILD), ...Object.values(GBILD), ...Object.values(HANDER), ...spoBilder(), batIm(batNu(), minStil())].every(i => i.complete);
+  return ritadVid >= 0 && !!(window.UPPLASNING && window.UPPLASNING.sparrar.length) && [...Object.values(KARTBILD), ...window.KartNatur.bilder, ...Object.values(GBILD), ...Object.values(HANDER), ...spoBilder(), batIm(batNu(), minStil())].every(i => i.complete);
 }
-window.__bat = { get klar() { return klar(); }, ritaBat, gubbBild, flytta, akTill, ritaNu: n => { if (n !== ritadVid) ritaNu(n); }, bakomKort, bat, kam, fiske, kasta, hugg, slutaFiska, avbrytVanta: () => { zoomKvar = 0; }, vantaOm: () => { if (zoomKvar > 0) zoomKvar = ZOOM_VANTA; }, get zoom() { return zoom; }, get zoomKvar() { return zoomKvar; }, fiskPos: FISK_POS, CM, batNu, VE, get kortOppet() { return kortOppet; }, strand, fritt, get bojar() { return bojar; }, get spar() { return spar; }, set spar(v) { spar = v; }, get mal() { return mal; }, get vag() { return vag; }, get kastarSnart() { return kastaSen; }, planera, steg: (dt, t) => uppdatera(dt, t), get hall() { return hall; }, get splash() { return splash.length; }, gl: !!prog };
+window.__bat = { get klar() { return klar(); }, ritaBat, gubbBild, flytta, akTill, ritaNu: n => { if (n !== ritadVid) ritaNu(n); }, bakomKort, bat, kam, fiske, kasta, hugg, slutaFiska, avbrytVanta: () => { zoomKvar = 0; }, vantaOm: () => { if (zoomKvar > 0) zoomKvar = ZOOM_VANTA; }, get zoom() { return zoom; }, get zoomKvar() { return zoomKvar; }, fiskPos: FISK_POS, CM, batNu, VE, get terrBild() { const im = KARTBILD['img/terrang.png']; return im && im.complete && im.naturalWidth ? im : null; }, salt: (x, y) => window.saltVid ? window.saltVid(x, y) : 0, get kortOppet() { return kortOppet; }, strand, fritt, get bojar() { return bojar; }, get spar() { return spar; }, set spar(v) { spar = v; }, get mal() { return mal; }, get vag() { return vag; }, get kastarSnart() { return kastaSen; }, planera, steg: (dt, t) => uppdatera(dt, t), get hall() { return hall; }, get splash() { return splash.length; }, gl: !!prog };
 // för omraden.js (spärrarna mellan områdena)
 Object.defineProperties(window.__bat, { skala: { get: () => S }, W: { get: () => W }, H: { get: () => H }, CY: { get: () => CY }, vkant: { get: () => VK }, redo: { get: () => !!D }, varld: { get: () => [KW * VE, KH * VE] }, tillVarld: { value: tillVarld } });
 })();

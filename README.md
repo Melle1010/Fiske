@@ -18,7 +18,7 @@ Designen är inte spikad än. Just nu finns en prototyp för att prova fiskarna,
 | `prishopp/` | Rörlig bild på hur priset hoppar uppåt på fångstkortet. |
 | `boss/` | Film och skärmbilder på bossarna. |
 | `haj/` | Film och skärmbilder på vita hajen, tagna innan den dyraste fisken blev skyddad. |
-| `natur/` | Träden, vassen, marken och molnen i 3D-vyn: programmen som gör bilderna, samt film och skärmbilder. Se `natur/LASMIG.md`. |
+| `natur/` | Träden, vassen, marken och molnen i 3D-vyn och på kartan: programmen som gör bilderna, samt film och skärmbilder. Se `natur/LASMIG.md`. |
 | `batdesign/` | Båtens utseende: hur det fungerar, vilka filer det är och hur man lägger till något. Film och skärmbilder. Se `batdesign/LASMIG.md`. |
 | `samlingar/` | Film och skärmbilder på pokalerna för hela samlingar. |
 | `pengahog/` | Film och skärmbilder på pengahögen som visar vad en fisk är värd. |
@@ -317,10 +317,21 @@ Varje spö i butiken har en egen 3D-modell i `prototyp/spomodell.js`: handtag, r
 - `app-ikon/`: app-ikonen (en abborre som hoppar ur vattnet), Play-ikonen 512 × 512, den runda "maskable"-varianten och Play-bannern 1024 × 500. Ritas om med `python3 rita_ikon.py`.
 - `prototyp/manifest.webmanifest` och `prototyp/sw.js` gör spelet till en installerbar webbapp (PWA), vilket behövs för att paketera det för Google Play med PWABuilder.
 
+## Kartan uppifrån
+
+Båtvyn ser ut som ett flygfoto av samma värld som 3D-vyn. Allt är bara utseende: land, stränder, krockar och vägar kommer från samma kartbilder som förut.
+
+- **Träden** är samma träd på samma ställen som i 3D-vyn. Var de står räknas ut på ett ställe, `prototyp/vaxter.js`, som båda vyerna använder. De är fotograferade rakt uppifrån (`natur/uppifran.py`), och varje träd är en låg kon, så att skogen får djup när båten åker.
+- **Skuggorna** (`prototyp/kartnatur.js`) ritas först till en egen liten bild, ljuskartan, som marken, vattnet och träden sedan läser. De följer solen och månen, och är som längst morgon och kväll.
+- **Marken** ritas av `prototyp/land.js` och vattnet av `prototyp/bat.js`. Vattnet har samma vågbild som i 3D-vyn.
+- Kustområden, guld och diamant ligger ovanpå vattnet men under vassen och träden. Bossar, båtar, bojar och skyltar ritas överst som förut.
+- Tills bilderna är hämtade, eller om det inte går att hämta dem, visas vatten och land utan träd. Spelet fungerar ändå.
+- `node test/karta.js` kontrollerar bilderna, att kartan ritas utan fel, även utan bilder, och att den kommer tillbaka när telefonen har tömt grafikminnet.
+
 ## Prestanda
 
 - Vattenshadern (`prototyp/bat.js`) räknar bara det som syns i varje pixel. Lägger du till något: sätt det i en `if` där det annars blir noll.
-- Land, träd, strand och vass i båtvyn ritas av `prototyp/land.js` (en del av samma shader). På håll ritas bara stora former, för allt som är mindre än ett par pixlar blir brus. Det finaste syns först när kameran zoomar in.
+- Kartan (båtvyn) läser färdiga bilder i stället för att räkna fram allt i varje pixel, så den är ungefär lika snabb som den gamla fast den visar mer. Bilderna suddas ut på håll av sig själva (mipmaps), så att inget flimrar. Under täta kronor hoppas marken över. Se "Kartan uppifrån".
 - Strandlinjen är kantutjämnad: på den pixelbreda remsan där land möter vatten räknas båda och blandas. Brus som blir mindre än ett par pixlar tonas ut med `brusLangt()`, annars flimrar det när båten åker.
 - 3D-vyn (`prototyp/pov3d.js`) förbereds lite i taget medan man åker båt (`forbered()`), och bara de rutor av världen som kameran ser ritas.
 - Skogen i 3D-vyn är delad i 16 tårtbitar runt båten, och bara de som syns ritas. Träd som är helt skymda av andra träd tas bort när man lägger sig på ett nytt ställe (`N.blick` och `N.valj` i `prototyp/natur.js`), och de närmaste ritas först så att det bakom dem inte räknas i onödan.

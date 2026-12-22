@@ -8,6 +8,7 @@
 //   window.arterVid(x, y)        [{ art, r, vikt }] fiskarna som finns där (art = objekt ur window.ARTER)
 //   window.djupVid(x, y)         vattendjup 0..1 (0 = land/strandkant, 1 = djupast)
 //   window.vassVid(x, y)         hur mycket vass det är där 0..1
+//   window.saltVid(x, y)         hur salt vattnet är där 0..1 (0 = sjö, 1 = hav)
 //   window.KARTA_PASSAGER        { områdesnamn: [x, y] } en punkt mitt i passagen in till området
 //   window.kartaKlar             Promise som löses när kartbilderna är inlästa
 //
@@ -116,6 +117,7 @@ window.omradeVid = omradeVid;
 window.arterVid = (x, y) => omradeVid(x, y).lista;
 window.djupVid = (x, y) => kanal(x, y, 1);
 window.vassVid = (x, y) => kanal(x, y, 0);
+window.saltVid = (x, y) => kanal(x, y, 2);
 window.kartaKlar = klar;
 // en punkt mitt i passagen IN till varje område (världsenheter), för spärrar/upplåsning
 window.KARTA_PASSAGER = {

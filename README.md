@@ -59,6 +59,18 @@ Priset på fångstkortet räknas upp i hopp, och varje hopp är större än det 
 - Prova dem direkt: skriv `Haj.nasta = 'vit'` eller `Haj.nasta = 'mork'` i webbläsarens konsol, så slutar nästa kast med den hajen. Den väntar om akvariet inte har någon fisk som hajen får ta (den vita behöver minst två, den mörka en), sparas tills den har bitit och går före eventet `hajfri`.
 - Speltiden med och utan hajar: `node balans/simulera.js 100`, `MORK=0 node balans/simulera.js 100` (bara den vita) och `HAJ=0 node balans/simulera.js 100` (inga).
 
+## Sagofiskarna
+
+Tio stora fantasifiskar som bara går att få när man fiskar: Drakgäddan, Enhörningslaxen, Fenixfisken, Isdrottningen, Månkarpen, Trollmalen, Näckrosfisken, Åskhajen, Sjökungen och Storsjöodjuret. Allt om dem står i `prototyp/saga.js`.
+
+- **Chansen** är 1 på 1000 per kast för någon av de tio (`CHANS`), ungefär var femte timme man fiskar. Utrustning, platser och event ändrar den inte. De man inte har fångat kommer först.
+- **Kampen** är densamma som mot en boss (`prototyp/boss.js`), men en sagofisk orkar bara tre drag (`ORK`). Det går inte att förlora. Slutar man mitt i, eller stänger spelet, är samma fisk kvar på nästa kast och lika trött. Pågår ett boss-event är bossen orörd efteråt.
+- **Värdet** följer spelarens level: i snitt tre gånger så mycket som en boss på nivå 2 (`VARDE`), alltså mer än en boss på nivå 3.
+- De har inga varianter och räknas för sig, längst ner i Index. De 124 arterna, kombinationerna och kraven för fiskekorten är desamma som förut. Fältet i det sparade spelet är `S.saga`, och saknas i äldre sparade spel.
+- Prova direkt i webbläsarens konsol: `Saga.nasta = 'drakgaddan'`, så nappar den på nästa kast.
+- Ny sagofisk: rita den i `fiskar/saga/rita_saga.py`, lägg en rad i `FISKAR` i `prototyp/saga.js` och kör `node test/sparfiler.js --lagg-till`.
+- `node test/saga.js` provar chansen, kampen och att inget sparat förändras (behöver Playwright). Speltiden med och utan: `node balans/simulera.js 100` och `SAGA=0 node balans/simulera.js 100`.
+
 ## Pengahögen
 
 Färgerna, strålarna och konfettin på fångstkortet visar hur sällsynt fisken är. Ovanpå det kommer en extra animation som bara beror på vad fisken är värd (`prototyp/varde.js`): mynt sprutar ur prisrutan och samlas i en hög bakom kortet.

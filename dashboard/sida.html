@@ -92,7 +92,7 @@ function el(typ, egen = {}, ...barn) {
   e.append(...barn.flat().filter(b => b != null && b !== false)); return e;
 }
 const knapp = (text, onclick, egen = {}) => el('button', { type: 'button', class: 'k', onclick, ...egen }, text);
-const namnet = (lista, id) => (SPEL[lista].find(x => x[0] === id) || [])[1] || id || '';
+const namnet = (lista, id) => ([...SPEL[lista], ...SPEL.saga].find(x => x[0] === id) || [])[1] || id || '';      // sagofiskarna räknas inte bland arterna
 const tal = n => Math.round(n || 0).toLocaleString('sv-SE'), kr = n => tal(n) + ' kr';
 const fiskar = n => tal(n) + (n === 1 ? ' fisk' : ' fiskar');
 const vikt = kg => kg >= 1000 ? (kg / 1000).toLocaleString('sv-SE', { maximumFractionDigits: 1 }) + ' ton' : kg >= 1 ? kg.toLocaleString('sv-SE', { maximumFractionDigits: 1 }) + ' kg' : Math.round(kg * 1000) + ' g';

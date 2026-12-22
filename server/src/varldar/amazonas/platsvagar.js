@@ -1,0 +1,2 @@
+// tillfällig
+export const VAGAR = [];

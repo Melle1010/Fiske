@@ -1,0 +1,4 @@
+// tillfällig
+export const SORTER = {"jatte":["Jättehålan",10,"storsjon","havet"],"vild":["Tångskogen",10,"hemsjon","skogstjarnen","myrtjarnen"],"mork":["Bläckviken",8,"myrtjarnen"],"albino":["Vita viken",8,"hemsjon"],"silvrig":["Silverstimmet",8,"skargarden"],"flackig":["Prickviken",8,"skogstjarnen"],"glittrig":["Glitterviken",7,"langsjon"],"djuphavs":["Djupet",7,"havet"],"kristall":["Kristallkusten",6,"fjallsjon"],"frusen":["Isviken",6,"fjallsjon","langsjon"],"glodande":["Mareldsviken",5,"skargarden"],"spoklik":["Spökdimman",5,"myrtjarnen","skogstjarnen"],"regnbage":["Regnbågsviken",4,"storsjon"],"uraldrig":["Runviken",4,"langsjon"],"manfisk":["Månviken",3,"fjallsjon"],"stormfodd":["Stormviken",3,"havet","skargarden"],"mytisk":["Trollvirveln",2],"kunglig":["Kungsviken",1]};
+export const TIDER = {"PASS":1060,"LIV":[360,540],"FANGSTER":[3,6],"SAMTIDIGT":{}};
+export const STRACKOR = {};

@@ -66,6 +66,7 @@ const nyast = ok => 31 - Math.clz32(ok);              // området som låstes up
 export const framat = (B, tim, h, V) => Math.max(tim, Math.min(tim + h * B.takt, B.hogst ? timVid(B.hogst + 1, V, B.fore) - 1e-6 : Infinity));
 const vila = (ork, ms, dygn) => Math.min(ORK, ork + ms / 36e5 * dygn / 24);
 const batVid = (h, V) => V.BATAR.filter(b => h >= b[1]).pop();
+const batFor = (b, V) => b.B.bat || batVid(b.tim, V)[0];
 const fartFor = (id, V) => V.BATAR.find(b => b[0] === id) || V.BATAR[0];      // [id, timmar, fart, broms]
 // Alla bottar i världen, med ändringarna från dashboarden: bottar = { id: det som är ändrat }, egna = nya bottar
 // smak = hur botten vill ha sin båt (bottstil.js)

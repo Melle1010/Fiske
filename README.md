@@ -274,11 +274,19 @@ Träden, buskarna, vassen, gräset och stenarna i 3D-vyn är riktiga 3D-modeller
 
 ### Filmgrafik
 
-Ett extra högt grafikläge för snabba telefoner (`prototyp/film.js`), avstängt från början. Det slås på i Profil, gäller bara den telefonen och sparas i webbläsaren, inte i det sparade spelet. Samma värld och samma spel, men med skarpare träd, mark och moln, riktiga skuggor, botten som syns genom vattnet, solglitter, morgondimma, trä med fibrer i båten, och en bild som behandlas som i en film (ljus som bländar, strålar från solen, lite korn).
+Så ser 3D-vyn ut för alla vars telefon klarar det (`prototyp/film.js`). Samma värld och samma spel som den vanliga grafiken, men med skarpare träd, mark och moln, riktiga skuggor, botten som syns genom vattnet, solglitter, morgondimma, trä med fibrer i båten, och en bild som behandlas som i en film (ljus som bländar, strålar från solen, lite korn). De skarpa bilderna (4,3 MB) hämtas i bakgrunden, och bytet sker när 3D-vyn är stängd.
 
-- De skarpa bilderna hämtas först när läget slås på, och bytet sker när 3D-vyn är stängd.
-- **Telefonen kan inte fastna i det.** Går det långsammare än 27 bilder i sekunden sänks upplösningen i tre steg, och räcker inte det går spelet tillbaka till vanlig grafik av sig självt. Kraschar sidan startar spelet med vanlig grafik nästa gång. Klarar telefonen inte läget syns ingen knapp.
-- Loggen i dashboarden visar när någon slår på eller av läget, och varför spelet själv slog av det.
+**Så vet spelet om telefonen klarar det.** Webbläsaren berättar inte hur snabb telefonen är, så spelet mäter själv. Alla gränser står överst i filen.
+
+1. Telefoner som säger att de har 2 GB minne eller mindre, iPhone med iOS 16 eller äldre och för gamla grafikkort får vanlig grafik direkt. Den som har slagit på sparläge för surf slipper hämta bilderna.
+2. Första gången ritas några osynliga bilder medan båten ligger still, och telefonen tar tid på dem. Tar en bild mer än 24 ms sänks skärpan i högst tre steg. Tar den mer än 45 ms även med lägst skärpa blir det vanlig grafik, utan att spelaren har märkt något.
+3. Medan man fiskar mäts varje bild, för en telefon kan bli varm. Under 34 bilder i sekunden sänks skärpan. Under 27 i det lägsta steget blir det vanlig grafik så fort 3D-vyn stängs.
+4. Kraschar sidan, eller ger grafikkortet upp, startar spelet med vanlig grafik nästa gång.
+
+- Svaret sparas i webbläsaren (inte i det sparade spelet), så telefonen provas inte vid varje start. En sänkt skärpa prövas om efter en vecka.
+- I Profil går det att byta mellan Film och Vanlig. Den som väljer Vanlig har kvar det. Reglaget syns bara om telefonen kan ha filmgrafik.
+- Loggen i dashboarden visar vad varje telefon klarade, och när någon byter.
+- En dator utan grafikkort (som testerna) har vanlig grafik om man inte väljer något annat.
 - `node test/natur.js` provar allt det, och att alla bilder finns (behöver Playwright).
 
 ## Titta runt i 3D-vyn

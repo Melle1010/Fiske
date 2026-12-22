@@ -18,7 +18,10 @@
 .profil .idx-stat div{background:#f1e9f9}
 .profil .idx-stat small{color:#5f4a78}
 .profil .idx-stat b,.profil .prog-rad{color:#3d1d5c}
-.profil-film{margin:18px 0 0;padding:10px 14px;border-radius:18px;background:#f1e9f9;color:#3d1d5c;font-weight:900}
-.profil-film small{display:block;color:#5f4a78;font-size:16px;font-weight:700;line-height:1.25}
-.profil-film .vaxel{background:#a893bd}
-.profil-film .vaxel[aria-checked=true]{background:#7a3fb0}
+.profil-grafik{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;margin:18px 0 0;padding:10px 10px 10px 14px;border-radius:18px;background:#f1e9f9;color:#3d1d5c;font-size:20px;font-weight:900}
+.profil-grafik span{flex:1 0 auto}
+.profil-grafik div{display:flex;padding:4px;border-radius:999px;background:#d9c8ea}
+.profil-grafik button{border:none;border-radius:999px;padding:0 clamp(9px,3.6vw,16px);min-height:44px;background:none;color:#3d1d5c;font:inherit;font-size:18px;cursor:pointer}
+.profil-grafik button[aria-checked=true]{background:#7a3fb0;color:#fff}
+.profil-grafik small{flex-basis:100%;color:#5f4a78;font-size:16px;font-weight:700;line-height:1.25}
+.profil-grafik small:not(:empty){margin-top:6px}

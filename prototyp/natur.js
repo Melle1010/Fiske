@@ -269,16 +269,21 @@ window.Natur = { bygg3D(THREE, h) {
   // ---------- bilderna ----------
   // Färg och täckning är varsin fil (webp med genomskinlighet blir fel på vissa telefoner). Grafikkortet slår ihop dem till en bild.
   // De packas upp vid sidan av spelet (createImageBitmap) när telefonen kan det, och läggs in en i taget, så att båten aldrig hackar.
-  const packar = !!window.createImageBitmap && !/Version\/1[0-6]\b.*Safari/.test(navigator.userAgent), andas = () => new Promise(ok => setTimeout(ok, 25));
+  const APPLE = window.Film ? window.Film.APPLE : 0, packar = !!window.createImageBitmap && !(APPLE > 0 && APPLE < 17), andas = () => new Promise(ok => setTimeout(ok, 25));
   const rak = t => { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return t; };
   const laddaVanligt = namn => new Promise((ok, fel) => new THREE.TextureLoader().load('img/natur/' + namn + '.webp', t => ok(rak(t)), undefined, () => fel(new Error('img/natur/' + namn))));
-  const ladda = namn => packar ? fetch('img/natur/' + namn + '.webp').then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); }).then(b => createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }))
-    .then(im => { const t = rak(new THREE.Texture(im)); t.flipY = false; t.needsUpdate = true; return t; }).catch(() => laddaVanligt(namn)) : laddaVanligt(namn);
+  // hämtar filen, och svarar med en funktion som packar upp den. En uppackad bild är hundra gånger större än filen
+  const hamtaFil = namn => packar ? fetch('img/natur/' + namn + '.webp').then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); })
+    .then(b => () => createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }).then(im => { const t = rak(new THREE.Texture(im)); t.flipY = false; t.needsUpdate = true; return t; }).catch(() => laddaVanligt(namn)))
+    .catch(() => () => laddaVanligt(namn)) : Promise.resolve(() => laddaVanligt(namn));
+  async function laggIn(R, packaUpp) {         // in i grafikminnet, och bort ur telefonens
+    const t = await packaUpp(); t.userData = { w: t.image.width, h: t.image.height }; await andas(); R.initTexture(t); if (t.image.close) t.image.close(); return t;
+  }
   const hopKam = new THREE.PerspectiveCamera(), hopGeo = new THREE.PlaneGeometry(2, 2), hopMat = kod => new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { a: { value: null }, b: { value: null }, vand: { value: 0 } }, vertexShader: 'varying vec2 v;uniform float vand;void main(){v=vec2(uv.x,mix(uv.y,1.-uv.y,vand));gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: `varying vec2 v;uniform sampler2D a,b;void main(){${kod}}` });
   const HOP = { farg: hopMat('gl_FragColor=vec4(texture2D(a,v).rgb,texture2D(b,v).r);'), ljus: hopMat('gl_FragColor=vec4(texture2D(a,v).rgb,texture2D(b,v).b);'), moln: hopMat('gl_FragColor=vec4(texture2D(b,v).r,texture2D(a,v).rgb);'), rak: hopMat('gl_FragColor=vec4(texture2D(a,v).rgb,1.);') };
   const hopScen = new THREE.Scene(), hopYta = new THREE.Mesh(hopGeo, HOP.farg); hopYta.frustumCulled = false; hopScen.add(hopYta);
   function slaIhop(R, sort, a, b, upprepa) {              // a och b är två bilder som blir en
-    const m = HOP[sort], w = a.image.width, hh = a.image.height, rt = new THREE.WebGLRenderTarget(w, hh, { type: THREE.UnsignedByteType, depthBuffer: false, generateMipmaps: sort !== 'moln', minFilter: sort === 'moln' ? THREE.LinearFilter : THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, anisotropy: upprepa > 1 ? 2 : 1 });
+    const m = HOP[sort], { w, h: hh } = a.userData, rt = new THREE.WebGLRenderTarget(w, hh, { type: THREE.UnsignedByteType, depthBuffer: false, generateMipmaps: sort !== 'moln', minFilter: sort === 'moln' ? THREE.LinearFilter : THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, anisotropy: upprepa > 1 ? 2 : 1 });
     if (upprepa) { rt.texture.wrapS = THREE.RepeatWrapping; if (upprepa > 1) rt.texture.wrapT = THREE.RepeatWrapping; }
     m.uniforms.a.value = a; m.uniforms.b.value = b || a; m.uniforms.vand.value = a.flipY ? 0 : 1; hopYta.material = m;
     const f = R.getRenderTarget(); R.setRenderTarget(rt); R.render(hopScen, hopKam); R.setRenderTarget(f);
@@ -412,21 +417,28 @@ window.Natur = { bygg3D(THREE, h) {
     G.uKam.value.copy(kamera.position);
   };
 
+  // åt vilket håll det finns mest att rita
+  N.tatast = () => { const m = bitar.reduce((a, b) => b.geometry.instanceCount > a.geometry.instanceCount ? b : a); return -Math.PI / 2 - m.userData.mitt; };
+
   // ---------- ladda ----------
   const LISTA = ['farg', 'tack', 'ljus1', 'ljus2', 'moln', 'molntack'];
-  const HOPA = { bild: ['farg', 0, 1], a: ['ljus', 2, 3], b: ['rak', 3], moln: ['moln', 4, 5, 1] };
+  const HOPA = [['bild', 'farg', ['farg', 'tack']], ['a', 'ljus', ['ljus1', 'ljus2']], ['b', 'rak', ['ljus2']], ['moln', 'moln', ['moln', 'molntack'], 1]];      // [namn, hur de slås ihop, bilderna, upprepas]
+  // Filerna hämtas samtidigt men packas upp i tur och ordning, och varje bild slängs så fort den är använd. Annars tar minnet slut på vissa telefoner.
   async function hamta(R, namn) {
-    const t = await Promise.all(LISTA.map(x => ladda(namn + '-' + x))), s = {};
-    for (const x of t) { await andas(); R.initTexture(x); }
-    for (const k in HOPA) { const [sort, a, b, upprepa] = HOPA[k]; await andas(); s[k] = slaIhop(R, sort, t[a], t[b], upprepa); }
-    t.forEach(slang); return s;
+    const filer = await Promise.all(LISTA.map(x => hamtaFil(namn + '-' + x))), inne = {}, s = {};
+    for (const [i, [ut, sort, bilder, upprepa]] of HOPA.entries()) {
+      for (const x of bilder) if (!inne[x]) inne[x] = await laggIn(R, filer[LISTA.indexOf(x)]);
+      await andas(); s[ut] = slaIhop(R, sort, inne[bilder[0]], inne[bilder[1]], upprepa);
+      for (const x in inne) if (!HOPA.slice(i + 1).some(h => h[2].includes(x))) { inne[x].dispose(); delete inne[x]; }
+    }
+    return s;
   }
-  const slang = t => { t.dispose(); if (t.image.close) t.image.close(); };
-  async function hamtaMark(R, namn) { const t = await ladda(namn); await andas(); const m = slaIhop(R, 'rak', t, null, 2); slang(t); return m; }
+  async function hamtaMark(R, namn) { const t = await laggIn(R, await hamtaFil(namn)); await andas(); const m = slaIhop(R, 'rak', t, null, 2); t.dispose(); return m; }
   let laddar = null;
-  N.ladda = R => laddar || (laddar = Promise.all([hamta(R, 'vanlig'), hamtaMark(R, 'mark')]).then(([s, m]) => { N.vanlig = s; s.mark = m; satt(s); N.klar = true; })
-    .catch(e => { console.warn('naturens bilder kunde inte hämtas, provar igen', e.message); setTimeout(() => { laddar = null; }, 15e3); }));
-  N.glom = () => { N.klar = false; laddar = null; };
+  let varv = 0;
+  N.ladda = R => laddar || (laddar = (v => Promise.all([hamta(R, 'vanlig'), hamtaMark(R, 'mark')]).then(([s, m]) => { if (v !== varv) return; N.vanlig = s; s.mark = m; satt(s); N.klar = true; })
+    .catch(e => { console.warn('naturens bilder kunde inte hämtas, provar igen', e.message); setTimeout(() => { if (v === varv) laddar = null; }, 15e3); }))(varv));
+  N.glom = () => { N.klar = false; laddar = null; varv++; };
   function satt(s) {
     for (const m of [platt, plattS]) { m.uniforms.uBild.value = s.bild; m.uniforms.uLjusA.value = s.a; m.uniforms.uLjusB.value = s.b; m.uniforms.uPx.value.set(s.bild.image.width, s.bild.image.height); }
     N.himmel.uniforms.uMolnT.value = s.moln; markU.uMark.value = (s.mark || N.vanlig.mark);

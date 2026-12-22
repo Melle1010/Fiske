@@ -796,7 +796,7 @@ const FISKE = { siktar: 1, kastar: 1, vantar: 1, napp: 1, drillar: 1, upp: 1, ha
 
 function storlek() {
   const w = scen.clientWidth, h = scen.clientHeight;
-  const dpr = film && film.igang ? film.dpr() : Math.min(1.5, devicePixelRatio || 1);
+  const dpr = film && film.igang ? film.dpr(w, h) : Math.min(1.5, devicePixelRatio || 1);
   R.setPixelRatio(dpr); R.setSize(w, h, false);
   kamera.aspect = w / h;
   kamera.fov = w < h ? 68 : 52;              // stående skärm: lite vidare, så att relingen och spöet syns
@@ -1006,17 +1006,20 @@ function forbered(b) {
   } else if (varm === 2 && batKlar) {       // en osynlig bild, så att allt ligger klart i grafikminnet
     varm = 3;
     for (const k of ['siktar', 'kastar', 'sitter']) { const g = gubbTextur(k); if (g) R.initTexture(g); }
-    uppdateraLjus(); kamera.position.set(x, OGA, y); kamera.rotation.set(-.4, 0, 0);
-    batGrupp.position.set(x, 0, y); himmel.position.copy(kamera.position);
     R.setScissor(0, 0, 8, 8); R.setScissorTest(true);
-    rita();
+    osynligBild(x, y, -.4, 0);
     R.setScissorTest(false);
-  }
+  } else if (varm === 3 && film) film.prova(() => osynligBild(x, y, -.15, natur.tatast()));      // orkar telefonen filmgrafiken? Mäts med en vanlig vy mot skogen
+}
+function osynligBild(x, y, upp, at) {
+  uppdateraLjus(); kamera.position.set(x, OGA, y); kamera.rotation.set(upp, at, 0);
+  batGrupp.position.set(x, 0, y); himmel.position.copy(kamera.position); vatten.position.set(x, 0, y);
+  kamera.updateMatrixWorld(); natur.blick(kamera); rita();
 }
 
-// det höga grafikläget (film.js), null om telefonen inte klarar det. nytt: vad som syns ska väljas om, och grafikprogrammen byggas om
+// det höga grafikläget (film.js), null om telefonen inte klarar det (är för gammal). nytt: vad som syns ska väljas om, och grafikprogrammen byggas om
 film = window.Film ? window.Film.bygg(THREE, { R, scene, kamera, natur, vatten, himmel, foto, spegel, terrang: () => terrang, batGrupp, egenKropp, batNr: () => batNr, batar: () => { const m = new Set(); batGrupp.traverse(o => { if (o.isMesh && o.material.uniforms && o.material.uniforms.uEgen) m.add(o.material); }); for (const a of andraMod.values()) m.add(a.mat); return m; }, storlek: () => { mat = storlek(); }, nytt: () => { varm = 0; if (stodMal) valjSkog(stodMal.x, stodMal.y, stodMal.a); } }) : null;
-cv.addEventListener('webglcontextrestored', () => { natur.glom(); varm = 0; });      // grafikkortet började om: hämta bilderna igen
+cv.addEventListener('webglcontextrestored', () => { natur.glom(); if (film) film.glom(); varm = 0; });      // grafikkortet började om: hämta bilderna igen
 
 function uppdatera(t, dt) {
   const b = B(), f = b.fiske, fas = f.fas, kort = b.kortOppet;

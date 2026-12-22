@@ -1,41 +1,63 @@
 // ================= FILMGRAFIK: det höga grafikläget i 3D-vyn =================
-// Avstängt från början. Slås på i profilen (profil.js) och gäller bara den här telefonen (localStorage, inte det sparade spelet).
+// Så ser 3D-vyn ut för alla vars telefon klarar det. De andra får vanlig grafik, utan att behöva göra något. I profilen (profil.js) går det att
+// välja själv. Valet gäller bara den här telefonen (localStorage, inte det sparade spelet).
 // Samma värld och samma spel som vanligt, men med skarpare träd, mark och moln, riktiga skuggor, botten som syns genom vattnet, dis och
 // morgondimma, och en bild som behandlas som i en film: ljus som bländar, strålar från solen, mjuka toppar och lite korn.
 //
-// Telefonen ska aldrig kunna fastna i det:
-//   * Går det för långsamt sänks upplösningen i steg. Räcker inte det går spelet tillbaka till vanlig grafik av sig självt.
-//   * Medan läget används ligger en lapp i localStorage. Kraschar sidan ligger lappen kvar, och då startar spelet med vanlig grafik.
-//   * Klarar telefonen inte bildformaten (kan nedan) går läget inte att slå på.
+// Så vet spelet om telefonen klarar det:
+//   1. Har den för lite minne, för gammalt system eller fel sorts grafikkort (kanInte nedan) prövas det aldrig.
+//   2. Första gången ritas några osynliga bilder medan båten ligger still, och telefonen tar tid på dem (U.prova). Är de för långsamma blir de
+//      mindre skarpa i steg. Räcker inte det blir det vanlig grafik, och spelaren har aldrig märkt något.
+//   3. Medan man fiskar mäts varje bild (U.matt), för en telefon kan bli varm och långsam. Då sänks skärpan, och till sist blir det vanlig grafik.
+//   4. Medan filmgrafiken används ligger en lapp i localStorage. Kraschar sidan ligger lappen kvar, och då startar spelet med vanlig grafik.
+// Svaret sparas, så att telefonen inte prövas om vid varje start.
 (() => {
-const NYCKEL = 'fiske-film', LAPP = 'fiske-film-igang';
+const NYCKEL = 'fiske-film', STEGET = 'fiske-film-steg', LAPP = 'fiske-film-igang';
 const las = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const skriv = (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} };
 
-// NYCKEL: '1' = på, 'tung' = spelet slog av det självt eftersom telefonen inte orkade
-let pa = las(NYCKEL) === '1';
+// upplösningen i de olika stegen: [skärmens punkter per punkt (högst), kantutjämning, spegelbildens storlek, skuggornas storlek, miljoner punkter (högst)]
+// Det sista steget är bara för de sekunder som är kvar tills 3D-vyn stängs, när telefonen har visat sig vara för långsam.
+const STEG = [[2.5, 4, .8, 3072, 3.2], [2, 4, .7, 3072, 2.4], [1.5, 4, .6, 2048, 1.5], [1.15, 2, .5, 2048, .9], [.8, 0, .4, 1024, .4]], SISTA = 3;
+const MJUKT = 1000 / 34, SEG = 1000 / 27;  // ms per bild: långsammare än MJUKT ger mindre skärpa, långsammare än SEG i det sista steget ger vanlig grafik
+const PROV_BRA = 24, PROV_SEG = 45;        // samma sak för de osynliga bilderna, som ritas utan att vänta på skärmen
+const DAGAR = 7 * 864e5;                   // så länge gäller en sänkt skärpa. Sedan prövas steget över igen, för telefonen var kanske bara varm
+const RACKVIDD = 78;                       // meter: så långt bort från båten finns riktiga skuggor
+
+// iPhone och iPad: systemets version. Före 17 är de för gamla (de som inte kan få 17 har för lite minne). 0 = något annat än Apple
+const ua = navigator.userAgent, APPLE = /AppleWebKit/.test(ua) && !/Chrom|Android/.test(ua) ? +(ua.match(/(?:iPhone OS |CPU OS |Version\/)(\d+)/) || [0, 0])[1] : 0;
+let kanInte = navigator.deviceMemory < 3 || (APPLE > 0 && APPLE < 17);      // Android talar om hur mycket minne den har, iPhone gör det inte
+
+// NYCKEL: '1' = spelaren har valt filmgrafik, '0' = spelaren har valt vanlig, 'tung' = telefonen orkade inte, inget = spelaren har inte valt
+let val = las(NYCKEL), pa = !kanInte && (val === '1' || val === null && !(navigator.connection && navigator.connection.saveData));      // den som sparar surf slipper hämta bilderna
+// STEGET: 'steg tid', finns när telefonen är provad
+let [steg, stegTid] = (las(STEGET) || '0 0').split(' ').map(Number), provad = stegTid > 0;
+if (!(steg >= 0 && steg <= SISTA)) { steg = 0; provad = false; }
+if (provad && steg > 0 && Date.now() - stegTid > DAGAR) { steg--; provad = false; }
+const spara = n => { steg = n; provad = true; skriv(STEGET, n + ' ' + Date.now()); };
+
 const logga = (...x) => { if (window.Dagbok) window.Dagbok.skriv('grafik', ...x); };
-if (las(LAPP)) {              // sidan kraschade förra gången: tillbaka till vanlig grafik
-  if (pa) { pa = false; skriv(NYCKEL, 'tung'); addEventListener('load', () => logga(0, 'krasch')); }
+if (las(LAPP)) {              // sidan kraschade förra gången: vanlig grafik
+  if (pa) { pa = false; skriv(NYCKEL, val = 'tung'); addEventListener('load', () => logga(0, 'krasch')); }
   skriv(LAPP, null);
 }
 const F = window.Film = {
+  APPLE, tid: () => performance.now(),
   get pa() { return pa; },
-  get kan() { return F.kanInte !== true; },
-  kanInte: navigator.deviceMemory < 3,      // för lite minne (Android talar om det, iPhone gör det inte)
-  get tung() { return las(NYCKEL) === 'tung'; },
-  // varfor = spelet slår av det självt: 'langsam' (för få bilder i sekunden) eller 'grafik' (grafikkortet gav upp)
-  satt(v, varfor) { v = !!v && F.kan; if (v === pa) return; pa = v; skriv(NYCKEL, v ? '1' : varfor ? 'tung' : '0'); logga(v ? 1 : 0, ...(varfor ? [varfor] : [])); if (!v) lapp(false); },
+  get kan() { return !kanInte; },
+  get tung() { return val === 'tung'; },
+  vidAndring: null,                        // anropas när spelet byter av sig självt (profil.js)
+  // varfor = spelet slår av det självt: 'prov' (för långsam i provet), 'langsam' (för få bilder i sekunden) eller 'grafik' (grafikkortet gav upp)
+  satt(v, varfor) {
+    v = !!v && !kanInte; if (v === pa && !(varfor === undefined && !v && val !== '0')) return; const bytte = v !== pa; pa = v; skriv(NYCKEL, val = v ? '1' : varfor ? 'tung' : '0');
+    if (v) { steg = 0; provad = false; skriv(STEGET, null); }        // spelaren vill försöka igen
+    if (bytte) logga(v ? 1 : 0, ...(varfor ? [varfor] : [])); if (!v) lapp(false); if (varfor && F.vidAndring) F.vidAndring();
+  },
 };
-let lappUte = false;
+let lappUte = false, synlig = performance.now();
 function lapp(v) { if (v === lappUte) return; lappUte = v; skriv(LAPP, v ? '1' : null); }
 addEventListener('pagehide', () => lapp(false));
-document.addEventListener('visibilitychange', () => { if (document.hidden) lapp(false); });
-
-// upplösningen i de olika stegen: [skärmens punkter per punkt (högst), kantutjämning, spegelbildens storlek, skuggornas storlek]
-const STEG = [[2.5, 4, .8, 3072], [2, 4, .7, 3072], [1.5, 4, .6, 2048], [1.15, 2, .5, 2048]];
-const SEG = 1000 / 27, SNABBT = 45;        // ms per bild: långsammare än så i ett par sekunder är för långsamt
-const RACKVIDD = 78;                       // meter: så långt bort från båten finns riktiga skuggor
+document.addEventListener('visibilitychange', () => { if (document.hidden) lapp(false); else synlig = performance.now(); });
 
 const HEL_V = 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}';
 const LJUST = `varying vec2 v;uniform sampler2D a;uniform vec2 px;
@@ -67,9 +89,12 @@ void main(){
 // Byggs av pov3d.js. h = { R, scene, kamera, natur, vatten, himmel, foto, spegel, storlek, gom } (gom = det som inte ska kasta skugga)
 F.bygg = (THREE, h) => {
   const { R, kamera, natur, vatten, himmel, foto } = h;
-  if (F.kanInte || R.capabilities.maxTextureSize < 4096 || !R.extensions.has('EXT_color_buffer_float') && !R.extensions.has('EXT_color_buffer_half_float')) { F.kanInte = true; if (pa) F.satt(false, 'grafik'); return null; }
+  const gl = R.getContext(), kort = gl.getExtension('WEBGL_debug_renderer_info');
+  if (kanInte || R.capabilities.maxTextureSize < 4096 || !R.extensions.has('EXT_color_buffer_float') && !R.extensions.has('EXT_color_buffer_half_float')) { kanInte = true; pa = false; return null; }
+  // en dator utan grafikkort: vanlig grafik om man inte väljer något annat
+  if (val === null && /swiftshader|llvmpipe|softpipe|software|basic render/i.test(gl.getParameter(kort ? kort.UNMASKED_RENDERER_WEBGL : gl.RENDERER))) pa = false;
   const V2 = (x, y) => new THREE.Vector2(x, y), V3 = (x, y, z) => new THREE.Vector3(x, y, z);
-  let niva = 0, igang = false, bilder = null, laddar = null, mal = null, spegel = null, skugga = null, skuggVid = '', bredd = 0, hojd = 0;
+  let niva = steg, igang = false, bilder = null, laddar = null, mal = null, spegel = null, skugga = null, skuggVid = '', bredd = 0, hojd = 0;
 
   // ---------- hela skärmen ----------
   const kam0 = new THREE.PerspectiveCamera(), scen0 = new THREE.Scene(), yta = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); yta.frustumCulled = false; scen0.add(yta);
@@ -116,42 +141,70 @@ F.bygg = (THREE, h) => {
   }
   const U = {
     get igang() { return igang; }, get niva() { return niva; },
-    dpr: () => Math.min(STEG[niva][0], window.devicePixelRatio || 1),
+    dpr: (w, hh) => Math.min(STEG[niva][0], window.devicePixelRatio || 1, Math.sqrt(STEG[niva][4] * 1e6 / Math.max(1, w * hh))),
     get spegel() { return spegel; },
     storlek(w, hh) { bredd = Math.max(2, w); hojd = Math.max(2, hh); if (igang) byggMal(); },
   };
 
   // ---------- på och av ----------
   function stallIn(v) {
-    igang = v; for (const m of [natur.platt, natur.plattS, natur.markMat, natur.markMat.userData.spegel, vatten.material, himmel.material, ...h.batar()]) { m.defines = m.defines || {}; if (v) m.defines.FILM = 1; else delete m.defines.FILM; m.needsUpdate = true; }
+    igang = v; niva = steg; prov = null; hjalpte = 0; last = false; for (const m of [natur.platt, natur.plattS, natur.markMat, natur.markMat.userData.spegel, vatten.material, himmel.material, ...h.batar()]) { m.defines = m.defines || {}; if (v) m.defines.FILM = 1; else delete m.defines.FILM; m.needsUpdate = true; }
     Object.assign(himmel.material.defines, v ? { HETT: '38.', MANE: '1.7' } : { HETT: '3.', MANE: '1.' });
     natur.film = v; natur.satt(v ? bilder : natur.vanlig); if (!v) { rivMal(); natur.SK.uSkugga.value = null; lapp(false); }
     vatten.material.uniforms.uSpegel.value = null; h.storlek(); vatten.material.uniforms.uSpegel.value = (v ? spegel : h.spegel).texture; h.nytt(); matt = 0; langsam = 0;
   }
+  function nyNiva(n) { niva = n; h.storlek(); vatten.material.uniforms.uSpegel.value = spegel.texture; }
   // hämtar de skarpa bilderna i bakgrunden. Tills de är framme är det vanlig grafik
+  let varv = 0;
   U.ladda = () => {
-    if (laddar || !natur.klar) return; laddar = true;
-    Promise.all([natur.hamta(R, 'film'), ...['gras', 'skog', 'grus', 'berg'].map(n => natur.hamtaMark(R, 'film-mark-' + n))]).then(([s, ...m]) => { bilder = s; ['uGras', 'uSkog', 'uGrus', 'uBerg'].forEach((k, i) => { natur.markU[k].value = m[i]; }); })
-      .catch(e => { console.warn('filmgrafikens bilder kunde inte hämtas', e.message); setTimeout(() => { laddar = null; }, 15e3); });
+    if (laddar || !natur.klar) return; laddar = true; const v = varv;
+    Promise.all([natur.hamta(R, 'film'), ...['gras', 'skog', 'grus', 'berg'].map(n => natur.hamtaMark(R, 'film-mark-' + n))]).then(([s, ...m]) => { if (v !== varv) return; bilder = s; ['uGras', 'uSkog', 'uGrus', 'uBerg'].forEach((k, i) => { natur.markU[k].value = m[i]; }); })
+      .catch(e => { console.warn('filmgrafikens bilder kunde inte hämtas', e.message); setTimeout(() => { if (v === varv) laddar = null; }, 15e3); });
   };
   // anropas varje bild när inget syns i 3D (byt = det går att byta läge utan att det märks). Svarar true när läget just byttes
-  U.byt = () => { if (pa && !bilder) U.ladda(); const vill = pa && !!bilder; if (vill !== igang) { stallIn(vill); return true; } if (!pa && bilder) slappBilder(); return false; };
+  U.byt = () => {
+    if (pa) lapp(true); if (pa && !bilder) U.ladda(); const vill = pa && !!bilder; if (vill !== igang) { stallIn(vill); return true; }
+    if (!pa && bilder) slappBilder(); if (igang && niva > SISTA) nyNiva(steg); return false;
+  };
+  // grafikkortet började om (pov3d.js): allt som låg i det är borta
+  U.glom = () => { varv++; bilder = laddar = null; for (const k of ['uGras', 'uSkog', 'uGrus', 'uBerg']) natur.markU[k].value = natur.tom; natur.BAT.uBatSk.value = natur.tom; batVid = skuggVid = ''; };
   // avstängt: de skarpa bilderna lämnar grafikminnet
   function slappBilder() { for (const t of [bilder.bild, bilder.a, bilder.b, bilder.moln]) natur.slapp(t); for (const k of ['uGras', 'uSkog', 'uGrus', 'uBerg']) { natur.slapp(natur.markU[k].value); natur.markU[k].value = natur.tom; } slang(baT); batVid = ''; natur.BAT.uBatSk.value = natur.tom; bilder = null; laddar = null; }
 
-  // ---------- hastigheten ----------
-  let matt = 0, tidSum = 0, langsam = 0, forra = 0, langa = 0;
+  // ---------- provet ----------
+  // rita = ritar en osynlig bild. En bild i taget, och grafikkortet säger till när den är klar, så spelet stannar inte. Den första i varje steg räknas inte (då
+  // laddas allt in), och sedan räknas den snabbaste (ett grafikkort som vilar är långsamt i början). Anropas varje bild medan båten ligger still, och slutar själv.
+  let prov = null;
+  U.prova = rita => {
+    if (provad || !igang || !pa || (prov && prov.vantar)) return;
+    const p = prov || (prov = { n: 0, bast: Infinity }), fran = F.tid(); p.vantar = true; rita(); const klar = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush();
+    const kolla = () => {
+      const ms = F.tid() - fran, vantar = p === prov && !document.hidden && gl.clientWaitSync(klar, 0, 0) === gl.TIMEOUT_EXPIRED; if (vantar && ms < 2500) { setTimeout(kolla, 2); return; }
+      gl.deleteSync(klar); if (p !== prov) return; if (document.hidden || gl.isContextLost()) { prov = null; return; }
+      p.vantar = false; if (p.n++) p.bast = Math.min(p.bast, ms); if (p.n < (p.bast > PROV_BRA * 2 ? 3 : 5) && !vantar) return;
+      if (p.bast <= PROV_BRA || (niva === SISTA && p.bast <= PROV_SEG)) { spara(niva); logga(1, 'klarar', niva); }
+      else if (niva < SISTA && p.bast < 300) { nyNiva(Math.min(SISTA, niva + (p.bast > PROV_BRA * 2 ? 2 : 1))); steg = niva; }
+      else F.satt(false, 'prov');
+      prov = null;
+    };
+    setTimeout(kolla, 2);
+  };
+
+  // ---------- hastigheten medan man fiskar ----------
+  let matt = 0, tidSum = 0, langsam = 0, forra = 0, langa = 0, hjalpte = 0, fran = 0, last = false;
+  function forTung() { F.satt(false, 'langsam'); nyNiva(STEG.length - 1); }      // vanlig grafik från och med nästa gång 3D-vyn är stängd. Tills dess så lätt som det går
   U.matt = (nu, irad) => {
-    const ms = nu - forra; forra = nu; if (!irad) return false;
+    prov = null; const ms = nu - forra; forra = nu; if (!irad || !pa) return;
     if (ms > 400 || ms <= 0) {              // en paus, inte en bild. Men många i rad betyder att telefonen inte alls orkar
-      matt = 0; tidSum = 0; if (++langa > 5) F.satt(false, 'langsam'); return false;
+      matt = 0; tidSum = 0; if (++langa > 5) forTung(); return;
     }
-    langa = 0;
-    tidSum += ms; if (++matt < 40) return false; const snitt = tidSum / matt; matt = 0; tidSum = 0;
-    langsam = snitt > SEG ? langsam + (snitt > SEG * 1.8 ? 2 : 1) : 0; if (langsam < 2) return false; langsam = 0;
-    if (niva < STEG.length - 1) { niva++; h.storlek(); vatten.material.uniforms.uSpegel.value = spegel.texture; return true; }
-    if (snitt > SNABBT) F.satt(false, 'langsam');          // räcker inte det heller: vanlig grafik, från och med nästa gång 3D-vyn är stängd
-    return false;
+    langa = 0; tidSum += ms; if (++matt < 40 && tidSum < 1500) return; const snitt = tidSum / matt; matt = 0; tidSum = 0;
+    if (snitt <= (last ? SEG : MJUKT)) { langsam = 0; hjalpte = 0; return; }
+    langsam += snitt > SEG * 1.4 ? 2 : 1; if (langsam < 2) return; langsam = 0; last = false;
+    // hjälpte det inte att sänka skärpan är det något annat som bromsar, som en telefon som sparar batteri och bara visar 30 bilder i sekunden. Då är den kvar
+    if (hjalpte && snitt <= SEG && snitt > hjalpte * .93) { last = true; hjalpte = 0; nyNiva(fran); spara(fran); }
+    else if (niva < SISTA) { hjalpte = snitt; fran = niva; nyNiva(Math.min(SISTA, niva + (snitt > SEG * 1.4 ? 2 : 1))); spara(niva); }
+    else if (snitt > SEG) forTung();
   };
 
   // ---------- bilden ----------
@@ -177,7 +230,8 @@ F.bygg = (THREE, h) => {
     stralF.copy(natur.G.uSolF.value).multiplyScalar(.5 / Math.max(.3, natur.G.uSolF.value.x));
     kor(M.sist, null, { a: mal.bild.texture, b: mal.upp[0].texture, s: mal.s2.texture, px: px(mal.bild), styrka, tid: t % 10, strale: strale * .9, stralF });
   };
-  R.domElement.addEventListener('webglcontextlost', () => { if (igang) F.satt(false, 'grafik'); });      // grafikkortet gav upp
+  // grafikkortet gav upp. Händer det i bakgrunden, eller precis när man kommer tillbaka, är det bara telefonen som har städat
+  R.domElement.addEventListener('webglcontextlost', () => { if (pa && (igang || laddar) && !document.hidden && performance.now() - synlig > 3000) F.satt(false, 'grafik'); });
   return U;
 };
 })();

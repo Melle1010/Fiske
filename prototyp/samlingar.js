@@ -76,7 +76,7 @@ function fest(o) {
     const { LJ, burst } = window.SPEL, lugn = matchMedia('(prefers-reduced-motion: reduce)').matches, el = document.createElement('div');
     el.className = 'skym mork saml-fest'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', o.namn + ' är klar'); el.style.cssText = farger(o);
     el.innerHTML = `<div class="saml-scen"><div class="saml-sken"></div><div class="stralar"></div><canvas></canvas></div>
-      <div class="saml-info"><div class="stampel">${esc(o.namn)}</div><h3>Alla ${o.arter.length} arter fångade!</h3><p>Fiskarna du fångar här är nu<br>värda ${procent} mer, för alltid.</p><button class="knapp gron"><span>Härligt!</span></button></div>`;
+      <div class="saml-info"><div class="stampel">${esc(o.namn)}</div><h3>Alla ${o.arter.length} arter fångade!</h3><p>Fiskarna du fångar här är nu <br>värda ${procent} mer, för alltid.</p><button class="knapp gron"><span>Härligt!</span></button></div>`;
     $('#lager').appendChild(el);
     const scen = el.querySelector('.saml-scen'), cv = el.querySelector('canvas'), st = el.querySelector('.stampel');
     const plats = el.querySelector('.saml-info').clientWidth; if (st.scrollWidth > plats) st.style.fontSize = Math.floor(parseFloat(getComputedStyle(st).fontSize) * plats / st.scrollWidth) + 'px';      // Skogstjärnen

@@ -421,7 +421,7 @@ void main(){
  vec4 mvPosition=viewMatrix*w;gl_Position=projectionMatrix*mvPosition;
  #include <clipping_planes_vertex>
 }`;
-const FRAGMENT = `uniform sampler2D map,uKarta;uniform vec3 uSol,uF1,uF2,uTon;uniform float uFena,uT,uNiva,uTyp,uMangd,uTonad,uRand;varying vec2 vUv;varying vec3 vN,vW;
+const FRAGMENT = `uniform sampler2D map,uKarta;uniform vec3 uSol,uF1,uF2,uTon,uDag;uniform float uFena,uT,uNiva,uTyp,uMangd,uTonad,uRand;varying vec2 vUv;varying vec3 vN,vW;
 #include <clipping_planes_pars_fragment>
 void main(){
  #include <clipping_planes_fragment>
@@ -432,6 +432,7 @@ void main(){
  vec3 c=t.rgb*(mix(vec3(.62,.66,.66),vec3(.92,.98,1.05),him)*.86+vec3(1.,.95,.86)*d*.5);
  if(uFena<.5){vec3 R=reflect(-V,N);float s=max(dot(R,uSol),0.);            // blöt och blank
   c+=vec3(1.,.97,.9)*(pow(s,60.)*.7+pow(s,10.)*.12)+vec3(.75,.86,.96)*pow(1.-max(dot(N,V),0.),4.)*.3;}
+ vec3 dag=mix(uDag,vec3(1.),.25);c*=dag;                 // mörkare på natten (dygn.js), men det som lyser på nivå 2 och 3 gör det lika starkt
  if(uNiva>1.5){                                       // nivå 2 och 3: mönstret som lyser, och ett sken längs kanten (bosseffekter.js)
   vec3 m=texture2D(uKarta,vUv).rgb;float a=smoothstep(.98-uMangd,1.2-uMangd,m.b),p;
   if(uTyp<.5)p=.74+.26*sin(uT*2.6+m.b*14.-vUv.x*7.);
@@ -439,7 +440,7 @@ void main(){
   else{p=.4+1.1*pow(.5+.5*sin(uT*8.-vUv.x*15.+m.b*4.),3.);a=max(a,.35);}
   c+=uF1*m.g*p*a;c=mix(c,uF2,clamp(m.r*p*a*1.1,0.,1.));
   if(uFena<.5)c+=uF1*pow(1.-max(dot(N,V),0.),2.2)*uRand;else c+=uF1*.3*uRand;}
- float v=vW.y-.035-.03*sin(vW.x*5.+uT*4.)*sin(vW.z*4.-uT*3.);c=mix(c,vec3(.95,.98,1.),smoothstep(.07,0.,v)*.75);   // skum i vattenlinjen
+ float v=vW.y-.035-.03*sin(vW.x*5.+uT*4.)*sin(vW.z*4.-uT*3.);c=mix(c,vec3(.95,.98,1.)*dag,smoothstep(.07,0.,v)*.75);   // skum i vattenlinjen
  gl_FragColor=vec4(c,uFena>.5?t.a:1.);}`;
 const SKUGG_V = `uniform float uT,uL;varying vec2 vUv;void main(){vUv=uv;vec3 p=position;float u=1.-uv.x;p.z+=sin(uT*5.-u*2.6)*.075*u*u*uL;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`;
 const SKUGG_F = `uniform sampler2D map;uniform float uA;varying vec2 vUv;void main(){vec4 t=texture2D(map,vUv);gl_FragColor=vec4(t.rgb,t.a*uA);}`;
@@ -447,7 +448,7 @@ const SKUGG_F = `uniform sampler2D map;uniform float uA;varying vec2 vUv;void ma
 // h = samma som till hajen (pov3d.js). Ger { uppdatera, gom }
 function bygg3D(THREE, h) {
   const u = { uBoj: { value: 0 }, uFas: { value: 0 }, uL: { value: 1 }, uSol: { value: h.SOL }, uT: { value: 0 }, map: { value: h.prick },
-    uKarta: { value: h.prick }, uF1: { value: new THREE.Vector3() }, uF2: { value: new THREE.Vector3() }, uTon: { value: new THREE.Vector3(1, 1, 1) }, uNiva: { value: 1 }, uTyp: { value: 0 }, uMangd: { value: 0 }, uTonad: { value: 0 }, uRand: { value: 0 } };
+    uKarta: { value: h.prick }, uF1: { value: new THREE.Vector3() }, uF2: { value: new THREE.Vector3() }, uTon: { value: new THREE.Vector3(1, 1, 1) }, uNiva: { value: 1 }, uTyp: { value: 0 }, uMangd: { value: 0 }, uTonad: { value: 0 }, uRand: { value: 0 }, uDag: { value: window.DYGN ? window.DYGN.ton : [1, 1, 1] } };
   const mat = fena => new THREE.ShaderMaterial({ clipping: true, vertexShader: VERTEX, fragmentShader: FRAGMENT, side: THREE.DoubleSide, transparent: fena, depthWrite: !fena, uniforms: { ...u, uFena: { value: fena ? 1 : 0 } } });
   const boss = new THREE.Group(), tom = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0], 3));
   const kropp = h.speglad(new THREE.Mesh(tom, mat(false))), fenor = h.speglad(new THREE.Mesh(tom, mat(true)));
@@ -458,6 +459,7 @@ function bygg3D(THREE, h) {
   const skuggan = platt(new THREE.PlaneGeometry(1, 1, 24, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: SKUGG_V, fragmentShader: SKUGG_F, uniforms: { map: { value: sTex }, uA: { value: 0 }, uT: u.uT, uL: { value: .4 } } }), 1);
   const ytG = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
   const skum = Array.from({ length: 6 }, () => platt(ytG, new THREE.MeshBasicMaterial({ map: h.prick, color: 0xffffff, transparent: true, depthWrite: false }), 2));
+  skum.forEach(m => h.tona && h.tona(m.material));
   const { vitt, kasta, flyg, gomSkum } = window.Haj.vittSkum(THREE, h);
   const lugn = matchMedia('(prefers-reduced-motion: reduce)').matches;      // då skakar inte kameran
   let modell = null, laddar = '', skak = 9, sikt = 0, stor = 1, effekt = null, forra = null;       // sikt = hur mycket kameran är vriden mot bossen

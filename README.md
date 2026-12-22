@@ -84,6 +84,16 @@ Tio stora fantasifiskar som bara går att få när man fiskar: Drakgäddan, Enh�
 - Ny sagofisk: rita den i `fiskar/saga/rita_saga.py`, lägg en rad i `FISKAR` i `prototyp/saga.js` och kör `node test/sparfiler.js --lagg-till`.
 - `node test/saga.js` provar chansen, kampen och att inget sparat förändras (behöver Playwright). Speltiden med och utan: `node balans/simulera.js 100` och `SAGA=0 node balans/simulera.js 100`.
 
+## Dag och natt
+
+Ett dygn i spelet tar 25 minuter (`MINUTER` i `prototyp/dygn.js`): ungefär 12 minuter dag, 7 minuter natt och resten gryning och skymning. Tiden räknas ut ur klockan, så det är samma tid för alla spelare och servern behövs inte.
+
+- Inget i spelet säger vad klockan är. Det syns bara på ljuset på kartan och i 3D-vyn, och på vilka fiskar som nappar. Dashboarden visar klockan i spelet, och loggen när på dygnet varje fisk fångades.
+- Varje art hör till natten, dagen eller skymningen (`TIDER`). Mitt i sin tid är den upp till ungefär dubbelt så vanlig som annars, och andra tider ovanligare, men den går alltid att få. Räknat över ett helt dygn är varje art precis lika vanlig som utan dygn, så balansen är oförändrad. En ny art ska skrivas in i `TIDER`.
+- Dagen ser ut precis som spelet gjorde innan. Det som ritas i spelet och inte har eget ljus ska gångras med `DYGN.ton` (listan ändras på plats och kan vara en uniform). Sådant som lyser följer `DYGN.morker`, från 0 på dagen till 1 på natten.
+- Prova en tid direkt: skriv `DYGN.prova = 0` (midnatt), `20` (skymning) eller `13` (dag) i webbläsarens konsol, och `null` för vanlig tid igen.
+- `node test/dygn.js` kontrollerar arterna och ljuset. Speltiden utan dygn: `DYGN=0 node balans/simulera.js 15`.
+
 ## Pengahögen
 
 Färgerna, strålarna och konfettin på fångstkortet visar hur sällsynt fisken är. Ovanpå det kommer en extra animation som bara beror på vad fisken är värd (`prototyp/varde.js`): mynt sprutar ur prisrutan och samlas i en hög bakom kortet.

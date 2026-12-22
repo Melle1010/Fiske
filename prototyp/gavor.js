@@ -26,7 +26,7 @@ function rapport() {
     hink: [...s.hink].sort((a, b) => b.pris - a.pris).slice(0, 40).map(kort), akv: akv.map(kort),
     idx: Object.entries(s.idx).map(([id, e]) => [id, e.antal, Math.round(e.tyngst * 1000) / 1000, Math.round(e.bast), e.forst || 0]),
     saga: Object.entries(s.saga || {}).map(([id, e]) => [id, e.antal, Math.round(e.tyngst), Math.round(e.bast), e.forst || 0]), sagaNasta: window.Saga.kommande(),
-    nya: fangster, event: levande(s.egnaEvent), haj: s.nastaHaj || '', kan: KAN, version: window.Uppdatering ? window.Uppdatering.egen : null,
+    nya: fangster, event: levande(s.egnaEvent), haj: s.nastaHaj || '', stil: window.BATSTIL ? window.BATSTIL.kod : '', batupp: Object.keys(s.batUpp || {}), kan: KAN, version: window.Uppdatering ? window.Uppdatering.egen : null,
   };
 }
 let sagt = '', sagtT = -1e9, fatt = [];
@@ -89,6 +89,7 @@ const GOR = {
   nasta: g => { S().nasta = [...(S().nasta || []), ...Array(Math.max(1, heltal(g.antal, 50))).fill({ sp: g.sp, storlek: g.storlek, look: g.look, orig: g.orig })].slice(-50); },      // blir nästa fångst på kroken (app.js rollCatch)
   haj: g => { window.Haj.nasta = g.haj; },      // nästa kast blir en haj (haj.js). 'ingen' = ångra. Inget syns förrän den kommer.
   saga: g => window.Saga.bestam(g.saga, Math.max(1, heltal(g.antal, 20))),      // en sagofisk på nästa kast (saga.js). Kampen är som vanligt, och inget syns förrän den nappar.
+  batsak: g => { if (window.BATSTIL) window.BATSTIL.lasUpp(g.sak); },      // något till båtens utseende (batstil.js), '*' = allt
   ta, lamna,
   // exakt en viss fisk, till exempel den som hajen tog. Är akvariet fullt hamnar den i hinken. Räknas inte som fångad.
   ater: g => { const s = S(), f = SPEL.likadanFisk(g.fisk, g.boss, g.niva); if (!f) return; if (g.till === 'akv' && (s.akv || []).length < window.Akvarium.PLATSER) s.akv = [...(s.akv || []), f]; else s.hink.unshift(f); rita(); },
@@ -110,7 +111,7 @@ function taEmot(lista) {
     if ((S().fatt || []).includes(g.id)) fatt.push(g.id); else ko.push(g);
   }
 }
-const lugnt = () => { const B = window.__bat; return !document.hidden && !window.Fiske.upptagen && !document.querySelector('#lager .skym') && (!B || (!B.kortOppet && ['sitter', 'ror'].includes(B.fiske.fas))); };
+const lugnt = () => { const B = window.__bat; return !document.hidden && !window.Fiske.upptagen && !(window.BATSTIL && window.BATSTIL.oppen) && !document.querySelector('#lager .skym') && (!B || (!B.kortOppet && ['sitter', 'ror'].includes(B.fiske.fas))); };
 setInterval(() => {
   if (!ko.length || !lugnt()) return;
   for (const g of [...ko]) {

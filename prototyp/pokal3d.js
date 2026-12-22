@@ -1,7 +1,7 @@
 // ================= POKALERNA I 3D =================
 // En pokal per sjö (samlingar.js): guldbägare med ett band och vatten i sjöns färg, sjöns fisk i guld som hoppar upp ur den, och namnet
 // på en skylt. Fisken görs av samma bild som i resten av spelet, så en ny sjö behöver bara en färg och en fisk.
-//   Pokal3D.bygg({ namn, farg, bild })   -> THREE.Group, 3,5 hög med foten i origo och skylten mot +z (går att ställa var som helst, t.ex. på båten)
+//   Pokal3D.bygg({ namn, farg, bild })   -> THREE.Group, 3,5 hög med foten i origo och skylten mot +z (går att ställa var som helst, t.ex. på båten). grov: true = färre trianglar
 //   Pokal3D.visa(canvas, sjo)            -> { rita(t, vrid), stoppa() } en pokal som snurrar i en egen genomskinlig canvas
 // Bilderna i img/pokal/ ritas härifrån av verktyg/rita_pokaler.js.
 import * as THREE from './tre.js';
@@ -12,7 +12,7 @@ void main(){ vUv = uv; vSlag = slag; vO = position; vec4 p = modelMatrix * vec4(
 // Guldet speglar en påhittad studio (himmel, två stora lampor och ett mörkt golv) i stället för riktiga ljus: det ser ut som metall och kostar nästan inget.
 // slag.x = vad ytan är: 0 guld, 1 mörkt trä, 2 vatten, 3 fisken, 4 skylten, 5 bägaren (guld med bandet i sjöns färg)
 const FRAG = `
-uniform vec3 farg; uniform sampler2D bild; uniform vec2 px; uniform float t, puls;
+uniform vec3 farg, ton; uniform float linjar; uniform sampler2D bild; uniform vec2 px; uniform float t, puls;
 varying vec3 vN, vP, vO; varying vec2 vUv, vSlag;
 float lampa(vec3 d, vec3 l, float a, float b){ return smoothstep(a, b, dot(d, normalize(l))); }
 vec3 studio(vec3 d){
@@ -54,8 +54,8 @@ void main(){
   }
   if (typ == 4.) { float g = texture2D(bild, vUv).r; c = mix(c * .92 + GULD * .10, vec3(.055, .022, .008), g); }
   c += puls * vec3(1., .85, .5) * (.25 + f);
-  c = c * (1. + c * .18) / (1. + c * .55); c = pow(max(c, 0.), vec3(1. / 2.2));
-  gl_FragColor = vec4(c, a);
+  c = c * (1. + c * .18) / (1. + c * .55); if (linjar < .5) c = pow(max(c, 0.), vec3(1. / 2.2));
+  gl_FragColor = vec4(c * ton, a);
 }`;
 
 // ---------- former ----------
@@ -67,6 +67,7 @@ function form(delar) {
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('slag', new THREE.Float32BufferAttribute(sl, 2)); g.setIndex(idx);
   return g;
 }
+let fin = 1;                                // 1 = helt runda former, mindre = lättare att rita (på båten i 3D-vyn när man fiskar)
 const tom = () => ({ pos: [], nor: [], uv: [], sl: [], idx: [] });
 // mjuk kurva genom punkterna (Catmull-Rom), n steg mellan varje
 function kurva(P, n) {
@@ -75,7 +76,7 @@ function kurva(P, n) {
   ut.push(P[P.length - 1]); return ut;
 }
 // svarvad form: L = [[radie, höjd], ...] nerifrån och upp. skugga(y) = mörkare i vecken
-function svarva(L, typ, skugga = () => 1, seg = 72) {
+function svarva(L, typ, skugga = () => 1, seg = Math.round(72 * fin)) {
   const d = tom(), n = L.length;
   for (let i = 0; i < n; i++) {
     const a = L[Math.max(0, i - 1)], b = L[Math.min(n - 1, i + 1)], dr = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dr, dy) || 1;
@@ -91,8 +92,8 @@ function klots(r, y0, y1, k, typ, skugga) {
   return svarva(L, typ, skugga);
 }
 // rör längs en kurva: P = [[x, y, z, tjocklek], ...]
-function ror(P, typ, seg = 14) {
-  const d = tom(), K = kurva(P, 10), n = K.length; let nx = 0, ny = 0, nz = 1;
+function ror(P, typ, seg = Math.round(14 * fin)) {
+  const d = tom(), K = kurva(P, Math.round(10 * fin)), n = K.length; let nx = 0, ny = 0, nz = 1;
   K.forEach((p, i) => {
     const a = K[Math.max(0, i - 1)], b = K[Math.min(n - 1, i + 1)]; let tx = b[0] - a[0], ty = b[1] - a[1], tz = b[2] - a[2]; const l = Math.hypot(tx, ty, tz) || 1; tx /= l; ty /= l; tz /= l;
     const bx = ty * nz - tz * ny, by = tz * nx - tx * nz, bz = tx * ny - ty * nx;
@@ -102,14 +103,14 @@ function ror(P, typ, seg = 14) {
   return d;
 }
 function kula(x, y, z, r, typ) {
-  const d = tom(), n = 10, m = 14;
+  const d = tom(), n = Math.round(10 * fin), m = Math.round(14 * fin);
   for (let i = 0; i <= n; i++) for (let j = 0; j <= m; j++) { const a = i / n * Math.PI, b = j / m * Math.PI * 2, X = Math.sin(a) * Math.cos(b), Y = Math.cos(a), Z = Math.sin(a) * Math.sin(b); d.pos.push(x + X * r, y + Y * r, z + Z * r); d.nor.push(X, Y, Z); d.uv.push(0, 0); d.sl.push(typ, 1); }
   for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const a = i * (m + 1) + j, b = a + m + 1; d.idx.push(a, a + 1, b, a + 1, b + 1, b); }
   return d;
 }
 // Fisken: bildens kontur blir en uppblåst form, tjockast mitt i kroppen och tunn ute i fenorna. Fram- och baksidan är likadana.
 function fiskform(bild, langd) {
-  const w = 150, h = Math.round(w * bild.naturalHeight / bild.naturalWidth), c = document.createElement('canvas'); c.width = w; c.height = h;
+  const w = Math.round(150 * fin), h = Math.round(w * bild.naturalHeight / bild.naturalWidth), c = document.createElement('canvas'); c.width = w; c.height = h;
   const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(bild, 0, 0, w, h);
   const A = x.getImageData(0, 0, w, h).data, D = new Float32Array(w * h), g = (i, j) => i < 0 || j < 0 || i >= w || j >= h ? 0 : D[j * w + i];
   for (let i = 0; i < w * h; i++) D[i] = A[i * 4 + 3] > 110 ? 1e3 : 0;
@@ -143,14 +144,16 @@ function skyltbild(namn) {
   const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t;
 }
 const TOPP = 3.5;
-function bygg({ namn, farg, bild }) {
+// ton = [r, g, b] som pokalen gångras med (dygn.js: mörkare på natten). linjar: 1 när den ritas till en bild som räknar i linjärt ljus (batvy.js)
+function bygg({ namn, farg, bild, ton = [1, 1, 1], grov = false }) {
+  fin = grov ? .45 : 1;
   const vatten = lin(farg);
   const mat = karta => new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide, alphaToCoverage: true,
-    uniforms: { farg: { value: new THREE.Vector3(...vatten) }, bild: { value: karta || null }, px: { value: new THREE.Vector2(1.6 / bild.naturalWidth, 1.6 / bild.naturalHeight) }, t: { value: 0 }, puls: { value: 0 } } });
+    uniforms: { farg: { value: new THREE.Vector3(...vatten) }, bild: { value: karta || null }, px: { value: new THREE.Vector2(1.6 / bild.naturalWidth, 1.6 / bild.naturalHeight) }, t: { value: 0 }, puls: { value: 0 }, ton: { value: ton }, linjar: { value: 0 } } });
   const grupp = new THREE.Group(), lagg = (d, karta) => { const n = new THREE.Mesh(form(d), mat(karta)); grupp.add(n); return n; };
 
-  const bagare = kurva([[.50, .72], [.46, .755], [.30, .80], [.155, .90], [.105, 1.0], [.115, 1.045], [.185, 1.085], [.185, 1.12], [.115, 1.16], [.13, 1.19], [.30, 1.225], [.52, 1.34], [.665, 1.52], [.725, 1.72], [.715, 1.90], [.735, 2.02], [.80, 2.10], [.815, 2.125]], 7);
-  const kant = kurva([[.815, 2.125], [.812, 2.15], [.785, 2.155], [.745, 2.10], [.69, 2.0], [.66, 1.9]], 6);
+  const bagare = kurva([[.50, .72], [.46, .755], [.30, .80], [.155, .90], [.105, 1.0], [.115, 1.045], [.185, 1.085], [.185, 1.12], [.115, 1.16], [.13, 1.19], [.30, 1.225], [.52, 1.34], [.665, 1.52], [.725, 1.72], [.715, 1.90], [.735, 2.02], [.80, 2.10], [.815, 2.125]], Math.round(7 * fin));
+  const kant = kurva([[.815, 2.125], [.812, 2.15], [.785, 2.155], [.745, 2.10], [.69, 2.0], [.66, 1.9]], Math.round(6 * fin));
   const vik = y => y < 1.2 ? .72 + .28 * Math.min(1, Math.abs(y - 1.17) * 9) : y > 1.84 && y < 2.08 ? .82 : 1;
   lagg([
     klots(.80, 0, .52, .045, 1, y => .55 + .45 * Math.min(1, y / .25)), klots(.70, .50, .62, .035, 1, () => .85),

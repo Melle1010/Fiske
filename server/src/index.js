@@ -13,13 +13,14 @@
 //
 // Meddelanden (JSON):
 //   spelet -> servern  [x, y, h, v, f, bat]    plats, riktning, fart, f = 0 åker/sitter, ±1 fiskar, ±2 drillar (tecknet = sida)
-//                      [namn, level]            när man ansluter och när något av dem ändras
+//                      [namn, level, stil]      när man ansluter och när något av dem ändras. stil = båtens utseende (kod() i prototyp/batstil.js),
+//                                              '' = den vanliga båten. Äldre versioner av spelet skickar ingen
 //                      {jag}                    hur långt man har kommit (gavor.js), visas bara i dashboarden
 //                      {fatt: [id]}             gåvor från dashboarden som har kommit fram
 //                      {dagbok: [rad]}          det som har hänt i spelet (dagbok.js)
 //   servern -> spelet  [allt, båtar, bort]     allt = 1: listan ersätter allt spelet visste, 0: bara det som ändrats
-//                                              båtar = [id, x, y, h, v, f, bat, namn, level, bott], bort = id på båtar som försvann
-//                                              (namn, level och bott följer bara med när de är nya för mottagaren, bott = 1 för bottarna)
+//                                              båtar = [id, x, y, h, v, f, bat, namn, level, bott, stil], bort = id på båtar som försvann
+//                                              (namn och resten följer bara med när de är nya för mottagaren, bott = 1 för bottarna. Saknas stil är båten vanlig)
 //                      {platser, allt, klocka} guld- och diamantplatserna: [id, typ, x, y, antal, sekunder kvar]. allt = 1: hela kartan (när man
 //                                              ansluter), 0: de som just dök upp. Spelet tar själv bort dem när tiden är slut.
 //                      {kuster: […]}            kustområdena som Melvin har lagt ut: [id, sort, sjö, sträcka, antal, sekunder kvar], när man ansluter och när
@@ -33,7 +34,7 @@ import { rentNamn } from './namn.js';
 import { Bottar } from './bottar.js';
 import { platserNu } from './platser.js';
 import { bossarna } from './bossar.js';
-import { Register, bossdel } from './register.js';
+import { Register, bossdel, STIL } from './register.js';
 import { skotsel, tomt, visatNamn, natet, arStangd, stada } from './skotsel.js';
 
 const TILLATNA = ['https://melle1010.github.io'];
@@ -78,7 +79,7 @@ export class Varld extends DurableObject {
     super(ctx, env);
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('p', 'o'));
     // Objektet somnar när ingen rör sig och tappar då sitt minne; båtarna ligger kvar hos sina anslutningar
-    this.batar = new Map();       // ws -> { id, ip, sedan, x, y, h, v, f, bat, t, namn, eget, level, andrad, nyttNamn, ser, kvot, kvotT, platsT, platsHord, nr, dold }
+    this.batar = new Map();       // ws -> { id, ip, sedan, x, y, h, v, f, bat, t, namn, eget, level, stil, andrad, nyttNamn, ser, kvot, kvotT, platsT, platsHord, nr, dold }
                                   // nr och dold: spelarens nummer i registret, och om Melvin alltid visar hen som Fiskare. 0 = äldre version av spelet
                                   // eget = spelarens namn, namn = det som visas för andra ("Fiskare" om Melvin har dolt det)
     for (const ws of ctx.getWebSockets()) {
@@ -110,24 +111,24 @@ export class Varld extends DurableObject {
     const { 0: klient, 1: ws } = new WebSocketPair();
     this.ctx.acceptWebSocket(ws);
     // båten syns först när spelet har berättat var den är (t = 0 tills dess)
-    const b = { id: crypto.getRandomValues(new Uint32Array(1))[0].toString(36), ip, sedan: Date.now(), x: 0, y: 0, h: 0, v: 0, f: 0, bat: '', t: 0, namn: '', eget: '', level: 0, nr: 0, dold: false, andrad: false, nyttNamn: false, ser: null, kvot: TAK, kvotT: 0 };
+    const b = { id: crypto.getRandomValues(new Uint32Array(1))[0].toString(36), ip, sedan: Date.now(), x: 0, y: 0, h: 0, v: 0, f: 0, bat: '', t: 0, namn: '', eget: '', level: 0, stil: '', nr: 0, dold: false, andrad: false, nyttNamn: false, ser: null, kvot: TAK, kvotT: 0 };
     this.batar.set(ws, b); this.minns(ws, b);
     return new Response(null, { status: 101, webSocket: klient });
   }
 
-  minns(ws, b) { ws.serializeAttachment({ id: b.id, ip: b.ip, sedan: b.sedan, x: b.x, y: b.y, h: b.h, v: b.v, f: b.f, bat: b.bat, t: b.t, namn: b.namn, eget: b.eget, level: b.level, nr: b.nr, dold: b.dold }); }
+  minns(ws, b) { ws.serializeAttachment({ id: b.id, ip: b.ip, sedan: b.sedan, x: b.x, y: b.y, h: b.h, v: b.v, f: b.f, bat: b.bat, t: b.t, namn: b.namn, eget: b.eget, level: b.level, stil: b.stil, nr: b.nr, dold: b.dold }); }
 
   webSocketMessage(ws, text) {
     const b = this.batar.get(ws), nu = Date.now();
     if (!b) return;
     b.kvot = Math.min(TAK, b.kvot + (nu - b.kvotT) / 1000 * PER_SEK); b.kvotT = nu;
     if (--b.kvot < 0) { if (b.kvot < -100) { this.bort(ws); ws.close(1008, 'För mycket'); } return; }
-    let m; try { m = typeof text === 'string' && text.length < (text.startsWith('{') ? 24000 : 200) ? JSON.parse(text) : null; } catch (e) { m = null; }
+    let m; try { m = typeof text === 'string' && text.length < (text.startsWith('{') ? 24000 : 400) ? JSON.parse(text) : null; } catch (e) { m = null; }
     if (m && !Array.isArray(m)) { try { this.omSpelaren(ws, b, m, nu); } catch (e) { console.error(e); } return; }
-    if (Array.isArray(m) && m.length === 2) {
-      const namn = rentNamn(m[0]), level = Number.isFinite(m[1]) ? heltal(m[1], 1, 999) : 1;
-      if (namn === b.eget && level === b.level) return;
-      b.eget = namn; b.namn = visatNamn(this.val, namn, b.dold); b.level = level; b.nyttNamn = true;
+    if (Array.isArray(m) && (m.length === 2 || m.length === 3)) {
+      const namn = rentNamn(m[0]), level = Number.isFinite(m[1]) ? heltal(m[1], 1, 999) : 1, stil = typeof m[2] === 'string' && STIL.test(m[2]) ? m[2] : '';
+      if (namn === b.eget && level === b.level && stil === (b.stil || '')) return;
+      b.eget = namn; b.namn = visatNamn(this.val, namn, b.dold); b.level = level; b.stil = stil; b.nyttNamn = true;
       this.minns(ws, b); this.snart(TAKT);
       return;
     }
@@ -319,7 +320,7 @@ export class Varld extends DurableObject {
       for (const [, b] of nara) {
         ser.add(b.id);
         const okand = !forr || !forr.has(b.id) || b.nyttNamn;
-        if (b.andrad || okand) nytt.push([b.id, b.nx, b.ny, b.h, b.v, b.f, b.bat, ...(okand && b.namn ? [b.namn, b.level, ...(b.bott ? [1] : [])] : [])]);
+        if (b.andrad || okand) nytt.push([b.id, b.nx, b.ny, b.h, b.v, b.f, b.bat, ...(okand && b.namn ? [b.namn, b.level, ...(b.bott || b.stil ? [b.bott ? 1 : 0] : []), ...(b.stil ? [b.stil] : [])] : [])]);
       }
       const borta = forr ? [...forr].filter(id => !ser.has(id)) : [];
       jag.ser = ser;

@@ -2,7 +2,7 @@
 // Visar de andra spelarnas båtar på kartan (och i 3D-vyn, pov3d.js). Man kan inte påverka varandra, bara se varandra.
 // Spelet är alltid single player i grunden: det här ansluter tyst i bakgrunden när spelet har startat. Går servern inte att nå,
 // eller tappas nätet, tonas de andra båtarna bort och inget annat händer. Inga felmeddelanden, och inget sparas.
-// Servern ligger i server/ (Cloudflare). Dit skickas båtens plats, riktning, fart och typ, om gubben fiskar, namn och level,
+// Servern ligger i server/ (Cloudflare). Dit skickas båtens plats, riktning, fart, typ och utseende, om gubben fiskar, namn och level,
 // hur långt man har kommit i spelet (gavor.js) och vad som har hänt (dagbok.js), som bara visas i Melvins dashboard.
 // Trycker man på en annan båt visas spelarens namn och level en stund ovanför den.
 // Härifrån kommer också guld- och diamantplatserna (platser.js), så att alla ser samma.
@@ -93,11 +93,11 @@ if (adress) {
   });
 }
 
-// namn och level (profil.js) skickas när man ansluter och när de ändras. Servern byter ut fula namn.
+// namn, level (profil.js) och båtens utseende (batstil.js) skickas när man ansluter och när de ändras. Servern byter ut fula namn.
 function presentera() {
   presT = nuS();
   const P = window.PROFIL; if (!P) return;
-  const m = JSON.stringify([P.namn, P.level]);
+  const m = JSON.stringify([P.namn, P.level, window.BATSTIL ? window.BATSTIL.kod : '']);
   if (m !== presenterad) try { ws.send(m); presenterad = m; } catch (e) {}
 }
 // hur långt man har kommit, och vilka gåvor man har fått (gavor.js), till Melvins dashboard
@@ -122,12 +122,12 @@ function beratta() {
 // ---------------- de andras båtar ----------------
 function taEmot([allt, batar, bort]) {
   const nu = nuS(), finns = new Set();
-  for (const [id, x, y, h, v, f, typ, namn, level, bott] of batar) {
+  for (const [id, x, y, h, v, f, typ, namn, level, bott, stil] of batar) {
     finns.add(id);
     let o = andra.get(id);
     if (!o || Math.hypot(o.x - x, o.y - y) > 2500) o = { id, x, y, h, v: 0, dx: 0, dy: 0, alfa: 0, fiske: { fas: 'sitter', t: 0, rodd: Math.random() }, sida: { x: -9, y: 0, r: Math.PI / 2 } };
     Object.assign(o, { mx: x, my: y, mh: h, mv: v, mf: f, nu, typ: battyp(typ), borta: false });
-    if (namn) { o.namn = String(namn); o.level = level; o.bott = !!bott; }
+    if (namn) { o.namn = String(namn); o.level = level; o.bott = !!bott; o.stil = typeof stil === 'string' ? stil : ''; }
     if (f) o.sida.r = Math.sign(f) * Math.PI / 2;
     andra.set(id, o);
   }
@@ -144,6 +144,11 @@ function gubbensFas(o, dt) {
     else if (f.fas !== 'vantar') byt('siktar');
   } else if (vill === 2) { if (f.fas === 'drillar') { if (f.t > 2.5) byt('upp'); } else if (f.fas !== 'upp') byt('drillar'); }
   else byt('sitter');
+}
+// båtens eget utseende: o.utseende = bilderna från batstil.js, null tills de är klara (då visas den vanliga båten)
+function kladd(o) {
+  const vill = o.stil ? o.typ.id + '|' + o.stil : ''; if (o.kladd === vill) return;
+  o.utseende = vill && window.BATSTIL ? window.BATSTIL.bilden(o.typ.id, o.stil) : null; if (!vill || o.utseende) o.kladd = vill;
 }
 function uppdatera(dt) {
   flyttaSkylt();
@@ -163,7 +168,7 @@ function uppdatera(dt) {
     o.x += Math.cos(o.mh) * fart * dt; o.y += Math.sin(o.mh) * fart * dt;
     o.x += (o.gx - o.x) * k; o.y += (o.gy - o.y) * k;
     o.h += vinkel(o.mh - o.h) * Math.min(1, dt * 5);
-    gubbensFas(o, dt);
+    gubbensFas(o, dt); kladd(o);
   }
   isar(lista, dt, B);
 }
@@ -218,7 +223,7 @@ function rita(ctx, t) {
       ctx.restore();
     }
     ctx.globalAlpha = a;
-    B.ritaBat(t + (parseInt(o.id, 36) % 100) / 10, p, o.fiske, o.typ, o.sida);
+    B.ritaBat(t + (parseInt(o.id, 36) % 100) / 10, p, o.fiske, o.typ, o.sida, o.utseende || null);
   }
   ctx.globalAlpha = 1;
 }

@@ -3,7 +3,7 @@
 (() => {
 const U = window.UTRUSTNING, lista = document.getElementById('butikLista'), flikarna = document.getElementById('butikFlikar'), sida = document.getElementById('butikSida');
 if (!U || !lista || !flikarna) return;
-const SPEL = () => window.SPEL;
+const SPEL = () => window.SPEL, BS = window.BATSTIL;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const kr = n => Math.round(n).toLocaleString('sv-SE') + ' kr';
 const prickar = (n, max = 5) => `<span class="prickar" aria-label="${n} av ${max}">${Array.from({ length: max }, (_, i) => `<i class="${i < n ? 'pa' : ''}"></i>`).join('')}</span>`;
@@ -15,7 +15,7 @@ const nivaFart = v => skala(v, U.batar, 'fart');
 
 // bilder på sakerna
 function bildFor(typ, s) {
-  if (typ === 'bat') return `<img src="${s.bild}" alt="" class="sak-bat">`;
+  if (typ === 'bat') { const egen = BS && window.utrustning.bat().id === s.id && BS.min(); return `<img src="${egen ? egen.bild.src : s.bild}" alt="" class="sak-bat">`; }      // båten man har visas som man har gjort den (batstil.js)
   if (typ === 'spo') return `<img src="img/spon/${s.id}.webp" alt="" width="400" height="400" loading="lazy" decoding="async" class="sak-spo">`;   // samma modell som i 3D-vyn (spon/bilder.cjs)
   return `<img src="img/beten/${s.id}.webp" alt="" width="330" height="220" loading="lazy" decoding="async" class="sak-bete">`;      // tas av butik/bilder.cjs
 }
@@ -37,7 +37,7 @@ function sakKort(typ, s) {
     const fore = u.foregaende(typ, s);
     return `<div class="sak last"><div class="sak-bild ${typ}">${bildFor(typ, s)}<span class="las" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="12" rx="3" fill="currentColor"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.6"/></svg></span>${lapp}</div><div class="sak-text"><h4>${esc(s.namn)}</h4><p>Låst. Köp ${esc(fore ? fore.namn : '')} först.</p></div><div class="sak-knapp">${ord}<button class="knapp liten" disabled><span>Låst · ${kr(pris)}</span></button></div></div>`;
   }
-  if (anv) knapp = `<div class="anvands">Används nu</div>`;
+  if (anv) knapp = `<div class="anvands">Används nu</div>${typ === 'bat' && BS ? `<button class="knapp bla liten${BS.nagotNytt() ? ' nytt' : ''}" data-utseende><span>Ändra utseende</span></button>` : ''}`;
   else if (ager) knapp = `<button class="knapp gron liten" data-anvand="${s.id}"><span>Använd</span></button>`;
   else if (pengar >= pris) knapp = `<button class="knapp guld liten" data-kop="${s.id}"><span>Köp för ${kr(pris)}</span></button>`;
   else knapp = `<button class="knapp liten" disabled><span>${kr(pris)}</span></button><div class="saknas">Du behöver ${kr(pris - pengar)} till</div>`;
@@ -69,12 +69,14 @@ lista.onclick = e => {
     }
     return;
   }
+  if (e.target.closest('[data-utseende]')) { BS.oppna(); return; }
   const anv = e.target.closest('[data-anvand]');
   if (anv) { window.utrustning.anvand(anv.dataset.anvand); rita(); }
 };
 // rita om när fliken öppnas (pengarna kan ha ändrats)
 document.getElementById('flikar').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b && b.dataset.v === 'butik') rita(); });
 window.utrustning.vidAndring(rita);              // något köptes, eller kom från dashboarden (gavor.js)
+if (BS) BS.vidBild(b => { if (flik === 'bat' && (!b || b.egen)) rita(); });      // båten har fått ett nytt utseende
 if (window.LIVE) window.LIVE.vidAndring(rita);   // en rea började eller slutade
 rita();
 })();

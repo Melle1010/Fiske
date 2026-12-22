@@ -43,7 +43,7 @@ try { resa = JSON.parse(sessionStorage.getItem(RESA)); sessionStorage.removeItem
 // båten ligger där. Och vid en boss (boss.js), som annars glömmer hur trött den är.
 function lugnt() {
   const B = window.__bat, P = window.POV3D, pl = B && B.redo ? window.Platser.vid(B.bat.x, B.bat.y) : {};
-  return !!B && B.redo && !window.Fiske.upptagen && !document.querySelector('#lager > *, .omr-kort, .omr-fest') && !B.kortOppet && ['sitter', 'ror'].includes(B.fiske.fas) && !B.kastarSnart
+  return !!B && B.redo && !window.Fiske.upptagen && !(window.BATSTIL && window.BATSTIL.oppen) && !document.querySelector('#lager > *, .omr-kort, .omr-fest') && !B.kortOppet && ['sitter', 'ror'].includes(B.fiske.fas) && !B.kastarSnart
     && !(B.zoomKvar > 0) && B.zoom < 1.05 && !(P && P.aktiv) && !B.hall && !(pl.ring || pl.kust) && !(window.Boss && window.Boss.vid(B.bat.x, B.bat.y));
 }
 function ratt() {

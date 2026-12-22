@@ -49,6 +49,7 @@ loggar in där den var sist. De byts en i taget. De har olika favoritsjöar, tem
 - När ingen har varit inne på minst 15 minuter räknas pass på 20 minuter fram för tiden som gått, cirka 3 timmar per dygn.
 - Är någon alltid inne går det långsammare framåt efter 3 timmar, annars hade alla klarat spelet på ett par dygn.
 - Timmarna sparas i objektets lagring (nyckeln `bottar`) var femte minut och när den sista spelaren går.
+- De flesta har gjort om sin båt, precis som spelarna kan (`src/bottstil.js`, se `../batdesign/LASMIG.md`). Utseendet följer av vilken bott och vilken båt det är.
 - Namnrutan i spelet visar inte att det är en bott. `VISA_BOTT = true` visar "Bott" före leveln.
 - Har kartan ändrats: `node verktyg/rutter.mjs` (ungefär två minuter), `node verktyg/platser.mjs`, `node verktyg/platsvagar.mjs`,
   `node verktyg/bossar.mjs`, `node verktyg/kuster.mjs`, sedan `node botttest.mjs`, `node bosstest.mjs` och `node kusttest.mjs`, och lägg ut servern.
@@ -130,7 +131,7 @@ IP-adressen sparas då tills tiden är slut, högst ett dygn.
 `npx wrangler deploy` i den här mappen, inloggad på kontot. Servern läggs inte ut av GitHub när main ändras. Lägg ut servern före
 spelet om meddelandena ändras, och låt gamla versioner av spelet fungera (använd annars en ny adress, `/v2`).
 Är någon spelare inne kan servern köra kvar den gamla koden i upp till fem minuter efter utläggningen. Vänta innan du kollar live.
-Läggs servern ut genom Cloudflares API i stället: skicka med alla tolv filer i `src/`. Klassen `Skotsel` måste finnas kvar i `index.js`.
+Läggs servern ut genom Cloudflares API i stället: skicka med alla filer i `src/`. Klassen `Skotsel` måste finnas kvar i `index.js`.
 Får spelet en ny adress ska den läggas till i `TILLATNA` i `src/index.js` och i `adress` i `prototyp/online.js`.
 
 ## Vad gratisnivån räcker till

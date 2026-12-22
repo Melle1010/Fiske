@@ -22,9 +22,10 @@ export const EVENT = {
 };
 export const NEGATIVA = ['otur', 'vanligaarter', 'sammaarter', 'smafisk', 'graafiskar', 'trogt', 'snabbfisk', 'enfisk', 'grumligt', 'hajvarning', 'lagtpris', 'akvarietrott', 'langsamlevel', 'motvind', 'dyrabatar', 'dyraspon', 'dyrabeten', 'dyrakort', 'alltdyrare'];      // spel från före KAN 8 känner inte till dem
 // gåvor som äldre versioner av spelet inte förstår: de väntar tills spelet har laddat om (KAN i prototyp/gavor.js)
-const NYARE = { event: 2, avsluta: 2, nasta: 2, haj: 3, ta: 3, lamna: 3, ater: 5, satt: 5, xp: 5, rensa: 5, saga: 9 };
+const NYARE = { event: 2, avsluta: 2, nasta: 2, haj: 3, ta: 3, lamna: 3, ater: 5, satt: 5, xp: 5, rensa: 5, saga: 9, batsak: 10 };
 const DAGAR = 30, FANGSTER = 40, GAVOR = 50, FATT = 40, LOGG = 5000, BESOK = 60, PAUS = 180e3 /* är man borta kortare än så är det samma besök */, LISTA = 200, STATISTIK = 500;
 
+export const STIL = /^[a-z0-9_,/-]{0,180}$/;      // så ser texten för båtens utseende ut (kod() i prototyp/batstil.js). Vad orden betyder vet bara spelet, som hoppar över det som det inte känner igen
 const ord = x => typeof x === 'string' && /^[a-z0-9_-]{1,24}$/.test(x) ? x : '';
 const tal = (x, max = 1e15) => Number.isFinite(x) ? Math.max(0, Math.min(max, x)) : 0;
 const hel = (x, max) => Math.round(tal(x, max));
@@ -80,6 +81,7 @@ export class Register {
     p.kort = {
       level: hel(r.level, 999), xp: hel(r.xp), pengar: hel(r.pengar), tid, start: hel(r.start), fiskar: antal, arter: fiskar.length, spo: ord(r.spo), bete: ord(r.bete), bat: ord(r.bat), omr: lista(r.omr, 20, ord),
       kg: hel(r.kg), kombo: hel(r.kombo), kassa: hel(r.kassa), tjanat: hel(r.tjanat), hinkN: hel(r.hinkN), hinkV: hel(r.hinkV), stoppat: namn === RESERV && r.namn !== RESERV,
+      stil: typeof r.stil === 'string' && STIL.test(r.stil) ? r.stil : '', batupp: lista(r.batupp, 150, ord),      // båtens utseende, och vad som är upplåst till den
       kan: hel(r.kan, 99), haj: ord(r.haj), sagaNasta: lista(r.sagaNasta, 50, ord), version: Array.isArray(r.version) && ord(r.version[0]) ? { v: ord(r.version[0]), nr: hel(r.version[1], 1e6), t: hel(r.version[2], 1e11) } : null, besok: (forr.besok || 0) + (ny && (!forr.besok || nu - p.senast > 6e5) ? 1 : 0), x: plats[0] || forr.x || 0, y: plats[1] || forr.y || 0,
       event: lista(r.event, 40, e => { const fran = e && ord(e.typ) ? Date.parse(e.start) : NaN; return Number.isFinite(fran) ? { id: ord(e.id) || ord(e.typ) + fran, typ: ord(e.typ), procent: hel(e.procent, 1e4), fran, till: fran + tal(e.timmar, 1e4) * 36e5, visa: e.visa !== false, ...bossdel(e) } : null; }),
     };
@@ -209,6 +211,7 @@ export function gava(g, krav) {
   switch (g.typ) {
     case 'pengar': return { typ: 'pengar', antal: n(g.antal, 1, 1e9, 'Skriv ett belopp mellan 1 och 1 000 000 000 kronor.') };
     case 'sak': krav(ord(g.sak), 'Välj en sak.'); return { typ: 'sak', sak: g.sak };
+    case 'batsak': krav(g.sak === '*' || ord(g.sak), 'Välj en sak.'); return { typ: 'batsak', sak: g.sak };      // något till båtens utseende (prototyp/batstil.js), '*' = allt
     case 'omrade': krav(ord(g.omrade), 'Välj ett område.'); return { typ: 'omrade', omrade: g.omrade };
     case 'fisk': case 'nasta': {
       krav(ord(g.sp) && ord(g.storlek) && ord(g.look) && ord(g.orig), 'Välj en fisk.'); const antal = g.antal === undefined ? 1 : n(g.antal, 1, 50, 'Skriv ett antal mellan 1 och 50.');

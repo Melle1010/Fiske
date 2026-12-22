@@ -392,9 +392,11 @@ const bildCache = {};
 // på de branta sidorna, där en bild uppifrån annars blir utdragen och suddig
 const batMat = (tex, plank) => new THREE.ShaderMaterial({
   side: THREE.DoubleSide,
-  uniforms: { map: { value: tex }, uSol: { value: SOL }, uPlank: { value: plank }, uTon: { value: 1 }, uDag: { value: ton } },   // uTon: andra spelares båtar tonas in och ut
-  vertexShader: `varying vec2 vUv;varying vec3 vP,vN;void main(){vUv=uv;vP=position;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-  fragmentShader: `uniform sampler2D map;uniform vec3 uSol,uDag;uniform float uPlank,uTon;varying vec2 vUv;varying vec3 vP,vN;
+  // uTon: andra spelares båtar tonas in och ut. uSida: färgen och mönstret på båtens utsida om spelaren har ändrat den (batstil.js), där attributet sida
+  // säger var på sidan punkten är: (längs båten, 1 + höjden), 0 = inte utsidan. uBlank: 1 = metall. uLykta och uSlinga: ljuset från lyktor på båten
+  uniforms: { map: { value: tex }, uSol: { value: SOL }, uPlank: { value: plank }, uTon: { value: 1 }, uSida: { value: null }, uMalad: { value: 0 }, uBlank: { value: 0 }, uLykta: { value: new THREE.Vector4(0, 1, 0, 0) }, uSlinga: { value: 0 }, uDag: { value: ton } },
+  vertexShader: `attribute vec2 sida;varying vec2 vUv,vSida;varying vec3 vP,vN;void main(){vUv=uv;vSida=sida;vP=position;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader: `uniform sampler2D map;uniform vec3 uSol,uDag;uniform float uPlank,uTon,uMalad,uBlank,uSlinga;uniform sampler2D uSida;uniform vec4 uLykta;varying vec2 vUv,vSida;varying vec3 vP,vN;
   float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
   float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
   void main(){
@@ -404,13 +406,17 @@ const batMat = (tex, plank) => new THREE.ShaderMaterial({
    float brant=1.-smoothstep(.45,.8,abs(nn.y));
    if(t.a<.5&&brant<.5)discard;
    vec3 bas=texture2D(map,vUv,3.5).rgb;           // färgen på sidan (suddig med flit), detaljerna ritas här
+   float malad=0.;if(uMalad>.5&&vSida.y>.5){vec4 q=texture2D(uSida,vec2(vSida.x,vSida.y-1.));bas=mix(bas,q.rgb/max(q.a,.004),q.a);malad=q.a;brant=max(brant,q.a);}
    float y=vP.y*100.,x=vP.x*100.;
    float korn=n(vec2(x*.08,y*1.3+n(vec2(x*.02,y*.3))*3.))*.5+n(vec2(x*.3,y*4.))*.25;
    float pl=fract(y/8.5),kant=smoothstep(.0,.06,pl)*smoothstep(1.,.86,pl);
    vec3 tra=bas*(.82+.32*korn)*mix(.62,1.,kant)+vec3(.05,.03,.0)*smoothstep(.86,.95,pl);
    vec3 slat=bas*(.92+.1*n(vec2(x*.05,y*.05)));
    vec3 d=mix(slat,tra,uPlank)*(.62+.55*max(dot(nn,uSol),0.));
-   gl_FragColor=vec4(mix(t.rgb,d,brant)*mix(uDag,vec3(1.),.12),1.);}`,
+   d=mix(d,d*(.72+.75*smoothstep(-.2,.75,nn.y+.35*sin(vP.x*1.7+.6))),uBlank*malad);
+   vec3 f=mix(t.rgb,d,brant)*mix(uDag,vec3(1.),.12),l=uLykta.xyz-vP;
+   f+=bas*(vec3(1.,.70,.36)*uLykta.w*1.2/(1.+dot(l,l)*.9)+vec3(1.,.80,.58)*uSlinga*.34);
+   gl_FragColor=vec4(f,1.);}`,
 });
 // höjdkartan ska läsas in exakt; äldre telefoner som saknar createImageBitmap (eller dess inställningar) får en vanlig bild
 const lasHojd = src => fetch(src).then(r => r.blob()).then(b => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }))
@@ -453,7 +459,7 @@ function batForm(hk, mitt, STEG) {
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   g.setIndex(idx); g.computeVertexNormals();
   // utsidan: lodräta sidor från kanten ner under vattnet (syns inte ovanifrån)
-  const yp = [], yuv = [];
+  const yp = [], yuv = [], ysida = [], langs = x => klamp((x / CMm + 205) / 425, .002, .998);
   const kanter = [];
   for (let i = 0; i < nx; i++) {
     let a = -1, b = -1;
@@ -464,7 +470,7 @@ function batForm(hk, mitt, STEG) {
   const puv = (i, j) => { const k = nr[j * nx + i] * 2; return [uv[k], uv[k + 1]]; };
   const fyra = (p0, p1, u0, u1) => {           // från kanten (p0, p1) rakt ner till under vattnet
     const q0 = [p0[0], -.08, p0[2]], q1 = [p1[0], -.08, p1[2]];
-    for (const [v, t] of [[p0, u0], [q0, u0], [q1, u1], [p0, u0], [q1, u1], [p1, u1]]) { yp.push(...v); yuv.push(...t); }
+    for (const [v, t] of [[p0, u0], [q0, u0], [q1, u1], [p0, u0], [q1, u1], [p1, u1]]) { yp.push(...v); yuv.push(...t); ysida.push(langs(v[0]), v[1] < 0 ? 1.01 : 1.99); }
   };
   for (let k = 0; k < kanter.length - 1; k++) {
     const [i0, a0, b0] = kanter[k], [i1, a1, b1] = kanter[k + 1];
@@ -476,7 +482,7 @@ function batForm(hk, mitt, STEG) {
   for (let j = aa; j < ba; j++) if (nr[j * nx + ia] >= 0 && nr[(j + 1) * nx + ia] >= 0) fyra(pk(ia, j + 1), pk(ia, j), puv(ia, j + 1), puv(ia, j));
   const yg = new THREE.BufferGeometry();
   yg.setAttribute('position', new THREE.Float32BufferAttribute(yp, 3));
-  yg.setAttribute('uv', new THREE.Float32BufferAttribute(yuv, 2));
+  yg.setAttribute('uv', new THREE.Float32BufferAttribute(yuv, 2)); yg.setAttribute('sida', new THREE.Float32BufferAttribute(ysida, 2));
   yg.computeVertexNormals();
   return { g, yg, idx, nr, nx, nz };
 }
@@ -514,22 +520,53 @@ function utanRorkult({ w, h, H }, mitt, x0) {
   }
   return { w, h, H: K };
 }
+// Båtens eget utseende (batstil.js): bilden på sidan, en egen bild av det målade skrovet, och sakerna på båten (batsaker.js)
+const BS = window.BATSTIL, morker = () => BS ? BS.morker() : 0;
+let batSaker = null, miljoTex = null;
+const egenStil = () => BS ? BS.min() : null;
+const batNyckel = bn => { const st = egenStil(); return bn.bild + (st ? '|' + st.kod : ''); };
+const bildTex = im => { const t = new THREE.Texture(im); t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true; return t; };
+const sidor = new Map();                    // bilden av båtens sida, en för varje färg och mönster
+function sidTex(typ, stil) {
+  if (stil.farg === 'original' && stil.monster === 'inget') return null;
+  const k = typ + '|' + stil.farg + '|' + stil.monster; let t = sidor.get(k); if (t) return t;
+  const c = document.createElement('canvas'), f = BS.FARGER.find(x => x.id === stil.farg); c.width = 1024; c.height = 125; BS.ritaSida(c.getContext('2d'), 1024, 125, f, stil.monster, BS.ORIGINAL_M[typ]);
+  t = new THREE.CanvasTexture(c); t.premultiplyAlpha = true; t.anisotropy = 4; t.userData.blank = f.yta ? f.yta[0] : 0;
+  if (sidor.size > 24) { const [n, g] = sidor.entries().next().value; g.dispose(); sidor.delete(n); } sidor.set(k, t); return t;
+}
+const mala = (m, t) => { const u = m.uniforms; u.uSida.value = t; u.uMalad.value = t ? 1 : 0; u.uBlank.value = t ? t.userData.blank : 0; };
+// ljuset från lyktan och ljusslingan på båten. front = var fören är (meter)
+function lys(m, stil, k, front) { const u = m.uniforms, har = id => stil && k > 0 && stil.prylar.includes(id); u.uLykta.value.set(front, 1.15, 0, har('lykta') ? k : 0); u.uSlinga.value = har('slinga') ? k : 0; }
+async function byggSaker(info, st) {
+  const nyckel = batId, stil = BS.stilAv(st.kod), vila = () => new Promise(r => setTimeout(r, 0));
+  if (!allaSakerna(stil)) return;
+  miljoTex ||= window.BATSCEN.miljo(); await vila();
+  const s = await window.BATSAKER.iSpelet(await window.BAT3D.matt(info.id, 0), stil, B().CM * U * 100, miljoTex, ton, vila); if (batId !== nyckel) { s.slang(); return; }
+  s.steg(0, morker(), 1);
+  await R.compileAsync(s.g, kamera, scene).catch(() => {});      // grafikprogrammen byggs i förväg, sedan sätts sakerna på båten
+  if (batId !== nyckel) { s.slang(); return; }
+  batGrupp.add(s.g); batSaker = s; if (varm === 3) varm = 2;
+}
+const CMfront = () => B().CM * U * 100;
+const allaSakerna = s => s.flagga !== 'ingen' || s.prylar.length || s.trofeer.some(Boolean);
 function byggBat(info) {
   // Båten byggs av en högupplöst bild (img/bat3d/, 6 px/cm, ritad av bat/rita_varianter.py med HOG=1) och
   // båtens höjdkarta från samma ritning: reling, toftar, durk och motor får sin riktiga höjd.
   // Rakt ovanifrån ser den ut precis som 2D-båten, och från gubbens ögon är den skarp.
-  batId = info.bild;
+  const nyckel = batId = batNyckel(info), st = egenStil();
+  if (batSaker) { batGrupp.remove(batSaker.g); batSaker.slang(); batSaker = null; }
   batGrupp.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.uniforms.map.value.dispose(); o.material.dispose(); } });
   batGrupp.clear(); batKlar = false;
   const namn = info.bild.replace(/^.*\//, '').replace(/\.png$/, ''), aror = namn === 'bat', skrov = aror ? 'bat-utan-aror' : namn;
   lasHojdkarta(skrov).then(hk => {
-    if (!hk || batId !== info.bild) return;
+    if (!hk || batId !== nyckel) return;
     let kvar = aror ? 2 : 1;
+    const klart = t => { R.initTexture(t); if (!--kvar) batKlar = batId === nyckel; };
     const las = src => {
-      const t = new THREE.TextureLoader().load('img/bat3d/' + src + '.webp', t => { R.initTexture(t); if (!--kvar) batKlar = batId === info.bild; });
+      const t = new THREE.TextureLoader().load('img/bat3d/' + src + '.webp', klart);
       t.anisotropy = R.capabilities.getMaxAnisotropy(); t.minFilter = THREE.LinearMipmapLinearFilter; return t;
     };
-    const tex = las(skrov);
+    let tex; if (st && st.skrov) { tex = bildTex(st.skrov); tex.anisotropy = R.capabilities.getMaxAnisotropy(); klart(tex); } else tex = las(skrov);
     if (aror) { const m = batMat(las('bat-aror'), 0); batGrupp.add(new THREE.Mesh(ara(1), m), new THREE.Mesh(ara(-1), m)); }
     const x0 = RORKULT[namn];
     if (x0) {
@@ -542,7 +579,8 @@ function byggBat(info) {
     const nrTill = new Uint8Array(g.attributes.position.count);
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) if (nr[j * nx + i] >= 0) nrTill[nr[j * nx + i]] = (j * RH / nz | 0) * RB + (i * RB / nx | 0);
     batGrupp.add(dela(g.attributes, idx, RB * RH, k => nrTill[idx[k]], yta));
-    batGrupp.add(new THREE.Mesh(yg, yta));
+    batGrupp.add(new THREE.Mesh(yg, yta)); if (st) mala(yta, sidTex(info.id, BS.stilAv(st.kod)));
+    batGrupp.userData.front = 2.14 * CMfront(); if (st) byggSaker(info, st).catch(e => console.warn('Sakerna på båten kunde inte byggas', e));
   });
 }
 
@@ -763,10 +801,10 @@ function skrovForm(hk, mitt) {
     kol.push([i, a, b, topp]);
   }
   const jamn = (n, c) => { let q = 0, m = 0; for (let k = -2; k <= 2; k++) { const r = kol[n + k]; if (r) { q += r[c]; m++; } } return q / m; };
-  const pos = [], uv = [], idx = [], N = 5, sista = kol.length - 1;
+  const pos = [], uv = [], sida = [], idx = [], N = 5, sista = kol.length - 1;
   const rad = (i, z, zi, y) => {                       // en rand av punkter: relingens insida, kant, och ner längs sidan
     const X = (i + .5 - mitt) * CMm, inat = zi < z ? -1 : 1, u = (i + .5) / w, v = 1 - (z + inat * 7 + .5) / h, zz = q => (q + .5 - h / 2) * CMm;
-    for (const [q, yy] of [[z + inat * 9, y + .012], [z, y + .012], [z, y - .02], [z + (zi - z) * .06, y * .45], [z + (zi - z) * .24, -.1]]) { pos.push(X, yy, zz(q)); uv.push(u, v); }
+    for (const [q, yy] of [[z + inat * 9, y + .012], [z, y + .012], [z, y - .02], [z + (zi - z) * .06, y * .45], [z + (zi - z) * .24, -.1]]) { sida.push(klamp((i + .5 - mitt + 205) / 425, .002, .998), pos.length / 3 % 5 < 2 ? 0 : 1.005 + .99 * klamp((yy + .1) / (y + .1), 0, 1)); pos.push(X, yy, zz(q)); uv.push(u, v); }
   };
   for (let n = 0; n <= sista; n++) {
     const kant = n < 2 || n > sista - 2, a = kant ? kol[n][1] : jamn(n, 1), b = kant ? kol[n][2] : jamn(n, 2), y = jamn(n, 3) / 100 - .1, m = (a + b) / 2;
@@ -777,11 +815,11 @@ function skrovForm(hk, mitt) {
     idx.push(p, p + 1, q, q, p + 1, q + 1);
   }
   const g0 = pos.length / 3;                            // akterspegeln
-  for (const s of [0, 1]) for (const k of [2, 4]) { const p = (s * N + k) * 3; pos.push(pos[p], pos[p + 1], pos[p + 2]); uv.push(uv[0] + .012, .5 + (s ? -.2 : .2)); }
+  for (const s of [0, 1]) for (const k of [2, 4]) { const p = (s * N + k) * 3; pos.push(pos[p], pos[p + 1], pos[p + 2]); uv.push(uv[0] + .012, .5 + (s ? -.2 : .2)); sida.push(.01, k === 2 ? 1.99 : 1.01); }
   idx.push(g0, g0 + 1, g0 + 2, g0 + 2, g0 + 1, g0 + 3);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  g.setIndex(idx); g.computeVertexNormals();
+  g.setAttribute('sida', new THREE.Float32BufferAttribute(sida, 2)); g.setIndex(idx); g.computeVertexNormals();
   return g;
 }
 // insidan slutar en bit in under relingen, annars sticker den glesa ytans hack ut genom skrovet
@@ -804,29 +842,34 @@ function batTyp(typ) {                      // båtens form, delas av alla som h
   }
   return d;
 }
-function nyAndra(typ) {
-  const g = new THREE.Group(), mat = batMat(batTex(typ.bild), typ.motor ? 0 : 1), gm = gubbMat.clone(), sm = skumMat.clone(), form = batTyp(typ).form;
+function nyAndra(typ, o) {
+  const g = new THREE.Group(), ut = o.utseende, mat = batMat(batTex(typ.bild), typ.motor ? 0 : 1), gm = gubbMat.clone(), sm = skumMat.clone(), form = batTyp(typ).form;
   const M = (geo, m) => { const o = new THREE.Mesh(geo, m); o.renderOrder = 1; return o; };
   const a = { typ, g, mat, gm, sm, gubbe: M(gubbDel.sitter, gm), spo: M(gubbDel.spo, gm), aror: gubbDel.aror.map(x => M(x, gm)), skum: M(skumG, sm) };
   tona(sm); a.gubbe.scale.setScalar(1.12); a.spo.position.set(.47, .74, .03); a.gubbe.add(a.spo);
   a.skum.position.set(-2.6, .02, 0); a.skum.scale.set(7, 1, 3.2);
   a.bat = new THREE.Group(); a.bat.add(...form.map(x => new THREE.Mesh(x, mat)), a.gubbe, ...a.aror);
   g.add(a.bat, a.skum); scene.add(g);
+  if (ut) {                                 // eget utseende: skrovets bild, färgen på sidan och sakerna
+    a.ut = ut; a.stil = BS.stilAv(ut.kod); mala(mat, sidTex(typ.id, a.stil)); if (ut.skrov) { a.tex = bildTex(ut.skrov); a.tex.anisotropy = 4; }
+    if (allaSakerna(a.stil)) window.BAT3D.matt(typ.id, 0).then(m => window.BATSAKER.iSpeletGles(m, a.stil, B().CM * U * 100, batTex)).then(s => { if (a.borta) s.slang(); else { a.saker = s; a.bat.add(s.g); } }).catch(() => {});
+  }
   return a;
 }
-function slangAndra(id, a) { scene.remove(a.g); a.mat.dispose(); a.gm.dispose(); a.sm.dispose(); tonade.delete(a.sm); andraMod.delete(id); }
+function slangAndra(id, a) { a.borta = true; if (a.saker) a.saker.slang(); if (a.tex) a.tex.dispose(); scene.remove(a.g); a.mat.dispose(); a.gm.dispose(); a.sm.dispose(); tonade.delete(a.sm); andraMod.delete(id); }
 function uppdateraAndra(t) {
   const O = window.Online, kx = kamera.position.x, kz = kamera.position.z, avst = o => Math.hypot(o.plats.x * U - kx, o.plats.y * U - kz);
   const lista = O && O.andra.size ? [...O.andra.values()].filter(o => o.plats && batTyp(o.typ).form).sort((a, b) => avst(a) - avst(b)).slice(0, ANDRA_MAX) : [];
-  for (const [id, a] of andraMod) if (!lista.some(o => o.id === id && o.typ === a.typ)) slangAndra(id, a);
-  const CMm = B().CM * U;
+  for (const [id, a] of andraMod) if (!lista.some(o => o.id === id && o.typ === a.typ && (o.utseende || null) === (a.ut || null))) slangAndra(id, a);
+  const CMm = B().CM * U; let nya = 0;
   for (const o of lista) {
-    let a = andraMod.get(o.id); if (!a) andraMod.set(o.id, a = nyAndra(o.typ));
+    let a = andraMod.get(o.id); if (!a) { if (nya++) continue; andraMod.set(o.id, a = nyAndra(o.typ, o)); }      // högst en ny båt per bild, så att det inte hackar
     const f = o.fiske, fas = f.fas, eka = !o.typ.motor, ror = fas === 'ror', T = t + (parseInt(o.id, 36) % 100) / 10;
     a.undan = klamp((a.undan || 0) + (window.Boss && window.Boss.ivagen(o.plats.x, o.plats.y) ? 1 : -1) * (t - (a.t ?? t)) / .7, 0, 1); a.t = t;     // en båt mitt i kampen mot en boss tonas bort
     const ton = Math.max(0, o.alfa) * (1 - a.undan); a.g.visible = ton > .01;
     a.mat.uniforms.uTon.value = a.gm.opacity = ton;
-    a.mat.uniforms.map.value = batTex(ror && o.typ.ror || o.typ.bild);
+    a.mat.uniforms.map.value = a.tex || batTex(ror && o.typ.ror || o.typ.bild);
+    if (a.stil) { const k = morker(); lys(a.mat, a.stil, k, 2.14 * CMm * 100); if (a.saker) a.saker.steg(kamera.rotation.y - a.g.rotation.y, ton, k, a.mat.uniforms.uDag.value); }
     a.g.position.set(o.plats.x * U, 0, o.plats.y * U); a.g.rotation.y = -o.plats.h;
     a.bat.position.y = Math.sin(T * 2.3) * .03; a.bat.rotation.set(Math.sin(T * 1.3) * .03 + Math.sin(T * 2.7) * .012, Math.sin(T * 1.9) * .018, Math.sin(T * 1.1) * .012);
     // gubben sitter där han sitter i 2D-vyn (bat.js): ror baklänges, styr vid motorn eller fiskar åt sidan
@@ -1013,7 +1056,7 @@ function byggBojar() {
 // ---------- förberedelser i bakgrunden ----------
 // Förr byggdes hela 3D-världen i samma ögonblick som man kastade, och spelet hackade till. Nu byggs den några millisekunder per
 // bild medan man åker båt, och skogen byggs om när båten har lagt sig still på ett nytt ställe.
-let terrJobb = null, skogJobb = null, varm = 0;    // varm: 0 = inte börjat, 1 = grafikprogrammen byggs, 2 = byggda, 3 = klart
+let terrJobb = null, skogJobb = null, sakprov = null, varm = 0;    // varm: 0 = inte börjat, 1 = grafikprogrammen byggs, 2 = byggda, 3 = klart
 function forbered(b) {
   if (!PIX.terrang || !PIX.vatten || !PIX.nyans) return;
   const t0 = performance.now(), tid = () => performance.now() - t0 < 3;
@@ -1024,7 +1067,7 @@ function forbered(b) {
   }
   byggBojar();
   if (spoKoll) { byggSpo(tid); return; }
-  const bn = b.batNu(); if (bn.bild !== batId) { byggBat(bn); return; }
+  const bn = b.batNu(); if (batNyckel(bn) !== batId) { byggBat(bn); return; }
   if (b.mal || b.hall || b.bat.v > 8) { return; }         // resten väntar tills båten ligger still
   const x = b.bat.x * U, y = b.bat.y * U;
   if (!skogVid || Math.hypot(skogVid.x - x, skogVid.y - y) > 60) {
@@ -1033,6 +1076,7 @@ function forbered(b) {
     return;
   }
   if (varm > 1) forberedAndra();
+  if (varm === 0 && window.BATSAKER && !sakprov) { scene.add(sakprov = window.BATSAKER.prov()); return; }
   if (varm === 0 && window.Haj && !hajen) { byggHaj(); return; }
   if (varm === 0 && window.Boss && !bossen) { byggBoss(); return; }      // även utan event: en sagofisk kan nappa när som helst (saga.js)
   if (varm !== 1 && window.Boss && window.Boss.nu && (!bossen || bossen.nytt())) { byggBoss(); varm = 0; return; }   // eventet kan ha börjat efter det andra
@@ -1065,7 +1109,7 @@ function uppdatera(t, dt) {
     byggBojar();
     laseStod(false); gomFiskar();
     if (window.GYRO) window.GYRO.nolla();
-    const bn = b.batNu(); if (bn.bild !== batId) byggBat(bn);
+    const bn = b.batNu(); if (batNyckel(bn) !== batId) byggBat(bn);
     lage = 'zoom'; zoomT = 0;
   } else if (vill && fas === 'siktar' && nyFas && lage !== 'zoom') laseStod(true);   // nytt kast: kanske åt andra sidan
   if (lage === 'zoom') {
@@ -1145,6 +1189,11 @@ function uppdatera(t, dt) {
   batGrupp.position.set(bat.x * U, hiv * .9 * k2, bat.y * U);
   batGrupp.rotation.set(0, -(bat.h + gung), 0);   // samma gungning som båtbilden i 2D-vyn
   batGrupp.rotateX(rull * .9 * k2);
+  if (batSaker || BS && BS.kod) {            // lyktor, flaggor och annat på den egna båten
+    const k = morker(), st = BS.stilAv(BS.kod);
+    if (batSaker) batSaker.steg(t, k, (ton[0] + ton[1] + ton[2]) / 3);
+    for (const o of batGrupp.children) if (o.isMesh) lys(o.material, st, k, batGrupp.userData.front);
+  }
   uppdateraAndra(t);                         // andra spelares båtar
   // gubben ovanifrån syns bara högt upp
   const gk = fas === 'napp' || fas === 'upp' ? 'vantar' : fas === 'boss' ? 'drillar' : GUBBE[fas] ? fas : 'sitter';
@@ -1260,7 +1309,7 @@ function rita() {
   // spegelbilden: hela världen speglad i vattenytan, ritad från samma kamera (halv upplösning)
   const fv = foto.visible;
   vatten.visible = false; gubbe.visible = false; foto.visible = false;
-  const dolda = [spo, spoLina, arm, lina, egenKropp];
+  const dolda = [spo, spoLina, arm, lina, egenKropp, ...(batSaker ? [batSaker.g] : [])];
   const synligt = dolda.map(o => o.visible); dolda.forEach(o => { o.visible = false; });
   for (const o of speglas) o.material = o.userData.spegel;
   scene.scale.y = -1;

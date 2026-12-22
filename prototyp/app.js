@@ -344,7 +344,7 @@ function niva(f) {
 }
 function registrera(f, fick) {      // fick = från dashboarden, inte från kroken
   const xpMer = window.LIVE && window.PROFIL ? window.LIVE.mer('xp') - 1 : 0, xpFore = xpMer && window.PROFIL.xp;      // liveevent med mer eller mindre xp
-  if (SP[f.sp].saga) return registreraSaga(f, xpMer, xpFore);
+  if (SP[f.sp].saga) return registreraSaga(f, xpMer, xpFore, fick);
   const e = S.idx[f.sp] || (S.idx[f.sp] = { antal: 0, tyngst: 0, bast: 0, forst: Date.now(), storlek: {}, look: {}, orig: {}, bastF: null });
   const nya = { art: e.antal === 0, storlek: !e.storlek[f.storlek], look: !e.look[f.look], orig: !e.orig[f.orig], kombo: !S.kombo[kNyckel(f)] };
   S.kombo[kNyckel(f)] = 1; if (window.Gavor) window.Gavor.fangst(f);
@@ -355,14 +355,21 @@ function registrera(f, fick) {      // fick = från dashboarden, inte från krok
   if (nya.art && window.Samlingar) window.Samlingar.kolla();      // var det sjöns sista art? Den firas efter fångstkortet (fanga)
   if (xpMer) S.profil.bonusXp = (S.profil.bonusXp || 0) + Math.round((window.PROFIL.xp - xpFore) * xpMer);
   spara(); if (window.Dagbok) window.Dagbok.fangst(f, nya, fick);
+  raknaTillBaten(f, fick);
   return nya;
 }
-function registreraSaga(f, xpMer, xpFore) {    // för sig, så att arterna och kombinationerna är desamma som förut
+// låste fisken upp något till båtens utseende (batstil.js)?
+function raknaTillBaten(f, fick) {
+  const B = window.BATSTIL, D = window.DYGN; if (!B) return;
+  B.mott(...(f.boss && !fick ? [f.boss] : []), ...(D && !fick && (D.tid >= D.SOLNER || D.tid < D.SOLUPP) ? ['natt'] : []));
+}
+function registreraSaga(f, xpMer, xpFore, fick) {    // för sig, så att arterna och kombinationerna är desamma som förut
   const alla = S.saga || (S.saga = {}), ny = !alla[f.sp], e = alla[f.sp] || (alla[f.sp] = { antal: 0, tyngst: 0, bast: 0, forst: Date.now() });
   e.antal++; e.tyngst = Math.max(e.tyngst, f.kg); e.bast = Math.max(e.bast, f.pris); S.totKg = (S.totKg || 0) + f.kg;
   if (window.Gavor) window.Gavor.fangst(f);
   if (xpMer) S.profil.bonusXp = (S.profil.bonusXp || 0) + Math.round((window.PROFIL.xp - xpFore) * xpMer);
   spara(); if (window.Dagbok) window.Dagbok.fangst(f, { art: ny });
+  raknaTillBaten(f, fick);
   return { art: ny };
 }
 const hittade = e => e ? [[e.storlek, ST], [e.look, UT], [e.orig, UR]].reduce((n, [har, tab]) => n + Object.keys(har).filter(k => !tab[k]?.chans).length, 0) : 0;

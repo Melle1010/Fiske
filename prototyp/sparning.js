@@ -47,6 +47,7 @@ function reparera(s, kand) {
   if (s.akvKassa !== undefined) s.akvKassa = Math.max(0, tal(s.akvKassa, 0));
   if (s.totKg !== undefined) s.totKg = tal(s.totKg, 0);
   if (s.pokaler !== undefined && !arObjekt(s.pokaler)) delete s.pokaler;   // samlingar.js räknar ut dem igen från indexet
+  for (const k of ['batstil', 'batUpp', 'batMott']) if (s[k] !== undefined && !arObjekt(s[k])) delete s[k];   // båtens utseende (batstil.js): då ser båten ut som vanligt
   // båtens plats (bat.js): saknas eller är trasig den börjar båten i Hemsjön
   if (s.batPlats !== undefined) {
     const p = s.batPlats;

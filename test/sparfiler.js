@@ -9,7 +9,7 @@ const las = f => fs.readFileSync(path.join(rot, 'prototyp', f), 'utf8');
 const lager = {};
 const localStorage = { getItem: k => k in lager ? lager[k] : null, setItem: (k, v) => { lager[k] = String(v); }, removeItem: k => { delete lager[k]; } };
 const window = {}, ctx = vm.createContext({ window, localStorage, console, addEventListener() {} });
-for (const f of ['data.js', 'utrustning.js', 'sparning.js', 'saga.js']) vm.runInContext(las(f), ctx);
+for (const f of ['data.js', 'utrustning.js', 'sparning.js', 'saga.js', 'batstil.js']) vm.runInContext(las(f), ctx);
 
 const app = las('app.js'), U = window.UTRUSTNING, P = window.SPARNING;
 const idn = (text, namn) => {
@@ -23,6 +23,7 @@ const nu = {
   storlek: idn(app, 'STORLEK'), look: idn(app, 'UTSEENDE'), orig: idn(app, 'URSPRUNG'),
   spo: U.spon.map(x => x.id), bete: U.beten.map(x => x.id), bat: U.batar.map(x => x.id),
   omraden: idn(las('omraden.js'), 'OMR'), saga: window.Saga.FISKAR.map(f => f.id),
+  batstil: Object.entries(window.BATSTIL.LISTOR).flatMap(([typ, L]) => L.map(x => typ + '-' + x.id)),
 };
 
 // 1. Allt som någonsin kan finnas i ett sparat spel ska finnas kvar
@@ -83,6 +84,18 @@ assert.deepStrictEqual(ladda(JSON.stringify({ ...sagor, saga: { [nu.saga[0]]: { 
 // pokalerna: saknas i gamla spel, och räknas ut från indexet om de är trasiga
 assert.strictEqual(ladda(JSON.stringify({ ...helt, pokaler: undefined })).pokaler, undefined);
 for (const trasig of [null, 5, 'x', []]) assert.strictEqual(ladda(JSON.stringify({ ...helt, pokaler: trasig })).pokaler, undefined, 'trasiga pokaler: ' + JSON.stringify(trasig));
+
+// båtens utseende (batstil.js): saknas i gamla spel, är orört när det är helt, och trasigt får inte stoppa spelet
+const BS = window.BATSTIL, stil = { farg: 'rod', monster: 'rand', flagga: 'sverige', trofeer: ['haj', null, 'rekord'], prylar: ['lykta', 'livboj'] }, malat = { ...helt, batstil: stil, batUpp: { 'trofe-haj': 1, 'flagga-pirat': 0 }, batMott: { haj: 1 } };
+assert.deepStrictEqual(ladda(JSON.stringify(malat)), malat); assert.strictEqual(ladda(JSON.stringify(helt)).batstil, undefined);
+for (const trasig of [null, 5, 'x', []]) { s = ladda(JSON.stringify({ ...malat, batstil: trasig, batUpp: trasig, batMott: trasig })); assert.deepStrictEqual([s.batstil, s.batUpp, s.batMott, s.pengar], [undefined, undefined, undefined, 12345], 'trasigt utseende: ' + JSON.stringify(trasig)); }
+const lika = (a, b, text) => assert.deepStrictEqual(JSON.parse(JSON.stringify(a)), b, text), vanlig = { farg: 'original', monster: 'inget', flagga: 'ingen', trofeer: [null, null, null], prylar: [] };
+for (const trasig of [undefined, null, 5, 'x', [], {}, { farg: 7, monster: 'finnsinte', flagga: null, trofeer: 'haj', prylar: { a: 1 } }, { trofeer: [1, {}, 'xyz'], prylar: [null, 'xyz'] }]) lika(BS.rena(trasig), vanlig, 'trasig stil: ' + JSON.stringify(trasig));
+lika(BS.rena(stil), stil); lika(BS.rena({ trofeer: ['haj', 'haj', 'mal', 'stor'] }).trofeer, ['haj', null, 'mal'], 'en trofé kan bara stå på ett ställe'); assert.strictEqual(BS.kod({}), '');
+const text = BS.kod(stil, 'karp'); assert.strictEqual(text, 'rod/rand/sverige/haj,,rekord/lykta,livboj/karp'); lika(BS.tolka(text), { ...stil, art: 'karp' });
+const langst = L => L.map(x => x.id).sort((a, b) => b.length - a.length), max = BS.kod({ farg: langst(BS.FARGER)[0], monster: langst(BS.MONSTER)[0], flagga: langst(BS.FLAGGOR)[0], trofeer: ['rekord', ...langst(BS.TROFEER)], prylar: langst(BS.PRYLAR) }, langst(window.ARTER)[0]);
+assert(max.length <= 180 && /^[a-z0-9_,/-]+$/.test(max), 'servern släpper bara igenom stilar på högst 180 tecken (STIL i server/src/index.js): ' + max);
+for (const k in malat) for (const L of Object.values(BS.LISTOR)) assert.strictEqual(new Set(L.map(x => x.id)).size, L.length, 'två likadana id');
 
 for (const k in lager) delete lager[k];
 lager[P.KOPIA] = JSON.stringify(helt); lager[P.NYCKEL] = '{"pengar":12';

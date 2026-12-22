@@ -5,6 +5,7 @@
 //   svanfamiljer   en förälder leder, den andra simmar bredvid och ungarna efter på rad. De håller undan för båten, och den ena burrar upp sig
 //   svanflockar    lyfter när båten kommer: de springer på vattnet, flyger ett varv i formation och landar någon annanstans
 //   måsar          kretsar, ligger på vattnet och lyfter när båten kommer, och följer efter båten när man åker långt
+// De är sällsynta med flit (Melvin 2026-12-22): de ska inte störa, och är inga nära görs inget arbete alls. Hur ofta de kommer står i OFTA.
 // Svanarna sover på natten. Måsarna i luften är borta på natten och när det regnar (vader.js).
 //   under(ctx, t, b)   det som är på vattnet, före nattens hinna (bat.js)
 //   over(ctx, t, b)    det som är i luften, ovanför allt
@@ -16,6 +17,10 @@ const klamp = (x, a, b) => max(a, min(b, x)), sstep = (a, b, x) => { const t = k
 const vinkel = a => { a = (a + PI) % TAU; return (a < 0 ? a + TAU : a) - PI; };      // till mellan -pi och pi
 const slump = (n, k) => { let h = Math.imul(n ^ 0x2545f491, 374761393) + Math.imul(k + 1, 668265263) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
 const ruta = (i, j) => Math.imul(i, 7919) + Math.imul(j, 104729), mellan = (a, b) => a + random() * (b - a);
+// svan, mas: hur stor del av platserna som har svanar och vilande måsar just nu. De byter plats var PASS:e minut
+// kretsar, foljer, plog: sekunder mellan gångerna som måsar kommer förbi, måsar följer efter båten och en plog svanar flyger förbi
+const OFTA = { svan: .13, mas: .07, kretsar: [280, 640], foljer: [420, 900], plog: [900, 1800] }, PASS = 15;
+const passet = () => floor(Date.now() / 6e4 / PASS), haller = (g, del) => window.LIV.alltid || g.tom !== passet() && slump(g.n + passet() * 31, 90) < del;
 const lugnt = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const natt = () => window.DYGN ? window.DYGN.morker : 0, regn = () => window.VADER ? window.VADER.regn : 0;
 const nara = b => klamp(2 - b.zoom, 0, 1);      // allt tonas bort när kameran zoomar in för att fiska
@@ -23,6 +28,7 @@ const syns = (b, x, y, m) => Math.abs(x - b.kam.x) < b.W / 2 / b.skala + m && y 
 
 // ---------------- bilderna ----------------
 const ARK = window.FAGELARK; let ark = null, mork = null, redo = false; const SK = .5;
+const framme = () => { if (!ark) ladda(); return redo; };      // bilderna hämtas först när den första fågeln ska visas
 function ladda() {
   ark = new Image(); ark.onload = () => {      // skuggorna är samma bilder i en enda mörk färg
     mork = document.createElement('canvas'); mork.width = ark.naturalWidth * SK; mork.height = ark.naturalHeight * SK; const x = mork.getContext('2d');
@@ -189,9 +195,9 @@ function flygarna(g, t, b, dt) {
 }
 
 // ---------------- en plog av svanar som flyger förbi högt upp ----------------
-let plogen = null, nastaPlog = mellan(9, 20);
+let plogen = null, nastaPlog = mellan(...OFTA.plog) / 2;
 function plogar(t, b, dt) {
-  if (!plogen) { if (t > nastaPlog + 60) nastaPlog = t + 4; if (t < nastaPlog || natt() > .25 || regn() > .3 || lugnt) return; nastaPlog = t + mellan(70, 150);
+  if (!plogen) { if (t < nastaPlog || lugnt) return; if (nastaPlog && t > nastaPlog + 20) { nastaPlog = t + mellan(40, 200); return; } if (natt() > .25 || regn() > .3 || !framme()) return; nastaPlog = t + mellan(...OFTA.plog);      // har man varit borta (fiskat, i en meny) väntar den en stund till
     const v = random() * TAU, R = hypot(b.W, b.H) / 2 / b.skala + 700, s = (random() - .5) * R * .7, x = b.kam.x - cos(v) * R - sin(v) * s, y = b.kam.y - sin(v) * R + cos(v) * s; plogen = { t: 0, sv: (random() - .5) * .05, F: Array.from({ length: 4 + floor(random() * 3) }, (_, i) => { const [bak, sid] = plog(i); return nyFagel(x + cos(v) * bak - sin(v) * sid, y + sin(v) * bak + cos(v) * sid, v, { v: 640, z: 1, vf: (i * .37) % 1 }); }) }; }
   const L = plogen.F[0]; plogen.t += dt; plogen.F.forEach((f, i) => {
     f.vf = (f.vf + dt * (2.3 + .12 * sin(i * 5))) % 1; f.bild = ['flyga', floor(f.vf * 16)]; if (!i) { flyg(f, dt, f.x + cos(f.h + plogen.sv) * 900, f.y + sin(f.h + plogen.sv) * 900, 640, .3); return; }
@@ -207,16 +213,16 @@ function masBild(f, dt) {
 }
 const slaIbland = (f, dt) => { f.takt -= dt; if (f.takt < 0) { f.vill = f.vill > 0 ? 0 : 1; f.takt = f.vill ? mellan(.7, 1.8) : mellan(1.2, 3.8); } };
 const nyMas = (x, y, h, o) => nyFagel(x, y, h, { v: 380, z: 1, vf: 0, vill: 1, takt: mellan(.3, 1.5), roll: 0, slar: true, ...o });
-let masar = [], nastaMas = 3, foljT = 0;
+let masar = [], nastaMas = mellan(...OFTA.kretsar) / 2, nastaFolj = mellan(...OFTA.foljer) / 2, foljT = 0;
 function luften(t, b, dt, ljust) {
   const B = b.bat, R = hypot(b.W, b.H) / 2 / b.skala + 350, kant = () => { const v = random() * TAU; return [b.kam.x + cos(v) * R, b.kam.y + sin(v) * R, v + PI]; };
-  if (t > nastaMas + 60) nastaMas = t + 2;
-  if (ljust > .6 && !lugnt && t > nastaMas && masar.length < 6) {      // en till tre som kommer in och kretsar en stund
-    nastaMas = t + mellan(12, 26); const [x, y, h] = kant(), n = 1 + floor(random() * 3), c = { x: b.kam.x + mellan(-.3, .3) * b.W / b.skala, y: b.kam.y + mellan(-.35, .15) * b.H / b.skala }, hall = random() < .5 ? 1 : -1;
+  if (nastaMas && t > nastaMas + 20) nastaMas = t + mellan(30, 150);
+  if (t > nastaMas && ljust > .6 && !lugnt && !masar.length && framme()) {      // en eller två som kommer in och kretsar en stund
+    nastaMas = t + mellan(...OFTA.kretsar); const [x, y, h] = kant(), n = 1 + floor(random() * 2), c = { x: b.kam.x + mellan(-.3, .3) * b.W / b.skala, y: b.kam.y + mellan(-.35, .15) * b.H / b.skala }, hall = random() < .5 ? 1 : -1;
     for (let i = 0; i < n; i++) masar.push(nyMas(x - sin(h) * (i - 1) * 230 - cos(h) * i * 160, y + cos(h) * (i - 1) * 230 - sin(h) * i * 160, h, { typ: 'kretsa', c, r: 430 + i * 170, hall, kvar: mellan(14, 24) }));
   }
   foljT = B.v > 110 ? foljT + dt : max(0, foljT - dt * 2);
-  if (foljT > 5 && ljust > .6 && !lugnt && !masar.some(f => f.typ === 'folj') && b.zoom < 1.05) { foljT = 3; const n = 1 + floor(random() * 3); for (let i = 0; i < n; i++) masar.push(nyMas(B.x - cos(B.h) * R * .9 - sin(B.h) * (i - 1) * 420, B.y - sin(B.h) * R * .9 + cos(B.h) * (i - 1) * 420, B.h, { typ: 'folj', v: B.v + 300, i, kvar: mellan(16, 30), still: 0 })); }
+  if (foljT > 5 && t > nastaFolj && ljust > .6 && !lugnt && !masar.length && b.zoom < 1.05 && framme()) { nastaFolj = t + mellan(...OFTA.foljer); const n = 1 + floor(random() * 2); for (let i = 0; i < n; i++) masar.push(nyMas(B.x - cos(B.h) * R * .9 - sin(B.h) * (i - 1) * 420, B.y - sin(B.h) * R * .9 + cos(B.h) * (i - 1) * 420, B.h, { typ: 'folj', v: B.v + 300, i, kvar: mellan(16, 30), still: 0 })); }
   for (const f of masar) {
     f.kvar -= dt; slaIbland(f, dt); let mx, my, fart = 390, kvick = 1.1;
     if (f.typ === 'folj') {      // hänger snett bakom båten och vajar fram och tillbaka
@@ -240,7 +246,7 @@ function vila(i, j, b) {
   vilor.set(n, g); return g;
 }
 function guppa(g, t, b, dt, ljust) {
-  const B = b.bat; if (!g.F) g.F = Array.from({ length: 2 + floor(slump(g.n, 46) * 4) }, (_, i) => nyMas(g.x + cos(i * 2.2) * 95 * Math.sqrt(i + .3), g.y + sin(i * 2.2) * 95 * Math.sqrt(i + .3), slump(g.n, 60 + i) * TAU, { v: 6, z: 0, g, titt: 0, vill: 0, slar: false }));
+  const B = b.bat; if (!g.F) g.F = Array.from({ length: 2 + floor(slump(g.n, 46) * 3) }, (_, i) => nyMas(g.x + cos(i * 2.2) * 95 * Math.sqrt(i + .3), g.y + sin(i * 2.2) * 95 * Math.sqrt(i + .3), slump(g.n, 60 + i) * TAU, { v: 6, z: 0, g, titt: 0, vill: 0, slar: false }));
   for (const f of g.F) {
     f.hem = f.hem || { x: f.x, y: f.y }; const d = hypot(f.x - B.x, f.y - B.y), bort = hypot(f.x - f.hem.x, f.y - f.hem.y); if (f.h0 == null || (f.byt = (f.byt || mellan(3, 9)) - dt) < 0) { f.h0 = f.h + mellan(-1.2, 1.2); f.byt = mellan(5, 14); } simma(f, dt, bort > 90 ? Math.atan2(f.hem.y - f.y, f.hem.x - f.x) : f.h0 + sin(t * .4 + f.n) * .15, bort > 90 ? 32 : 11 + 9 * sin(t * .5 + f.n * 2), .45, b); minns(f, dt);
     f.vila -= dt; if (f.vila < 0) { f.vila = f.tittar ? mellan(1.5, 6) : mellan(.8, 2.5); f.tittar = !f.tittar; if (f.tittar && f.titt < .1) f.spegel = random() < .5; } f.titt = klamp(f.titt + (f.tittar ? 1 : -1) * dt * 2.6, 0, 1); f.bild = ['msitta', Math.round(f.titt * 5), f.spegel]; f.a += ((d < 150 ? 0 : 1) - f.a) * min(1, dt * 6);
@@ -272,27 +278,28 @@ let fore = 0, dt = 0, uppe = [];
 const iNarheten = (b, sida, m, f) => { const mx = b.W / 2 / b.skala + m, y0 = b.kam.y - b.CY / b.skala - m, y1 = b.kam.y + (b.H - b.CY) / b.skala + m; for (let j = floor(y0 / sida); j * sida < y1; j++) for (let i = floor((b.kam.x - mx) / sida); i * sida < b.kam.x + mx; i++) f(i, j); };
 window.LIV = {
   under(ctx, t, b) {
-    if (!ark) ladda(); dt = klamp(t - fore, 0, .1); fore = t; if (!redo || b.zoom >= 2) return; ljuset(); const a = nara(b), ljust = (1 - sstep(.15, .6, natt())) * (1 - .95 * regn()), pa = []; uppe = [];
-    iNarheten(b, SVANRUTA, 1500, (i, j) => { const g = familj(i, j, b); if (!g || flyttade.has(g)) return; if (g.borta) { if (syns(b, g.x0, g.y0, 500)) return; g.borta = false; } fyll(g); flyttade.add(g); });      // de som har flugit iväg är tillbaka först när man inte ser det
+    dt = klamp(t - fore, 0, .1); fore = t; if (b.zoom >= 2) return; uppe = []; ljuset(); const a = nara(b), ljust = (1 - sstep(.15, .6, natt())) * (1 - .95 * regn()), pa = [];
+    iNarheten(b, SVANRUTA, 1500, (i, j) => { const g = familj(i, j, b); if (!g || flyttade.has(g)) return; if (g.borta) { if (syns(b, g.x0, g.y0, 500)) return; g.borta = false; g.tom = passet(); } if (!haller(g, OFTA.svan) || !framme()) return; fyll(g); flyttade.add(g); });      // de som har flugit iväg är tillbaka först när man inte ser det
     for (const g of flyttade) { const L = g.F[0]; if (!syns(b, L.x, L.y, g.flyger ? 5200 : 1500)) { if (g.flyger || g.x !== g.x0) g.borta = true; Object.assign(g, { flyger: null, F: null, mal: null, skram: 0, x: g.x0, y: g.y0 }); flyttade.delete(g); continue; } if (g.flyger) flygarna(g, t, b, dt); else simmarna(g, t, b, dt); for (const f of g.F) (f.z > .02 ? uppe : pa).push(f); }
-    iNarheten(b, MASRUTA, 700, (i, j) => { const g = vila(i, j, b); if (g) { guppa(g, t, b, dt, ljust); for (const f of g.F) { f.mas = true; pa.push(f); } } });
-    luften(t, b, dt, ljust); plogar(t, b, dt);
+    const har = new Set(); iNarheten(b, MASRUTA, 700, (i, j) => { const g = vila(i, j, b); if (!g || !g.F && (!haller(g, OFTA.mas) || !framme())) return; har.add(g); guppa(g, t, b, dt, ljust); for (const f of g.F) { f.mas = true; pa.push(f); } });
+    for (const g of vilande) if (!har.has(g)) { g.F = null; vilande.delete(g); for (const f of masar) if (f.g === g) { f.g = f.hem = null; f.typ = 'kretsa'; f.kvar = 1; } } for (const g of har) vilande.add(g);
+    luften(t, b, dt, ljust); plogar(t, b, dt); if (!pa.length && !ringar.length && !stank.length) return;
     const matt = f => f.mas || f.typ ? MAS : f.unge ? UNGE : SVAN, sy = pa.filter(f => f.bild && syns(b, f.x, f.y, 260));
     ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; for (const f of sy) if (f.v > 14 && !f.mas) svall(ctx, f, matt(f), a * f.a); ctx.restore(); vattnet(ctx, dt, a);
     for (const f of sy) { const k = matt(f), l = k * 1.5; skugga(ctx, f.bild[0], f.bild[1], f.x - ljusX * l * lang, f.y - ljusY * l * lang, f.h, k * 1.03, .34 * a * f.a, f.bild[2]); }
     for (const f of sy) { const g = 1 + .012 * sin(t * 2.1 + f.n * 3); rita(ctx, f.bild[0], f.bild[1], f.x, f.y, f.h + .035 * sin(t * 1.6 + f.n * 5), matt(f) * g, a * f.a, f.bild[2]); }
   },
   over(ctx, t, b) {
-    if (b.zoom >= 2) return; const a = nara(b), ljust = 1 - sstep(.15, .6, natt()); molnen(ctx, t, b, .5 * ljust * a * (1 - regn())); if (!redo) return;
+    if (b.zoom >= 2) return; const a = nara(b), ljust = 1 - sstep(.15, .6, natt()); molnen(ctx, t, b, .5 * ljust * a * (1 - regn())); if (!uppe.length && !masar.length && !plogen) return;
     const F = [...uppe, ...(plogen ? plogen.F : []), ...masar].filter(f => f.bild && syns(b, f.x, f.y, 900)), k = f => (f.typ ? MAS : SVAN) * (1 + .22 * f.z), m = f => a * f.a * (f.typ ? ljust * (1 - .9 * regn()) : 1);
     for (const f of F) { const h = f.z * HOJD * lang; skugga(ctx, f.bild[0], f.bild[1], f.x - ljusX * h, f.y - ljusY * h, f.h, k(f) * .94, m(f) * .30 * min(1, styrka) * (1 - .25 * f.z), f.bild[2]); }
     for (const f of F.sort((p, q) => p.z - q.z)) rita(ctx, f.bild[0], f.bild[1], f.x, f.y, f.h, k(f), m(f), f.bild[2]);
   },
-  // för test: börja direkt, och var närmaste svangrupp är (flock = true: en som kan lyfta)
-  nu() { nastaMas = nastaPlog = 0; masar = []; plogen = null; },
+  // för test: alltid = true ger fåglar på alla platser. nu() låter måsar och plog komma direkt. familj() är närmaste plats för svanar (flock = true: en som kan lyfta)
+  alltid: false, OFTA, PASS, framme, nu() { nastaMas = nastaPlog = nastaFolj = 0; masar = []; plogen = null; },
   familj: (b, x, y, flock) => { let bast = null; for (let i = -4; i < 5; i++) for (let j = -4; j < 5; j++) { const g = familj(floor(x / SVANRUTA) + i, floor(y / SVANRUTA) + j, b); if (g && (flock === undefined || g.flock === flock) && (!bast || hypot(g.x - x, g.y - y) < hypot(bast.x - x, bast.y - y))) bast = g; } return bast; },
   vilor: (b, x, y) => { let bast = null; for (let i = -3; i < 4; i++) for (let j = -3; j < 4; j++) { const g = vila(floor(x / MASRUTA) + i, floor(y / MASRUTA) + j, b); if (g && (!bast || hypot(g.x - x, g.y - y) < hypot(bast.x - x, bast.y - y))) bast = g; } return bast; },
-  borja, get lage() { return { redo, grupper: [...flyttade], masar, plogen, ringar: ringar.length, stank: stank.length }; },
+  borja, get lage() { return { redo, vilande: [...vilande].flatMap(g => g.F || []), grupper: [...flyttade], masar, plogen, ringar: ringar.length, stank: stank.length }; },
 };
-const flyttade = new Set();      // svangrupperna som rör sig just nu: de nära skärmen
+const vilande = new Set(), flyttade = new Set();      // svangrupperna som rör sig just nu: de nära skärmen
 })();

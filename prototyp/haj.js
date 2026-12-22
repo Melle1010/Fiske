@@ -424,7 +424,7 @@ const H = window.Haj = { chans: CHANS, morkChans: MORK_CHANS, guldChans: GULD_CH
     const n = this.nasta, r = Math.random(); bestamd = !!n && KAN_TA[n]();
     if (bestamd) return n;
     if (window.LIVE && window.LIVE.har('hajfri')) return '';
-    const mork = this.morkChans, vit = mork + this.chans, guld = vit + this.guldChans;
+    const k = window.LIVE ? window.LIVE.mer('haj') : 1, mork = this.morkChans * k, vit = mork + this.chans * k, guld = vit + this.guldChans * k;      // k = liveeventet hajvarning
     return r < mork ? 'mork' : r < vit ? 'vit' : r < guld ? 'guld' : '';
   },
   borja, steg, visaKort, bygg3D, rita2D, vittSkum, get fisk() { return fisk; } };

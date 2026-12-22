@@ -84,11 +84,12 @@ function uppdatera(dt, B) {
     if (q.borta) { q.borta += dt / 1.2; if (q.borta >= 1) ringar.splice(i, 1); }
   }
 }
+const grumligt = () => !!window.LIVE && window.LIVE.har('grumligt');      // liveevent: guld- och diamantplatserna är borta
 // platsen där båten ligger: den bästa ringen båten är inne i, annars vanligt vatten
 function vid(x, y) {
   if (Platser.tvinga) return NIVAER[Platser.tvinga] || NIVAER.vanlig;
   let bast = null;
-  for (const q of ringar) if (!q.borta && Math.hypot(q.x - x, q.y - y) < (q.nar || RADIE) && (!bast || q.typ === 'diamant')) bast = q;
+  if (!grumligt()) for (const q of ringar) if (!q.borta && Math.hypot(q.x - x, q.y - y) < (q.nar || RADIE) && (!bast || q.typ === 'diamant')) bast = q;
   // liveevent: hela vattnet räknas som guld eller diamant. Ett dolt event ändrar inte Kasta-knappen.
   const L = window.LIVE, over = L && ['diamant', 'guld'].find(L.har);
   if (over && (!bast || (over === 'diamant' && bast.typ === 'guld'))) return { ...NIVAER[over], ...(bast && { ring: bast.id }), niva: L.syns(over) ? over : bast ? bast.typ : 'vanlig' };
@@ -122,6 +123,7 @@ const UTSEENDE = {
 const mellan = ([a, b], m) => a + (b - a) * m;
 const farg = ([a, b], m) => `rgba(${[0, 1, 2].map(i => Math.round(mellan([a[i], b[i]], m)))},${mellan([a[3], b[3]], m).toFixed(3)})`;
 function rita(ctx, t) {
+  if (grumligt()) return;
   const B = window.__bat, mx = B.W / 2 / B.skala + 430, my = B.H / B.skala + 430;
   for (const q of ringar) {
     if (Math.abs(q.x - B.kam.x) > mx || Math.abs(q.y - B.kam.y) > my || !nabar(q, B)) continue;   // syns inte

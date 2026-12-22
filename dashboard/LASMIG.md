@@ -14,7 +14,8 @@ Utseendet ska vara enkelt, gammaldags och tråkigt (Melvin 2026-12-22): vit bakg
   den 22 december 2026 eller senare.
 - **Bottar:** alla inställningar per bott (level upp till 999, och hur mycket av spelet den har klarat), logga in och ut, flytta, slå av, lägga till, ta bort och ta tillbaka, och några som gäller alla.
 - **Platser:** alla guld- och diamantplatser på kartan just nu, och egna som man lägger ut och tar bort själv.
-- **Event:** 21 sorters liveevent för alla spelare, med styrka, tid, starttid och en ruta för om spelaren ska se eventet. Färdiga paket och egna sparade.
+- **Event:** 40 sorters liveevent för alla spelare, med styrka, tid, starttid och en ruta för om spelaren ska se eventet. Färdiga paket och egna sparade.
+  19 av dem är negativa (mindre tur, långsammare napp, fler hajar, dyrare butik, motvind) och startas på samma sätt. De tar aldrig bort något som spelaren har.
   Överst ligger Boss, där man väljer vilken, nivån (1 till 3) och i vilket område. Längre ner står de fyra bossar som kommer av sig själva härnäst.
   Samma lista finns på varje spelares sida och när man ger något till flera.
 - **Statistik:** dag för dag, topplistor, senaste fångster och hur långt spelarna har kommit. Bara riktiga spelare räknas.

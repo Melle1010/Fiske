@@ -91,7 +91,7 @@ export class Register {
     return p;
   }
   // gåvorna som väntar och som spelarens version av spelet förstår
-  attGe(p) { return p.admin.gavor.filter(g => !(Math.max(g.boss ? 4 : 0, NYARE[g.typ] || (g.antal && g.typ === 'fisk' ? 2 : 0)) > (p.kort.kan || 0))); }
+  attGe(p) { return p.admin.gavor.filter(g => !(Math.max(g.boss ? 4 : 0, g.haj === 'guld' ? 7 : 0, NYARE[g.typ] || (g.antal && g.typ === 'fisk' ? 2 : 0)) > (p.kort.kan || 0))); }
   // spelet har tagit emot gåvor
   fatt(nr, ids, nu) {
     const p = this.hamta(nr); if (!p || !Array.isArray(ids)) return;
@@ -124,7 +124,7 @@ export class Register {
         if (sort === 'fangst' && ord(x[1])) plus('plats_' + x[1]);
         else if (sort === 'salj') pengar('salt', x[0] && x[0][5], 4); else if (sort === 'saljalla') { plus('salj', hel(x[0], 1e5)); pengar('salt', x[1], 4); }
         else if (sort === 'hamta') pengar('hamtat', x[0], 4); else if (sort === 'kop' || sort === 'kort') pengar('kopt', x[1], 5);
-        else if (sort === 'haj') { plus(x[0] === 'mork' ? 'hajmork' : 'hajvit'); i[6] = (i[6] || 0) + 1; if (b) b[8]++; if (x[1]) { plus('hajfisk'); plus('hajvarde', hel(x[1][5])); } }
+        else if (sort === 'haj') { plus(x[0] === 'mork' ? 'hajmork' : x[0] === 'guld' ? 'hajguld' : 'hajvit'); if (x[0] === 'guld') plus('hajpengar', hel(x[3])); i[6] = (i[6] || 0) + 1; if (b) b[8]++; if (x[1]) { plus('hajfisk'); plus('hajvarde', hel(x[1][5])); } }
       }
       if (!this.inne.has(nr)) this.spara(p, nu);
     }
@@ -211,7 +211,7 @@ export function gava(g, krav) {
       return { typ: g.typ, sp: g.sp, storlek: g.storlek, look: g.look, orig: g.orig, ...(antal > 1 && { antal }) };
     }
     case 'event': { const { typ, ...e } = event(g, krav); return { typ: 'event', event: typ, ...e }; }
-    case 'haj': krav(['vit', 'mork', 'ingen'].includes(g.haj), 'Välj en haj.'); return { typ: 'haj', haj: g.haj };      // nästa kast blir en haj (prototyp/haj.js). ingen = ångra
+    case 'haj': krav(['vit', 'mork', 'guld', 'ingen'].includes(g.haj), 'Välj en haj.'); return { typ: 'haj', haj: g.haj };      // nästa kast blir en haj (prototyp/haj.js). ingen = ångra
     // tar bort något från spelaren. Utan antal eller fisk = allt. Spelet minns vad som togs, så att lamna kan ge tillbaka exakt det.
     case 'ta': {
       const ut = { typ: 'ta', vad: g.vad };

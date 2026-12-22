@@ -26,6 +26,7 @@
 .akv-kropp{will-change:transform}
 .akv-skugga{filter:drop-shadow(0 6px 4px rgba(0,30,60,.3))}
 .akv-fisk img{display:block;width:100%;height:auto}
+.akv-skugga[style]{position:relative;isolation:isolate}.akv-fisk .akv-skugga .fv-ov,.akv-fisk .akv-skugga .fv-ov2,.akv-fisk .akv-skugga .fv-ov::before,.akv-fisk .akv-skugga .fv-ov::after,.akv-fisk .akv-skugga .fv-ov2::before,.akv-fisk .akv-skugga .fv-ov2::after{animation:none}      /* mönstret i en annan världs utseende ligger still, så att det bara ritas en gång */
 .akv-namn{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);background:#fff;color:var(--ink);border-radius:14px;padding:4px 12px;font-size:17px;font-weight:900;white-space:nowrap;box-shadow:0 3px 0 var(--kant);filter:drop-shadow(0 6px 4px rgba(0,30,60,.3));opacity:0;transition:opacity .2s;pointer-events:none}
 .akv-fisk.visa .akv-namn{opacity:1}
 .akv-plus{position:absolute;white-space:nowrap;transform:translateX(-50%);color:#fff7c2;font-size:22px;font-weight:900;text-shadow:0 2px 0 #8a5d00,0 0 6px rgba(0,0,0,.35);pointer-events:none;animation:akvplus 1.6s ease-out forwards}

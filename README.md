@@ -294,12 +294,12 @@ Så ser 3D-vyn ut för alla (`prototyp/film.js`). Samma värld och samma spel so
 1. Första gången ritas några osynliga bilder medan båten ligger still, och telefonen tar tid på dem. Tar en bild mer än 24 ms sänks skärpan, i högst fyra steg.
 2. Medan man fiskar mäts varje bild, för en telefon kan bli varm. Under 34 bilder i sekunden sänks skärpan ett steg till. Speglingar, skuggor och ljus är kvar i alla steg.
 3. Telefoner som säger att de har 2 GB minne eller mindre, iPhone med iOS 16 eller äldre och den som har slagit på sparläge för surf har kvar de vanliga träden och slipper hämta de skarpa.
-4. Kraschar sidan, eller ger grafikkortet upp medan man fiskar, används de vanliga träden och lägre skärpa nästa gång. Händer det ändå igen blir det vanlig grafik, annars skulle spelet inte gå att öppna på den telefonen.
+4. Kraschar sidan, eller ger grafikkortet upp medan man fiskar, används de vanliga träden och lägre skärpa nästa gång. Händer det ändå igen blir det vanlig grafik i 30 dagar, annars skulle spelet inte gå att öppna på den telefonen. Sedan prövas filmgrafiken igen, med lägst skärpa.
 
 - Svaret sparas i webbläsaren (inte i det sparade spelet), så telefonen provas inte vid varje start. En sänkt skärpa prövas om efter en vecka.
-- I Profil går det att byta mellan Film och Vanlig. Den som väljer Vanlig har kvar det. Reglaget syns bara om telefonen kan ha filmgrafik.
-- Loggen i dashboarden visar vilken skärpa varje telefon fick, och när någon byter.
-- En dator utan grafikkort (som testerna) har vanlig grafik om man inte väljer något annat.
+- Spelaren kan inte välja grafik. Den som hade valt Vanlig medan det gick (22 december 2026) har fått filmgrafik igen.
+- Loggen i dashboarden visar vilken skärpa varje telefon fick, och om spelet kraschade.
+- En dator utan grafikkort (som testerna) har vanlig grafik. Med `Film.satt(true)` i konsolen visas filmgrafiken även där.
 - Speglingen i vattnet är en egen bild som görs om när skärmen ändrar storlek (helskärm, flikbyte, vriden telefon). Därför talar `rita()` i `pov3d.js` om för vattnet vilken bild som gäller varje gång det ritas. Flytta inte det därifrån, då blir vattnet enfärgat efter första storleksändringen.
 - `node test/natur.js` provar gränserna, bytena och att alla bilder finns. `node test/spegling.js` ritar vattnet på riktigt och kontrollerar att det alltid har speglingar, i båda lägena (båda behöver Playwright).
 

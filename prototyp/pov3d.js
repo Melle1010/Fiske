@@ -586,21 +586,9 @@ const arm = new THREE.Group();
   const jacka = JACKA, hud = new THREE.MeshLambertMaterial({ color: 0xf0b890, emissive: 0x3a2014 });
   const arm1 = new THREE.Mesh(skalaUv(new THREE.CapsuleGeometry(.075, .5, 8, 20), 4, 4), jacka); arm1.name = 'arm';
   const arm2 = new THREE.Mesh(arm1.geometry, jacka); arm2.name = 'overarm';
-  // handen håller om handtaget: handflatan till höger, fingrarna runt undersidan och tummen ovanpå (x åt höger, y uppåt, −z mot toppen)
-  const D = [], UPP = new THREE.Vector3(0, 1, 0), NAGEL = [1.1, 1.06, 1.1];
-  const kula = (r, x, y, z, sx = 1, sy = 1, sz = 1, f) => D.push([new THREE.SphereGeometry(r, 14, 10).scale(sx, sy, sz).translate(x, y, z), f || [1, 1, 1]]);
-  const led = (p, r) => { for (let i = 1; i < p.length; i++) { const a = new THREE.Vector3(...p[i - 1]), d = new THREE.Vector3(...p[i]).sub(a), L = d.length(); D.push([new THREE.CylinderGeometry(r[i], r[i - 1], L, 12, 1, true).translate(0, L / 2, 0).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UPP, d.normalize())).translate(...p[i - 1]), [1, 1, 1]]); } p.forEach((q, i) => kula(r[i], ...q)); };
-  for (let k = 0; k < 4; k++) {
-    const z = -.036 + k * .0215, l = [.95, 1, .97, .88][k];
-    led([[.036, .014, z], [.031 * l, -.02 * l, z - .002], [.004, -.031 * l, z - .003], [-.0215 * l, -.017, z - .002], [-.0265 * l, .001, z], [-.02, .0145 * l, z + .001]], [.0122, .0114, .0108, .0102, .0097, .0084]);
-    kula(.0062, -.0245, .0195 * l, z + .001, .5, 1.05, .95, NAGEL);
-  }
-  kula(.03, .031, .008, .002, .62, .95, 1.62); kula(.026, .03, .006, .045, .85, .95, 1.3); kula(.02, .017, .017, .03, 1, .8, 1.5);
-  led([[.02, .021, .03], [.008, .0305, .002], [-.003, .0285, -.03]], [.0142, .0128, .0108]); kula(.0085, -.004, .0365, -.033, .85, .35, 1.15, NAGEL);
-  const n1 = new THREE.Mesh(slaIhop(D.map(d => d[0]), D.map(d => d[1])), hud); hud.vertexColors = true; n1.name = 'hand'; n1.scale.setScalar(1.12);
-  const mudd = new THREE.Mesh(new THREE.CylinderGeometry(.054, .057, .06, 18), new THREE.MeshLambertMaterial({ color: 0x2a2224 })); mudd.name = 'mudd';
-  const led1 = new THREE.Mesh(new THREE.CylinderGeometry(.031, .037, 1, 16), new THREE.MeshLambertMaterial({ color: hud.color, emissive: hud.emissive })); led1.name = 'handled';
-  arm.add(arm1, arm2, n1, mudd, led1);
+  const n1 = new THREE.Mesh(new THREE.SphereGeometry(.045, 14, 10).scale(1.05, .9, 1.3), hud); n1.name = 'hand';      // en enkel boll, med flit (Melvin 2026-12-22)
+  const mudd = new THREE.Mesh(new THREE.CylinderGeometry(.068, .068, .05, 14), new THREE.MeshLambertMaterial({ color: 0x2a2224 })); mudd.name = 'mudd';
+  arm.add(arm1, arm2, n1, mudd);
 }
 scene.add(arm);
 // den egna kroppen, som man ser om man tittar ner: han sitter gränsle över toften med vänster hand på knäet. Högerarmen håller
@@ -937,28 +925,24 @@ function uppdateraSpo(t, dt, fas, ft, bort, ner) {       // bort: hur långt fr�
   const p1 = start.clone().addScaledVector(dir, L / 3), p2 = start.clone().addScaledVector(dir, L / 1.5).addScaledVector(ned, .16);
   [start, p1, p2, topp].forEach((q, i) => SU['u' + 'ABCD'[i]].value.copy(fastIKroppen(q)));
   const UPP = V3(0, 1, 0);
-  const kb = sstep(.12, .55, bort);          // tittar man runt kortas spöets ände bakom handen, annars sticker den ut genom armen
-  SU.uKap.value = .16 * kb; SU.uT.value = t;
+  const kb = sstep(.12, .55, bort);          // så mycket man tittar runt
+  SU.uKap.value = .16; SU.uT.value = t;      // spöets ände bakom handen kapas, annars sticker den ut genom armen
   // rullen vevar in lina medan man drar
   const vevar = fas === 'drillar' ? 8 + Math.sin(t * 2.6) * 4 : fas === 'boss' && window.Boss.strid && window.Boss.strid.lage === 'drar' ? 11 : 0;
   vevFart += (vevar - vevFart) * Math.min(1, dt * 7); SU.uVev.value = (SU.uVev.value + vevFart * dt) % 6.2832;
   // armen och handen som håller handtaget
   const u = HAND_S / L, w = 1 - u;            // punkten på kurvan och åt vilket håll den går där (samma kurva som i spomodell.js)
-  const hq = V3(0, 0, 0).addScaledVector(start, w * w * w).addScaledVector(p1, 3 * w * w * u).addScaledVector(p2, 3 * w * u * u).addScaledVector(topp, u * u * u);
+  const hp = V3(0, 0, 0).addScaledVector(start, w * w * w).addScaledVector(p1, 3 * w * w * u).addScaledVector(p2, 3 * w * u * u).addScaledVector(topp, u * u * u);
   const tang = V3(0, 0, 0).addScaledVector(p1.clone().sub(start), w * w).addScaledVector(p2.clone().sub(p1), 2 * w * u).addScaledVector(topp.clone().sub(p2), u * u).normalize();
-  const hx = V3(0, 0, 0).crossVectors(tang, UPP).normalize(), hy = V3(0, 0, 0).crossVectors(hx, tang);
-  const hp = hq.clone().addScaledVector(hx, .036).addScaledVector(tang, -.06);      // handleden
   // rakt fram syns bara en bit av underarmen; tittar man runt (kb) får armen en armbåge och sitter fast i axeln
   const rak = grepp.clone().add(V3(.26, -.62, .5));
   const axel = rak.clone().lerp(V3(.24, -.3, .12), kb), armbage = rak.clone().lerp(hp, .45).lerp(V3(grepp.x + .22, -.6, -.2), kb), riktn = hp.clone().sub(armbage);
   const handM = arm.getObjectByName('hand'), mudd = arm.getObjectByName('mudd');
-  const stallArm = (m, a, b, br = 1) => { const d = b.clone().sub(a); m.position.copy(a).addScaledVector(d, .5); m.scale.set(br, (d.length() + .08) / .65, br); m.quaternion.setFromUnitVectors(UPP, d.normalize()); };
+  const stallArm = (m, a, b) => { const d = b.clone().sub(a); m.position.copy(a).addScaledVector(d, .5); m.scale.set(1, (d.length() + .08) / .65, 1); m.quaternion.setFromUnitVectors(UPP, d.normalize()); };
   stallArm(arm.getObjectByName('overarm'), axel, armbage);
-  stallArm(arm.getObjectByName('arm'), armbage, armbage.clone().addScaledVector(riktn, .8), .8);
-  mudd.position.copy(armbage).addScaledVector(riktn, .86); mudd.quaternion.setFromUnitVectors(UPP, riktn.clone().normalize());
-  handM.position.copy(hq); handM.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(hx, hy, tang.clone().negate()));
-  const led1 = arm.getObjectByName('handled'), a = armbage.clone().addScaledVector(riktn, .82), d = hp.clone().sub(a);      // handleden, från muddens insida in i handen
-  led1.position.copy(a).addScaledVector(d, .5); led1.scale.y = d.length() + .015; led1.quaternion.copy(mudd.quaternion);
+  stallArm(arm.getObjectByName('arm'), armbage, armbage.clone().addScaledVector(riktn, .8));
+  mudd.position.copy(armbage).addScaledVector(riktn, .87); mudd.quaternion.setFromUnitVectors(UPP, riktn.clone().normalize());
+  handM.position.copy(hp.clone().add(V3(.012, -.01, .01))); handM.quaternion.copy(new THREE.Quaternion().setFromUnitVectors(V3(0, 0, -1), tang));
   arm.position.copy(kropp.position); arm.quaternion.copy(kropp.quaternion);
   return fastIKroppen(topp);
 }

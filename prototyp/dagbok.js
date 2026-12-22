@@ -18,7 +18,7 @@ const forra = sist;
 
 let sparas = 0, antal = 0, bratt = false;
 function spara() { clearTimeout(sparas); sparas = 0; try { localStorage.setItem(NYCKEL, JSON.stringify({ sist, ko })); } catch (e) {} }      // fullt: det sparade spelet är viktigare
-const fisk = f => [f.sp, f.storlek, f.look, f.orig, Math.round(f.kg * 1000) / 1000, Math.round(f.pris), f.uid, ...(f.boss ? [f.boss] : [])];
+const fisk = f => [f.sp, f.storlek, f.look, f.orig, Math.round(f.kg * 1000) / 1000, Math.round(f.pris), f.uid, ...(f.boss ? f.bossNiva ? [f.boss, f.bossNiva] : [f.boss] : [])];
 function skriv(sort, ...data) {
   try {
     const s = S(), B = window.__bat, p = B && B.redo ? B.bat : s.batPlats || {}, nu = Date.now();
@@ -72,7 +72,7 @@ skriv('start', +(document.querySelector('meta[name=version]')?.content || '0').s
 addEventListener('DOMContentLoaded', () => {
   lager(); kollaLevel();
   const L = window.LIVE; if (!L) return;
-  let pagar = new Map(L.aktiva.map(e => [e.id, e])); const rad = e => [e.typ.id, e.procent, e.visa ? 1 : 0, e.typ.boss || ''];
+  let pagar = new Map(L.aktiva.map(e => [e.id, e])); const rad = e => [e.typ.id, e.procent, e.visa ? 1 : 0, e.typ.boss ? e.typ.boss.id : '', e.typ.niva || 0];
   L.vidAndring(() => {
     const nya = new Map(L.aktiva.map(e => [e.id, e]));
     for (const [id, e] of nya) if (!pagar.has(id)) skriv('event', 1, ...rad(e));

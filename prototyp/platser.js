@@ -89,11 +89,11 @@ const vilar = (typ, nu) => minne.vila[typ] > nu && minne.vila[typ] <= nu + TYPER
 function fangat(plats) {
   const q = plats && ringar.find(r => r.id === plats.ring);
   if (!q || q.borta) return;
-  const nu = Date.now();
-  if (q.delad && !q.borjad) { q.borjad = true; if (vilar(q.typ, nu)) q.kvar = 1; }
+  const nu = Date.now(), egen = String(q.id)[0] === 'm';       // utlagd av Melvin från dashboarden: räcker till så många fångster som han har valt
+  if (q.delad && !q.borjad) { q.borjad = true; if (!egen && vilar(q.typ, nu)) q.kvar = 1; }
   if (--q.kvar <= 0) q.borta = .001;
   if (!q.delad) return;
-  if (q.borta && !vilar(q.typ, nu)) minne.vila[q.typ] = nu + slump(...TYPER[q.typ].vanta) * 1000;
+  if (q.borta && !egen && !vilar(q.typ, nu)) minne.vila[q.typ] = nu + slump(...TYPER[q.typ].vanta) * 1000;
   for (const i of Object.keys(minne.tagna)) if (!(minne.tagna[i][1] > nu - 60e3)) delete minne.tagna[i];
   minne.tagna[q.id] = [q.kvar, q.slut];
   try { localStorage.setItem(NYCKEL, JSON.stringify(minne)); } catch (e) {}

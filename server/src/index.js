@@ -168,6 +168,8 @@ export class Varld extends DurableObject {
   // Tar i bruk det som är ändrat i dashboarden: sparar det, låter bottarna fortsätta där de är och kopplar bort den som är stängd
   async taIBruk({ val, sparade, forst, sist }, stang, nu) {
     await this.ctx.storage.put(sparade ? { skotsel: val, bottar: sparade } : { skotsel: val });
+    // egna guld- eller diamantplatser har lagts ut eller tagits bort: alla får hela listan igen
+    if (JSON.stringify(val.egnaPlatser) !== JSON.stringify(this.val.egnaPlatser)) { this.platser = null; for (const b of this.batar.values()) b.platsT = 0; }
     this.val = val; if (sparade) this.bottarSparade = sparade;
     if (this.bottar) this.bottar = new Bottar(structuredClone(sparade), nu, val, forst, sist);
     await this.stallKlockan();
@@ -219,7 +221,7 @@ export class Varld extends DurableObject {
   skickaPlatser(alla, nu) {
     if (!alla.length) return;
     try {
-      if (!this.platser || nu >= this.platser.nasta) this.platser = platserNu(nu);
+      if (!this.platser || nu >= this.platser.nasta) this.platser = platserNu(nu, this.val.egnaPlatser);
       for (const [ws, b] of alla) {
         const nya = this.platser.finns.filter(p => p.till > nu && (!b.platsT || p.fran > b.platsT));
         if (!b.platsT || nya.length) { try { ws.send(JSON.stringify({ platser: nya.map(p => [p.id, p.typ, p.x, p.y, p.antal, Math.round((p.till - nu) / 1000)]), allt: b.platsT ? 0 : 1 })); } catch (e) {} }

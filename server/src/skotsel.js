@@ -16,6 +16,9 @@
 //            { gor: 'inne', antal } | { gor: 'pass', min, max } | { gor: 'dygn', timmar }
 //                                                                    hur många bottar som är inne samtidigt, hur många minuter de är inne,
 //                                                                    och hur mycket de spelar när ingen riktig spelare är inne
+//            { gor: 'nyplats', id, typ, x, y, antal, minuter }       lägger ut en egen guld- eller diamantplats (typ: 'guld' | 'diamant') på
+//                                                                    närmaste öppna vatten. antal = fångster för varje spelare
+//            { gor: 'tabortplats', id }                              tar bort en egen plats
 //            { gor: 'ge', nr: [nr], id, gava }                       ger spelare något (gava() i register.js). id väljs av sidan
 //            { gor: 'angragava', nr, id }                            tar tillbaka en gåva som inte har kommit fram
 //            { gor: 'anteckna', nr, text }                           Melvins egen anteckning om en spelare
@@ -29,13 +32,15 @@
 import { rentNamn, RESERV } from './namn.js';
 import { bottlista, levelVid, timVid, xpVid, oppnaVid, Bottar, BATTYPER, INNE, PASSTID, DYGN, LEVEL_MAX, OPPET_MAX, TAK_MAX } from './bottar.js';
 import { gava, MAX_GAVOR } from './register.js';
+import { platserNu, narmasteVatten } from './platser.js';
 
-const MAX_BOTTAR = 40, MAX_INNE = 20, MAX_DOLDA = 500, MAX_STANGDA = 200, MAX_MINUTER = 24 * 60, TILLS_VIDARE = 9e15;
+const MAX_BOTTAR = 40, MAX_INNE = 20, MAX_DOLDA = 500, MAX_STANGDA = 200, MAX_MINUTER = 24 * 60, MAX_PLATSER = 30, TILLS_VIDARE = 9e15;
 
 // Det som är ändrat från dashboarden. Sparas i objektets lagring (nyckeln "skotsel").
 // bottar = ändringar per bott, egna = nya bottar, dolda = namn som inte visas,
+// egnaPlatser = guld- och diamantplatser som Melvin har lagt ut, som i platser.js. Deras id börjar på m, det känner spelet igen dem på.
 // stangda = [{ id, nat, namn, till }], nat = spelarens nätadress. Den tas bort när tiden är slut (alarm i index.js) och visas aldrig.
-export const tomt = () => ({ bottar: {}, egna: [], inne: INNE, dolda: [], stangda: [], pass: PASSTID, dygn: DYGN });
+export const tomt = () => ({ bottar: {}, egna: [], inne: INNE, dolda: [], stangda: [], pass: PASSTID, dygn: DYGN, egnaPlatser: [] });
 
 const nyckel = namn => namn.toLowerCase();
 export const visatNamn = (val, namn, dold = false) => namn && (dold || val.dolda.some(d => nyckel(d) === nyckel(namn))) ? RESERV : namn;
@@ -157,6 +162,20 @@ function gor(v, k, nu) {
       const w = new Bottar(sparade, nu, val); w.flytta(B.id, k.x, k.y);
       return { val, sparade: structuredClone(w.spara()), forst: null, sist: null, logg: 'Flyttade botten ' + B.namn };
     }
+    case 'nyplats': {
+      krav(typeof k.id === 'string' && /^m[a-z0-9]{6,14}$/.test(k.id), 'Fel id.');
+      if (val.egnaPlatser.some(p => p.id === k.id)) return null;
+      krav(['guld', 'diamant'].includes(k.typ), 'Välj guld eller diamant.'); krav(Number.isFinite(k.x) && Number.isFinite(k.y), 'Välj en plats på kartan.');
+      krav(Number.isInteger(k.antal) && k.antal >= 1 && k.antal <= 50, 'Skriv ett antal fångster mellan 1 och 50.');
+      krav(Number.isInteger(k.minuter) && k.minuter >= 1 && k.minuter <= 10080, 'Skriv en tid mellan 1 minut och 7 dygn.');
+      val.egnaPlatser = val.egnaPlatser.filter(p => p.till > nu); krav(val.egnaPlatser.length < MAX_PLATSER, `Det går att ha högst ${MAX_PLATSER} egna platser samtidigt.`);
+      const [x, y] = narmasteVatten(k.x, k.y); val.egnaPlatser.push({ id: k.id, typ: k.typ, x, y, antal: k.antal, fran: nu, till: nu + k.minuter * 60e3 });
+      logg = `La ut en ${k.typ}plats: ${k.antal} fångster, ${k.minuter} minuter`; break;
+    }
+    case 'tabortplats': {
+      const p = val.egnaPlatser.find(p => p.id === k.id && p.till > nu); krav(p, 'Den platsen har redan försvunnit.');
+      val.egnaPlatser = val.egnaPlatser.filter(q => q !== p); logg = `Tog bort en ${p.typ}plats`; break;
+    }
     case 'dolj': {
       const namn = rentNamn(k.namn); krav(namn !== RESERV, 'Det namnet visas redan som Fiskare.');
       if (visatNamn(val, namn) !== namn) return null;
@@ -246,6 +265,7 @@ function lage(v, nu) {
   return {
     nu, vaken, spelare, bottar, inne: val.inne, pass: val.pass, dygn: val.dygn,
     borttagna: alla.filter(B => val.bottar[B.id] && val.bottar[B.id].borta).map(B => ({ id: B.id, namn: B.namn, level: levelVid(B.start) })),
+    platser: platserNu(nu, val.egnaPlatser).finns.map(p => ({ id: p.id, typ: p.typ, x: p.x, y: p.y, antal: p.antal, fran: Math.round(p.fran), till: Math.round(p.till), egen: p.id[0] === 'm' })),
     dolda: val.dolda, stangda: val.stangda.filter(s => s.till > nu).map(({ id, namn, till }) => ({ id, namn, till })),
     granser: { level: LEVEL_MAX, bottar: MAX_BOTTAR, inne: MAX_INNE, omraden: OPPET_MAX, batar: BATTYPER },
   };

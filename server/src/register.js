@@ -87,7 +87,7 @@ export class Register {
     return p;
   }
   // gåvorna som väntar och som spelarens version av spelet förstår
-  attGe(p) { return p.admin.gavor.filter(g => !((g.boss ? 3 : NYARE[g.typ] || (g.antal && g.typ === 'fisk' ? 2 : 0)) > (p.kort.kan || 0))); }
+  attGe(p) { return p.admin.gavor.filter(g => !((g.boss ? 4 : NYARE[g.typ] || (g.antal && g.typ === 'fisk' ? 2 : 0)) > (p.kort.kan || 0))); }
   // spelet har tagit emot gåvor
   fatt(nr, ids, nu) {
     const p = this.hamta(nr); if (!p || !Array.isArray(ids)) return;

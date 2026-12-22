@@ -338,6 +338,8 @@ const GUBBE = {
   siktar: [230, 145, 170, 50], kastar: [280, 110, 45, 50], vantar: [285, 120, 45, 50], drillar: [270, 170, 50, 50],
   'fangst-utan-fisk': [115, 100, 45, 50], 'fangst-hander': [115, 100, 45, 50],
 };
+// i de andra världarna har den första båten en paddel, och gubben sitter vänd framåt (rita_gubbe.py C paddla0|paddla|paddla2)
+if (window.VARLD && !window.VARLD.hemma) Object.assign(GUBBE, { paddla0: [150, 170, 50, 60], paddla: [150, 170, 50, 60], paddla2: [150, 170, 50, 60] });
 const GBILD = {};
 for (const k in GUBBE) GBILD[k] = bild('img/gubbe/' + k + '.webp');
 // spöet är en egen bild som ligger mellan gubben och hans händer (<läge>-over.webp), så att det syns vilket spö man har. Bilderna tas av
@@ -362,7 +364,8 @@ function gubbBild(k) {
 const STAR = { siktar: 1, kastar: 1, drillar: 1, fangst: 1 };
 // var gubben sitter i båten (cm från båtens mitt) och åt vilket håll han tittar
 const ROD_POS = { x: -3, y: 0, r: Math.PI };       // ror: tittar mot aktern, årtullarna hamnar vid båtens årtullar
-const motorPos = b => ({ x: 70 - b.mitt, y: 0, r: 0 });   // motorbåt: sitter vid motorn i aktern och tittar framåt
+const motorPos = b => b.styr ? { x: b.styr[0], y: b.styr[1], r: 0 } : { x: 70 - b.mitt, y: 0, r: 0 };   // motorbåt: sitter vid motorn i aktern och tittar framåt, eller vid ratten (styr, i de andra världarna)
+const akPos = b => b.motor ? motorPos(b) : b.paddel ? { x: -9, y: 0, r: 0 } : ROD_POS;      // där han sitter medan båten åker
 const FISK_POS = { x: -9, y: 0, r: Math.PI / 2 };  // fiskar: sitter på mittoften och tittar åt styrbord (eller babord, se kasta())
 const TOPP = { siktar: [-160, 82], kastar: [228, 26], vantar: [234, 44], drillar: [168, 70] };   // spötoppen i gubbens cm
 const FLOTE = [300, 58];                            // där flötet landar (gubbens cm)
@@ -577,12 +580,12 @@ function ritaMedSkugga(im, x, y, b, h, oskarpa, alfa, so, egen) {
   ritaTonad(im, x, y, b, h, egen);
 }
 function ritaGubbe(t, f, bn, fiskPos, egen) {
-  const motor = bn.motor, g = f.fas === 'ror' ? (motor ? motorPos(bn) : ROD_POS) : fiskPos;
+  const motor = bn.motor, g = f.fas === 'ror' ? akPos(bn) : fiskPos;
   ctx.save();
   ctx.translate(g.x * CM, g.y * CM); ctx.rotate(g.r);
   const so = STAR[f.fas] ? 9 : 5;                      // står han kastar han längre skugga
   let k = f.fas;
-  if (k === 'ror') k = motor ? 'sitter' : ['ror0', 'ror', 'ror2', 'ror'][Math.floor((f.rodd % 1) * 4)];
+  if (k === 'ror') k = motor ? 'sitter' : (bn.paddel ? ['paddla0', 'paddla', 'paddla2', 'paddla'] : ['ror0', 'ror', 'ror2', 'ror'])[Math.floor((f.rodd % 1) * 4)];
   if (k === 'napp') k = 'vantar';
   if (k === 'haj') k = 'sitter';
   if (k === 'boss') k = 'drillar';
@@ -704,7 +707,7 @@ function ritaBat(t, plats = bat, f = fiske, b = batNu(), fiskPos = FISK_POS, sti
   const ror = f.fas === 'ror' && b.ror && batIm(b, stil, true);
   const im = ror && ror.complete && ror.naturalWidth ? ror : batIm(b, stil);
   if (!im.complete || !im.naturalWidth) return;
-  const BL = b.lang * CM, BH = 200 * CM, BOX = b.mitt * CM;
+  const BL = b.lang * CM, BH = (b.bred || 200) * CM, BOX = b.mitt * CM;
   ctx.save();
   ctx.translate(plats.x, plats.y);
   ctx.rotate(plats.h + Math.sin(t * 1.9) * .018);
@@ -1023,7 +1026,7 @@ function akTill(x, y) {
 function klar() {
   return ritadVid >= 0 && !!(window.UPPLASNING && window.UPPLASNING.sparrar.length) && [...Object.values(KARTBILD), ...window.KartNatur.bilder, ...Object.values(GBILD), ...Object.values(HANDER), ...spoBilder(), batIm(batNu(), minStil())].every(i => i.complete);
 }
-window.__bat = { start: START, get klar() { return klar(); }, ritaBat, gubbBild, flytta, akTill, ritaNu: n => { if (n !== ritadVid) ritaNu(n); }, bakomKort, bat, kam, fiske, kasta, hugg, slutaFiska, avbrytVanta: () => { zoomKvar = 0; }, vantaOm: () => { if (zoomKvar > 0) zoomKvar = ZOOM_VANTA; }, get zoom() { return zoom; }, get zoomKvar() { return zoomKvar; }, fiskPos: FISK_POS, CM, batNu, VE, get terrBild() { const im = KARTBILD['img/terrang.png']; return im && im.complete && im.naturalWidth ? im : null; }, salt: (x, y) => window.saltVid ? window.saltVid(x, y) : 0, get kortOppet() { return kortOppet; }, strand, fritt, get bojar() { return bojar; }, get spar() { return spar; }, set spar(v) { spar = v; }, get mal() { return mal; }, get vag() { return vag; }, get kastarSnart() { return kastaSen; }, planera, steg: (dt, t) => uppdatera(dt, t), get hall() { return hall; }, get splash() { return splash.length; }, gl: !!prog };
+window.__bat = { start: START, akPos, get klar() { return klar(); }, ritaBat, gubbBild, flytta, akTill, ritaNu: n => { if (n !== ritadVid) ritaNu(n); }, bakomKort, bat, kam, fiske, kasta, hugg, slutaFiska, avbrytVanta: () => { zoomKvar = 0; }, vantaOm: () => { if (zoomKvar > 0) zoomKvar = ZOOM_VANTA; }, get zoom() { return zoom; }, get zoomKvar() { return zoomKvar; }, fiskPos: FISK_POS, CM, batNu, VE, get terrBild() { const im = KARTBILD['img/terrang.png']; return im && im.complete && im.naturalWidth ? im : null; }, salt: (x, y) => window.saltVid ? window.saltVid(x, y) : 0, get kortOppet() { return kortOppet; }, strand, fritt, get bojar() { return bojar; }, get spar() { return spar; }, set spar(v) { spar = v; }, get mal() { return mal; }, get vag() { return vag; }, get kastarSnart() { return kastaSen; }, planera, steg: (dt, t) => uppdatera(dt, t), get hall() { return hall; }, get splash() { return splash.length; }, gl: !!prog };
 // för omraden.js (spärrarna mellan områdena)
 Object.defineProperties(window.__bat, { skala: { get: () => S }, W: { get: () => W }, H: { get: () => H }, CY: { get: () => CY }, vkant: { get: () => VK }, redo: { get: () => !!D }, varld: { get: () => [KW * VE, KH * VE] }, tillVarld: { value: tillVarld } });
 })();

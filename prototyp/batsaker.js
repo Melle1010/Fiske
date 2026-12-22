@@ -258,21 +258,21 @@ async function iSpelet(bat, stil, skala, miljo, ton, vila) {
     const s = await byggSak(id, stil.art, bat), bort = []; placera(s, id, bat, plats, skala); await vila();
     s.traverse(o => {
       if (o.isPointLight) { bort.push(o); return; }
-      if (o.userData.rors) rors.push(o); if (o.userData.sken) ljus.push([o, null]);
-      const m = o.material; if (!m || mat.has(m)) return; mat.add(m);
-      if (m.uniforms) { if (m.uniforms.ton) m.uniforms.ton.value = ton; return; }
-      if (m.userData.ljus) ljus.push([o, m.userData.ljus]);
-      if (!m.isMeshStandardMaterial) return;
-      const innan = m.onBeforeCompile, nyckel = 'spel' + (Object.hasOwn(m, 'onBeforeCompile') ? 'duk' : ''); m.envMap = miljo;
-      m.onBeforeCompile = (sh, r) => { innan.call(m, sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <colorspace_fragment>', SLUT); }; m.customProgramCacheKey = () => nyckel;
+      if (o.userData.rors) rors.push(o); if (o.userData.sken) ljus.push([o.material, null]);
+      for (const m of o.material ? [].concat(o.material) : []) { if (mat.has(m)) continue; mat.add(m);
+      if (m.uniforms) { if (m.uniforms.ton) m.uniforms.ton.value = ton; continue; }
+      if (m.userData.ljus) ljus.push([m, m.userData.ljus]);
+      if (!m.isMeshStandardMaterial) continue;
+      const innan = m.onBeforeCompile, nyckel = 'spel' + (Object.hasOwn(m, 'onBeforeCompile') ? 'duk' : ''); m.envMap = miljo; if (m.clearcoat) m.clearcoat *= .25;
+      m.onBeforeCompile = (sh, r) => { innan.call(m, sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <colorspace_fragment>', SLUT); }; m.customProgramCacheKey = () => nyckel; }
     });
     bort.forEach(o => o.removeFromParent()); g.add(s);
   }
   return { g,
     steg(t, morker, himmel) {
       uT.value = t; for (const o of rors) o.userData.rors(t);
-      for (const m of mat) if (m.envMap) m.envMapIntensity = .75 * himmel;
-      for (const [o, m] of ljus) { const bl = 1 + .04 * Math.sin(t * 9 + o.id); if (m) o.material.emissiveIntensity = lerp(m[0], m[1], morker) * bl; else o.material.opacity = lerp(.08, .85, morker) * bl; }
+      for (const m of mat) if (m.envMap) m.envMapIntensity = (m.metalness > .5 ? .7 : .12) * himmel;      // himlens ljus på det matta finns redan i vyns lampor
+      for (const [m, l] of ljus) { const bl = 1 + .04 * Math.sin(t * 9 + m.id); if (l) m.emissiveIntensity = lerp(l[0], l[1], morker) * bl; else m.opacity = lerp(.08, .85, morker) * bl; }
     },
     slang() { g.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.dispose && o.isInstancedMesh) o.dispose(); }); for (const m of mat) { if (m.map && m.map !== glod()) m.map.dispose(); if (m.uniforms && m.uniforms.bild && m.uniforms.bild.value) m.uniforms.bild.value.dispose(); m.dispose(); } } };
 }
@@ -305,5 +305,12 @@ async function iSpeletGles(bat, stil, skala, tex) {
   return { g, steg(vridning, alfa, morker, ton) { for (const s of plana) s.rotation.y = vridning; for (const m of mat) { m.opacity = alfa; m.color.setRGB(ton[0], ton[1], ton[2]); } for (const l of lampor) l.material.opacity = alfa * lerp(.12, .95, morker); },
     slang() { for (const m of mat) m.dispose(); for (const l of lampor) { l.material.dispose(); if (l.isPoints) l.geometry.dispose(); } } };
 }
+// en osynlig av varje sort, så att grafikprogrammen för andras båtar byggs i förväg
+function prov() {
+  const g = new THREE.Group(), p = new THREE.BufferGeometry(); for (const a of ['position', 'color']) p.setAttribute(a, new THREE.BufferAttribute(new Float32Array(3), 3));
+  g.add(new THREE.Mesh(dukG, dukMat('sverige')), new THREE.Mesh(ruta, new THREE.MeshBasicMaterial({ map: glod(), transparent: true, alphaTest: .3 })), new THREE.Mesh(stangG, new THREE.MeshBasicMaterial({ transparent: true })), sken(0xffffff, 1),
+    new THREE.Points(p, new THREE.PointsMaterial({ map: glod(), vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })));
+  g.visible = false; return g;
+}
 
-window.BATSAKER = { byggSak, stallSak, klocka, TROFE, iSpelet, iSpeletGles };
+window.BATSAKER = { byggSak, stallSak, klocka, TROFE, iSpelet, iSpeletGles, prov };

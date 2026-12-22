@@ -246,12 +246,14 @@ window.batRita = (ctx, t) => {
     else if (Math.abs(s.mx - B.kam.x) < mx + s.L + 100 && Math.abs(s.my - B.kam.y) < my + s.L + 100) ritaBom(ctx, s, t);   // bara bommar som syns
   }
   for (const s of sparrar) if (s.oppen === 0) ritaSkylt(ctx, s);
-  kollaNarhet();
+  kollaNarhet(t);
 };
 
 // ---------------- kortet vid spärren ----------------
 const el = (html) => { const d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; };
 let kort = null, kortFor = null;
+const KORT_TID = 10;            // sekunder innan kortet försvinner av sig själv (Melvin 2026-12-22)
+let kortVisat = 0, forraT = 0;  // hur länge kortet har synts; tiden står still i andra flikar och när spelet är i bakgrunden
 const avvisad = {};   // spärrar man har stängt kortet för; visas igen när båten har åkt en bit bort
 function flikHojd() { const f = document.getElementById('flikar'); return f ? Math.max(0, innerHeight - f.getBoundingClientRect().top) : 0; }
 function kravRad(ok, text, status) {
@@ -274,14 +276,21 @@ function visaKort(s) {
     ${kravRad(okP, `Fiskekortet kostar ${kr(o.kr)}`, `Du har ${kr(p)}`)}
     ${tips ? `<p class="omr-tips">${tips}</p>` : ''}
     <button class="knapp gron" data-a="kop" ${ok ? '' : 'disabled'}><span>Köp fiskekort för ${kr(o.kr)}</span></button>
-    <button class="omr-stang" data-a="stang">Inte nu</button>
+    <button class="knapp vit-bla" data-a="stang"><span>Inte nu</span></button>
   </div>`);
   kort.style.bottom = (flikHojd() + 14) + 'px';
-  kort.querySelector('[data-a=stang]').onclick = () => { avvisad[o.id] = 1; stangKort(); };
+  kort.querySelector('[data-a=stang]').onclick = avvisaKort;
   kort.querySelector('[data-a=kop]').onclick = () => kop(s);
-  scen.appendChild(kort); kortFor = s;
+  scen.appendChild(kort); kortFor = s; kortVisat = 0;
 }
 function stangKort() { if (kort) kort.remove(); kort = null; kortFor = null; }
+// "Inte nu", eller när tiden har gått: kortet tonas bort och kommer tillbaka först när båten har varit en bit bort (eller vid tryck på skylten)
+function avvisaKort() {
+  if (!kort) return;
+  const k = kort;
+  avvisad[kortFor.o.id] = 1; kort = null; kortFor = null;
+  k.classList.add('borta'); setTimeout(() => k.remove(), 300);
+}
 function seg(x, y, s) {    // avstånd från (x, y) till bommens linje
   const dx = s.bx - s.ax, dy = s.by - s.ay, l2 = dx * dx + dy * dy;
   const k = Math.max(0, Math.min(1, ((x - s.ax) * dx + (y - s.ay) * dy) / l2));
@@ -297,8 +306,9 @@ function lastOm() {
   if (window.batHinder(B.bat.x, B.bat.y) < 60) { B.bat.x = 7000; B.bat.y = 15600; B.kam.x = B.bat.x; B.kam.y = B.bat.y; B.bat.v = 0; }
 }
 let senast = '';
-function kollaNarhet() {
+function kollaNarhet(t) {
   if (!document.getElementById('vy-bat').classList.contains('aktiv')) return;
+  const dt = Math.min(.5, Math.max(0, t - forraT)); forraT = t;
   for (const s of sparrar) {
     if (s.oppen) continue;
     const d = avstand(s);
@@ -308,6 +318,7 @@ function kollaNarhet() {
   if (kortFor && avstand(kortFor) > 900) stangKort();
   // håll kortets siffror aktuella (pengar och arter kan ändras medan det är öppet)
   if (kortFor) { const k = antalArter() + '|' + pengar(); if (k !== senast) { senast = k; const s = kortFor; visaKort(s); } }
+  if (kortFor && (kortVisat += dt) >= KORT_TID) avvisaKort();
 }
 // tryck på en skylt öppnar kortet
 let ner = null;

@@ -1,5 +1,5 @@
 /* OMRÅDEN: kortet vid bommen, listan över områden och firandet (omraden.js) */
-.omr-kort{position:absolute;left:50%;transform:translateX(-50%);width:min(460px,calc(100% - 24px));z-index:5;background:#fff;border-radius:28px;padding:16px 18px 6px;box-shadow:0 5px 0 var(--kant),0 14px 40px rgba(20,36,61,.3);animation:omrUpp .35s cubic-bezier(.2,1.3,.4,1)}
+.omr-kort{position:absolute;left:50%;transform:translateX(-50%);width:min(460px,calc(100% - 24px));z-index:5;background:#fff;border-radius:28px;padding:16px 18px 20px;box-shadow:0 5px 0 var(--kant),0 14px 40px rgba(20,36,61,.3);animation:omrUpp .35s cubic-bezier(.2,1.3,.4,1)}
 .omr-kort h3,.omr-lista h3{margin:0 0 6px;font-size:28px;font-weight:900;line-height:1.15;color:var(--ink)}
 .omr-liten{margin:0 0 2px;font-size:16px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:#b0352c}
 .omr-text{margin:0 0 14px;font-size:19px;line-height:1.35;color:var(--ink2)}
@@ -14,7 +14,8 @@
 .omr-krav.ok i::after,.omr-lista li.ok i::after{content:"";position:absolute;left:7px;top:2px;width:7px;height:13px;border:solid #fff;border-width:0 4px 4px 0;transform:rotate(45deg)}
 .omr-kort .knapp{width:100%;margin-top:4px;min-height:62px;font-size:23px}
 .omr-kort h3{font-size:25px;margin-bottom:10px}
-.omr-stang{display:block;width:100%;margin-top:2px;padding:10px;border:none;background:none;font:inherit;font-size:20px;font-weight:800;color:var(--bla);cursor:pointer}
+.omr-kort .knapp+.knapp{margin-top:14px}
+.omr-kort.borta{opacity:0;transform:translate(-50%,40px);transition:opacity .3s,transform .3s;pointer-events:none}
 @keyframes omrUpp{from{opacity:0;transform:translate(-50%,40px)}to{opacity:1;transform:translate(-50%,0)}}
 
 /* knappen uppe till vänster */
@@ -44,8 +45,29 @@
 @keyframes omrFall{to{transform:translate(var(--x),110vh) rotate(var(--r))}}
 @keyframes omrIn{from{opacity:0}}
 @keyframes omrPop{0%{transform:scale(.4);opacity:0}100%{transform:scale(1);opacity:1}}
-@media (prefers-reduced-motion:reduce){.omr-konfetti{display:none}.omr-fest-kort,.omr-kort{animation:none}}
+@media (prefers-reduced-motion:reduce){.omr-konfetti{display:none}.omr-fest-kort,.omr-kort{animation:none}.omr-kort.borta{transition:none}}
 @media (max-width:440px){.omr-kort h3{font-size:24px}.omr-krav{font-size:17px}.omr-fest-kort h2{font-size:36px}}
+/* låga skärmar: tätare kort, så att hela kortet får plats */
+@media (max-height:700px){
+  .omr-kort{padding:12px 14px 16px}
+  .omr-kort .omr-liten{font-size:13px;letter-spacing:.03em}
+  .omr-kort h3{font-size:21px;margin-bottom:8px}
+  .omr-kort .omr-krav{font-size:16px;padding:6px 12px;gap:10px;margin-bottom:6px}
+  .omr-kort .omr-tips{font-size:16px;padding:7px 12px;margin-bottom:8px}
+  .omr-kort .knapp{min-height:54px;font-size:20px;padding:6px 12px}
+  .omr-kort .knapp+.knapp{margin-top:12px}
+}
+/* liggande telefon: kraven till vänster, knapparna till höger */
+@media (max-height:500px) and (orientation:landscape){
+  .omr-kort{width:min(720px,calc(100% - 24px));padding:10px 14px 12px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:0 16px;align-items:center}
+  .omr-kort>*{grid-column:1}
+  .omr-kort .omr-krav{margin-bottom:0;padding:5px 12px}
+  .omr-kort .omr-tips,.omr-kort .knapp{grid-column:2;margin:0}
+  .omr-kort .omr-tips{grid-row:3;font-size:15px;line-height:1.2}
+  .omr-kort .knapp{min-height:46px;margin-bottom:6px;font-size:19px}
+  .omr-kort .knapp[data-a=kop]{grid-row:4;margin-top:8px}
+  .omr-kort .knapp[data-a=stang]{grid-row:5;margin-top:6px}
+}
 
 /* namnet på området man åker in i */
 .omr-namn{position:absolute;left:50%;top:max(84px,calc(env(safe-area-inset-top) + 70px));transform:translateX(-50%);z-index:3;margin:0;padding:10px 26px;border-radius:22px;background:rgba(20,36,61,.78);color:#fff;font-size:24px;font-weight:900;letter-spacing:.02em;pointer-events:none;transition:opacity .8s,transform .8s;white-space:nowrap}

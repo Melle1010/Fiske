@@ -164,7 +164,7 @@ Vädret räknas ut från samma klocka som dag och natt (`prototyp/vader.js`), s�
 - **Regn:** en skur på fyra minuter i sju dygn av tio (`REGNDAGAR`), alltid på dagen. Himlen blir grå, det blir ringar på vattnet och droppar i luften, både på kartan och i 3D-vyn.
 - **Norrsken:** varannan natt (`NORRNATTER`), men bara vid Fjällsjön. Det syns på himlen i 3D-vyn och speglas i vattnet.
 - **Prova direkt:** `VADER.prova = { regn: 1 }` eller `{ norr: 1 }` i konsolen (norrsken behöver också `DYGN.prova = 0`), och `null` för vanligt väder igen. Test: `node test/vader.js`.
-- **Livet på kartan** (`prototyp/liv.js`): skuggor av moln, måsar, svanar med ungar och fiskar som hoppar. De är inte i vägen för båten och går inte att trycka på.
+- **Livet på kartan** (`prototyp/liv.js`): skuggor av moln, måsar och svanar med ungar. De är inte i vägen för båten och går inte att trycka på.
 
 ## Pengahögen
 

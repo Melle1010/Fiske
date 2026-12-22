@@ -1,7 +1,7 @@
-// ================= LIV PÅ KARTAN: molnens skuggor, måsar, svanfamiljer och fiskar som hoppar (Melvin 2026-12-22) =================
+// ================= LIV PÅ KARTAN: molnens skuggor, måsar och svanfamiljer (Melvin 2026-12-22, som inte ville ha fiskar som hoppar) =================
 // Bara till för att titta på: det påverkar inte fisket, går inte att trycka på och är aldrig i vägen. Allt ritas en gång i små bilder och
 // flyttas sedan runt, så det kostar nästan inget. Måsarna och molnskuggorna är borta på natten och när det regnar (vader.js).
-//   under(ctx, t, b)   det som ligger i vattnet, före nattens hinna (bat.js): svanarna och fiskarna
+//   under(ctx, t, b)   det som ligger i vattnet, före nattens hinna (bat.js): svanarna
 //   over(ctx, t, b)    det som är ovanför allt: måsarna och molnskuggorna
 (() => {
 const PX = 7.7, UPP = 3;      // bilderna nedan är ritade i mått där 1 = 7,7 världsenheter, och tre gånger så stora som de visas på en vanlig telefon
@@ -42,8 +42,7 @@ function bilder() {
     const bollar = Array.from({ length: 6 }, (_, i) => [(i - 2.5) * 37 + slump(n, i) * 22, (slump(n, i + 9) - .5) * 38, 24 + 26 * slump(n, i + 20) * (1 - Math.abs(i - 2.5) / 4)]);
     for (const [a, b, r] of bollar) { const g = x.createRadialGradient(0, 0, 0, 0, 0, r * 1.5); for (let k = 0; k <= 8; k++) g.addColorStop(k / 8, `rgba(4,16,34,${(.72 * (1 - sstep(.1, 1, k / 8))).toFixed(3)})`); x.save(); x.translate(a, b); x.scale(1, .72); x.fillStyle = g; x.fillRect(-r * 1.5, -r * 1.5, r * 3, r * 3); x.restore(); }
   }, .8);
-  const ring = bild(44, 44, x => { x.strokeStyle = '#fff'; x.lineWidth = 1.2; x.beginPath(); x.arc(0, 0, 20, 0, 7); x.stroke(); });
-  return { mas: [[-1, 21], [1, 25], [2.4, 22]].map(q => mas(...q)), masSk: [[-1, 21], [1, 25], [2.4, 22]].map(q => masSkugga(...q)), svan: svan(0), unge: svan(1), moln: [1, 2, 3].map(moln), ring };
+  return { mas: [[-1, 21], [1, 25], [2.4, 22]].map(q => mas(...q)), masSk: [[-1, 21], [1, 25], [2.4, 22]].map(q => masSkugga(...q)), svan: svan(0), unge: svan(1), moln: [1, 2, 3].map(moln) };
 }
 const syns = (b, x, y, m) => Math.abs(x - b.kam.x) < b.W / 2 / b.skala + m && y > b.kam.y - b.CY / b.skala - m && y < b.kam.y + (b.H - b.CY) / b.skala + m;
 const lugnt = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -79,34 +78,6 @@ function svanar(ctx, t, b, dt) {
   }
 }
 
-// ---------------- fisken som hoppar: en av de vanliga arterna i sjön, då och då någonstans i bild ----------------
-let hopp = null, nastaHopp = 6;
-function nyttHopp(b, t) {
-  nastaHopp = t + 8 + Math.random() * 9;
-  for (let k = 0; k < 12; k++) {
-    const x = b.kam.x + (Math.random() - .5) * b.W * .84 / b.skala, y = b.kam.y + (b.H * (.16 + .50 * Math.random()) - b.CY) / b.skala;
-    if (b.strand(x, y) < 170 || Math.hypot(x - b.bat.x, y - b.bat.y) < 650) continue;
-    const A = window.arterVid ? window.arterVid(x, y).filter(a => a.r === 'v' || a.r === 'o') : []; if (!A.length) return;
-    const im = new Image(); im.src = A[Math.random() * A.length | 0].art.img; hopp = { x, y, im, t: -1, h: Math.random() < .5 ? 1 : -1, r: -.5 + Math.random() }; return;
-  }
-}
-function fisken(ctx, t, b, dt) {
-  if (!hopp) { if (t > nastaHopp + 60) nastaHopp = t + 5; if (t > nastaHopp && !lugnt && b.zoom < 1.05) nyttHopp(b, t); return; }
-  if (hopp.t < 0) { if (hopp.im.complete) { if (!hopp.im.naturalWidth) { hopp = null; return; } hopp.t = 0; } else return; }
-  const h = hopp, TID = .95; h.t += dt; const p = h.t / TID, a = nara(b); if (p > 2.6) { hopp = null; return; }
-  const LANG = 34 * h.h, ner = p - 1;
-  for (const [t0, x] of [[p, -LANG / 2], [ner, LANG / 2]]) if (t0 > 0) for (let i = 0; i < 3; i++) { const q = t0 * 1.1 - i * .3; if (q > 0 && q < 1) visa(ctx, B.ring, h.x + x * PX, h.y, 0, .15 + q * .8, (1 - q) ** 1.5 * .6 * a); }
-  if (p < 1) {      // bågen genom luften, med skuggan rakt under
-    const x = h.x + (p - .5) * LANG * PX, hojd = Math.sin(p * Math.PI) * 17 * PX, w = 34 * PX, hh = w * h.im.naturalHeight / h.im.naturalWidth;
-    ctx.save(); ctx.globalAlpha = .22 * a; ctx.fillStyle = '#021424'; ctx.beginPath(); ctx.ellipse(x + 4 * PX, h.y + 5 * PX, w * .36, hh * .4, 0, 0, 7); ctx.fill();
-    ctx.globalAlpha = a * sstep(0, .12, p) * (1 - sstep(.9, 1, p)); ctx.translate(x, h.y - hojd); ctx.scale(h.h, 1); ctx.rotate((p - .5) * 1.9); ctx.drawImage(h.im, -w / 2, -hh / 2, w, hh); ctx.restore();
-  }
-  // stänket när den lämnar vattnet och när den slår i igen
-  ctx.save(); ctx.fillStyle = '#fff';
-  for (const [t0, x] of [[p * 1.7, -LANG / 2], [ner * 1.7, LANG / 2]]) if (t0 > 0 && t0 < 1) for (let i = 0; i < 13; i++) { const v = i * 2.4, r = (3 + (i * 37 % 11)) * (.4 + t0); ctx.globalAlpha = (1 - t0) * .95 * a; ctx.beginPath(); ctx.arc(h.x + (x + Math.cos(v) * r) * PX, h.y + (Math.sin(v) * r * .7 - Math.sin(t0 * Math.PI) * (4 + i % 4 * 2)) * PX, (.7 + i % 3 * .5) * PX, 0, 7); ctx.fill(); }
-  ctx.restore();
-}
-
 // ---------------- måsarna: en, två eller tre som glider förbi ----------------
 let flock = null, nastaFlock = 4;
 function nyFlock(b, t) {
@@ -138,11 +109,11 @@ function molnen(ctx, t, b, a) {
 
 let fore = 0, dt = 0;
 window.LIV = {
-  under(ctx, t, b) { if (!B) B = bilder(); dt = klamp(t - fore, 0, .1); fore = t; if (b.zoom >= 2) return; svanar(ctx, t, b, dt); fisken(ctx, t, b, dt); },
+  under(ctx, t, b) { if (!B) B = bilder(); dt = klamp(t - fore, 0, .1); fore = t; if (b.zoom >= 2) return; svanar(ctx, t, b, dt); },
   over(ctx, t, b) { if (!B || b.zoom >= 2) return; const ljust = (1 - sstep(.15, .6, natt())) * nara(b); molnen(ctx, t, b, .5 * ljust * (1 - regn())); masar(ctx, t, b, dt, ljust * (1 - .9 * regn())); },
   // för test: börja direkt, och var närmaste svanfamilj är
-  nu() { nastaHopp = nastaFlock = 0; hopp = flock = null; },
+  nu() { nastaFlock = 0; flock = null; },
   familj: (b, x, y) => { let bast = null; for (let i = -3; i < 4; i++) for (let j = -3; j < 4; j++) { const f = familj(Math.floor(x / SVANRUTA) + i, Math.floor(y / SVANRUTA) + j, b); if (f && (!bast || Math.hypot(f.x - x, f.y - y) < Math.hypot(bast.x - x, bast.y - y))) bast = f; } return bast; },
-  get lage() { return { hopp, flock }; },
+  get lage() { return { flock }; },
 };
 })();

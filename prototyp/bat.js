@@ -820,7 +820,7 @@ function ritaOverlay(t) {
   ctx.setTransform(...vy);
   // bojarna och bommarna först, så att nattens hinna (dygn.js) hamnar på dem men inte på det som ska lysa eller synas tydligt
   if (window.Kuster) window.Kuster.rita(ctx, t, false);      // det som rör sig i kustområdena
-  if (window.LIV) window.LIV.under(ctx, t, window.__bat);      // svanar och fiskar som hoppar (liv.js)
+  if (window.LIV) window.LIV.under(ctx, t, window.__bat);      // svanarna (liv.js)
   ritaBojar(t);
   if (window.batRita) window.batRita(ctx, t);   // spärrar mellan områdena (omraden.js)
   const natt = window.DYGN && window.DYGN.hinna;

@@ -75,6 +75,8 @@
   .omr-kort .knapp,.omr-kort .spar{min-height:54px;font-size:20px;padding:6px 12px}
   .omr-kort .knapp+.knapp,.omr-kort .spar+.knapp{margin-top:12px}
 }
+/* de minsta telefonerna: kortet når ända upp, så pengarna skulle täcka sjöns namn. Kortet visar själv hur mycket man har sparat */
+@media (max-height:600px) and (orientation:portrait){body:has(.omr-kort) #pengar{visibility:hidden}}
 /* liggande telefon: sjön till vänster, kraven och knapparna till höger */
 @media (max-height:500px) and (orientation:landscape){
   .omr-kort{width:min(720px,calc(100% - 24px));display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px;padding:8px 10px 12px 8px}

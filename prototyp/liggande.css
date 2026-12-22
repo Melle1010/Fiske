@@ -48,7 +48,7 @@
    Räcker höjden ändå inte krymper passa() i app.js kortet precis så mycket som behövs. */
 @media (orientation:landscape) and (max-height:680px){
   #lager .skym.fangst-skym{padding:10px max(14px,env(safe-area-inset-right)) 14px max(14px,env(safe-area-inset-left))}
-  .fangst-skym .fangst{width:min(860px,100%);display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);grid-template-rows:auto auto auto auto minmax(0,1fr) auto}
+  .fangst-skym .fangst{--kg:10px;--ks:14px;width:min(860px,100%);display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);grid-template-rows:auto auto auto auto minmax(0,1fr) auto}
   .fangst-skym .fangst>*{grid-column:2}
   .fangst-skym .fangst .band{grid-column:1/-1;padding:6px 16px;font-size:22px}
   .fangst-skym .fv-hallare{grid-column:1;grid-row:2/7;display:flex}
@@ -58,14 +58,13 @@
   .fangst-skym .fangst h3{margin:12px 14px 2px;font-size:27px;line-height:1.15}
   .fangst-skym .fangst .latin{margin:0 14px;font-size:16px;line-height:1.25}
   .fangst-skym .fangst .chips{margin:8px 14px}
-  .fangst-skym .fakta{align-self:center;gap:8px;margin:0 14px 10px}
+  .fangst-skym .fakta{align-self:center;margin:0 var(--ks) 10px}
   .fangst-skym .fakta div{padding:5px 8px}
-  .fangst-skym .fakta .varde{flex-grow:1.5}
   .fangst-skym .fakta b,.fangst .fakta .varde b.lang{font-size:25px;white-space:nowrap}
   .fangst-skym .rekord{grid-column:1;grid-row:6;align-self:end;margin:0 4px 20px 14px;padding:6px 10px 7px}
   .fangst-skym .rekord b{font-size:18px}
   .fangst-skym .rekord span{font-size:16px}
-  .fangst-skym .fangst .knappar{grid-row:6;align-self:end;gap:10px;padding:0 14px 20px}
+  .fangst-skym .fangst .knappar{grid-row:6;align-self:end;padding:0 var(--ks) 20px}
   .fangst-skym .knappar .knapp{min-height:58px;padding:6px 10px;font-size:24px}
   .fangst-skym .taggar{top:6px;left:16px}
   .fangst-skym .tagg{font-size:16px;padding:5px 12px}

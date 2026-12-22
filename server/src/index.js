@@ -6,7 +6,9 @@
 // Alla spelare är i samma Durable Object ("världen"). Det är billigast: ett objekt som är vaket dygnet runt använder
 // 10 800 GB-s, och gratisnivån är 13 000 per dag. Delar man upp världen i flera objekt kan den gränsen spräckas.
 //
-// Fem bottar (bottar.js) åker och fiskar medan minst en riktig spelare är inne. De räknas inte som spelare och kostar inga anrop.
+// Guld- och diamantplatserna (platser.js) är samma för alla och räknas ut ur klockan, så de sparas inte heller.
+//
+// Tio bottar (bottar.js) åker och fiskar medan minst en riktig spelare är inne. De räknas inte som spelare och kostar inga anrop.
 //
 // Meddelanden (JSON):
 //   spelet -> servern  [x, y, h, v, f, bat]    plats, riktning, fart, f = 0 åker/sitter, ±1 fiskar, ±2 drillar (tecknet = sida)
@@ -14,10 +16,13 @@
 //   servern -> spelet  [allt, båtar, bort]     allt = 1: listan ersätter allt spelet visste, 0: bara det som ändrats
 //                                              båtar = [id, x, y, h, v, f, bat, namn, level, bott], bort = id på båtar som försvann
 //                                              (namn, level och bott följer bara med när de är nya för mottagaren, bott = 1 för bottarna)
+//                      {platser, allt}         guld- och diamantplatserna: [id, typ, x, y, antal, sekunder kvar]. allt = 1: hela kartan (när man
+//                                              ansluter), 0: de som just dök upp. Spelet tar själv bort dem när tiden är slut.
 //   "p" -> "o"                                 livstecken, besvaras av Cloudflare utan att väcka objektet
 import { DurableObject } from 'cloudflare:workers';
 import { rentNamn } from './namn.js';
 import { Bottar } from './bottar.js';
+import { platserNu } from './platser.js';
 
 const TILLATNA = ['https://melle1010.github.io'];
 const LOKALT = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
@@ -51,7 +56,7 @@ export class Varld extends DurableObject {
     super(ctx, env);
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('p', 'o'));
     // Objektet somnar när ingen rör sig och tappar då sitt minne; båtarna ligger kvar hos sina anslutningar
-    this.batar = new Map();       // ws -> { id, ip, sedan, x, y, h, v, f, bat, t, namn, level, andrad, nyttNamn, ser, kvot, kvotT }
+    this.batar = new Map();       // ws -> { id, ip, sedan, x, y, h, v, f, bat, t, namn, level, andrad, nyttNamn, ser, kvot, kvotT, platsT }
     for (const ws of ctx.getWebSockets()) {
       const a = ws.deserializeAttachment();
       if (a) this.batar.set(ws, { ...a, andrad: false, nyttNamn: false, ser: null, kvot: TAK, kvotT: 0 });
@@ -59,6 +64,7 @@ export class Varld extends DurableObject {
     this.klocka = 0; this.vidT = 0;
     this.bottar = null; this.bottarSparade = null; this.sparT = 0;   // bottar: bara medan någon riktig spelare är inne
     this.utanBottar = false;
+    this.platser = null;          // { finns, nasta } från platser.js
     ctx.blockConcurrencyWhile(async () => {
       try { this.bottarSparade = await ctx.storage.get('bottar') || null; }
       catch (e) { console.error(e); this.utanBottar = true; }      // går det inte att läsa ska de inte börja om från början
@@ -127,6 +133,20 @@ export class Varld extends DurableObject {
     return [];
   }
 
+  // Berättar om guld- och diamantplatserna: alla på hela kartan för den som är ny, sedan bara de som har dykt upp
+  skickaPlatser(alla, nu) {
+    if (!alla.length) return;
+    try {
+      if (!this.platser || nu >= this.platser.nasta) this.platser = platserNu(nu);
+      for (const [ws, b] of alla) {
+        const nya = this.platser.finns.filter(p => p.till > nu && (!b.platsT || p.fran > b.platsT));
+        if (!b.platsT || nya.length) { try { ws.send(JSON.stringify({ platser: nya.map(p => [p.id, p.typ, p.x, p.y, p.antal, Math.round((p.till - nu) / 1000)]), allt: b.platsT ? 0 : 1 })); } catch (e) {} }
+        b.platsT = nu;
+      }
+      this.snart(Math.max(TAKT, this.platser.nasta - nu));
+    } catch (e) { console.error(e); }             // båtarna syns ändå, och spelet gör egna platser när det inte hör något
+  }
+
   // Berättar för varje spelare vad som har ändrats bland de närmaste båtarna
   skicka() {
     const nu = Date.now(), alla = [];
@@ -164,6 +184,7 @@ export class Varld extends DurableObject {
     }
     for (const [, b] of alla) b.andrad = b.nyttNamn = false;
     for (const b of bottar) b.andrad = b.nyttNamn = false;
+    this.skickaPlatser(alla, nu);
     if (bottar.length) this.snart(nagonNara ? TAKT : TAKT_BOTTAR);
     if (farMot && alla.length > 1) this.snart(TAKT_FARD);
   }

@@ -10,7 +10,7 @@ Designen är inte spikad än. Just nu finns en prototyp för att prova fiskarna,
 | --- | --- |
 | `prototyp/` | Den spelbara prototypen (HTML, CSS och JavaScript, inga byggsteg). |
 | `fiskar/` | 124 svenska fiskarter som `png` och `svg`, `fiskar.json` med namn och fakta, en översiktsbild, stilmallen (abborren) och verktygen som ritar fiskarna. Se `fiskar/LASMIG.md`. |
-| `server/` | Servern (Cloudflare) som gör att spelare ser varandras båtar. Se `server/LASMIG.md`. |
+| `server/` | Servern (Cloudflare) som gör att spelare ser varandras båtar och samma guld- och diamantplatser. Se `server/LASMIG.md`. |
 | `fiskdesign/` | De allra första fiskdesignerna. |
 | `live/` | Skärmbilder på hur liveeventen ser ut. |
 
@@ -57,6 +57,17 @@ Ett liveevent gäller för alla spelare under en bestämd tid, t.ex. båtrea ell
 
 - Fiskarna är realistiska: ingen kontur, men skuggade så att de nästan ser 3D ut. Alla är vända åt höger.
 - Gränssnittet har ljusblå bakgrund, vita rundade kort, mörk marinblå text och gröna Kasta/Behåll-knappar med en fet, rundad font.
+
+## Titta runt i 3D-vyn
+
+I 3D-vyn kan man titta runt i båten genom att vrida telefonen (`prototyp/gyro.js`). Alla siffror som styr känslan står överst i filen.
+
+- Håller man telefonen som vanligt står bilden helt stilla. Först när man vridit den ungefär 12 grader (`DOD`) börjar blicken följa med, mjukt från noll.
+- Har man inte vridit telefonen särskilt mycket på 3 sekunder glider blicken tillbaka mot kroken.
+- Vrider man tydligt börjar även tiden före utzoomningen om.
+- När man kastar eller drar upp en fisk går blicken till kroken direkt.
+- iPhone frågar en gång om lov att använda rörelsesensorn, vid första trycket på Kasta. Säger man nej, eller saknar telefonen sensor, fungerar 3D-vyn som vanligt.
+- `node test/gyro.js` kontrollerar riktningarna, skakningarna och tiderna.
 
 ## App-ikon och Google Play
 

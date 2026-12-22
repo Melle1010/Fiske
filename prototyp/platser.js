@@ -3,6 +3,10 @@
 // vattnet) och mycket sällan en DIAMANTPLATS (vit-blått sken med glitter, ingen ring). De syns på kartan i båtvyn. Kastar man i
 // skenet blir Kasta-knappen guldig eller diamantig och fångsten bättre. En plats räcker till 1–5 fångster (slumpat,
 // syns inte), sedan försvinner den. Platser som ingen fiskar på försvinner också efter en stund, och nya dyker upp.
+//
+// Alla spelare ser samma platser: servern (server/src/platser.js) bestämmer var de är på hela kartan, och online.js ger dem hit
+// med Platser.delade(). Fångsterna räknas för varje spelare för sig, så en plats som någon annan har fiskat upp finns kvar för dig.
+// Hörs inget från servern gör spelet egna platser nära båten i stället, lika många och utan att det märks.
 // bat.js anropar Platser.uppdatera(dt, båt) varje bild, Platser.rita(ctx, t) i båtvyn och Platser.fangat(plats) vid fångst.
 (() => {
 const NIVAER = {
@@ -17,11 +21,18 @@ const TYPER = {
   diamant: { max: 1, vanta: [600, 1200], liv: [200, 300] },
 };
 const NARA = [1000, 3800];  // nya platser dyker upp så här långt från båten (de flesta syns direkt på skärmen)
-const BORT = 9000;          // platser långt bort från båten försvinner (så att det alltid finns några i närheten)
+const BORT = 9000;          // egna platser långt bort från båten försvinner (så att det alltid finns några i närheten)
 const slump = (a, b) => a + Math.random() * (b - a);
 const ringar = [];          // { typ, x, y, kvar, liv, t, borta (0..1 när den tonar bort) }
 const nasta = { guld: slump(5, 20), diamant: slump(...TYPER.diamant.vanta) };
 let id = 1;
+const TYST = 300e3;         // servern berättar om nya platser oftare än så här (ms). Annars är den borta och spelet gör egna.
+let delat = false, hordes = 0;
+// Det spelaren har fiskat på de delade platserna. Ligger för sig, inte i det sparade spelet, så att en uppfiskad plats inte kommer
+// tillbaka när spelet startas om. tagna: id -> [fångster kvar, när platsen är slut]. vila: typ -> tid, se fangat().
+const NYCKEL = 'fiske-platser';
+const minne = { tagna: {}, vila: {} };
+try { const m = JSON.parse(localStorage.getItem(NYCKEL)); for (const k of ['tagna', 'vila']) if (m && m[k] && typeof m[k] === 'object') minne[k] = m[k]; } catch (e) {}
 
 function skapa(typ, B) {
   for (let f = 0; f < 40; f++) {
@@ -33,16 +44,33 @@ function skapa(typ, B) {
   }
   return false;
 }
+// Platserna från servern: [id, typ, x, y, antal, sekunder kvar]. allt = det här är alla som finns, annars bara de nya.
+function delade(lista, allt) {
+  const nu = Date.now(), finns = new Set();
+  delat = true; hordes = nu;
+  for (const [id, typ, x, y, antal, kvar] of lista) {
+    if (!TYPER[typ]) continue;                                                    // en ny sorts plats som den här versionen inte känner till
+    finns.add(id);
+    const q = ringar.find(r => r.id === id), slut = nu + kvar * 1000, tagen = minne.tagna[id];
+    if (q) q.slut = slut;
+    else if (!tagen || tagen[0] > 0) ringar.push({ id, typ, x, y, kvar: tagen ? tagen[0] : antal, borjad: !!tagen, delad: true, slut, t: 0, borta: 0 });
+  }
+  if (allt) for (const q of ringar) if (q.delad && !finns.has(q.id)) q.slut = 0;
+}
+// platser i områden som är låsta för spelaren syns inte (fritt räknar låsta områden som land)
+const nabar = (q, B) => !q.delad || B.fritt(q.x, q.y) > RADIE / 2;
 function uppdatera(dt, B) {
   if (!B || !B.redo) return;
-  for (const typ of Object.keys(TYPER)) {
-    const n = ringar.filter(q => q.typ === typ && !q.borta).length;
+  const nu = Date.now();
+  if (delat && nu - hordes > TYST) { delat = false; for (const typ in nasta) nasta[typ] = slump(...TYPER[typ].vanta); }
+  if (!delat) for (const typ of Object.keys(TYPER)) {
+    const n = ringar.filter(q => q.typ === typ && !q.borta && Math.hypot(q.x - B.bat.x, q.y - B.bat.y) < BORT).length;
     if (n < TYPER[typ].max && (nasta[typ] -= dt) <= 0) { skapa(typ, B); nasta[typ] = slump(...TYPER[typ].vanta); }
   }
   for (let i = ringar.length - 1; i >= 0; i--) {
     const q = ringar[i]; q.t += dt;
-    const har = Math.hypot(q.x - B.bat.x, q.y - B.bat.y) < RADIE;
-    if (!q.borta && !har && (q.t > q.liv || Math.hypot(q.x - B.bat.x, q.y - B.bat.y) > BORT)) q.borta = .001;
+    const avst = Math.hypot(q.x - B.bat.x, q.y - B.bat.y);
+    if (!q.borta && avst > RADIE && (q.delad ? nu > q.slut : q.t > q.liv || avst > BORT)) q.borta = .001;   // aldrig medan båten ligger där
     if (q.borta) { q.borta += dt / 1.2; if (q.borta >= 1) ringar.splice(i, 1); }
   }
 }
@@ -53,20 +81,31 @@ function vid(x, y) {
   for (const q of ringar) if (!q.borta && Math.hypot(q.x - x, q.y - y) < RADIE && (!bast || q.typ === 'diamant')) bast = q;
   return bast ? Object.assign({ ring: bast.id }, NIVAER[bast.typ]) : NIVAER.vanlig;
 }
-// en fisk fångades på platsen: räkna ned, och när den är slut tonar ringen bort
+// har spelaren nyss fiskat upp en likadan plats? (en tid längre fram än möjligt = klockan på telefonen har ändrats)
+const vilar = (typ, nu) => minne.vila[typ] > nu && minne.vila[typ] <= nu + TYPER[typ].vanta[1] * 1000;
+// en fisk fångades på platsen: räkna ned, och när den är slut tonar ringen bort.
+// De delade platserna finns på hela kartan, så den som åker runt hittar fler än förr. För att guld och diamant ska vara lika sällsynt
+// ändå räcker en plats till en enda fångst om man nyss har fiskat upp en likadan (vila, lika lång väntan som mellan egna platser).
 function fangat(plats) {
   const q = plats && ringar.find(r => r.id === plats.ring);
   if (!q || q.borta) return;
+  const nu = Date.now();
+  if (q.delad && !q.borjad) { q.borjad = true; if (vilar(q.typ, nu)) q.kvar = 1; }
   if (--q.kvar <= 0) q.borta = .001;
+  if (!q.delad) return;
+  if (q.borta && !vilar(q.typ, nu)) minne.vila[q.typ] = nu + slump(...TYPER[q.typ].vanta) * 1000;
+  for (const i of Object.keys(minne.tagna)) if (!(minne.tagna[i][1] > nu - 60e3)) delete minne.tagna[i];
+  minne.tagna[q.id] = [q.kvar, q.slut];
+  try { localStorage.setItem(NYCKEL, JSON.stringify(minne)); } catch (e) {}
 }
 // ritas på vattnet i båtvyn (världskoordinater). Glittret är gjort av små stjärnor som snurrar runt ringen.
 function rita(ctx, t) {
   const B = window.__bat, mx = B.W / 2 / B.skala + RADIE * 1.3, my = B.H / B.skala + RADIE * 1.3;
   for (const q of ringar) {
-    if (Math.abs(q.x - B.kam.x) > mx || Math.abs(q.y - B.kam.y) > my) continue;   // syns inte
+    if (Math.abs(q.x - B.kam.x) > mx || Math.abs(q.y - B.kam.y) > my || !nabar(q, B)) continue;   // syns inte
     const fram = Math.min(1, q.t / 1.2), a = fram * (1 - (q.borta || 0)), dia = q.typ === 'diamant';
     if (a <= 0) continue;
-    const puls = 1 + Math.sin(t * 2.2 + q.id) * .04;
+    const puls = 1 + Math.sin(t * 2.2 + q.x) * .04;
     ctx.save(); ctx.translate(q.x, q.y);
     // mjukt sken på vattnet
     const g = ctx.createRadialGradient(0, 0, RADIE * .1, 0, 0, RADIE * 1.15);
@@ -89,6 +128,6 @@ function rita(ctx, t) {
     ctx.restore();
   }
 }
-const Platser = { vid, uppdatera, rita, fangat, NIVAER, RADIE, ringar, tvinga: '' };
+const Platser = { vid, uppdatera, rita, fangat, delade, NIVAER, RADIE, ringar, tvinga: '', get delat() { return delat; } };
 window.Platser = Platser;
 })();

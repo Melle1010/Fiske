@@ -45,3 +45,5 @@ Skuggan på vattnet ritas av spelet (canvas `shadowBlur`), den är inte inbakad 
 
 `HOG=1 python3 rita_varianter.py A|…|F utmapp` sparar båten i full upplösning (6 px/cm) och en höjdkarta (`*-hojd.png`, 1 px/cm, höjd i cm = (R·256 + G) / 100 − 50, under 0 = utanför båten).
 De ligger i `prototyp/img/bat3d/` (bilden som webp) och används av 3D-vyn (`prototyp/pov3d.js`), som bygger båten av höjdkartan.
+
+Åror och rorkult är egna föremål i 3D, eftersom en höjdkarta inte kan visa luften under dem. `python3 aror_3d.py` gör träekans bilder för det (`bat-utan-aror` och `bat-aror`). Rorkulten tas bort ur höjdkartan av `pov3d.js`: ändras motorns plats i `rita_varianter.py` ska `RORKULT` i `pov3d.js` ändras också.

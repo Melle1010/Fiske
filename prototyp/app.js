@@ -222,6 +222,7 @@ function chips(f, nya = {}) {
 
 // ================= FÅNGST-LOGIK =================
 function multi(f) { return ST[f.storlek].m * UT[f.look].m * UR[f.orig].m; }
+const pokalbonus = () => (window.Samlingar ? window.Samlingar.bonus() : 1) * VARLD.bonus();      // varje pokal gör alla fångster värda lite mer, även bossar och sagofiskar (samlingar.js), och världspokalerna ovanpå (varld.js)
 function skapaFisk(spId, storlek, look, orig) {
   const sp = SP[spId];
   const r = Math.pow(Math.random(), 1.6);
@@ -298,8 +299,7 @@ function rollCatch(omrade, spo, bete, plats) {
   if (om && om.varde && om.varde !== 1) f.pris = Math.max(1, Math.round(f.pris * om.varde));   // fiskar längre bort är värda mer (karta.js varde)
   if (ev('pris') !== 1) f.pris = Math.max(1, Math.round(f.pris * ev('pris')));
   const omId = typeof omrade === 'string' ? omrade : om && om.id;
-  if (omId && window.Samlingar) f.pris = Math.round(f.pris * window.Samlingar.bonus(omId));   // sjöar där man har fångat alla arter (samlingar.js)
-  if (VARLD.bonus() !== 1) f.pris = Math.round(f.pris * VARLD.bonus());      // världspokalerna
+  f.pris = Math.round(f.pris * pokalbonus());
   if (omId) f.omrade = omId;
   return f;
 }
@@ -332,7 +332,7 @@ function bossFisk(b, id, niva) {
     if (BOSS_STORLEK[st] <= tur && BOSS_URSPRUNG[ur] <= tur && vanligt(st, ur) <= varde && vanligt(st, ur) > vanligt(storlek, orig)) { storlek = st; orig = ur; }
   const f = skapaFisk(b.art, storlek, b.look, orig);
   f.kg = SP[b.art].max * ST[storlek].m * (.9 + Math.random() * .2);
-  f.pris = Math.round(Math.max(varde, vanligt(storlek, orig) * (.75 + slump() * .5)) * (window.LIVE ? window.LIVE.mer('pris') : 1) / 10) * 10;      // aldrig mindre värd än en vanlig fisk med samma etiketter brukar vara
+  f.pris = Math.round(Math.max(varde, vanligt(storlek, orig) * (.75 + slump() * .5)) * (window.LIVE ? window.LIVE.mer('pris') : 1) * pokalbonus() / 10) * 10;      // aldrig mindre värd än en vanlig fisk med samma etiketter brukar vara
   f.boss = b.id; if (niva > 1) f.bossNiva = niva;      // saknas = nivå 1, eller fångad innan det fanns nivåer
   return f;
 }
@@ -341,7 +341,7 @@ function bossFisk(b, id, niva) {
 function sagoFisk(b, id) {
   const slump = window.Boss.slump('saga' + (id ? id + (S.profil && (S.profil.id || S.profil.start)) : S.sagaNu && S.sagaNu.fro)), f = skapaFisk(b.id, 'normal', 'vanlig', 'vanlig');
   f.kg = b.min + (b.max - b.min) * slump();
-  f.pris = Math.round(BOSS_SNITT(window.PROFIL ? window.PROFIL.varldslevel : 1) * window.Saga.VARDE * (.7 + .6 * slump()) * (window.LIVE ? window.LIVE.mer('pris') : 1) / 10) * 10;
+  f.pris = Math.round(BOSS_SNITT(window.PROFIL ? window.PROFIL.varldslevel : 1) * window.Saga.VARDE * (.7 + .6 * slump()) * (window.LIVE ? window.LIVE.mer('pris') : 1) * pokalbonus() / 10) * 10;
   return f;
 }
 const bossen = f => f.boss && window.Boss && window.Boss.BOSSAR[f.boss] || null;

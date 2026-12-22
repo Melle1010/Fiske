@@ -1,11 +1,11 @@
 // ================= SAMLINGAR: en pokal för varje sjö =================
-// Har man fångat alla arter som finns i en sjö får man sjöns pokal, och fiskarna man fångar där är värda lite mer för alltid.
+// Har man fångat alla arter som finns i en sjö får man sjöns pokal, och varje pokal gör alla fiskar man fångar värda lite mer, för alltid och i alla sjöar.
 // En art räknas var man än fångade den, så gamla sparade spel får sina pokaler direkt (utan firande, de står i Index).
 // Syns på så få ställen som möjligt: fliken Troféer i Index, en rad när man får en ny art, firandet när en sjö blir klar
 // och sjöns namn i guld när man åker in i den.
 // Sparas i S.pokaler = { områdesid: när (ms) }. En pokal man har fått försvinner aldrig, inte ens om sjön får fler arter senare.
 (() => {
-const BONUS = .05;              // så mycket mer är fiskarna värda i en sjö som är klar
+const BONUS = .05;              // så mycket mer är alla fiskar värda för varje pokal. De läggs ihop: två pokaler ger 10 % och alla åtta 40 %
 const POKAL = {                 // fisken på pokalen och färgen på bandet (pokal3d.js). Ny sjö: lägg till den här och kör verktyg/rita_pokaler.js
   hemsjon: ['abborre', '#1c58a0'], skogstjarnen: ['ruda', '#1f6f3d'], storsjon: ['gos', '#2a36b8'], myrtjarnen: ['sutare', '#54260b'],
   langsjon: ['harr', '#0c8584'], fjallsjon: ['roding', '#2ba6cf'], skargarden: ['gadda', '#55806c'], havet: ['tonfisk', '#10206e'],
@@ -18,7 +18,10 @@ const har = a => !!S().idx[a.id];
 const antal = o => o.arter.filter(har).length;
 const klar = id => !!(S().pokaler && S().pokaler[id]);
 const oppen = o => !window.UPPLASNING || window.UPPLASNING.upplast(o.id);
-const procent = Math.round(BONUS * 100) + '\u00a0%';
+const klara = () => SJOAR.filter(o => klar(o.id)).length;
+const bonus = () => 1 + BONUS * klara();
+const haer = () => window.VARLD.flera ? ' ' + window.VARLD.nu.i : '';      // sjöarnas pokaler räknas i den värld de hör till
+const procent = (n = 1) => Math.round(BONUS * 100 * n) + '\u00a0%';
 
 // ---------- nya pokaler ----------
 const ko = [];                  // sjöar som ska firas efter fångstkortet
@@ -50,15 +53,16 @@ const las = '<svg class="sjo-las" viewBox="0 0 24 24" aria-label="Låst"><path d
 // ---------- Troféer i Index ----------
 // fliken Troféer i Index: det som står i kortet överst, och en ruta för varje sjö
 function topp() {
-  const klara = SJOAR.filter(o => klar(o.id)).length, alla = klara === SJOAR.length;
+  const n = klara(), del = n / SJOAR.length * 100;
   return `<h2>Dina troféer</h2>
-    <div class="prog-rad"><span>${klara} av ${SJOAR.length} sjöar klara</span><span>${Math.round(klara / SJOAR.length * 100)} %</span></div><div class="prog"><i style="width:${klara / SJOAR.length * 100}%"></i></div>
-    <p class="sub">${alla ? 'Du har alla troféer!' : `Fånga alla arter i en sjö så får du sjöns pokal, och fiskarna där blir värda ${procent} mer.`}</p>`;
+    <div class="prog-rad"><span>${n} av ${SJOAR.length} sjöar klara</span><span>${Math.round(del)} %</span></div><div class="prog"><i style="width:${del}%"></i></div>
+    <p class="sub">${!n ? `Fånga alla arter i en sjö så får du sjöns pokal, och alla fiskar du fångar${haer()} blir värda ${procent()} mer.`
+      : `${del === 100 ? 'Du har alla troféer! ' : ''}Alla fiskar du fångar${haer()} är värda ${procent(n)} mer.${del === 100 ? '' : ` Varje ny pokal ger ${procent()} till.`}`}</p>`;
 }
 function lista() {
   return '<div class="idx-grid sjoar">' + SJOAR.map(o => {
     const n = antal(o), k = klar(o.id), kvar = o.arter.filter(a => !har(a));
-    const under = k ? `<span class="sjo-text">Fisken är värd ${procent} mer</span>` : kvar.length <= 3 ? `<span class="sjo-kvar"><b>Bara ${kvar.length} kvar</b>${kvar.map(a => `<img src="${a.img}" alt="">`).join('')}</span>` : '';
+    const under = k ? `<span class="sjo-text">Alla fiskar värda ${procent()} mer</span>` : kvar.length <= 3 ? `<span class="sjo-kvar"><b>Bara ${kvar.length} kvar</b>${kvar.map(a => `<img src="${a.img}" alt="">`).join('')}</span>` : '';
     return `<button class="sjo ${k ? 'full' : ''} ${oppen(o) ? '' : 'last'}" data-sjo="${o.id}" style="${farger(o)}">${pokalbild(o)}
       <span class="sjo-info"><b class="sjo-namn">${esc(o.namn)}${oppen(o) ? '' : las}</b><span class="sjo-tal">${k ? `Alla ${o.arter.length} arter fångade` : `${n} av ${o.arter.length} arter`}</span>
       <span class="minibar"><i style="width:${k ? 100 : n / o.arter.length * 100}%"></i></span>${under}</span></button>`;
@@ -77,7 +81,7 @@ function oppna(id) {
     <button class="rund stang" aria-label="Stäng"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     ${pokalbild(o)}<h3>${esc(o.namn)}</h3>
     <div class="prog-rad"><span>${n} av ${o.arter.length} arter</span><span>${Math.floor(n / o.arter.length * 100)} %</span></div><div class="prog"><i style="width:${n / o.arter.length * 100}%"></i></div>
-    <p class="sjo-lofte">${k ? `Fiskarna du fångar här är värda ${procent} mer, för alltid.` : `Fånga alla så får du pokalen, och fiskarna här blir värda ${procent} mer.`}</p>
+    <p class="sjo-lofte">${k ? `Pokalen gör alla fiskar du fångar värda ${procent()} mer, för alltid.` : `Fånga alla så får du pokalen, och alla fiskar du fångar blir värda ${procent()} mer.`}</p>
     <div class="sjo-arter">${o.arter.map(a => `<button data-art="${a.id}" class="${har(a) ? '' : 'okand'} ${har(a) && /[^ ]{11}/.test(a.namn) ? 'lang' : ''}"><img src="${a.img}" alt=""><span>${har(a) ? esc(a.namn) : '???'}</span></button>`).join('')}</div></div>`;
   el.addEventListener('click', e => { const a = e.target.closest('[data-art]'); if (a) window.SPEL.visaArt(a.dataset.art); else if (e.target === el || e.target.closest('.stang')) el.remove(); });
   $('#lager').appendChild(el);
@@ -102,7 +106,7 @@ function fest(o) {
     const { LJ, burst } = window.SPEL, lugn = matchMedia('(prefers-reduced-motion: reduce)').matches, el = document.createElement('div');
     el.className = 'skym mork saml-fest'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', o.namn + ' är klar'); el.style.cssText = farger(o);
     el.innerHTML = `<div class="saml-scen"><div class="saml-sken"></div><div class="stralar"></div><canvas></canvas></div>
-      <div class="saml-info"><div class="stampel">${esc(o.namn)}</div><h3>Alla ${o.arter.length} arter fångade!</h3><p>${o.varld ? `Alla fiskar i alla världar är nu <br>värda ${varldProcent} mer, för alltid.` : `Fiskarna du fångar här är nu <br>värda ${procent} mer, för alltid.`}</p><button class="knapp gron"><span>Härligt!</span></button></div>`;
+      <div class="saml-info"><div class="stampel">${esc(o.namn)}</div><h3>Alla ${o.arter.length} arter fångade!</h3><p>${o.varld ? `Alla fiskar i alla världar är nu <br>värda ${varldProcent} mer, för alltid.` : `Alla fiskar du fångar${haer()} blir nu <br>värda ${procent()} mer, för alltid.`}</p><button class="knapp gron"><span>Härligt!</span></button></div>`;
     $('#lager').appendChild(el);
     const scen = el.querySelector('.saml-scen'), cv = el.querySelector('canvas'), st = el.querySelector('.stampel');
     const plats = el.querySelector('.saml-info').clientWidth; if (st.scrollWidth > plats) st.style.fontSize = Math.floor(parseFloat(getComputedStyle(st).fontSize) * plats / st.scrollWidth) + 'px';      // Skogstjärnen
@@ -152,5 +156,5 @@ function fest(o) {
   });
 }
 
-window.Samlingar = { SJOAR, varldKlar, bonus: id => klar(id) ? 1 + BONUS : 1, klar, antal: id => antal(sjo(id)), kolla: () => kolla(), fira, fest: id => fest(sjo(id)), topp, lista, oppna, rad, skylt };
+window.Samlingar = { SJOAR, varldKlar, bonus, klar, antal: id => antal(sjo(id)), kolla: () => kolla(), fira, fest: id => fest(sjo(id)), topp, lista, oppna, rad, skylt };
 })();

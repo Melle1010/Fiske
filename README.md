@@ -24,6 +24,7 @@ Designen är inte spikad än. Just nu finns en prototyp för att prova fiskarna,
 | `samlingar/` | Film och skärmbilder på pokalerna för hela samlingar. |
 | `pengahog/` | Film och skärmbilder på pengahögen som visar vad en fisk är värd. |
 | `akvarium/` | Programmet som gör bilderna till akvariet (`rita_tank.py`, körs i Blender): väggen bakom, gräset på var sida och stenarna framför, var för sig så att fiskarna simmar mellan dem. Bilderna ligger i `prototyp/img/tank/`. |
+| `faglar/` | Programmet som bygger svanen, svanungen och måsen i 3D och tar bilderna av dem till kartan, se "Väder och liv på sjön". |
 | `butik/` | 3D-modellerna av betena (`beten.js`) och skriptet som tar deras bilder till butiken (`bilder.cjs`), samt skärmbilder. |
 
 ## Prototypen
@@ -56,7 +57,7 @@ I Butik, under Båtar, designar man sin båt i 3D med färger, mönster, flaggor
 
 ## Pokaler för hela samlingar
 
-Har man fångat alla arter som finns i en sjö får man sjöns pokal, och fiskarna man fångar där är värda 5 % mer för alltid (`BONUS` i `prototyp/samlingar.js`).
+Har man fångat alla arter som finns i en sjö får man sjöns pokal, och varje pokal gör alla fiskar man fångar värda 5 % mer, för alltid och i alla sjöar (`BONUS` i `prototyp/samlingar.js`). Procenten läggs ihop, så alla åtta pokaler ger 40 %. Det gäller även bossar och sagofiskar, men inte fiskar man redan har fångat.
 
 - En art räknas var man än fångade den. Gamla sparade spel får därför sina pokaler direkt, utan firande.
 - Det syns bara på fyra ställen: fliken **Troféer** i Index, en rad när man får en ny art, firandet när sjön blir klar, och sjöns namn i guld när man åker in i den.
@@ -165,7 +166,8 @@ Vädret räknas ut från samma klocka som dag och natt (`prototyp/vader.js`), s�
 - **Regn:** en skur på fyra minuter i sju dygn av tio (`REGNDAGAR`), alltid på dagen. Himlen blir grå, det blir ringar på vattnet och droppar i luften, både på kartan och i 3D-vyn.
 - **Norrsken:** varannan natt (`NORRNATTER`), men bara vid Fjällsjön. Det syns på himlen i 3D-vyn och speglas i vattnet.
 - **Prova direkt:** `VADER.prova = { regn: 1 }` eller `{ norr: 1 }` i konsolen (norrsken behöver också `DYGN.prova = 0`), och `null` för vanligt väder igen. Test: `node test/vader.js`.
-- **Livet på kartan** (`prototyp/liv.js`): skuggor av moln, måsar och svanar med ungar. De är inte i vägen för båten och går inte att trycka på.
+- **Fåglarna på kartan** (`prototyp/liv.js`) är 3D-modeller fotograferade rakt uppifrån i varje läge av varje rörelse. Varje fågel har en plats, en riktning och en fart och styr sig själv. Svanfamiljer simmar runt med ungarna på rad, dyker med huvudet, putsar sig, flaxar och sover på natten, och den ena föräldern burrar upp sig när båten kommer nära. Svanflockar springer på vattnet, lyfter, flyger i plog och landar någon annanstans. Måsar kretsar, ligger på vattnet och följer efter båten. De är sällsynta med flit, så att de inte stör: ungefär en sjättedel av tiden syns det någon fågel. Hur ofta de kommer står i `OFTA` i `liv.js`. De är inte i vägen för båten och går inte att trycka på. Där finns också skuggor av moln.
+- **Ändra en fågel:** modellerna och rörelserna finns i `faglar/rita_faglar.py` (Blender). Den gör `prototyp/img/faglar.webp` och `prototyp/fagelark.js`. Test: `node test/liv.js`.
 
 ## Pengahögen
 

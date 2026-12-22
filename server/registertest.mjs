@@ -112,6 +112,16 @@ assert((await ge({ typ: 'pengar', antal: 5 }, [999])).fel); assert((await ge({ t
   l = await skotsel(v, { gor: 'angragava', nr: 1, id: '*', visa: { nr: 1, handelser: { nr: 1, sorter: ['admin'], antal: 1 }, lager: { nr: 1, t: 5 } } }); assert(!l.fel); assert.strictEqual(l.spelaren.gavor.length, 0); assert.match(l.handelser.rader[0][3][0], /^Ångrade allt/); assert(l.lager.saknas);
   assert(!(await skotsel(v, { gor: 'rensadagbok', nr: 1 })).fel); assert.strictEqual(D.alla('SELECT COUNT(*) AS n FROM dagbok WHERE nr = 1')[0].n, 0); }
 
+// börja om från noll: en spelare i taget, bara till spel som kan det (KAN 11). När spelet har börjat om (en annan starttid) nollställs det sammanräknade, och det gamla kommer tillbaka om spelet gör det
+{ const rapp = o => R.rapport({ ...jag(1), kan: 11, ...o }, 'x', [1, 1], nu), ge = (nr, id, gava) => skotsel(v, { gor: 'ge', nr, id, gava, visa: { nr: 1, logg: true } }), d = () => R.detalj(1);
+  rapp({ kan: 10, tid: 5000 }); R.handelser(1, [[nu + 7, 'miss', [], 1, 1, 0, 0, 0]], nu); const fore = d(), idag = [...fore.dagar.at(-1)]; assert(fore.fangster.length && fore.rakn.miss);
+  assert((await ge([1, 2], 'gnollprov1', { typ: 'nollstall' })).fel, 'en i taget'); l = await ge([1], 'gnollprov2', { typ: 'nollstall', namn: true }); assert(!l.fel, l.fel); assert.match(l.logg[0].text, /^Återställde allt från noll$/);
+  assert.strictEqual(R.attGe(R.hamta(1)).some(g => g.typ === 'nollstall'), false, 'en äldre version får vänta'); rapp({}); assert.deepStrictEqual(R.attGe(R.hamta(1)).filter(g => g.typ === 'nollstall').map(({ id, t, ...g }) => g), [{ typ: 'nollstall', namn: true }]);
+  rapp({ start: nu, tid: 3, level: 1, pengar: 0, idx: [], nya: [], fore: [nu, 9] }); R.fatt(1, ['gnollprov2'], nu); let x = d(); assert.deepStrictEqual([x.fangster, x.rakn, x.fiskar, x.fore, x.undan, x.gavor.filter(g => g.typ === 'nollstall')], [[], { fran: nu }, 0, [nu, 9], undefined, []]); assert.deepStrictEqual(x.besoken.at(-1).slice(2), [0, 0, 1, 0, 0, 1, 0]);
+  rapp({ start: nu, tid: 63, level: 2, pengar: 5, idx: [['mort', 1, 1, 1, 1]], nya: [], fore: [nu, 9] }); assert.deepStrictEqual(d().dagar.at(-1).slice(1, 3), [idag[1] + 60, idag[2] + 1]);
+  l = await ge([1], 'gnollprov3', { typ: 'aterta' }); assert(!l.fel, l.fel); rapp({ tid: 5000, fore: [nu, 2] }); x = d(); assert.deepStrictEqual([x.fangster, x.rakn], [fore.fangster, fore.rakn], 'det gamla sammanräknade är tillbaka'); assert.deepStrictEqual(x.dagar.at(-1).slice(1, 3), [idag[1] + 60, idag[2] + 1], 'det gamla spelets tid räknas inte igen');
+  rapp({ start: nu + 5, tid: 0, idx: [], nya: [] }); assert.deepStrictEqual(d().rakn, { fran: nu }, 'en ny återställning börjar också från noll'); rapp({ tid: 5000 }); R.fatt(1, ['gnollprov3'], nu); }
+
 // dölja, koppla bort, släppa in, ta bort ur registret
 await skotsel(v, { gor: 'doljspelare', nr: 1, pa: true }); assert(R.detalj(1).dold); await skotsel(v, { gor: 'doljspelare', nr: 1, pa: false }); assert(!R.detalj(1).dold);
 await skotsel(v, { gor: 'stangspelare', nr: 1, minuter: 60 }); assert.strictEqual(R.detalj(1).stangd, nu + 36e5); await skotsel(v, { gor: 'stangspelare', nr: 1, minuter: null }); assert(R.detalj(1).stangd > nu + 1e12);

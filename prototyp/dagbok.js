@@ -65,7 +65,7 @@ window.Dagbok = {
     skriv(fick ? 'fick' : 'fangst', fisk(f), k.plats || '', avrunda(k.vantade), avrunda(k.tryckte), nya.art ? 'art' : nya.kombo ? 'kombo' : '', window.DYGN ? Math.round(window.DYGN.tid * 100) / 100 : ''); kollaLevel();
   },
   // något från dashboarden har kommit fram (gavor.js)
-  gava({ id, ...g }) { skriv('gava', g); kollaLevel(); if (!['namn', 'flytta', 'omladdning', 'event', 'avsluta', 'haj', 'saga'].includes(g.typ)) lager(); },
+  gava({ id, ...g }) { skriv('gava', g); kollaLevel(); if (!['namn', 'flytta', 'omladdning', 'event', 'avsluta', 'haj', 'saga', 'nollstall', 'aterta'].includes(g.typ)) lager(); },
 };
 
 // ---------------- det som inte har en egen plats i de andra filerna ----------------

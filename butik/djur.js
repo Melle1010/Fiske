@@ -148,5 +148,56 @@ function groda({ rita, m, tass = m, iris = 0xffc928, blank = .22, metall = .05 }
   }
   return g;
 }
-export { groda, THREE, PI2, grupp, lack, matt, sken, guld, silver, koppar, svartlack, boll, lod, bula, prickar, mjukkurva, lem, ben, oga, svartoga, fena, vinge, fisk, KOGGE, wobbla, skeddrag, jigg, knippe, myra, skalbagge, skalkarta, klo, krabba };
+// ---------- flugor ----------
+// en bunden fluga på krok. farger: kropp = [bakre, främre, rand], tradar = material till hackel, vinge och stjärt
+function flugbete({ kropp: [k0, k1, rand], rib = guld, hackel, vingen, stjart, huvud = guld, tork = false, antal = 1, krok = krokstal, kroppm = {}, hl = [.75, 1.02], vl = [1.75, 2.35], tj = .02 }) {
+  const g = grupp(), p = [V(1.35, .1), V(.4, .1), V(-.7, .1)]; for (let i = 1; i <= 12; i++) { const v = Math.PI / 2 + i / 12 * Math.PI; p.push(V(-.7 + Math.cos(v) * .5, -.4 + Math.sin(v) * .5)); } p.push(V(-.3, -.88)); g.add(ror(p, .05, krok), ring(1.47, .1, 0, .11, .04, krok));
+  const s = nat(new THREE.ConeGeometry(.052, .34, 14), krok); s.position.set(-.14, -.85, 0); s.rotation.z = -1.4; g.add(s); const h = nat(new THREE.ConeGeometry(.04, .22, 10), krok); h.position.set(-.33, -.79, 0); h.rotation.z = 1; g.add(h);
+  const f = t => .07 + .15 * Math.sin(Math.PI * Math.min(1, .12 + .75 * t)), kr = kropp(1.75, f, f, () => .1, M({ map: farg(2048, 32, (x, b, q) => { const l = x.createLinearGradient(0, 0, b, 0); l.addColorStop(0, k0); l.addColorStop(1, k1); x.fillStyle = l; x.fillRect(0, 0, b, q); x.fillStyle = rand; for (let i = 0; i < 46; i++) x.fillRect((i + .36) * b / 46, 0, b / 46 * .24, q); }), roughness: .7, sheen: 1, ...kroppm })); kr.position.x = .1; g.add(kr);
+  for (let i = 0; i < 6; i++) { const x = -.62 + i * .25, t = (x - .1) / 1.75 + .5; g.add(ring(x, .1, 0, .005 + f(t), .022, rib, Math.PI / 2 - .25)); }
+  for (let i = 0; i < 120 * antal; i++) { const a = slump(0, 6.283), l = slump(...hl), c = Math.cos(a), d = Math.sin(a), x = .92 + slump(-.12, .12); g.add(stra(V(x, .1 + c * .14, d * .14), V(x - (tork ? .02 : .12), .1 + c * l * .62, d * l * .62), V(x - (tork ? .1 : .48), .1 + c * l, d * l), tj, hackel[i % hackel.length])); }
+  for (let i = 0; i < 85 * antal; i++) { const o = slump(-1, 1), l = slump(...vl); g.add(stra(V(.82, .22, o * .1), V(.2, (tork ? .55 : .72) + slump(0, .2), o * .25), V(.85 - l, (tork ? .5 : .62) + slump(-.12, tork ? .42 : .52), o * .42), tj * 1.05, vingen[i % vingen.length])); }
+  for (let i = 0; i < 26; i++) g.add(stra(V(-.72, .12, 0), V(-1.05, .2, slump(-.1, .1)), V(slump(-1.65, -1.4), slump(-.02, .42), slump(-.2, .2)), tj, stjart[i % stjart.length]));
+  if (huvud) g.add(boll(1.13, .1, 0, .17, huvud)); return g;
+}
+// ---------- en gräshoppa från sidan ----------
+function grashoppa({ m, mage, lar = m, vingm, benm = m, rander = '#2c3a12' }) {
+  const g = grupp(), lm = M({ map: farg(512, 256, (x, b, h) => { x.fillStyle = '#' + lar.color.getHexString(); x.fillRect(0, 0, b, h); x.strokeStyle = rander; x.lineWidth = 9; for (let i = 0; i < 11; i++) { const q = b * (.18 + i * .07); x.beginPath(); x.moveTo(q, h * .2); x.lineTo(q + 22, h * .5); x.lineTo(q, h * .8); x.stroke(); } }), roughness: .3, clearcoat: .8 });
+  g.add(svep([V(-1.75, -.12), V(-1.0, -.1), V(0, 0), V(.5, .04)], t => .30 * Math.pow(Math.sin(Math.PI * (.04 + .55 * t)), .6) * (1 + .03 * Math.cos(t * 11 * PI2)), t => .24 * Math.pow(Math.sin(Math.PI * (.04 + .55 * t)), .6), mage, 200, 28)); g.add(kropp(.95, t => .42 * Math.pow(Math.sin(Math.PI * (.2 + .56 * t)), .6), t => .33 * Math.pow(Math.sin(Math.PI * (.2 + .56 * t)), .6), () => .04, m).translateX(.55)); g.add(boll(1.14, .02, 0, .34, m, .82, 1.18, .86), boll(1.24, -.26, 0, .17, m, .9, 1.1, 1));
+  for (const z of [1, -1]) {
+    g.add(svartoga(1.2, .2, z * .26, .115)); g.add(lem([[1.24, .34, z * .1], [1.75, .85, z * .22], [2.35, 1.0, z * .34]], .032, .012, benm, 40, 8));
+    for (const [x, x1, x2] of [[.9, 1.3, 1.62], [.45, .55, .82]]) g.add(ben([[x, -.25, z * .2], [x1, -.42, z * .52], [x2 - .1, -.92, z * .55], [x2 + .1, -.98, z * .56]], .062, benm));
+    const q = z * .42, l = kropp(1.75, t => .05 + .2 * Math.pow(Math.sin(Math.PI * Math.min(1, .1 + .8 * t)), 1.1) * (.45 + .75 * t), t => .05 + .12 * Math.sin(Math.PI * Math.min(1, .1 + .8 * t)), () => 0, lm); l.position.set(-.52, .38, q); l.rotation.z = -.72; g.add(l); g.add(boll(-1.18, .96, q, .105, lar));
+    g.add(svep([V(-1.18, .96, q), V(-1.3, .1, q * 1.05), V(-1.38, -.92, q * 1.1)], t => .062 * (1 - .35 * t), t => .055 * (1 - .35 * t), benm, 60, 12)); for (let i = 0; i < 7; i++) g.add(stra(V(-1.26 - i * .018, .5 - i * .19, q * 1.03), V(-1.36 - i * .018, .47 - i * .19, q * 1.03), V(-1.43 - i * .018, .42 - i * .19, q * 1.03), .022, benm)); g.add(ben([[-1.38, -.92, q * 1.1], [-1.1, -1.0, q * 1.12], [-.92, -1.0, q * 1.12]], .055, benm));
+    if (vingm) g.add(fena([[.35, .02, z * .3], [-.8, -.06, z * .3], [-2.0, .06, z * .16]], [[.38, .36, z * .16], [-.8, .30, z * .16], [-2.05, .14, z * .14]], { vag: 0, ...vingm }));
+  }
+  return g;
+}
+// ---------- en kräfta sedd ovanifrån ----------
+function krafta({ m, klom = m, spets = lack(0x2a1410), ljus = m, benm = m }) {
+  const g = grupp(); g.add(kropp(1.5, t => .40 * Math.pow(Math.sin(Math.PI * (.12 + .8 * t)), .55), t => .40 * Math.pow(Math.sin(Math.PI * (.14 + .8 * t)), .6), () => 0, m).translateX(.35)); { const k = nat(new THREE.ConeGeometry(.12, .42, 12), m); k.position.set(1.22, .06, 0); k.rotation.z = -Math.PI / 2; g.add(k); }
+  for (let i = 0; i < 6; i++) g.add(boll(-.46 - i * .235, .02 - i * i * .006, 0, .33 - i * .021, m, .52, .8, 1.02));
+  for (const [v, s] of [[0, 1], [.5, 1], [-.5, 1], [.98, .92], [-.98, .92]]) { const f = boll(0, 0, 0, .27, v ? ljus : m, 1.15 * s, .16, .5), q = grupp(f); f.position.x = -.26; q.position.set(-1.72, -.12, 0); q.rotation.y = v; g.add(q); }
+  for (const z of [1, -1]) {
+    g.add(ror([V(1.0, .16, z * .16), V(1.1, .24, z * .2)], .04, m), svartoga(1.13, .28, z * .21, .075)); for (const [x, q] of [[1.15, .18], [1.0, .36]]) g.add(lem([[1.1, .05, z * .1], [1.7, .25, z * (q + .1)], [2.3 * x, .15, z * q * 3.2]], .024, .009, klom, 60, 8));
+    g.add(ben([[.75, 0, z * .3], [1.0, .1, z * .72], [1.42, .06, z * .8]], .11, klom)); const k = klo(klom, spets, .42); k.position.set(1.86, .06, z * .78); k.rotation.set(-Math.PI / 2, 0, 0); k.scale.set(1.1, z * 1.1, 1.1); g.add(k);
+    for (let i = 0; i < 4; i++) { const x = .55 - i * .24; g.add(ben([[x, -.05, z * .32], [x + .18 - i * .14, .1, z * .74], [x + .22 - i * .24, -.22, z * 1.12]], .05, benm)); }
+  }
+  return g;
+}
+// ---------- en ledad fisk: flera bitar med gångjärn emellan ----------
+function ledfisk({ L = 3.2, h, d = t => h(t) * .5, rita, bitar = [[0, .2], [.215, .4], [.415, .63], [.645, 1]], vrid = [.22, -.2, .16, 0], oga: o = { t: .87, y: .16, r: .15 }, stjart, metall = .3, blank = .24, skimmer = 0, fjallen = 'rgba(255,255,255,.3)', fenor = [] }) {
+  const g = grupp(), karta = farg(1600, 640, (x, b, hh) => { rita(x, b, hh); if (fjallen) fjall(x, b, hh, fjallen, 20, b * .78); }); let hall = g, x0 = 0;
+  for (let i = bitar.length - 1; i >= 0; i--) {
+    const [a, b] = bitar[i], dt = b - a, k = karta.clone(); k.needsUpdate = true; k.repeat.x = dt; k.offset.x = a; const kant = t => Math.pow(Math.max(0, 1 - Math.pow(Math.max(0, Math.abs(t * 2 - 1) - (1 - .12 / dt * .5)) / (.12 / dt * .5), 2)), .5), e = i === bitar.length - 1 ? t => t > .5 ? 1 : kant(t) : kant;
+    const q = grupp(), m = kropp(L * dt, t => Math.max(.006, h(a + dt * t) * (.12 + .88 * e(t))), t => Math.max(.006, d(a + dt * t) * (.12 + .88 * e(t))), () => 0, M({ map: k, metalness: metall, roughness: blank, clearcoat: 1, clearcoatRoughness: .08, iridescence: skimmer, iridescenceIOR: 1.6 }), 60, 48);
+    q.position.set(i === bitar.length - 1 ? L / 2 : -x0, 0, 0); q.rotation.y = vrid[i]; m.position.x = -L * dt / 2; q.add(m); hall.add(q); const gap = i ? (a - bitar[i - 1][1]) * L : 0; if (i) q.add(ror([V(-L * dt + .06, .1 * h(a) / .3), V(-L * dt - gap - .06, .1 * h(a) / .3)], .035, stal), ror([V(-L * dt + .06, -.1 * h(a) / .3), V(-L * dt - gap - .06, -.1 * h(a) / .3)], .035, stal));
+    if (i === bitar.length - 1 && o) { const xo = (o.t - 1) * L; q.add(oga(xo, h(o.t) * o.y, d(o.t) * (o.ut || .9), o.r, o)); q.add(ring(.1, 0, 0, .08, .03, stal), ror([V(-.1, 0), V(.03, 0)], .03, stal)); }
+    for (const f of fenor) if (f.bit === i) { const w = fena(f.bas, f.topp, f); q.add(w); }
+    if (i === 0 && stjart) { const { langd = .75, hojd = .6, klyka = .5, ...r } = stjart, xs = -L * dt + .05, y = h(0) * .8; q.add(fena([[xs, -y], [xs - .05, 0], [xs, y]], [[xs - langd, -hojd], [xs - langd * (1 - klyka), 0], [xs - langd, hojd]], { stralar: 14, ...r })); }
+    x0 = L * dt + gap; hall = q;
+  }
+  return g;
+}
+export { groda, flugbete, grashoppa, krafta, ledfisk, THREE, PI2, grupp, lack, matt, sken, guld, silver, koppar, svartlack, boll, lod, bula, prickar, mjukkurva, lem, ben, oga, svartoga, fena, vinge, fisk, KOGGE, wobbla, skeddrag, jigg, knippe, myra, skalbagge, skalkarta, klo, krabba };
 export * from './beten.js';

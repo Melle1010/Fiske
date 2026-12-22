@@ -1,7 +1,7 @@
 // Amazonas fiskespön i 3D. Byggs av samma delar som Nordens (prototyp/spomodell.js, som laddas efter den här filen och ger oss delarna i D).
 // Ändras något här: node spon/bilder.cjs amazonas
 VARLD.lagg('amazonas', { spomodeller(D) {
-const { LANG, RULLE, PI2, lerp, yta, bit, krage, lindning, klinga, oglor, haspelrulle, multirulle, lagrulle, skivrulle, handtag, smal, bladform, bana, varv, RAD_S, RAD_M, KORK, EVA, STAL, MORK, SVART, GULD, MASSING } = D;
+const { LANG, RULLE, PI2, lerp, yta, bit, krage, lindning, klinga, oglor, haspelrulle, multirulle, lagrulle, skivrulle, handtag, smal, lov, under, bana, varv, RAD_S, RAD_M, KORK, EVA, STAL, MORK, SVART, GULD, MASSING } = D;
 const T = D.monster({
   tra: D.TRA,
   // flätad rotting: breda band som går över och under varandra
@@ -24,16 +24,13 @@ const T = D.monster({
   eldorado: 'vec2 q=runt(a,s,R,vP,4.,.026),g=fract(q)-.5;float v=syns(q.y*5.),l=floor(abs(g.x)*10.)+floor(abs(g.y)*10.),sp=l>3.5&&l<4.5?1.:0.,k=abs(g.y)>.44?1.:0.,st=l<.5?1.:0.,d=pow(.5+.5*sin(s*4.-uT*1.4),6.);sp=max(sp,k);f*=1.-.55*sp*v;b*=1.-.3*sp*v;f=mix(f,vec3(.05,.72,.42),st*v);metall*=1.-st*v*.7;sjalv=.04+.45*sp*d*v+st*v*(.25+.4*d);',
 });
 const rot = yta(0x7a5a34, 0, .15, 6), bark = yta(0x6d5130, 0, .2, T.tra), blad = (t, q) => yta([lerp(.20, .46, t) + (Math.abs(q) < .1 ? .16 : 0), lerp(.52, .78, t), lerp(.16, .24, t)], 0, .55);
-// ett blad som sitter på spöet: v = åt vilket håll det pekar, L = längden
-const lov = (F, s, r, v, L, o = {}) => { const c = Math.cos(v), z = Math.sin(v); F.blad([c * r, z * r, s], [c * .75, z * .75, o.lut === undefined ? .8 : o.lut], [-c * .6, -z * .6 + .3, .8], L, bladform(L * (o.b || .1)), o.y || blad, { boj: o.boj === undefined ? .35 : o.boj, vik: o.vik === undefined ? .35 : o.vik, n: 8, k: 2, vrid: o.vrid || 0 }); };
-const under = (F, r, rest) => ({ ...r, rull: -.55, ...rest });      // rullen hänger under spöet, och vrids lite så att man ser den
 
 return {
   // en färsk bambukäpp, grön och med några blad kvar
   am_spo1(F) {
     const rb = s => lerp(.0138, .0026, Math.pow(s / LANG, .9)), led = D.ror(F, rb, yta(0x7fae45, 0, .6, 2), yta(0x4c7429, 0, .4, 2), yta(0xc9dc92, 0, .5, 2));
     bit(F, [[.1, .012], [.103, .0162], [.415, .0148], [.418, .011]], rot); for (const s of [.1, .418]) lindning(F, () => .0148, s, .014, yta(0x3c2a18, 0, .3, 5));
-    for (const [i, v, L] of [[5, .5, .13], [6, 2.7, .15], [8, .9, .13], [10, 2.3, .11]]) { lov(F, led[i], rb(led[i]), v, L); lov(F, led[i] + .004, rb(led[i]), v + .9, L * .7); }
+    for (const [i, v, L] of [[5, .5, .13], [6, 2.7, .15], [8, .9, .13], [10, 2.3, .11]]) { lov(F, led[i], rb(led[i]), v, L, blad); lov(F, led[i] + .004, rb(led[i]), v + .9, L * .7, blad); }
     return { lina: D.knutenlina(F, rb, yta(0x3c2a18, 0, .4, 5)), bojning: 1.15 };
   },
   // två lianer som har vuxit runt en gren
@@ -43,7 +40,7 @@ return {
     const l1 = yta(0x6f9c3c, 0, .4, T.tra), l2 = yta(0xa9b45c, 0, .4, T.tra); F.ror(varv(.012, .15, .0146, .6, .4, 12), .006, l1, { seg: 7 }); F.ror(varv(0, .15, .0136, .7, 3.5, 12), .0048, l2, { seg: 6 });
     F.ror(varv(.39, 2.62, s => rb(s) + .0026, 9.4, 2, 130), t => lerp(.0060, .0014, t) * (1 + .14 * Math.sin(t * 90)), l1, { seg: 7 }); F.ror(varv(.39, 2.2, s => rb(s) + .0014, 9, 5.1, 120), t => lerp(.0042, .001, t), l2, { seg: 6 });      // gömda under snöret runt handtaget
     bit(F, [[.13, .015], [.135, .0186], [.4, .0166], [.405, .0135]], yta(0xa98a58, 0, .15, 6));
-    for (const [s, v, L] of [[.47, .7, .085], [.56, 2.5, .095], [.7, .3, .1], [.84, 2.1, .09], [1.02, 1, .09], [1.25, 2.8, .08], [1.55, .6, .07], [1.9, 2.2, .06]]) lov(F, s, rb(s) + .003, v, L, { b: .24, boj: .5 });
+    for (const [s, v, L] of [[.47, .7, .085], [.56, 2.5, .095], [.7, .3, .1], [.84, 2.1, .09], [1.02, 1, .09], [1.25, 2.8, .08], [1.55, .6, .07], [1.9, 2.2, .06]]) lov(F, s, rb(s) + .003, v, L, blad, { b: .24, boj: .5 });
     F.ror(bana([[.012, .006, .43], [.03, .012, .47], [.034, .03, .5], [.022, .036, .5], [.018, .026, .49], [.024, .022, .487]], 5), t => lerp(.0022, .0008, t), yta(0x6f9a3a, 0, .4), { seg: 6 });      // en klängande ranka
     return { lina: D.knutenlina(F, rb, yta(0x4f3a20, 0, .4, 5)), bojning: 1.1 };
   },
@@ -125,7 +122,7 @@ return {
       F.blad(o.map((q, i) => q + N[i] * .003), B.map((q, i) => -q * .8 + N[i] * .9), N, R * .62, t => R * .24 * Math.sin(Math.PI * (.15 + .8 * t)), yta(0xb5126a, .1, .8), { n: 4, k: 2, boj: .5, vik: .6, ank: s }); F.klot(o.map((q, i) => q + N[i] * .004), R * .11, yta(0xffd23e, 0, .7), { ank: s, seg: 7 });
     };
     blomma(.575, 1.9, .040, .0125); blomma(.68, .7, .036, .0085); blomma(.80, 2.3, .031, .008); blomma(1.02, 1.2, .026, .0072);
-    for (const [s, v] of [[.61, 2.7], [.72, 1.4], [.86, .5]]) lov(F, s, rb(s), v, .06, { b: .22, boj: .4 });
+    for (const [s, v] of [[.61, 2.7], [.72, 1.4], [.86, .5]]) lov(F, s, rb(s), v, .06, blad, { b: .22, boj: .4 });
     const r = haspelrulle(F, RULLE, 1.2, { hus: slat, spole: guld, detalj: rosa, lina: yta(0xffb7da, .1, .5, 9), knopp: rosa });
     return under(F, r, { bojning: .95, lina: [...r.lina, ...oglor(F, rb, -1, RAD_S, { ram: guld, inre: rosa, trad: yta(0x3f8a38, .1, .7, 5), kant: guld })] });
   },
@@ -161,7 +158,7 @@ return {
     for (const s of [.105, .19]) { krage(F, s, .012, .0166, guld); } lindning(F, rb, .64, .02, { ...guld, t: 5 }, guld);
     // en krans av smaragdkristaller
     krage(F, .566, .016, .0142, guld); for (let i = 0; i < 9; i++) { const v = i / 9 * PI2, c = Math.cos(v), z = Math.sin(v), L = i % 2 ? .034 : .05, r = i % 2 ? .0042 : .0055; F.svarv([[0, r * .8], [L * .66, r], [L, 0]], sten, { o: [c * .0112, z * .0112, .568], d: [c * .42, z * .42, 1], horn: 2, seg: 6 }); }
-    for (let i = 0; i < 3; i++) for (let k = 0; k < 4; k++) { const v = k / 4 * PI2 + i * .78, s = .72 + i * .05; F.klot([Math.cos(v) * rb(s), Math.sin(v) * rb(s), s], .0032, slat, { seg: 6 }); }
+    for (let i = 0; i < 3; i++) for (let k = 0; k < 4; k++) { const v = k / 4 * PI2 + i * .78, s = .72 + i * .05; F.klot([Math.cos(v) * rb(s), Math.sin(v) * rb(s), s], .0032, slat, { seg: 6, n: 5 }); }
     const r = haspelrulle(F, RULLE, 1.28, { hus: sten, spole: guld, detalj: guld, lina: yta(0xbff7d8, .1, .5, 9), knopp: slat });
     return under(F, r, { bojning: .95, lina: [...r.lina, ...oglor(F, rb, -1, RAD_S.map(([s, R]) => [s, R * 1.08]), { ram: guld, inre: slat, trad: { ...guld, t: 5 }, kant: slat })] });
   },
@@ -172,7 +169,7 @@ return {
     // trappan upp till soltemplet, och solens strålar
     for (let i = 0; i < 4; i++) bit(F, [[.548 + i * .009, .012], [.548 + i * .009, .0205 - i * .0024], [.557 + i * .009, .0205 - i * .0024], [.557 + i * .009, .01]], i % 2 ? matt : guld, { horn: 7, seg: 16 });
     for (let i = 0; i < 12; i++) { const v = i / 12 * PI2, c = Math.cos(v), z = Math.sin(v), L = i % 2 ? .026 : .044; F.svarv([[0, .0042], [L * .3, .004], [L, 0]], i % 2 ? ljus : guld, { o: [c * .0165, z * .0165, .5525], d: [c, z, .3], u: [0, 0, 1], ky: .5, seg: 6 }); if (!(i % 2)) F.klot([c * .0215, z * .0215, .5515], .0032, sten, { seg: 7 }); }
-    for (const s of [.7, .76]) { krage(F, s, .012, rb(s) * 1.35, ljus); for (let k = 0; k < 5; k++) { const v = k / 5 * PI2 + .3; F.klot([Math.cos(v) * rb(s) * 1.3, Math.sin(v) * rb(s) * 1.3, s], .0026, sten, { seg: 6 }); } }
+    for (const s of [.7, .76]) { krage(F, s, .012, rb(s) * 1.35, ljus); for (let k = 0; k < 5; k++) { const v = k / 5 * PI2 + .3; F.klot([Math.cos(v) * rb(s) * 1.3, Math.sin(v) * rb(s) * 1.3, s], .0026, sten, { seg: 6, n: 5 }); } }
     const r = haspelrulle(F, RULLE, 1.32, { hus: guld, spole: ljus, detalj: sten, lina: yta(0xfff0b4, .3, .6, 9), knopp: sten });
     return under(F, r, { bojning: .95, lina: [...r.lina, ...oglor(F, rb, -1, RAD_S.map(([s, R]) => [s, R * 1.12]), { ram: guld, inre: sten, trad: { ...matt, t: 5 }, kant: ljus, bred: 1.1 })] });
   },

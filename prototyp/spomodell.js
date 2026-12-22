@@ -80,7 +80,7 @@ function Form() {
   const ror = (...a) => { ko.push([roret, a]); }, blad = (...a) => { ko.push([bladet, a]); };
   const stag = (a, b, r0, r1, y, o = {}) => { const d = b.map((v, i) => v - a[i]), L = Math.hypot(...d), e = Math.min(r0, L / 3), f = Math.min(r1, L / 3); svarv([[0, 0], [e * .3, r0 * .75], [e, r0], [L - f, r1], [L - f * .3, r1 * .75], [L, 0]], y, { o: a, d, seg: 8, u: Math.abs(d[1]) > L * .9 ? [0, 0, 1] : [0, 1, 0], ...o }); };
   const ring = (c, d, R, r, y, o = {}) => { const n = o.n || 6; svarv(Array.from({ length: n + 1 }, (_, i) => [-Math.sin(i / n * PI2) * r, R + Math.cos(i / n * PI2) * r]).reverse(), y, { o: c, d, seg: o.seg || 16, u: Math.abs(d[1]) > .9 ? [0, 0, 1] : [0, 1, 0], ...o }); };
-  const klot = (c, r, y, o = {}) => svarv(Array.from({ length: 9 }, (_, i) => [-Math.cos(i / 8 * Math.PI) * r * (o.kz || 1), Math.sin(i / 8 * Math.PI) * r]), y, { o: c, ...o });
+  const klot = (c, r, y, o = {}) => { const n = o.n || 8; svarv(Array.from({ length: n + 1 }, (_, i) => [-Math.cos(i / n * Math.PI) * r * (o.kz || 1), Math.sin(i / n * Math.PI) * r]), y, { o: c, ...o }); };
   const trad = (p, r, y, o = {}) => { for (let i = 1; i < p.length; i++) { const d = p[i].map((v, c) => v - p[i - 1][c]), L = Math.hypot(...d); svarv([[-r * .25, r], [L + r * .25, r]], y, { o: p[i - 1], d, seg: 7, u: Math.abs(d[1]) > L * .9 ? [0, 0, 1] : [0, 1, 0], ...o }); } };
   // färdig form, några delar i taget så att spelet inte hackar. Hörnen läggs så att utsidan syns (koordinaterna är spegelvända jämfört med världen)
   function* geo(THREE) {
@@ -234,6 +234,10 @@ function knutenlina(F, rb, trad, ogla = yta(0xe8e2cc, 0, .3)) {
 }
 // formen på ett blad till F.blad: B = halva bredden, brett nertill och spetsigt i toppen
 const bladform = (B, bas = .6, spets = .85) => { const topp = bas / (bas + spets), m = Math.pow(topp, bas) * Math.pow(1 - topp, spets); return t => B * Math.pow(t, bas) * Math.pow(1 - t, spets) / m; };
+// ett blad, en fjäder eller en fena som sitter på spöet: v = åt vilket håll runt spöet, L = längden, lut = hur mycket det pekar framåt (− = mot handtaget), b = halva bredden mot längden
+const lov = (F, s, r, v, L, y, { lut = .8, b = .1, boj = .35, vik = .35, n = 8, k = 2, form, vrid = 0, ank = null } = {}) => { const c = Math.cos(v), z = Math.sin(v); F.blad([c * r, z * r, s], [c * .75, z * .75, lut], [-c * .6, -z * .6 + .3, .8], L, form || bladform(L * b), y, { boj, vik, n, k, vrid, ank }); };
+// en haspelrulle eller skivrulle hänger under spöet, och spöet vrids lite så att man ser den
+const under = (F, r, rest) => ({ ...r, rull: -.55, ...rest });
 // skivrulle (flugrulle, trärulle): en trumma mellan två skivor, hänger under spöet. Hela trumman vevas. hal = antal hål i skivan, tjock = skivornas tjocklek
 function skivrulle(F, s, k, { flans, nav, fot, lina = LINA, knopp, kant = flans, halyta = SVART, hal = 0, bredd = 1, tjock = 1 }) {
   const y = -.0135 - .036 * k, a = { ank: s }, b = .0105 * k * bredd, m = q => q.map(p => p.map(v => v * k)), V = { ...a, del: 1, seg: 30 }, tj = .0024 * k * tjock;
@@ -366,7 +370,7 @@ const BYGG = {
 const EGNA = [];
 const TRA = `vec2 q=vec2(a*3.,s*7.);float n=br(q*vec2(1.6,1.)+br(q)*1.5),r=.5+.5*sin((n*7.+a*2.+br(vec2(a*2.,s*3.))*5.)*2.2);f*=.80+.30*r*r+.16*(br(vec2(a*34.,s*26.))-.5)*syns(a*34.);b*=.8+.3*r;`;      // ådrat trä
 const DELAR = {
-  LANG, RULLE, PI2, lerp, klamp, rgb, yta, bit, krage, lindning, klinga, oglor, faste, haspelrulle, multirulle, lagrulle, skivrulle, ror, knutenlina, handtag, smal, bladform, bana, varv, TRA, RAD_S, RAD_M,
+  LANG, RULLE, PI2, lerp, klamp, rgb, yta, bit, krage, lindning, klinga, oglor, faste, haspelrulle, multirulle, lagrulle, skivrulle, ror, knutenlina, handtag, smal, bladform, lov, under, bana, varv, TRA, RAD_S, RAD_M,
   KORK, BURL, EVA, GUMMI, STAL, MORK, SVART, GULD, MASSING, LINA,
   monster: o => Object.fromEntries(Object.entries(o).map(([namn, kod]) => [namn, 13 + EGNA.push(kod)])),
 };

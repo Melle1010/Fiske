@@ -5,7 +5,8 @@
 const SPEL = () => window.SPEL;
 const PLATSER = 8;            // så många fiskar får plats
 const RANTA = 0.01;           // 1 % av fiskens värde per minut
-const BORTA_MAX = 3 * 3600;   // när man inte är inne i spelet tjänar fiskarna i högst 3 timmar (Melvin)
+const BORTA_MAX = 200 * 3600; // när man inte är inne i spelet tjänar fiskarna i högst 200 timmar (Melvin) ...
+const BORTA_TAKT = 0.1;       // ... och en tiondel så mycket som när spelet är igång
 const vy = document.getElementById('vy-akvarium');
 if (!vy) return;
 const $ = s => vy.querySelector(s);
@@ -146,7 +147,7 @@ let sparT = 0;
 // pengarna samlas i akvariet (S.akvKassa) tills man trycker på "Hämta"
 // fran = när tiden började (ms), för liveevent som gör att akvariet tjänar mer
 function tjana(sek, borta, fran) {
-  const S = SPEL().S, v = totalPerMin() / 60 * sek * (window.LIVE ? window.LIVE.snitt('akvarium', fran, fran + sek * 1000) : 1);
+  const S = SPEL().S, v = totalPerMin() / 60 * sek * (borta ? BORTA_TAKT : 1) * (window.LIVE ? window.LIVE.snitt('akvarium', fran, fran + sek * 1000) : 1);
   if (!v) return 0;
   const fore = Math.floor(S.akvKassa || 0);
   S.akvKassa = (S.akvKassa || 0) + v;
@@ -172,19 +173,20 @@ $('#akvHamta').addEventListener('click', e => {
   ritaHamta();
 });
 // Räknar in tiden sedan S.akvTid. När man inte är inne (spelet stängt, annan app, släckt skärm) står S.akvTid still
-// på tiden då man lämnade, och hela bortavaron räknas in på en gång när man kommer tillbaka, högst BORTA_MAX.
-function raknaTid() {
+// på tiden då man lämnade, och hela bortavaron räknas in på en gång när man kommer tillbaka, högst BORTA_MAX
+// och med takten BORTA_TAKT. kom = man kommer tillbaka just nu, så tiden sedan S.akvTid var man borta.
+function raknaTid(kom) {
   const S = SPEL().S, nu = Date.now();
   const sek = S.akvTid ? Math.max(0, (nu - S.akvTid) / 1000) : 0;
   S.akvTid = nu;
-  const borta = sek > 60;
-  const fick = tjana(Math.min(BORTA_MAX, sek), borta, nu - sek * 1000); if (borta && fick >= 1) dagbok('akvborta', Math.round(fick), Math.round(sek));
+  const borta = kom || sek > 60;                 // över en minut utan att räkna: spelet har stått still, t.ex. när datorn sov
+  const fick = tjana(Math.min(BORTA_MAX, sek), borta, nu - sek * 1000); if (sek > 60 && fick >= 1) dagbok('akvborta', Math.round(fick), Math.round(sek));
   ritaHamta();
   if (borta) SPEL().spara();
 }
-if (!document.hidden) raknaTid();
+if (!document.hidden) raknaTid(true);
 document.addEventListener('visibilitychange', () => {
-  raknaTid();                                   // på väg ut: räkna fram till nu. På väg in: räkna bortavaron
+  raknaTid(!document.hidden);                   // på väg ut: räkna fram till nu. På väg in: räkna bortavaron
   if (document.hidden) SPEL().spara();
 });
 addEventListener('pagehide', () => { if (!document.hidden) { raknaTid(); SPEL().spara(); } });

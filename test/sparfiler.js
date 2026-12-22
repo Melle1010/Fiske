@@ -47,7 +47,7 @@ const post = { antal: 1, tyngst: 1.2, bast: 80, forst: 1, storlek: { stor: 1 }, 
 assert.deepStrictEqual(ladda(null), start(), 'nytt spel');
 const helt = { ...start(), pengar: 12345, hink: [fisk(3), fisk(4)], idx: { [nu.arter[0]]: post }, kombo: { a: 1 }, uid: 9, ljud: false,
   utr: { ager: ['bambu', 'glasfiber', 'mask', 'majs', 'traeka', 'plast'], spo: 'glasfiber', bete: 'majs', bat: 'plast' },
-  omraden: { skogstjarnen: 1 }, akv: [fisk(5)], akvKassa: 12.5, akvTjanat: 7, akvTid: 1000, totKg: 44, batPlats: { x: 12000, y: 14000, h: 1.5 }, profil: { namn: 'SnabbGädda482', tid: 3600.5, start: 1000, id: 'a1b2c3d4e5f6g7h8i9j0' }, fatt: ['gabc123'], egnaEvent: [{ id: 'gabc123', typ: 'tur', procent: 50, till: 5000 }], framtida: { x: 1 } };
+  omraden: { skogstjarnen: 1 }, akv: [fisk(5)], akvKassa: 12.5, akvTjanat: 7, akvTid: 1000, totKg: 44, batPlats: { x: 12000, y: 14000, h: 1.5 }, profil: { namn: 'SnabbGädda482', tid: 3600.5, start: 1000, id: 'a1b2c3d4e5f6g7h8i9j0' }, fatt: ['gabc123'], egnaEvent: [{ id: 'gabc123', typ: 'tur', procent: 50, till: 5000 }], pokaler: { hemsjon: 1000 }, framtida: { x: 1 } };
 assert.deepStrictEqual(ladda(JSON.stringify(helt)), helt, 'ett helt sparat spel ska vara orört');
 assert.strictEqual(lager[P.KOPIA], JSON.stringify(helt), 'säkerhetskopia');
 
@@ -73,6 +73,10 @@ assert.strictEqual(ladda(JSON.stringify({ ...helt, profil: undefined })).profil,
 for (const trasig of [null, 5, 'x', []]) assert.strictEqual(ladda(JSON.stringify({ ...helt, profil: trasig })).profil, undefined, 'trasig profil: ' + JSON.stringify(trasig));
 assert.deepStrictEqual(ladda(JSON.stringify({ ...helt, profil: { namn: 7, tid: 'x', start: null } })).profil, {});
 assert.deepStrictEqual(ladda(JSON.stringify({ ...helt, profil: { namn: 'Bo', tid: -1, start: 5 } })).profil, { namn: 'Bo', start: 5 });
+
+// pokalerna: saknas i gamla spel, och räknas ut från indexet om de är trasiga
+assert.strictEqual(ladda(JSON.stringify({ ...helt, pokaler: undefined })).pokaler, undefined);
+for (const trasig of [null, 5, 'x', []]) assert.strictEqual(ladda(JSON.stringify({ ...helt, pokaler: trasig })).pokaler, undefined, 'trasiga pokaler: ' + JSON.stringify(trasig));
 
 for (const k in lager) delete lager[k];
 lager[P.KOPIA] = JSON.stringify(helt); lager[P.NYCKEL] = '{"pengar":12';

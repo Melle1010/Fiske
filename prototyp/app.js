@@ -268,6 +268,7 @@ function rollCatch(omrade, spo, bete, plats) {
   if (om && om.varde && om.varde !== 1) f.pris = Math.max(1, Math.round(f.pris * om.varde));   // fiskar längre bort är värda mer (karta.js varde)
   if (ev('pris') > 1) f.pris = Math.round(f.pris * ev('pris'));
   const omId = typeof omrade === 'string' ? omrade : om && om.id;
+  if (omId && window.Samlingar) f.pris = Math.round(f.pris * window.Samlingar.bonus(omId));   // sjöar där man har fångat alla arter (samlingar.js)
   if (omId) f.omrade = omId;
   return f;
 }
@@ -325,6 +326,7 @@ function registrera(f) {
   if (f.kg > e.tyngst) { e.tyngst = f.kg; e.tyngstF = { storlek: f.storlek, look: f.look, orig: f.orig }; }
   S.totKg = (S.totKg || 0) + f.kg;
   if (f.pris > e.bast) { e.bast = f.pris; e.bastF = { sp: f.sp, storlek: f.storlek, look: f.look, orig: f.orig }; }
+  if (nya.art && window.Samlingar) window.Samlingar.kolla();      // var det sjöns sista art? Den firas efter fångstkortet (fanga)
   if (xpMer) S.profil.bonusXp = (S.profil.bonusXp || 0) + Math.round((window.PROFIL.xp - xpFore) * xpMer);
   spara();
   return nya;
@@ -344,6 +346,7 @@ async function fanga(f) {
     if (n >= 4 && !f.boss) await forvantan(n);             // efter en boss vet man redan vad som kommer
     if (nya.art) await nyArt(f);
     await visaFangst(f, n, nya);
+    if (window.Samlingar) await window.Samlingar.fira();
   } finally { upptagen = false; ritaAllt(); }
 }
 
@@ -410,6 +413,7 @@ function nyArt(f) {
         <p>Ny art i fiskeindexet!</p>
         <div class="prog"><i style="width:${(antal - 1) / ARTER.length * 100}%"></i></div>
         <p><b class="idxtal">${antal - 1}</b> av ${ARTER.length} arter</p>
+        ${window.Samlingar ? window.Samlingar.rad(f) : ''}
       </div></div>`;
     $('#lager').appendChild(el);
     passa(el, el.querySelector('.nyart'), el.querySelector('.nybild'));
@@ -820,6 +824,8 @@ function ritaIndex() {
   for (const e of Object.values(S.idx)) { Object.keys(e.storlek).forEach(k => sett.storlek.add(k)); Object.keys(e.look).forEach(k => sett.look.add(k)); Object.keys(e.orig).forEach(k => sett.orig.add(k)); }
   const vc = (x, har) => har ? chip(x) : `<span class="chip av">${x.chans ? '???' : x.n}</span>`;   // bonusvarianterna är hemliga tills man fångat en
   $('#idxVarianter').innerHTML = STORLEK.filter(x => x.r).map(x => vc(x, sett.storlek.has(x.id))).join('') + UTSEENDE.filter(x => x.r).map(x => vc(x, sett.look.has(x.id))).join('') + URSPRUNG.filter(x => x.r).map(x => vc(x, sett.orig.has(x.id))).join('');
+  $('#idxGrid').classList.toggle('sjoar', idxFilter === 'sjoar');
+  if (idxFilter === 'sjoar') { $('#idxGrid').innerHTML = window.Samlingar.kort(); return; }
   const kPerArt = {};
   for (const k of ordKombos()) { const id = k.slice(0, k.indexOf('|')); kPerArt[id] = (kPerArt[id] || 0) + 1; }
   $('#idxGrid').innerHTML = ARTER.filter(a => idxFilter === 'alla' || (idxFilter === 'fangade') === !!S.idx[a.id]).map(a => {
@@ -928,7 +934,7 @@ function geFisk({ sp, storlek, look, orig }) {
   if (!kandFisk({ sp, storlek, look, orig })) return false;
   const f = skapaFisk(sp, storlek, look, orig); S.hink.unshift(f); registrera(f); ritaAllt(); return true;
 }
-window.SPEL = { get S() { return S; }, spara, geFisk, saljEffekt, fiskbild, fiskNamn, chips, postKlass, ritaPengar, ritaHink, ritaAllt, toast, kr, vikt, esc, SP, LJ, burst, centrum, passa };
+window.SPEL = { get S() { return S; }, spara, geFisk, saljEffekt, fiskbild, fiskNamn, chips, postKlass, ritaPengar, ritaHink, ritaAllt, visaArt, toast, kr, vikt, esc, SP, LJ, burst, centrum, passa };
 
 ritaAllt();
 }

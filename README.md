@@ -101,6 +101,16 @@ Ett liveevent gäller för alla spelare under en bestämd tid, t.ex. båtrea, ex
 - Event kan också startas från dashboarden (`dashboard/LASMIG.md`), för alla eller för en enda spelare, utan att något läggs ut. Då säger servern till de spel som är öppna direkt.
 - Inget event får göra något sämre för spelaren. Event för alla sparas inte i spelarnas sparade spel.
 
+### Slumpat event varannan timme
+
+Varannan timme kommer ett slumpat event av sig självt, och det varar i en kvart. På vintertid börjar det klockan 00, 02, 04 och så vidare, på sommartid en timme senare.
+
+- Alla spelare får samma event samtidigt. Det räknas ut ur klockan, som bossarna, så det fungerar även när servern inte går att nå.
+- Hur ofta, hur länge och vilka sorter med vilken styrka står i `AUTO` i `prototyp/live.js`. Bara sorterna i den listan kan komma av sig själva. Bossen är inte med, den har ett eget schema.
+- De 20 sorterna blandas som en kortlek: alla kommer en gång innan någon kommer igen, och aldrig samma två gånger i rad.
+- Den som inte har nytta av eventet, till exempel båtrea för den som har alla båtar, får ett annat event i stället.
+- Ett event från dashboarden eller `live.json` går före ett slumpat som ändrar samma sak, även om det är svagare. Då kommer ett annat slumpat event. Ändrar de olika saker gäller båda.
+
 ### Bossar
 
 En boss är en jättefisk som simmar på ett ställe på kartan. Alla spelare ser den på samma plats, men var och en fångar sin egen, en gång per boss.

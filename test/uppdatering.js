@@ -70,7 +70,7 @@ const server = http.createServer((q, s) => {
       const P = await oppna('guldplats'); await P.s.evaluate(() => { window.Platser.tvinga = 'guld'; }); P.lagg(); await inte(P, 'på en guldplats'); await P.s.evaluate(() => { window.Platser.tvinga = ''; }); await ny(P);
     },
     async fiske() {                                // hela kastet, från att gubben siktar till att kortet stängs och kameran har åkt ut
-      const P = await oppna('fiske', { STILLA: 300, DOLD: 100 }), s = P.s; await s.evaluate(() => { window.Haj.chans = 0; window.__bat.kasta(); }); assert.notStrictEqual(await s.evaluate(() => window.__bat.fiske.fas), 'sitter'); P.lagg();
+      const P = await oppna('fiske', { STILLA: 300, DOLD: 100 }), s = P.s; await s.evaluate(() => { window.Haj.chans = window.Haj.morkChans = 0; window.__bat.kasta(); }); assert.notStrictEqual(await s.evaluate(() => window.__bat.fiske.fas), 'sitter'); P.lagg();
       await inte(P, 'medan flötet ligger i', 2500); await s.evaluate(() => window.__dolj(true)); await inte(P, 'i en annan app mitt i fisket', 1500); await s.evaluate(() => window.__dolj(false));
       await s.waitForFunction(() => { window.__bat.hugg(); return document.querySelector('#lager .fangst, #lager .skym [data-a]') || window.Fiske.upptagen; }, null, { timeout: 60000, polling: 100 });
       await inte(P, 'med fångstkortet öppet', 2500); await s.evaluate(() => window.__dolj(true)); await inte(P, 'i en annan app med fångstkortet öppet', 1500); await s.evaluate(() => window.__dolj(false));

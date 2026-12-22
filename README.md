@@ -36,14 +36,15 @@ Varje fisk kan få upp till tre sorters modifieringar, som multiplicerar priset:
 
 Den sista i varje grupp är nästan omöjlig att få (1 på 25 000 fiskar med startutrustningen, som bäst ungefär 1 på 3 000). De är en bonus: de visas som ??? i indexet tills man fångat en och räknas inte in i kombinationerna eller det som krävs för ett guldigt artkort.
 
-## Vita hajen
+## Hajarna
 
-1 kast av 100 (`CHANS` i `prototyp/haj.js`) slutar med en vit haj i stället för en fisk. Fenan cirklar runt båten, hajen hoppar upp och biter mot kameran, och simmar iväg med en slumpmässig fisk från akvariet. Den dyraste fisken är alltid skyddad. Är akvariet tomt, eller finns bara en fisk där, händer inget mer än skrämseln.
+1 kast av 200 (`CHANS` i `prototyp/haj.js`) slutar med en vit haj i stället för en fisk. Fenan cirklar runt båten, hajen hoppar upp och biter mot kameran, och simmar iväg med en slumpmässig fisk från akvariet. Den dyraste fisken är alltid skyddad. Är akvariet tomt, eller finns bara en fisk där, händer inget mer än skrämseln.
 
 - Fisken försvinner i själva bettet, och då sparas spelet. Pengarna den redan har tjänat, indexet och hinken är orörda, och inget nytt läggs till i sparade spel.
 - Kastet räknas inte av från en guld- eller diamantplats.
-- Prova den direkt: skriv `Haj.chans = 1` i webbläsarens konsol, så kommer den varje gång.
-- Speltiden med och utan hajen: `node balans/simulera.js 100` och `HAJ=0 node balans/simulera.js 100`.
+- **Den mörka hajen** är ovanligare: 1 kast av 1200 (`MORK_CHANS`). Den tar alltid den dyraste fisken i akvariet, även när det bara finns en.
+- Prova dem direkt: skriv `Haj.nasta = 'vit'` eller `Haj.nasta = 'mork'` i webbläsarens konsol, så slutar nästa kast med den hajen.
+- Speltiden med och utan hajar: `node balans/simulera.js 100`, `MORK=0 node balans/simulera.js 100` (bara den vita) och `HAJ=0 node balans/simulera.js 100` (inga).
 
 ## Liveevent
 

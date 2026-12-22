@@ -61,7 +61,7 @@ function slump(...tal) {
 }
 
 // ---------------- var, när och vilken sort ----------------
-const OMR = Object.keys(SAMTIDIGT), PLATSER = OMR.flatMap((o, i) => Array.from({ length: SAMTIDIGT[o] }, (_, n) => ({ o, nr: i * 10 + n + 1 })));
+const OMR = Object.keys(SAMTIDIGT), PLATSER = OMR.flatMap((o, i) => Array.from({ length: (window.KUSTDATA[o] || []).length ? SAMTIDIGT[o] : 0 }, (_, n) => ({ o, nr: i * 10 + n + 1 })));
 function valjSort(o, r) {
   const v = Object.entries(SORTER).map(([id, x]) => [id, x.vikt * (x.hem.includes(o) ? 3 : 1)]); r *= v.reduce((s, x) => s + x[1], 0);
   for (const [id, n] of v) if ((r -= n) <= 0) return id; return v[0][0];

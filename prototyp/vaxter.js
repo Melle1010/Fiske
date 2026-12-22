@@ -57,7 +57,7 @@ function val(lista, k, x, y) {
   k *= sum; for (let i = 0; i < lista.length; i++) if ((k -= v[i]) < 0) return lista[i];
   return lista[0];
 }
-const TON = [1, 1, 1];
+const TON = [1, 1, 1], VT = N && N.ton || TON;      // VT = hela världens färgton på växterna
 function tradV(gx, gy, strand, terrang) {
   const [x, y] = plats(gx, gy), land = -strand(x, y), m = miljoVid(x, y, hash(gx + 61, gy * 3 + 13)); if (land <= 2.2 && !(m.ivatten && land > -(m.ut || 2.6))) return null;
   const T = terrang(x, y), vat = land <= 2.2, tat = vat ? T[0] * (m.vattentat || .5) : T[0] * (1 - sstep(.7, .8, T[1])) * m.tat + m.glesa * (1 - sstep(.3, .6, T[1]) * .8);
@@ -65,7 +65,7 @@ function tradV(gx, gy, strand, terrang) {
   const a = hash(gx, gy + 31), v = .88 + .22 * hash(gx + 9, gy + 3), djup = sstep(5, 16, land) * sstep(.25, .7, T[0]) * .9;
   const lista = vat ? m.ivatten : a < sstep(.15, .45, T[1]) && m.berg ? m.berg : a < sstep(.25, .6, T[2]) && m.myr ? m.myr : m.strand && a < 1 - sstep(4, 15, land) ? m.strand : m.glest && a > sstep(.15, .5, T[0]) ? m.glest : m.skog;
   if (!lista.length) return null; const [sort, , s0, s1, ton = TON] = val(lista, hash(gx + 41, gy + 2), x, y), gul = hash(gx, gy + 1);
-  return { sort, x, y, sk: lerp(s0, s1, hash(gx + 11, gy)), djup, r: v * lerp(.94, 1.08, gul) * ton[0], g: v * ton[1], b: v * lerp(1.04, .92, gul) * ton[2] };
+  return { sort, x, y, sk: lerp(s0, s1, hash(gx + 11, gy)), djup, r: v * lerp(.94, 1.08, gul) * ton[0] * VT[0], g: v * ton[1] * VT[1], b: v * lerp(1.04, .92, gul) * ton[2] * VT[2] };
 }
 // Färgerna till shadern i båtvyn (land.js och bat.js). Varje färg finns i alla miljöer, och miljo(p) blandar dem efter vad det är för miljö i punkten p
 const FARGER = ['GRAS1', 'GRAS2', 'TORRT', 'SKOG', 'SAND1', 'SAND2', 'STEN', 'MOSSA1', 'MOSSA2', 'SNO1', 'SNO2', 'MYR1', 'MYR2', 'GOL'], VATTEN = ['GRUNT', 'BOTTEN', 'GENOM', 'DY', 'KORALL1', 'KORALL2'], TAL = ['SANDIG', 'REV'];
@@ -93,7 +93,7 @@ if (N) { const im = new Image(); im.onload = () => { byggKarta(im); for (const f
 
 window.Vaxter = {
   STEG, hash, brus, plats, trad: N ? tradV : trad,
-  natur: N, vikterVid, miljoVid, val, fargkod: N ? fargkod() : '',      // natur = null i Norden
+  natur: N, ton: VT, vikterVid, miljoVid, val, fargkod: N ? fargkod() : '',      // natur = null i Norden
   get redo() { return !N || !!KARTA; },
   // miljökartan som bild till grafikkortet, när den är klar
   bild(f) { const g = () => f(pixlar, KARTA.w, KARTA.h); if (KARTA) g(); else vantar.push(g); },

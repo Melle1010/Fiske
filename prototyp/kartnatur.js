@@ -129,7 +129,7 @@ function bygg(bx, by) {
   }
   // de andra världarna: samma tanke, men vad som växer står i världens natur.js
   function iVarlden(gx, gy, x, y, d, v, vrid) {
-    const X = window.Vaxter, m = X.miljoVid(x, y, hash(gx + 27, gy + 91)), k = hash(gx * 3 + 7, gy * 5 + 1), satt = ([sort, , s0, s1, t], px, py, w, q, r = v, djup = 0, platt = 1) => { if (A[sort]) lagg(sort, px, py, s0 + (s1 - s0) * q, w, djup, r * (t ? t[0] : 1), r * (t ? t[1] : 1), r * (t ? t[2] : 1), platt); };
+    const X = window.Vaxter, m = X.miljoVid(x, y, hash(gx + 27, gy + 91)), k = hash(gx * 3 + 7, gy * 5 + 1), satt = ([sort, , s0, s1, t], px, py, w, q, r = v, djup = 0, platt = 1) => { if (A[sort]) lagg(sort, px, py, s0 + (s1 - s0) * q, w, djup, r * (t ? t[0] : 1) * X.ton[0], r * (t ? t[1] : 1) * X.ton[1], r * (t ? t[2] : 1) * X.ton[2], platt); };
     const iStrand = brus(x * .09 + 20, y * .09), langs = .10 + .62 * sstep(.5, .75, iStrand);
     const stenar = () => satt(X.val(m.sten, hash(gx + 9, gy), x, y), x, y, hash(gx, gy + 8) * 6.283, hash(gx + 2, gy + 9) ** 2, v * 1.1);
     if (d > .3) {
@@ -140,7 +140,7 @@ function bygg(bx, by) {
         satt(X.val(m.vass, hash(gx + n * 3, gy + 5), px, py), px, py, vrid + n * 2, hash(gx + n, gy * 3), v * (.86 + .4 * f), 0, .8 + .4 * hash(gy + n, gx * 3));
       }
       // det som flyter: i vassen, och i stora fält på lugnt och grunt vatten
-      if (m.flyter.length && salt < .3 && d > .9) { const falt = m.falt ? sstep(.62 - .25 * m.falt, .74 - .25 * m.falt, brus(x * .05 + 40, y * .05)) * sstep(0, .1, V + .06) : 0; if (hash(gx + 13, gy * 5) < Math.max(sstep(.05, .16, V) * .3, falt * .6)) satt(X.val(m.flyter, hash(gx, gy + 3), x, y), x, y, vrid, hash(gx + 2, gy)); }
+      if (m.flyter.length && salt < .3 && d > .9) { const falt = m.falt ? sstep(.62 - .25 * m.falt, .74 - .25 * m.falt, brus(x * .05 + 40, y * .05)) * sstep(.02, .10, V) : 0; if (hash(gx + 13, gy * 5) < Math.max(sstep(.05, .16, V) * .3, falt * .6)) satt(X.val(m.flyter, hash(gx, gy + 3), x, y), x, y, vrid, hash(gx + 2, gy)); }
       if (V < .06 && d < 1.4 && m.sten.length && hash(gx * 3 + 9, gy * 7) < langs * m.stentat) stenar();
       return;
     }

@@ -232,11 +232,11 @@ void main(){
  vec2 kp=bp*.19;float k1=texture2D(uVag,kp+uT*.017).b,k2=texture2D(uVag,kp.yx*1.13-uT*.013).b,ka=pow(max(1.-abs(k1-k2)*3.2,0.),7.)*exp(-D2*1.1);
  
  #ifdef VARLD
- vec3 abs1=uAbs;
+ vec3 abs1=uAbs;const vec3 spr=vec3(.46,.42,.36);
  #else
- const vec3 abs1=vec3(.95,.62,.92);
+ const vec3 abs1=vec3(.95,.62,.92),spr=vec3(.34,.42,.34);
  #endif
- vec3 T=exp(-vag*abs1),in1=uSolF*(.6+ka*1.7)*sk+uHimF,dj2=uDjupF*uDjupF*vec3(.34,.42,.34)+vec3(.004,.010,.008);
+ vec3 T=exp(-vag*abs1),in1=uSolF*(.6+ka*1.7)*sk+uHimF,dj2=uDjupF*uDjupF*spr+vec3(.004,.010,.008);
  vec3 kr=(bo*T*in1*.55+dj2*(1.-T)*(uSolF*(.35+.45*max(dot(n,uSol),0.))*mix(.55,1.,sk)+uHimF*.9))*(1.-fr);
  vec3 kf=pow(uKust.rgb,vec3(1.3));kr=mix(kr,(kr*.35+kf*(uSolF*.27*mix(.55,1.,sk)+uHimF*.40)*(.75+ka*.9))*(1.-fr),ku);
  vec3 c=sqrt(kr+sp*sp*mix(vec3(1.),kf,ku*.85)*clamp(fr*1.12+.01,0.,1.));
@@ -399,7 +399,7 @@ window.Natur = { bygg3D(THREE, h) {
   }
 
   // ---------- de andra världarna: vad som växer där står i varldar/<id>/natur.js ----------
-  const sattV = (L, [sort, , s0, s1, t], x, y, z, q, v, djup = 0) => lagg(L, sort, x, y, z, s0 + (s1 - s0) * q, djup, v * (t ? t[0] : 1), v * (t ? t[1] : 1), v * (t ? t[2] : 1));
+  const sattV = (L, [sort, , s0, s1, t], x, y, z, q, v, djup = 0) => lagg(L, sort, x, y, z, s0 + (s1 - s0) * q, djup, v * (t ? t[0] : 1) * X.ton[0], v * (t ? t[1] : 1) * X.ton[1], v * (t ? t[2] : 1) * X.ton[2]);
   function iVattnet(L, gx, gy, x, y, d) {
     const m = X.miljoVid(x, y, hash(gx + 27, gy + 91)), [V, , salt] = karta('vatten', x / U, y / U);
     if (V >= .2 && m.vass.length && salt < .6) for (let k = 0; k < 3; k++) {
@@ -407,7 +407,7 @@ window.Natur = { bygg3D(THREE, h) {
       const a = hash(gx * 7 + k, gy) * 6.28, r = .5 + hash(gx, gy * 3 + k) * 1.5, px = x + Math.cos(a) * r, py = y + Math.sin(a) * r, dd = strand(px / U, py / U) * U; if (dd < .1) continue;
       sattV(L, X.val(m.vass, hash(k + 3, gy * 7 + gx), px, py), px, py, -.12, hash(gx + k, gy), .88 + .2 * hash(k + 3, gy * 7 + gx));
     }
-    if (m.flyter.length && salt < .3 && d > .9) { const falt = m.falt ? sstep(.62 - .25 * m.falt, .74 - .25 * m.falt, brus(x * .05 + 40, y * .05)) * sstep(0, .1, V + .06) : 0; if (hash(gx + 13, gy * 5) < Math.max(sstep(.05, .16, V) * .3, falt * .6)) sattV(L, X.val(m.flyter, hash(gx, gy + 3), x, y), x, y, .01, hash(gx + 2, gy), .9 + .15 * hash(gx, gy)); }
+    if (m.flyter.length && salt < .3 && d > .9) { const falt = m.falt ? sstep(.62 - .25 * m.falt, .74 - .25 * m.falt, brus(x * .05 + 40, y * .05)) * sstep(.02, .10, V) : 0; if (hash(gx + 13, gy * 5) < Math.max(sstep(.05, .16, V) * .3, falt * .6)) sattV(L, X.val(m.flyter, hash(gx, gy + 3), x, y), x, y, .01, hash(gx + 2, gy), .9 + .15 * hash(gx, gy)); }
   }
   function markenV(L, gx, gy, STEG) {
     for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) {

@@ -458,7 +458,7 @@ function hugg() {               // spelaren trycker när det nappar
     fiske.fangster = Array.from({ length: antal }, () => F.rollCatch(om, u.spo, u.bete, fiske.plats))
       .map(x => ({ f: x, n: F.niva(x) })).sort((a, b) => a.n - b.n || a.f.pris - b.f.pris);   // bästa fisken sist
     fiske.fangst = fiske.fangster[fiske.fangster.length - 1].f;
-    if (window.Platser && window.Platser.fangat) window.Platser.fangat(fiske.plats);   // guld-/diamantplatsen räcker till 3–6 fångster
+    if (window.Platser && window.Platser.fangat) window.Platser.fangat(fiske.plats);   // guld-/diamantplatsen räcker till 2–7 fångster
     fiske.fisk = F.SP[fiske.fangst.sp];
   } else { const ar = window.ARTER || []; fiske.fangst = null; fiske.fangster = null; fiske.fisk = ar[Math.floor(Math.random() * ar.length)]; }
   const n = fiske.haj ? 3 : F && fiske.fangst ? F.niva(fiske.fangst) : 0;

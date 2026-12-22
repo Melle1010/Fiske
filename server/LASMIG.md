@@ -46,7 +46,8 @@ loggar in där den var sist. De byts en i taget. De har olika favoritsjöar, tem
 Alla spelare ser samma platser på hela kartan. Vattnet är indelat i 22 zoner, ungefär en skärm stora. Var och när en plats dyker upp i
 zonen räknas ut ur klockan, så inget sparas och platserna är desamma efter en omstart. Hur många som spelar ändrar ingenting.
 
-- Fångsterna (3–6 per plats, `FANGSTER`) räknas i spelet för varje spelare, i `../prototyp/platser.js`. Ingen kan fiska upp en plats för någon annan.
+- Fångsterna (2–7 per plats, `FANGSTER`) räknas i spelet för varje spelare, i `../prototyp/platser.js`. Ingen kan fiska upp en plats för någon annan.
+  Skenets storlek och färg visar hur många som är kvar för spelaren, så två spelare kan se samma plats olika stor.
 - Guld och diamant ska vara lika sällsynta för en spelare som när alla hade egna platser. Den som åker runt och letar hittar fler nu,
   därför räcker en plats till bara en fångst om man nyss har fiskat upp en likadan. Ungefär 9 % av kasten är på guld och 2,4 % på diamant,
   hälften så ofta som före den 22 december 2026.

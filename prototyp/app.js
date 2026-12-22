@@ -498,11 +498,14 @@ async function visaFangst(f, n, nya) {
   if (f.storlek === 'astronomisk' || f.storlek === 'galaktisk') { setTimeout(() => skaka(3), 300); }
   return new Promise(res => {
     let valt = false;      // bara det första trycket räknas: kortet ligger kvar en stund medan det flyger till hinken
-    el.querySelector('[data-a=behall]').onclick = () => {
-      if (valt) return; valt = true; visaPris();
+    // Fisken sparas eller betalas direkt med sitt riktiga pris (f.pris), aldrig med talet som står på kortet just då. Räknas priset
+    // fortfarande upp väntar kortet tills hela priset har visats
+    el.querySelector('[data-a=behall]').onclick = async () => {
+      if (valt) return; valt = true;
       if (sp.saga) delete S.sagaNu;            // nu är den fångad på riktigt (saga.js)
       LJ.behall();
       S.hink.unshift(f); spara(); dagbok('behall', f);
+      await visaPris();
       const flik = document.querySelector('[data-v=hinken]');
       const r1 = kort.getBoundingClientRect(), r2 = flik.getBoundingClientRect();
       // fram till fliken: överkanten när flikarna ligger längst ner, mitten när de står till vänster. / k = kortet kan vara krympt (passa)
@@ -510,10 +513,12 @@ async function visaFangst(f, n, nya) {
       kort.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${(r2.left + r2.width / 2 - (r1.left + r1.width / 2)) / k}px,${(fy - (r1.top + r1.height / 2)) / k}px) scale(.1)`, opacity: 0.3 }], { duration: 450, easing: 'ease-in', fill: 'forwards' })
         .finished.then(() => { el.remove(); flik.classList.remove('studs'); void flik.offsetWidth; flik.classList.add('studs'); ritaAllt(); res(); });
     };
-    el.querySelector('[data-a=salj]').onclick = e => {
-      if (valt) return; valt = true; visaPris();
+    el.querySelector('[data-a=salj]').onclick = async e => {
+      if (valt) return; valt = true;
       if (sp.saga) delete S.sagaNu;
-      saljEffekt(e.currentTarget, f.pris); dagbok('salj', f, 'kort');
+      const knapp = e.currentTarget, mynten = betala(f.pris); dagbok('salj', f, 'kort');
+      await visaPris();
+      mynten(knapp);
       el.remove(); ritaAllt(); res();
     };
   });
@@ -559,7 +564,7 @@ function rakneverk(tal, fran, till, ms, mjuk = 2) {
   return visa;
 }
 // Räknar upp priset hopp för hopp. Pauserna mellan hoppen krymper exponentiellt, så det går fortare och fortare. Knapparna går att
-// trycka på hela tiden: funktionen som kommer tillbaka avbryter och visar hela priset direkt.
+// trycka på hela tiden: funktionen som kommer tillbaka rusar till hela priset och är klar när man har hunnit läsa det.
 function raknaPris(tal, pris) {
   const steg = prisSteg(pris), sist = steg.length - 1, lugn = reducera.matches;
   let av = false, tickat = 0;
@@ -602,7 +607,16 @@ function raknaPris(tal, pris) {
     for (const x of [ruta.left, ruta.right]) burst(x, ruta.top + ruta.height / 2, klart ? 4 + sist * 2 : 3 + i, { farger: ['#f7c948', '#fff1a8', '#e5a910', '#ffffff'], form: klart ? 'stjarna' : 'gnista', fart: klart ? 7 + sist : 5 + i, g: .06, st: klart ? 8 : 6, liv: klart ? 70 : 35 });
     if (klart && sist >= 3) skaka(1);
   }
-  return () => { av = true; rakneverk(tal, pris, pris, 0); tal.style.transform = ''; };
+  return async () => {
+    const nu = +tal.dataset.varde, s0 = +(tal.style.transform.match(/[\d.]+/) || [1])[0]; av = true;
+    if (nu < pris) {
+      const rulla = rakneverk(tal, nu, pris, 320);
+      await anim(lugn ? 1 : 320, k => { rulla(k); skala(s0 + (topp - s0) * k); });
+      if (sist) landa(sist);
+      await anim(600, k => skala(topp * (1 + studs * (1 - k) ** 3)));
+    }
+    rakneverk(tal, pris, pris, 0);
+  };
 }
 
 // ---- ikoner runt kortet ----
@@ -721,7 +735,16 @@ function firaNiva(n, fvEl) {
 function toast(t) { document.querySelectorAll('.toast').forEach(x => x.remove()); const d = document.createElement('div'); d.className = 'toast'; d.setAttribute('role', 'status'); d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2700); }
 
 // ================= SÄLJA =================
-function saljEffekt(fran, belopp) {
+function saljEffekt(fran, belopp) { betala(belopp)(fran); }
+// Pengarna sparas direkt. Funktionen som kommer tillbaka visar det: mynten flyger från knappen och pengabrickan räknar upp.
+function betala(belopp) {
+  // håll kvar det visade värdet tills mynten når fram (annars hoppar siffran upp, ner och upp igen)
+  if (pengarVisat === null) pengarVisat = S.pengar;
+  pengarRaknar = true; const vant = ++pengarAnim;
+  S.pengar += belopp; spara();
+  return fran => flygMynt(fran, belopp, vant);
+}
+function flygMynt(fran, belopp, vant) {
   const [x, y] = centrum(fran), mal = $('#pengar');
   LJ.kaching(belopp);
   const [mx, my] = centrum(mal);
@@ -736,12 +759,28 @@ function saljEffekt(fran, belopp) {
     d.animate([{ transform: `translate(${sx - 13}px,${sy - 13}px) scale(.6)`, offset: 0 }, { transform: `translate(${vx - 13}px,${vy - 13}px) scale(1.1)`, offset: .3 }, { transform: `translate(${mx - 13}px,${my - 13}px) scale(.5)`, offset: 1 }],
       { duration: 600 + i * 45, delay: i * 25, easing: 'cubic-bezier(.45,0,.75,1)', fill: 'backwards' }).finished.then(() => { d.remove(); LJ.mynt(i); });
   }
-  // håll kvar det visade värdet tills mynten når fram (annars hoppar siffran upp, ner och upp igen)
-  if (pengarVisat === null) pengarVisat = S.pengar;
-  pengarRaknar = true; const vant = ++pengarAnim;
-  S.pengar += belopp; spara();
   // räknaren börjar när första myntet når fram och slutar ungefär när det sista gör det
   setTimeout(() => { if (vant === pengarAnim) raknaPengar(Math.max(500, antal * 70), belopp); }, 560);
+}
+
+// Tvärtom: mynten flyger ur pengabrickan till x, y och siffran räknar ner. Pengarna är redan dragna och sparade (guldhajen, haj.js)
+function tappaEffekt(x, y, belopp) {
+  const [sx, sy] = centrum($('#pengar')), antal = Math.min(16, 4 + Math.round(Math.log10(belopp + 1) * 3));
+  for (let i = 0; i < antal; i++) {
+    const d = document.createElement('div');
+    d.style.cssText = 'position:fixed;left:0;top:0;width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff1a8,#f7c948 45%,#b9851a);z-index:65;pointer-events:none;box-shadow:0 2px 0 #8a5d00';
+    document.body.appendChild(d);
+    const tx = x + slump(-30, 30), ty = y + slump(-14, 14), vx = sx + (tx - sx) * .35 + slump(-30, 30), vy = sy + (ty - sy) * .35 + slump(-30, 30);
+    d.animate([{ transform: `translate(${sx - 13}px,${sy - 13}px) scale(.5)`, offset: 0 }, { transform: `translate(${vx - 13}px,${vy - 13}px) scale(1.1)`, offset: .35 }, { transform: `translate(${tx - 13}px,${ty - 13}px) scale(.7)`, offset: 1 }],
+      { duration: 420 + i * 25, delay: i * 22, easing: 'cubic-bezier(.4,0,.7,1)', fill: 'backwards' }).finished.then(() => { d.remove(); LJ.mynt(i); });
+  }
+  const fran = pengarVisat === null ? S.pengar + belopp : pengarVisat, id = ++pengarAnim, tal = $('#pengarTal'); pengarRaknar = true;
+  $('#pengar').style.transform = $('#pengar').style.transition = '';   // om den var mitt i en uppräkning
+  anim(700, k => {
+    if (id !== pengarAnim) return;
+    pengarVisat = k < 1 ? fran + (S.pengar - fran) * (1 - Math.pow(1 - k, 2)) : S.pengar;
+    tal.textContent = Math.round(pengarVisat).toLocaleString('sv-SE');
+  }).then(() => { if (id === pengarAnim) pengarRaknar = false; });
 }
 
 // Pengabrickan: visat värde räknas mjukt mot S.pengar och växer en stund medan det räknar.
@@ -986,7 +1025,7 @@ function likadanFisk([sp, storlek, look, orig, kg, pris], boss, niva) {
   if (!kandFisk({ sp, storlek, look, orig }) || !(kg > 0) || !(pris > 0)) return null;
   return { ...skapaFisk(sp, storlek, look, orig), kg, pris, ...(boss && window.Boss && window.Boss.BOSSAR[boss] && { boss, ...(niva > 1 && window.Boss.NIVAER[niva] && { bossNiva: niva }) }) };
 }
-window.SPEL = { get S() { return S; }, spara, geFisk, likadanFisk, saljEffekt, fiskbild, fiskFil, fiskNamn, chips, postKlass, ritaPengar, ritaHink, ritaAllt, toast, kr, vikt, esc, SP, LJ, burst, centrum, passa };
+window.SPEL = { get S() { return S; }, spara, geFisk, likadanFisk, saljEffekt, tappaEffekt, fiskbild, fiskFil, fiskNamn, chips, postKlass, ritaPengar, ritaHink, ritaAllt, toast, kr, vikt, esc, SP, LJ, burst, centrum, passa };
 
 ritaAllt();
 }

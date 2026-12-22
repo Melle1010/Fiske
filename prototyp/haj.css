@@ -31,6 +31,12 @@
 .haj-kort.haj-mork{border-color:#777f93;background:radial-gradient(circle at 50% 0,rgba(255,255,255,.2),transparent 55%),linear-gradient(180deg,#474d5e,#171922);box-shadow:0 8px 0 #08090d,0 30px 80px rgba(0,0,0,.5)}
 .haj-mork p{color:#e2e5ee}
 .haj-mork .haj-ok{color:#1d202b;box-shadow:0 6px 0 #9aa1b3}
+/* guldhajen: mörkbrunt kort med guldkant, så att guldet lyser, och summan den tog står stort */
+.haj-kort.haj-guld{border-color:#f5c64c;background:radial-gradient(circle at 50% 0,rgba(255,214,110,.34),transparent 60%),linear-gradient(180deg,#6b4312,#331d05);box-shadow:0 8px 0 #1d0f01,0 30px 80px rgba(0,0,0,.5)}
+.haj-guld p{color:#fbeac4}
+.haj-guld .haj-ok{background:linear-gradient(#ffdc6e,#f2b630);color:#3a2100;box-shadow:0 6px 0 #a8700f}
+.haj-kr{display:block;margin:-4px 0 2px;font-size:46px;font-weight:900;line-height:1.1;white-space:nowrap;color:#ffd65c;text-shadow:0 3px 0 rgba(0,0,0,.35)}
+.haj-kr.lang{font-size:32px}
 /* liggande telefon: hajen till vänster, texten och knappen till höger */
 @media (orientation:landscape) and (max-height:560px){
   #lager .haj-skym{padding:10px max(14px,env(safe-area-inset-right)) 16px max(14px,env(safe-area-inset-left))}
@@ -41,4 +47,5 @@
   .haj-kort .fv{height:120px}
   .haj-kort .chips,.haj-kort p{margin-top:6px}
   .haj-ok{margin-top:12px;min-height:56px}
+  .haj-kr{font-size:38px}
 }

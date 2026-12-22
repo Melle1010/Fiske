@@ -47,7 +47,8 @@ Priset på fångstkortet räknas upp i hopp, och varje hopp är större än det 
 - Siffrorna rullar som i en pengaräknare upp till varje stopp (`rakneverk()`). Hjulen stannar från vänster till höger. Talet som visas just nu står i `data-varde` på siffran, för kod som vill följa med.
 - Pausen efter varje hopp är 62 % av den förra, så det går fortare och fortare. Hur stora hoppen är ställs in i `HOPP`.
 - Stoppen varierar lite från gång till gång. De räknas ut från slutpriset, så de avslöjar inget om hur mycket varje egenskap är värd.
-- Behåll och Sälj går att trycka på hela tiden, och då gäller hela priset direkt.
+- Behåll och Sälj går att trycka på hela tiden. Fisken sparas eller betalas i samma ögonblick med hela sitt pris (`f.pris`), aldrig med talet som står på kortet just då. Räknas priset fortfarande upp rusar det till hela summan och står stilla drygt en halv sekund innan kortet försvinner, så att man ser vad man fick.
+- `node test/prishopp.js` trycker på båda knapparna vid olika tidpunkter och kontrollerar priset (behöver Playwright).
 
 ## Hajarna
 
@@ -56,8 +57,9 @@ Priset på fångstkortet räknas upp i hopp, och varje hopp är större än det 
 - Fisken försvinner i själva bettet, och då sparas spelet. Pengarna den redan har tjänat, indexet och hinken är orörda.
 - Kastet räknas inte av från en guld- eller diamantplats.
 - **Den mörka hajen** är ovanligare: 1 kast av 1200 (`MORK_CHANS`). Den tar alltid den dyraste fisken i akvariet, även när det bara finns en.
-- Prova dem direkt: skriv `Haj.nasta = 'vit'` eller `Haj.nasta = 'mork'` i webbläsarens konsol, så slutar nästa kast med den hajen. Den väntar om akvariet inte har någon fisk som hajen får ta (den vita behöver minst två, den mörka en), sparas tills den har bitit och går före eventet `hajfri`.
-- Speltiden med och utan hajar: `node balans/simulera.js 100`, `MORK=0 node balans/simulera.js 100` (bara den vita) och `HAJ=0 node balans/simulera.js 100` (inga).
+- **Guldhajen** kommer 1 kast av 150 (`GULD_CHANS`). Den rör inte akvariet utan tar 8–12 % av pengarna man har just då (`GULD_TAR`), i hela kronor. Kortet visar hur mycket den tog. Har man under 9 kr tar den inget.
+- Prova dem direkt: skriv `Haj.nasta = 'vit'`, `'mork'` eller `'guld'` i webbläsarens konsol, så slutar nästa kast med den hajen. Den väntar om akvariet inte har någon fisk som hajen får ta (den vita behöver minst två, den mörka en, och guldhajen minst 9 kr), sparas tills den har bitit och går före eventet `hajfri`.
+- Speltiden med och utan hajar: `node balans/simulera.js 100`, `GULDHAJ=0 node balans/simulera.js 100` (utan guldhajen), `MORK=0 node balans/simulera.js 100` (utan den mörka) och `HAJ=0 node balans/simulera.js 100` (inga).
 
 ## Sagofiskarna
 

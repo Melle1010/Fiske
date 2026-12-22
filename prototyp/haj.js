@@ -40,6 +40,7 @@ function hud(x, v) {                          // punkt på huden: v = vinkel run
 }
 const munX = v => Math.abs(v) >= VID ? HORN : HORN + (FRAM - HORN) * Math.pow(Math.cos(v / VID * Math.PI / 2), .52);   // munnens kant, ett U sett underifrån
 const LED = hud(HORN, VID);                   // käkarna vrider sig runt mungiporna
+const OGAT = [1.72, 1.95], OGAT_M = [1.89, 1.66], FLYTT = hud(...OGAT_M).map((v, i) => v - hud(...OGAT)[i]);   // ögats plats på huden. Den mörka hajens sitter längre fram och högre upp, så att de syns framifrån
 const vikO = x => sstep(HORN - .7, HORN + .25, x), vikU = x => sstep(HORN - .5, HORN + .12, x);
 
 const HUD = 0, GAP = 1, TAND = 2, OGA = 3, TANDKOTT = 4, LJUS = 5, MORK = 6;   // vad ytan är (färgen i shadern). LJUS och MORK = fenornas under- och ovansida
@@ -115,7 +116,7 @@ function byggForm(THREE) {
   }
   // ögonen: svarta och blanka
   for (const s of [-1, 1]) {
-    const p = hud(1.72, s * 1.95), c = [p[0], p[1], p[2] - s * .022];
+    const p = hud(OGAT[0], s * OGAT[1]), c = [p[0], p[1], p[2] - s * .022];
     yta(8, 12, (i, j) => { const a = i / 8 * Math.PI, w = j / 12 * 2 * Math.PI, r = .047; return [c[0] + r * Math.sin(a) * Math.cos(w), c[1] + r * Math.cos(a), c[2] + r * .8 * Math.sin(a) * Math.sin(w), vikO(1.72), 0]; }, OGA, true, false);
   }
   // fenor: fram- och bakkant är var sin mjuk kurva mot spetsen
@@ -142,11 +143,11 @@ function byggForm(THREE) {
   g.setIndex(idx);
   return g;
 }
-const VERTEX = `attribute vec3 aLed;uniform float uGap,uBoj,uBage,uFas;varying vec3 vB,vN,vW;varying float vTyp,vIn;
+const VERTEX = `attribute vec3 aLed;uniform float uGap,uBoj,uBage,uFas,uMork;varying vec3 vB,vN,vW;varying float vTyp,vIn;
 #include <clipping_planes_pars_vertex>
 vec2 vrid(vec2 p,float a){float c=cos(a),s=sin(a);return vec2(c*p.x-s*p.y,s*p.x+c*p.y);}
 void main(){
- vec3 p=position,n=normal;vB=p;vTyp=aLed.x;const vec2 L=vec2(${LED[0].toFixed(3)},${LED[1].toFixed(3)});
+ vec3 p=position,n=normal;vB=p;vTyp=aLed.x;if(vTyp>2.5&&vTyp<3.5)p+=uMork*vec3(${FLYTT[0].toFixed(3)},${FLYTT[1].toFixed(3)},${FLYTT[2].toFixed(3)}*sign(p.z));const vec2 L=vec2(${LED[0].toFixed(3)},${LED[1].toFixed(3)});
  float a=aLed.y*uGap*.3-aLed.z*uGap*.95;            // överkäken upp, underkäken ner
  p.xy=vrid(p.xy-L,a)+L;n.xy=vrid(n.xy,a);
  float k=max(0.,(1.1-p.x)/3.6);                      // stjärten slår åt sidan och kroppen böjs
@@ -203,8 +204,8 @@ function bygg3D(THREE, h) {
   const byte_ = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: h.prick, transparent: true, side: THREE.DoubleSide, fog: false }));
   byte_.visible = false; haj.add(byte_);
   // skenet runt den mörka hajens ögon. De följer överkäken när den öppnas, därför vrids gruppen runt mungiporna
-  const ogon = new THREE.Group(), sken = [-1, 1].flatMap(s => { const p = hud(1.72, s * 1.95); return [p[0] - LED[0] + .01, p[1] - LED[1], p[2] + s * .03]; });
-  ogon.add(new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(sken, 3)), new THREE.PointsMaterial({ size: .42, map: h.prick, color: 0xff5a1c, transparent: true, opacity: .75, depthWrite: false })));
+  const ogon = new THREE.Group(), sken = [-1, 1].flatMap(s => { const p = hud(OGAT_M[0], s * OGAT_M[1]); return [p[0] - LED[0] + .06, p[1] - LED[1] - .01, p[2] - s * .005]; });
+  ogon.add(new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(sken, 3)), new THREE.PointsMaterial({ size: .2, map: h.prick, color: 0xff5a1c, transparent: true, opacity: .6, depthWrite: false })));
   ogon.position.set(LED[0], LED[1], 0); ogon.visible = false; haj.add(ogon);
   // skuggan under ytan och skummet efter fenan
   const platt = (farg, ordning) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: h.prick, color: farg, transparent: true, depthWrite: false })); m.renderOrder = ordning; m.visible = false; h.scene.add(m); return m; };

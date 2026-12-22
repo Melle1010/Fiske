@@ -28,7 +28,8 @@ import { DurableObject, WorkflowEntrypoint } from 'cloudflare:workers';
 import { rentNamn } from './namn.js';
 import { Bottar } from './bottar.js';
 import { platserNu } from './platser.js';
-import { Register } from './register.js';
+import { bossarna } from './bossar.js';
+import { Register, bossdel } from './register.js';
 import { skotsel, tomt, visatNamn, natet, arStangd, stada } from './skotsel.js';
 
 const TILLATNA = ['https://melle1010.github.io'];
@@ -209,7 +210,7 @@ export class Varld extends DurableObject {
     try {
       if (this.utanBottar || (!nagonInne && !this.bottar)) return [];
       if (!this.bottar) { this.bottar = new Bottar(this.bottarSparade, nu, this.val); this.sparT = 0; }
-      const lista = this.bottar.stega(nu, this.platserna(nu).finns);
+      const lista = this.bottar.stega(nu, this.platserna(nu).finns, bossarna(nu, this.val.event));
       if (!nagonInne || nu - this.sparT > SPARA_BOTTAR) {
         this.sparT = nu; this.bottarSparade = structuredClone(this.bottar.spara());
         this.ctx.storage.put('bottar', this.bottarSparade).catch(e => console.error(e));
@@ -239,12 +240,13 @@ export class Varld extends DurableObject {
     } catch (e) { console.error(e); }             // båtarna syns ändå, och spelet gör egna platser när det inte hör något
   }
 
-  // Liveeventen som Melvin har startat för alla: [id, sort, procent, syns (1 | 0), börjar om (s), slutar om (s, null = tills vidare)].
+  // Liveeventen som Melvin har startat för alla: [id, sort, procent, syns (1 | 0), börjar om (s), slutar om (s, null = tills vidare)],
+  // och sist { boss, omrade } om det är en boss.
   // Spelet räknar själv ut när de börjar och slutar.
   skickaEvent(alla, nu) {
     for (const [ws, b] of alla) {
       if (b.eventT) continue; b.eventT = nu;
-      try { ws.send(JSON.stringify({ event: this.val.event.filter(e => e.slut === null || e.slut > nu).map(e => [e.id, e.typ, e.procent, e.visa ? 1 : 0, Math.round((e.start - nu) / 1000), e.slut === null ? null : Math.round((e.slut - nu) / 1000)]) })); } catch (e) {}
+      try { ws.send(JSON.stringify({ event: this.val.event.filter(e => e.slut === null || e.slut > nu).map(e => [e.id, e.typ, e.procent, e.visa ? 1 : 0, Math.round((e.start - nu) / 1000), e.slut === null ? null : Math.round((e.slut - nu) / 1000), ...(e.boss ? [bossdel(e)] : [])]) })); } catch (e) {}
     }
   }
 

@@ -6,6 +6,7 @@
 //     start är svensk tid (telefonens klocka). Öppna spel hämtar schemat var femte minut, så lägg in eventet lite i förväg.
 //   * servern: det Melvin har startat för alla i sin dashboard (LIVE.franServern, online.js)
 //   * S.egnaEvent: det han har gett just den här spelaren (gavor.js)
+// Dessutom kommer en boss av sig själv var tredje timme (Boss.auto i boss.js).
 // "visa": false = eventet gäller, men syns inte: ingen ikon, inget kort och inga realappar.
 // Nya sorters event läggs till i TYPER, i EVENT i server/src/register.js och i EVENT i dashboard/sida.html (test/live.js kollar att de är lika).
 // Alla event är till spelarens fördel. Finns det flera av samma sort gäller det bästa.
@@ -56,6 +57,8 @@ const TYPER = {
     text: p => `Allt du fångar höjer din level ${p} % mer.`, bild: stig('M14 40 L40 16 L66 40 M14 66 L40 42 L66 66', 9) },
   medvind: { namn: 'Medvind', klass: 'sjo', ger: 'fart', hogst: 100, marke: plus, knapp: 'Ut på sjön', knappKlass: 'gron', vy: 'bat',      // (bat.js)
     text: p => `Båten åker ${p} % snabbare.`, bild: stig('M8 28 H46 a10 10 0 1 0 -10 -10') + stig('M8 42 H62 a10 10 0 1 1 -10 10') + stig('M8 56 H32 a8 8 0 1 1 -8 8') },
+  // en jättefisk på kartan. Raden har också boss (vilken) och ibland omrade (var), och namn, text och bild kommer från den bossen (typ i boss.js)
+  boss: { namn: 'Boss', klass: 'boss', utan: true, knapp: 'Åk dit', knappKlass: 'boss-knapp', vy: 'bat', av: e => window.Boss ? window.Boss.typ(e) : null },
 };
 for (const id in TYPER) { TYPER[id].id = id; TYPER[id].hogst ||= TYPER[id].rea ? 90 : 500; }
 const TILLSVIDARE = 1e6;                     // timmar
@@ -63,19 +66,24 @@ const TILLSVIDARE = 1e6;                     // timmar
 function tolka(json) {
   return (json && Array.isArray(json.event) ? json.event : []).map(e => {
     if (!e || typeof e !== 'object') return null;
-    const start = typeof e.start === 'number' ? e.start : Date.parse(e.start), timmar = +e.timmar, procent = Math.round(+e.procent), typ = Object.keys(TYPER).includes(e.typ) && TYPER[e.typ];
+    const start = typeof e.start === 'number' ? e.start : Date.parse(e.start), timmar = +e.timmar;
+    let typ = Object.keys(TYPER).includes(e.typ) && TYPER[e.typ]; if (typ && typ.av) { const mer = typ.av(e); typ = mer && { ...typ, ...mer }; }
+    const procent = Math.round(e.procent === undefined && typ && typ.utan ? 100 : +e.procent);      // utan = eventet har ingen styrka
     if (!typ || !start || !(timmar > 0) || !(procent > 0) || (typ.rea && procent > 90)) return null;
-    return { id: typeof e.id === 'string' && /^[a-z0-9]{1,30}$/i.test(e.id) ? e.id : e.typ + start, typ, start, slut: start + timmar * 3600e3, procent: Math.min(procent, typ.hogst), visa: e.visa !== false, vidare: timmar >= TILLSVIDARE };
+    return { id: typeof e.id === 'string' && /^[a-z0-9]{1,30}$/i.test(e.id) ? e.id : e.typ + (e.boss || '') + start, typ, start, slut: start + timmar * 3600e3, procent: Math.min(procent, typ.hogst), visa: e.visa !== false, vidare: timmar >= TILLSVIDARE };
   }).filter(Boolean);
 }
 let schema = [], egna = [], server = [], aktiva = [], synliga = [];     // aktiva = alla som gäller nu, synliga = de som visas, ett av varje sort
 const lyssnare = [], alla = () => [...schema, ...egna, ...server];
 const bast = (kollar, lista = aktiva) => lista.filter(e => kollar(e.typ)).reduce((m, e) => Math.max(m, e.procent), 0);   // flera samtidigt: det bästa gäller
-// en rea finns bara om det finns något kvar att köpa
+// en rea finns bara om det finns något kvar att köpa, och en boss bara tills man har fångat den
 const kvar = kat => kat === 'kort' ? !!window.UPPLASNING && window.UPPLASNING.lista.some(o => !window.UPPLASNING.upplast(o.id)) : !window.utrustning || window.utrustning.kvar(kat);
-const nyttigt = e => !e.typ.rea || e.typ.rea.some(kvar);
+const nyttigt = e => e.typ.nyttigt ? e.typ.nyttigt(e.id) : !e.typ.rea || e.typ.rea.some(kvar);
 function uppdatera(nu = Date.now()) {
-  const nya = alla().filter(e => nu >= e.start && nu < e.slut && nyttigt(e)), id = L => L.map(e => e.id + e.slut + e.procent + e.visa).join();
+  const auto = window.Boss ? tolka({ event: [window.Boss.auto(nu)] }) : [];
+  let nya = [...alla(), ...auto].filter(e => nu >= e.start && nu < e.slut && nyttigt(e));
+  const boss = nya.find(e => e.typ.boss); nya = nya.filter(e => !e.typ.boss || e === boss);      // en boss i taget, och de som är inlagda går före
+  const id = L => L.map(e => e.id + e.slut + e.procent + e.visa).join();
   const andrat = id(nya) !== id(aktiva);
   aktiva = nya;
   if (!andrat) return;
@@ -85,9 +93,10 @@ function uppdatera(nu = Date.now()) {
 const NYCKEL = 'fiske-event', minns = typeof localStorage === 'undefined' ? null : localStorage;     // serverns lista ligger kvar till nästa start, skilt från det sparade spelet
 window.LIVE = {
   TYPER, tolka, uppdatera, get aktiva() { return aktiva; }, get synliga() { return synliga; }, set schema(json) { schema = tolka(json); uppdatera(); }, set egna(lista) { egna = tolka({ event: lista }); uppdatera(); },
-  // serverns event för alla: [id, typ, procent, visa (1 | 0), börjar om (s), slutar om (s, null = tills vidare)]. Listan ersätter den förra.
+  // serverns event för alla: [id, typ, procent, visa (1 | 0), börjar om (s), slutar om (s, null = tills vidare), { boss, omrade } för en boss].
+  // Listan ersätter den förra.
   franServern(lista) {
-    const nu = Date.now(), rader = lista.map(([id, typ, procent, visa, om, slut]) => ({ id, typ, procent, visa: !!visa, start: nu + om * 1000, timmar: slut === null ? TILLSVIDARE : (slut - om) / 3600 }));
+    const nu = Date.now(), rader = lista.map(([id, typ, procent, visa, om, slut, mer]) => ({ ...mer, id, typ, procent, visa: !!visa, start: nu + om * 1000, timmar: slut === null ? TILLSVIDARE : (slut - om) / 3600 }));
     server = tolka({ event: rader }); uppdatera();
     try { minns.setItem(NYCKEL, JSON.stringify(rader)); } catch (e) {}
   },
@@ -136,7 +145,7 @@ function stang() { if (oppet) oppet.el.remove(); oppet = null; }
 function rita() {
   far = plats(); const n = synliga.length > far ? far - 1 : synliga.length;
   ikoner.innerHTML = (synliga.length > n ? `<button class="live-ikon live-flera" data-live="" aria-label="Alla event just nu">+${synliga.length - n}</button>` : '')
-    + synliga.slice(0, n).map(e => `<button class="live-ikon live-${e.typ.klass}" data-live="${e.id}" aria-label="${e.typ.namn}: ${e.typ.marke(e.procent)}">${svg(e)}</button>`).join('');
+    + synliga.slice(0, n).map(e => `<button class="live-ikon live-${e.typ.klass}" data-live="${e.id}" aria-label="${e.typ.namn}${e.typ.marke ? ': ' + e.typ.marke(e.procent) : ''}">${svg(e)}</button>`).join('');
   document.body.classList.toggle('live-turtid', LIVE.syns('tur'));
   if (oppet && (oppet.id === null ? synliga.length < 2 : !synliga.some(e => e.id === oppet.id))) stang(); else if (oppet && oppet.id === null) visaLista();
   ritaTid();
@@ -153,12 +162,13 @@ function oppna(id, innehall, tryck) {
 }
 function visa(e) {
   oppna(e.id, `<div class="blad live-blad live-${e.typ.klass}" role="dialog" aria-label="${e.typ.namn}">${kryss}
-    <div class="live-topp">${svg(e)}<b>${e.typ.marke(e.procent)}</b></div>
+    <div class="live-topp">${e.typ.topp || svg(e)}${e.typ.marke ? `<b>${e.typ.marke(e.procent)}</b>` : ''}</div>
     <h3>${e.typ.namn}!</h3>
     <p>${e.typ.text(e.procent).replace(/ %/g, '\u00a0%')}</p>
     <div class="live-slut"><b>${kvartid(e)}</b></div>
     <button class="knapp ${e.typ.knappKlass}" data-a="ga"><span>${e.typ.knapp}</span></button></div>`, ev => {
     if (!ev.target.closest('[data-a=ga]')) return false;
+    if (e.typ.ga) { stang(); e.typ.ga(); return true; }
     document.querySelector(`#flikar [data-v=${e.typ.vy}]`).click();
     if (e.typ.vy === 'butik') document.querySelector(`#butikFlikar [data-f=${e.typ.rea.find(kvar) || 'bat'}]`).click();
     return true;

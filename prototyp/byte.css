@@ -18,16 +18,16 @@
   .hink-topp .hink-knappar .knapp{flex:1;min-height:52px}
 }
 
-.byte-scen{position:fixed;inset:0;overflow:hidden;background:#0c3540;cursor:pointer;touch-action:manipulation;--ljus:#dfe9f2}
+.byte-scen{position:fixed;inset:0;overflow:hidden;background:#0c3540;cursor:pointer;touch-action:manipulation;padding-top:env(safe-area-inset-top);--ljus:#dfe9f2}
 .bs-allt{position:absolute;inset:0;transform-origin:50% 62%}
 .byte-scen img,.byte-scen canvas{pointer-events:none}
 .bs-bak{position:absolute;left:50%;top:0;height:calc(var(--disk) + var(--g)*.16);width:auto;min-width:100%;margin-left:0;translate:-50% 0;object-fit:cover}
 .bs-ljus{position:absolute;inset:0;background:radial-gradient(ellipse 75% 55% at 50% 42%,rgba(255,225,160,.30),transparent 70%),linear-gradient(rgba(4,22,30,.38),transparent 28%,transparent 60%,rgba(4,22,30,.30))}
 .bs-gubbe,.bs-hander{position:absolute;left:50%;top:calc(var(--disk) - var(--g)*.965);width:var(--g);height:calc(var(--g)*1.2);margin-left:calc(var(--g)*-.5);transform-origin:50% 82%}
-.bs-disk{position:absolute;left:50%;top:var(--disk);--dw:max(calc(var(--w)*1.02),calc(var(--g)*3.1));width:var(--dw);height:calc(var(--h) - var(--disk) + 4px);margin-left:calc(var(--dw)*-.5);overflow:hidden;background:#0d3f63}
-.bs-disk::before{content:"";position:absolute;left:0;top:calc(var(--dw)*-.0950);width:100%;height:calc(var(--dw)*.7312);background:url(img/byte/disk.webp) center top/100% 100% no-repeat}
+.bs-disk{position:absolute;left:50%;top:var(--disk);--dw:max(calc(var(--w)*1.02),calc(var(--g)*3.1));width:var(--dw);height:calc(var(--h) - var(--disk) + 4px);margin-left:calc(var(--dw)*-.5);overflow:hidden;background:linear-gradient(transparent 40%,#0d3f63 40%)}
+.bs-disk::before{content:"";position:absolute;left:0;top:calc(var(--dw)*-.0950 - 1.5px);width:100%;height:calc(var(--dw)*.7312);background:url(img/byte/disk.webp) center top/100% 100% no-repeat}
 .bs-lada{position:absolute;left:50%;width:calc(var(--g)*.80);height:calc(var(--g)*.5867);margin-left:calc(var(--g)*-.40);top:calc(var(--disk) - var(--g)*.375);visibility:hidden;transform-origin:50% 84%}
-.bs-lada img{position:absolute;inset:0;width:100%;height:100%}
+.bs-lada>img{position:absolute;inset:0;width:100%;height:100%}
 .bs-lada .bs-lock{visibility:hidden}
 .bs-lada::before{content:"";position:absolute;left:8%;right:8%;bottom:9%;height:15%;border-radius:50%;background:radial-gradient(closest-side,rgba(40,18,4,.55),transparent)}
 /* ljuset i lådan: ett sken bakom framsidan, och strimmor som letar sig ut mellan brädorna */
@@ -39,24 +39,29 @@
 .bs-fisk .fv{position:absolute;inset:0;height:auto;background:none;box-shadow:none}
 .bs-fisk .fv-back,.bs-fisk .fv-front{display:none}
 .bs-fisk .fv-fish{width:100%;height:100%;transform:none!important}
+.bs-i{position:absolute;inset:0}
+.bs-fisk.i::before{opacity:.45}
 .bs-fisk *{animation-play-state:paused!important}
 /* den nya fisken: en skugga i nivåns färg, som siluetten när man fiskar */
-.bs-stralar{position:absolute;left:50%;top:calc(var(--disk) - var(--g)*.38);width:calc(var(--g)*3);height:calc(var(--g)*3);margin:calc(var(--g)*-1.5) 0 0 calc(var(--g)*-1.5);opacity:0;pointer-events:none;mix-blend-mode:screen}
-.bs-stralar::before{content:"";position:absolute;inset:0;background:repeating-conic-gradient(var(--nf) 0 6deg,transparent 6deg 17deg);-webkit-mask:radial-gradient(circle,#000 4%,transparent 48%);mask:radial-gradient(circle,#000 4%,transparent 48%);opacity:.62;animation:snurr 14s linear infinite}
-.bs-ny{position:absolute;left:50%;top:calc(var(--disk) - var(--g)*.14);width:calc(var(--g)*.74);height:calc(var(--g)*.34);visibility:hidden;pointer-events:none}
-.bs-ny b{position:absolute;inset:0;background:linear-gradient(#fff,var(--nf) 55%);-webkit-mask:var(--img) center/contain no-repeat;mask:var(--img) center/contain no-repeat}
-.bs-glod{position:absolute;inset:-46% -18%;background:radial-gradient(closest-side,#fff,var(--nf) 38%,transparent);opacity:.85}
+.bs-stralar{position:absolute;left:50%;top:calc(var(--disk) - var(--g)*.34);width:calc(var(--g)*3.4);height:calc(var(--g)*3.4);margin:calc(var(--g)*-1.7) 0 0 calc(var(--g)*-1.7);opacity:0;pointer-events:none;mix-blend-mode:screen}      /* bakom gubben, så att han syns lika bra som innan */
+.bs-stralar::before{content:"";position:absolute;inset:0;background:repeating-conic-gradient(var(--nf) 0 6deg,transparent 7deg 16deg,var(--nf) 17deg 18deg);-webkit-mask:radial-gradient(circle,#000 10%,transparent 50%);mask:radial-gradient(circle,#000 10%,transparent 50%);opacity:.8;animation:snurr 14s linear infinite}
+.bs-ny{position:absolute;left:50%;top:calc(var(--disk) - var(--g)*.14);width:calc(var(--g)*.60);height:calc(var(--g)*.25);visibility:hidden;pointer-events:none}
+.bs-form{position:absolute;inset:0;filter:drop-shadow(0 0 calc(var(--g)*.006) var(--nf)) drop-shadow(0 0 calc(var(--g)*.03) var(--nf))}
+.bs-form b{position:absolute;inset:0;background:linear-gradient(#fff 45%,var(--nf) 130%);-webkit-mask:var(--img) center/contain no-repeat;mask:var(--img) center/contain no-repeat}
+.bs-glod{position:absolute;inset:-52% -16%;background:radial-gradient(closest-side,var(--nf) 30%,transparent);opacity:.8}
 .bs-markis{position:absolute;left:50%;top:min(0px,calc(var(--h)*var(--syns,.15) - var(--mw)*.2));--mw:max(calc(var(--w)*1.04),calc(var(--h)*.86));width:var(--mw);height:calc(var(--mw)*.2);margin-left:calc(var(--mw)*-.5);background:url(img/byte/markis.webp) center bottom/100% auto no-repeat;filter:drop-shadow(0 8px 8px rgba(0,20,30,.45))}
-.bs-bubbla{position:absolute;left:0;right:0;top:max(8px,calc(var(--disk) - var(--g)*1.095));display:flex;justify-content:center;opacity:0;transform-origin:50% 130%;pointer-events:none}
+.bs-bubbla{position:absolute;left:0;right:0;top:calc(var(--disk) - var(--g)*.9 - 14px);translate:0 -100%;display:flex;justify-content:center;opacity:0;transform-origin:50% 130%;pointer-events:none}
 .bs-bubbla span{position:relative;background:#fff;color:var(--ink);font-size:clamp(24px,calc(var(--g)*.07),38px);font-weight:900;line-height:1.1;padding:12px 24px 13px;border-radius:26px;box-shadow:0 5px 0 rgba(6,30,48,.35);white-space:nowrap}
 .bs-bubbla span::after{content:"";position:absolute;left:50%;top:calc(100% - 3px);margin-left:-12px;border:12px solid transparent;border-top:16px solid #fff;border-bottom:0}
+/* det mörknar mjukt innan kortet kommer */
+.bs-morker{position:absolute;inset:0;background:#0b1c2b;opacity:0;pointer-events:none}
 /* fyra små streck visar hur långt det är kvar */
 .bs-delar{position:absolute;left:50%;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 6px);transform:translateX(-50%);display:flex;gap:7px;width:min(220px,50%);pointer-events:none}
 .bs-delar i{flex:1;height:6px;border-radius:9px;background:rgba(255,255,255,.28);overflow:hidden}
 .bs-delar b{display:block;height:100%;border-radius:9px;background:#fff;transform:scaleX(0);transform-origin:0 50%}
 /* liggande: pratbubblan bredvid huvudet i stället för ovanför */
 .byte-scen.ligg{--syns:.115}
-.byte-scen.ligg .bs-bubbla{top:calc(var(--disk) - var(--g)*.72);left:calc(50% + var(--g)*.26);right:auto;transform-origin:-8% 70%}
+.byte-scen.ligg .bs-bubbla{top:calc(var(--disk) - var(--g)*.72);translate:none;left:calc(50% + var(--g)*.26);right:auto;transform-origin:-8% 70%}
 .byte-scen.ligg .bs-bubbla span::after{left:-13px;top:58%;margin:0;border:11px solid transparent;border-right:16px solid #fff;border-left:0}
 .byte-scen.ligg .bs-bubbla span{font-size:clamp(19px,calc(var(--g)*.1),36px);padding:10px 20px 11px}
 .byte-scen.ligg .bs-delar{bottom:10px}

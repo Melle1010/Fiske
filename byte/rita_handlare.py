@@ -1,8 +1,8 @@
 # Ritar fiskhandlaren som byter fiskar (prototyp/byte.js), en bild för varje läge i animationen.
 # Formerna är mjuka avståndsfält (SDF) som görs om till 3D-modeller med marching cubes och renderas i Blender.
 # Kör: python3 byte/rita_handlare.py [utmapp] [prover] [bredd] [bilder ...]     (pip install bpy scikit-image pillow)
-# Utan bildnamn ritas alla i BILDER. Bilden h-<namn> är bara händerna: de läggs ovanpå disken eller lådan när han håller i den
-# (h-ena = bara den vänstra i bilden, när han gör något med den andra).
+# Utan bildnamn ritas alla i BILDER. Bilden h-<namn> är bara armarna: de läggs ovanpå lådan när han håller i den
+# (h-titta = bara den vänstra i bilden, när han gör något med den andra). Kör rita_stand.py först, för skuggorna räknar med lådans bilder.
 import bpy, sys, os, math, tempfile
 import numpy as np
 from mathutils import Vector, Matrix
@@ -10,9 +10,9 @@ from skimage.measure import marching_cubes
 from PIL import Image
 
 A = sys.argv[1:]
-UT = A[0] if A else os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'prototyp', 'img', 'byte')
-PROV = int(A[1]) if len(A) > 1 else 64
-BR = int(A[2]) if len(A) > 2 else 720
+HAR_AR = os.path.dirname(os.path.abspath(__file__)); UT = A[0] if A else os.path.join(HAR_AR, '..', 'prototyp', 'img', 'byte')
+PROV = int(A[1]) if len(A) > 1 else 32
+BR = int(A[2]) if len(A) > 2 else 880
 HO = round(BR * 1.2)
 V = lambda *a: np.array(a, float)
 enhet = lambda v: np.asarray(v, float) / (np.linalg.norm(v) + 1e-9)
@@ -50,10 +50,12 @@ def mat(namn, farg='#ffffff', rough=.6, attr=None, rander=None, sss=0, brus=0, s
     b.inputs['Roughness'].default_value = rough; b.inputs['Metallic'].default_value = metall; b.inputs['Coat Weight'].default_value = lack; b.inputs['Coat Roughness'].default_value = .15; b.inputs['Sheen Weight'].default_value = sheen
     b.inputs['Base Color'].default_value = (*lin(farg), 1)
     if attr: a = n.nodes.new('ShaderNodeAttribute'); a.attribute_name = attr; L(a.outputs['Color'], b.inputs['Base Color'])
-    if rander:      # rand(f1, f2, bredd): skarpa ränder längs det mjuka värdet s
-        a = n.nodes.new('ShaderNodeAttribute'); a.attribute_name = 's'; md = n.nodes.new('ShaderNodeMath'); md.operation = 'FRACT'; mu = n.nodes.new('ShaderNodeMath'); mu.operation = 'MULTIPLY'; mu.inputs[1].default_value = 1 / rander[2]
+    if rander:      # rand(f1, f2, bredd): skarpa ränder längs kroppens värde s och ärmarnas värde sa. Där x är under 0 gäller ärmens
+        varde = lambda k: (lambda a: (setattr(a, 'attribute_name', k), a.outputs['Fac'])[1])(n.nodes.new('ShaderNodeAttribute')); mr = n.nodes.new('ShaderNodeMapRange'); mr.interpolation_type = 'SMOOTHSTEP'; mx = n.nodes.new('ShaderNodeMix')
+        for i, q in enumerate((-3.2, 3.2), 1): mr.inputs[i].default_value = q
+        L(varde('x'), mr.inputs[0]); L(mr.outputs[0], mx.inputs[0]); L(varde('sa'), mx.inputs[2]); L(varde('s'), mx.inputs[3]); md = n.nodes.new('ShaderNodeMath'); md.operation = 'FRACT'; mu = n.nodes.new('ShaderNodeMath'); mu.operation = 'MULTIPLY'; mu.inputs[1].default_value = 1 / rander[2]
         r = n.nodes.new('ShaderNodeValToRGB'); e = r.color_ramp.elements; e[0].position = .56; e[0].color = (*lin(rander[0]), 1); e[1].position = .60; e[1].color = (*lin(rander[1]), 1); e2 = e.new(.965); e2.color = (*lin(rander[1]), 1); e3 = e.new(.995); e3.color = (*lin(rander[0]), 1)
-        L(a.outputs['Fac'], mu.inputs[0]); L(mu.outputs[0], md.inputs[0]); L(md.outputs[0], r.inputs[0]); L(r.outputs[0], b.inputs['Base Color'])
+        L(mx.outputs[0], mu.inputs[0]); L(mu.outputs[0], md.inputs[0]); L(md.outputs[0], r.inputs[0]); L(r.outputs[0], b.inputs['Base Color'])
     if sss: b.inputs['Subsurface Weight'].default_value = sss; b.inputs['Subsurface Radius'].default_value = (1, .35, .2); b.inputs['Subsurface Scale'].default_value = .06
     if brus:
         t = n.nodes.new('ShaderNodeTexNoise'); t.inputs['Scale'].default_value = skala; t.inputs['Detail'].default_value = 5; bu = n.nodes.new('ShaderNodeBump'); bu.inputs['Strength'].default_value = brus; bu.inputs['Distance'].default_value = .02
@@ -85,7 +87,7 @@ ROLL = mat('roll', '#ece6d8', .85, brus=.35, skala=90, sheen=.3)
 FORKLADE = mat('forklade', '#f5a800', .34, brus=.12, skala=7, lack=.35)
 FICKA = mat('ficka', '#e39500', .36, brus=.12, skala=9, lack=.35)
 HAR = mat('har', rough=.62, attr='farg', brus=.15, skala=45, sheen=.2)
-MOSSA = mat('mossa', '#182c4d', .9, brus=.5, skala=110, sheen=.5); BAND = mat('band', '#0f1d35', .8, brus=.4, skala=120); SKARM = mat('skarm', '#0b0e14', .22, lack=.6)
+MOSSA = mat('mossa', '#182c4d', .9, brus=.14, skala=190, sheen=.5); BAND = mat('band', '#0f1d35', .8, brus=.14, skala=190); SKARM = mat('skarm', '#0b0e14', .22, lack=.6)
 GULD = mat('guld', '#e8b13a', .28, metall=1); STAL = mat('stal', '#c9ced6', .3, metall=1); OGA = mat('oga', rough=.12, attr='farg', lack=1); MUN = mat('mun', '#5a1512', .5); TUNGA = mat('tunga', '#c4524e', .45, sss=.2); TAND = mat('tand', '#f6efe0', .25); FRANS = mat('frans', '#3a2a22', .6); KNUT = mat('knut', '#c43a2f', .8, brus=.3, skala=90, sheen=.4)
 
 # ---------- hudens färg: rödare på näsan, kinderna och knogarna ----------
@@ -120,7 +122,7 @@ def klot(r, n=40, m=56):
     return np.array(v), f
 OGON, LOCK = [], []
 for s in (-1, 1):
-    v, f = klot(.083); a = np.degrees(np.arccos(np.clip(-v[:, 1] / .083, -1, 1))); c = np.tile(V(*lin('#f7f3ea')), (len(v), 1)); br = np.linspace(0, 1, len(v))
+    v, f = klot(.083, 150, 200); a = np.degrees(np.arccos(np.clip(-v[:, 1] / .083, -1, 1))); c = np.tile(V(*lin('#f7f3ea')), (len(v), 1)); br = np.linspace(0, 1, len(v))
     c[a < 37] = lin('#1c3a52'); c[a < 33] = lin('#4d8fb5'); c[a < 22] = lin('#2f6c94'); c[a < 17] = lin('#07090c'); o = obj('oga', v, f, OGA, {'farg': c}, HUVUD); o.location = (s * .132, -.262, .05); OGON.append(o)
     for over in (1, 0):
         v, f = klot(.0925); v = v[:]; halv = [q for q in f if all((v[i][2] > -1e-6) == bool(over) or abs(v[i][2]) < 1e-6 for i in q)]; o = obj('lock', v, halv, HUD, {'farg': np.tile(SK[0] * .93, (len(v), 1))}, HUVUD); o.location = (s * .132, -.262, .05); so = o.modifiers.new('s', 'SOLIDIFY'); so.thickness = .012; so.offset = 1; LOCK.append((o, over, s))
@@ -140,7 +142,7 @@ for lag in range(4):
         z0 = -.06 - .235 * fram ** 1.5 - .035 * lag; a = V(sx * .325, -cy * .285 - .02 * fram, z0); ut = V(sx, -cy, 0); L = .16 + .22 * fram ** .8 + .02 * rng.random() - .02 * lag
         st.append((bez([a, a + ut * (.075 - .01 * lag) + V(0, 0, -L * .25), a + ut * (.085 - .012 * lag) * (1 - .2 * fram) + V(-sx * .05, 0, -L * .7), a + ut * .02 + V(-sx * (.05 + .10 * fram), .03 * fram, -L)], 10), .043 * np.sin(np.linspace(.75, 2.95, 10)) + .005))
 SKAGG = har('skagg', st, HAR, HUVUD, (VIT, GRA))
-v, f = natt(lambda p: mjuk(ell(p, (0, -.10, -.33), (.25, .20, .20)), ell(p, (0, -.13, -.44), (.17, .15, .16)), .1), (-.4, -.45, -.75), (.4, .25, -.05), .02); obj('skaggbotten', v, f, HAR, {'farg': np.tile(V(*lin('#b9b6af')), (len(v), 1))}, HUVUD)
+v, f = natt(lambda p: mjuk(ell(p, (0, -.10, -.33), (.25, .20, .20)), ell(p, (0, -.13, -.44), (.17, .15, .16)), .1), (-.4, -.45, -.75), (.4, .25, -.05), .02); obj('skaggbotten', v, f, HAR, {'farg': np.tile(V(*lin('#b9b6af')), (len(v), 1))}, HUVUD); SKAGGEN = [SKAGG, bpy.data.objects['skaggbotten'], MUST]
 BRYN = []
 for s in (-1, 1):
     st = []
@@ -153,12 +155,12 @@ for s in (-1, 1):
 MUNNEN = tom('munnen', (0, -.36, -.262), HUVUD)
 v, f = natt(lambda p: ell(p, (0, 0, 0), (.105, .055, .058)), (-.14, -.09, -.09), (.14, .09, .09), .01); obj('mun', v, f, MUN, par=MUNNEN)
 v, f = natt(lambda p: ell(p, (0, -.022, -.034), (.062, .042, .026)), (-.1, -.09, -.09), (.1, .06, .04), .008); obj('tunga', v, f, TUNGA, par=MUNNEN)
-v, f = natt(lambda p: mjukmax(ell(p, (0, -.012, .030), (.078, .05, .03)), -(p[..., 2] - .012), .01), (-.12, -.09, -.05), (.12, .09, .09), .008); obj('tander', v, f, TAND, par=MUNNEN)
+v, f = natt(lambda p: mjukmax(ell(p, (0, -.012, .030), (.078, .05, .03)), -(p[..., 2] - .012), .01), (-.1213, -.0917, -.0523), (.12, .09, .09), .007); obj('tander', v, f, TAND, par=MUNNEN)
 
 # mössan
 MO = tom('mossan', (0, .03, .235), HUVUD); MO.rotation_euler = (math.radians(-11), math.radians(3), 0)
 v, f = natt(lambda p: np.maximum(np.abs(np.linalg.norm(p[..., :2] / V(1, 1.03), axis=-1) - .352) - .012, np.abs(p[..., 2] - .055) - .062), (-.42, -.42, -.05), (.42, .42, .16), .0115); obj('band', v, f, BAND, par=MO)
-def kulle(p): d = mjuk(ell(p, (0, .0, .20), (.445, .455, .115)), ell(p, (0, .0, .12), (.36, .37, .10)), .06); return np.maximum(d + .006 * np.sin(np.arctan2(p[..., 0], p[..., 1]) * 16) * np.clip((.2 - p[..., 2]) * 8, 0, 1), -(p[..., 2] - .085))
+def kulle(p): return np.maximum(mjuk(ell(p, (0, .0, .205), (.445, .455, .112)), ell(p, (0, .0, .12), (.325, .335, .10)), .05), -(p[..., 2] - .085))      # smalare än bandet där nere, så att kanten mellan dem blir ren
 v, f = natt(kulle, (-.52, -.52, .04), (.52, .52, .36), .0135); obj('kulle', v, f, MOSSA, par=MO)
 n, m = 41, 9; v = []
 for i in range(n):
@@ -174,71 +176,74 @@ v, f = natt(lambda p: mjuk(ell(p, (-.012, 0, 0), (.062, .02, .034)), np.maximum(
 # ---------- kroppen ----------
 def bal(p):
     d = mjuk(ell(p, (0, -.02, .30), (.61, .50, .60)), ell(p, (0, .02, .82), (.53, .37, .42)), .22); d = mjuk(d, kap(p, (-.40, .03, 1.05), (.40, .03, 1.05), .195, .195), .18); return mjuk(d, kap(p, (0, .02, 1.1), (0, -.02, 1.38), .17, .16), .12)
-v, f = natt(bal, (-.8, -.7, -.45), (.8, .6, 1.5), .02); KROPP = obj('bal', v, f, RANDIG, {'s': v[:, 2] - .10 * v[:, 1] + .02}, ROT)
 def forkl(p):
     x, y, z = p[..., 0], p[..., 1], p[..., 2]; br = .27 + .24 / (1 + np.exp((z - .72) * 14)); kant = mjukmax(np.abs(x) - br, z - (1.0 - .10 * (np.abs(x) / .27) ** 2 * 0), .07); return np.maximum(mjukmax(np.abs(bal(p) - .026) - .013, kant, .012), y + .02)
 v, f = natt(forkl, (-.68, -.68, -.45), (.68, .1, 1.1), .0125); obj('forklade', v, f, FORKLADE, par=ROT)
 v, f = natt(lambda p: np.maximum(mjukmax(np.abs(bal(p) - .047) - .011, mjukmax(np.abs(p[..., 0]) - .25, np.abs(p[..., 2] - .30) - .15, .08), .01), p[..., 1] + .02), (-.4, -.68, .05), (.4, .0, .6), .011); obj('ficka', v, f, FICKA, par=ROT)
-for s in (-1, 1):
-    v, f = rorv(bez([(s * .225, -.385, .955), (s * .27, -.36, 1.18), (s * .27, -.12, 1.34), (s * .24, .15, 1.2)], 16), np.full(16, .034), 10, .45); obj('rem', v, f, FICKA, par=ROT)
+def ytan(p, r):      # punkten på kroppen dit man kommer från p i riktningen r
+    p = np.array(p, float); r = enhet(r)
+    for _ in range(60): p = p + r * bal(p[None])[0]
+    return p
+def lutning(fn, p, e=.004): return np.stack([(fn(p + V(*[e * (i == k) for i in range(3)])) - fn(p - V(*[e * (i == k) for i in range(3)]))) / (2 * e) for k in range(3)], -1)
+for s in (-1, 1):      # hängslena är band som ligger mot tröjan hela vägen över axeln
+    w = np.radians(np.linspace(3, 118, 40)); P = np.array([ytan((s * (.222 + .05 * k), -2 * math.cos(a), .93 + 2 * math.sin(a)), (0, math.cos(a), -math.sin(a))) for a, k in zip(w, np.linspace(0, 1, 40))]); N = lutning(bal, P); N /= np.linalg.norm(N, axis=1)[:, None]
+    T = np.gradient(P, axis=0); T /= np.linalg.norm(T, axis=1)[:, None]; Q = np.cross(T, N); u = np.linspace(0, 2 * np.pi, 16, endpoint=False); v = (P[:, None] + N[:, None] * (.020 + .012 * np.sin(u))[None, :, None] + Q[:, None] * (.036 * np.cos(u))[None, :, None]).reshape(-1, 3)
+    obj('rem', v, [(a * 16 + b, a * 16 + (b + 1) % 16, (a + 1) * 16 + (b + 1) % 16, (a + 1) * 16 + b) for a in range(39) for b in range(16)], FICKA, par=ROT)
     v, f = klot(.034, 14, 20); o = obj('spanne', v * V(1, .45, 1), f, STAL, par=ROT); o.location = (s * .215, -.428, .94)
 # halsduken
 w = np.linspace(0, 2 * np.pi, 40); v, f = natt(lambda p: mjuk(np.sqrt((np.linalg.norm((p - V(0, -.03, 1.27))[..., :2] / V(1, .95), axis=-1) - .215) ** 2 + ((p[..., 2] - 1.27 - .06 * p[..., 1]) * .8) ** 2) - .062 - .008 * np.sin(np.arctan2(p[..., 0], p[..., 1]) * 9 + p[..., 2] * 40), ell(p, (.0, -.29, 1.22), (.06, .05, .055)), .03), (-.34, -.4, 1.12), (.34, .3, 1.42), .013); obj('halsduk', v, f, KNUT, par=ROT)
 
 # ---------- armar och händer: byggs om för varje bild ----------
-def arm(sida, E, W, fr, nr, bojd, spret=1., pek=False):      # E = armbågen, W = handleden, fr = dit fingrarna pekar, nr = dit handflatan vetter, bojd = hur mycket fingrarna är böjda
-    S = V(sida * .50, .03, 1.05); E, W = V(*E), V(*W); fr = enhet(fr); nr = np.asarray(nr, float); nr = enhet(nr - fr * (nr @ fr)); u = np.cross(nr, fr); u = u if (u @ V(-sida, 0, 0) >= -.2) else u; u = u * tumme(sida, fr, nr, u)
-    ut = []
-    lo = np.minimum(np.minimum(S, E), W) - .36; hi = np.maximum(np.maximum(S, E), W) + .36; m = E + (W - E) * .22
-    v, f = natt(lambda p: mjuk(kap(p, S, E, .185, .15), kap(p, E, m, .15, .135), .06), lo, hi, .02); ab = E - S; ut.append(obj('arm', v, f, RANDIG, {'s': ((v - S) @ enhet(ab))}, ROT))
-    ax = enhet(W - E); q = m + ax * .02
-    def rulle(p): r = p - q; h = r @ ax; return np.sqrt((np.linalg.norm(r - h[..., None] * ax, axis=-1) - .125) ** 2 + (h * .62) ** 2) - .037
-    v, f = natt(rulle, q - .24, q + .24, .013); ut.append(obj('rulle', v, f, ROLL, None, ROT))
-    def hand(p):
-        d = kap(p, E, W, .125, .078); d = mjuk(d, kap(p, W + fr * .05 - u * .03, W + fr * .13 - u * .035, .062, .055), .07); d = mjuk(d, kap(p, W + fr * .05 + u * .03, W + fr * .13 + u * .035, .062, .055), .04)
-        F = None
-        for i, (o, L) in enumerate([(.075, .125), (.026, .145), (-.026, .135), (-.074, .105)]):
-            b = .05 if pek and i == 0 else 1.7 if pek else bojd; r1 = enhet(fr + u * o * 1.7 * spret); a = W + fr * .155 + u * o; c = math.cos(b * .55), math.sin(b * .55); d1 = r1 * c[0] + nr * c[1]; b1 = a + d1 * L * .55; e = math.cos(b * 1.35), math.sin(b * 1.35); b2 = b1 + (r1 * e[0] + nr * e[1]) * L * .55
-            g = np.minimum(kap(p, a - fr * .03, b1, .037, .034), kap(p, b1, b2, .034, .029)); F = g if F is None else mjuk(F, g, .008)
-        d = mjuk(d, F, .03); t0 = W + fr * .035 + u * .055; t1 = t0 + enhet(fr * .55 + u * .85 + nr * .25) * .09; t2 = t1 + enhet(fr * .95 + u * .35 + nr * (.2 + .4 * bojd)) * .075
-        return mjuk(d, np.minimum(kap(p, t0, t1, .046, .038), kap(p, t1, t2, .038, .031)), .035)
-    v, f = natt(hand, np.minimum(E, W) - .4, np.maximum(E, W) + .4, .0125); k = np.exp(-(np.linalg.norm(v - (W + fr * .19), axis=1) / .10) ** 2) * .55; ut.append(obj('hand', v, f, HUD, {'farg': SK[0] + (SK[1] - SK[0]) * k[:, None]}, ROT)); return ut
-def tumme(sida, fr, nr, u):      # åt vilket håll tummen sitter: vänster och höger hand är varandras spegelbild
-    return 1 if (np.dot(np.cross(fr, nr), u) > 0) == (sida > 0) else -1
-
+# Händerna är bollar utan fingrar, som på spelarens gubbe (HAND i pov3d.js). E = armbågen, H = handens mitt
+AXEL, HR = V(.50, .03, 1.05), V(.150, .140, .172)
+def arm(sida, E, H): S = AXEL * V(sida, 1, 1); E, H = V(*E) * V(sida, 1, 1), V(*H) * V(sida, 1, 1); ax = enhet(H - E); return S, E, H - ax * .125, H, ax      # W = handleden, där ärmen tar slut
+def armfalt(p, a): S, E, W, _, _ = a; return mjuk(kap(p, S, E, .185, .152), kap(p, E, W, .150, .112), .06)
+def kropp(armar):      # tröjan i ett stycke: kroppen och båda ärmarna går mjukt ihop, och ränderna följer med
+    def fn(p):
+        d = bal(p)
+        for a in armar: d = mjuk(d, armfalt(p, a), .07)
+        return d
+    alla = np.array([x for a in armar for x in a[:4]]); v, f = natt(fn, np.minimum(alla.min(0) - .3, (-.8, -.7, -.45)), np.maximum(alla.max(0) + .3, (.8, .6, 1.5)), .012)
+    d0 = bal(v); s = v[:, 2] - .10 * v[:, 1] + .02; arm_ = np.zeros(len(v), int); sa, dm = s.copy(), np.full(len(v), 9.)
+    for nr, (S, E, W, _, _) in enumerate(armar, 1):
+        L = np.linalg.norm(E - S); a, b = kap(v, S, E, .185, .152), kap(v, E, W, .150, .112); h = 1 / (1 + np.exp(np.clip((b - a) / .04, -40, 40))); lang = ((v - S) @ enhet(E - S)) * (1 - h) + (L + (v - E) @ enhet(W - E)) * h
+        da = np.minimum(a, b); n = da < dm; sa[n] = (S[2] - .10 * S[1] + .02 - lang)[n]; dm[n] = da[n]; arm_[da < d0] = nr
+    return v, f, dict(s=s, sa=sa, x=(dm - d0) / (.004 + .022 * np.exp(-((sa - s) / .26) ** 4))), arm_      # mjuk övergång på axeln, där ränderna möts, och en ren söm i armhålan
 # ---------- lägen: allt som ändras mellan bilderna är tal, så att mellanbilder går att räkna fram ----------
-# V = hans högra (till vänster i bilden), H = den andra. huvud = [vridning, nick, lutning], blick = [åt sidan, upp], lock = [övre, undre] 0 öppet 1 stängt
-VILA_V = dict(E=(-.80, -.02, .50), W=(-.52, -.55, .13), f=(.35, -1, -.12), n=(.05, .1, -1), b=.35)
-VILA_H = dict(E=(.80, -.02, .50), W=(.52, -.55, .13), f=(-.35, -1, -.12), n=(-.05, .1, -1), b=.35)
-sp = lambda d: {**d, **{k: (-d[k][0], *d[k][1:]) for k in 'EWfn'}}
-HEJ = dict(E=(.93, -.12, .74), W=(1.0, -.36, 1.17), f=(.12, -.10, 1), n=(-.05, -1, -.05), b=.12)
-HAKA = dict(E=(.70, -.42, .56), W=(.27, -.66, .93), f=(-.62, .10, .72), n=(-.35, .9, .1), b=.75)
-GREPP = dict(E=(.83, -.22, .55), W=(.43, -.83, .62), f=(-.45, -.80, -.12), n=(-.08, .05, -1), b=.42)
-GE = dict(E=(.80, -.22, .60), W=(.55, -.72, .96), f=(-.25, -.80, .26), n=(-.12, .15, 1), b=.30)
-NED = dict(E=(.74, -.25, .62), W=(.30, -.80, .36), f=(-.25, -.75, -.60), n=(-.2, .6, -.6), b=.5)
-def lage(V=VILA_V, H=VILA_H, huvud=(0, 0, 0), blick=(0, 0), lock=(.42, .16), bryn=0, mun=.0, luta=(0, 0)): return dict(V=V, H=H, huvud=huvud, blick=blick, lock=lock, bryn=bryn, mun=mun, luta=luta)
+# V = hans högra (till vänster i bilden), H = den andra: armbågen E och handen H, skrivna som om de satt på högra sidan i bilden. huvud = [vridning, nick, lutning], blick = [åt sidan, upp], lock = [övre, undre] 0 öppet 1 stängt
+NERE = dict(E=(.80, -.02, .50), H=(.62, -.42, .02))      # bakom disken
+HEJ = dict(E=(.92, -.14, .70), H=(1.00, -.40, 1.22)); HEJ2 = dict(E=(.92, -.14, .70), H=(.80, -.42, 1.24))
+LYFT = dict(E=(.86, -.16, .60), H=(.86, -.60, .98)); KANT = dict(E=(.88, -.20, .62), H=(.70, -.74, .775))      # upp bredvid lådan, och på lådans kant
+HAKA = dict(E=(.80, -.36, .60), H=(.33, -.74, .98)); PALOCK = dict(E=(.86, -.24, .62), H=(.47, -.84, .86))      # vid skägget, och på locket
+GE = dict(E=(.86, -.20, .66), H=(.80, -.66, 1.06)); GE2 = dict(E=(.88, -.20, .68), H=(.86, -.64, 1.14))
+def lage(V=NERE, H=NERE, huvud=(0, 0, 0), blick=(0, 0), lock=(.42, .16), bryn=0, mun=.0, luta=(0, 0)): return dict(V=V, H=H, huvud=huvud, blick=blick, lock=lock, bryn=bryn, mun=mun, luta=luta)
 def mellan(a, b, t):
     if isinstance(a, dict): return {k: mellan(a[k], b[k], t) for k in a}
     if isinstance(a, tuple): return tuple(mellan(x, y, t) for x, y in zip(a, b))
     return a + (b - a) * t
-vila = lage(mun=.5, blick=(0, -.05), lock=(.30, .24), bryn=.45, huvud=(0, 1, 0)); hej = lage(H=HEJ, huvud=(4, 3, 6), mun=1.05, bryn=.9, lock=(.24, .34)); vink = {**hej, 'H': {**HEJ, 'W': (.90, -.36, 1.19), 'f': (-.34, -.10, 1)}, 'huvud': (4, 3, 3)}
-tv = lage(H=HAKA, huvud=(-20, -13, -4), blick=(-.32, -.5), lock=(.50, .14), bryn=-.35); tm = {**tv, 'huvud': (2, -15, 0), 'blick': (0, -.55), 'bryn': .2}; th = {**tv, 'huvud': (21, -13, 5), 'blick': (.32, -.5), 'bryn': .6}
-grepp = lage(V=sp(GREPP), H=GREPP, huvud=(0, -9, 0), blick=(0, -.45), lock=(.50, .2), bryn=.1, mun=.0, luta=(0, 4)); knip = {**grepp, 'lock': (.90, .5), 'bryn': -1, 'huvud': (0, -12, 3), 'mun': .45}
-ned = lage(V=sp(NED), H=NED, huvud=(0, -16, 0), blick=(0, -.6), lock=(.50, .15), luta=(0, 7), bryn=.3); ge = lage(V=sp(GE), H=GE, huvud=(0, 4, -3), mun=1.15, bryn=.9, lock=(.24, .46), blick=(0, .0)); skratt = {**ge, 'huvud': (0, 7, 3), 'lock': (.92, .55), 'mun': 1.3}
+vila = lage(mun=.5, blick=(0, -.05), lock=(.30, .24), bryn=.45, huvud=(0, 1, 0)); hej = lage(H=HEJ, huvud=(4, 3, 6), mun=1.05, bryn=.9, lock=(.24, .34)); vink = {**hej, 'H': HEJ2, 'huvud': (4, 3, 3)}
+lyft = lage(V=LYFT, H=LYFT, mun=.3, blick=(0, -.25), lock=(.36, .2), bryn=.5, huvud=(0, -2, 0)); halla = {**vila, 'V': KANT, 'H': KANT}
+tv = lage(V=KANT, H=HAKA, huvud=(-20, -9, -4), blick=(-.32, -.5), lock=(.50, .14), bryn=-.35); tm = {**tv, 'huvud': (2, -11, 0), 'blick': (0, -.55), 'bryn': .2}; th = {**tv, 'huvud': (20, -9, 5), 'blick': (.32, -.5), 'bryn': .6}
+palock = lage(V=PALOCK, H=PALOCK, huvud=(0, -7, 0), blick=(0, -.45), lock=(.50, .2), bryn=.1, luta=(0, 3)); knip = {**palock, 'lock': (.90, .5), 'bryn': -1, 'huvud': (0, -10, 3)}
+ge = lage(V=GE, H=GE, huvud=(0, 4, -3), mun=1.15, bryn=.9, lock=(.24, .46), blick=(0, .0)); skratt = {**ge, 'V': GE2, 'H': GE2, 'huvud': (0, 7, 3), 'lock': (.92, .55), 'mun': 1.3}
 BILDER = {
-    'vila': vila, 'blink': {**vila, 'lock': (1, .1)}, 'hej1': mellan(vila, hej, .35), 'hej2': mellan(vila, hej, .72), 'hej3': hej, 'hej4': vink,
-    'titta1': mellan(vila, tv, .5), 'titta2': tv, 'titta3': tm, 'titta4': th, 'titta5': {**th, 'lock': (1, .15)},
-    'tag1': mellan(th, grepp, .5), 'tag2': grepp, 'h-tag2': grepp, 'knip': knip, 'h-knip': knip,
-    'ge1': ned, 'ge2': mellan(ned, ge, .5), 'ge3': ge, 'ge4': skratt, 'h-vila': vila, 'h-ena': tv,
+    'vila': vila, 'blink': {**vila, 'lock': (1, .1)}, 'hej1': mellan(vila, hej, .35), 'hej2': mellan(vila, hej, .72), 'hej3': hej, 'hej4': mellan(hej, vink, .5), 'hej5': vink,
+    'lyft1': mellan(vila, lyft, .5), 'lyft2': lyft, 'halla': halla, 'h-halla': halla, 'titta1': mellan(halla, tv, .5), 'titta2': tv, 'titta3': tm, 'titta4': th, 'titta5': {**th, 'lock': (1, .15)}, 'h-titta': tv, 'h-titta1': mellan(halla, tv, .5),
+    'lock1': {**lyft, 'huvud': (0, -6, 0), 'blick': (0, -.45), 'lock': (.45, .2), 'mun': .0}, 'lock2': palock, 'h-lock2': palock, 'knip': knip,
+    'ge1': mellan(palock, ge, .55), 'ge2': ge, 'ge3': mellan(ge, skratt, .5), 'ge4': skratt,
 }
 
-LAT = []
-def stall(L):
+LAT, GRUND = [], {}
+BORTA = bpy.data.materials.new('borta'); BORTA.use_nodes = True; BORTA.node_tree.links.new(BORTA.node_tree.nodes.new('ShaderNodeHoldout').outputs[0], BORTA.node_tree.nodes['Material Output'].inputs[0])
+def stall(L, bara=None):      # bara = armarna som ska synas i en bild med bara händerna (1 = till vänster, 2 = till höger)
     for o in LAT: me = o.data; bpy.data.objects.remove(o); bpy.data.meshes.remove(me)
-    LAT.clear()
-    for s, k in ((-1, 'V'), (1, 'H')):
-        ny = arm(s, L[k]['E'], L[k]['W'], L[k]['f'], L[k]['n'], L[k]['b']); LAT.extend(ny)
-        for o in ny: o['sida'] = s
+    LAT.clear(); armar = [arm(s, **L[k]) for s, k in ((-1, 'V'), (1, 'H'))]
+    v, f, s, vems = kropp(armar); o = obj('bal', v, f, RANDIG, s, ROT); LAT.append(o)
+    if bara: o.data.materials.append(BORTA); w = vems[np.asarray(f)]; o.data.polygons.foreach_set('material_index', (~np.isin(w, bara).all(1)).astype(int))
+    for nr, (S, E, W, H, ax) in enumerate(armar, 1):
+        def mudd(p): r = p - (W - ax * .02); h = r @ ax; return np.sqrt((np.linalg.norm(r - h[..., None] * ax, axis=-1) - .104) ** 2 + (h * .58) ** 2) - .041
+        v, f = natt(mudd, W - .22, W + .22, .0085); LAT.append(obj('mudd', v, f, ROLL, None, ROT)); LAT[-1]['arm'] = nr
+        v, f = klot(1, 60, 80); q = np.array(Vector((0, 0, 1)).rotation_difference(Vector(ax)).to_matrix()); LAT.append(obj('hand', (v * HR) @ q.T + H, f, HUD, {'farg': np.tile(SK[0], (len(v), 1))}, ROT)); LAT[-1]['arm'] = nr
     y, x, z = [math.radians(a) for a in L['huvud']]; HUVUD.rotation_euler = Matrix.Rotation(y, 4, 'Z').to_euler() if False else (Matrix.Rotation(y, 4, 'Z') @ Matrix.Rotation(-x, 4, 'X') @ Matrix.Rotation(z, 4, 'Y')).to_euler()
     ROT.rotation_euler = (math.radians(L['luta'][1]), math.radians(L['luta'][0]), 0)
     for o in OGON: o.rotation_euler = (Matrix.Rotation(L['blick'][0], 4, 'Z') @ Matrix.Rotation(-L['blick'][1] * .55, 4, 'X')).to_euler()
@@ -246,19 +251,50 @@ def stall(L):
     for o, s in BRYN: b = L['bryn']; o.location = (0, -.004 * b, .022 * b); o.rotation_euler = (0, -s * .10 * b if b > 0 else s * -.16 * -b * -1, 0)
     m = L['mun']; MUNNEN.scale = (.6 + .45 * m, 1, max(.05, .25 + .95 * m)); MUNNEN.location = (0, -.36 - .02 * m, -.255 - .012 * m)
     for o in MUNNEN.children: o.hide_render = m < .12
+    # skägget läggs utanpå bröstet och handen i stället för att gå in i dem. Ordningen mellan testarna behålls, så att de inte hamnar i varandra
+    M = np.array(Matrix.LocRotScale(HUVUD.location, HUVUD.rotation_euler, HUVUD.scale)); I = np.linalg.inv(M)
+    def under(p): d = np.minimum(bal(p) - .052, armfalt(p, armar[0])); d = np.minimum(d, armfalt(p, armar[1])); return np.minimum(d, np.minimum(*[np.linalg.norm(p - a[3], axis=-1) - .165 for a in armar]))
+    for o in SKAGGEN:
+        if o.name not in GRUND: b = np.empty(len(o.data.vertices) * 3); o.data.vertices.foreach_get('co', b); GRUND[o.name] = b.reshape(-1, 3)
+        p = GRUND[o.name] @ M[:3, :3].T + M[:3, 3]; d0 = under(p); k = .035; mal = k * np.logaddexp(.012 / k, d0 / k); q = p.copy()
+        for _ in range(12): g = lutning(under, q); g /= np.linalg.norm(g, axis=1)[:, None] + 1e-6; q += g * np.clip(mal - under(q), -.02, .05)[:, None] * (d0 < .15)[:, None]
+        o.data.vertices.foreach_set('co', ((q - M[:3, 3]) @ I[:3, :3].T).ravel()); o.data.update()
 
 # ---------- ljus, kamera ----------
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.55, .68, .85, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .42
-def ljus(p, e, c, s, mal=(0, 0, 1.1)): l = bpy.data.lights.new('l', 'AREA'); l.energy = e; l.color = c; l.size = s; o = bpy.data.objects.new('l', l); o.location = p; o.rotation_euler = (Vector(mal) - Vector(p)).to_track_quat('-Z', 'Y').to_euler(); col.objects.link(o)
-ljus((-2.6, -3.6, 4.0), 330, (1, .93, .80), 1.8); ljus((3.2, -2.6, 1.8), 75, (.75, .88, 1), 2.4); ljus((2.4, 2.8, 3.6), 260, (1, .86, .62), 1.4); ljus((-2.8, 2.4, 2.6), 150, (.6, .85, 1), 1.4); ljus((0, -2.2, -.6), 26, (1, .82, .6), 2, (0, 0, .8))
+def ljus(p, e, c, s, mal=(0, 0, 1.1)): l = bpy.data.lights.new('l', 'AREA'); l.energy = e; l.color = c; l.size = s; o = bpy.data.objects.new('l', l); o.location = p; o.rotation_euler = (Vector(mal) - Vector(p)).to_track_quat('-Z', 'Y').to_euler(); col.objects.link(o); return o
+ljus((-2.6, -3.6, 4.0), 330, (1, .93, .80), 1.8); ljus((3.2, -2.6, 1.8), 75, (.75, .88, 1), 2.4); ljus((2.4, 2.8, 3.6), 260, (1, .86, .62), 1.4); ljus((-2.8, 2.4, 2.6), 150, (.6, .85, 1), 1.4); ljus((0, -2.2, -.6), 26, (1, .82, .6), 2, (0, 0, .8)).visible_glossy = False      # underifrån: ska inte speglas i ögonen
 c = bpy.data.cameras.new('c'); c.lens = 70; c.sensor_width = 36; c.sensor_fit = 'HORIZONTAL'; co = bpy.data.objects.new('c', c); co.location = (0, -5.2, 1.75); co.rotation_euler = (Vector((0, 0, 1.12)) - co.location).to_track_quat('-Z', 'Y').to_euler(); col.objects.link(co); sc.camera = co; c.shift_y = .0
 sc.render.engine = 'CYCLES'; sc.cycles.samples = PROV; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 4; sc.render.film_transparent = True; sc.render.resolution_x, sc.render.resolution_y = BR, HO
 sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Punchy'; sc.view_settings.exposure = .55; sc.render.image_settings.file_format = 'PNG'; sc.render.image_settings.color_mode = 'RGBA'; sc.render.use_persistent_data = True
 
+# ---------- lådan som genomskinliga skivor ----------
+# Lådan ritas för sig (rita_stand.py) med en annan kamera. Här står skivor som täcker precis det som lådan täcker i spelet, så att armarna skyms
+# rätt av den och kastar skugga på den. Hörnen är [åt sidan från mitten, neråt från bildens överkant] i andelar av bildens bredd, räknat ur
+# kameran i rita_stand.py och måtten på .bs-lada i byte.css, och y är hur långt fram skivan står.
+def varld(px, py, y): d = 1 / 1.9444; r = co.matrix_world.to_3x3() @ Vector((px * d, -(py - .6) * d, -1)); k = (y - co.location.y) / r.y; return tuple(co.location + r * k)
+def skiva(namn, h): o = obj(namn, [varld(*x) for x in h], [tuple(range(len(h)))], ROLL, slat=False); o.is_shadow_catcher = True; return o
+bpy.context.view_layer.update(); F, B = -1.02, -.50
+LADA = [skiva('l-fram', [(-.305, .884, F), (.305, .884, F), (.292, 1.078, F), (-.292, 1.078, F)])] + [skiva('l-sida', [(s * .305, .884, F), (s * .265, .764, B), (s * .262, .93, B), (s * .292, 1.078, F)]) for s in (-1, 1)]
+LOCKET = [skiva('l-lock', [(-.315, .872, F), (.315, .872, F), (.271, .747, B), (-.271, .747, B)]), skiva('l-lockkant', [(-.315, .872, F), (.315, .872, F), (.313, .889, F), (-.313, .889, F)])]
+
 os.makedirs(UT, exist_ok=True)
 for namn in A[3:] or BILDER:
-    stall(BILDER[namn]); hander = namn.startswith('h-')
+    hander = namn.startswith('h-'); stall(BILDER[namn], (1,) if namn == 'h-titta' else (1, 2) if hander else None)
     for o in col.objects:
-        if o.type == 'MESH': o.is_holdout = hander and not (o.name.split('.')[0] in ('hand', 'rulle') and (namn != 'h-ena' or o['sida'] < 0))      # resten blir genomskinlig, men skymmer och kastar skugga som vanligt
-    sc.render.filepath = os.path.join(tempfile.gettempdir(), f'handlare-{namn}.png'); bpy.ops.render.render(write_still=True)
-    Image.open(sc.render.filepath).save(os.path.join(UT, namn + '.webp'), quality=84, method=6); print('klar', namn, flush=True)
+        if o.type == 'MESH' and o not in LADA + LOCKET and o.name.split('.')[0] != 'bal': o.is_holdout = hander and not (o.name.split('.')[0] in ('hand', 'mudd') and (namn != 'h-titta' or o['arm'] == 1))      # resten blir genomskinlig, men skymmer och kastar skugga som vanligt
+    for o in LADA: o.hide_render = not hander
+    for o in LOCKET: o.hide_render = namn != 'h-lock2'
+    fil = os.path.join(tempfile.gettempdir(), f'handlare-{namn}.png')
+    def rita(prov=PROV): sc.cycles.samples = prov; sc.render.filepath = fil; bpy.ops.render.render(write_still=True); return Image.open(fil).convert('RGBA')
+    bild = rita()
+    if hander:      # skuggan får bara falla på lådan, inte i luften bredvid den: rita armarna en gång till utan skugga, och ta bort den del av skuggan som hamnar utanför lådans egen bild
+        for o in LADA + LOCKET: o.is_shadow_catcher = False; o.is_holdout = True
+        bara = np.asarray(rita(12)).astype(float)[..., 3] / 255
+        for o in LADA + LOCKET: o.is_shadow_catcher = True; o.is_holdout = False
+        duk = Image.new('RGBA', (BR, HO))
+        for d in ('lada-bak', 'lada-fram') + (('lock',) if namn == 'h-lock2' else ()): duk.alpha_composite(Image.open(os.path.join(HAR_AR, '../prototyp/img/byte', d + '.webp')).convert('RGBA').resize((round(BR * .80), round(BR * .5867)), Image.LANCZOS), (round(BR * .10), round(BR * .59)))
+        P = np.asarray(bild).astype(float) / 255; a = P[..., 3]; svag = .7 if namn == 'h-lock2' else .7 * np.clip((.884 - np.arange(HO)[:, None] / BR) / .04, 0, 1)      # på lådans sidor tonas skuggan ut neråt
+        ny = np.clip(bara + np.clip(a - bara, 0, 1) * np.asarray(duk).astype(float)[..., 3] / 255 * svag, 0, 1)
+        bild = Image.fromarray((np.dstack([np.clip(P[..., :3] * (a / np.maximum(ny, 1e-3))[..., None], 0, 1), ny]) * 255 + .5).astype('uint8'))
+    bild.save(os.path.join(UT, namn + '.webp'), quality=84, method=6); print('klar', namn, flush=True)

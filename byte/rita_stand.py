@@ -40,7 +40,7 @@ def spara(s, namn, alfa=True, q=82):
     im.convert('RGBA' if alfa else 'RGB').save(os.path.join(UT, namn + '.webp'), quality=q, method=6); print('klar', namn, im.size, flush=True)
 VILL = A[3:] or ['bak', 'disk', 'markis', 'lada-bak', 'lada-fram', 'lock']
 
-# ---------- väggen: turkosa brädor, en hylla med is och burkar, nät med flöten och en lykta på var sida ----------
+# ---------- väggen: turkosa brädor, en hylla med is och burkar, nät med flöten som hänger från hyllans framkant ----------
 if 'bak' in VILL:
     s = ny(); vagg = tra('vagg', '#0f4a55', '#2b8390', 2, .8, .7); mork = tra('mork', '#3b2413', '#7a4e2a', 0, .7); rep = enkel('rep', '#c9a76b', .9)
     lada(s, (0, .56, 2), (9, .04, 7), enkel('springa', '#062026', .9))
@@ -51,18 +51,16 @@ if 'bak' in VILL:
     glas = [enkel('g' + str(i), f, .15) for i, f in enumerate(['#d9efe9', '#e9b44c', '#c8553d', '#8fbf6a', '#e8d9b5'])]; lockm = enkel('lockm', '#b9bec6', .3, 1)
     for z0, L in ((1.655, [-2.95, -2.62, -2.05, -1.72, -1.4, 1.35, 1.7, 2.02, 2.6, 2.95]), (3.095, [-2.9, -2.5, -2.0, -1.4, -.75, -.4, .35, .75, 1.35, 1.9, 2.5, 2.9])):
         for x in L:
-            r = .10 + .05 * rng.random(); h = .24 + .2 * rng.random(); bpy.ops.mesh.primitive_cylinder_add(radius=r, depth=h, location=(x, .27, z0 + h / 2), vertices=40); o = bpy.context.object; o.data.materials.append(glas[rng.integers(len(glas))]); k = o.modifiers.new('b', 'BEVEL'); k.width = .02; k.segments = 3
+            r = .10 + .05 * rng.random(); h = (.18 + .12 * rng.random()) if z0 < 2 else .24 + .2 * rng.random(); bpy.ops.mesh.primitive_cylinder_add(radius=r, depth=h, location=(x, .27, z0 + h / 2), vertices=40); o = bpy.context.object; o.data.materials.append(glas[rng.integers(len(glas))]); k = o.modifiers.new('b', 'BEVEL'); k.width = .02; k.segments = 3
             bpy.ops.mesh.primitive_cylinder_add(radius=r * .92, depth=.05, location=(x, .27, z0 + h + .02), vertices=40); bpy.context.object.data.materials.append(lockm)
     # fisknätet som hänger i bågar, med flöten
     def lina(P, r, m): c = bpy.data.curves.new('l', 'CURVE'); c.dimensions = '3D'; c.bevel_depth = r; sp = c.splines.new('POLY'); sp.points.add(len(P) - 1); sp.points.foreach_set('co', np.c_[P, np.ones(len(P))].ravel()); c.materials.append(m); o = bpy.data.objects.new('l', c); s.collection.objects.link(o)
-    x = np.linspace(-3.9, 3.9, 120); b = lambda x, k: 2.82 - .30 * k - .20 * k * np.abs(np.sin(x * 1.21 + 1.57)) ** .8
-    for k in np.linspace(0, 1.7, 8): lina(np.c_[x, np.full(120, .40 - .05 * k), b(x, k)], .011, rep)
-    for i in range(64): xx = -3.9 + i * .124; K = np.linspace(0, 1.7, 10); X = np.full(10, xx) + .0; lina(np.c_[X, .40 - .05 * K, [b(xx, k) for k in K]], .009, rep)
+    x = np.linspace(-3.9, 3.9, 120); b = lambda x, k: 3.05 - .30 * k - .20 * k * np.abs(np.sin(x * 1.21 + 1.57)) ** .8
+    for k in np.linspace(0, 1.7, 8): lina(np.c_[x, np.full(120, .07 - .02 * k), b(x, k)], .011, rep)
+    for i in range(64): xx = -3.9 + i * .124; K = np.linspace(0, 1.7, 10); X = np.full(10, xx) + .0; lina(np.c_[X, .066 - .02 * K, [b(xx, k) for k in K]], .009, rep)
     kork = [enkel('k1', '#d8432f', .45), enkel('k2', '#f3efe4', .45)]
-    for i in range(11): xx = -3.6 + i * .72; bpy.ops.mesh.primitive_uv_sphere_add(radius=.085, location=(xx, .27, b(xx, 1.7) - .03), segments=32, ring_count=20); o = bpy.context.object; o.scale = (1, 1, 1.2); o.data.materials.append(kork[i % 2]); o.data.polygons.foreach_set('use_smooth', [True] * len(o.data.polygons))
-    sken = enkel('sken', '#ffd27a', .5, 0, 0, 9); jarn = enkel('jarn', '#20262c', .4, .8)
-    for xx in (-1.18, 1.18):
-        bpy.ops.mesh.primitive_uv_sphere_add(radius=.12, location=(xx, -.28, 3.52)); bpy.context.object.data.materials.append(sken); bpy.ops.mesh.primitive_cone_add(radius1=.30, radius2=.06, depth=.22, location=(xx, -.28, 3.68), vertices=48); bpy.context.object.data.materials.append(jarn); lada(s, (xx, -.28, 4.4), (.025, .025, 1.3), jarn, .004)
+    for i in range(11): xx = -3.6 + i * .72; bpy.ops.mesh.primitive_uv_sphere_add(radius=.085, location=(xx, .036, b(xx, 1.7) - .05), segments=32, ring_count=20); o = bpy.context.object; o.scale = (1, 1, 1.2); o.data.materials.append(kork[i % 2]); o.data.polygons.foreach_set('use_smooth', [True] * len(o.data.polygons))
+    for xx in (-1.18, 1.18):      # två varma lampor utanför bilden
         ljus(s, (xx, -.35, 3.42), 34, (1, .72, .38), .3, (xx * .8, .5, 1.6))
     ljus(s, (-2.5, -4, 4.5), 330, (1, .93, .8), 2.5, (0, .5, 2)); ljus(s, (3, -3.5, 2), 110, (.7, .86, 1), 3, (0, .5, 2)); kamera(s, (0, -7.5, 2.15), (0, .5, 2.15), 50, 1500, 1200); spara(s, 'bak', False, 78)
 
@@ -98,8 +96,10 @@ if set(VILL) & {'lada-bak', 'lada-fram', 'lock'}:
     for i in range(5): lock.append(lada(s, (0, -.36 + i * .18, .565), (B + .04, .17, .035), br, .01))
     for x in (-.5, .5): lock.append(lada(s, (x, 0, .60), (.10, D - .02, .035), br2, .01)); lock += [klump((x, -.36 + i * .18, .62), .013, spik, 0) for i in range(5)]
     # fisken som är bränd i framsidan
-    marke = enkel('marke', '#4a2c12', .8); bpy.ops.mesh.primitive_uv_sphere_add(radius=1, location=(-.03, -D / 2 - .008, .255), segments=48, ring_count=24); o = bpy.context.object; o.scale = (.21, .018, .085); o.data.materials.append(marke); fram.append(o); o.data.polygons.foreach_set('use_smooth', [True] * len(o.data.polygons))
-    me = bpy.data.meshes.new('stjart'); me.from_pydata([(.14, -D / 2 - .022, .255), (.27, -D / 2 - .022, .345), (.235, -D / 2 - .022, .255), (.27, -D / 2 - .022, .165)], [], [(0, 3, 2), (0, 2, 1)]); me.materials.append(marke); o = bpy.data.objects.new('stjart', me); s.collection.objects.link(o); fram.append(o)
+    # Den är platt och får plats på den mellersta brädan, så att den inte går över springorna
+    marke = enkel('marke', '#5a3617', .85); u = np.linspace(.32, 2 * np.pi - .32, 60); hor = [(-.035 - .185 * math.cos(a) * -1, .255 + .062 * math.sin(a) * (1 - .12 * math.cos(a))) for a in u]
+    hor = [(.12 + .02, .255 + .014)] + [q for q in hor if q[0] < .14] + [(.14, .255 - .014), (.235, .255 - .060), (.205, .255), (.235, .255 + .060)]
+    me = bpy.data.meshes.new('marke'); me.from_pydata([(x, -D / 2 - .0186, z) for x, z in hor], [], [tuple(range(len(hor)))]); me.materials.append(marke); o = bpy.data.objects.new('marke', me); s.collection.objects.link(o); fram.append(o)
     ljus(s, (-2.6, -3.4, 4.2), 330, (1, .93, .8), 1.8, (0, 0, .3)); ljus(s, (3.4, -2.6, 2), 80, (.75, .88, 1), 2.4, (0, 0, .3)); ljus(s, (0, 2.6, 3.4), 90, (1, .8, .55), 2, (0, .2, .3)); kamera(s, (0, -5.2, 2.6), (0, 0, .36), 95, 900, 660)
     for namn, syns, bort in (('lada-bak', bak, lock), ('lada-fram', fram, lock), ('lock', lock, [])):
         if namn not in VILL: continue

@@ -85,10 +85,10 @@ Knappen **Byte** i Hinken, bredvid Sälj alla (`prototyp/byte.js` och `byte.css`
 * **Man förlorar aldrig.** Den nya fisken är alltid värd mer än allt han tog tillsammans, i snitt 1,4 gånger så mycket, och minst lika sällsynt som den finaste av dem. Ju enklare fiskar han får, desto större är chansen att den nya är en nivå finare.
 * **Det här tar han aldrig:** legendariska fiskar, sagofiskar, bossar, och fiskar som han själv har gett. Annars skulle det gå att byta samma fisk om och om igen.
 * **Arten** lever alltid i en sjö som är upplåst, och räknas i Index som en fångad fisk.
-* **Animationen** har fyra delar: han kommer, han väljer, han skakar lådan och han ger. Ett tryck hoppar till nästa del. Trycker man inte spelas alla i rad, på ungefär elva sekunder. Sedan kommer det vanliga fångstkortet med Behåll och Sälj.
+* **Animationen** har fyra delar: han kommer, han väljer, han skakar lådan och han ger. Ett tryck hoppar till nästa del. Trycker man inte spelas alla i rad, på ungefär tolv sekunder. Sedan kommer det vanliga fångstkortet med Behåll och Sälj.
 * **Sparat direkt.** Bytet är klart när man trycker på knappen, så inget försvinner om spelet stängs mitt i.
 
-Bilderna görs av `byte/rita_handlare.py` och `byte/rita_stand.py` (Blender via `pip install bpy`, och `scikit-image`). Händerna har egna bilder, så att de kan ligga ovanpå disken och lådan. Testet är `node test/byte.js`.
+Bilderna görs av `byte/rita_handlare.py` och `byte/rita_stand.py` (Blender via `pip install bpy`, och `scikit-image`). Armarna har egna bilder (`h-…`), så att de kan ligga ovanpå lådan: det som lådan skymmer är genomskinligt i dem, och skuggan faller bara på lådan. Kör därför `rita_stand.py` först. Testet är `node test/byte.js`.
 
 ![Bytet från knappen till kortet](byte/delar.jpg)
 

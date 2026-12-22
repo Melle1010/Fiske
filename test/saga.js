@@ -77,6 +77,7 @@ if (require.main !== module) return;
   await start(); assert.deepStrictEqual((await S()).saga, e.saga); assert.strictEqual((await S()).hink.length, 10); assert(!(await S()).undanlagda);
   await s.evaluate(() => document.querySelector('#flikar [data-v=index]').click());
   assert.strictEqual(await s.evaluate(() => document.getElementById('idxTal').textContent), '1 av 124 arter'); assert.strictEqual(await s.evaluate(() => document.querySelectorAll('#idxSaga .ruta:not(.okand)').length), 10);
+  assert.deepStrictEqual(await s.evaluate(() => ['sjoar', 'alla'].map(f => { document.querySelector(`#idxFilter [data-f=${f}]`).click(); return document.querySelectorAll('#idxSaga .ruta').length; })), [0, 10], 'bara pokalerna syns under Sjöar');
   assert.strictEqual(await s.evaluate(() => { document.querySelector('#idxSaga [data-art=storsjoodjuret]').click(); const t = document.querySelector('.blad').innerText; document.querySelector('.blad .stang').click(); return /Storsjöodjuret/.test(t) && !/undefined|NaN/.test(t) && !document.querySelector('.blad'); }), true);
   await s.evaluate(() => document.querySelector('#flikar [data-v=hinken]').click()); assert.strictEqual(await s.evaluate(() => document.querySelectorAll('#hinkLista .tema-saga').length), 9);
   await s.evaluate(() => { document.querySelector('#hinkLista .tema-saga [data-akv]').click(); document.querySelector('#flikar [data-v=akvarium]').click(); }); await s.evaluate(() => window.__kor(null, 1));

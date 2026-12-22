@@ -322,7 +322,7 @@ RITA.guld = RITA.diamant = (ctx, q, t) => {
   ctx.globalAlpha = a * .5; for (let i = 0; i < 2 + q.mangd; i++) { const [x, y, h] = simmar(q, i + 231, t, 90, 170 * D, 400 * D); fisk(ctx, x, y, h, 138 - i * 12, t * .9 + i, farg); }
   ctx.globalAlpha = a * .85; ctx.fillStyle = ljus; for (let i = 0; i < 2 + 3 * q.mangd; i++) { const p = stund(q, i + 240, t, 2.4 + i % 3 * .7, 90 * D, 430 * D); stjarna(ctx, p.x, p.y, (34 + 12 * (i % 3)) * Math.sin(p.u * 3.14)); }
 };
-const VERKTYG = { fisk, simmar, stund, sken, stjarna, punkt, halva, bukt, slump, sstep, blixten, morker: () => window.DYGN ? window.DYGN.morker : 0 };      // till andra världars egna områden
+const VERKTYG = { norden: RITA, fisk, simmar, stund, sken, stjarna, punkt, halva, bukt, slump, sstep, blixten, morker: () => window.DYGN ? window.DYGN.morker : 0, BRED };      // till andra världars egna områden
 // ritas på vattnet i båtvyn, före båtarna (bat.js): först de som mörknar på natten, sedan de som lyser
 function rita(ctx, t, lyser) {
   const B = window.__bat; for (const q of allaSyns()) { if (!!UT[q.sort].lyser !== lyser || !synligt(q, B)) continue; ctx.save(); ctx.globalAlpha = mjuk(q) ** 2 * tat(q); (UT[q.sort].ritas || RITA[q.sort])(ctx, q, t, VERKTYG); ctx.restore(); }

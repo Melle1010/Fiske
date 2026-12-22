@@ -121,3 +121,12 @@
 .tema-na-tornado::before{opacity:.35;background:var(--na-regn);animation:na-regn 1.3s linear infinite}
 .tema-na-sheriff{--txt:#ffd977;--ring:#6e3d14;--bgk:#2e1505;background:linear-gradient(180deg,#a8642c,#6d3a16 60%,#40200a)}
 .tema-na-sheriff::before{opacity:.35;background:var(--na-plank) 0 0/250px auto}
+
+/* ---------- Kasta-knappen i kustområdena (se kuster.css för vad variablerna betyder) ---------- */
+[data-varld=nordamerika] .plats-flackig{--kf:#d8541a;--km:#7a1f0a;--kt:#fff;--kg:#6e1a08;--ks:rgba(255,140,60,.8);--kb:radial-gradient(ellipse 46% 60% at 22% 76%,rgba(255,200,70,.75),transparent),radial-gradient(ellipse 40% 60% at 80% 24%,rgba(190,24,18,.8),transparent)}
+[data-varld=nordamerika] .plats-glodande{--kf:#2a0f52;--km:#100424;--kt:#fff;--kg:#3a0a5c;--ks:rgba(255,80,200,.9);--kb:repeating-linear-gradient(98deg,transparent 0 9px,rgba(255,70,190,.85) 11px 13px,transparent 16px 27px,rgba(60,225,255,.8) 29px 31px,transparent 34px 38px)}
+[data-varld=nordamerika] .plats-vild{--kf:#2f7f78;--km:#0f3f3c;--kt:#fff;--kg:#0d3a36;--ks:rgba(120,215,195,.7);--kb:linear-gradient(60deg,transparent 50%,rgba(6,52,44,.85) 51%) 0 100%/22px 38px repeat-x,linear-gradient(-60deg,transparent 50%,rgba(6,52,44,.85) 51%) 0 100%/22px 38px repeat-x}
+[data-varld=nordamerika] .plats-spoklik{--kf:#9c5a80;--km:#4a1d44;--kt:#fff;--kg:#4b1c42;--ks:rgba(255,200,165,.85);--kb:radial-gradient(ellipse 60% 26% at 26% 74%,rgba(255,220,185,.7),transparent),radial-gradient(ellipse 56% 22% at 78% 28%,rgba(255,200,170,.55),transparent)}
+[data-varld=nordamerika] .plats-uraldrig{--kf:#c49a66;--km:#6a4522;--kt:#fff6e0;--kg:#54331a;--ks:rgba(255,215,150,.75);--kb:repeating-radial-gradient(circle at 76% 74%,rgba(255,243,212,.85) 0 3px,rgba(96,60,28,.7) 4px 5px)}
+[data-varld=nordamerika] .plats-stormfodd{--kf:#52655a;--km:#1f2a25;--kt:#fff;--kg:#1f2b25;--ks:rgba(205,225,205,.75);--kb:repeating-radial-gradient(ellipse 50% 24% at 50% 50%,transparent 0 9px,rgba(240,250,240,.4) 10px 12px,transparent 14px 18px)}
+[data-varld=nordamerika] .plats-kunglig{--kf:#7a4519;--km:#351a06;--kt:#ffe39a;--kg:#3d1f07;--ks:rgba(255,205,90,.9);--kb:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 6l11 27 29 2-22 19 7 29-25-16-25 16 7-29L10 35l29-2z' fill='%23f7c948' opacity='.55'/%3E%3C/svg%3E") center/88% no-repeat,radial-gradient(circle,transparent 60%,#f0b93a 61% 66%,transparent 67%)}

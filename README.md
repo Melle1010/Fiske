@@ -79,7 +79,7 @@ Priset på fångstkortet räknas upp i hopp, och varje hopp är större än det 
 Tio stora fantasifiskar som bara går att få när man fiskar: Drakgäddan, Enhörningslaxen, Fenixfisken, Isdrottningen, Månkarpen, Trollmalen, Näckrosfisken, Åskhajen, Sjökungen och Storsjöodjuret. Allt om dem står i `prototyp/saga.js`.
 
 - **Chansen** är 1 på 1000 per kast för någon av de tio (`CHANS`), ungefär var femte timme man fiskar. Utrustning, platser och event ändrar den inte. De man inte har fångat kommer först.
-- **Som boss på kartan:** varje hel timme är det 1 procents chans att en av dem ligger på kartan, och den är bara kvar i 10 minuter (`SAGA` och `autoSaga` i `prototyp/boss.js`). I snitt blir det var fjärde dygn. Fisken, sjön och tiden är samma för alla spelare och räknas ut ur klockan, precis som för bossarna. Var och en fångar sin egen, en gång. Den går före den vanliga bossen, som kommer tillbaka efteråt. En fisk som spelaren har kvar på kroken rörs inte.
+- **Som boss på kartan:** varje hel timme är det 1 procents chans att en av dem ligger på kartan, och den är bara kvar i 10 minuter (`SAGA` och `autoSaga` i `prototyp/boss.js`). I snitt blir det var fjärde dygn. Fisken, sjön och tiden är samma för alla spelare och räknas ut ur klockan, precis som för bossarna. Var och en fångar sin egen, en gång. Den går före alla andra bossar, som kommer tillbaka efteråt. En fisk som spelaren har kvar på kroken rörs inte.
 - **Från dashboarden:** bestäm nästa kast för en spelare (Sagofisk på nästa kast), eller starta en som boss (eventet Boss).
 - **Kampen** är densamma som mot en boss (`prototyp/boss.js`), men en sagofisk orkar bara tre drag (`ORK`). Det går inte att förlora. Slutar man mitt i, eller stänger spelet, är samma fisk kvar på nästa kast och lika trött. Pågår ett boss-event är bossen orörd efteråt.
 - **Värdet** följer spelarens level: i snitt tre gånger så mycket som en boss på nivå 2 (`VARDE`), alltså mer än en boss på nivå 3. Det är lika mycket på kroken som på kartan.
@@ -90,7 +90,7 @@ Tio stora fantasifiskar som bara går att få när man fiskar: Drakgäddan, Enh�
 
 ## Dag och natt
 
-Ett dygn i spelet tar 25 minuter (`MINUTER` i `prototyp/dygn.js`): ungefär 12 minuter dag, 7 minuter natt och resten gryning och skymning. Tiden räknas ut ur klockan, så det är samma tid för alla spelare och servern behövs inte.
+Ett dygn i spelet tar en timme (`MINUTER` i `prototyp/dygn.js`): solen är uppe i 40 minuter och nere i 20 (`NATTEN`). Den går ner tio minuter över varje hel timme och upp halv. Tiden följer serverns klocka, som kommer med guld- och diamantplatserna när man ansluter och sedan minst varannan minut (`DYGN.synka`). Därför har alla spelare samma dag och natt, även den som har en telefon som går fel. Spelet minns hur fel telefonen går. Går servern inte att nå används det, och annars telefonens egen klocka.
 
 - Inget i spelet säger vad klockan är. Det syns bara på ljuset på kartan och i 3D-vyn, och på vilka fiskar som nappar. Dashboarden visar klockan i spelet, och loggen när på dygnet varje fisk fångades.
 - Varje art hör till natten, dagen eller skymningen (`TIDER`). Mitt i sin tid är den upp till ungefär dubbelt så vanlig som annars, och andra tider ovanligare, men den går alltid att få. Räknat över ett helt dygn är varje art precis lika vanlig som utan dygn, så balansen är oförändrad. En ny art ska skrivas in i `TIDER`.
@@ -157,7 +157,7 @@ En boss är en jättefisk som simmar på ett ställe på kartan. Alla spelare se
 - **Sagofiskarna** kan också komma som boss, väldigt sällan och bara i tio minuter, se [Sagofiskarna](#sagofiskarna). De har ingen nivå. I `live.json`: sagofiskens id som `boss`.
 - **Från dashboarden:** starta eventet Boss, välj vilken, nivån och var. Den kommer fram direkt i alla öppna spel.
 - **I `live.json`:** en rad som i exemplet ovan.
-- Det är aldrig mer än en boss framme åt gången. En boss från dashboarden eller `live.json` går före den som kommer av sig själv.
+- Det är aldrig mer än en boss framme åt gången. En boss från dashboarden eller `live.json` går före den som kommer av sig själv, och en sagofisk går före alla.
 - Bottarna åker till bossen och fiskar på den, högst tre åt gången (`server/LASMIG.md`).
 - I kampen spelas låg musik (`bossMusik` i `prototyp/ljud.js`): lugn medan man väntar, lite mer driv under själva kampen. Den görs av webbläsaren, så det finns ingen ljudfil.
 

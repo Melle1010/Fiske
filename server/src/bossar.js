@@ -30,10 +30,10 @@ export function autoSaga(t) {
 }
 // området för en boss som är inlagd utan område: där den brukar vara, och en slumpad sjö för en sagofisk (slumpOmrade i boss.js)
 const brukar = (boss, fro) => arSaga(boss) ? OMRADEN[hash(fro + 'sjo') % OMRADEN.length] : BOSSAR.find(b => b.id === boss).omraden[0];
-// bossarna som är framme nu, i samma ordning som i spelet: de som är inlagda i dashboarden (event) går först, sedan sagofisken, sist den vanliga
+// bossarna som är framme nu, i samma ordning som i spelet: en sagofisk går först, sedan de som är inlagda i dashboarden (event), sist den vanliga
 export function bossarna(nu, event = []) {
   const lagda = event.filter(e => e.typ === 'boss' && e.start <= nu && (e.slut === null || e.slut > nu)).map(e => ({ boss: e.boss, niva: arSaga(e.boss) ? 0 : e.niva || UTAN_NIVA, omrade: e.omrade || brukar(e.boss, e.id), start: e.start, slut: e.slut ?? Infinity, fro: e.id }));
-  return [...lagda, autoSaga(nu), auto(nu)].filter(Boolean);
+  return [...lagda, autoSaga(nu), auto(nu)].filter(Boolean).sort((a, b) => !a.niva === !b.niva ? 0 : a.niva ? 1 : -1);
 }
 // den automatiska bossen som är framme nu och de närmaste som kommer, sammanlagt antal stycken, och de närmaste sagofiskarna, alla i tidsordning
 export function kommande(nu, antal, sagor = 2) {

@@ -70,8 +70,8 @@ function auto(t) {                             // raden som i live.json för pas
   const ids = Object.keys(BOSSAR), b = BOSSAR[ids[pass % ids.length]], O = [b.omrade, ...b.fler];
   return { typ: 'boss', boss: b.id, niva: autoNiva(pass), omrade: O[Math.floor(pass / ids.length) % O.length], start: new Date(start).toISOString(), timmar: AUTO.timmar };
 }
-// Sagofisken som boss: varje hel timme, dygnet runt, med 1 procents chans. Den är också samma för alla spelare, och går före den vanliga
-// bossen. I snitt kommer den var fjärde dygn. Servern räknar likadant (server/src/bossar.js).
+// Sagofisken som boss: varje hel timme, dygnet runt, med 1 procents chans. Den är också samma för alla spelare, och går före alla andra
+// bossar. I snitt kommer den var fjärde dygn. Servern räknar likadant (server/src/bossar.js).
 const SAGA = { chans: .01, minuter: 10 };
 function autoSaga(t) {
   const pass = Math.floor(t / 3600e3), start = pass * 3600e3; if (!window.Saga || t >= start + SAGA.minuter * 60e3 || hash('saga' + pass) / 4294967296 >= SAGA.chans) return null;

@@ -107,9 +107,9 @@ const ganger = (vad, lista) => (1 + bast(t => t.ger === vad, lista) / 100) * min
 const kvar = kat => kat === 'kort' ? !!window.UPPLASNING && window.UPPLASNING.lista.some(o => !window.UPPLASNING.upplast(o.id)) : !window.utrustning || window.utrustning.kvar(kat);
 const nyttigt = e => e.typ.nyttigt ? e.typ.nyttigt(e.id) : !e.typ.rea || e.typ.rea.some(kvar);
 function uppdatera(nu = Date.now()) {
-  const auto = window.Boss ? tolka({ event: [window.Boss.auto(nu)] }) : [];
+  const auto = window.Boss ? tolka({ event: [window.Boss.autoSaga(nu), window.Boss.auto(nu)] }) : [];
   let nya = [...alla(), ...auto, ...slumpat(passet(nu))].filter(e => nu >= e.start && nu < e.slut && nyttigt(e));
-  const boss = nya.find(e => e.typ.boss); nya = nya.filter(e => !e.typ.boss || e === boss);      // en boss i taget, och de som är inlagda går före
+  const boss = nya.find(e => e.typ.boss && e.typ.boss.saga) || nya.find(e => e.typ.boss); nya = nya.filter(e => !e.typ.boss || e === boss);      // en boss i taget: en sagofisk går före allt, för den är bara kvar en kort stund, och sedan de som är inlagda
   const id = L => L.map(e => e.id + e.slut + e.procent + e.visa).join();
   const andrat = id(nya) !== id(aktiva);
   aktiva = nya;

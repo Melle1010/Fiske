@@ -10,7 +10,7 @@ vm.runInContext(P('data.js'), ctx);
 const ARTER = ctx.window.ARTER, SP = Object.fromEntries(ARTER.map(a => [a.id, a]));
 const T = vm.runInContext(`(()=>{${del(P('app.js'), 'const ART_RAR', 'const ordinarie')}; return { ART_RAR, STORLEK, UTSEENDE, URSPRUNG, ST, UT, UR }; })()`, ctx);
 const K = vm.runInContext(`(()=>{${del(P('karta.js'), 'const VIKT', '// gör om')}; return { VIKT, OMRADEN }; })()`, ctx);
-for (const o of K.OMRADEN) o.lista = Object.entries(o.arter).filter(([id]) => SP[id]).map(([id, r]) => ({ id, r, vikt: K.VIKT[r] }));
+for (const o of K.OMRADEN) o.lista = Object.entries(o.arter).filter(([id]) => SP[id]).map(([id, r]) => ({ id, r, vikt: K.VIKT[r], art: SP[id] }));
 const U = vm.runInContext(`(()=>{${del(P('utrustning.js'), 'const SPON', 'const typer')}; return { SPON, BETEN, BATAR }; })()`, ctx);
 const OMR = vm.runInContext(`(()=>{${del(P('omraden.js'), 'const OMR = [', 'const NARA')}; return OMR; })()`, ctx);
 const PL = vm.runInContext(`(()=>{${del(P('platser.js'), 'const NIVAER', 'const RADIE')}; return NIVAER; })()`, ctx);
@@ -47,6 +47,10 @@ const medEvent = (pl, e) => { const p = e.diamantfiske ? PL.diamant : e.guldfisk
   return { ...p, tur: p.tur * x(e.extratur), storlek: p.storlek * x(e.storfisk), napp: p.napp * x(e.napp), art: x(e.arttur), nyart: x(e.nyaarter), variant: x(e.varianter), bonus: x(e.stjarnfall), pris: x(e.fiskpris) }; };
 const rea = (e, kat) => 1 - (e.allrea || e[kat] || 0);
 
+// dygnet (dygn.js): arterna är olika vanliga olika tider. DYGN=0 räknar utan det
+vm.runInContext(P('dygn.js'), ctx);
+const DYGN = process.env.DYGN === '0' ? null : ctx.window.DYGN;
+
 // pokalerna (samlingar.js): så mycket mer är fiskarna värda i en sjö där alla arter är fångade. POKAL=0 räknar utan dem
 const POKAL = process.env.POKAL !== undefined ? +process.env.POKAL : +(/const BONUS = ([\d.]+)/.exec(P('samlingar.js'))[1]);
 
@@ -57,14 +61,14 @@ function valj(lista, nyckel, faktor) {
 }
 // bonusvarianterna (chans) lottas för sig, som valjModif i app.js
 const modif = (lista, faktor, tur, bonus = 1) => { const b = lista.find(x => x.chans); return b && !process.env.UTAN_BONUS && Math.random() < b.chans * bonus * Math.sqrt(Math.max(1, tur)) ? b : valj(lista, 'p', faktor); };
-function fanga(om, spo, bete, plats, arter) {
+function fanga(om, spo, bete, plats, arter, tid = DYGN ? DYGN.tidVid(Math.random() * 1e9) : 0) {
   const tur = spo.sallsynt * (bete.sallsynt || 1) * (plats.tur || 1), sall = x => x.r && x.r !== 'vanlig' ? tur : 1;
-  const bv = id => 1;
+  const bv = DYGN ? DYGN.vikt(om.lista, tid) : () => 1, urT = id => DYGN ? DYGN.ursprung(id, tid) : 1;
   const kand = om.lista.map(x => ({ id: x.id, p: x.vikt * bv(x.id), r: x.r === 'v' ? 'vanlig' : 'x' }));
   const mer = (vad, x) => x.r && x.r !== 'vanlig' ? plats[vad] || 1 : 1, variant = x => sall(x) * mer('variant', x);
   const art = valj(kand, 'p', x => sall(x) * mer('art', x) * (arter && !arter.has(x.id) ? plats.nyart || 1 : 1)), stor = spo.storlek * (bete.storlek || 1) * (plats.storlek || 1);
   const st = modif(T.STORLEK, x => sall(x) * (x.m > 1 ? stor : x.m < 1 ? 1 / stor : 1), tur, plats.bonus);
-  const ut = modif(T.UTSEENDE, variant, tur, plats.bonus), ur = modif(T.URSPRUNG, variant, tur, plats.bonus);
+  const ut = modif(T.UTSEENDE, variant, tur, plats.bonus), ur = modif(T.URSPRUNG, x => variant(x) * urT(x.id), tur, plats.bonus);
   const sp = SP[art.id], r = Math.pow(Math.random(), 1.6);
   const pris = Math.max(1, Math.round(T.ART_RAR[sp.r].p * (0.6 + 0.8 * r) * st.m * ut.m * ur.m * (om.varde || 1) * (plats.pris || 1)));
   const m = (st.m > 1 ? st.m : 1) * ut.m * ur.m;
@@ -146,7 +150,7 @@ function spela(utskrift) {
       const tog = S.kr * (GULD_TAR[0] + Math.random() * (GULD_TAR[1] - GULD_TAR[0])); S.kr -= tog; S.guldKr = (S.guldKr || 0) + tog;
       continue;
     }
-    const har = medEvent(plats, hand), antal = antalFiskar(S.spo, bast.b), fiskar = Array.from({ length: hand.flerfisk ? Math.max(antal, Math.min(5, antal + hand.flerfisk)) : antal }, () => fanga(bast.om, S.spo, bast.b, har, S.arter));
+    const har = medEvent(plats, hand), antal = antalFiskar(S.spo, bast.b), fiskar = Array.from({ length: hand.flerfisk ? Math.max(antal, Math.min(5, antal + hand.flerfisk)) : antal }, () => fanga(bast.om, S.spo, bast.b, har, S.arter, DYGN ? DYGN.tidVid(S.t * 1000) : 0));
     if (S.pokaler[bast.om.id]) for (const f of fiskar) f.pris = Math.round(f.pris * (1 + POKAL));
     const dt = kastTid(S.spo, har, fiskar, bast.b) * SPILL; S.t += dt; kast++;
     for (const f of fiskar) {

@@ -1,5 +1,6 @@
 // ================= SAGOFISKAR =================
-// Tio stora fantasifiskar (Melvin 2026-12-22). De finns bara på kroken: en jätteliten chans varje gång man kastar, var man än är.
+// Tio stora fantasifiskar (Melvin 2026-12-22). De finns på kroken: en jätteliten chans varje gång man kastar, var man än är. Och ännu mer sällan
+// ligger en av dem som boss på kartan i tio minuter (autoSaga i boss.js). Allt här handlar om dem på kroken.
 // Nappar en blir det samma kamp som mot en boss (boss.js), men den orkar bara tre drag. Man kan inte förlora: slutar man mitt i,
 // eller stänger spelet, är samma fisk kvar på nästa kast och lika trött.
 //
@@ -45,6 +46,8 @@ function slump() {
   if (f) new Image().src = f.bild;              // hämtas medan man väntar på napp
   return f;
 }
+// fångstkortet är stängt. Var fisken boss på kartan rörs inte den som man kanske har kvar på kroken (S.sagaNu)
+function klar() { const b = window.Boss.nu; if (!b || b.gast) delete S().sagaNu; }
 // kampen börjar: härifrån är fisken spelarens, även om spelet stängs. Ger hur mycket den orkar
 function borja(f) {
   const s = S();
@@ -71,5 +74,5 @@ function bestam(vad, antal = 1) {
 const kommande = () => [S().sagaNu, ...(S().nasta || []).map(n => ({ id: n.sp }))].filter(n => n && FISK[n.id]).map(n => n.id);
 function drag(kraft) { if (S().sagaNu) { S().sagaNu.kraft = kraft; window.SPEL.spara(); } }
 
-const Saga = window.Saga = { CHANS, ORK, VARDE, FISKAR, FISK, slump, borja, drag, bestam, kommande, nasta: '' };
+const Saga = window.Saga = { CHANS, ORK, VARDE, FISKAR, FISK, slump, borja, drag, klar, bestam, kommande, nasta: '' };
 })();

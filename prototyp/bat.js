@@ -41,7 +41,7 @@ precision highp float;
 precision mediump float;
 #define NOGA mediump
 #endif
-uniform vec2 uRes,uCtr,uCam,uKS;uniform float uS,uT,uTrN;uniform vec4 uTr[${SPAR_N}];uniform vec4 uTrB,uBoat;uniform sampler2D uN,uC,uTer,uVat,uNy;uniform NOGA sampler2D uD;
+uniform vec2 uRes,uCtr,uCam,uKS;uniform float uS,uT,uTrN,uNatt;uniform vec3 uTon,uLyft,uGlans;uniform vec4 uTr[${SPAR_N}];uniform vec4 uTrB,uBoat;uniform sampler2D uN,uC,uTer,uVat,uNy;uniform NOGA sampler2D uD;
 // avstånd till stranden (världsenheter), lagrat i två kanaler (16 bitar, se laddaAvstand). Många telefoner läser texturer med
 // låg noggrannhet om man inte ber om mer (NOGA), och då blir strandlinjen taggig
 float sdf(vec2 p){vec4 t=texture2D(uD,p/uKS);return (t.r*65280.+t.g*255.-32896.)*.5;}
@@ -142,7 +142,7 @@ void main(){
   body*=.9+.22*fbm(p*.0007+2.)+.08*(gV-.5);
   col=mix(body,sky,clamp(fr*2.2+.05,0.,.85));
   float sp=max(dot(r,sun),0.);
-  col+=vec3(1.,.96,.86)*(pow(sp,600.)*1.6*(.2+1.1*gV)+pow(sp,50.)*.16);
+  col+=uGlans*(pow(sp,600.)*1.6*(.2+1.1*gV)+pow(sp,50.)*.16);
   float f=foam(p);
   if(f>0.){
    f*=smoothstep(.15,.75,f*.6+fbm(p*.07+vec2(uT*.3,0.))*.8);
@@ -194,6 +194,10 @@ void main(){
   vec3 lf=landFarg(p,e2);
   if(e2>-6.)lf=mix(lf,vec3(.97,.98,1.),smoothstep(-6.,0.,e2)*.5*(.5+brusLangt(p,.1,uT*.4)));
   col=mix(col,lf,land);}
+ // tiden på dygnet (dygn.js): på natten bleknar färgerna lite och allt blir mörkare och blåare, men närmast den egna båten är det
+ // ljusare så att man alltid ser var man är. På dagen ändras inget
+ vec2 nb=p-uBoat.xy;
+ col=mix(col,vec3(dot(col,vec3(.3,.59,.11))),.3*uNatt)*(uTon+uNatt*vec3(.30,.29,.20)*exp(-dot(nb,nb)/140000.))+uLyft;
  vec2 q=(fc-uRes*.5)/uRes;col*=1.-.35*dot(q,q);
  gl_FragColor=vec4(pow(col,vec3(.98)),1.);
 }`;
@@ -211,7 +215,7 @@ function startaGL() {
   const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   const a = gl.getAttribLocation(prog, 'a'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
-  for (const n of ['uRes', 'uCtr', 'uCam', 'uKS', 'uS', 'uT', 'uTr', 'uTrN', 'uTrB', 'uBoat', 'uN', 'uC', 'uD', 'uTer', 'uVat', 'uNy']) U[n] = gl.getUniformLocation(prog, n);
+  for (const n of ['uRes', 'uCtr', 'uCam', 'uKS', 'uS', 'uT', 'uTr', 'uTrN', 'uTrB', 'uBoat', 'uNatt', 'uTon', 'uLyft', 'uGlans', 'uN', 'uC', 'uD', 'uTer', 'uVat', 'uNy']) U[n] = gl.getUniformLocation(prog, n);
   // 256×256 slumptal till bruset (upprepas, interpoleras i shadern för full precision)
   const N = 256, M = N - 1, r = new Uint8Array(N * N);
   let sd = 12345; for (let i = 0; i < N * N * 4; i++) { sd = (sd * 1103515245 + 12345) >>> 0; if (!(i & 3)) r[i >> 2] = sd >>> 24; }
@@ -358,6 +362,10 @@ function ritaVatten(t) {
   gl.uniform2f(U.uCam, kam.x, kam.y);
   gl.uniform1f(U.uS, S * GDPR);
   gl.uniform1f(U.uT, t % 1000);
+  // ljuset följer tiden på dygnet: solens glitter blir rött när den går ner, och på natten är det månen som glittrar
+  const N = window.DYGN, m = N ? N.morker : 0, r = N ? N.skymning * (1 - m) : 0;
+  gl.uniform1f(U.uNatt, m); gl.uniform3fv(U.uTon, N ? N.ton : [1, 1, 1]); gl.uniform3fv(U.uLyft, N ? N.lyft : [0, 0, 0]);
+  gl.uniform3f(U.uGlans, 1 + .25 * r + .7 * m, .96 - .2 * r + .75 * m, .86 - .4 * r + .7 * m);
   // kölvattnet: punkterna och rutan runt dem (en ring når högst 234 enheter ut)
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, i = 0;
   for (const q of spar) {
@@ -394,12 +402,31 @@ const GUBBE = {
 };
 const GBILD = {};
 for (const k in GUBBE) GBILD[k] = bild('img/gubbe/' + k + '.webp');
+// spöet är en egen bild som ligger mellan gubben och hans händer (<läge>-over.webp), så att det syns vilket spö man har. Bilderna tas av
+// samma modell som i 3D-vyn (spon/bilder.cjs) och laddas när de behövs. Andra spelares spön vet vi inte, de får ett vanligt haspelspö.
+const HANDER = {}, SPOBILD = {}, MED_SPO = ['siktar', 'kastar', 'vantar', 'drillar'];
+for (const k of MED_SPO) HANDER[k] = bild('img/gubbe/' + k + '-over.webp');
+const spoBild = (id, k) => SPOBILD[id + k] || (SPOBILD[id + k] = bild('img/gubbe/spo/' + id + '-' + k + '.webp'));
+const mittSpo = () => window.utrustning ? window.utrustning.spo().id : 'bambu';
+const spoBilder = () => MED_SPO.map(k => spoBild(mittSpo(), k));
+spoBilder(); if (window.utrustning) window.utrustning.vidAndring(spoBilder);      // laddas direkt, så att de finns när man kastar
+const finns = im => im.complete && im.naturalWidth;
+// gubben med spö och händer i en enda bild, till 3D-vyns dyk (pov3d.js). null = inte laddad än
+let ihopsatt = {};
+function gubbBild(k) {
+  const g = GBILD[k]; if (!finns(g)) return null; if (!HANDER[k]) return g;
+  const id = mittSpo(), s = spoBild(id, k), o = HANDER[k]; if (!finns(s) || !finns(o)) return null;
+  if (ihopsatt[k] && ihopsatt[k].id === id) return ihopsatt[k].c;
+  const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = s.naturalWidth; c.height = s.naturalHeight; x.imageSmoothingQuality = 'high';
+  for (const im of [g, s, o]) x.drawImage(im, 0, 0, c.width, c.height);
+  ihopsatt[k] = { id, c }; return c;
+}
 const STAR = { siktar: 1, kastar: 1, drillar: 1, fangst: 1 };
 // var gubben sitter i båten (cm från båtens mitt) och åt vilket håll han tittar
 const ROD_POS = { x: -3, y: 0, r: Math.PI };       // ror: tittar mot aktern, årtullarna hamnar vid båtens årtullar
 const motorPos = b => ({ x: 70 - b.mitt, y: 0, r: 0 });   // motorbåt: sitter vid motorn i aktern och tittar framåt
 const FISK_POS = { x: -9, y: 0, r: Math.PI / 2 };  // fiskar: sitter på mittoften och tittar åt styrbord (eller babord, se kasta())
-const TOPP = { siktar: [-160, 82], kastar: [228, 26], vantar: [234, 44], drillar: [215, 118] };   // spötoppen i gubbens cm (drillar: slutet på linan som redan finns i bilden)
+const TOPP = { siktar: [-160, 82], kastar: [228, 26], vantar: [234, 44], drillar: [168, 70] };   // spötoppen i gubbens cm
 const FLOTE = [300, 58];                            // där flötet landar (gubbens cm)
 
 const fiske = { fas: 'ror', t: 0, langd: 0, rodd: 0, flote: null, fisk: null, fiskBild: null, fangst: null, gast: null };      // gast = sagofisken som nappar på det här kastet (saga.js)
@@ -524,7 +551,7 @@ function uppdateraFiske(dt, t) {
     case 'upp': if (f.t > f.langd) { f.upp = null; byt('sitter'); const F = API(); if (F && F.LJ && F.LJ.landar) F.LJ.landar(); visaKort(); } break;
     case 'haj': window.Haj.steg(tFore, f.t); if (f.t > f.langd) { byt('sitter'); visaKort(); } break;
     case 'boss': if (window.Boss.steg(dt)) {   // bossen är uppe: ett vanligt fångstkort
-      const F = API(), b = window.Boss.nu, x = b.gast ? F.sagoFisk(b.boss) : F.bossFisk(b.boss, b.id, b.niva);
+      const F = API(), b = window.Boss.nu, x = b.saga ? F.sagoFisk(b.boss, !b.gast && b.id) : F.bossFisk(b.boss, b.id, b.niva);
       f.fangst = x; f.fangster = [{ f: x, n: F.niva(x) }]; f.boss = true; byt('sitter'); visaKort();
     } break;
     case 'drillar':
@@ -587,15 +614,29 @@ function skuggbild(im, b, h, oskarpa, alfa) {        // b, h och oskarpa i värl
   }
   return s;
 }
+// På natten och i skymningen läggs en mörkblå eller rödaktig hinna över båtarna och gubbarna (dygn.js), så att de följer ljuset på vattnet.
+// Hinnan är bildens egen form fylld med färgen. Den sparas som skuggan och målas bara om när färgen har ändrats lite.
+const HINNA = new Map();
+function hinna(im, b, h, farg) {
+  let s = HINNA.get(im); const nyckel = farg.slice(0, 3).map(v => Math.round(Math.max(0, v) * 40) * 6).join();
+  if (!s) { const c = document.createElement('canvas'); c.width = Math.ceil(b * 3); c.height = Math.ceil(h * 3); const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, c.width, c.height); HINNA.set(im, s = { c, x, nyckel: '' }); }
+  if (s.nyckel !== nyckel) { s.nyckel = nyckel; s.x.globalCompositeOperation = 'source-in'; s.x.fillStyle = `rgb(${nyckel})`; s.x.fillRect(0, 0, s.c.width, s.c.height); }
+  return s.c;
+}
+function ritaTonad(im, x, y, b, h, egen) {
+  ctx.drawImage(im, x, y, b, h);
+  const N = window.DYGN, f = N && N.hinna, a = f ? f[3] * (egen ? .5 : .8) : 0;      // ljusare än vattnet runt om, mest den egna båten, så att de är lätta att se
+  if (a > .01) { const g = ctx.globalAlpha; ctx.globalAlpha = g * a; ctx.drawImage(hinna(im, b, h, f), x, y, b, h); ctx.globalAlpha = g; }
+}
 // ritar im med skugga. so = skuggans längd; riktningen är densamma på skärmen oavsett hur bilden är vriden
-function ritaMedSkugga(im, x, y, b, h, oskarpa, alfa, so) {
+function ritaMedSkugga(im, x, y, b, h, oskarpa, alfa, so, egen) {
   const s = skuggbild(im, b, h, oskarpa, alfa), m = ctx.getTransform(), k = S * DPR;
   ctx.setTransform(m.a, m.b, m.c, m.d, m.e + so * .62 * k, m.f + so * .78 * k);
   ctx.drawImage(s.c, x - s.m, y - s.m, s.c.width / 2, s.c.height / 2);
   ctx.setTransform(m);
-  ctx.drawImage(im, x, y, b, h);
+  ritaTonad(im, x, y, b, h, egen);
 }
-function ritaGubbe(t, f, bn, fiskPos) {
+function ritaGubbe(t, f, bn, fiskPos, egen) {
   const motor = bn.motor, g = f.fas === 'ror' ? (motor ? motorPos(bn) : ROD_POS) : fiskPos;
   ctx.save();
   ctx.translate(g.x * CM, g.y * CM); ctx.rotate(g.r);
@@ -608,7 +649,13 @@ function ritaGubbe(t, f, bn, fiskPos) {
   if (k === 'upp') k = 'siktar';                    // fisken dras upp: gubben svingar spöet bakåt över sig
   if (k === 'drillar') ctx.translate(Math.sin(t * 23) * .5, Math.sin(t * 17) * .4);   // det rycker i spöet
   const im = GBILD[k], m = GUBBE[k];
-  if (im.complete && im.naturalWidth) ritaMedSkugga(im, -m[2] * CM, -m[3] * CM, m[0] * CM, m[1] * CM, 6, .4, so);
+  const R = [-m[2] * CM, -m[3] * CM, m[0] * CM, m[1] * CM];
+  if (finns(im)) ritaMedSkugga(im, ...R, 6, .4, so, egen);
+  if (HANDER[k]) {
+    const s = spoBild(f === fiske ? mittSpo() : 'haspel', k);
+    if (finns(s)) ritaMedSkugga(s, ...R, 6, .4, so, egen);
+    if (finns(HANDER[k])) ritaTonad(HANDER[k], ...R, egen);
+  }
   ctx.restore();
 }
 function ritaLinaOchFlote(t) {
@@ -724,8 +771,8 @@ function ritaBat(t, plats = bat, f = fiske, b = batNu(), fiskPos = FISK_POS, sti
   const bob = 1 + Math.sin(t * 2.3) * .008;
   ctx.scale(bob, bob);
   ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-  ritaMedSkugga(im, -BOX, -BH / 2, BL, BH, 12, .45, 11);
-  ritaGubbe(t, f, b, fiskPos);
+  ritaMedSkugga(im, -BOX, -BH / 2, BL, BH, 12, .45, 11, plats === bat);
+  ritaGubbe(t, f, b, fiskPos, plats === bat);
   ctx.restore();
 }
 
@@ -829,7 +876,17 @@ function flytta(x, y) {
 function ritaOverlay(t) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, cv.width, cv.height);
-  ctx.setTransform(S * DPR, 0, 0, S * DPR, DPR * (W / 2 - kam.x * S), DPR * (CY - kam.y * S));
+  const vy = [S * DPR, 0, 0, S * DPR, DPR * (W / 2 - kam.x * S), DPR * (CY - kam.y * S)];
+  ctx.setTransform(...vy);
+  // bojarna och bommarna först, så att nattens hinna (dygn.js) hamnar på dem men inte på det som ska lysa eller synas tydligt
+  ritaBojar(t);
+  if (window.batRita) window.batRita(ctx, t);   // spärrar mellan områdena (omraden.js)
+  const natt = window.DYGN && window.DYGN.hinna;
+  if (natt && natt[3] > .01) {
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-atop';      // bara där något redan är ritat
+    ctx.fillStyle = `rgba(${natt.slice(0, 3).map(v => Math.round(Math.max(0, v) * 255))},${(natt[3] * .75).toFixed(3)})`; ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.globalCompositeOperation = 'source-over'; ctx.setTransform(...vy);
+  }
   for (const q of splash) {
     const p = q.t / .6;
     ctx.globalAlpha = (1 - p) * .75; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6;
@@ -845,10 +902,8 @@ function ritaOverlay(t) {
   }
   ctx.globalAlpha = 1;
   ritaVag(t);
-  ritaBojar(t);
   if (window.Platser && window.Platser.rita) window.Platser.rita(ctx, t);   // guld- och diamantplatser på vattnet
   if (window.Boss) window.Boss.rita(ctx, t);     // en boss: skuggan i vattnet (boss.js)
-  if (window.batRita) window.batRita(ctx, t);   // spärrar mellan områdena (omraden.js)
   if (window.Online) window.Online.rita(ctx, t);   // andra spelares båtar (online.js)
   ritaBat(t);
   if (fiske.fas === 'kastar' || fiske.fas === 'vantar' || fiske.fas === 'napp' || fiske.fas === 'drillar') ritaLinaOchFlote(t);
@@ -1020,9 +1075,9 @@ function akTill(x, y) {
 }
 // har allt laddats, så att en ny bild av båtvyn blir komplett? (uppdatering.js)
 function klar() {
-  return ritadVid >= 0 && !!(window.UPPLASNING && window.UPPLASNING.sparrar.length) && [...Object.values(KARTBILD), ...Object.values(GBILD), batIm(batNu(), minStil())].every(i => i.complete);
+  return ritadVid >= 0 && !!(window.UPPLASNING && window.UPPLASNING.sparrar.length) && [...Object.values(KARTBILD), ...Object.values(GBILD), ...Object.values(HANDER), ...spoBilder(), batIm(batNu(), minStil())].every(i => i.complete);
 }
-window.__bat = { get klar() { return klar(); }, ritaBat, flytta, akTill, ritaNu: n => { if (n !== ritadVid) ritaNu(n); }, bakomKort, bat, kam, fiske, kasta, hugg, slutaFiska, avbrytVanta: () => { zoomKvar = 0; }, vantaOm: () => { if (zoomKvar > 0) zoomKvar = ZOOM_VANTA; }, get zoom() { return zoom; }, get zoomKvar() { return zoomKvar; }, fiskPos: FISK_POS, CM, batNu, VE, get kortOppet() { return kortOppet; }, strand, fritt, get bojar() { return bojar; }, get spar() { return spar; }, set spar(v) { spar = v; }, get mal() { return mal; }, get vag() { return vag; }, get kastarSnart() { return kastaSen; }, planera, steg: (dt, t) => uppdatera(dt, t), get hall() { return hall; }, get splash() { return splash.length; }, gl: !!prog };
+window.__bat = { get klar() { return klar(); }, ritaBat, gubbBild, flytta, akTill, ritaNu: n => { if (n !== ritadVid) ritaNu(n); }, bakomKort, bat, kam, fiske, kasta, hugg, slutaFiska, avbrytVanta: () => { zoomKvar = 0; }, vantaOm: () => { if (zoomKvar > 0) zoomKvar = ZOOM_VANTA; }, get zoom() { return zoom; }, get zoomKvar() { return zoomKvar; }, fiskPos: FISK_POS, CM, batNu, VE, get kortOppet() { return kortOppet; }, strand, fritt, get bojar() { return bojar; }, get spar() { return spar; }, set spar(v) { spar = v; }, get mal() { return mal; }, get vag() { return vag; }, get kastarSnart() { return kastaSen; }, planera, steg: (dt, t) => uppdatera(dt, t), get hall() { return hall; }, get splash() { return splash.length; }, gl: !!prog };
 // för omraden.js (spärrarna mellan områdena)
 Object.defineProperties(window.__bat, { skala: { get: () => S }, W: { get: () => W }, H: { get: () => H }, CY: { get: () => CY }, vkant: { get: () => VK }, redo: { get: () => !!D }, varld: { get: () => [KW * VE, KH * VE] }, tillVarld: { value: tillVarld } });
 })();

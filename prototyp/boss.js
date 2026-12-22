@@ -20,6 +20,10 @@
 //   live.js    eventet, ikonen och kortet          bat.js    anropar uppdatera(), rita(), borja(), steg() och tryck()
 //   pov3d.js   ritar bossen i 3D-vyn med bygg3D()  app.js    bossFisk() och fångstkortet
 // Sagofiskarna (saga.js) lånar kampen: då är nu.gast fisken, och eventets boss väntar i undan tills kortet är stängt.
+//
+// En sagofisk kan också vara boss på kartan (Melvin 2026-12-22): varje hel timme är chansen 1 %, och den finns bara i 10 minuter
+// (autoSaga). Då är nu.saga sant. Den har ingen nivå, orkar tre drag och är värd lika mycket som den på kroken. I live.json och
+// dashboarden är den en vanlig boss med sagofiskens id: { "typ": "boss", "boss": "drakgaddan", ... }. Utan omrade: en slumpad sjö.
 (() => {
 const BOSSAR = {
   // langd = meter i 3D-vyn, tjock = kroppens bredd mot höjden. look = utseendet på fisken. Storlek, ursprung och värde slumpas (bossFisk i app.js)
@@ -33,22 +37,23 @@ for (const id in BOSSAR) BOSSAR[id].id = id;
 // varde = gånger snittet i BOSS_SNITT (app.js), ork = gånger så många drag, stor = hur stor den är i 3D-vyn och på kartan
 const NIVAER = { 1: { varde: .6, ork: 1, stor: 1 }, 2: { varde: 1, ork: 1.5, stor: 1.04 }, 3: { varde: 2, ork: 2.2, stor: 1.14 } }, UTAN = 2;
 const bildFor = (b, niva) => niva > 1 ? b.bild.replace('.webp', `-${niva}.webp`) : b.bild;
-const klass = (b, niva) => niva > 1 ? `boss-${b.element} boss-n${niva}` : '';      // färgerna i boss.css
+const klass = (b, niva) => b.saga ? 'boss-saga' : niva > 1 ? `boss-${b.element} boss-n${niva}` : '';      // färgerna i boss.css
 const HEM = 'hemsjon';
 const omradet = id => (window.OMRADEN || []).find(o => o.id === id);
 const last = id => id !== HEM && !!window.UPPLASNING && !window.UPPLASNING.upplast(id);
-const bossOmrade = (b, e) => { const o = e.omrade || b.omrade; return last(o) ? HEM : o; };
+const slumpOmrade = fro => { const O = Object.keys(window.BOSSPLATSER); return O[hash(fro + 'sjo') % O.length]; };      // en sagofisk har ingen egen sjö
+const bossOmrade = (b, e) => { const o = e.omrade || b.omrade || slumpOmrade(e.fro); return last(o) ? HEM : o; };
 
 // eventet i live.js: e = raden från schemat, servern eller live.json. Ger null om raden är fel skriven. fro = det som avgör var bossen är
 const IKON = '<path d="M76 29C67 18 50 13 35 18c-8 2-14 8-19 13L4 19c5 11 5 28 0 40l12-12c8 12 24 18 39 14 8-2 15-7 19-13L55 42Z" fill="#fff"/><circle cx="53" cy="29" r="4.6" fill="var(--lc,#4a2470)"/><path d="M33 23q6 15 0 32" fill="none" stroke="var(--lc,#4a2470)" stroke-width="3.4" stroke-linecap="round"/>';
 function typ(e) {
-  const b = Object.keys(BOSSAR).includes(e.boss) && BOSSAR[e.boss];
-  const niva = e.niva === undefined ? UTAN : e.niva;
-  if (!b || (e.omrade && !omradet(e.omrade)) || typeof niva !== 'number' || !NIVAER[niva]) return null;
+  const saga = !!window.Saga && Object.keys(window.Saga.FISK).includes(e.boss) && window.Saga.FISK[e.boss], b = saga || Object.keys(BOSSAR).includes(e.boss) && BOSSAR[e.boss];
+  const niva = saga ? 0 : e.niva === undefined ? UTAN : e.niva, fro = typeof e.id === 'string' && e.id || e.boss + e.start;
+  if (!b || (e.omrade && !omradet(e.omrade)) || !saga && (typeof niva !== 'number' || !NIVAER[niva])) return null;
   return {
-    namn: b.namn, boss: b, niva, klass: ['boss', klass(b, niva)].join(' ').trim(), omrade: e.omrade, fro: typeof e.id === 'string' && e.id || e.boss + e.start, bild: IKON,
-    topp: `<span class="${niva > 1 ? '' : 'look-' + b.look}"><img src="${bildFor(b, niva)}" alt="" draggable="false"></span><b class="live-niva">Nivå ${niva}</b>`,
-    text: () => `${b.en[niva - 1]} har kommit till ${(omradet(bossOmrade(b, e)) || { namn: 'Hemsjön' }).namn}. Åk dit och fånga den.`,
+    namn: b.namn, boss: b, niva, klass: ['boss', klass(b, niva)].join(' ').trim(), omrade: e.omrade, fro, bild: IKON,
+    topp: saga ? `<span><img src="${b.img}" alt="" draggable="false"></span>` : `<span class="${niva > 1 ? '' : 'look-' + b.look}"><img src="${bildFor(b, niva)}" alt="" draggable="false"></span><b class="live-niva">Nivå ${niva}</b>`,
+    text: () => `${saga ? 'En sagofisk' : b.en[niva - 1]} har kommit till ${(omradet(bossOmrade(b, { omrade: e.omrade, fro })) || { namn: 'Hemsjön' }).namn}. Åk dit och fånga den.`,
     ga: akDit,
     nyttigt: id => !tagna[id],                           // har man fångat bossen är eventet slut för den spelaren
   };
@@ -64,6 +69,14 @@ function auto(t) {                             // raden som i live.json för pas
   const pass = Math.floor(t / (AUTO.var * 3600e3)), start = pass * AUTO.var * 3600e3; if (t >= start + AUTO.timmar * 3600e3) return null;
   const ids = Object.keys(BOSSAR), b = BOSSAR[ids[pass % ids.length]], O = [b.omrade, ...b.fler];
   return { typ: 'boss', boss: b.id, niva: autoNiva(pass), omrade: O[Math.floor(pass / ids.length) % O.length], start: new Date(start).toISOString(), timmar: AUTO.timmar };
+}
+// Sagofisken som boss: varje hel timme, dygnet runt, med 1 procents chans. Den är också samma för alla spelare, och går före alla andra
+// bossar. I snitt kommer den var fjärde dygn. Servern räknar likadant (server/src/bossar.js).
+const SAGA = { chans: .01, minuter: 10 };
+function autoSaga(t) {
+  const pass = Math.floor(t / 3600e3), start = pass * 3600e3; if (!window.Saga || t >= start + SAGA.minuter * 60e3 || hash('saga' + pass) / 4294967296 >= SAGA.chans) return null;
+  const F = window.Saga.FISKAR, O = Object.keys(window.BOSSPLATSER);
+  return { typ: 'boss', boss: F[hash('sagafisk' + pass) % F.length].id, omrade: O[hash('sagaomrade' + pass) % O.length], start: new Date(start).toISOString(), timmar: SAGA.minuter / 60 };
 }
 
 // ---------------- vilka bossar spelaren redan har fångat ----------------
@@ -89,8 +102,9 @@ const klamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + 
 const sstep = (a, b, x) => { const t = klamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const vinkel = a => Math.atan2(Math.sin(a), Math.cos(a));
 const B = () => window.__bat;
-let nu = null;                // bossen som finns just nu: { id, slut, boss, niva, x, y, syn (0–1), kraft, max }
+let nu = null;                // bossen som finns just nu: { id, slut, boss, niva, saga, x, y, syn (0–1), kraft, max }
 let undan = null;             // eventets boss medan man slåss mot en sagofisk
+const trotta = {};            // eventets id -> [max, kraft] för en boss som man har slutat kämpa mot, om en annan boss kommer emellan
 const skugga = { x: 0, y: 0, h: 0, v: 0, r: CIRKEL, cx: 0, cy: 0, skala: 1 };   // skuggan i vattnet, i världen
 
 // Samma ställe för alla: slumpen börjar på det som står i raden (fro) och väljer ett av områdets ställen i bossplatser.js. De ligger på
@@ -111,11 +125,11 @@ const fiskar = () => { const f = B().fiske; return !!(f.plats && f.plats.boss &&
 // anropas av bat.js varje bild
 function uppdatera(dt) {
   const b = B(); if (!b || !b.redo || !window.LIVE || !window.UPPLASNING || !window.UPPLASNING.sparrar.length) return;
-  if (nu && nu.gast) { matare(); musik(); farger(''); return; }
+  if (nu && nu.gast) { matare(); musik(); farger(klass(nu.boss)); return; }
   const e = window.LIVE.aktiva.find(x => x.typ.boss);
   if (!nu && e) {
     const p = platsFor(e.typ.fro, bossOmrade(e.typ.boss, e.typ));
-    nu = { id: e.id, slut: e.slut, boss: e.typ.boss, niva: e.typ.niva, ...p, syn: 0, max: 0, kraft: 0 };
+    nu = { id: e.id, slut: e.slut, boss: e.typ.boss, niva: e.typ.niva || 1, saga: !!e.typ.boss.saga, ...p, syn: 0, max: 0, kraft: 0 }; if (trotta[e.id]) [nu.max, nu.kraft] = trotta[e.id];
     Object.assign(skugga, { cx: p.x, cy: p.y, r: CIRKEL, v: 0, skala: 1 });
   }
   if (!nu) { matare(); musik(); farger(''); return; }
@@ -168,12 +182,12 @@ const avst = () => lerp(6.6, 10, nu.kraft / nu.max);                       // ju
 const LJ = (n, ...a) => { const L = window.LJUD; if (L && L[n]) L[n](...a); };
 const VIB = (n, ...a) => { const V = window.VIBRATION; if (V && V[n]) V[n](...a); };
 // bättre spö = färre drag: 7 med bambuspöet, 4 med Legendspöet. Nivå 2 orkar 11 till 6, nivå 3 orkar 15 till 9
-const drag = () => { const L = window.UTRUSTNING.spon; return Math.round((7 - Math.round(L.indexOf(window.utrustning.spo()) / (L.length - 1) * 3)) * NIVAER[nu.niva].ork); };
+const drag = () => { if (nu.saga) return window.Saga.ORK; const L = window.UTRUSTNING.spon; return Math.round((7 - Math.round(L.indexOf(window.utrustning.spo()) / (L.length - 1) * 3)) * NIVAER[nu.niva].ork); };
 
 // en sagofisk har nappat: den är där flötet är, och tar bossens plats i allt som ritas och räknas
 function tagGast(b) {
   const g = gubben(), l = 9.5 * nara() / M, kraft = window.Saga.borja(b); undan = nu;
-  nu = { id: b.id, slut: 0, boss: b, gast: true, niva: 1, x: g.x + Math.cos(g.a) * l, y: g.y + Math.sin(g.a) * l, syn: 1, max: window.Saga.ORK, kraft };
+  nu = { id: b.id, slut: 0, boss: b, gast: true, saga: true, niva: 1, x: g.x + Math.cos(g.a) * l, y: g.y + Math.sin(g.a) * l, syn: 1, max: window.Saga.ORK, kraft };
   Object.assign(skugga, { x: nu.x, y: nu.y, h: g.a + Math.PI / 2, skala: .7 });
 }
 function slutGast() { nu = undan; undan = null; if (nu) Object.assign(skugga, { cx: nu.x, cy: nu.y, r: CIRKEL }); }
@@ -185,7 +199,7 @@ function borja(gast) {                         // bossen har nappat (bat.js hugg
   const g = gubben(), dx = (skugga.x - g.x) * M, dy = (skugga.y - g.y) * M, c = Math.cos(g.a), s = Math.sin(g.a);
   strid = { lage: '', t: 0, d: 0, drag: 0, f: c * dx + s * dy, s: -s * dx + c * dy, y: -1.3, r: vinkel(skugga.h - g.a), l: 0, rull: 0, boj: .5, fart: 7, sida: 1, fran: null, hopp: 0, ute: false, handelser: [] };
   strid.sida = strid.s > 0 ? -1 : 1;
-  LJ('hajNara', 1.6); byt('rusar'); if (window.Dagbok) window.Dagbok.skriv('bosskamp', nu.boss.id, nu.kraft, nu.gast ? 0 : nu.niva);
+  LJ('hajNara', 1.6); byt('rusar'); if (window.Dagbok) window.Dagbok.skriv('bosskamp', nu.boss.id, nu.kraft, nu.saga ? 0 : nu.niva);
 }
 const TID = { trott: 6, drar: .85, hopp: 2.15, slut: 2.1 };
 function byt(lage) {
@@ -250,7 +264,8 @@ function ivagen(x, y) {
 }
 const mellan = (t, a, b) => klamp((t - a) / (b - a), 0, 1);
 function avsluta(uppe) {                       // uppe = bossen är fångad, annars tryckte man på Sluta fiska
-  if (!uppe && window.Dagbok) window.Dagbok.skriv('bossavbrot', nu.boss.id, nu.kraft, nu.gast ? 0 : nu.niva);
+  if (!uppe && !nu.gast) trotta[nu.id] = [nu.max, nu.kraft];
+  if (!uppe && window.Dagbok) window.Dagbok.skriv('bossavbrot', nu.boss.id, nu.kraft, nu.saga ? 0 : nu.niva);
   strid = null;
   skugga.cx = skugga.x; skugga.cy = skugga.y; skugga.r = 1;
   if (uppe) { nu.uppe = true; LJ('landar'); const b = document.getElementById('blixt'); if (b && b.animate) b.animate([{ opacity: 0 }, { opacity: .95, offset: .2 }, { opacity: 0 }], { duration: 700 }); }
@@ -273,7 +288,7 @@ function matare() {
   if (visar === mVisar) return; mVisar = visar;
   if (!mEl) { mEl = document.createElement('div'); mEl.className = 'boss-matare'; document.querySelector('.bat-scen').appendChild(mEl); }
   mEl.classList.toggle('syns', !!strid); if (!strid) return;
-  mEl.innerHTML = `<b>${nu.boss.namn}${nu.gast ? '' : ` <small>Nivå ${nu.niva}</small>`}</b><div>${Array.from({ length: nu.max }, (_, i) => `<i${i < nu.kraft ? '' : ' class="slut"'}></i>`).join('')}</div>`;
+  mEl.innerHTML = `<b>${nu.boss.namn}${nu.saga ? '' : ` <small>Nivå ${nu.niva}</small>`}</b><div>${Array.from({ length: nu.max }, (_, i) => `<i${i < nu.kraft ? '' : ' class="slut"'}></i>`).join('')}</div>`;
 }
 
 // ---------------- skuggan på kartan ----------------
@@ -293,11 +308,13 @@ function skuggBild() {
   return c;
 }
 const slang = (u, t) => Math.sin(t * 5 - u * 2.6) * .075 * u * u;          // hur kroppen böjs: u = 0 vid nosen, 1 vid stjärten
-// Nivå 2 och 3 har elementets färger på vattnet, ett sken runt skuggan, och gnistor, snö eller blixtar. På nivå 3 är det mer av allt
+// Nivå 2 och 3 har elementets färger på vattnet, ett sken runt skuggan, och gnistor, snö eller blixtar. På nivå 3 är det mer av allt.
+// En sagofisk glittrar i guld på midnattsblått vatten
 const PA_KARTAN = {
   eld: { vatten: '196,58,0', ring: '#ffc27a', sken: '#ff6a14', korn: ['#ffb347', '#ff7a2a', '#ffe08a'] },
   is: { vatten: '16,84,150', ring: '#eafcff', sken: '#74d4ff', korn: ['#ffffff', '#dff6ff', '#b9e8ff'] },
   blixt: { vatten: '60,24,170', ring: '#d9ccff', sken: '#8062ff', korn: ['#ffffff', '#cfc0ff', '#9fd8ff'] },
+  saga: { vatten: '24,20,120', ring: '#ffe9a8', sken: '#ffd35c', korn: ['#ffffff', '#ffe9a8', '#cbb8ff'] },
 };
 const skenBilder = {};
 function skenBild(element) {                   // skuggans form i elementets färg
@@ -306,8 +323,9 @@ function skenBild(element) {                   // skuggans form i elementets fä
   const x = c.getContext('2d'); x.drawImage(im, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = PA_KARTAN[element].sken; x.fillRect(0, 0, c.width, c.height); return c;
 }
 const brak = x => x - Math.floor(x), slumpar = n => brak(Math.sin(n * 127.1) * 43758.5453);      // samma tal för samma n
+const elementet = () => nu.gast ? '' : nu.saga ? 'saga' : nu.niva > 1 ? nu.boss.element : '';      // '' = inga effekter
 function ritaElement(ctx, t, tre) {            // runt mitten av bossens ställe, under skuggan
-  const el = nu.boss.element, E = PA_KARTAN[el];
+  const el = elementet(), E = PA_KARTAN[el];
   if (el === 'is' && tre) {                    // isflak som guppar
     ctx.fillStyle = '#e9f8ff'; ctx.strokeStyle = '#8fcdf2'; ctx.lineWidth = 7; ctx.lineJoin = 'round';
     for (let i = 0; i < 9; i++) {
@@ -334,7 +352,7 @@ function rita(ctx, t) {                        // ritas på vattnet i båtvyn, f
   if (Math.abs(nu.x - b.kam.x) > mx || Math.abs(nu.y - b.kam.y) > my) return;
   ctx.save(); ctx.translate(nu.x, nu.y);
   // mörkare vatten där bossen håller till, med några ringar som breder ut sig
-  const g = ctx.createRadialGradient(0, 0, RADIE * .15, 0, 0, RADIE * 1.1), E = nu.niva > 1 && PA_KARTAN[nu.boss.element], tre = nu.niva === 3, V = E ? E.vatten : '30,8,60', D = tre ? 1.5 : 1, syns = nu.gast ? 0 : nu.syn;      // en sagofisk har ingen egen plats på kartan
+  const g = ctx.createRadialGradient(0, 0, RADIE * .15, 0, 0, RADIE * 1.1), E = PA_KARTAN[elementet()], tre = nu.niva === 3, V = E ? E.vatten : '30,8,60', D = tre ? 1.5 : 1, syns = nu.gast ? 0 : nu.syn;      // en sagofisk har ingen egen plats på kartan
   g.addColorStop(0, `rgba(${V},${.42 * D})`); g.addColorStop(.65, `rgba(${V},${.26 * D})`); g.addColorStop(1, `rgba(${V},0)`);
   ctx.globalAlpha = syns; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, RADIE * 1.1, 0, 6.3); ctx.fill();
   ctx.strokeStyle = E ? E.ring : '#fff'; ctx.lineWidth = Math.max(5, 1.2 / b.skala);
@@ -350,7 +368,7 @@ function rita(ctx, t) {                        // ritas på vattnet i båtvyn, f
     ctx.globalAlpha = nu.syn * alfa; ctx.drawImage(slingrad, -L / 2 * k, -H / 2 * k * k, L * k, H * k * k);
   };
   ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.h);
-  if (E) lagg(skenBild(nu.boss.element), tre ? 1.24 : 1.15, .8 + .2 * Math.sin(t * 3.4));
+  if (E) lagg(skenBild(elementet()), tre ? 1.24 : 1.15, .8 + .2 * Math.sin(t * 3.4));
   lagg(im, 1, E ? .86 : .72); ctx.restore();
 }
 let slingrad = null;
@@ -421,7 +439,7 @@ void main(){
  vec4 mvPosition=viewMatrix*w;gl_Position=projectionMatrix*mvPosition;
  #include <clipping_planes_vertex>
 }`;
-const FRAGMENT = `uniform sampler2D map,uKarta;uniform vec3 uSol,uF1,uF2,uTon;uniform float uFena,uT,uNiva,uTyp,uMangd,uTonad,uRand;varying vec2 vUv;varying vec3 vN,vW;
+const FRAGMENT = `uniform sampler2D map,uKarta;uniform vec3 uSol,uF1,uF2,uTon,uDag;uniform float uFena,uT,uNiva,uTyp,uMangd,uTonad,uRand;varying vec2 vUv;varying vec3 vN,vW;
 #include <clipping_planes_pars_fragment>
 void main(){
  #include <clipping_planes_fragment>
@@ -432,6 +450,7 @@ void main(){
  vec3 c=t.rgb*(mix(vec3(.62,.66,.66),vec3(.92,.98,1.05),him)*.86+vec3(1.,.95,.86)*d*.5);
  if(uFena<.5){vec3 R=reflect(-V,N);float s=max(dot(R,uSol),0.);            // blöt och blank
   c+=vec3(1.,.97,.9)*(pow(s,60.)*.7+pow(s,10.)*.12)+vec3(.75,.86,.96)*pow(1.-max(dot(N,V),0.),4.)*.3;}
+ vec3 dag=mix(uDag,vec3(1.),.25);c*=dag;                 // mörkare på natten (dygn.js), men det som lyser på nivå 2 och 3 gör det lika starkt
  if(uNiva>1.5){                                       // nivå 2 och 3: mönstret som lyser, och ett sken längs kanten (bosseffekter.js)
   vec3 m=texture2D(uKarta,vUv).rgb;float a=smoothstep(.98-uMangd,1.2-uMangd,m.b),p;
   if(uTyp<.5)p=.74+.26*sin(uT*2.6+m.b*14.-vUv.x*7.);
@@ -439,7 +458,7 @@ void main(){
   else{p=.4+1.1*pow(.5+.5*sin(uT*8.-vUv.x*15.+m.b*4.),3.);a=max(a,.35);}
   c+=uF1*m.g*p*a;c=mix(c,uF2,clamp(m.r*p*a*1.1,0.,1.));
   if(uFena<.5)c+=uF1*pow(1.-max(dot(N,V),0.),2.2)*uRand;else c+=uF1*.3*uRand;}
- float v=vW.y-.035-.03*sin(vW.x*5.+uT*4.)*sin(vW.z*4.-uT*3.);c=mix(c,vec3(.95,.98,1.),smoothstep(.07,0.,v)*.75);   // skum i vattenlinjen
+ float v=vW.y-.035-.03*sin(vW.x*5.+uT*4.)*sin(vW.z*4.-uT*3.);c=mix(c,vec3(.95,.98,1.)*dag,smoothstep(.07,0.,v)*.75);   // skum i vattenlinjen
  gl_FragColor=vec4(c,uFena>.5?t.a:1.);}`;
 const SKUGG_V = `uniform float uT,uL;varying vec2 vUv;void main(){vUv=uv;vec3 p=position;float u=1.-uv.x;p.z+=sin(uT*5.-u*2.6)*.075*u*u*uL;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`;
 const SKUGG_F = `uniform sampler2D map;uniform float uA;varying vec2 vUv;void main(){vec4 t=texture2D(map,vUv);gl_FragColor=vec4(t.rgb,t.a*uA);}`;
@@ -447,7 +466,7 @@ const SKUGG_F = `uniform sampler2D map;uniform float uA;varying vec2 vUv;void ma
 // h = samma som till hajen (pov3d.js). Ger { uppdatera, gom }
 function bygg3D(THREE, h) {
   const u = { uBoj: { value: 0 }, uFas: { value: 0 }, uL: { value: 1 }, uSol: { value: h.SOL }, uT: { value: 0 }, map: { value: h.prick },
-    uKarta: { value: h.prick }, uF1: { value: new THREE.Vector3() }, uF2: { value: new THREE.Vector3() }, uTon: { value: new THREE.Vector3(1, 1, 1) }, uNiva: { value: 1 }, uTyp: { value: 0 }, uMangd: { value: 0 }, uTonad: { value: 0 }, uRand: { value: 0 } };
+    uKarta: { value: h.prick }, uF1: { value: new THREE.Vector3() }, uF2: { value: new THREE.Vector3() }, uTon: { value: new THREE.Vector3(1, 1, 1) }, uNiva: { value: 1 }, uTyp: { value: 0 }, uMangd: { value: 0 }, uTonad: { value: 0 }, uRand: { value: 0 }, uDag: { value: window.DYGN ? window.DYGN.ton : [1, 1, 1] } };
   const mat = fena => new THREE.ShaderMaterial({ clipping: true, vertexShader: VERTEX, fragmentShader: FRAGMENT, side: THREE.DoubleSide, transparent: fena, depthWrite: !fena, uniforms: { ...u, uFena: { value: fena ? 1 : 0 } } });
   const boss = new THREE.Group(), tom = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0], 3));
   const kropp = h.speglad(new THREE.Mesh(tom, mat(false))), fenor = h.speglad(new THREE.Mesh(tom, mat(true)));
@@ -458,6 +477,7 @@ function bygg3D(THREE, h) {
   const skuggan = platt(new THREE.PlaneGeometry(1, 1, 24, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: SKUGG_V, fragmentShader: SKUGG_F, uniforms: { map: { value: sTex }, uA: { value: 0 }, uT: u.uT, uL: { value: .4 } } }), 1);
   const ytG = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
   const skum = Array.from({ length: 6 }, () => platt(ytG, new THREE.MeshBasicMaterial({ map: h.prick, color: 0xffffff, transparent: true, depthWrite: false }), 2));
+  skum.forEach(m => h.tona && h.tona(m.material));
   const { vitt, kasta, flyg, gomSkum } = window.Haj.vittSkum(THREE, h);
   const lugn = matchMedia('(prefers-reduced-motion: reduce)').matches;      // då skakar inte kameran
   let modell = null, laddar = '', skak = 9, sikt = 0, stor = 1, effekt = null, forra = null;       // sikt = hur mycket kameran är vriden mot bossen
@@ -529,5 +549,5 @@ function bygg3D(THREE, h) {
   return { uppdatera, gom, nytt, ladda, boss, kropp, get effekt() { return effekt; }, get klar() { return !!modell; } };
 }
 
-window.Boss = { BOSSAR, NIVAER, AUTO, auto, autoNiva, bildFor, klass, platsFor, slump, typ, uppdatera, rita, vid, borja, steg, tryck, tagen, avsluta, ivagen, spo, bygg3D, get nu() { return nu; }, get strid() { return strid; } };
+window.Boss = { BOSSAR, NIVAER, AUTO, auto, autoNiva, SAGA, autoSaga, slumpOmrade, bildFor, klass, platsFor, slump, typ, uppdatera, rita, vid, borja, steg, tryck, tagen, avsluta, ivagen, spo, bygg3D, get nu() { return nu; }, get strid() { return strid; } };
 })();

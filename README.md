@@ -78,12 +78,24 @@ Priset på fångstkortet räknas upp i hopp, och varje hopp är större än det 
 Tio stora fantasifiskar som bara går att få när man fiskar: Drakgäddan, Enhörningslaxen, Fenixfisken, Isdrottningen, Månkarpen, Trollmalen, Näckrosfisken, Åskhajen, Sjökungen och Storsjöodjuret. Allt om dem står i `prototyp/saga.js`.
 
 - **Chansen** är 1 på 1000 per kast för någon av de tio (`CHANS`), ungefär var femte timme man fiskar. Utrustning, platser och event ändrar den inte. De man inte har fångat kommer först.
+- **Som boss på kartan:** varje hel timme är det 1 procents chans att en av dem ligger på kartan, och den är bara kvar i 10 minuter (`SAGA` och `autoSaga` i `prototyp/boss.js`). I snitt blir det var fjärde dygn. Fisken, sjön och tiden är samma för alla spelare och räknas ut ur klockan, precis som för bossarna. Var och en fångar sin egen, en gång. Den går före alla andra bossar, som kommer tillbaka efteråt. En fisk som spelaren har kvar på kroken rörs inte.
+- **Från dashboarden:** bestäm nästa kast för en spelare (Sagofisk på nästa kast), eller starta en som boss (eventet Boss).
 - **Kampen** är densamma som mot en boss (`prototyp/boss.js`), men en sagofisk orkar bara tre drag (`ORK`). Det går inte att förlora. Slutar man mitt i, eller stänger spelet, är samma fisk kvar på nästa kast och lika trött. Pågår ett boss-event är bossen orörd efteråt.
-- **Värdet** följer spelarens level: i snitt tre gånger så mycket som en boss på nivå 2 (`VARDE`), alltså mer än en boss på nivå 3.
+- **Värdet** följer spelarens level: i snitt tre gånger så mycket som en boss på nivå 2 (`VARDE`), alltså mer än en boss på nivå 3. Det är lika mycket på kroken som på kartan.
 - De har inga varianter och räknas för sig, längst ner i Index. De 124 arterna, kombinationerna och kraven för fiskekorten är desamma som förut. Fältet i det sparade spelet är `S.saga`, och saknas i äldre sparade spel.
 - Prova direkt i webbläsarens konsol: `Saga.nasta = 'drakgaddan'`, så nappar den på nästa kast.
 - Ny sagofisk: rita den i `fiskar/saga/rita_saga.py`, lägg en rad i `FISKAR` i `prototyp/saga.js` och kör `node test/sparfiler.js --lagg-till`.
 - `node test/saga.js` provar chansen, kampen och att inget sparat förändras (behöver Playwright). Speltiden med och utan: `node balans/simulera.js 100` och `SAGA=0 node balans/simulera.js 100`.
+
+## Dag och natt
+
+Ett dygn i spelet tar en timme (`MINUTER` i `prototyp/dygn.js`): solen är uppe i 40 minuter och nere i 20 (`NATTEN`). Den går ner tio minuter över varje hel timme och upp halv. Tiden följer serverns klocka, som kommer med guld- och diamantplatserna när man ansluter och sedan minst varannan minut (`DYGN.synka`). Därför har alla spelare samma dag och natt, även den som har en telefon som går fel. Spelet minns hur fel telefonen går. Går servern inte att nå används det, och annars telefonens egen klocka.
+
+- Inget i spelet säger vad klockan är. Det syns bara på ljuset på kartan och i 3D-vyn, och på vilka fiskar som nappar. Dashboarden visar klockan i spelet, och loggen när på dygnet varje fisk fångades.
+- Varje art hör till natten, dagen eller skymningen (`TIDER`). Mitt i sin tid är den upp till ungefär dubbelt så vanlig som annars, och andra tider ovanligare, men den går alltid att få. Räknat över ett helt dygn är varje art precis lika vanlig som utan dygn, så balansen är oförändrad. En ny art ska skrivas in i `TIDER`.
+- Dagen ser ut precis som spelet gjorde innan. Det som ritas i spelet och inte har eget ljus ska gångras med `DYGN.ton` (listan ändras på plats och kan vara en uniform). Sådant som lyser följer `DYGN.morker`, från 0 på dagen till 1 på natten.
+- Prova en tid direkt: skriv `DYGN.prova = 0` (midnatt), `20` (skymning) eller `13` (dag) i webbläsarens konsol, och `null` för vanlig tid igen.
+- `node test/dygn.js` kontrollerar arterna och ljuset. Speltiden utan dygn: `DYGN=0 node balans/simulera.js 15`.
 
 ## Pengahögen
 
@@ -141,9 +153,10 @@ Varannan timme kommer ett slumpat event av sig självt, och det varar i en kvart
 En boss är en jättefisk som simmar på ett ställe på kartan. Alla spelare ser den på samma plats, men var och en fångar sin egen, en gång per boss.
 
 - **Av sig själv:** var tredje timme kommer en ny boss. Den är kvar i en och en halv timme, eller tills spelaren har fångat den. På vintertid kommer den klockan 01, 04, 07, 10, 13, 16, 19 och 22, på sommartid en timme senare. Tiderna räknas ut ur klockan (`AUTO` i `prototyp/boss.js`), så det fungerar även när servern inte går att nå. De tre bossarna turas om, och området byts från gång till gång. Nivå 3 kommer en gång per dygn (klockan 10, 13, 16 eller 19 på vintertid), och nivå 1 och 2 varannan gång (`autoNiva`).
+- **Sagofiskarna** kan också komma som boss, väldigt sällan och bara i tio minuter, se [Sagofiskarna](#sagofiskarna). De har ingen nivå. I `live.json`: sagofiskens id som `boss`.
 - **Från dashboarden:** starta eventet Boss, välj vilken, nivån och var. Den kommer fram direkt i alla öppna spel.
 - **I `live.json`:** en rad som i exemplet ovan.
-- Det är aldrig mer än en boss framme åt gången. En boss från dashboarden eller `live.json` går före den som kommer av sig själv.
+- Det är aldrig mer än en boss framme åt gången. En boss från dashboarden eller `live.json` går före den som kommer av sig själv, och en sagofisk går före alla.
 - Bottarna åker till bossen och fiskar på den, högst tre åt gången (`server/LASMIG.md`).
 - I kampen spelas låg musik (`bossMusik` i `prototyp/ljud.js`): lugn medan man väntar, lite mer driv under själva kampen. Den görs av webbläsaren, så det finns ingen ljudfil.
 
@@ -203,6 +216,16 @@ I 3D-vyn kan man titta runt i båten genom att vrida telefonen (`prototyp/gyro.j
 - När man kastar eller drar upp en fisk går blicken till kroken direkt.
 - iPhone frågar en gång om lov att använda rörelsesensorn, vid första trycket på Kasta. Säger man nej, eller saknar telefonen sensor, fungerar 3D-vyn som vanligt.
 - `node test/gyro.js` kontrollerar riktningarna, skakningarna och tiderna.
+
+## Fiskespön
+
+Varje spö i butiken har en egen 3D-modell i `prototyp/spomodell.js`: handtag, rulle, klinga, öglor och lina. Samma modell används överallt.
+
+- **3D-vyn:** spöet är en enda form med ett enda material, så det är billigt att rita. Grafikkortet böjer det längs en kurva (`uppdateraSpo` i `prototyp/pov3d.js`), och rullen vevar när man drar. Det byggs lite i taget i bakgrunden när man får ett nytt spö.
+- **Butiken och båten:** bilder av modellerna, `prototyp/img/spon/` och `prototyp/img/gubbe/spo/`. Kör `node spon/bilder.cjs` när en modell har ändrats.
+- **Ett nytt spö:** en rad i `SPON` i `prototyp/utrustning.js`, en modell med samma id i `BYGG` i `prototyp/spomodell.js`, och `node spon/bilder.cjs`. `node test/spon.js` kontrollerar att inget saknas.
+- Bambuspöet och glasfiberspöet har ingen rulle, precis som riktiga metspön. Rullen kommer med Kastspö med rulle.
+- Andra spelares spön visas som ett haspelspö, eftersom servern inte skickar vilket spö de har.
 
 ## App-ikon och Google Play
 

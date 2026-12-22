@@ -36,7 +36,7 @@ loggar in där den var sist. De byts en i taget. De har olika favoritsjöar, tem
   inget från spelarna. Vägarna dit står i `src/platsvagar.js`, skapad av `verktyg/platsvagar.mjs`.
 - Är en boss framme åker de dit på samma sätt, högst tre åt gången (`VID_BOSS`). De märker den vid olika tid (`BOSS_DROJ`), kämpar 2 till 4 gånger
   i ungefär en minut (`FORSOK`, `KAMP`) och åker sedan vidare. Varje bott fångar samma boss högst en gång. En bott som inte har öppnat området hittar bossen i Hemsjön, precis som en spelare.
-  Tre av bossens ställen i Skärgården och Havet når de inte, och då struntar de i den.
+  Tre av bossens ställen i Skärgården och Havet når de inte, och då struntar de i den. En sagofisk är bara kvar i tio minuter, så dit skyndar de sig (`SAGA_DROJ`).
 - Level, båt och öppna områden följer av hur många timmar en bott har "spelat". `start` i `BOTTAR` är timmarna från början och
   `takt` hur snabbt den kommer framåt jämfört med en vanlig spelare. Det finns inget tak (Melvin 2026-12-22): efter ungefär 29 timmar
   (`KLART`) har den klarat hela spelet, och leveln fortsätter uppåt efter det. Med 3 timmar per dygn tar det två till fyra veckor.
@@ -56,6 +56,7 @@ loggar in där den var sist. De byts en i taget. De har olika favoritsjöar, tem
 Alla spelare ser samma platser på hela kartan. Vattnet är indelat i 22 zoner, ungefär en skärm stora. Var och när en plats dyker upp i
 zonen räknas ut ur klockan, så inget sparas och platserna är desamma efter en omstart. Hur många som spelar ändrar ingenting.
 
+- Samma meddelande har med serverns klocka (`klocka`), som spelet ställer dag och natt efter (`../prototyp/dygn.js`). Så är det samma tid för alla.
 - Fångsterna (2–7 per plats, `FANGSTER`) räknas i spelet för varje spelare, i `../prototyp/platser.js`. Ingen kan fiska upp en plats för någon annan.
   Skenets storlek och färg visar hur många som är kvar för spelaren, så två spelare kan se samma plats olika stor.
 - Man ska stöta på guld och diamant ungefär lika ofta i alla sjöar, och lika ofta med som utan server. `TAKT` i `src/platser.js` styr hur ofta
@@ -97,7 +98,7 @@ ger tillbaka exakt det. Inget annat går att ta bort: `gava()` stoppar resten, o
 
 Spelet talar om vad det klarar (`kan` i `{ jag }`, `KAN` i `../prototyp/gavor.js`). En gåva som den versionen inte förstår, se `NYARE` i `src/register.js`,
 ligger kvar tills spelaren har laddat om till en nyare. Kommer det en ny sorts gåva: höj `KAN` och lägg till sorten i `NYARE`.
-En boss till en enda spelare kräver 4, och en boss med nivå 6 (`attGe`).
+En boss till en enda spelare kräver 4, en boss med nivå 6 och en sagofisk som boss 10 (`attGe`).
 
 **Liveevent för alla** ligger i `val.event` och skickas till alla spel när de ansluter och när något ändras:
 `{ event: [[id, typ, procent, visa 1/0, börjar om (s), slutar om (s) eller null, {boss, niva, omrade}]] }` (det sista bara för bossar). Listan ersätter den förra. Tiderna är sekunder från nu, eftersom
@@ -106,6 +107,7 @@ Event för en enda spelare är gåvor (`event` och `avsluta`), och hur det har g
 
 **Bossarna** kommer av sig själva var tredje timme. `auto()` i `src/bossar.js` räknar ut samma tider som `auto()` i `../prototyp/boss.js`, och `platsFor()`
 samma ställe. Nivån räknas ut likadant på båda ställena (`autoNiva`). Servern skickar dem inte till spelen, utan behöver dem för bottarna och för listan i dashboarden. Bossar från dashboarden är vanliga event.
+En sagofisk kommer som boss med 1 procents chans varje hel timme och är kvar i tio minuter (`autoSaga()`, likadan i `../prototyp/boss.js`). Den har nivå 0 här, och inget `niva` i eventet.
 
 **Egna guld- och diamantplatser** ligger i `val.platser` och skickas tillsammans med de vanliga. De kan bara läggas på vatten.
 

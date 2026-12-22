@@ -19,6 +19,18 @@ const spelat = (B, a, b) => (b - a) / B.takt;
 { const alla = allaStilar(), ritade = JSON.parse(readFileSync(new URL('../prototyp/img/batstil/fardiga/lista.json', import.meta.url))); assert(alla.every(([, kod]) => kod && STIL.test(kod))); assert.strictEqual(Object.keys(ritade).length, alla.length, 'kör rita_bottbatar.js');
   assert.strictEqual(bottstil('bott1', 'lyx'), ''); assert.strictEqual(bottstil('bott11', 'traeka').split('/')[0], 'gul', 'guld är inte upplåst än'); assert.strictEqual(typeof bottstil('egen123', 'alu'), 'string'); }
 for (const s of process.argv[3] ? [process.argv[3]] : ['bara', '12', '30']) prova(+s || 0);
+sagofiskar();
+
+// En sagofisk är boss i bara tio minuter: några skyndar sig dit, och alla som åker hinner fånga den och åker vidare
+function sagofiskar() {
+  let t = nu; const C = new Bottar(null, t, { bottar: Object.fromEntries(bottlista().map((b, i) => [b.id, { start: 12 + i / 10 }])) }), antal = [], nar = [];
+  for (let k = 0; k < 14; k++) {
+    const boss = { boss: 'mankarpen', niva: 0, omrade: OMR[k % OMR.length], start: t, slut: t + 6e5, fro: 'esaga' + k }, dar = new Map();
+    for (let i = 0; i < 40 * 240; i++) { t += 250; C.stega(t, [], boss.slut > t ? [boss] : []); for (const b of C.lista) if (b.sim.plats && b.sim.plats.boss && b.sim.lage !== 'aker') { if (!dar.has(b.id)) dar.set(b.id, (t - boss.start) / 6e4); assert(t < boss.slut + 6e4, 'åker därifrån när den är borta'); } }
+    antal.push(dar.size); nar.push(...dar.values());
+  }
+  console.log('Sagofiskar som boss: bottar per gång', antal.join(' '), ' kom efter', Math.min(...nar).toFixed(1), 'till', Math.max(...nar).toFixed(1), 'min'); assert(antal.filter(Boolean).length > 7, 'någon åker dit för det mesta');
+}
 
 function prova(START) {
 console.log(START ? `\n--- när alla har spelat ungefär ${START} timmar` : '--- som de är från början');

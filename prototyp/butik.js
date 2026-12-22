@@ -16,7 +16,7 @@ const nivaFart = v => skala(v, U.batar, 'fart');
 // enkla bilder på sakerna
 function bildFor(typ, s) {
   if (typ === 'bat') { const egen = BS && window.utrustning.bat().id === s.id && BS.min(); return `<img src="${egen ? egen.bild.src : s.bild}" alt="" class="sak-bat">`; }      // båten man har visas som man har gjort den (batstil.js)
-  if (typ === 'spo') return `<svg viewBox="0 0 120 80" aria-hidden="true"><path d="M14 70 L112 8" stroke="${s.farg}" stroke-width="5" stroke-linecap="round"/><path d="M14 70 L34 57" stroke="#8a5a33" stroke-width="9" stroke-linecap="round"/><circle cx="40" cy="60" r="9" fill="#d5dbe2" stroke="#6b7c93" stroke-width="3"/><path d="M112 8 Q116 40 104 62" fill="none" stroke="#9aabbd" stroke-width="1.5"/><path d="M104 62 v6 a4 4 0 0 1 -8 0" fill="none" stroke="#6b7c93" stroke-width="2.5" stroke-linecap="round"/></svg>`;
+  if (typ === 'spo') return `<img src="img/spon/${s.id}.webp" alt="" width="400" height="400" loading="lazy" decoding="async" class="sak-spo">`;   // samma modell som i 3D-vyn (spon/bilder.cjs)
   const f = s.farg, b = {
     mask: `<path d="M20 50 C35 20 50 70 65 40 S95 30 100 50" fill="none" stroke="${f}" stroke-width="10" stroke-linecap="round"/>`,
     majs: [[40, 30], [60, 26], [80, 32], [50, 50], [70, 48], [60, 66]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="10" ry="9" fill="${f}" stroke="#c99a10" stroke-width="2"/>`).join(''),
@@ -49,13 +49,13 @@ function sakKort(typ, s) {
   const last = !ager && !u.upplast(typ, s);
   if (last) {
     const fore = u.foregaende(typ, s);
-    return `<div class="sak last"><div class="sak-bild">${bildFor(typ, s)}<span class="las" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="12" rx="3" fill="currentColor"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.6"/></svg></span>${lapp}</div><div class="sak-text"><h4>${esc(s.namn)}</h4><p>Låst. Köp ${esc(fore ? fore.namn : '')} först.</p></div><div class="sak-knapp">${ord}<button class="knapp liten" disabled><span>Låst · ${kr(pris)}</span></button></div></div>`;
+    return `<div class="sak last"><div class="sak-bild ${typ}">${bildFor(typ, s)}<span class="las" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="12" rx="3" fill="currentColor"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.6"/></svg></span>${lapp}</div><div class="sak-text"><h4>${esc(s.namn)}</h4><p>Låst. Köp ${esc(fore ? fore.namn : '')} först.</p></div><div class="sak-knapp">${ord}<button class="knapp liten" disabled><span>Låst · ${kr(pris)}</span></button></div></div>`;
   }
   if (anv) knapp = `<div class="anvands">Används nu</div>${typ === 'bat' && BS ? '<button class="knapp bla liten" data-utseende><span>Ändra utseende</span></button>' : ''}`;
   else if (ager) knapp = `<button class="knapp gron liten" data-anvand="${s.id}"><span>Använd</span></button>`;
   else if (pengar >= pris) knapp = `<button class="knapp guld liten" data-kop="${s.id}"><span>Köp för ${kr(pris)}</span></button>`;
   else knapp = `<button class="knapp liten" disabled><span>${kr(pris)}</span></button><div class="saknas">Du behöver ${kr(pris - pengar)} till</div>`;
-  return `<div class="sak${anv ? ' anv' : ''}"><div class="sak-bild">${bildFor(typ, s)}${lapp}</div><div class="sak-text"><h4>${esc(s.namn)}</h4><p>${esc(s.text)}</p>${effekter(typ, s)}</div><div class="sak-knapp">${ord}${knapp}</div></div>`;
+  return `<div class="sak${anv ? ' anv' : ''}"><div class="sak-bild ${typ}">${bildFor(typ, s)}${lapp}</div><div class="sak-text"><h4>${esc(s.namn)}</h4><p>${esc(s.text)}</p>${effekter(typ, s)}</div><div class="sak-knapp">${ord}${knapp}</div></div>`;
 }
 function rita() {
   flikarna.querySelectorAll('button').forEach(b => {

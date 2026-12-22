@@ -69,9 +69,134 @@ summary{cursor:pointer;font-weight:bold;margin:20px 0 6px}
 <header><h1>Fiske, administration</h1>
 <nav id="meny"><a href="#spelare">Spelare</a><a href="#bottar">Bottar</a><a href="#karta">Karta</a><a href="#platser">Platser</a><a href="#event">Event</a><a href="#statistik">Statistik</a><a href="#logg">Logg</a></nav>
 <p id="app" class="gra"></p>
+<p id="dygn" class="gra"></p>
 <div id="fel" role="alert" hidden><span id="felText"></span><button class="k" id="igen">Försök igen</button></div></header>
 <main id="vy"><p>Hämtar från servern …</p></main>
 <div id="status"><span id="svar" role="status">Klar.</span><span id="tid"></span><label><input type="checkbox" id="live" checked> Uppdatera själv</label></div>
+<script>
+// ================= DAG OCH NATT =================
+// Ett dygn i spelet tar en timme, 40 minuter dag och 20 minuter natt (Melvin 2026-12-22), och följer serverns klocka, så att det är samma tid för alla spelare även om en telefon går fel (Melvin
+// 2026-12-22). Spelet minns hur fel telefonen går. Går servern inte att nå gäller det, och annars telefonens egen klocka.
+// Inget i spelet säger vad klockan är (Melvin 2026-12-22): det syns bara på ljuset, och på vilka fiskar som nappar.
+//
+// Det här finns för resten av spelet (window.DYGN):
+//   tid        klockan i spelet, 0-24
+//   morker     0 = full dag, 1 = mörkast, mjukt däremellan (båtens lampor följer det)
+//   skymning   0-1, som mest när solen går upp eller ner
+//   ton        [r, g, b] som saker utan eget ljus gångras med. [1, 1, 1] på dagen. Listan ändras på plats, så den kan vara en uniform
+//   lyft       [r, g, b] som läggs till efteråt på kartan: himlens röda sken i skymningen, [0, 0, 0] på dagen
+//   hinna      [r, g, b, a] samma sak som en färg att lägga ovanpå en bild (båtarna på kartan)
+//   sol, mane  [x, y, z] åt det håll solen och månen står (y = uppåt), och solljus och manljus: hur starkt de lyser, 0-1
+//   vikt(lista)  hur vanlig varje art är just nu: en funktion id -> tal (se fiskarna nedan)
+//   synka(ms)  serverns klocka, från online.js
+//   prova      sätt till ett klockslag (0-24) för att frysa tiden i ett test, null = vanlig tid
+(() => {
+const MINUTER = 60, NATTEN = 20;          // så lång tid tar ett dygn, och så mycket av det är solen nere. Klockan går lite fortare på natten än på dagen
+const SOLUPP = 5.5, SOLNER = 20.5;                 // klockslag i spelet
+const GRYNING = [4.5, 7], KVALL = [19, 21.5];      // då ljusnar det och då mörknar det
+const UPP = 30;                           // solen går upp så här många minuter över varje hel timme, och alltså ner tio över. Eventen (live.js) börjar på hela
+                                          // timmar och håller på en kvart, så i varje event hinner det vara dag, skymning och natt
+
+const klamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + (b - a) * k;
+const sstep = (a, b, x) => { const t = klamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const morkerVid = h => h < 12 ? 1 - sstep(...GRYNING, h) : sstep(...KVALL, h);
+const skymningVid = h => h < 12 ? sstep(4.4, 5.7, h) * (1 - sstep(6, 8, h)) : sstep(18, 19.7, h) * (1 - sstep(20.2, 21.8, h));
+
+// ---------------- ljuset ----------------
+const NATT = [.42, .52, .76], ROD = [1.16, .88, .72];      // ton mitt i natten och när solen står lägst. Ljusare än en riktig natt: allt ska gå att se
+const GLOD = [.085, .03, .012];                            // himlens röda sken på allt när solen står lägst (läggs till)
+const MIDDAG = [-.42, .74, -.52].map(v => v / Math.hypot(.42, .74, .52));      // solen mitt på dagen, samma som i shadern i bat.js
+const HOJD = Math.asin(MIDDAG[1]), RIKTNING = Math.atan2(MIDDAG[2], MIDDAG[0]);
+const pa = (ut, h, r) => { ut[0] = Math.cos(h) * Math.cos(r); ut[1] = Math.sin(h); ut[2] = Math.cos(h) * Math.sin(r); };
+// en båge över himlen: q = 0 upp, 1 ner. Under horisonten fortsätter den neråt
+const bage = q => q > 0 && q < 1 ? Math.pow(Math.sin(q * Math.PI), .7) : -Math.min(1, Math.abs(q < .5 ? q : q - 1) * 3);
+const MANUPP = 21, MANNER = 29.2;      // 29,2 = 5.12 på morgonen
+
+// m = minuter sedan solen gick upp, h = klockslag
+const DAGEN = MINUTER - NATTEN, LJUST = SOLNER - SOLUPP, MORKT = 24 - LJUST;
+const klockslag = m => m < DAGEN ? SOLUPP + m / DAGEN * LJUST : (SOLNER + (m - DAGEN) / NATTEN * MORKT) % 24;
+const minut = h => h >= SOLUPP && h < SOLNER ? (h - SOLUPP) / LJUST * DAGEN : DAGEN + (h - SOLNER + 24) % 24 / MORKT * NATTEN;
+
+const D = {
+  MINUTER, NATTEN, SOLUPP, SOLNER, GRYNING, KVALL, prova: null, ton: [1, 1, 1], lyft: [0, 0, 0], hinna: [0, 0, 0, 0], sol: [...MIDDAG], mane: [0, -1, 0],
+  tidVid: ms => klockslag(((ms / 6e4 - UPP) % MINUTER + MINUTER) % MINUTER), minuterTill: (h, fran = D.tid) => (minut(h) - minut(fran) + MINUTER) % MINUTER, morkerVid, skymningVid,
+};
+
+// ---------------- serverns klocka ----------------
+// till = så mycket (ms) som ska läggas till telefonens klocka, bara det som märks på dygnet (inom ett halvt dygn åt endera hållet).
+// Kommer ett nytt besked glider ljuset dit på några sekunder i stället för att hoppa.
+const NYCKEL = 'fiske-klocka', VARV = MINUTER * 6e4, GLID = 5000, NOGA = 1500, inom = x => ((x + VARV / 2) % VARV + VARV) % VARV - VARV / 2;
+let fran = 0, till = 0, bytt = 0;
+try { fran = till = inom(+localStorage.getItem(NYCKEL) || 0); } catch (e) {}
+const fel = nu => till === fran ? till : fran + (till - fran) * sstep(0, GLID, Math.abs(nu - bytt));
+D.synka = server => {
+  const nu = Date.now(), d = Number.isFinite(server) ? inom(server - nu) : till; if (Math.abs(inom(d - till)) < NOGA) return;
+  fran = inom(fel(nu)); till = fran + inom(d - fran); bytt = nu;
+  try { localStorage.setItem(NYCKEL, Math.round(till)); } catch (e) {}
+};
+
+let raknat = -1, tid = 13, morker = 0, skymning = 0, solljus = 1, manljus = 0;
+function rakna() {
+  const nu = D.prova === null ? Date.now() : -2 - D.prova;
+  if (nu === raknat) return;
+  raknat = nu; tid = D.prova === null ? D.tidVid(nu + fel(nu)) : D.prova; morker = morkerVid(tid); skymning = skymningVid(tid);
+  const r = skymning * (1 - morker * .7);
+  for (let i = 0; i < 3; i++) { D.ton[i] = lerp(1, NATT[i], morker) * lerp(1, ROD[i], r); D.lyft[i] = GLOD[i] * r; }
+  // hinnan ger nästan samma färger som ton: så mycket som behövs av en mörkblå (natt) eller brandgul (skymning) färg
+  D.hinna[0] = .02 + .55 * r; D.hinna[1] = .06 + .16 * r; D.hinna[2] = .24 - .16 * r; D.hinna[3] = .58 * morker + .16 * r * (1 - morker);
+  const q = (tid - SOLUPP) / (SOLNER - SOLUPP), h = tid < 12 ? tid + 24 : tid, m = (h - MANUPP) / (MANNER - MANUPP);
+  pa(D.sol, bage(q) * HOJD, RIKTNING - (q - .5) * 2.1); pa(D.mane, bage(m) * .33, -.35 - m * 2.4);
+  if (Math.abs(q - .5) < .0005) D.sol.splice(0, 3, ...MIDDAG);
+  solljus = sstep(0, .22, D.sol[1]); manljus = morker * sstep(.02, .16, D.mane[1]);
+}
+
+// ---------------- fiskarna ----------------
+// Varje art har en tid på dygnet då den är som mest i farten, ungefär som i verkligheten. Mitt i sin tid är den ungefär dubbelt så
+// vanlig som annars, och andra tider ovanligare, men den går alltid att få. Över ett helt dygn är varje art precis lika vanlig som
+// den alltid har varit i sjön (se utjamna), så dygnet ändrar varken vad fisket ger i längden eller hur lång tid det tar att få alla arter.
+const TIDER = {
+  natt: 'al lake mal stor nissoga gronling stensimpa bergsimpa hornsimpa rotsimpa oxsimpa backnejonoga flodnejonoga havsnejonoga tanglake ringbuk langa blalanga brosme paddtorsk fyrtommad_skarlanga skaggtorsk smatorsk sjotunga piggvar slatvar glasvar skrubbskadda fjarsing marulk havskatt kungsfisk pigghaj hagal smafl_rodhaj klorocka knaggrocka havsmus silverfisk parlemorfisk',
+  skymning: 'gos gars braxen sutare karp asp vimma faren oring backroding roding kanadaroding regnbage lax sik sikloja nors sill skarpsill majfisk staksill ansjovis sardin torsk vitling kummel lyrtorsk sej kolmule glyskolja halleflundra habrand havsabborre sankt_persfisk',
+  dag: 'abborre gadda mort loja sarv ruda silverruda id farna stam bjorkna elritsa sandkrypare harr storspigg smaspigg tangspigg makrill taggmakrill tonfisk hornfisk berggylta stensnultra skarsnultra grassnultra blagylta multe tobis tobiskung kolja knot rodknot rodspatta bergskadda rodtunga lerskadda sandskadda sandstubb lerstubb svart_smorbult svartmunnad_smorbult sjustralig_smorbult tejstefisk tangsnalla storre_havsnal mindre_havsnal stenbit sjokock klumpfisk brugd',
+};
+const ARTTID = {}; for (const t in TIDER) for (const id of TIDER[t].split(' ')) ARTTID[id] = t;
+const MITT = Array.from({ length: 120 }, (_, i) => klockslag((i + .5) / 120 * MINUTER)), snitt = f => MITT.reduce((s, h) => s + f(h), 0) / MITT.length;
+const MM = snitt(morkerVid), SM = snitt(skymningVid);
+const KURVA = {                           // 1 i snitt över dygnet
+  natt: h => 1 + 1.4 * (morkerVid(h) - MM), skymning: h => 1 + 1.3 * (skymningVid(h) - SM), dag: h => 1 - .7 * (morkerVid(h) - MM),
+};
+const kurva = id => KURVA[ARTTID[id]] || (() => 1);
+// Nattens fiskar hade i snitt blivit vanligare än förut, eftersom det är färre andra fiskar i farten då. Därför får varje art ett tal som
+// rättar till det: med det är artens andel av fångsterna, räknat över hela dygnet, densamma som utan dygn. (Några varv räcker gott.)
+const rattat = new WeakMap();
+function utjamna(lista) {
+  let k = rattat.get(lista); if (k) return k;
+  const n = lista.length, vikt = lista.map(x => x.vikt), hela = vikt.reduce((a, b) => a + b, 0), K = lista.map(x => MITT.map(kurva(x.art.id))), tal = new Float64Array(n).fill(1);
+  for (let varv = 0; varv < 12; varv++) {
+    const andel = new Float64Array(n);
+    for (let t = 0; t < MITT.length; t++) {
+      let summa = 0; for (let i = 0; i < n; i++) summa += vikt[i] * tal[i] * K[i][t];
+      for (let i = 0; i < n; i++) andel[i] += vikt[i] * tal[i] * K[i][t] / summa / MITT.length;
+    }
+    for (let i = 0; i < n; i++) if (andel[i] > 0) tal[i] *= vikt[i] / hela / andel[i];
+  }
+  rattat.set(lista, k = Object.fromEntries(lista.map((x, i) => [x.art.id, tal[i]]))); return k;
+}
+// lista = arterna på ett ställe, [{ art, vikt }] (karta.js). h = klockslaget, annars det som är nu
+function vikt(lista, h) {
+  if (h === undefined) { rakna(); h = tid; }
+  const k = utjamna(lista); return id => (k[id] || 1) * kurva(id)(h);
+}
+// ursprunget Månfisk är vanligare på natten. Också det 1 i snitt
+const ursprung = (id, h) => { if (h === undefined) { rakna(); h = tid; } return id === 'manfisk' ? KURVA.natt(h) : 1; };
+
+Object.assign(D, { vikt, ursprung, ARTTID, KURVA });
+const las = (namn, f) => Object.defineProperty(D, namn, { get: () => { rakna(); return f(); } });
+las('tid', () => tid); las('morker', () => morker); las('skymning', () => skymning); las('solljus', () => solljus); las('manljus', () => manljus);
+rakna();
+window.DYGN = D;
+})();
+</script>
 <script>
 {
 // Sidan når spelets server genom Melvins egen Cloudflare-koppling: den startar Workflowet "fiske-skotsel" med ett kommando och får läget
@@ -100,6 +225,11 @@ const lang = s => s < 60 ? 'mindre än 1 min' : s < 3600 ? Math.floor(s / 60) + 
 const senaste = d => !!(lage.app && d.version && d.version.v === lage.app.v);
 const versionen = d => senaste(d) ? String(lage.app.nr || 'Senaste') : d.version ? `${d.version.nr || '?'} (äldre)` : 'Äldre';
 const apptext = () => { const a = lage.app, har = lage.spelare.filter(senaste).length; return !a ? 'Spelets version gick inte att hämta just nu.' : `Spelet är på version ${a.nr || a.v}${a.t ? ', utlagd ' + nar(a.t * 1000) : ''}.` + (lage.spelare.length ? ` ${har} av ${lage.spelare.length} som är inne har den.` : ''); };
+// dygnet i spelet: spelets egen kod (prototyp/dygn.js) ligger överst i sidan. Spelarna ser det bara på ljuset
+const DYGN = window.DYGN, dygnet = h => h >= DYGN.GRYNING[0] && h < DYGN.GRYNING[1] ? 'gryning' : h >= DYGN.GRYNING[1] && h < DYGN.KVALL[0] ? 'dag' : h >= DYGN.KVALL[0] && h < DYGN.KVALL[1] ? 'skymning' : 'natt';
+const klockslag = h => { const m = Math.floor(h * 60 + 1e-6); return `${String(Math.floor(m / 60)).padStart(2, '0')}.${String(m % 60).padStart(2, '0')}`; };
+const dygntext = () => { const h = DYGN.tid, uppe = h >= DYGN.SOLUPP && h < DYGN.SOLNER; return `Klockan i spelet är ${klockslag(h)}, ${dygnet(h)}. Solen går ${uppe ? 'ner' : 'upp'} om ${Math.ceil(DYGN.minuterTill(uppe ? DYGN.SOLNER : DYGN.SOLUPP))} min.`; };
+const arttid = id => ({ natt: 'Natt', skymning: 'Gryning och skymning', dag: 'Dag' }[DYGN.ARTTID[id]] || '');
 const nar = t => t ? new Date(t).toLocaleString('sv-SE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
 const datum = t => t ? new Date(t).toLocaleDateString('sv-SE') : '';
 const syssla = b => b.v > 8 ? 'Åker' : Math.abs(b.f) === 2 ? 'Drar upp en fisk' : b.f ? 'Väntar på napp' : 'Ligger still';
@@ -175,7 +305,7 @@ function planera() {                                  // ofta när någon spelar
   if ($('live').checked && !document.hidden) klocka = setTimeout(uppdatera, !$('fel').hidden ? 30000 : lage && lage.spelare.length ? 5000 : 20000);
 }
 function taEmot(l) {
-  lage = l; $('fel').hidden = true; $('tid').textContent = new Date().toLocaleTimeString('sv-SE'); $('app').textContent = apptext();
+  lage = l; if (Math.abs(l.nu - Date.now()) > 5000) DYGN.synka(l.nu); $('fel').hidden = true; $('tid').textContent = new Date().toLocaleTimeString('sv-SE'); $('app').textContent = apptext(); $('dygn').textContent = dygntext();
   if (l.register) { register = l.register; hamtat.register = Date.now(); }
   if (l.handelser && aktivLogg) aktivLogg.taEmot(l.handelser);
   if (l.lager && lagerval && l.lager.nr === lagerval.nr && l.lager.t === lagerval.t) lagerval.svar = l.lager;
@@ -278,7 +408,7 @@ function flyttkarta(id, kommando, klar) {
 // [id, namn, förklaring, styrka från början (saknas = eventet har ingen styrka)]. Samma event som i prototyp/live.js, test/live.js kollar det.
 const EVENT = [
   ['Boss'],
-  ['boss', 'Boss', 'En jättefisk på kartan. Nivå 1 är värd minst, nivå 3 orkar längst och är värd mest. Den som inte har öppnat området hittar den i Hemsjön'],
+  ['boss', 'Boss', 'En jättefisk på kartan. Nivå 1 är värd minst, nivå 3 orkar längst och är värd mest. En sagofisk har ingen nivå. Den som inte har öppnat området hittar den i Hemsjön'],
   ['Fiske'],
   ['extratur', 'Extra tur', 'Sällsynta fiskar och utseenden', 50], ['arttur', 'Ovanliga arter', 'Bara arten, inte utseendet', 100], ['nyaarter', 'Nya arter', 'Arter som spelaren inte har fångat än', 200], ['storfisk', 'Större fiskar', '', 100],
   ['varianter', 'Vackra fiskar', 'Ovanliga utseenden och ursprung', 100], ['stjarnfall', 'Nästan omöjliga', 'Galaktisk, Norrsken och Gudomlig', 1000], ['napp', 'Snabbare napp', '', 50], ['flerfisk', 'Flera fiskar per kast', '100 % är alltid en fisk till', 100],
@@ -305,13 +435,16 @@ const PAKET = Object.entries({
   Otursdag: { otur: 50, trogt: 50, smafisk: 50 }, Hajattack: { hajvarning: 2000 }, Dyrtid: { alltdyrare: 50, lagtpris: 30 }, Oväder: { motvind: 40, trogt: 100, grumligt: 100 },
 }).map(([namn, e]) => ({ namn, fast: true, event: Object.entries(e).map(([event, procent]) => ({ event, procent, minuter: 60, visa: true })) }));
 const ENHET = [[1, 'min'], [60, 'timmar'], [1440, 'dygn']];
+const bossval = (id, onchange) => { const v = l => l.map(([v, t]) => el('option', { value: v }, t)); return el('select', { id, onchange, 'aria-label': 'Vilken boss' }, el('optgroup', { label: 'Bossar' }, v(SPEL.boss)), el('optgroup', { label: 'Sagofiskar' }, v([['slump', 'Slumpad sagofisk'], ...SPEL.saga]))); };
 // Tabellen med alla event: styrka, tid och om spelaren ska se det. kommando(lista) gör om de valda till ett kommando, vidare = de får gälla tills vidare.
 function eventval(p, kommando, klar, vidare) {
   const ord = vidare ? 'Starta' : 'Ge';
   const rader = SORTER.map(([id, namn, text, styrka]) => {
-    const r = { id, val: el('input', { type: 'checkbox', id: p + id, 'aria-label': 'Kryssa i ' + namn }), styrka: styrka !== undefined && nummer(p + id + 'P', styrka, { min: 1, 'aria-label': 'Styrka för ' + namn }), boss: id === 'boss' && [val(p + id + 'B', SPEL.boss, { 'aria-label': 'Vilken boss' }), val(p + id + 'N', [[1, 'Nivå 1'], [2, 'Nivå 2'], [3, 'Nivå 3']], { 'aria-label': 'Bossens nivå' }), val(p + id + 'O', [['', 'Där den brukar vara'], ...SPEL.omr], { 'aria-label': 'Var bossen är' })], tid: nummer(p + id + 'T', id === 'boss' ? 90 : 60, { min: 1, 'aria-label': 'Tid för ' + namn }), enhet: val(p + id + 'U', [...ENHET, ...(vidare ? [['', 'tills vidare']] : [])], { 'aria-label': 'Enhet för tiden', onchange: () => { r.tid.disabled = !r.enhet.value; } }), visa: el('input', { type: 'checkbox', id: p + id + 'V', checked: true }) };
-    r.las = () => ({ event: id, procent: r.styrka ? +r.styrka.value : 100, minuter: r.enhet.value ? Math.round(+r.tid.value * r.enhet.value) : null, visa: r.visa.checked, ...(r.boss && { boss: r.boss[0].value, niva: +r.boss[1].value, ...(r.boss[2].value && { omrade: r.boss[2].value }) }), ...(borjar.value && { start: new Date(start.value).getTime() }) });
-    r.satt = e => { if (r.styrka) r.styrka.value = e.procent; if (r.boss) { r.boss[0].value = e.boss; r.boss[1].value = e.niva || 2; r.boss[2].value = e.omrade || ''; } satttid(r, e.minuter); r.visa.checked = e.visa; };
+    const r = { id, val: el('input', { type: 'checkbox', id: p + id, 'aria-label': 'Kryssa i ' + namn }), styrka: styrka !== undefined && nummer(p + id + 'P', styrka, { min: 1, 'aria-label': 'Styrka för ' + namn }), boss: id === 'boss' && [bossval(p + id + 'B', () => r.sattboss(true)), val(p + id + 'N', [[1, 'Nivå 1'], [2, 'Nivå 2'], [3, 'Nivå 3']], { 'aria-label': 'Bossens nivå' }), val(p + id + 'O', [['', 'Där den brukar vara'], ...SPEL.omr], { 'aria-label': 'Var bossen är' })], tid: nummer(p + id + 'T', id === 'boss' ? 90 : 60, { min: 1, 'aria-label': 'Tid för ' + namn }), enhet: val(p + id + 'U', [...ENHET, ...(vidare ? [['', 'tills vidare']] : [])], { 'aria-label': 'Enhet för tiden', onchange: () => { r.tid.disabled = !r.enhet.value; } }), visa: el('input', { type: 'checkbox', id: p + id + 'V', checked: true }) };
+    r.las = () => ({ event: id, procent: r.styrka ? +r.styrka.value : 100, minuter: r.enhet.value ? Math.round(+r.tid.value * r.enhet.value) : null, visa: r.visa.checked, ...(r.boss && { boss: r.boss[0].value === 'slump' ? SPEL.saga[Math.floor(Math.random() * SPEL.saga.length)][0] : r.boss[0].value, ...(!r.boss[1].hidden && { niva: +r.boss[1].value }), ...(r.boss[2].value && { omrade: r.boss[2].value }) }), ...(borjar.value && { start: new Date(start.value).getTime() }) });
+    r.satt = e => { if (r.styrka) r.styrka.value = e.procent; if (r.boss) { r.boss[0].value = e.boss; r.boss[1].value = e.niva || 2; r.boss[2].value = e.omrade || ''; r.sattboss(); } satttid(r, e.minuter); r.visa.checked = e.visa; };
+    // en sagofisk har ingen nivå och ingen egen sjö, och är annars bara kvar i 10 minuter. ny = Melvin valde nyss: sätt den vanliga tiden
+    r.sattboss = ny => { const saga = !SPEL.boss.some(b => b[0] === r.boss[0].value); r.boss[1].hidden = saga; r.boss[2].options[0].textContent = saga ? 'I en slumpad sjö' : 'Där den brukar vara'; if (ny) satttid(r, saga ? 10 : 90); };
     r.el = el('tr', {}, el('td', {}, el('label', { class: 'val' }, r.val)), el('td', { class: 'namn' }, namn, text && el('small', {}, text)), el('td', {}, r.boss && [r.boss[0], ' ', r.boss[1], ' ', r.boss[2]] || r.styrka || el('span', { class: 'gra' }, 'Ingen'), r.styrka && ' %'), el('td', {}, r.tid, ' ', r.enhet), el('td', {}, el('label', {}, r.visa, ' Visa')), el('td', {}, gorknapp(ord, () => skicka([r]), klar)));
     return r;
   });
@@ -412,6 +545,7 @@ function kartval(andrat) {
 // Allt som har hänt: spelet skriver ner det (prototyp/dagbok.js) och servern sparar det (server/src/dagbok.js).
 const klocktid = t => new Date(t).toLocaleString('sv-SE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' });
 const sekunder = s => s < 60 ? Math.round(s) + ' s' : lang(s), sek = x => (+x || 0).toLocaleString('sv-SE') + ' s';
+const versal = o => o[0].toUpperCase() + o.slice(1);
 const saken = id => ['bat', 'spo', 'bete'].map(t => (SPEL[t].find(x => x[0] === id) || [])[1]).find(Boolean) || String(id);
 const bossen = (id, niva) => namnet('boss', id && id.id || id) + (niva ? ' nivå ' + niva : ''), fisken = f => (f[7] ? bossen(f[7], f[8]) : fisknamn(f)), hela = f => `${fisken(f)}, ${vikt(f[4])}, ${kr(f[5])}`, botten = id => (lage.bottar.find(b => b.id === id) || { namn: id }).namn;
 const FLIK = { bat: 'Båt', butik: 'Butik', hinken: 'Hinken', akvarium: 'Akvarium', index: 'Index' }, PLATS = { guld: ' på en guldplats', diamant: ' på en diamantplats', boss: '', event: ' under ett event' };
@@ -420,7 +554,7 @@ const ORDEN = Object.fromEntries([...SORTER.map(e => [e[0], e[1]]), ...['omr', '
 const HAND = {
   in: () => 'Kom in i spelet', ut: d => d[0] ? `Gick ut efter ${sekunder(d[0])}` : 'Gick ut', start: d => 'Öppnade spelet' + (d[0] ? `, version ${d[0]}` : '') + (d[1] ? `. Förra händelsen var för ${sekunder(d[1])} sedan` : ''),
   borta: () => 'Bytte app eller släckte skärmen', tillbaka: d => `Kom tillbaka efter ${sekunder(d[0])}`, laddarom: () => 'Spelet laddade om till en ny version', flik: d => 'Öppnade ' + (FLIK[d[0]] || d[0]),
-  fangst: d => `Fångade ${hela(d[0])}${PLATS[d[1]] || ''}.${d[4] === 'art' ? ' Ny art.' : d[4] === 'kombo' ? ' Ny kombination.' : ''}` + (d[2] ? ` Väntade ${sek(d[2])}, tryckte efter ${sek(d[3])}` : ''), fick: d => `Fick ${hela(d[0])}`,
+  fangst: d => `Fångade ${hela(d[0])}${d[1] === 'boss' && SPEL.saga.some(f => f[0] === d[0][0]) ? ', som var boss på kartan' : PLATS[d[1]] || ''}.${d[4] === 'art' ? ' Ny art.' : d[4] === 'kombo' ? ' Ny kombination.' : ''}` + (d[2] ? ` Väntade ${sek(d[2])}, tryckte efter ${sek(d[3])}.` : '') + (d[5] >= 0 && d[5] !== '' ? ` ${versal(dygnet(d[5]))} i spelet, ${klockslag(d[5])}.` : ''), fick: d => `Fick ${hela(d[0])}`,
   behall: d => `La ${fisken(d[0])} i hinken`, salj: d => `Sålde ${fisken(d[0])} för ${kr(d[0][5])}${d[1] === 'kort' ? ' direkt' : ' ur hinken'}`,
   saljalla: d => el('details', {}, el('summary', {}, `Sålde allt i hinken: ${fiskar(d[0])} för ${kr(d[1])}`), (d[2] || []).filter(Boolean).map(hela).join(' · ') + (d[0] > (d[2] || []).length ? ' och fler' : '')),
   miss: () => 'Hann inte trycka, fisken slapp', avbrot: d => d[0] === 'akte' ? 'Åkte iväg mitt i kastet' : 'Slutade fiska innan det nappade', platsslut: d => `Fiskade upp ${d[0] === 'guld' ? 'guldplatsen' : 'diamantplatsen'}`,
@@ -558,7 +692,7 @@ const VYER = {
     const fisk = [['Fisk', fisknamn, { sort: fisknamn }], ['Vikt', d => vikt(d[4]), { tal: 1, sort: d => d[4] }], ['Värde', d => kr(d[5]), { tal: 1, sort: d => d[5] }]];
     const fangster = tabell([...fisk, ['När', d => nar(d[6]), { sort: d => d[6] }]], { nyckel: d => d[6] + d[0], tom: 'Inga fångster sedan registret började.', sort: [3, -1] }), dagar = tabell([['Dag', d => d[0], { sort: d => d[0] }], ['Speltid', d => lang(d[1]), { tal: 1, sort: d => d[1] }], ['Fiskar', d => tal(d[2]), { tal: 1, sort: d => d[2] }], ['Level', d => d[3], { tal: 1, sort: d => d[3] }], ['Tjänat', d => kr(d[4]), { tal: 1, bred: 1, sort: d => d[4] }], ['Handlat för', d => kr(d[5]), { tal: 1, bred: 1, sort: d => d[5] }], ['Hajar', d => tal(d[6]), { tal: 1, bred: 1, sort: d => d[6] }]], { nyckel: d => d[0], sort: [0, -1] });
     const besok = tabell([['Kom', d => klocktid(d[0]), { sort: d => d[0] }], ['Gick', (d, i) => d.nu ? 'Är inne' : klocktid(d[1]), { sort: d => d[1] }], ['Hur länge', d => sekunder((d[1] - d[0]) / 1000), { tal: 1, sort: d => d[1] - d[0] }], ['Fiskar', d => tal(d[5] - d[2]), { tal: 1, sort: d => d[5] - d[2] }], ['Pengar', d => (d[6] < d[3] ? '−' : '+') + kr(Math.abs(d[6] - d[3])), { tal: 1, sort: d => d[6] - d[3] }], ['Level', d => d[4] === d[7] ? d[7] : `${d[4]} till ${d[7]}`, { tal: 1, bred: 1 }], ['Hajar', d => tal(d[8]), { tal: 1, bred: 1, sort: d => d[8] }]], { nyckel: d => d[0], tom: 'Inga besök sedan loggen började.', sort: [0, -1] });
-    const taFisk = vad => ['', d => taBort('Ta bort', '', { vad, fisk: d })], hink = tabell([...fisk, taFisk('hink')], { nyckel: d => d.join(), tom: 'Hinken är tom.', sort: [2, -1] }), akv = tabell([...fisk, taFisk('akv')], { nyckel: d => d.join(), tom: 'Akvariet är tomt.', sort: [2, -1] }), idx = tabell([['Art', d => namnet('arter', d[0]), { sort: d => namnet('arter', d[0]) }], ['Antal', d => tal(d[1]), { tal: 1, sort: d => d[1] }], ['Tyngst', d => vikt(d[2]), { tal: 1, sort: d => d[2] }], ['Bästa värde', d => kr(d[3]), { tal: 1, sort: d => d[3] }], ['Först fångad', d => datum(d[4]), { bred: 1, sort: d => d[4] }]], { nyckel: d => d[0], tom: 'Inga arter än.', sort: [1, -1] });
+    const taFisk = vad => ['', d => taBort('Ta bort', '', { vad, fisk: d })], hink = tabell([...fisk, taFisk('hink')], { nyckel: d => d.join(), tom: 'Hinken är tom.', sort: [2, -1] }), akv = tabell([...fisk, taFisk('akv')], { nyckel: d => d.join(), tom: 'Akvariet är tomt.', sort: [2, -1] }), idx = tabell([['Art', d => namnet('arter', d[0]), { sort: d => namnet('arter', d[0]) }], ['Antal', d => tal(d[1]), { tal: 1, sort: d => d[1] }], ['Tyngst', d => vikt(d[2]), { tal: 1, sort: d => d[2] }], ['Bästa värde', d => kr(d[3]), { tal: 1, sort: d => d[3] }], ['Vanligast', d => arttid(d[0]), { bred: 1, sort: d => arttid(d[0]) }], ['Först fångad', d => datum(d[4]), { bred: 1, sort: d => d[4] }]], { nyckel: d => d[0], tom: 'Inga arter än.', sort: [1, -1] });
     // sagofiskarna: hur många av varje, och en knapp för att lägga en på kroken
     const saga = tabell([['Sagofisk', d => namnet('saga', d[0]), { sort: d => namnet('saga', d[0]) }], ['Fångade', d => tal(d[1]), { tal: 1, sort: d => d[1] }], ['Tyngst', d => d[1] ? vikt(d[2]) : '', { tal: 1, bred: 1, sort: d => d[2] }], ['Bästa värde', d => d[1] ? kr(d[3]) : '', { tal: 1, sort: d => d[3] }], ['Först fångad', d => d[1] ? datum(d[4]) : '', { bred: 1, sort: d => d[4] }], ['', d => taKnapp('Lägg ut', { typ: 'saga', saga: d[0] })]], { nyckel: d => d[0], sort: [0, 1] });
     const logg = handelser('s', nr), lagret = lagervy(nr), summor = uppgifter();
@@ -691,8 +825,8 @@ const VYER = {
     ], { nyckel: d => d.id, klass: d => d.start <= lage.nu && 'inne', tom: 'Inget event för alla just nu.', sort: [2, 1] });
     const enstaka = tabell([['Spelare', d => el('a', { href: '#spelare-' + d.nr }, d.namn || 'Nr ' + d.nr), { sort: d => d.namn }], ['Event', d => eventtext(d.typ, d.procent, d), { sort: d => eventtext(d.typ, d.procent, d) }], ['Visas', d => d.visa ? 'Ja' : 'Nej'], ['Slutar', d => nar(d.till), { sort: d => d.till }],
       ['', d => gorknapp('Avsluta', { gor: 'ge', nr: [d.nr], id: slumpid('g'), gava: { typ: 'avsluta', event: d.id } }, 'Eventet avslutas när spelaren är inne och inte fiskar.')]], { nyckel: d => d.nr + d.id, tom: 'Inget just nu.', sort: [3, 1] });
-    const bossar = tabell([['Boss', d => namnet('boss', d.boss)], ['Nivå', d => d.niva || '', { tal: 1 }], ['Område', d => namnet('omr', d.omrade)], ['Kommer', d => d.start <= lage.nu ? 'Är framme nu' : nar(d.start)], ['Försvinner', d => nar(d.slut)]], { nyckel: d => d.start, klass: d => d.start <= lage.nu && 'inne' });
-    ut.append(el('h2', {}, 'Liveevent'), summa, t.el, stoppa, el('fieldset', {}, el('legend', {}, 'Starta'), rad('För', 'evVem', vem), v.el), el('h3', {}, 'Bossar som kommer av sig själva'), el('p', { class: 'gra' }, 'Var tredje timme, och den är kvar i en och en halv timme. Nivå 3 kommer en gång per dygn, nivå 1 och 2 varannan gång. Lägger du in en egen boss visas den i stället så länge den är framme.'), bossar.el, el('h3', {}, 'Event som enstaka spelare har'), el('p', { class: 'gra' }, 'Ge event till en eller flera spelare på sidan Spelare.'), enstaka.el);
+    const bossar = tabell([['Boss', d => namnet('boss', d.boss)], ['Nivå', d => d.niva || 'Sagofisk'], ['Område', d => namnet('omr', d.omrade)], ['Kommer', d => d.start <= lage.nu ? 'Är framme nu' : nar(d.start)], ['Försvinner', d => nar(d.slut)]], { nyckel: d => d.boss + d.start, klass: d => d.start <= lage.nu && 'inne' });
+    ut.append(el('h2', {}, 'Liveevent'), summa, t.el, stoppa, el('fieldset', {}, el('legend', {}, 'Starta'), rad('För', 'evVem', vem), v.el), el('h3', {}, 'Bossar som kommer av sig själva'), el('p', { class: 'gra' }, 'Var tredje timme, och den är kvar i en och en halv timme. Nivå 3 kommer en gång per dygn, nivå 1 och 2 varannan gång. Varje hel timme är det också 1 procents chans att en sagofisk kommer, och den är bara kvar i 10 minuter. Lägger du in en egen boss visas den i stället så länge den är framme. En sagofisk går alltid före de andra bossarna.'), bossar.el, el('h3', {}, 'Event som enstaka spelare har'), el('p', { class: 'gra' }, 'Ge event till en eller flera spelare på sidan Spelare.'), enstaka.el);
     return { rita() {
       const nu = lage.event.filter(e => e.start <= lage.nu).length, sen = lage.event.length - nu; summa.textContent = `${nu || 'Inget'} event pågår för alla spelare` + (sen ? `, ${sen} är ${sen === 1 ? 'planerat' : 'planerade'}.` : '.');
       bossar.rita(lage.bossar || []); t.rita(lage.event); stoppa.hidden = lage.event.length < 2; v.rita(); if (register) enstaka.rita(register.rader.flatMap(r => (r.event || []).filter(e => e.till > lage.nu).map(e => ({ ...e, nr: r.nr, namn: r.namn }))));
@@ -706,7 +840,7 @@ const VYER = {
     const har = (titel, k) => fordelning(titel, s => SPEL[k].map(x => [x[0], x[1], s[k][x[0]] || 0])), F = [fordelning('Level', s => Object.entries(s.level).map(([k, n]) => [+k.slice(1), `${+k.slice(1) * 10 || 1} till ${+k.slice(1) * 10 + 9}`, n]).sort((a, b) => a[0] - b[0])), har('Båt', 'bat'), har('Spö', 'spo'), har('Bete', 'bete'), har('Öppna områden', 'omr'), fordelning('Version', s => Object.values(Object.entries(s.version).reduce((m, [k, n]) => { const [v, nr] = k.split(' '), d = { version: v === '-' ? null : { v, nr: +nr } }, t = versionen(d); (m[t] ||= [senaste(d) ? 1e9 : +nr || 0, t, 0])[2] += n; return m; }, {})).sort((a, b) => b[0] - a[0]))], ruta2 = el('div', { class: 'spalter' }, F.map(f => f.el));
     const dagar = tabell([['Dag', d => d[0], { sort: d => d[0] }], ['Spelare', d => stapel(d[1], d.max[1]), { sort: d => d[1] }], ['Speltid', d => lang(d[2]), { tal: 1, sort: d => d[2] }], ['Fiskar', d => stapel(d[3], d.max[3]), { sort: d => d[3] }]], { nyckel: d => d[0], sort: [0, -1] });
     const fangster = tabell([...spelare, ['Fisk', d => fisknamn(d[2])], ['Vikt', d => vikt(d[2][4]), { tal: 1, bred: 1, sort: d => d[2][4] }], ['Värde', d => kr(d[2][5]), { tal: 1, sort: d => d[2][5] }], ['När', d => nar(d[2][6]), { sort: d => d[2][6] }]], { nyckel: d => d[0] + '|' + d[2][6] + d[2][0], tom: 'Inga fångster än.', sort: [4, -1] });
-    const arter = tabell([['Art', d => namnet('arter', d[0]), { sort: d => namnet('arter', d[0]) }], ['Fångade', d => tal(d[1]), { tal: 1, sort: d => d[1] }], ['Spelare som har den', d => tal(d[2]), { tal: 1, sort: d => d[2] }]], { nyckel: d => d[0], sort: [1, -1] }), ingen = el('p', { class: 'gra' });
+    const arter = tabell([['Art', d => namnet('arter', d[0]), { sort: d => namnet('arter', d[0]) }], ['Fångade', d => tal(d[1]), { tal: 1, sort: d => d[1] }], ['Spelare som har den', d => tal(d[2]), { tal: 1, sort: d => d[2] }], ['Vanligast', d => arttid(d[0]), { bred: 1, sort: d => arttid(d[0]) }]], { nyckel: d => d[0], sort: [1, -1] }), ingen = el('p', { class: 'gra' });
     ut.append(el('h2', {}, 'Statistik'), summa, el('h3', {}, 'Dag för dag'), dagar.el, el('h3', {}, 'Topplistor'), ruta, el('h3', {}, 'Senaste fångsterna, alla spelare'), fangster.el, el('h3', {}, 'Vad spelarna har'), ruta2, el('details', {}, el('summary', {}, 'Alla arter'), ingen, arter.el));
     let sagt = null;
     return { rita() {
@@ -748,6 +882,7 @@ function start(sparat) {
   $('live').onchange = () => { try { localStorage.setItem('live', $('live').checked ? 'ja' : 'nej'); } catch (e) {} $('live').checked ? uppdatera() : clearTimeout(klocka); };
   $('igen').onclick = async () => { $('igen').disabled = true; await uppdatera(); $('igen').disabled = false; };
   document.addEventListener('visibilitychange', () => document.hidden ? clearTimeout(klocka) : $('live').checked && !pagar && uppdatera());
+  setInterval(() => { if (lage) $('dygn').textContent = dygntext(); }, 1000);
   uppdatera();
 }
 window.claude?.hot?.snapshot?.(() => ({ skrivet: { ...skrivet } }));

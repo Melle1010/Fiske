@@ -33,7 +33,7 @@ assert.deepStrictEqual([...a.ser.values()][0].slice(1), [X - 500, Y, 1, 0, 1, 'l
 assert.strictEqual(c.ser.size, 0, 'c är för långt bort');
 assert.deepStrictEqual([...a.namn.values()], [['Testbåten', 12]], 'namn och level'); assert.strictEqual(b.namn.size, 0, 'a har inget namn (gammal version av spelet)');
 // guld- och diamantplatserna: alla får samma, en gång när de ansluter
-for (const s of [a, b, c]) { assert(s.platser[0].allt === 1 && s.platser[0].platser.length > 1); assert(s.platser.slice(1).every(m => m.allt === 0)); }
+for (const s of [a, b, c]) { assert(Math.abs(s.platser[0].klocka - Date.now()) < 60e3, 'serverns klocka följer med, för dag och natt (dygn.js)'); assert(s.platser[0].allt === 1 && s.platser[0].platser.length > 1); assert(s.platser.slice(1).every(m => m.allt === 0)); }
 const p = s => s.platser[0].platser.map(q => q.slice(0, 5)); assert.deepStrictEqual(p(a), p(b)); assert.deepStrictEqual(p(a), p(c));
 console.log(p(a).filter(q => q[1] === 'guld').length, 'guldplatser och', p(a).filter(q => q[1] === 'diamant').length, 'diamantplatser');
 // båtens utseende följer med namnet, och det som inte ser ut som ett utseende släpps inte igenom

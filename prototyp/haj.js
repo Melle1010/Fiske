@@ -160,7 +160,7 @@ void main(){
  vec4 mvPosition=viewMatrix*w;gl_Position=projectionMatrix*mvPosition;
  #include <clipping_planes_vertex>
 }`;
-const FRAGMENT = `varying vec3 vB,vN,vW;varying float vTyp,vIn;uniform vec3 uSol;uniform float uMork,uGuld;
+const FRAGMENT = `varying vec3 vB,vN,vW;varying float vTyp,vIn;uniform vec3 uSol,uDag;uniform float uMork,uGuld;
 #include <clipping_planes_pars_fragment>
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
@@ -194,6 +194,7 @@ void main(){
  vec3 R=reflect(-V,N);float s=max(dot(R,uSol),0.),f=pow(1.-max(dot(N,V),0.),4.);
  if(guld>0.){float g=R.y*.5+.5+.05*sin(x*5.+y*3.);vec3 m=mix(vec3(.50,.26,.03),vec3(.93,.60,.09),smoothstep(.05,.5,g));m=mix(m,vec3(1.,.83,.30),smoothstep(.5,1.05,g));c=mix(c,m*(.72+.34*d+.12*him)+vec3(1.,.85,.5)*pow(s,14.)*.35,min(guld,1.));f*=1.-.7*min(guld,1.);blank*=1.-.6*min(guld,1.);}   // guld speglar himlen ljust och vattnet mörkt
  c+=(vec3(1.,.97,.9)*(pow(s,48.)*.55+pow(s,9.)*.09)+vec3(.75,.86,.96)*(f*.28+pow(max(R.y,0.),6.)*.05))*blank*skugga;   // blöt och blank
+ c*=mix(uDag,vec3(1.),.15);                         // mörkare på natten (dygn.js)
  if(vTyp>2.5&&vTyp<3.5)c=mix(c,mix(vec3(1.,.20,.04),vec3(1.,.80,.36),pow(max(dot(N,V),0.),3.)),uMork);   // den mörka hajens ögon glöder
  gl_FragColor=vec4(c,1.);}`;
 
@@ -201,6 +202,7 @@ void main(){
 function vittSkum(THREE, h) {
   const N = 130, vp = new Float32Array(N * 3).fill(-99), vv = new Float32Array(N * 3), vg = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(vp, 3));
   const vitt = new THREE.Points(vg, new THREE.PointsMaterial({ size: .34, map: h.prick, color: 0xf6fbff, transparent: true, opacity: .62, depthWrite: false }));
+  if (h.tona) h.tona(vitt.material);
   vitt.frustumCulled = false; vitt.visible = false; h.scene.add(vitt);
   let vi = 0;
   function kasta(x, z, n, bred, upp) {
@@ -219,7 +221,7 @@ function vittSkum(THREE, h) {
 // h = { scene, kamera, speglad, plaska, prick, SOL, OGA } från pov3d.js. Ger { uppdatera, gom }.
 function bygg3D(THREE, h) {
   const mat = new THREE.ShaderMaterial({ side: THREE.DoubleSide, clipping: true, vertexShader: VERTEX, fragmentShader: FRAGMENT,
-    uniforms: { uGap: { value: 0 }, uBoj: { value: 0 }, uBage: { value: 0 }, uFas: { value: 0 }, uSol: { value: h.SOL }, uMork: { value: 0 }, uGuld: { value: 0 } } });
+    uniforms: { uGap: { value: 0 }, uBoj: { value: 0 }, uBage: { value: 0 }, uFas: { value: 0 }, uSol: { value: h.SOL }, uMork: { value: 0 }, uGuld: { value: 0 }, uDag: { value: window.DYGN ? window.DYGN.ton : [1, 1, 1] } } });
   const haj = new THREE.Group(), kropp = h.speglad(new THREE.Mesh(byggForm(THREE), mat)), u = mat.uniforms;
   kropp.userData.spegel.uniforms = u; kropp.frustumCulled = false;
   haj.rotation.order = 'YZX'; haj.add(kropp); haj.visible = false; h.scene.add(haj);
@@ -233,6 +235,7 @@ function bygg3D(THREE, h) {
   // skuggan under ytan och skummet efter fenan
   const platt = (farg, ordning) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: h.prick, color: farg, transparent: true, depthWrite: false })); m.renderOrder = ordning; m.visible = false; h.scene.add(m); return m; };
   const skugga = platt(0x04121f, 1), skum = [0, 1, 2, 3, 4, 5].map(() => platt(0xffffff, 2));
+  skum.forEach(m => h.tona && h.tona(m.material));
   const { vitt, kasta, flyg, gomSkum } = vittSkum(THREE, h);
   // fiskens utseende: samma bild, men tonad (över 1 = ljusare)
   const TON = { guldig: [1.9, 1.25, .4], mork: [.45, .45, .5], albino: [1.7, 1.7, 1.65], silvrig: [1.25, 1.35, 1.5], glodande: [1, 1.7, 1.4], kristall: [1.1, 1.5, 1.8], diamant: [1.4, 1.7, 1.9] };

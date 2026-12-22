@@ -156,7 +156,8 @@ function bygg(THREE, h, u, boss) {
   const uN = { uFarg: { value: new THREE.Vector3(1, 1, 1) }, uK: { value: 0 } };
   const natt = lagg(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, uniforms: uN,
     vertexShader: 'varying vec2 vP;void main(){vP=position.xy;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'uniform vec3 uFarg;uniform float uK;varying vec2 vP;void main(){gl_FragColor=vec4(mix(vec3(1.),uFarg,uK*(.78+.22*min(1.,dot(vP,vP)))),1.);}' })), -10);
-  let morker = 0, blixtrar = 0; natt.onBeforeRender = r => { uN.uK.value = r.getRenderTarget() ? 0 : morker * (1 - blixtrar); };
+  let morker = 0, blixtrar = 0; natt.onBeforeRender = r => { uN.uK.value = r.getRenderTarget() ? 0 : morker * (1 - blixtrar) * (1 - .8 * (window.DYGN ? window.DYGN.morker : 0));      // på natten är det redan mörkt
+  };
 
   const uFl = { uBoj: u.uBoj, uFas: u.uFas, uL: u.uL, uT: u.uT, uLut: { value: .6 }, uKraft: { value: 1 }, uBrus: { value: brus } };
   const flamma = spegla(lagg(new THREE.Mesh(tom(), new THREE.ShaderMaterial({ ...premul, clipping: true, vertexShader: FLAMMA_V, fragmentShader: FLAMMA_F, uniforms: uFl })), -2, boss));

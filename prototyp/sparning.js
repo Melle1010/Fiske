@@ -45,6 +45,15 @@ function reparera(s, kand) {
     const p = s.batPlats;
     if (arObjekt(p) && isFinite(tal(p.x, NaN)) && isFinite(tal(p.y, NaN))) p.h = tal(p.h, 0); else delete s.batPlats;
   }
+  // profilen (profil.js): det som saknas eller är trasigt får ett nytt värde där
+  if (s.profil !== undefined) {
+    const p = s.profil;
+    if (arObjekt(p)) {
+      if (typeof p.namn !== 'string' || !p.namn.trim()) delete p.namn;
+      if (!(tal(p.tid, -1) >= 0)) delete p.tid;
+      if (!(tal(p.start, 0) > 0)) delete p.start;
+    } else delete s.profil;
+  }
   return s;
 }
 

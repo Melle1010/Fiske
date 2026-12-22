@@ -646,7 +646,8 @@ function ritaIdxStat() {
   const poster = Object.entries(S.idx);
   const el = $('#idxStat');
   $('#idxStatRubrik').hidden = !poster.length;
-  if (!poster.length) { el.innerHTML = ''; return; }
+  const profil = '<button class="profil-kort"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="12" cy="8" r="4.2"/><path d="M4 20.5c1-4.4 4-6.3 8-6.3s7 1.9 8 6.3"/></svg>Profil</button>';   // öppnas av profil.js
+  if (!poster.length) { el.innerHTML = profil; return; }
   let tot = 0, tung = null, dyr = null, mest = null;
   for (const [id, e] of poster) {
     tot += e.antal;
@@ -662,7 +663,8 @@ function ritaIdxStat() {
     + ruta('Mest värdefulla', kr(dyr[1].bast), fullNamn(dyr[0], dyr[1].bastF))
     + ruta('Fångade fiskar', tot.toLocaleString('sv-SE'), S.totKg ? 'Totalt ' + vikt(S.totKg) : '')
     + ruta('Mest fångad', esc(SP[mest[0]].namn), mest[1].antal.toLocaleString('sv-SE') + ' st')
-    + ruta('Guldiga arter', `${guld} av ${ARTER.length}`, 'Alla kombinationer');
+    + ruta('Guldiga arter', `${guld} av ${ARTER.length}`, 'Alla kombinationer')
+    + profil;
 }
 function ritaIndex() {
   indexGammalt = !syns('index'); if (indexGammalt) return;

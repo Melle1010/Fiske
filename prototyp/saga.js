@@ -1,0 +1,60 @@
+// ================= SAGOFISKAR =================
+// Tio stora fantasifiskar (Melvin 2026-12-22). De finns bara på kroken: en jätteliten chans varje gång man kastar, var man än är.
+// Nappar en blir det samma kamp som mot en boss (boss.js), men den orkar bara tre drag. Man kan inte förlora: slutar man mitt i,
+// eller stänger spelet, är samma fisk kvar på nästa kast och lika trött.
+//
+// Utrustning, platser och liveevent påverkar inte chansen. De man inte har fångat kommer först, så att alla tio går att få.
+// De räknas för sig (S.saga) och inte bland de 124 arterna, så "Komplett", fiskekorten och gamla sparade spel tappar ingenting.
+//   S.saga   = { id: { antal, tyngst, bast, forst } }   de man har fångat
+//   S.sagaNu = { id, kraft, fro }                       den man slåss mot just nu. fro bestämmer vikten och värdet
+//
+// Lägg till en: en rad här och bilderna från fiskar/saga/rita_saga.py, sedan node test/sparfiler.js --lagg-till
+//   boss.js    kampen: borja(fisk)          bat.js     frågar slump() när flötet landar
+//   app.js     sagoFisk(), fångstkortet och indexet          saga.css   kortens bakgrund
+// Testa: Saga.nasta = 'drakgaddan' i konsolen, så nappar den på nästa kast.
+(() => {
+const CHANS = 1 / 1000;       // per kast, för någon av de tio
+const ORK = 3;                // så många drag orkar den (plupparna högst upp)
+const VARDE = 3;              // gånger snittet för en boss på samma level (BOSS_SNITT i app.js). En boss på nivå 3 är värd 2
+// min/max = kilo. langd = meter i 3D-vyn, tjock = kroppens bredd mot höjden, oga = var ögat är i bilden (0–1), som i boss.js
+const FISKAR = [
+  { id: 'drakgaddan', namn: 'Drakgäddan', latin: 'Esox draconis', min: 400, max: 900, langd: 8.2, tjock: .62, oga: [.87, .59] },
+  { id: 'enhorningslaxen', namn: 'Enhörningslaxen', latin: 'Salmo unicornis', min: 250, max: 600, langd: 7.6, tjock: .62, oga: [.84, .456] },
+  { id: 'fenixfisken', namn: 'Fenixfisken', latin: 'Perca phoenix', min: 200, max: 500, langd: 7.4, tjock: .6, oga: [.892, .5] },
+  { id: 'isdrottningen', namn: 'Isdrottningen', latin: 'Sander glacialis', min: 300, max: 700, langd: 7.6, tjock: .62, oga: [.882, .544] },
+  { id: 'mankarpen', namn: 'Månkarpen', latin: 'Cyprinus lunaris', min: 400, max: 900, langd: 6.6, tjock: .58, oga: [.883, .53] },
+  { id: 'trollmalen', namn: 'Trollmalen', latin: 'Silurus trollus', min: 600, max: 1400, langd: 7.8, tjock: .85, oga: [.867, .47] },
+  { id: 'nackrosfisken', namn: 'Näckrosfisken', latin: 'Carassius nymphaeus', min: 250, max: 550, langd: 6.8, tjock: .56, oga: [.893, .48] },
+  { id: 'askhajen', namn: 'Åskhajen', latin: 'Lamna tonitrus', min: 900, max: 2000, langd: 8.4, tjock: .75, oga: [.884, .51] },
+  { id: 'sjokungen', namn: 'Sjökungen', latin: 'Rex aquarum', min: 800, max: 1800, langd: 7.4, tjock: .62, oga: [.89, .52] },
+  { id: 'storsjoodjuret', namn: 'Storsjöodjuret', latin: 'Serpens storsjoensis', min: 2000, max: 5000, langd: 9.8, tjock: .8, oga: [.93, .42] },
+];
+// saga = skiljer dem från arterna i data.js. img = kortet och indexet, bild = 3D-vyn
+for (const f of FISKAR) Object.assign(f, { saga: true, r: 'l', look: 'vanlig', img: `img/saga/${f.id}.webp`, bild: `img/saga/${f.id}-stor.webp` });
+const FISK = Object.fromEntries(FISKAR.map(f => [f.id, f]));
+const S = () => window.SPEL.S;
+
+// Vilken sagofisk nappar på det här kastet? Oftast ingen (null). Syns inte för spelaren förrän den har huggit.
+function slump() {
+  const s = S(), kvar = s.sagaNu && FISK[s.sagaNu.id], bestamd = FISK[Saga.nasta] || FISK[s.nasta && s.nasta[0] && s.nasta[0].sp];      // s.nasta = Melvin har bestämt nästa fångst (gavor.js)
+  let f = kvar || bestamd || null;
+  if (!f && Math.random() < CHANS) {
+    const nya = FISKAR.filter(x => !(s.saga && s.saga[x.id])), lista = nya.length ? nya : FISKAR;
+    f = lista[Math.floor(Math.random() * lista.length)];
+  }
+  if (f) new Image().src = f.bild;              // hämtas medan man väntar på napp
+  return f;
+}
+// kampen börjar: härifrån är fisken spelarens, även om spelet stängs. Ger hur mycket den orkar
+function borja(f) {
+  const s = S();
+  if (!s.sagaNu || s.sagaNu.id !== f.id) {
+    if (Saga.nasta === f.id) Saga.nasta = ''; else if (s.nasta && s.nasta[0] && s.nasta[0].sp === f.id) s.nasta.shift();
+    s.sagaNu = { id: f.id, kraft: ORK, fro: Math.random().toString(36).slice(2) }; window.SPEL.spara();
+  }
+  return s.sagaNu.kraft = Math.max(1, Math.min(ORK, Math.round(s.sagaNu.kraft) || ORK));
+}
+function drag(kraft) { if (S().sagaNu) { S().sagaNu.kraft = kraft; window.SPEL.spara(); } }
+
+const Saga = window.Saga = { CHANS, ORK, VARDE, FISKAR, FISK, slump, borja, drag, nasta: '' };
+})();

@@ -228,7 +228,8 @@ function bygg(THREE, h, u, boss) {
   let form = null, sort = 'eld', niva = 1, E = ELEMENT.eld, rest = {}, sparT = 0, si = 0;
   // m = kroppen från byggKropp (eller null medan bilden laddas), b = bossen, n = nivån
   function stall(b, n, m) {
-    niva = n; sort = b.element; E = ELEMENT[sort]; form = null; const pa_ = n > 1;
+    niva = n; sort = b.element; E = ELEMENT[sort] || ELEMENT.eld; form = null;      // sagofiskarna (saga.js) har inget element
+    const pa_ = n > 1;
     f1.set(...E.f1); f2.set(...E.f2); u.uTon.value.set(...(E.ton[n] || [1, 1, 1])); u.uTyp.value = E.typ; u.uNiva.value = 0;
     for (const o of [flamma, tagg, ...ogon]) o.visible = false; slackAllt();
     if (!m || !pa_) return;

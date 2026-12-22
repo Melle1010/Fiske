@@ -9,12 +9,16 @@
 // Dessutom kommer två saker av sig själva: ett slumpat event varannan timme i en kvart (AUTO nedan), och en boss var tredje timme (Boss.auto i boss.js).
 // "visa": false = eventet gäller, men syns inte: ingen ikon, inget kort och inga realappar.
 // Nya sorters event läggs till i TYPER, i EVENT i server/src/register.js och i EVENT i dashboard/sida.html (test/live.js kollar att de är lika).
-// Alla event är till spelarens fördel. Finns det flera av samma sort gäller det bästa.
+// De negativa eventen (Melvin 2026-12-22) är motsatserna: mindre tur, långsammare napp, dyrare butik, fler hajar. De startas bara från
+// dashboarden (eller live.json), gäller bara en tid och tar aldrig bort något som spelaren har. Finns det flera av samma sort gäller det
+// starkaste, och är både ett bra och ett dåligt event igång räknas båda.
 (() => {
 const stig = (d, bredd = 5) => `<path d="${d}" fill="none" stroke="#fff" stroke-width="${bredd}" stroke-linecap="round" stroke-linejoin="round"/>`, yta = d => `<path d="${d}" fill="#fff"/>`;
 const fisk = (x, y, s, v = 0) => `<g transform="translate(${x} ${y}) rotate(${v}) scale(${s})"><path d="M-27 0 C-16 -17 9 -17 19 -2 L32 -13 C29 -4 29 4 32 13 L19 2 C9 17 -16 17 -27 0Z" fill="#fff"/><circle cx="-15" cy="-3" r="2.8" fill="var(--lc)"/></g>`;
 const glans = (x, y, s) => yta(`M${x} ${y - s} L${x + s * .24} ${y - s * .24} L${x + s} ${y} L${x + s * .24} ${y + s * .24} L${x} ${y + s} L${x - s * .24} ${y + s * .24} L${x - s} ${y} L${x - s * .24} ${y - s * .24}Z`);
 const FISKA = { knapp: 'Ut och fiska', knappKlass: 'gron', vy: 'bat' }, HANDLA = { klass: 'rea', knapp: 'Till butiken', knappKlass: 'guld', vy: 'butik', marke: p => `−${p} %` }, plus = p => `+${p} %`;
+const NEGATIV = { negativ: true, klass: 'minus', knappKlass: 'gron' }, struken = bild => bild + '<path d="M12 12 L68 62" stroke="var(--lc)" stroke-width="13"/>' + stig('M14 10 L68 60', 6);
+const MINUS = { ...FISKA, ...NEGATIV, hogst: 95, minus: p => 1 - p / 100, marke: p => `−${p} %` }, DYRT = { ...HANDLA, ...NEGATIV, hogst: 500, minus: p => 1 / (1 + p / 100), marke: plus };      // dyrare = en rea åt andra hållet
 // ger = det eventet ändrar: LIVE.mer(ger) är 1,5 vid 50 %. Där det används står i filen inom parentes.
 // rea = det som blir billigare: kategorierna i utrustning.js och kort (fiskekorten i omraden.js). hogst = högsta procent (annars 500).
 const TYPER = {
@@ -57,10 +61,31 @@ const TYPER = {
     text: p => `Allt du fångar höjer din level ${p} % mer.`, bild: stig('M14 40 L40 16 L66 40 M14 66 L40 42 L66 66', 9) },
   medvind: { namn: 'Medvind', klass: 'sjo', ger: 'fart', hogst: 100, marke: plus, knapp: 'Ut på sjön', knappKlass: 'gron', vy: 'bat',      // (bat.js)
     text: p => `Båten åker ${p} % snabbare.`, bild: stig('M8 28 H46 a10 10 0 1 0 -10 -10') + stig('M8 42 H62 a10 10 0 1 1 -10 10') + stig('M8 56 H32 a8 8 0 1 1 -8 8') },
+  // ---------- negativa event: minus = vad det som eventet ändrar gångras med ----------
+  otur: { namn: 'Otur', ger: 'tur', ...MINUS, text: p => `Du har ${p} % mindre tur. Då är det svårare att få sällsynta fiskar.`, bild: () => struken(TYPER.extratur.bild) },
+  vanligaarter: { namn: 'Bara vanliga arter', ger: 'art', ...MINUS, text: () => 'Det är svårare att få de ovanliga arterna.', bild: () => struken(TYPER.arttur.bild) },
+  sammaarter: { namn: 'Samma arter igen', ger: 'nyart', ...MINUS, text: () => 'Det är svårare att få arter som du inte har fångat än.', bild: () => struken(TYPER.nyaarter.bild) },
+  smafisk: { namn: 'Småfisk', ger: 'storlek', ...MINUS, text: () => 'Fiskarna är mindre än vanligt.', bild: fisk(24, 24, .42) + fisk(54, 38, .42) + fisk(26, 56, .42) },
+  graafiskar: { namn: 'Grå fiskar', ger: 'variant', ...MINUS, text: () => 'Det är svårare att få fiskar som ser ovanliga ut.', bild: () => struken(TYPER.varianter.bild) },
+  trogt: { namn: 'Trögt fiske', ger: 'napp', ...MINUS, hogst: 500, minus: p => 1 / (1 + p / 100), marke: p => `+${p} % väntan`, text: p => `Det tar ${p} % längre tid innan det nappar.`,
+    bild: '<circle cx="40" cy="40" r="30" fill="none" stroke="#fff" stroke-width="7"/>' + stig('M40 22 V41 L53 49', 6) },
+  snabbfisk: { namn: 'Fisken släpper fort', ger: 'tryck', ...MINUS, hogst: 70, marke: p => `−${p} % tid`, text: () => 'Fisken släpper snabbare. Tryck fort när det nappar.', bild: fisk(44, 40, 1) + stig('M4 26 H20 M2 40 H12 M4 54 H20') },      // tiden att trycka (bat.js)
+  enfisk: { namn: 'En fisk i taget', ger: 'enfisk', ...MINUS, minus: null, utan: true, hogst: 500, marke: () => 'Högst 1', text: () => 'Du får bara en fisk på varje kast.', bild: () => struken(TYPER.flerfisk.bild) },      // (app.js)
+  grumligt: { namn: 'Grumligt vatten', ger: 'grumligt', ...MINUS, minus: null, utan: true, hogst: 500, marke: () => 'Inget guld', text: () => 'Guldplatserna och diamantplatserna är borta just nu.', bild: () => struken(TYPER.guldfiske.bild) },      // (platser.js)
+  hajvarning: { namn: 'Hajvarning', ger: 'haj', ...MINUS, minus: null, hogst: 5000, marke: () => 'Fler hajar', text: () => 'Det är gott om hajar i vattnet. De biter oftare än vanligt.', bild: yta('M16 54 C22 30 38 14 58 12 C50 24 50 40 56 54Z') + stig('M6 66 q9 -6 17 0 t17 0 t17 0 t17 0') },      // (haj.js)
+  lagtpris: { namn: 'Dåligt betalt', ger: 'pris', ...MINUS, hogst: 90, text: p => `Fiskarna du fångar nu är värda ${p} % mindre.`, bild: () => struken(TYPER.fiskpris.bild) },
+  akvarietrott: { namn: 'Akvariet tjänar mindre', ger: 'akvarium', ...MINUS, hogst: 100, knapp: 'Till akvariet', vy: 'akvarium', text: p => `Fiskarna i akvariet tjänar ${p} % mindre.`, bild: () => struken(TYPER.akvarium.bild) },
+  langsamlevel: { namn: 'Långsammare level', ger: 'xp', ...MINUS, hogst: 100, text: p => `Allt du fångar höjer din level ${p} % mindre.`, bild: () => struken(TYPER.merxp.bild) },
+  motvind: { namn: 'Motvind', ger: 'fart', ...MINUS, hogst: 80, knapp: 'Ut på sjön', text: p => `Båten åker ${p} % långsammare.`, bild: () => `<g transform="matrix(-1 0 0 1 80 0)">${TYPER.medvind.bild}</g>` },
+  dyrabatar: { namn: 'Dyra båtar', rea: ['bat'], ...DYRT, text: p => `Alla båtar i butiken är ${p} % dyrare.`, bild: () => TYPER.batrea.bild },
+  dyraspon: { namn: 'Dyra spön', rea: ['spo'], ...DYRT, text: p => `Alla spön i butiken är ${p} % dyrare.`, bild: () => TYPER.sporea.bild },
+  dyrabeten: { namn: 'Dyra beten', rea: ['bete'], ...DYRT, text: p => `Alla beten i butiken är ${p} % dyrare.`, bild: () => TYPER.betesrea.bild },
+  dyrakort: { namn: 'Dyra fiskekort', rea: ['kort'], ...DYRT, knapp: 'Ut på sjön', vy: 'bat', text: p => `Fiskekorten till nya områden är ${p} % dyrare.`, bild: () => TYPER.kortrea.bild },
+  alltdyrare: { namn: 'Allt är dyrare', rea: ['spo', 'bete', 'bat', 'kort'], ...DYRT, text: p => `Allt i butiken och alla fiskekort är ${p} % dyrare.`, bild: () => TYPER.allrea.bild },
   // en jättefisk på kartan. Raden har också boss (vilken), niva (1–3) och ibland omrade (var), och namn, text och bild kommer från den bossen (typ i boss.js)
   boss: { namn: 'Boss', klass: 'boss', utan: true, knapp: 'Åk dit', knappKlass: 'boss-knapp', vy: 'bat', av: e => window.Boss ? window.Boss.typ(e) : null },
 };
-for (const id in TYPER) { TYPER[id].id = id; TYPER[id].hogst ||= TYPER[id].rea ? 90 : 500; }
+for (const id in TYPER) { if (typeof TYPER[id].bild === 'function') TYPER[id].bild = TYPER[id].bild(); TYPER[id].id = id; TYPER[id].hogst ||= TYPER[id].rea ? 90 : 500; }
 const TILLSVIDARE = 1e6;                     // timmar
 // gör om raderna till event som spelet förstår; rader med fel hoppas över (test/live.js varnar för dem innan spelet läggs ut)
 function tolka(json) {
@@ -69,13 +94,15 @@ function tolka(json) {
     const start = typeof e.start === 'number' ? e.start : Date.parse(e.start), timmar = +e.timmar;
     let typ = Object.keys(TYPER).includes(e.typ) && TYPER[e.typ]; if (typ && typ.av) { const mer = typ.av(e); typ = mer && { ...typ, ...mer }; }
     const procent = Math.round(e.procent === undefined && typ && typ.utan ? 100 : +e.procent);      // utan = eventet har ingen styrka
-    if (!typ || !start || !(timmar > 0) || !(procent > 0) || (typ.rea && procent > 90)) return null;
+    if (!typ || !start || !(timmar > 0) || !(procent > 0) || (typ.rea && !typ.minus && procent > 90)) return null;
     return { id: typeof e.id === 'string' && /^[a-z0-9]{1,30}$/i.test(e.id) ? e.id : e.typ + (e.boss || '') + start, typ, start, slut: start + timmar * 3600e3, procent: Math.min(procent, typ.hogst), visa: e.visa !== false, vidare: timmar >= TILLSVIDARE };
   }).filter(Boolean);
 }
 let schema = [], egna = [], server = [], aktiva = [], synliga = [];     // aktiva = alla som gäller nu, synliga = de som visas, ett av varje sort
 const lyssnare = [], alla = () => [...schema, ...egna, ...server];
-const bast = (kollar, lista = aktiva) => lista.filter(e => kollar(e.typ)).reduce((m, e) => Math.max(m, e.procent), 0);   // flera samtidigt: det bästa gäller
+const bast = (kollar, lista = aktiva) => lista.filter(e => !e.typ.minus && kollar(e.typ)).reduce((m, e) => Math.max(m, e.procent), 0);   // flera samtidigt: det starkaste gäller
+const minst = (kollar, lista = aktiva) => lista.filter(e => e.typ.minus && kollar(e.typ)).reduce((m, e) => Math.min(m, e.typ.minus(e.procent)), 1);      // och det starkaste av de negativa
+const ganger = (vad, lista) => (1 + bast(t => t.ger === vad, lista) / 100) * minst(t => t.ger === vad, lista);
 // en rea finns bara om det finns något kvar att köpa, och en boss bara tills man har fångat den
 const kvar = kat => kat === 'kort' ? !!window.UPPLASNING && window.UPPLASNING.lista.some(o => !window.UPPLASNING.upplast(o.id)) : !window.utrustning || window.utrustning.kvar(kat);
 const nyttigt = e => e.typ.nyttigt ? e.typ.nyttigt(e.id) : !e.typ.rea || e.typ.rea.some(kvar);
@@ -132,17 +159,17 @@ window.LIVE = {
     server = tolka({ event: rader }); uppdatera();
     try { minns.setItem(NYCKEL, JSON.stringify(rader)); } catch (e) {}
   },
-  rea: kategori => bast(t => t.rea && t.rea.includes(kategori)),                                // procent billigare just nu (0 = ingen rea)
-  lapp: kategori => bast(t => t.rea && t.rea.includes(kategori), synliga) && LIVE.rea(kategori),   // procent på realappen (0 = ingen lapp, reans pris gäller ändå)
-  mer: vad => 1 + bast(t => t.ger === vad) / 100,
-  har: vad => aktiva.some(e => e.typ.ger === vad), syns: vad => synliga.some(e => e.typ.ger === vad),
+  rea: kategori => { const k = t => t.rea && t.rea.includes(kategori), dyrt = minst(k); return dyrt < 1 ? 100 - (100 - bast(k)) / dyrt : bast(k); },      // procent billigare just nu (0 = ingen rea, mindre än 0 = dyrare)
+  lapp: kategori => synliga.some(e => e.typ.rea && e.typ.rea.includes(kategori)) ? Math.round(LIVE.rea(kategori)) : 0,   // procent på lappen i butiken (0 = ingen lapp, priset gäller ändå)
+  mer: vad => ganger(vad),                                 // under 1 när ett negativt event är starkast
+  har: vad => aktiva.some(e => e.typ.ger === vad && !e.typ.minus), syns: vad => synliga.some(e => e.typ.ger === vad && !e.typ.minus),
   tur: () => LIVE.mer('tur'),                              // turen gånger detta just nu (se rollCatch i app.js)
   // samma som mer(), i genomsnitt under en tid som har varit (akvariet medan spelet var stängt)
   snitt(vad, fran, till) {
     const auto = []; for (let p = passet(fran); p <= passet(till); p++) auto.push(...slumpat(p));
     const L = [...alla(), ...auto].filter(e => e.typ.ger === vad && e.start < till && e.slut > fran), t = [...new Set([fran, till, ...L.flatMap(e => [e.start, e.slut])])].filter(x => x >= fran && x <= till).sort((a, b) => a - b);
-    let summa = 0; for (let i = 1; i < t.length; i++) summa += (t[i] - t[i - 1]) * L.filter(e => e.start <= t[i - 1] && e.slut >= t[i]).reduce((m, e) => Math.max(m, e.procent), 0);
-    return till > fran ? 1 + summa / (till - fran) / 100 : 1;
+    let summa = 0; for (let i = 1; i < t.length; i++) summa += (t[i] - t[i - 1]) * ganger(vad, L.filter(e => e.start <= t[i - 1] && e.slut >= t[i]));
+    return till > fran ? summa / (till - fran) : 1;
   },
   vidAndring: fn => lyssnare.push(fn),                     // anropas när ett event börjar eller slutar
 };

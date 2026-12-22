@@ -8,6 +8,7 @@ Alla fiskar är vända åt höger och har genomskinlig bakgrund.
 - `svg/` – samma fiskar som vektorbilder (kan skalas utan att bli suddiga)
 - `fiskar.json` – lista med nummer, svenskt namn, latinskt namn, vatten (söt/salt) och filnamn
 - `oversikt.png` – alla fiskar på en bild
+- `saga/` – de tio sagofiskarna (`png/`, `svg/` och `rita_saga.py` som ritar dem med samma verktyg). De räknas inte bland de 124 arterna
 - `stilmall/` – den godkända abborren som allt utgår från
 - `verktyg/` – skripten som ritar fiskarna. Arterna beskrivs i `arter.py` (1–54) och `arter2.py` (55–124);
   kör `python3 render.py <utmapp>` för att rita om (kräver Google Chrome).

@@ -418,7 +418,7 @@ const FISK_POS = { x: -9, y: 0, r: Math.PI / 2 };  // fiskar: sitter på mittoft
 const TOPP = { siktar: [-160, 82], kastar: [228, 26], vantar: [234, 44], drillar: [168, 70] };   // spötoppen i gubbens cm
 const FLOTE = [300, 58];                            // där flötet landar (gubbens cm)
 
-const fiske = { fas: 'ror', t: 0, langd: 0, rodd: 0, flote: null, fisk: null, fiskBild: null, fangst: null };
+const fiske = { fas: 'ror', t: 0, langd: 0, rodd: 0, flote: null, fisk: null, fiskBild: null, fangst: null, gast: null };      // gast = sagofisken som nappar på det här kastet (saga.js)
 const slump = (a, b) => a + Math.random() * (b - a);
 const dagbok = (...x) => { if (window.Dagbok) window.Dagbok.skriv(...x); };      // det som händer skrivs ner (dagbok.js)
 function byt(fas, langd) { fiske.fas = fas; fiske.t = 0; fiske.langd = langd || 0; }
@@ -465,6 +465,7 @@ function kasta() {
   const forr = FISK_POS.r;
   if (!vatten(forr) && !vatten(-forr)) { FISK_POS.r = forr; nekaKast(); return; }
   fiske.plats = platsHar();          // platsen gäller hela kastet
+  fiske.gast = null;
   fiske.kast = { plats: fiske.plats && fiske.plats.boss ? 'boss' : fiske.plats && fiske.plats.tur > 1 ? fiske.plats.ring ? fiske.plats.niva : 'event' : '', vantade: 0, tryckte: 0 };      // till dagboken
   byt('siktar', .7);
 }
@@ -472,10 +473,10 @@ function hugg() {               // spelaren trycker när det nappar
   if (fiske.fas === 'boss') { window.Boss.tryck(); return true; }   // i kampen mot en boss drar man när den är trött (boss.js)
   if (fiske.fas !== 'napp') return false;
   const F = API(); if (fiske.kast) fiske.kast.tryckte = fiske.t;
-  if (F && fiske.plats && fiske.plats.boss) {
+  if (F && (fiske.gast || fiske.plats && fiske.plats.boss)) {
     fiske.fangst = null; fiske.fangster = null; fiske.fisk = null; fiske.flote = null; fiske.haj = ''; byt('boss');
     if (F.LJ) F.LJ.hugg();
-    window.Boss.borja(); return true;
+    window.Boss.borja(fiske.gast); return true;
   }
   fiske.haj = F && window.Haj ? window.Haj.slump() : '';   // 'vit' (1 gång av 200), 'mork' (1 av 1200), 'guld' (1 av 150) eller '' (haj.js). En haj räknas inte av från guld-/diamantplatsen
   if (fiske.haj) { fiske.fangst = null; fiske.fangster = null; }
@@ -532,14 +533,14 @@ function uppdateraFiske(dt, t) {
     case 'ror': byt('sitter'); break;
     case 'sitter': if (kastaSen) { kastaSen = false; kasta(); } break;
     case 'siktar': if (f.t > f.langd) { byt('kastar', .55); const p = gubbeTillVarld(...FLOTE); f.flote = { x: p.x, y: p.y, t0: t, landat: false }; const F = API(); if (F && F.LJ) F.LJ.kast(); } break;
-    case 'kastar': if (f.t > f.langd) { byt('vantar', nappVantan()); f.flote.landat = true; f.flote.t0 = t; const F = API(); if (F && F.LJ) F.LJ.plopp(); } break;
-    case 'vantar': if (f.t > f.langd) { if (f.kast) f.kast.vantade += f.t; byt('napp', NAPP_TID); const F = API(); if (F && F.LJ) F.LJ.napp(); if (navigator.vibrate) navigator.vibrate(150); } break;
+    case 'kastar': if (f.t > f.langd) { byt('vantar', nappVantan()); f.flote.landat = true; f.flote.t0 = t; const F = API(); if (F && F.LJ) F.LJ.plopp(); if (window.Saga && window.Boss && !(f.plats && f.plats.boss)) f.gast = window.Saga.slump(); } break;
+    case 'vantar': if (f.t > f.langd) { if (f.kast) f.kast.vantade += f.t; byt('napp', NAPP_TID * (window.LIVE ? window.LIVE.mer('tryck') : 1)); const F = API(); if (F && F.LJ) F.LJ.napp(); if (navigator.vibrate) navigator.vibrate(150); } break;
     case 'napp': if (f.t > f.langd) {     // för sent: fisken slapp, men flötet ligger kvar och det nappar snart igen
       byt('vantar', nappVantan()); f.flote.t0 = t; dagbok('miss'); const F = API(); if (F && F.LJ && F.LJ.slapp) F.LJ.slapp(); } break;
     case 'upp': if (f.t > f.langd) { f.upp = null; byt('sitter'); const F = API(); if (F && F.LJ && F.LJ.landar) F.LJ.landar(); visaKort(); } break;
     case 'haj': window.Haj.steg(tFore, f.t); if (f.t > f.langd) { byt('sitter'); visaKort(); } break;
     case 'boss': if (window.Boss.steg(dt)) {   // bossen är uppe: ett vanligt fångstkort
-      const F = API(), x = F.bossFisk(window.Boss.nu.boss, window.Boss.nu.id, window.Boss.nu.niva);
+      const F = API(), b = window.Boss.nu, x = b.gast ? F.sagoFisk(b.boss) : F.bossFisk(b.boss, b.id, b.niva);
       f.fangst = x; f.fangster = [{ f: x, n: F.niva(x) }]; f.boss = true; byt('sitter'); visaKort();
     } break;
     case 'drillar':

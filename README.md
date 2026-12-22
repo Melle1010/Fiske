@@ -10,6 +10,7 @@ Designen är inte spikad än. Just nu finns en prototyp för att prova fiskarna,
 | --- | --- |
 | `prototyp/` | Den spelbara prototypen (HTML, CSS och JavaScript, inga byggsteg). |
 | `fiskar/` | 124 svenska fiskarter som `png` och `svg`, `fiskar.json` med namn och fakta, en översiktsbild, stilmallen (abborren) och verktygen som ritar fiskarna. Se `fiskar/LASMIG.md`. |
+| `server/` | Servern (Cloudflare) som gör att spelare ser varandras båtar. Se `server/LASMIG.md`. |
 | `fiskdesign/` | De allra första fiskdesignerna. |
 | `live/` | Skärmbilder på hur liveeventen ser ut. |
 

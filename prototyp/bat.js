@@ -556,8 +556,8 @@ function ritaMedSkugga(im, x, y, b, h, oskarpa, alfa, so) {
   ctx.setTransform(m);
   ctx.drawImage(im, x, y, b, h);
 }
-function ritaGubbe(t) {
-  const f = fiske, bn = batNu(), motor = bn.motor, g = f.fas === 'ror' ? (motor ? motorPos(bn) : ROD_POS) : FISK_POS;
+function ritaGubbe(t, f, bn, fiskPos) {
+  const motor = bn.motor, g = f.fas === 'ror' ? (motor ? motorPos(bn) : ROD_POS) : fiskPos;
   ctx.save();
   ctx.translate(g.x * CM, g.y * CM); ctx.rotate(g.r);
   const so = STAR[f.fas] ? 9 : 5;                      // står han kastar han längre skugga
@@ -671,19 +671,20 @@ function ritaSiluett(t) {
   });
   ctx.restore();
 }
-function ritaBat(t) {
-  const b = batNu(), ror = fiske.fas === 'ror' && batBild(b.ror);
+// Ritar spelarens egen båt, eller en annan spelares båt (online.js): plats = x, y, h, f = vad gubben gör, b = båttyp
+function ritaBat(t, plats = bat, f = fiske, b = batNu(), fiskPos = FISK_POS) {
+  const ror = f.fas === 'ror' && batBild(b.ror);
   const im = ror && ror.complete && ror.naturalWidth ? ror : batBild(b.bild);
   if (!im.complete || !im.naturalWidth) return;
   const BL = b.lang * CM, BH = 200 * CM, BOX = b.mitt * CM;
   ctx.save();
-  ctx.translate(bat.x, bat.y);
-  ctx.rotate(bat.h + Math.sin(t * 1.9) * .018);
+  ctx.translate(plats.x, plats.y);
+  ctx.rotate(plats.h + Math.sin(t * 1.9) * .018);
   const bob = 1 + Math.sin(t * 2.3) * .008;
   ctx.scale(bob, bob);
   ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
   ritaMedSkugga(im, -BOX, -BH / 2, BL, BH, 12, .45, 11);
-  ritaGubbe(t);
+  ritaGubbe(t, f, b, fiskPos);
   ctx.restore();
 }
 
@@ -781,6 +782,7 @@ function ritaOverlay(t) {
   ritaBojar(t);
   if (window.Platser && window.Platser.rita) window.Platser.rita(ctx, t);   // guld- och diamantplatser på vattnet
   if (window.batRita) window.batRita(ctx, t);   // spärrar mellan områdena (omraden.js)
+  if (window.Online) window.Online.rita(ctx, t);   // andra spelares båtar (online.js)
   ritaBat(t);
   if (fiske.fas === 'kastar' || fiske.fas === 'vantar' || fiske.fas === 'napp' || fiske.fas === 'drillar') ritaLinaOchFlote(t);
   if (fiske.fas === 'upp') ritaSiluett(t);
@@ -916,7 +918,7 @@ function slinga(n) {
   varAktiv = aktiv;
   if (aktiv) {
     if (!redo) redo = storlek();
-    if (redo && D) { const t = n / 1000; if (window.Vagsok) window.Vagsok.forbered(fritt, KW * VE, KH * VE, KANT, 3); VMAX = VMAX0 * batNu().fart; kollaPlats(); uppdatera(dt, t); minnsPlats(); if (window.Platser && window.Platser.uppdatera) window.Platser.uppdatera(dt, window.__bat); uppdateraFiske(dt, t);
+    if (redo && D) { const t = n / 1000; if (window.Vagsok) window.Vagsok.forbered(fritt, KW * VE, KH * VE, KANT, 3); VMAX = VMAX0 * batNu().fart; kollaPlats(); uppdatera(dt, t); minnsPlats(); if (window.Platser && window.Platser.uppdatera) window.Platser.uppdatera(dt, window.__bat); uppdateraFiske(dt, t); if (window.Online) window.Online.uppdatera(dt);
       // 3D-vyn från gubbens ögon (pov3d.js) täcker hela skärmen medan man fiskar: då behöver 2D-vyn inte ritas
       if (!(window.POV3D && window.POV3D.tacker) && !bakomKort(n, ritadVid)) ritaNu(n); }
   }
@@ -928,7 +930,7 @@ function slutaFiska() {
   if (f !== 'siktar' && f !== 'kastar' && f !== 'vantar' && f !== 'napp') return;
   fiske.flote = null; byt('sitter');
 }
-window.__bat = { ritaNu: n => { if (n !== ritadVid) ritaNu(n); }, bakomKort, bat, kam, fiske, kasta, hugg, slutaFiska, avbrytVanta: () => { zoomKvar = 0; }, get zoom() { return zoom; }, get zoomKvar() { return zoomKvar; }, fiskPos: FISK_POS, CM, batNu, VE, get kortOppet() { return kortOppet; }, strand, fritt, get bojar() { return bojar; }, get spar() { return spar; }, set spar(v) { spar = v; }, get mal() { return mal; }, get vag() { return vag; }, planera, steg: (dt, t) => uppdatera(dt, t), get hall() { return hall; }, get splash() { return splash.length; }, gl: !!prog };
+window.__bat = { ritaBat, ritaNu: n => { if (n !== ritadVid) ritaNu(n); }, bakomKort, bat, kam, fiske, kasta, hugg, slutaFiska, avbrytVanta: () => { zoomKvar = 0; }, get zoom() { return zoom; }, get zoomKvar() { return zoomKvar; }, fiskPos: FISK_POS, CM, batNu, VE, get kortOppet() { return kortOppet; }, strand, fritt, get bojar() { return bojar; }, get spar() { return spar; }, set spar(v) { spar = v; }, get mal() { return mal; }, get vag() { return vag; }, planera, steg: (dt, t) => uppdatera(dt, t), get hall() { return hall; }, get splash() { return splash.length; }, gl: !!prog };
 // för omraden.js (spärrarna mellan områdena)
 Object.defineProperties(window.__bat, { skala: { get: () => S }, W: { get: () => W }, H: { get: () => H }, CY: { get: () => CY }, redo: { get: () => !!D }, varld: { get: () => [KW * VE, KH * VE] }, tillVarld: { value: tillVarld } });
 })();

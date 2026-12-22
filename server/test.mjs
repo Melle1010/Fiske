@@ -1,0 +1,48 @@
+// Testar servern. Starta den lokalt med "npx wrangler dev" i den här mappen och kör sedan: node test.mjs
+// Mot den riktiga servern: node test.mjs wss://fiske-online.….workers.dev/v1
+import assert from 'node:assert';
+const URL_ = process.argv[2] || 'ws://127.0.0.1:8787/v1';
+const vanta = ms => new Promise(r => setTimeout(r, ms));
+const oppna = (origin = 'https://melle1010.github.io') => new Promise((ok, fel) => {
+  const ws = new WebSocket(URL_, { headers: { origin } }), s = { ws, ser: new Map(), antal: 0, pong: 0 };
+  ws.onmessage = e => {
+    if (e.data === 'o') { s.pong++; return; }
+    const [allt, batar, bort] = JSON.parse(e.data); s.antal++;
+    if (allt) s.ser.clear();
+    for (const b of batar) s.ser.set(b[0], b);
+    for (const id of bort) s.ser.delete(id);
+  };
+  s.sag = (...m) => ws.send(JSON.stringify(m));
+  ws.onopen = () => ok(s); ws.onerror = () => fel(new Error('Kunde inte ansluta')); ws.onclose = e => { s.stangd = e.code; };
+});
+// långt från platser där riktiga spelare brukar vara, så att testet kan köras mot den riktiga servern
+const X = 31000, Y = 21000;
+
+await assert.rejects(oppna('https://nagon-annan.example'), undefined, 'andra sidor får inte ansluta');
+
+const a = await oppna(), b = await oppna(), c = await oppna();
+a.sag(X, Y, 0, 0, 0, 'traeka'); b.sag(X - 500, Y, 1, 0, 1, 'lyx'); c.sag(X - 14000, Y, 0, 0, 0, 'alu');
+await vanta(900);
+assert.strictEqual(a.ser.size, 1, 'a ser b men inte c'); assert.strictEqual(b.ser.size, 1);
+assert.deepStrictEqual([...a.ser.values()][0].slice(1), [X - 500, Y, 1, 0, 1, 'lyx']);
+assert.strictEqual(c.ser.size, 0, 'c är för långt bort');
+
+// trasiga meddelanden gör ingenting
+for (const t of ['x', '[]', '[1,2,3,4,5,6]', '{"a":1}', '[null,1,1,1,1,"alu"]', '[1,1,1,1,1,"<b>"]', '"' + 'a'.repeat(5000) + '"']) b.ws.send(t);
+b.ws.send('p'); await vanta(500);
+assert.deepStrictEqual([...a.ser.values()][0].slice(1), [X - 500, Y, 1, 0, 1, 'lyx']); assert.strictEqual(b.pong, 1, 'livstecken');
+
+// c åker mot de andra med full fart: den ska dyka upp utan att skicka mer än enstaka besked
+for (let i = 0, x = X - 14000; i < 14 && a.ser.size < 2; i++) { c.sag(x, Y, 0, 1200, 0, 'alu'); await vanta(1000); x += 1200; }
+assert.strictEqual(a.ser.size, 2, 'c syns när den kommer nära'); assert.strictEqual(c.ser.size, 2);
+
+// b försvinner
+b.ws.close(1000); await vanta(800);
+assert.strictEqual(a.ser.size, 1, 'b är borta');
+// c åker iväg igen
+c.sag(X - 14000, Y, 0, 0, 0, 'alu'); await vanta(800);
+assert.strictEqual(a.ser.size, 0); assert.strictEqual(c.ser.size, 0);
+const n = a.antal; await vanta(2500);
+assert.strictEqual(a.antal, n, 'inget skickas när allt står still');
+a.ws.close(); c.ws.close();
+console.log('Servern fungerar.');

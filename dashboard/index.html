@@ -425,6 +425,7 @@ const VYER = {
     const taFisk = vad => ['', d => taBort('Ta bort', '', { vad, fisk: d })], hink = tabell([...fisk, taFisk('hink')], { nyckel: d => d.join(), tom: 'Hinken är tom.', sort: [2, -1] }), akv = tabell([...fisk, taFisk('akv')], { nyckel: d => d.join(), tom: 'Akvariet är tomt.', sort: [2, -1] }), idx = tabell([['Art', d => namnet('arter', d[0]), { sort: d => namnet('arter', d[0]) }], ['Antal', d => tal(d[1]), { tal: 1, sort: d => d[1] }], ['Tyngst', d => vikt(d[2]), { tal: 1, sort: d => d[2] }], ['Bästa värde', d => kr(d[3]), { tal: 1, sort: d => d[3] }], ['Först fångad', d => datum(d[4]), { bred: 1, sort: d => d[4] }]], { nyckel: d => d[0], tom: 'Inga arter än.', sort: [1, -1] });
     const logg = tabell([['Tid', d => nar(d.t)], ['Händelse', d => d.text]], { nyckel: d => d.t + d.text });
     g.el.insertBefore(taDel, g.el.children[1]);
+    pagar.el.style.marginTop = '14px';
     allt.append(el('div', { class: 'tva' }, u.el, u2.el), pagar.el, g.el, vantar.el, framme.el, el('div', { class: 'tva' }, hantera, el('fieldset', {}, el('legend', {}, 'Båten'), f.el)),
       el('div', { class: 'tva' }, del('Senaste fångsterna', fangster, true), del('Dag för dag', dagar, true)), el('div', { class: 'tva' }, del('Hinken', hink), del('Akvariet', akv)), del('Alla arter', idx), del('Händelser', logg));
     ut.append(el('p', {}, el('a', { href: '#spelare' }, '« Alla spelare')), rubrik, saknas, allt);

@@ -413,7 +413,7 @@ const batMat = (tex, plank) => new THREE.ShaderMaterial({
    vec3 d=mix(slat,tra,uPlank)*(.62+.55*max(dot(nn,uSol),0.));
    d=mix(d,d*(.72+.75*smoothstep(-.2,.75,nn.y+.35*sin(vP.x*1.7+.6))),uBlank*malad);
    vec3 f=mix(t.rgb,d,brant)*mix(uDag,vec3(1.),.12),l=uLykta.xyz-vP;
-   f+=bas*(vec3(1.,.70,.36)*uLykta.w*1.5/(1.+dot(l,l)*.9)+vec3(1.,.80,.58)*uSlinga*.42);
+   f+=bas*(vec3(1.,.70,.36)*uLykta.w*1.2/(1.+dot(l,l)*.9)+vec3(1.,.80,.58)*uSlinga*.34);
    gl_FragColor=vec4(f,1.);}`,
 });
 // höjdkartan ska läsas in exakt; äldre telefoner som saknar createImageBitmap (eller dess inställningar) får en vanlig bild
@@ -867,7 +867,7 @@ function uppdateraAndra(t) {
     const ton = Math.max(0, o.alfa) * (1 - a.undan); a.g.visible = ton > .01;
     a.mat.uniforms.uTon.value = a.gm.opacity = ton;
     a.mat.uniforms.map.value = a.tex || batTex(ror && o.typ.ror || o.typ.bild);
-    if (a.stil) { const k = morker(); lys(a.mat, a.stil, k, 2.14 * CMm * 100); if (a.saker) a.saker.steg(kamera.rotation.y - a.g.rotation.y, ton, k, ton); }
+    if (a.stil) { const k = morker(); lys(a.mat, a.stil, k, 2.14 * CMm * 100); if (a.saker) a.saker.steg(kamera.rotation.y - a.g.rotation.y, ton, k, a.mat.uniforms.uDag.value); }
     a.g.position.set(o.plats.x * U, 0, o.plats.y * U); a.g.rotation.y = -o.plats.h;
     a.bat.position.y = Math.sin(T * 2.3) * .03; a.bat.rotation.set(Math.sin(T * 1.3) * .03 + Math.sin(T * 2.7) * .012, Math.sin(T * 1.9) * .018, Math.sin(T * 1.1) * .012);
     // gubben sitter där han sitter i 2D-vyn (bat.js): ror baklänges, styr vid motorn eller fiskar åt sidan

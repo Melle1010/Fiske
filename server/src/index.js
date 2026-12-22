@@ -39,6 +39,7 @@
 //                      {film, allt, klocka, fran, nya}   bottarna den närmaste minuten, se packa() i film.js. fran = när filmen börjar (ms från nu), allt = 1: den
 //                                              ersätter det spelet hade. nya = guld och diamant som dyker upp under tiden, som i platser, och sist när (ms från nu)
 //                      {ofta: s}                Melvin tittar i dashboarden: berätta oftare så här många sekunder
+//                      {tatt: 1 | 0}            det är trångt: spelet vet inte om alla som är nära, så det ska alltid säga till när det svänger (1), eller inte längre
 //   "p" -> "o"                                 livstecken, besvaras av Cloudflare utan att väcka objektet
 import { DurableObject, WorkflowEntrypoint } from 'cloudflare:workers';
 import { NORDEN, VARLDAR, finns, objekt } from './varldar.js';
@@ -180,7 +181,7 @@ export class Varld extends DurableObject {
   bort(ws) {
     const b = this.batar.get(ws), nu = Date.now(); if (!b) return;
     this.batar.delete(ws); for (const [o, till] of this.batar) if (till.t && this.direkt(till)) sag(o, [0, [], [b.id]]);
-    if (this.batar.size === TRANGT) for (const [o, till] of this.nya()) { till.ser = null; this.allaBatar(o, till, nu); }      // inte trångt längre
+    if (this.batar.size === TRANGT) for (const [o, till] of this.nya()) { till.ser = null; sag(o, { tatt: 0 }); this.allaBatar(o, till, nu); }      // inte trångt längre
     this.snart(TAKT);
     const sist = !this.nagonInne() && this.stanna(nu), samma = [...this.batar.values()].some(o => o.nr === b.nr), jag = b.nr && !samma ? { nr: b.nr, plats: [b.x, b.y], ses: b.id } : null;
     if (sist) this.bakom(this.stallKlockan());
@@ -214,7 +215,7 @@ export class Varld extends DurableObject {
   }
   // Ett nytt spel (version 2) har sagt var båten är: hela läget
   valkommen(ws, b, nu) {
-    if (this.direkt(b)) this.allaBatar(ws, b, nu);
+    if (this.direkt(b)) this.allaBatar(ws, b, nu); else for (const [o] of this.batar.size === TRANGT + 1 ? this.nya() : [[ws]]) sag(o, { tatt: 1 });
     this.skickaFilm([[ws, b]], nu); this.skickaPlatser([[ws, b]], nu); this.skickaEvent([[ws, b]], nu); this.skickaKuster([[ws, b]], nu);
   }
   allaBatar(ws, b, nu) { sag(ws, [1, [...this.batar.values()].filter(o => o !== b && o.t).map(o => this.rad(o, nu, true)), []]); }
@@ -246,7 +247,7 @@ export class Varld extends DurableObject {
     else if (mer) svar.gavor = R.attGe(p);      // om någon inte kom fram förra gången
     return svar;
   }
-  // I Nordens objekt: någon har gått. varlden = { rader (det som har hänt bland bottarna), antal, inne }, om det var den sista i världen
+  // I Nordens objekt: någon har gått. varlden = { rader (det som har hänt bland bottarna), antal }, om det var den sista i världen
   gick(varld, jag, varlden) {
     const nu = Date.now(); if (this.reg && jag) try { this.reg.gick(jag.nr, jag.plats, nu, jag.ses); } catch (e) { console.error(e); }
     if (varlden) { this.bottlogg(varlden.rader, nu); if (varld !== 'norden') this.vakna(varld, false, varlden); }
@@ -260,7 +261,7 @@ export class Varld extends DurableObject {
     try { await this.taGemensamt(await this.tillNorden('vakna', this.V.id, true)); } catch (e) { console.error(e); }
   }
   // I Nordens objekt: minns vilka världar som är vakna, så att dashboarden bara frågar dem. Ger inställningarna
-  vakna(varld, vaken, { antal, inne } = {}) {
+  vakna(varld, vaken, { antal } = {}) {
     this.varldarna = { ...this.varldarna, [varld]: { ...this.varldarna[varld], vaken, senast: Date.now(), ...(antal !== undefined && { antal }) } };
     this.ctx.storage.put('varldarna', this.varldarna).catch(e => console.error(e)); return gemensamt(this.val);
   }
@@ -284,8 +285,8 @@ export class Varld extends DurableObject {
     const ut = med ? await iVarlden(this, k) : {}, nu = Date.now(); if (ofta) for (const [ws] of this.nya()) sag(ws, { ofta: OFTA });
     return { ...ut, spelare: spelarnaNu(this, nu), vaken: this.nagonInne(), ...this.antalen() };
   }
-  // hur många bottar världen har, och hur många av dem som är inne samtidigt
-  antalen() { const l = bottlista(this.val, this.V); return { antal: l.length, inne: Math.min(l.filter(B => !B.av).length, this.val.inne) }; }
+  // hur många bottar världen har, och hur många av dem som inte är avstängda
+  antalen() { const l = bottlista(this.val, this.V); return { antal: l.length, pa: l.filter(B => !B.av).length }; }
   // till de andra världarna som är vakna. Svaren väntas in av hunnit()
   tillVarldarna(fn) { for (const id of Object.keys(this.varldarna)) if (finns(id) && this.varldarna[id].vaken) this.bakom(fn(this.env.VARLD.getByName(objekt(id), HAR))); }
 

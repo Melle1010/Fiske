@@ -379,7 +379,7 @@ function lage(v, nu, varld) {
   return {
     nu, app: v.app && v.app.v ? { v: v.app.v, nr: v.app.nr, t: v.app.t } : null,      // den senaste versionen av spelet
     varld: V.id, varldar: ALLA.map(W => {
-      const a = andra.get(W.id), s = undan[W.id] || {}, l = W === NORDEN ? hemma : a && a.lage, inne = W === NORDEN ? hemma.bottar.filter(b => b.inne).length : a && a.vaken ? a.inne : 0;
+      const a = andra.get(W.id), s = undan[W.id] || {}, l = W === NORDEN ? hemma : a && a.lage, inne = W === NORDEN ? hemma.bottar.filter(b => b.inne).length : a && a.vaken ? Math.min(a.pa, val.inne) : 0;
       return { id: W.id, namn: W.namn, klar: W.klar, b: W.B, h: W.H, omraden: W.OMR, spelare: i(W, spelare).length, vaken: W === NORDEN ? hemma.vaken : !!(a && a.vaken), bottar: { antal: l ? l.bottar.length : a ? a.antal : s.antal ?? bottlista({}, W).length, inne }, senast: s.senast || null };
     }),
     vaken: del.vaken, spelare: spelare.map(({ p, ...b }) => ({ ...b, version: p ? p.kort.version || null : null })), bottar: del.bottar, inne: val.inne, pass: val.pass, dygn: val.dygn,

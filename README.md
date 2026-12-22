@@ -14,6 +14,7 @@ Designen är inte spikad än. Just nu finns en prototyp för att prova fiskarna,
 | `dashboard/` | Melvins privata sida för att se och hantera spelare och bottar. Se `dashboard/LASMIG.md`. |
 | `fiskdesign/` | De allra första fiskdesignerna. |
 | `live/` | Skärmbilder på hur liveeventen ser ut. |
+| `haj/` | Film och skärmbilder på vita hajen, tagna innan den dyraste fisken blev skyddad. |
 
 ## Prototypen
 
@@ -34,6 +35,15 @@ Varje fisk kan få upp till tre sorters modifieringar, som multiplicerar priset:
 - **Ursprung**: Vild, Djuphavs, Frusen, Spöklik, Uråldrig, Månfisk, Stormfödd, Mytisk, Kunglig, Gudomlig.
 
 Den sista i varje grupp är nästan omöjlig att få (1 på 25 000 fiskar med startutrustningen, som bäst ungefär 1 på 3 000). De är en bonus: de visas som ??? i indexet tills man fångat en och räknas inte in i kombinationerna eller det som krävs för ett guldigt artkort.
+
+## Vita hajen
+
+1 kast av 100 (`CHANS` i `prototyp/haj.js`) slutar med en vit haj i stället för en fisk. Fenan cirklar runt båten, hajen hoppar upp och biter mot kameran, och simmar iväg med en slumpmässig fisk från akvariet. Den dyraste fisken är alltid skyddad. Är akvariet tomt, eller finns bara en fisk där, händer inget mer än skrämseln.
+
+- Fisken försvinner i själva bettet, och då sparas spelet. Pengarna den redan har tjänat, indexet och hinken är orörda, och inget nytt läggs till i sparade spel.
+- Kastet räknas inte av från en guld- eller diamantplats.
+- Prova den direkt: skriv `Haj.chans = 1` i webbläsarens konsol, så kommer den varje gång.
+- Speltiden med och utan hajen: `node balans/simulera.js 100` och `HAJ=0 node balans/simulera.js 100`.
 
 ## Liveevent
 

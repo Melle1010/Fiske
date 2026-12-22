@@ -156,6 +156,35 @@
       brusP(0, 0.09, { typ: 'lowpass', f1: 2200, f2: 400, q: 0.7, vol: 0.3, a: 0.002 });
       [0.22, 0.38, 0.5].forEach((t, i) => { brusP(t, 0.06, { typ: 'bandpass', f1: 1400, f2: 600, q: 0.9, vol: 0.12 / (i + 1), a: 0.002 }); tonP(t, 130, 70, 0.06, 'sine', 0.08 / (i + 1)); });
     }),
+    // vita hajen (haj.js). På väg: dova hjärtslag som kommer tätare och tätare, över ett mullrande brus
+    hajNara: kor(dur => {
+      let t = .35, d = .72;
+      while (t < dur - .12) {
+        const k = t / dur, v = .12 + k * .2;
+        for (const [n, s] of [[0, 1], [.15, .65]]) { tonP(t + n, 92, 46, .2, 'sine', v * s, .008); tonP(t + n, 176, 88, .1, 'triangle', v * .3 * s, .006); }
+        t += d; d = Math.max(.27, d * .82);
+      }
+      brusP(0, dur, { typ: 'lowpass', f1: 120, fm: 170, f2: 420, q: 1, vol: .16, a: dur * .7, mitt: .7 });
+    }),
+    // hoppet upp ur vattnet: ett jätteplask och ett sus som växer mot en
+    hajHopp: kor(() => {
+      plaskP(0, 1); plaskP(.08, .9);
+      brusP(0, .7, { typ: 'bandpass', f1: 260, fm: 900, f2: 2400, q: .8, vol: .3, a: .4, mitt: .6 });
+      tonP(.1, 70, 190, .6, 'sawtooth', .05, .3);
+    }),
+    // käkarna slår ihop: tändernas klapp och en dov duns, som att vara inne i munnen
+    hajBett: kor(() => {
+      for (let i = 0; i < 6; i++) klick(i * .009, r(1100, 2300), .11);
+      brusP(0, .1, { typ: 'bandpass', f1: 1500, f2: 420, q: .9, vol: .4, a: .001 });
+      tonP(0, 130, 38, .38, 'sine', .42, .002);
+      brusP(.05, .42, { typ: 'lowpass', f1: 340, f2: 130, q: 2, vol: .26, a: .02 });
+    }),
+    // hajen faller tillbaka i vattnet
+    hajPlums: kor(() => {
+      tonP(0, 110, 36, .4, 'sine', .36, .004);
+      plaskP(0, 1); plaskP(.06, 1); plaskP(.2, .6);
+      for (let i = 0; i < 16; i++) bubbla(r(.4, 1.6), r(420, 1300), r(.015, .045));
+    }),
     // fångstkortet glider fram (papperssus + litet tapp)
     kort: kor(() => {
       sus(0, 0.22, 1500, 4200, 2500, 0.14);

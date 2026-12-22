@@ -449,7 +449,9 @@ function kasta() {
 function hugg() {               // spelaren trycker när det nappar
   if (fiske.fas !== 'napp') return false;
   const F = API();
-  if (F) {
+  fiske.haj = !!(F && window.Haj && window.Haj.slump());   // 1 gång av 100 är det en vit haj (haj.js). Den räknas inte av från guld-/diamantplatsen
+  if (fiske.haj) { fiske.fangst = null; fiske.fangster = null; }
+  else if (F) {
     const u = F.utrustning();
     // bättre spön kan få upp flera fiskar på en gång (utrustning.js fler); antalet slumpas, ofta blir det ändå bara en
     const om = F.omradeVid(bat.x, bat.y), antal = F.antalFiskar ? F.antalFiskar(u.spo, u.bete) : 1;
@@ -459,7 +461,7 @@ function hugg() {               // spelaren trycker när det nappar
     if (window.Platser && window.Platser.fangat) window.Platser.fangat(fiske.plats);   // guld-/diamantplatsen räcker till 1–5 fångster
     fiske.fisk = F.SP[fiske.fangst.sp];
   } else { const ar = window.ARTER || []; fiske.fangst = null; fiske.fangster = null; fiske.fisk = ar[Math.floor(Math.random() * ar.length)]; }
-  const n = F && fiske.fangst ? F.niva(fiske.fangst) : 0;
+  const n = fiske.haj ? 3 : F && fiske.fangst ? F.niva(fiske.fangst) : 0;
   fiske.niva = n;
   byt('drillar', 1.3 + n * .25 + Math.random() * .5);
   const p = gubbeTillVarld(215, 118); fiske.flote.x = p.x; fiske.flote.y = p.y;
@@ -472,24 +474,25 @@ async function visaKort() {
   kortOppet = true;
   try {
     const lista = F && fiske.fangster ? fiske.fangster : null;
-    if (lista) for (const x of lista) await F.visaFangst(x.f);   // ett fångstkort per fisk, den finaste sist
+    if (fiske.haj) await window.Haj.visaKort();
+    else if (lista) for (const x of lista) await F.visaFangst(x.f);   // ett fångstkort per fisk, den finaste sist
     else if (F && fiske.fangst) await F.visaFangst(fiske.fangst);
     else await new Promise(r => setTimeout(r, 1500));
   }
-  finally { kortOppet = false; fiske.fisk = null; fiske.fangst = null; fiske.fangster = null; byt('sitter'); zoomKvar = ZOOM_VANTA; }
+  finally { kortOppet = false; fiske.fisk = null; fiske.fangst = null; fiske.fangster = null; fiske.haj = false; byt('sitter'); zoomKvar = ZOOM_VANTA; }
 }
 const FISKE_ZOOM = 8;      // (båten är 50 % större, så lite mindre inzoomning än förr)
 const ZOOM_VANTA = 7;      // sekunder kameran ligger kvar efter fångstkortet (knappen Tillbaka i 3D-vyn hoppar över väntan)
 let zoomKvar = 0;
 function uppdateraFiske(dt, t) {
-  const f = fiske; f.t += dt;
+  const f = fiske, tFore = f.t; f.t += dt;
   // efter Behåll/Sälj ligger kameran kvar inzoomad en stund (ZOOM_VANTA), så att man kan kasta igen utan att den zoomar ut och in
   if (zoomKvar > 0) zoomKvar = f.fas === 'sitter' ? zoomKvar - dt : 0;
   // i 3D-vyn (pov3d.js) står 2D-vyn kvar inzoomad tills 3D-kameran har stigit upp igen, så att bytet tillbaka blir osynligt
   const zMal = kortOppet || zoomKvar > 0 || (f.fas !== 'ror' && f.fas !== 'sitter') || (window.POV3D && window.POV3D.aktiv) ? FISKE_ZOOM : 1;
   zoom *= Math.pow(zMal / zoom, Math.min(1, dt * (zMal > zoom ? 3.6 : 2.2)));   // inzoomningen när man kastar går rappt
   S = S0 * zoom;
-  const ror = (mal || hall || bat.v > 8) && !kortOppet && f.fas !== 'fangst' && f.fas !== 'upp';
+  const ror = (mal || hall || bat.v > 8) && !kortOppet && f.fas !== 'fangst' && f.fas !== 'upp' && f.fas !== 'haj';
   if (ror) {
     if (f.fas !== 'ror') { byt('ror'); f.flote = null; f.fisk = null; f.fangst = null; }
     f.rodd += dt * (.55 + 1.1 * Math.min(1, bat.v / VMAX));
@@ -505,8 +508,12 @@ function uppdateraFiske(dt, t) {
     case 'napp': if (f.t > f.langd) {     // för sent: fisken slapp, men flötet ligger kvar och det nappar snart igen
       byt('vantar', nappVantan()); f.flote.t0 = t; const F = API(); if (F && F.LJ && F.LJ.slapp) F.LJ.slapp(); } break;
     case 'upp': if (f.t > f.langd) { f.upp = null; byt('sitter'); const F = API(); if (F && F.LJ && F.LJ.landar) F.LJ.landar(); visaKort(); } break;
+    case 'haj': window.Haj.steg(tFore, f.t); if (f.t > f.langd) { byt('sitter'); visaKort(); } break;
     case 'drillar':
-      if (f.t > f.langd) {
+      if (f.t > f.langd && f.haj) {     // linan går av, och en fena dyker upp ute i vattnet
+        f.flote = null; byt('haj', window.Haj.T.slut); window.Haj.borja();
+        const F = API(); if (F && F.LJ) F.LJ.slapp();
+      } else if (f.t > f.langd) {
         // fisken dras upp ur vattnet som en siluett i sällsynthetens färg; när den landar hos gubben kommer fångstkortet
         f.upp = { x: f.flote.x, y: f.flote.y }; f.flote = null; byt('upp', UPP_TID);
         splash.push({ x: f.upp.x, y: f.upp.y, t: 0, a: Math.random() * 6.28 });
@@ -522,7 +529,7 @@ const FISKIKON = '<svg class="fiskikon" viewBox="0 0 120 80" aria-hidden="true">
 function ritaKnapp() {
   if (!knapp) return;
   const f = fiske.fas;
-  const lage = kortOppet || f === 'fangst' || f === 'drillar' || f === 'upp' ? 'dold' : f === 'ror' || f === 'sitter' ? 'kasta' : f === 'napp' ? 'napp' : 'vantar';
+  const lage = kortOppet || f === 'fangst' || f === 'drillar' || f === 'upp' || f === 'haj' ? 'dold' : f === 'ror' || f === 'sitter' ? 'kasta' : f === 'napp' ? 'napp' : 'vantar';
   const pl = lage === 'kasta' ? platsHar() : null;
   const niva = pl ? pl.niva : 'vanlig';
   if (lage + niva === knappLage) return;
@@ -577,6 +584,7 @@ function ritaGubbe(t, f, bn, fiskPos) {
   let k = f.fas;
   if (k === 'ror') k = motor ? 'sitter' : ['ror0', 'ror', 'ror2', 'ror'][Math.floor((f.rodd % 1) * 4)];
   if (k === 'napp') k = 'vantar';
+  if (k === 'haj') k = 'sitter';
   if (k === 'upp') k = 'siktar';                    // fisken dras upp: gubben svingar spöet bakåt över sig
   if (k === 'drillar') ctx.translate(Math.sin(t * 23) * .5, Math.sin(t * 17) * .4);   // det rycker i spöet
   const im = GBILD[k], m = GUBBE[k];
@@ -809,6 +817,7 @@ function ritaOverlay(t) {
   ritaBat(t);
   if (fiske.fas === 'kastar' || fiske.fas === 'vantar' || fiske.fas === 'napp' || fiske.fas === 'drillar') ritaLinaOchFlote(t);
   if (fiske.fas === 'upp') ritaSiluett(t);
+  if (fiske.fas === 'haj') window.Haj.rita2D(ctx, fiske.t, gubbeTillVarld, t);
 }
 
 // ---------------- vägen dit båten är på väg: en tunn diskret linje och en punkt vid målet ----------------
@@ -905,7 +914,7 @@ cv.addEventListener('pointerdown', e => {
   if (window.POV3D && window.POV3D.aktiv) { if (annan) andrasBat('visaNamn', annan); else window.POV3D.tryck(); return; }  // i 3D-vyn (pov3d.js) åker båten inte när man trycker
   if (!annan) kastaSen = false;                    // nytt mål: inget kast när båten stannar
   cv.setPointerCapture(e.pointerId);
-  if (kortOppet || fiske.fas === 'fangst' || fiske.fas === 'upp') return;
+  if (kortOppet || fiske.fas === 'fangst' || fiske.fas === 'upp' || fiske.fas === 'haj') return;
   ner = { sx, sy, x0: sx, y0: sy, annan };
   clearTimeout(hallTimer); if (!annan) hallTimer = setTimeout(startaHall, HALL_MS);
 });

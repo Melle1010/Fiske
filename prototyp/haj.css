@@ -1,0 +1,39 @@
+/* VITA HAJEN (haj.js): käkarna som slår ihop över hela skärmen, och kortet efteråt */
+.haj-gap{position:fixed;inset:0;z-index:50;pointer-events:none;overflow:hidden}
+.haj-gap i{position:absolute;inset:0;background:#12040a;animation:hajMork .1s ease-in both}
+.haj-gap div{position:absolute;left:0;right:0;height:63%}
+.haj-gap svg{display:block;width:100%;height:100%;overflow:visible}
+.haj-gap .upp{top:0;animation:hajUpp .11s cubic-bezier(.5,0,.9,.6) both}
+.haj-gap .ner{bottom:0;animation:hajNer .11s cubic-bezier(.5,0,.9,.6) both}
+.haj-gap .ner svg{transform:scaleY(-1)}
+.haj-gap.oppnas i{animation:hajMork .26s ease-out reverse both}
+.haj-gap.oppnas .upp{animation:hajUppUt .38s cubic-bezier(.4,0,.7,1) both}
+.haj-gap.oppnas .ner{animation:hajNerUt .38s cubic-bezier(.4,0,.7,1) both}
+@keyframes hajMork{from{opacity:0}}
+@keyframes hajUpp{from{transform:translateY(-105%)}}
+@keyframes hajNer{from{transform:translateY(105%)}}
+@keyframes hajUppUt{to{transform:translateY(-105%)}}
+@keyframes hajNerUt{to{transform:translateY(105%)}}
+@media (prefers-reduced-motion:reduce){.haj-gap div{display:none}.haj-gap i{animation-duration:.3s}}
+
+/* kortet: havsblått, med kant, skugga och knapp i samma färg */
+#lager .haj-skym{overflow-y:auto;align-items:safe center}
+.haj-kort{position:relative;width:min(460px,100%);margin:auto;padding:0 18px 20px;border-radius:32px;border:5px solid #8cc4ef;background:radial-gradient(circle at 50% 0,rgba(255,255,255,.22),transparent 55%),linear-gradient(180deg,#2b739e,#123c5e);box-shadow:0 8px 0 #0a2a44,0 30px 80px rgba(0,0,0,.4);color:#fff;text-align:center;animation:pop .5s cubic-bezier(.2,1.4,.4,1)}
+.haj-kort .haj-bild{display:block;object-fit:contain;width:112%;height:auto;margin:-34px -6% -6px;filter:drop-shadow(0 10px 12px rgba(0,16,32,.45))}
+.haj-kort h3{margin:0 0 10px;font-size:29px;font-weight:900;line-height:1.15;text-shadow:0 2px 0 rgba(0,0,0,.3)}
+.haj-kort p{margin:10px 0 0;font-size:20px;line-height:1.35;color:#e3f1fc}
+.haj-kort .fv{height:170px;margin:0}
+.haj-kort .chips{justify-content:center;margin:12px 0 0}
+.haj-kort .chips:empty{display:none}
+.haj-ok{width:100%;margin-top:18px;background:#fff;color:#123c5e;box-shadow:0 6px 0 #8cc4ef}
+/* liggande telefon: hajen till vänster, texten och knappen till höger */
+@media (orientation:landscape) and (max-height:560px){
+  #lager .haj-skym{padding:10px max(14px,env(safe-area-inset-right)) 16px max(14px,env(safe-area-inset-left))}
+  .haj-kort{width:min(720px,100%);display:flex;gap:14px;align-items:center;padding:14px 18px 16px 0}
+  .haj-text{flex:1;min-width:0}
+  .haj-kort .haj-bild{width:53%;margin:0 0 0 -1%}
+  .haj-kort h3{font-size:25px;margin:0 0 6px}
+  .haj-kort .fv{height:120px}
+  .haj-kort .chips,.haj-kort p{margin-top:6px}
+  .haj-ok{margin-top:12px;min-height:56px}
+}

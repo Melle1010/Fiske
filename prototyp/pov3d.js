@@ -649,12 +649,15 @@ for (let i = 0; i < 4; i++) {
   r.renderOrder = 1; scene.add(r); ringar.push(r);
 }
 // stänk
-const STANK = 160;
+const STANK = 320;
 const stank = { p: new Float32Array(STANK * 3), v: new Float32Array(STANK * 3), liv: new Float32Array(STANK), i: 0 };
 const stankG = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(stank.p, 3));
 const prick = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'); const g = x.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.5, 'rgba(255,255,255,.8)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 32, 32); return new THREE.CanvasTexture(c); })();
 const stankP = new THREE.Points(stankG, new THREE.PointsMaterial({ size: .07, map: prick, transparent: true, depthWrite: false, color: 0xf4fbff }));
 stankP.frustumCulled = false; stankP.visible = false; scene.add(speglad(stankP));
+// den vita hajen (haj.js) byggs i forbered(), eller när den behövs om det inte är gjort än
+let hajen = null;
+const byggHaj = () => hajen || (hajen = window.Haj ? window.Haj.bygg3D(THREE, { scene, kamera, speglad, plaska, prick, SOL, OGA }) : null);
 function plaska(x, y, z, n, kraft) {
   for (let k = 0; k < n; k++) {
     const i = stank.i++ % STANK, a = Math.random() * 6.28, r = Math.random() * kraft;
@@ -833,7 +836,7 @@ let lage = 'av', foreLage = 'av', p = 0, alfa = 0, zoomT = 0, fore = 0, fasFore 
 let stod = null;                            // där gubben sitter och åt vilket håll han tittar, låst under hela kastet
 let floteMal = null, sanktFlote = 0;
 const vinkel = a => { while (a > Math.PI) a -= 6.2832; while (a < -Math.PI) a += 6.2832; return a; };
-const FISKE = { siktar: 1, kastar: 1, vantar: 1, napp: 1, drillar: 1, upp: 1 };
+const FISKE = { siktar: 1, kastar: 1, vantar: 1, napp: 1, drillar: 1, upp: 1, haj: 1 };
 
 function storlek() {
   const w = scen.clientWidth, h = scen.clientHeight;
@@ -903,11 +906,12 @@ function laseStod(mjukt) {      // mjukt: kameran vrider sig dit (nytt kast meda
 // våghöjd vid flötet (enkla dyningar, ungefär som vattnets normalkarta)
 const vag = (x, y, t) => Math.sin(x * .9 + t * 1.6) * .025 + Math.sin(y * 1.3 - t * 1.25) * .02 + Math.sin((x + y) * 2.1 + t * 2.4) * .01;
 
-function uppdateraSpo(t, f, fas, ft, bort) {       // bort: hur långt från kroken man tittar (radianer)
+function uppdateraSpo(t, f, fas, ft, bort, ner) {       // bort: hur långt från kroken man tittar (radianer), ner = 0–1: gubben tappar spöet neråt (hajen)
   // spöet i kroppens koordinater: handtaget nere till höger, toppen ut och upp mot vattnet
   // handtaget så långt ut till höger som skärmen tillåter (stående mobil är smal)
   const th = Math.tan(THREE.MathUtils.degToRad(kamera.fov) / 2), tw = th * kamera.aspect;
   const grepp = V3(Math.min(.22, .6 * tw * .62), -Math.min(.36, .6 * th * .5), -.6);
+  grepp.y -= ner * 2.6;
   let lyft = .55, sid = -.12, bojd = 0;
   if (fas === 'siktar') { const k = mjuk(klamp(ft / .7, 0, 1)); lyft = lerp(.55, 1.9, k); sid = lerp(-.12, .02, k); }
   else if (fas === 'kastar') { const k = mjuk(klamp(ft / .45, 0, 1)); lyft = lerp(1.9, .38, k); sid = lerp(.02, -.15, k); }
@@ -980,6 +984,7 @@ function forbered(b) {
     return;
   }
   if (varm > 1) forberedAndra();
+  if (varm === 0 && window.Haj && !hajen) { byggHaj(); return; }
   if (varm === 0) {                         // grafikkortets program byggs i förväg (annars hackar det vid första kastet)
     varm = 1;
     for (const o of speglas) o.material = o.userData.spegel;
@@ -1020,10 +1025,10 @@ function uppdatera(t, dt) {
   if (!vill && (lage === 'dyk' || lage === 'inne')) lage = 'upp';
   if (vill && lage === 'upp') lage = 'dyk';
   // titta runt genom att vrida telefonen (gyro.js)
-  const G = window.GYRO, titta = lage === 'inne' && !kort;
+  const G = window.GYRO, titta = lage === 'inne' && !kort && fas !== 'haj';
   if (G) {
     G.pa(titta);
-    if (kort || (nyFas && (fas === 'siktar' || fas === 'drillar'))) G.hem();   // när man kastar eller drar upp fisken ser man mot kroken
+    if (kort || fas === 'haj' || (nyFas && (fas === 'siktar' || fas === 'drillar'))) G.hem();   // när man kastar, drar upp fisken eller hajen kommer ser man mot kroken
     if (lage !== 'upp' && G.steg(dt) && titta && b.vantaOm) b.vantaOm();       // vrider man tydligt börjar tiden före utzoomningen om
   }
   if (lage === 'dyk') { p = Math.min(1, p + dt / 1.25); if (p >= 1) lage = 'inne'; }
@@ -1047,7 +1052,8 @@ function uppdatera(t, dt) {
 
   // ---------- kameran ----------
   const bat = b.bat, k = mjuk(p);
-  const gung = Math.sin(t * 1.9) * .018, rull = Math.sin(t * 1.3) * .025 + Math.sin(t * 2.7) * .01, hiv = Math.sin(t * 2.3) * .035;
+  let hajLage = null;
+  const gung = Math.sin(t * 1.9) * .018; let rull = Math.sin(t * 1.3) * .025 + Math.sin(t * 2.7) * .01, hiv = Math.sin(t * 2.3) * .035;
   const k2 = sstep(.25, 1, p);              // vridningen kommer lite efter dyket
   // p = 0: rakt ovanför mitten av 2D-vyn, på höjden där fotot fyller skärmen (exakt samma bild som 2D-vyn)
   const hNu = Math.exp(lerp(Math.log(fotoMitt.hM), Math.log(OGA), Math.pow(k, .8))) + hiv * k2;
@@ -1062,6 +1068,10 @@ function uppdatera(t, dt) {
   kamera.rotation.set(lerp(-Math.PI / 2, -.13 + bu, k2), lerp(0, yaw + bs, k2), rull * k2);
   // huvudet vrids kring halsen, så ögonen flyttar sig lite när man tittar åt sidan eller ner
   if (bort > 0) kamera.position.add(tmp.copy(HALS).applyQuaternion(kamera.quaternion).sub(tmp2.copy(HALS).applyQuaternion(kropp.quaternion)));
+  if (fas === 'haj' && byggHaj()) {          // vita hajen (haj.js) rör sig och skakar om kameran
+    const H = window.Haj.fisk; hajLage = hajen.uppdatera(f.t, dt, t, stod, H, H && window.Fiske.SP[H.sp]);
+    rull += hajLage.gunga * .16 * Math.sin(t * 7);
+  } else if (hajen) hajen.gom();
   kamera.updateMatrixWorld();
   himmel.position.copy(kamera.position);
   himmel.material.uniforms.uT.value = t;
@@ -1084,7 +1094,7 @@ function uppdatera(t, dt) {
   spo.visible = rulle.visible = arm.visible = nere;
   egenKropp.visible = nere && bort > .1;     // syns aldrig när man tittar mot kroken
   egenKropp.position.set(stod.x, hiv, stod.y); egenKropp.rotation.set(0, -stod.a, 0);
-  const topp = nere ? uppdateraSpo(t, f, fas, fasT, bort) : tmp3;
+  const topp = nere ? uppdateraSpo(t, f, fas, fasT, bort, hajLage ? hajLage.spoNer : 0) : tmp3;
 
   // flötet
   let fp = null, dopp = 0;

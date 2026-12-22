@@ -29,7 +29,7 @@ Varje fil anropar `VARLD.lagg('<id>', { ... })`. De laddas i den här ordningen,
 | `batar.js` | `batar` (utrustning.js) |
 | `varianter.js` | `varianter: { storlek, look, orig }` med namn och stil för de varianter som är annorlunda här (app.js), `kuster` (kuster.js) |
 | `bossar.js` | `bossar` (boss.js), `pokaler: { område: [artens id, färg] }` (samlingar.js), `vader: { regndagar, skur }` (vader.js) |
-| `stil.css` | Världens färger och varianternas utseende |
+| `stil.css` | Varianternas utseende och Kasta-knappens färger i kustområdena. Hämtas också när någon i en annan värld tittar i indexet, så allt ska börja på världens tecken (`.look-am-smaragd`, `@keyframes am-...`) eller på `[data-varld=amazonas]` |
 | `twist.js` | Världens eget påhitt. Laddas sist. `window.TWIST = { vikt(område) → funktion(artens id) → faktor, rita(ctx, t), ... }` |
 
 Bilderna ligger i `prototyp/img/varldar/<id>/` (`VARLD.bild('karta.png')`): `karta.png`, `terrang.png`, `vatten.png`, `nyans.png`, `omraden.png` (områdets nr × 15), `kort.webp` (vykortet, 640 × 420), `fisk/<artens id>.webp` (560 bred), `saga/<id>.webp` (560) och `saga/<id>-stor.webp` (1200), `boss/<id>.webp`, `-2`, `-3`, `spon/`, `beten/`, `gubbe/spo/<spöets id>-<siktar|kastar|vantar|drillar>.webp`, `sjo/<område>.webp`, `pokal/<område>.webp`.
@@ -37,7 +37,8 @@ Bilderna ligger i `prototyp/img/varldar/<id>/` (`VARLD.bild('karta.png')`): `kar
 ## Regler
 
 - **Id:n är för alltid.** De ligger i spelarnas sparade spel. Alla nya börjar på världens tecken (`na_`, `am_`, `af_`, `ko_`), med små bokstäver a–z, siffror och `_`. Spön, beten och båtar heter `na_spo1`, `na_bete1`, `na_bat1` och uppåt, i den ordning man köper dem. Ingen art finns i två världar, och ingen finns redan i Norden (kontrolleras på det latinska namnet).
-- **Varianterna är lika många och lika mycket värda överallt.** Bara namn och utseende byts, och id:t är detsamma: `{ look: { norrsken: { n: 'Fjärilsvinge', klass: 'fjaril', bak(mini, slump), fram(mini, slump), gnistor: ['#fff', 14] } } }`. Norrsken finns bara i Norden.
+- **Varianterna är lika många och lika mycket värda överallt.** Bara namn och utseende byts, och id:t är detsamma: `{ look: { norrsken: { n: 'Fjärilsvinge', klass: 'am-fjaril', bak(mini, slump), fram(mini, slump), gnistor: ['#fff', 14] } } }`. Norrsken finns bara i Norden. Alla fält står överst i världens varianter.js. `klass` börjar på världens tecken (`am-fjaril`), och mönstret i fisken läggs i `.fv-ov` och `.fv-ov2`, som följer fiskens form. Provas med `node test/varianter.js`.
+- **Kustområdena** (`kuster` i varianter.js) har samma id, chans och vikt som i Norden. `hem` (var sorten är vanligast) ska finnas för alla 18. Hör området till en variant som har bytts ut har det eget namn, färg, vatten (shaderns kropp, se kustfarg.js) och `ritas` (se kuster.js), och en knapp i stil.css: `[data-varld=amazonas] .plats-frusen`. Titta på det med `Kuster.prova('frusen')`.
 - Egenskaper och priser för spön, beten och båtar står i `stege.json` (räknas av `stege.mjs` ur Nordens). Balansen provas med `balans/simulera.js`.
 - Samma regler som resten av spelet: aldrig ×-värden eller siffror för egenskaper, inga informationstexter som poppar upp, inga byar, inga hoppande fiskar på kartan, och inget köp eller val får göra spelaren sämre.
 - `node test/varldar.js data <id>` kontrollerar innehållet på några sekunder. En fil som börjar med `// PLATSHÅLLARE` hoppas över så länge världen har `klar: false`.

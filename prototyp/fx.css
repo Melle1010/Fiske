@@ -57,8 +57,6 @@
 
 @media (max-width:520px){.ljusstrale{width:220px;margin-left:-110px}}
 @media (prefers-reduced-motion:reduce){.stralfalt,.ikon,.ikon svg,.fangst{animation:none!important}}
-.fangst-skym .fakta{flex-wrap:nowrap}
-.fangst-skym .fakta div{flex:1 1 0;min-width:0;max-width:220px}
 @media (max-width:520px){#lager .skym.fangst-skym{padding:10px}.fangst-skym .fakta b{font-size:24px}}
 
 /* värdet växer medan det räknas upp */

@@ -49,6 +49,9 @@ button{font-family:inherit}
 .vit-bla{background:#fff;color:var(--bla);border:3px solid var(--bla);box-shadow:0 6px 0 var(--kant)}
 .knapp:disabled{background:var(--grå);color:#fff;box-shadow:0 6px 0 #7a8ba0;cursor:default}
 .stor-knapp{min-height:96px;font-size:40px}
+/* rubriker och texter i korten: ungefär lika långa rader, så att inget ord hamnar ensamt på sista raden */
+.fangst h3,.nyart h3,.haj-kort h3,.haj-kort p,.live-blad h3,.live-blad p,.omr-tips,.omr-bild span,.omr-fest-kort p,.sjo-lofte,.saml-info h3,.tom{text-wrap:balance}
+.sak-text p{text-wrap:pretty}
 .knapp.liten{min-height:52px;font-size:20px;padding:6px 18px;width:auto}
 .monster-guld{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 100'%3E%3Cg fill='none' stroke='rgba(20,36,61,0.2)' stroke-width='3.5'%3E%3Ccircle cx='22' cy='34' r='11'/%3E%3Ccircle cx='22' cy='34' r='6'/%3E%3Ccircle cx='40' cy='70' r='8'/%3E%3C/g%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 100'%3E%3Cpath d='M48 36 c-8-10-26-10-32 0 c6 10 24 10 32 0z M18 36 l-12-8 v16z' fill='rgba(20,36,61,0.18)'/%3E%3Cg fill='none' stroke='rgba(20,36,61,0.2)' stroke-width='3.5'%3E%3Ccircle cx='40' cy='74' r='7'/%3E%3C/g%3E%3C/svg%3E");background-repeat:no-repeat;background-position:left center,right center;background-size:auto 100%}
 .monster-gron{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 100'%3E%3Cpath d='M12 50 c8-10 26-10 32 0 c-6 10-24 10-32 0z M42 50 l12-8 v16z' fill='rgba(255,255,255,0.3)'/%3E%3Ccircle cx='46' cy='22' r='3.5' fill='none' stroke='rgba(255,255,255,0.3)' stroke-width='3'/%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 100'%3E%3Cg fill='none' stroke='rgba(255,255,255,0.3)' stroke-width='4' stroke-linejoin='round'%3E%3Cpath d='M12 46 H52 L47 84 H17 Z'/%3E%3Cpath d='M17 46 C17 24 47 24 47 46'/%3E%3C/g%3E%3C/svg%3E");background-repeat:no-repeat;background-position:left center,right center;background-size:auto 100%}
@@ -73,14 +76,15 @@ button{font-family:inherit}
 
 /* hinken */
 .hink-topp{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px 16px;margin-bottom:12px}
-.hink-topp .sub{margin:0;font-size:17px}
-.hink-topp .knapp{width:auto;flex:none;min-height:56px;padding:6px 22px;font-size:21px}
+.hink-topp .sub{margin:0;font-size:17px;text-wrap:balance}
+.hink-topp .knapp{width:auto;flex:none;min-height:56px;padding:6px 28px;font-size:21px;background-size:auto 70%;white-space:nowrap}
 .hink-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:14px}
 .post{overflow:hidden;background:#fff;border-radius:24px;box-shadow:0 4px 0 var(--kant);padding:12px 14px 14px;display:flex;flex-direction:column;gap:8px}
 .post .fv{height:110px}
 .post h3{margin:0;font-size:21px;font-weight:900;line-height:1.2;min-height:2.4em;display:flex;align-items:flex-start}
-.post .rad{margin-top:auto;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:18px;color:var(--ink2)}
-.post .rad strong{color:var(--ink);font-size:21px}
+.post .rad{margin-top:auto;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0 8px;font-size:18px;color:var(--ink2)}
+.post .rad strong{color:var(--ink);font-size:21px;margin-left:auto}
+.post .rad>span,.post .rad>strong{white-space:nowrap}
 .post.ut{animation:ut .35s forwards}
 @keyframes ut{to{opacity:0;transform:scale(.8)}}
 .tom{grid-column:1/-1;background:#fff;border-radius:28px;box-shadow:0 4px 0 var(--kant);text-align:center;color:var(--ink2);font-size:21px;line-height:1.45;padding:36px 24px}
@@ -187,14 +191,16 @@ button{font-family:inherit}
 .fangst h3{margin:6px 14px 2px;font-size:36px;font-weight:900;line-height:1.15}
 .fangst .latin{margin:0 14px;font-size:18px;color:var(--ink2);font-style:italic}
 .fangst .chips{justify-content:center;margin:12px 16px}
-.fakta{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 18px}
+/* Vikt och Värd står rakt ovanför Behåll och Sälj: samma två lika breda kolumner, --kg = luften mellan dem och --ks = luften till kortets kant */
+.fangst{--kg:12px;--ks:18px}
+.fakta,.fangst .knappar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--kg)}
+.fakta{margin:14px var(--ks)}
 .fakta div{background:#eef3f8;border-radius:18px;padding:10px 8px 12px}
 .fakta small{display:block;font-size:19px;color:var(--ink2)}
 .fakta b{font-size:36px;font-weight:900;white-space:nowrap}
 .fakta .varde b{color:#a26c00}
 .multi{font-size:16px;color:var(--ink2);margin:-6px 16px 12px}
-.fangst .knappar{display:flex;gap:14px;padding:0 18px 20px}
-.fangst .knappar .knapp{flex:1}
+.fangst .knappar{padding:0 var(--ks) 20px}
 
 .fv-hallare{position:relative}
 .taggar{position:absolute;top:4px;left:14px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;z-index:5}
@@ -255,6 +261,7 @@ button{font-family:inherit}
 .finns b{display:block;font-size:21px;font-weight:900;line-height:1.2}
 .finns span{display:block;font-size:17px;color:var(--ink2);line-height:1.25}
 .finns em{flex:none;font-style:normal;font-size:16px;color:var(--ink2);background:#dbe4ee;border-radius:999px;padding:5px 12px}
+@media (max-width:359px){.finns{gap:8px;padding-right:8px}.finns img{width:62px;height:54px}.finns b{font-size:18px}.finns span{font-size:16px}.finns em{font-size:14px;padding:4px 8px}}
 .blad .fv.lag{height:140px}
 .stat-blad h3{color:#3d1d5c;margin-bottom:14px}
 .stat-blad .stang{border-color:#522a78;color:#522a78;box-shadow:0 4px 0 #bfa3da}
@@ -387,6 +394,7 @@ button{font-family:inherit}
 .fv.mini .mane{width:26px;height:26px;box-shadow:-7px 4px 0 0 #fff6cf}
 
 @media (max-width:520px){
+  .tom{padding:30px 14px;font-size:19px}
   .top h1{font-size:30px}
   .pengar{font-size:23px;padding:7px 16px;border-width:3px}
   .flikar button{font-size:17px;min-height:56px}
@@ -395,6 +403,7 @@ button{font-family:inherit}
   .fangst h3{font-size:33px}
   .stor-knapp{min-height:86px;font-size:34px}
   .monster-guld,.monster-gron{background-size:auto 62%}
+  .hink-topp .knapp{padding:6px 24px;background-size:auto 60%}
   .hink-lista{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   .post{padding:10px 10px 12px;border-radius:20px}
   .post .fv{height:80px}
@@ -455,6 +464,7 @@ button{font-family:inherit}
 .idx-stat b{display:block;font-size:22px;font-weight:900;color:var(--ink);line-height:1.2;overflow-wrap:anywhere}
 .idx-stat span{display:block;font-size:15px;color:var(--ink2);line-height:1.25;margin-top:2px;overflow-wrap:anywhere}
 @media (max-width:440px){.idx-stat{grid-template-columns:1fr 1fr}.idx-stat b{font-size:19px}.idx-stat div:last-child:nth-child(odd){grid-column:1/-1}}
+@media (max-width:359px){.idx-stat div,.stat div{padding:10px 9px}.idx-stat small,.idx-stat span,.stat small{font-size:14px} .hink-topp .sub{font-size:16px}}
 .blad.guldblad .prog i{background:linear-gradient(90deg,#e9a91a,#f9d65e,#e9a91a)}
 
 /* pengabrickan i mitten: mindre rubrik på smala skärmar, ingen rubrik på de smalaste */

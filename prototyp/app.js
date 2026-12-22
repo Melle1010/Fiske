@@ -894,7 +894,7 @@ function ritaHink() {
   $('#byteKnapp').disabled = !(window.Byte && window.Byte.gar());      // fiskhandlaren vill ha minst två fiskar (byte.js)
   const lista = [...S.hink].sort((a, b) => b.pris - a.pris);
   const el = $('#hinkLista');
-  if (!n) { el.innerHTML = '<div class="tom"><b>Hinken är tom</b>Här hamnar fiskarna du behåller.<br>Åk ut med båten och tryck på Kasta.</div>'; return; }
+  if (!n) { el.innerHTML = '<div class="tom"><b>Hinken är tom</b>Här hamnar fiskarna du behåller.<br>Åk ut med båten och tryck&nbsp;på&nbsp;Kasta.</div>'; return; }
   // kort som redan finns återanvänds; bara nya fiskar byggs och bara borttagna tas bort
   const finns = new Map([...el.children].filter(x => x.dataset.uid && !x.classList.contains('ut')).map(x => [x.dataset.uid, x]));
   const korten = lista.map(f => { const u = String(f.uid), x = finns.get(u); finns.delete(u); return x || hinkKort(f); }), kvar = new Set(korten);

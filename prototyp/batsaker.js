@@ -278,13 +278,54 @@ function mas() {                            // fiskmåsen: vrider på huvudet ib
   for (const s of [-1, 1]) g.add(ror([-.005, .012, s * .03], [-.01, .11, s * .03], .006, .007, gul, 8), M(new THREE.CylinderGeometry(.026, .03, .008, 3).rotateY(Math.PI / 2 + Math.PI), gul, .012, .006, s * .03));
   g.scale.setScalar(1.18); return g;
 }
-function blommor() {                        // pelargoner i en låda på relingens utsida
-  const g = new THREE.Group(), L = .72; g.add(M(rundLada(L, .13, .14, .014), std(0x8a5a35, .75), 0, .065, 0), M(rundLada(L + .03, .02, .165, .008), std(0x6f4426, .7), 0, .13, 0), M(new THREE.BoxGeometry(L - .03, .01, .11), std(0x3a2a1c, 1), 0, .134, 0));
-  const q = new THREE.Matrix4(), blad = [], blom = [[], [], []], dummy = new THREE.Mesh();
-  for (let i = 0; i < 90; i++) { const x = (hash(i) - .5) * L * .98, z = (hash(i + 200) - .5) * .19, y = .15 + hash(i + 400) * .1 - Math.abs(z) * .5; dummy.position.set(x, y, z); dummy.rotation.set(hash(i + 7) * 1.4 - .7, hash(i + 9) * 6.3, hash(i + 11) * 1.2 - .6); dummy.scale.setScalar(.7 + hash(i + 13) * .7); dummy.updateMatrix(); blad.push(dummy.matrix.clone()); }
-  for (let i = 0; i < 17; i++) { const cx = lerp(-.46, .46, i / 16) * L, cz = (hash(i + 31) - .5) * .16, cy = .265 + hash(i + 37) * .075, r = .034 + .012 * hash(i + 41); for (let k = 0; k < 15; k++) { const a = k * 2.4, u = k / 15, s = Math.sqrt(1 - (1 - u * 1.25) ** 2 * (u < .8 ? 1 : 0)) || .3; dummy.position.set(cx + Math.cos(a) * r * s, cy + (1 - u * 1.25) * r * .8, cz + Math.sin(a) * r * s); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(.85 + .4 * hash(k + i * 20)); dummy.updateMatrix(); blom[i % 3].push(dummy.matrix.clone()); } }
-  const satt = (geo, mat, l) => { const m = new THREE.InstancedMesh(geo, mat, l.length); l.forEach((x, i) => m.setMatrixAt(i, x)); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; g.add(m); };
-  satt(klot(.034, 10, 6).scale(1, .16, .85), std(0x3f7f3a, .7), blad); [0xd9283a, 0xf06a92, 0xfafafa].forEach((f, i) => satt(klot(.0135, 8, 6), std(f, .6), blom[i])); return g;
+// Pelargoner i en låda på relingens utsida. Allt sitter ihop: grenarna växer ur jorden, och varje blad och varje blomklase har en egen stjälk från sin gren
+// (Melvin 2026-12-22: blommorna och bladen svävade i luften). Man sitter precis bredvid lådan när man fiskar, så formerna är lika fina där (fin används inte).
+const hornfarg = (P, C, I) => {             // en form med färg i varje hörn
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); return g;
+};
+function pelargonblad() {                   // runt och vågigt med en mörk ring, fästet i origo, bladet åt +x
+  const P = [.62, 0, 0], C = [1.3, 1.15, .9], I = [], N = 14;
+  for (const [r, y, f] of [[.6, .14, [.42, .55, .5]], [1, .03, [1.2, 1.1, .8]]]) for (let k = 0; k < N; k++) {
+    const a = k / N * 6.2832, faste = k === N / 2, R = r * (faste ? .62 : k % 2 ? .95 : 1.03); P.push(.62 + Math.cos(a) * R, faste ? y * .3 : y + (r < 1 ? 0 : k % 2 ? -.035 : .035), Math.sin(a) * R); C.push(...f);
+  }
+  for (let k = 0; k < N; k++) { const a = 1 + k, b = 1 + (k + 1) % N; I.push(0, b, a, a, b, b + N, a, b + N, a + N); }
+  return hornfarg(P, C, I);
+}
+function pelargonblomma() {                 // fem rundade kronblad, vänd uppåt
+  const P = [0, 0, 0], C = [.72, .5, .45], I = [];
+  for (let k = 0; k < 20; k++) { const [v, r, y, f] = [[-36, .46, .1, .72], [-21, .95, .26, 1], [0, 1.08, .2, 1.05], [21, .95, .26, 1]][k % 4], a = ((k >> 2) * 72 + v) * Math.PI / 180; P.push(Math.cos(a) * r, y, Math.sin(a) * r); C.push(f, f, f); I.push(0, 1 + (k + 1) % 20, 1 + k); }
+  return hornfarg(P, C, I);
+}
+function stjalkar(lista) {                  // alla stjälkar i en form: [från, via, till, tjocklek nere, tjocklek uppe], de tunna har färre sidor
+  const P = [], N = [], I = [], p = V(), t = V(), u = V(), w = V();
+  for (const [a, b, c, r0, r1] of lista) for (let i = 0, start = P.length / 3, S = r0 < .003 ? 3 : 4, K = r0 < .003 ? 3 : 5; i < S; i++) {
+    const s = i / (S - 1); p.copy(a).multiplyScalar((1 - s) ** 2).addScaledVector(b, 2 * s * (1 - s)).addScaledVector(c, s * s); t.copy(b).sub(a).multiplyScalar(1 - s).addScaledVector(w.copy(c).sub(b), s).normalize();
+    u.set(t.y, -t.x, .001).normalize(); w.crossVectors(t, u);
+    for (let k = 0; k < K; k++) { const v = k / K * 6.2832, x = Math.cos(v), y = Math.sin(v), r = lerp(r0, r1, s), n = [u.x * x + w.x * y, u.y * x + w.y * y, u.z * x + w.z * y]; P.push(p.x + n[0] * r, p.y + n[1] * r, p.z + n[2] * r); N.push(...n); if (i) { const e = start + i * K + k, f = start + i * K + (k + 1) % K; I.push(e - K, f - K, f, e - K, f, e); } }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(I); return g;
+}
+function blommor() {
+  const g = new THREE.Group(), L = .72, JORD = .13, kant = std(0x6f4426, .7), jord = std(0x35241a, 1), UPP = V(0, 1, 0);
+  g.add(M(rundLada(L, .124, .14, .014), std(0x8a5a35, .75), 0, .062, 0), M(new THREE.BoxGeometry(L, .004, .138), jord, 0, JORD - .006, 0), M(klot(1, 24, 10).scale(L / 2 - .008, .02, .066), jord, 0, JORD - .014, 0));
+  for (const s of [-1, 1]) g.add(M(rundLada(L + .03, .026, .02, .006), kant, 0, .131, s * .0725), M(new THREE.BoxGeometry(.019, .025, .128), kant, s * (L / 2 + .005), .131, 0));
+  const blad = [], blom = [], karna = [], stj = [], o = new THREE.Mesh(), x = V(), y = V(), z = V(), m = new THREE.Matrix4();
+  const FARG = [0xd3202f, 0xf27ba2, 0xfaf7f2].map(linj), GRON = linj(0x4c873a), ton = (f, k) => f.clone().multiplyScalar(k);
+  for (let i = 0; i < 18; i++) {            // sex plantor med tre grenar var, en färg per planta
+    const planta = Math.floor(i / 3), j = i % 3 - 1, h = k => hash(i * 17 + k), farg = FARG[planta % 3], px = lerp(-.42, .42, planta / 5) * L, sida = (i + planta) % 2 ? 1 : -1;
+    const rot = V(px + j * .022, JORD - .01, sida * .014), topp = V(px + j * .046, .2 + h(1) * .022, sida * (.022 + h(2) * .016)), mitt = V(lerp(rot.x, topp.x, .25), .172, lerp(rot.z, topp.z, .2)); stj.push([rot, mitt, topp, .0052, .0036]);
+    for (let k = 0; k < 8; k++) {           // bladen, störst och mest hängande längst ner, och mörkare där (det finns inga skuggor när man fiskar)
+      const u = k / 7, s = .3 + .66 * u, a = k * 2.4 + h(3) * 6.3, R = lerp(.037, .025, u) * (.88 + .28 * h(10 + k)), l = lerp(.036, .018, u), dx = Math.cos(a), dz = Math.sin(a) * .72;
+      const fran = rot.clone().multiplyScalar((1 - s) ** 2).addScaledVector(mitt, 2 * s * (1 - s)).addScaledVector(topp, s * s), till = V(fran.x + dx * l, fran.y + lerp(.012, .022, u) + h(20 + k) * .01, fran.z + dz * l);
+      stj.push([fran, V((fran.x + till.x) / 2, till.y, (fran.z + till.z) / 2), till, .0022, .0016]);
+      x.set(dx, -lerp(.42, .05, u) - .25 * h(30 + k), dz).normalize(); z.crossVectors(x, UPP).normalize(); y.crossVectors(z, x); m.makeBasis(x, y, z); o.quaternion.setFromRotationMatrix(m); o.position.copy(till); o.scale.setScalar(R); o.updateMatrix(); blad.push([o.matrix.clone(), ton(GRON, lerp(.5, 1.05, u) + .3 * h(40 + k))]);
+    }
+    const R = .032 + .013 * h(4), mal = V(topp.x + (h(5) - .5) * .03, .268 + h(6) * .042, topp.z * (1.1 + h(7) * .6));      // blomklasen vilar precis ovanför bladen
+    stj.push([topp, V(topp.x, lerp(topp.y, mal.y, .6), topp.z), mal, .0036, .003]); o.position.copy(mal); o.quaternion.identity(); o.scale.set(R * .82, R * .58, R * .82); o.updateMatrix(); karna.push([o.matrix.clone(), ton(farg, .55)]);
+    for (let k = 0; k < 19; k++) { const v = 1 - (k + .5) / 19 * 1.55, r = Math.sqrt(1 - v * v), a = k * 2.39996 + i; y.set(Math.cos(a) * r, v, Math.sin(a) * r); o.position.set(mal.x + y.x * R * .8, mal.y + y.y * R * .56, mal.z + y.z * R * .8); o.quaternion.setFromUnitVectors(UPP, y); o.rotateY(h(50 + k) * 6.3); o.scale.setScalar(.0165 + .004 * h(70 + k)); o.updateMatrix(); blom.push([o.matrix.clone(), ton(farg, lerp(.62, .95, v * .5 + .5) + .16 * h(90 + k))]); }
+  }
+  const satt = (geo, mat, l) => { const n = new THREE.InstancedMesh(geo, mat, l.length); l.forEach(([p, f], i) => { n.setMatrixAt(i, p); n.setColorAt(i, f); }); n.castShadow = n.receiveShadow = true; n.frustumCulled = false; g.add(n); }, vit = { vertexColors: true, side: THREE.DoubleSide };
+  satt(pelargonblad(), std(0xffffff, .72, 0, vit), blad); satt(pelargonblomma(), std(0xffffff, .62, 0, vit), blom); satt(klot(1, 7, 5), std(0xffffff, .8), karna); g.add(M(stjalkar(stj), std(0x5d8f3c, .75))); return g;
 }
 function fika() {                           // korg med termos, mugg och rutig duk
   const g = new THREE.Group(), flata = bild(256, 128, (x, w, h) => { x.fillStyle = '#b98246'; x.fillRect(0, 0, w, h); for (let j = 0; j < 8; j++) for (let i = 0; i < 16; i++) { const u = (i + j) % 2, gr = x.createLinearGradient(i * 16, 0, i * 16 + 16, 0); gr.addColorStop(0, u ? '#8a5a2a' : '#c99a5c'); gr.addColorStop(.5, u ? '#d2a366' : '#a8733a'); gr.addColorStop(1, u ? '#8a5a2a' : '#c99a5c'); x.fillStyle = gr; x.fillRect(i * 16, j * 16 + 1, 16, 14); } }); flata.wrapS = THREE.RepeatWrapping; flata.repeat.set(3, 1);

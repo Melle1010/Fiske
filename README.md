@@ -87,7 +87,7 @@ Ett liveevent gäller för alla spelare under en bestämd tid, t.ex. båtrea, ex
   "event": [
     { "typ": "batrea", "start": "2026-12-27T18:00", "timmar": 2, "procent": 20 },
     { "typ": "extratur", "start": "2026-12-28T18:00", "timmar": 2, "procent": 50 },
-    { "typ": "boss", "start": "2026-12-29T18:00", "timmar": 2, "boss": "storgadda" }
+    { "typ": "boss", "start": "2026-12-29T18:00", "timmar": 2, "boss": "storgadda", "niva": 3 }
   ]
 }
 ```
@@ -101,29 +101,48 @@ Ett liveevent gäller för alla spelare under en bestämd tid, t.ex. båtrea, ex
 - Event kan också startas från dashboarden (`dashboard/LASMIG.md`), för alla eller för en enda spelare, utan att något läggs ut. Då säger servern till de spel som är öppna direkt.
 - Inget event får göra något sämre för spelaren. Event för alla sparas inte i spelarnas sparade spel.
 
+### Slumpat event varannan timme
+
+Varannan timme kommer ett slumpat event av sig självt, och det varar i en kvart. På vintertid börjar det klockan 00, 02, 04 och så vidare, på sommartid en timme senare.
+
+- Alla spelare får samma event samtidigt. Det räknas ut ur klockan, som bossarna, så det fungerar även när servern inte går att nå.
+- Hur ofta, hur länge och vilka sorter med vilken styrka står i `AUTO` i `prototyp/live.js`. Bara sorterna i den listan kan komma av sig själva. Bossen är inte med, den har ett eget schema.
+- De 20 sorterna blandas som en kortlek: alla kommer en gång innan någon kommer igen, och aldrig samma två gånger i rad.
+- Den som inte har nytta av eventet, till exempel båtrea för den som har alla båtar, får ett annat event i stället.
+- Ett event från dashboarden eller `live.json` går före ett slumpat som ändrar samma sak, även om det är svagare. Då kommer ett annat slumpat event. Ändrar de olika saker gäller båda.
+
 ### Bossar
 
 En boss är en jättefisk som simmar på ett ställe på kartan. Alla spelare ser den på samma plats, men var och en fångar sin egen, en gång per boss.
 
-- **Av sig själv:** var tredje timme kommer en ny boss. Den är kvar i en och en halv timme, eller tills spelaren har fångat den. På vintertid kommer den klockan 01, 04, 07, 10, 13, 16, 19 och 22, på sommartid en timme senare. Tiderna räknas ut ur klockan (`AUTO` i `prototyp/boss.js`), så det fungerar även när servern inte går att nå. De tre bossarna turas om, och området byts från gång till gång.
-- **Från dashboarden:** starta eventet Boss, välj vilken och var. Den kommer fram direkt i alla öppna spel.
+- **Av sig själv:** var tredje timme kommer en ny boss. Den är kvar i en och en halv timme, eller tills spelaren har fångat den. På vintertid kommer den klockan 01, 04, 07, 10, 13, 16, 19 och 22, på sommartid en timme senare. Tiderna räknas ut ur klockan (`AUTO` i `prototyp/boss.js`), så det fungerar även när servern inte går att nå. De tre bossarna turas om, och området byts från gång till gång. Nivå 3 kommer en gång per dygn (klockan 10, 13, 16 eller 19 på vintertid), och nivå 1 och 2 varannan gång (`autoNiva`).
+- **Från dashboarden:** starta eventet Boss, välj vilken, nivån och var. Den kommer fram direkt i alla öppna spel.
 - **I `live.json`:** en rad som i exemplet ovan.
 - Det är aldrig mer än en boss framme åt gången. En boss från dashboarden eller `live.json` går före den som kommer av sig själv.
 - Bottarna åker till bossen och fiskar på den, högst tre åt gången (`server/LASMIG.md`).
 - I kampen spelas låg musik (`bossMusik` i `prototyp/ljud.js`): lugn medan man väntar, lite mer driv under själva kampen. Den görs av webbläsaren, så det finns ingen ljudfil.
 
-| `boss` | Fisk | Område |
-| --- | --- | --- |
-| `storgadda` | Storgäddan, en guldig jättegädda | Hemsjön |
-| `jattemal` | Jättemalen, en vit jättemal | Storsjön |
-| `urstor` | Urstören, en silvrig jättestör | Långsjön |
+Varje boss finns i tre nivåer (`NIVAER` i `prototyp/boss.js`, `"niva": 1`, `2` eller `3` på raden, utan gäller nivå 2):
+
+| Nivå | Utseende | Ork (antal drag) | Värde |
+| --- | --- | --- | --- |
+| 1 | Som en vanlig fisk, bara jättestor | 7 med bambuspöet, 4 med Legendspöet | 60 % av nivå 2 |
+| 2 | Lyser i elementets färger, det mörknar lite | 11 till 6 | Se nedan |
+| 3 | Taggar på ryggen och en egen storm | 15 till 9 | Dubbelt så mycket som nivå 2 |
+
+| `boss` | Fisk | Område | Nivå 2 och 3 |
+| --- | --- | --- | --- |
+| `storgadda` | Storgäddan, en guldig jättegädda | Hemsjön | Eld: glödande sprickor, sedan flammor och röd himmel |
+| `jattemal` | Jättemalen, en vit jättemal | Storsjön | Is: frost och dimma, sedan iskristaller och snöstorm |
+| `urstor` | Urstören, en silvrig jättestör | Långsjön | Blixtar: strömmar längs kroppen, sedan spetsar och åska |
+
+- Effekterna ligger i `prototyp/bosseffekter.js`. Bilderna på eventkortet och fångstkortet för nivå 2 och 3 (`gadda-2.webp`, `gadda-3.webp` och så vidare) tas av samma 3D-modell: kör `node boss/bilder.cjs` när något där har ändrats.
 
 - Området i tabellen gäller när inget annat är valt. Lägg till `"omrade": "havet"` på raden för att flytta bossen (id:n står i `test/sparade-id.json`). Har en spelare inte låst upp området ligger bossen i Hemsjön för den spelaren, så att alla kan vara med.
 - Kampen: vänta när bossen rusar, tryck när den är trött och knappen blir en fisk. Det går inte att förlora. Trycker man inte i tid orkar bossen en stund till, och slutar man mitt i är den lika trött när man kommer tillbaka.
-- Antal drag: 7 med bambuspöet, 4 med Legendspöet.
-- Värdet följer spelarens level (`BOSS_SNITT` i `prototyp/app.js`), med mycket slump (`BOSS_SPRIDNING`): i snitt ungefär 1 500 kr på level 10, 7 400 kr på level 30 och 26 000 kr på level 60. Var tionde boss är värd minst det dubbla, och var tredje hälften eller mindre. Storlek och ursprung väljs så att de passar värdet, och en boss är aldrig mindre värd än en vanlig fisk med samma etiketter brukar vara. Laddar man om spelet får man samma värde igen.
-- Prova direkt i webbläsarens konsol: `LIVE.egna = [{ typ: 'boss', boss: 'storgadda', start: new Date().toISOString(), timmar: 2 }]`. Fånga den igen: `localStorage.removeItem('fiske-boss')` och ladda om.
-- Ny boss: en rad i `BOSSAR` i `prototyp/boss.js` och en bild i `prototyp/img/boss/`. 3D-kroppen byggs av bilden. Kör sedan `node server/verktyg/bossar.mjs`, `node server/bosstest.mjs` och `python3 dashboard/bygg.py`, och lägg ut servern. Fisken i det sparade spelet är en vanlig art med vanliga varianter, så gamla sparade spel påverkas inte.
+- Värdet följer spelarens level (`BOSS_SNITT` i `prototyp/app.js`), med mycket slump (`BOSS_SPRIDNING`): på nivå 2 i snitt ungefär 1 500 kr på level 10, 7 400 kr på level 30 och 26 000 kr på level 60. Var tionde boss är värd minst det dubbla, och var tredje hälften eller mindre. Storlek och ursprung väljs så att de passar värdet, och en boss är aldrig mindre värd än en vanlig fisk med samma etiketter brukar vara. Laddar man om spelet får man samma värde igen.
+- Prova direkt i webbläsarens konsol: `LIVE.egna = [{ typ: 'boss', boss: 'storgadda', niva: 3, start: new Date().toISOString(), timmar: 2 }]`. Fånga den igen: `localStorage.removeItem('fiske-boss')` och ladda om.
+- Ny boss: en rad i `BOSSAR` i `prototyp/boss.js` och en bild i `prototyp/img/boss/`. 3D-kroppen byggs av bilden. Kör sedan `node boss/bilder.cjs`, `node server/verktyg/bossar.mjs`, `node server/bosstest.mjs` och `python3 dashboard/bygg.py`, och lägg ut servern. Fisken i det sparade spelet är en vanlig art med vanliga varianter, så gamla sparade spel påverkas inte.
 - Var i varje område bossen kan vara står i `prototyp/bossplatser.js`, som skapas av `server/verktyg/bossar.mjs`. Kör den också när kartan har ändrats.
 - Speltiden med och utan bossar: `node balans/simulera.js 100` och `BOSS=0 node balans/simulera.js 100`.
 

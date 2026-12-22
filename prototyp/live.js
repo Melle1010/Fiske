@@ -6,7 +6,7 @@
 //     start är svensk tid (telefonens klocka). Öppna spel hämtar schemat var femte minut, så lägg in eventet lite i förväg.
 //   * servern: det Melvin har startat för alla i sin dashboard (LIVE.franServern, online.js)
 //   * S.egnaEvent: det han har gett just den här spelaren (gavor.js)
-// Dessutom kommer en boss av sig själv var tredje timme (Boss.auto i boss.js).
+// Dessutom kommer två saker av sig själva: ett slumpat event varannan timme i en kvart (AUTO nedan), och en boss var tredje timme (Boss.auto i boss.js).
 // "visa": false = eventet gäller, men syns inte: ingen ikon, inget kort och inga realappar.
 // Nya sorters event läggs till i TYPER, i EVENT i server/src/register.js och i EVENT i dashboard/sida.html (test/live.js kollar att de är lika).
 // Alla event är till spelarens fördel. Finns det flera av samma sort gäller det bästa.
@@ -57,7 +57,7 @@ const TYPER = {
     text: p => `Allt du fångar höjer din level ${p} % mer.`, bild: stig('M14 40 L40 16 L66 40 M14 66 L40 42 L66 66', 9) },
   medvind: { namn: 'Medvind', klass: 'sjo', ger: 'fart', hogst: 100, marke: plus, knapp: 'Ut på sjön', knappKlass: 'gron', vy: 'bat',      // (bat.js)
     text: p => `Båten åker ${p} % snabbare.`, bild: stig('M8 28 H46 a10 10 0 1 0 -10 -10') + stig('M8 42 H62 a10 10 0 1 1 -10 10') + stig('M8 56 H32 a8 8 0 1 1 -8 8') },
-  // en jättefisk på kartan. Raden har också boss (vilken) och ibland omrade (var), och namn, text och bild kommer från den bossen (typ i boss.js)
+  // en jättefisk på kartan. Raden har också boss (vilken), niva (1–3) och ibland omrade (var), och namn, text och bild kommer från den bossen (typ i boss.js)
   boss: { namn: 'Boss', klass: 'boss', utan: true, knapp: 'Åk dit', knappKlass: 'boss-knapp', vy: 'bat', av: e => window.Boss ? window.Boss.typ(e) : null },
 };
 for (const id in TYPER) { TYPER[id].id = id; TYPER[id].hogst ||= TYPER[id].rea ? 90 : 500; }
@@ -81,7 +81,7 @@ const kvar = kat => kat === 'kort' ? !!window.UPPLASNING && window.UPPLASNING.li
 const nyttigt = e => e.typ.nyttigt ? e.typ.nyttigt(e.id) : !e.typ.rea || e.typ.rea.some(kvar);
 function uppdatera(nu = Date.now()) {
   const auto = window.Boss ? tolka({ event: [window.Boss.auto(nu)] }) : [];
-  let nya = [...alla(), ...auto].filter(e => nu >= e.start && nu < e.slut && nyttigt(e));
+  let nya = [...alla(), ...auto, ...slumpat(passet(nu))].filter(e => nu >= e.start && nu < e.slut && nyttigt(e));
   const boss = nya.find(e => e.typ.boss); nya = nya.filter(e => !e.typ.boss || e === boss);      // en boss i taget, och de som är inlagda går före
   const id = L => L.map(e => e.id + e.slut + e.procent + e.visa).join();
   const andrat = id(nya) !== id(aktiva);
@@ -90,10 +90,42 @@ function uppdatera(nu = Date.now()) {
   synliga = Object.values(aktiva.filter(e => e.visa).sort((a, b) => a.procent - b.procent || a.slut - b.slut).reduce((m, e) => ({ ...m, [e.typ.id]: e }), {})).sort((a, b) => a.start - b.start);
   lyssnare.forEach(fn => { try { fn(); } catch (e) { console.error(e); } });
 }
+
+// ---------- det slumpade eventet ----------
+// Varannan timme kommer ett slumpat event som varar i en kvart (Melvin 2026-12-22). Passen räknas ur klockan från samma ögonblick i hela
+// världen, som för bossarna, så alla spelare får samma event samtidigt utan att spelet behöver fråga servern. På svensk vintertid börjar
+// de 00, 02, 04 och så vidare, på sommartid en timme senare. Bara sorterna här kan komma av sig själva, med den styrkan.
+const AUTO = { var: 2, minuter: 15, forsta: 1, sorter: {      // forsta = när passen börjar räknas (timmar efter midnatt UTC)
+  extratur: 50, arttur: 100, nyaarter: 200, storfisk: 100, varianter: 100, stjarnfall: 1000, napp: 50, flerfisk: 100, guldfiske: 100, diamantfiske: 100, hajfri: 100,
+  fiskpris: 50, akvarium: 100, batrea: 20, sporea: 20, betesrea: 20, kortrea: 20, allrea: 20, merxp: 100, medvind: 50 } };
+const SORTER = Object.keys(AUTO.sorter), TIM = 3600e3;
+const passet = t => Math.floor((t / TIM - AUTO.forsta) / AUTO.var);
+// Sorterna blandas som en kortlek: alla kommer en gång innan någon kommer igen, och aldrig samma två gånger i rad.
+function blanda(varv) {
+  const slump = window.Boss.slump('event' + varv), L = [...SORTER];
+  for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(slump() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; }
+  return L;
+}
+let lek = { varv: null, sorter: [] };
+function kortlek(varv) {
+  if (lek.varv !== varv) { const L = blanda(varv); if (L[0] === blanda(varv - 1)[L.length - 1]) [L[0], L[1]] = [L[1], L[0]]; lek = { varv, sorter: L }; }
+  return lek.sorter;
+}
+// ändrar två sorter samma sak? Då gäller Melvins event och inte det slumpade, även om hans är svagare. ('haj' = fler hajar)
+const samma = (a, b) => !!a.ger && a.ger === b.ger || a.ger === 'hajfri' && b.ger === 'haj' || !!a.rea && !!b.rea && a.rea.some(k => b.rea.includes(k));
+// Eventet i ett pass, i en lista. Har spelaren ingen nytta av det (rea på båtar när man har alla) kommer ett annat i stället, från andra halvan av leken.
+function slumpat(pass) {
+  if (!window.Boss) return [];
+  const L = kortlek(Math.floor(pass / SORTER.length)), i = (pass % L.length + L.length) % L.length, halva = (i + (L.length >> 1)) % L.length, start = (pass * AUTO.var + AUTO.forsta) * TIM, slut = start + AUTO.minuter * 60e3;
+  const andra = alla().filter(e => e.start < slut && e.slut > start);
+  const typ = [L[i], ...L.slice(halva), ...L.slice(0, halva)].find(id => nyttigt({ typ: TYPER[id] }) && !andra.some(e => samma(TYPER[id], e.typ)));
+  return typ ? tolka({ event: [{ typ, start, timmar: AUTO.minuter / 60, procent: AUTO.sorter[typ] }] }).map(e => ({ ...e, auto: true })) : [];
+}
+
 const NYCKEL = 'fiske-event', minns = typeof localStorage === 'undefined' ? null : localStorage;     // serverns lista ligger kvar till nästa start, skilt från det sparade spelet
 window.LIVE = {
-  TYPER, tolka, uppdatera, get aktiva() { return aktiva; }, get synliga() { return synliga; }, set schema(json) { schema = tolka(json); uppdatera(); }, set egna(lista) { egna = tolka({ event: lista }); uppdatera(); },
-  // serverns event för alla: [id, typ, procent, visa (1 | 0), börjar om (s), slutar om (s, null = tills vidare), { boss, omrade } för en boss].
+  TYPER, AUTO, tolka, uppdatera, get aktiva() { return aktiva; }, get synliga() { return synliga; }, set schema(json) { schema = tolka(json); uppdatera(); }, set egna(lista) { egna = tolka({ event: lista }); uppdatera(); },
+  // serverns event för alla: [id, typ, procent, visa (1 | 0), börjar om (s), slutar om (s, null = tills vidare), { boss, niva, omrade } för en boss].
   // Listan ersätter den förra.
   franServern(lista) {
     const nu = Date.now(), rader = lista.map(([id, typ, procent, visa, om, slut, mer]) => ({ ...mer, id, typ, procent, visa: !!visa, start: nu + om * 1000, timmar: slut === null ? TILLSVIDARE : (slut - om) / 3600 }));
@@ -107,7 +139,8 @@ window.LIVE = {
   tur: () => LIVE.mer('tur'),                              // turen gånger detta just nu (se rollCatch i app.js)
   // samma som mer(), i genomsnitt under en tid som har varit (akvariet medan spelet var stängt)
   snitt(vad, fran, till) {
-    const L = alla().filter(e => e.typ.ger === vad && e.start < till && e.slut > fran), t = [...new Set([fran, till, ...L.flatMap(e => [e.start, e.slut])])].filter(x => x >= fran && x <= till).sort((a, b) => a - b);
+    const auto = []; for (let p = passet(fran); p <= passet(till); p++) auto.push(...slumpat(p));
+    const L = [...alla(), ...auto].filter(e => e.typ.ger === vad && e.start < till && e.slut > fran), t = [...new Set([fran, till, ...L.flatMap(e => [e.start, e.slut])])].filter(x => x >= fran && x <= till).sort((a, b) => a - b);
     let summa = 0; for (let i = 1; i < t.length; i++) summa += (t[i] - t[i - 1]) * L.filter(e => e.start <= t[i - 1] && e.slut >= t[i]).reduce((m, e) => Math.max(m, e.procent), 0);
     return till > fran ? 1 + summa / (till - fran) / 100 : 1;
   },

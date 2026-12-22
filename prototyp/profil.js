@@ -85,7 +85,7 @@ function visa() {
   const sparaNamn = () => {
     const falt = topp.querySelector('input'); if (!falt) return;
     const namn = stada(falt.value);
-    if (namn && namn !== p.namn) { p.namn = namn; window.SPEL.spara(); }
+    if (namn && namn !== p.namn) { if (window.Dagbok) window.Dagbok.skriv('namn', p.namn, namn); p.namn = namn; window.SPEL.spara(); }
     visaNamn();
   };
   const andra = () => {
@@ -101,5 +101,5 @@ function visa() {
   el.addEventListener('click', e => { if (e.target === el) stang(); });
 }
 document.getElementById('idxStat').addEventListener('click', e => { if (e.target.closest('.profil-kort')) visa(); });
-window.PROFIL = { get namn() { return S().profil.namn; }, get level() { return level().l; }, get xp() { return xp(); }, stada };
+window.PROFIL = { get namn() { return S().profil.namn; }, get level() { return level().l; }, get xp() { return xp(); }, xpFor, stada };
 })();

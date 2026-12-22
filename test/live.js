@@ -6,6 +6,7 @@ const window = {}, ctx = vm.createContext({ window, console, addEventListener() 
 for (const f of ['utrustning.js', 'boss.js', 'live.js']) vm.runInContext(las(f), ctx);
 const { LIVE, utrustning, UTRUSTNING, Boss } = window, ID = JSON.parse(fs.readFileSync(path.join(__dirname, 'sparade-id.json'), 'utf8'));
 window.OMRADEN = ID.omraden.map(id => ({ id, namn: id }));
+const KVART = LIVE.AUTO.minuter; LIVE.AUTO.minuter = 0;      // de slumpade eventen är avstängda tills de testas i del 8
 
 // 1. Schemat: varje rad ska gå att förstå
 const schema = JSON.parse(las('live.json'));
@@ -59,12 +60,15 @@ for (const t of Object.values(LIVE.TYPER)) if (t.id !== 'boss') for (const p of 
 // 6. Bossar: raden behöver en boss som finns (och ett område som finns), men ingen procent
 const boss = o => LIVE.tolka({ event: [{ typ: 'boss', boss: 'storgadda', start: '2026-12-27T18:00', timmar: 2, ...o }] });
 assert.strictEqual(boss({}).length, 1); assert.strictEqual(boss({ omrade: 'storsjon' }).length, 1);
-for (const fel of [{ boss: undefined }, { boss: 'finnsinte' }, { boss: 'toString' }, { omrade: 'finnsinte' }, { timmar: 0 }]) assert.strictEqual(boss(fel).length, 0, 'ska hoppas över: ' + JSON.stringify(fel));
+for (const fel of [{ boss: undefined }, { boss: 'finnsinte' }, { boss: 'toString' }, { omrade: 'finnsinte' }, { timmar: 0 }, { niva: 0 }, { niva: 4 }, { niva: '2' }, { niva: null }]) assert.strictEqual(boss(fel).length, 0, 'ska hoppas över: ' + JSON.stringify(fel));
 for (const [id, b] of Object.entries(Boss.BOSSAR)) {
-  const t = boss({ boss: id })[0].typ; for (const x of [t.namn, t.text(), t.knapp, t.bild, t.topp, t.klass]) assert(typeof x === 'string' && x && !/undefined|NaN/.test(x), id);
+  assert.strictEqual(boss({ boss: id })[0].typ.niva, 2, 'utan nivå gäller nivå 2');
+  for (const niva of [1, 2, 3]) {
+    const t = boss({ boss: id, niva })[0].typ; assert.strictEqual(t.niva, niva); for (const x of [t.namn, t.text(), t.knapp, t.bild, t.topp, t.klass]) assert(typeof x === 'string' && x && !/undefined|NaN/.test(x), id);
+    assert(t.topp.includes('Nivå ' + niva)); assert(fs.existsSync(path.join(__dirname, '..', 'prototyp', Boss.bildFor(b, niva))), `Bossen ${id}: bilden på nivå ${niva} saknas (node boss/bilder.cjs)`);
+  }
   for (const [tabell, v] of [['arter', b.art], ['look', b.look], ['omraden', b.omrade]]) assert(ID[tabell].includes(v), `Bossen ${id}: "${v}" finns inte bland ${tabell}`);
   for (const o of b.fler) assert(ID.omraden.includes(o), `Bossen ${id}: området ${o} finns inte`);
-  assert(fs.existsSync(path.join(__dirname, '..', 'prototyp', b.bild)), `Bossen ${id}: bilden ${b.bild} saknas`);
 }
 
 // 7. En boss kommer av sig själv var tredje timme och finns kvar i 1,5 timme. En inlagd boss går före, och det finns bara en åt gången
@@ -87,5 +91,31 @@ LIVE.franServern([['ebossx0', 'boss', 100, 1, -60, 600, { boss: 'jattemal', omra
 { const L = LIVE.aktiva.filter(e => e.typ.boss); assert.deepStrictEqual([L.length, L[0].typ.boss.id, L[0].typ.omrade, L[0].typ.fro, L[0].id], [1, 'jattemal', 'langsjon', 'ebossx0', 'ebossx0']); } LIVE.franServern([]);
 // event utan styrka behöver ingen procent i live.json
 assert.strictEqual(LIVE.tolka({ event: [{ typ: 'hajfri', start: '2026-12-27T18:00', timmar: 2 }] }).length, 1); assert.strictEqual(LIVE.tolka({ event: [{ typ: 'napp', start: '2026-12-27T18:00', timmar: 2 }] }).length, 0);
+
+// 8. Varannan timme kommer ett slumpat event som varar i en kvart. Alla sorter kommer en gång innan någon kommer igen
+LIVE.AUTO.minuter = KVART; assert.deepStrictEqual([LIVE.AUTO.var, KVART], [2, 15]);
+const SORTER = Object.keys(LIVE.AUTO.sorter), slumpade = t => { LIVE.uppdatera(t); return LIVE.aktiva.filter(e => e.auto); }, PASS = 120 * MIN;
+let F0 = Date.UTC(2026, 11, 26, 23); assert.strictEqual(slumpade(F0).length, 1, 'de börjar 00, 02, 04 … svensk vintertid'); while (((F0 / MIN / 60 - 1) / 2) % SORTER.length) F0 += PASS;      // början av en ny omgång
+for (const [id, p] of Object.entries(LIVE.AUTO.sorter)) assert(LIVE.TYPER[id] && id !== 'boss' && p > 0 && p <= LIVE.TYPER[id].hogst, 'AUTO i live.js: ' + id);
+spara.utr.ager = ['bambu', 'mask', 'traeka']; const vanlig = [];
+for (let m = 0; m < 5 * SORTER.length * 120; m++) {
+  const L = slumpade(F0 + m * MIN); assert.strictEqual(L.length, m % 120 < 15 ? 1 : 0, `fel antal slumpade event efter ${m} minuter`);
+  if (L.length) { assert.deepStrictEqual([L[0].start, L[0].slut, L[0].visa], [F0 + (m - m % 120) * MIN, F0 + (m - m % 120 + 15) * MIN, true]); if (m % 120) assert.strictEqual(L[0].typ.id, vanlig[vanlig.length - 1]); else vanlig.push(L[0].typ.id); }
+}
+assert.deepStrictEqual(SORTER.map(id => vanlig.filter(x => x === id).length), SORTER.map(() => 5), 'alla sorter kommer lika ofta');
+vanlig.forEach((id, i) => assert.notStrictEqual(id, vanlig[i + 1], 'aldrig samma två gånger i rad'));
+// den som har köpt allt får samma event som alla andra, och något annat i stället för rea
+const reor = id => !!LIVE.TYPER[id].rea, vid2 = i => slumpade(F0 + i * PASS)[0].typ.id;
+spara.utr.ager = [...UTRUSTNING.batar, ...UTRUSTNING.spon, ...UTRUSTNING.beten].map(x => x.id); window.UPPLASNING.upplast = () => true;
+vanlig.forEach((id, i) => { const har = vid2(i); assert(reor(id) ? !reor(har) : har === id, `${id} blev ${har}`); });
+spara.utr.ager = ['bambu', 'mask', 'traeka']; window.UPPLASNING.upplast = id => id === 'hemsjon';
+// Melvins eget event går före ett slumpat som ändrar samma sak, även när hans är svagare. Annars gäller båda
+const eget = (i, typ, procent, o) => { LIVE.schema = { event: [{ typ, procent, start: F0 + i * PASS - 60 * MIN, timmar: 2, ...o }] }; return vid2(i); };
+{ const i = vanlig.indexOf('extratur'), a = eget(i, 'extratur', 10); assert.notStrictEqual(a, 'extratur'); assert.deepStrictEqual([LIVE.tur(), LIVE.aktiva.filter(e => e.auto).length], [1.1, 1]);
+  assert.notStrictEqual(eget(i, 'extratur', 10, { visa: false }), 'extratur'); assert.strictEqual(eget(i, 'napp', 10), 'extratur'); assert.deepStrictEqual([LIVE.tur(), LIVE.mer('napp')], [1.5, 1.1]); }
+{ const a = eget(vanlig.indexOf('allrea'), 'batrea', 10); assert(!LIVE.TYPER[a].rea || !LIVE.TYPER[a].rea.includes('bat')); assert.strictEqual(LIVE.rea('bat'), 10); }
+LIVE.schema = { event: [] }; for (const t of [0, -5e12]) assert(slumpade(t).length <= 1);      // en telefon med helt fel klocka får inte stanna spelet
+// akvariet räknar med dem även när spelet har varit stängt: en kvart med 100 % mer på en timme ger 25 % mer
+LIVE.schema = { event: [] }; { const t = F0 + vanlig.indexOf('akvarium') * PASS; assert.deepStrictEqual([LIVE.snitt('akvarium', t, t + 60 * MIN), LIVE.snitt('akvarium', t + 15 * MIN, t + 60 * MIN)], [1.25, 1]); }
 
 console.log(`Liveeventen fungerar. Event i schemat: ${schema.event.length}`);

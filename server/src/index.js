@@ -16,6 +16,7 @@
 //                      [namn, level]            när man ansluter och när något av dem ändras
 //                      {jag}                    hur långt man har kommit (gavor.js), visas bara i dashboarden
 //                      {fatt: [id]}             gåvor från dashboarden som har kommit fram
+//                      {dagbok: [rad]}          det som har hänt i spelet (dagbok.js)
 //   servern -> spelet  [allt, båtar, bort]     allt = 1: listan ersätter allt spelet visste, 0: bara det som ändrats
 //                                              båtar = [id, x, y, h, v, f, bat, namn, level, bott], bort = id på båtar som försvann
 //                                              (namn, level och bott följer bara med när de är nya för mottagaren, bott = 1 för bottarna)
@@ -23,6 +24,7 @@
 //                                              ansluter), 0: de som just dök upp. Spelet tar själv bort dem när tiden är slut.
 //                      {event: […]}             liveeventen för alla (eventFor nedan), när man ansluter och när något har ändrats
 //                      {gava: [{id, typ, …}]}   gåvor från dashboarden (register.js)
+//                      {dagbok: t}              raderna till och med tiden t är sparade
 //   "p" -> "o"                                 livstecken, besvaras av Cloudflare utan att väcka objektet
 import { DurableObject, WorkflowEntrypoint } from 'cloudflare:workers';
 import { rentNamn } from './namn.js';
@@ -83,6 +85,7 @@ export class Varld extends DurableObject {
     }
     this.klocka = 0; this.vidT = 0; this.app = null;      // app: spelets senaste version, se hamtaApp
     this.bottar = null; this.bottarSparade = null; this.sparT = 0;   // bottar: bara medan någon riktig spelare är inne
+    this.bottSedda = null; this.bottRader = [];      // till dagboken, se omBottarna
     this.utanBottar = false;
     this.val = tomt(); this.utanVal = false;      // det som är valt i dashboarden (skotsel.js)
     this.platser = null;          // { finns, nasta } från platser.js
@@ -146,12 +149,13 @@ export class Varld extends DurableObject {
   omSpelaren(ws, b, m, nu) {
     if (!this.reg) return;
     if (m.fatt && b.nr) this.reg.fatt(b.nr, m.fatt, nu);
+    if (m.dagbok && b.nr) { const t = this.reg.handelser(b.nr, m.dagbok, nu); if (t) try { ws.send(JSON.stringify({ dagbok: t })); } catch (e) {} }
     if (!m.jag) return;
     const p = this.reg.rapport(m.jag, natet(b.ip), [b.x, b.y], nu); if (!p) return;
     if (p.admin.stangd > nu) { this.bort(ws); ws.close(1008, 'Stängt'); return; }       // spelet fortsätter som single player
     const forst = b.nr !== p.nr, dold = !!p.admin.dold;
     if (forst || dold !== b.dold) { b.nr = p.nr; b.dold = dold; const namn = visatNamn(this.val, b.eget, dold); if (namn !== b.namn) { b.namn = namn; b.nyttNamn = true; this.snart(TAKT); } this.minns(ws, b); }
-    if (forst) this.geTill(p.nr);
+    if (forst) { this.reg.kom(p, nu); this.geTill(p.nr); }
   }
   // skickar gåvorna som väntar, om spelaren är inne. De ligger kvar tills spelet har svarat, och samma gåva två gånger gör inget.
   geTill(nr) {
@@ -219,7 +223,7 @@ export class Varld extends DurableObject {
     try {
       if (this.utanBottar || (!nagonInne && !this.bottar)) return [];
       if (!this.bottar) { this.bottar = new Bottar(this.bottarSparade, nu, this.val); this.sparT = 0; }
-      const lista = this.bottar.stega(nu, this.platserna(nu).finns, bossarna(nu, this.val.event));
+      const lista = this.bottar.stega(nu, this.platserna(nu).finns, bossarna(nu, this.val.event)); this.omBottarna(lista, nu, nagonInne);
       if (!nagonInne || nu - this.sparT > SPARA_BOTTAR) {
         this.sparT = nu; this.bottarSparade = structuredClone(this.bottar.spara());
         this.ctx.storage.put('bottar', this.bottarSparade).catch(e => console.error(e));
@@ -228,6 +232,22 @@ export class Varld extends DurableObject {
       this.bottar = null;
     } catch (e) { console.error(e); this.bottar = null; this.utanBottar = true; }
     return [];
+  }
+
+  // Det som händer bland bottarna skrivs ner i dagboken som spelare 0: vilka som kommer och går, nya levlar och båtar. Sparas några gånger i timmen.
+  omBottarna(inne, nu, nagonInne) {
+    if (!this.reg) return;
+    const nya = new Map(inne.map(b => [b.id, [b.level, b.sim.bat]])), forr = this.bottSedda, skriv = (sort, ...data) => this.bottRader.push([nu, sort, data, 0, 0, 0, 0, 0]);
+    if (!forr) { if (nagonInne) skriv('bottvakna', nya.size); }
+    else {
+      for (const [id, [level, bat]] of nya) { const f = forr.get(id); if (!f) skriv('bottin', id, level); else { if (level > f[0]) skriv('bottlevel', id, level); if (bat !== f[1]) skriv('bottbat', id, bat); } }
+      for (const id of forr.keys()) if (!nya.has(id)) skriv('bottut', id);
+    }
+    this.bottSedda = nagonInne ? nya : null; if (!nagonInne) skriv('bottsomna');
+    if (this.bottRader.length && (!nagonInne || nu - (this.bottRaderT || 0) > SPARA_BOTTAR)) {
+      this.bottRaderT = nu; const rader = this.bottRader; this.bottRader = [];
+      try { let t = 0; for (const r of rader) r[0] = t = Math.max(t + 1, r[0]); this.reg.dagbok.spara(0, rader, nu, nu - 30 * 864e5); } catch (e) { console.error(e); }
+    }
   }
 
   // Guld- och diamantplatserna just nu, och när nästa dyker upp. finns kan ha med någon vars tid nyss har gått ut (till).
@@ -250,7 +270,7 @@ export class Varld extends DurableObject {
   }
 
   // Liveeventen som Melvin har startat för alla: [id, sort, procent, syns (1 | 0), börjar om (s), slutar om (s, null = tills vidare)],
-  // och sist { boss, omrade } om det är en boss.
+  // och sist { boss, niva, omrade } om det är en boss.
   // Spelet räknar själv ut när de börjar och slutar.
   skickaEvent(alla, nu) {
     for (const [ws, b] of alla) {

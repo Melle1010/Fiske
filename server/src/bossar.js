@@ -10,15 +10,19 @@ const S = Object.fromEntries(Object.entries(STALLEN).map(([omr, rad]) => [omr, r
 })]));
 const OMRADEN = Object.keys(STALLEN);              // samma ordning som bitarna i oppnaVid (bottar.js)
 
+const hash = text => { let h = 2166136261; for (const c of text) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return (h ^ (h >>> 16)) >>> 0; };
+// nivå 1, 2 eller 3: nivå 3 en gång per dygn, de andra varannan gång (autoNiva i boss.js)
+const autoNiva = pass => { const dag = Math.floor(pass / 8), i = pass % 8; return i === 3 + hash('niva' + dag) % 4 ? 3 : 1 + (i + dag) % 2; };
+export const UTAN_NIVA = 2;                        // ett event som saknar nivå (lades in innan det fanns nivåer)
 // bossen som kommer av sig själv i passet som t ligger i, eller null när ingen är framme (auto i boss.js)
 export function auto(t) {
   const pass = Math.floor(t / VAR), start = pass * VAR, slut = start + AUTO.timmar * 36e5; if (t >= slut) return null;
   const b = BOSSAR[pass % BOSSAR.length], omrade = b.omraden[Math.floor(pass / BOSSAR.length) % b.omraden.length];
-  return { boss: b.id, omrade, start, slut, fro: b.id + new Date(start).toISOString() };
+  return { boss: b.id, niva: autoNiva(pass), omrade, start, slut, fro: b.id + new Date(start).toISOString() };
 }
 // bossarna som är framme nu, i samma ordning som i spelet: de som är inlagda i dashboarden (event) går före den automatiska
 export function bossarna(nu, event = []) {
-  const lagda = event.filter(e => e.typ === 'boss' && e.start <= nu && (e.slut === null || e.slut > nu)).map(e => ({ boss: e.boss, omrade: e.omrade || BOSSAR.find(b => b.id === e.boss).omraden[0], start: e.start, slut: e.slut ?? Infinity, fro: e.id }));
+  const lagda = event.filter(e => e.typ === 'boss' && e.start <= nu && (e.slut === null || e.slut > nu)).map(e => ({ boss: e.boss, niva: e.niva || UTAN_NIVA, omrade: e.omrade || BOSSAR.find(b => b.id === e.boss).omraden[0], start: e.start, slut: e.slut ?? Infinity, fro: e.id }));
   return [...lagda, auto(nu)].filter(Boolean);
 }
 // den automatiska bossen som är framme nu och de närmaste som kommer, sammanlagt antal stycken
@@ -27,7 +31,5 @@ export const kommande = (nu, antal) => Array.from({ length: antal + 1 }, (_, i) 
 // noder = bottarnas fiskeställen som det går att åka rakt från (platsFor i boss.js)
 export function platsFor(b, ok) {
   const omr = ok >> OMRADEN.indexOf(b.omrade) & 1 ? b.omrade : HEM;
-  let h = 2166136261; for (const c of b.fro) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
-  h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); h ^= h >>> 16;
-  return { id: 'boss' + b.fro + omr, slut: b.slut, ...S[omr][(h >>> 0) % S[omr].length] };
+  return { id: 'boss' + b.fro + omr, slut: b.slut, ...S[omr][hash(b.fro) % S[omr].length] };
 }

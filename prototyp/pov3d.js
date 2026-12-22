@@ -991,7 +991,7 @@ function forbered(b) {
   }
   if (varm > 1) forberedAndra();
   if (varm === 0 && window.Haj && !hajen) { byggHaj(); return; }
-  if (varm !== 1 && window.Boss && window.Boss.nu && !bossen) { byggBoss(); varm = 0; return; }   // eventet kan ha börjat efter det andra
+  if (varm !== 1 && window.Boss && window.Boss.nu && (!bossen || bossen.nytt())) { byggBoss(); varm = 0; return; }   // eventet kan ha börjat efter det andra
   if (varm === 0) {                         // grafikkortets program byggs i förväg (annars hackar det vid första kastet)
     varm = 1;
     for (const o of speglas) o.material = o.userData.spegel;

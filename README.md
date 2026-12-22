@@ -13,6 +13,7 @@ Designen är inte spikad än. Just nu finns en prototyp för att prova fiskarna,
 | `server/` | Servern (Cloudflare) som gör att spelare ser varandras båtar och samma guld- och diamantplatser. Se `server/LASMIG.md`. |
 | `kuster/` | Skärmbilder av kustområdena, se nedan. |
 | `dashboard/` | Melvins privata sida för att se och hantera spelare och bottar. Se `dashboard/LASMIG.md`. |
+| `byte/` | Fiskhandlaren: programmen som bygger honom och ståndet i 3D och tar bilderna till spelet, samt film och skärmbilder. Se "Fiskhandlaren". |
 | `fiskdesign/` | De allra första fiskdesignerna. |
 | `live/` | Skärmbilder på hur liveeventen ser ut. |
 | `prishopp/` | Rörlig bild på hur priset hoppar uppåt på fångstkortet. |
@@ -75,6 +76,21 @@ Priset på fångstkortet räknas upp i hopp, och varje hopp är större än det 
 - Stoppen varierar lite från gång till gång. De räknas ut från slutpriset, så de avslöjar inget om hur mycket varje egenskap är värd.
 - Behåll och Sälj går att trycka på hela tiden. Fisken sparas eller betalas i samma ögonblick med hela sitt pris (`f.pris`), aldrig med talet som står på kortet just då. Räknas priset fortfarande upp rusar det till hela summan och står stilla drygt en halv sekund innan kortet försvinner, så att man ser vad man fick.
 - `node test/prishopp.js` trycker på båda knapparna vid olika tidpunkter och kontrollerar priset (behöver Playwright).
+
+## Fiskhandlaren
+
+Knappen **Byte** i Hinken, bredvid Sälj alla (`prototyp/byte.js` och `byte.css`). En fiskhandlare kommer fram över hela skärmen, väljer några av fiskarna och ger en bättre fisk tillbaka. Knappen går att trycka på när det finns minst två fiskar som han vill ha.
+
+* **Hur många han tar** bestämmer han själv: oftast många (hälften till nio av tio), en gång av fyra alla och en gång av sju bara några. Högst 24 åt gången.
+* **Man förlorar aldrig.** Den nya fisken är alltid värd mer än allt han tog tillsammans, i snitt 1,4 gånger så mycket, och minst lika sällsynt som den finaste av dem. Ju enklare fiskar han får, desto större är chansen att den nya är en nivå finare.
+* **Det här tar han aldrig:** legendariska fiskar, sagofiskar, bossar, och fiskar som han själv har gett. Annars skulle det gå att byta samma fisk om och om igen.
+* **Arten** lever alltid i en sjö som är upplåst, och räknas i Index som en fångad fisk.
+* **Animationen** har fyra delar: han kommer, han väljer, han skakar lådan och han ger. Ett tryck hoppar till nästa del. Trycker man inte spelas alla i rad, på ungefär elva sekunder. Sedan kommer det vanliga fångstkortet med Behåll och Sälj.
+* **Sparat direkt.** Bytet är klart när man trycker på knappen, så inget försvinner om spelet stängs mitt i.
+
+Bilderna görs av `byte/rita_handlare.py` och `byte/rita_stand.py` (Blender via `pip install bpy`, och `scikit-image`). Händerna har egna bilder, så att de kan ligga ovanpå disken och lådan. Testet är `node test/byte.js`.
+
+![Bytet från knappen till kortet](byte/delar.jpg)
 
 ## Kustområden
 

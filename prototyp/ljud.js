@@ -280,6 +280,24 @@
       for (let i = 0; i < 4; i++) metall(r(0, 0.18), r(2400, 3200), 0.035, 0.25);
       klick(0.22, 1600, 0.1); tonP(0.22, 160, 90, 0.08, 'sine', 0.1);
     }),
+    // fiskhandlaren (byte.js). Knappen: dörrklockan i hans stånd. Ståndet: tyget fladdrar och brädorna faller på plats
+    byteKnapp: kor(() => { metall(0, 1568, .07, .9, [1, 2.0, 2.76, 5.4]); metall(.13, 2093, .06, 1.1, [1, 2.0, 2.76, 5.4]); }),
+    byteStand: kor(() => { sus(0, .4, 300, 1300, 500, .16); brusP(.02, .3, { typ: 'lowpass', f1: 900, f2: 250, q: .7, vol: .12, a: .08 }); for (const [i, t] of [.42, .5].entries()) { tonP(t, 170 - i * 30, 90, .09, 'triangle', .14, .002); klick(t, 900, .07); } }),
+    // trä mot trä: händerna på disken, lådan som ställs ner och locket som slår igen
+    byteDuns: kor(s => { tonP(0, 150, 72, .13, 'sine', .3 * s, .002); tonP(0, 310, 190, .06, 'triangle', .12 * s, .001); brusP(0, .06, { typ: 'bandpass', f1: 900, f2: 380, q: 1.1, vol: .26 * s, a: .001 }); }),
+    // en blöt fisk landar bland isen
+    byteFisk: kor(s => { brusP(0, .07, { typ: 'lowpass', f1: 1900 + s * 900, f2: 420, q: .8, vol: .24 * s, a: .002 }); tonP(0, 170 + s * 60, 80, .07, 'sine', .14 * s); for (let i = 0; i < 3; i++) metall(r(.01, .09), r(2900, 4700), .012 * s, .12, [1, 2.41]); }),
+    // han hälsar och funderar: två eller tre mjuka toner, som ett vänligt "hej hej"
+    byteHej: kor(glad => (glad ? [523, 659, 784] : [440, 587]).forEach((f, i) => not(i * .13, f, .38, .09))),
+    byteHm: kor(() => { not(0, 330, .3, .06); not(.2, 294, .4, .06); }),
+    // skakningen i (0–2): lådan skramlar, fiskarna och isen far runt, och en ton stiger efter hur fint ljuset är (n = nivån)
+    byteSkaka: kor((i, n) => {
+      const T = .46 + i * .09, slag = 5 + i;
+      for (let j = 0; j < slag * 2; j++) { const t = j / (slag * 2) * T; klick(t, r(700, 1300), .05 + i * .015); brusP(t, .05, { typ: 'bandpass', f1: r(500, 1100), q: 1.2, vol: .10 + i * .04, a: .002 }); if (j % 2) metall(t + r(0, .02), r(2700, 4400), .012, .1, [1, 2.41]); }
+      const f = 196 * 2 ** ((n * 2 + i) / 12); tonP(0, f, f * 1.5, T + .15, 'triangle', .05 + i * .02, T * .6); tonP(.02, f * 2, f * 3, T + .15, 'sine', .025 + i * .012, T * .6);
+    }),
+    // locket flyger av och fisken stiger upp
+    byteUpp: kor(n => { tonP(0, 140, 60, .16, 'sine', .28, .002); brusP(0, .1, { typ: 'bandpass', f1: 1300, f2: 500, q: 1, vol: .26, a: .001 }); sus(0, .7, 400, 2200, 3200, .14); [523, 659, 784, 1047, 1319, 1568].slice(0, 3 + Math.min(3, n)).forEach((f, i) => { not(.08 + i * .07, f, .5, .08); metall(.1 + i * .07, f * 2, .02, .6, [1, 2.76, 5.4]); }); }),
     // värdet räknas upp: mjukt mekaniskt tick (som ett räkneverk)
     tick: kor(() => klick(0, r(2800, 3300), 0.03)),
     // priset hoppar uppåt: varje hopp landar en ton högre, och det sista är en hel klang med mynt

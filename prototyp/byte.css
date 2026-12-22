@@ -1,0 +1,63 @@
+/* ===== Fiskhandlaren (byte.js): knappen Byte i Hinken och scenen över hela skärmen ===== */
+.hink-knappar{display:flex;gap:10px;flex:none}
+/* knappen är ett litet marknadsstånd: rödvit markis över havsblått, och ett blänk som glider förbi då och då */
+.byte-knapp{background:linear-gradient(#1f77a8,#14527a);color:#fff;box-shadow:0 6px 0 #0c3550;text-shadow:0 2px 0 rgba(6,30,48,.45)}
+.byte-knapp::before{content:"";position:absolute;left:0;right:0;top:0;height:13px;background:radial-gradient(circle at 8px 5px,#e0402f 7.5px,transparent 8px) 0 0/32px 13px,radial-gradient(circle at 8px 5px,#fff6e6 7.5px,transparent 8px) 16px 0/32px 13px,linear-gradient(90deg,#e0402f 50%,#fff6e6 50%) 0 0/32px 5px repeat-x}
+.byte-knapp::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.55) 50%,transparent 60%);transform:translateX(-110%);animation:byteglans 4.2s ease-in-out infinite;pointer-events:none}
+@keyframes byteglans{0%,62%{transform:translateX(-110%)}92%,100%{transform:translateX(110%)}}
+.hink-topp .byte-knapp span{top:4px}
+.byte-knapp:disabled{text-shadow:none}
+.byte-knapp:disabled::before{filter:grayscale(1);opacity:.45}
+.byte-knapp:disabled::after{display:none}
+/* smal skärm: knapparna på en egen rad, så att texten om hinken får plats */
+@media (max-width:480px){
+  .hink-topp{flex-wrap:wrap;gap:8px 12px;padding:10px 16px 16px}
+  .hink-topp>div:first-child{display:flex;align-items:baseline;justify-content:space-between;gap:12px;width:100%}
+  .hink-topp .sub{text-align:right}
+  .hink-knappar{width:100%}
+  .hink-topp .hink-knappar .knapp{flex:1;min-height:52px}
+}
+
+.byte-scen{position:fixed;inset:0;overflow:hidden;background:#0c3540;cursor:pointer;touch-action:manipulation;--ljus:#dfe9f2}
+.bs-allt{position:absolute;inset:0;transform-origin:50% 62%}
+.byte-scen img,.byte-scen canvas{pointer-events:none}
+.bs-bak{position:absolute;left:50%;top:0;height:calc(var(--disk) + var(--g)*.16);width:auto;min-width:100%;margin-left:0;translate:-50% 0;object-fit:cover}
+.bs-ljus{position:absolute;inset:0;background:radial-gradient(ellipse 75% 55% at 50% 42%,rgba(255,225,160,.30),transparent 70%),linear-gradient(rgba(4,22,30,.38),transparent 28%,transparent 60%,rgba(4,22,30,.30))}
+.bs-gubbe,.bs-hander{position:absolute;left:50%;top:calc(var(--disk) - var(--g)*.965);width:var(--g);height:calc(var(--g)*1.2);margin-left:calc(var(--g)*-.5);transform-origin:50% 82%}
+.bs-disk{position:absolute;left:50%;top:var(--disk);--dw:max(calc(var(--w)*1.02),calc(var(--g)*3.1));width:var(--dw);height:calc(var(--h) - var(--disk) + 4px);margin-left:calc(var(--dw)*-.5);overflow:hidden;background:#0d3f63}
+.bs-disk::before{content:"";position:absolute;left:0;top:calc(var(--dw)*-.0950);width:100%;height:calc(var(--dw)*.7312);background:url(img/byte/disk.webp) center top/100% 100% no-repeat}
+.bs-lada{position:absolute;left:50%;width:calc(var(--g)*.80);height:calc(var(--g)*.5867);margin-left:calc(var(--g)*-.40);top:calc(var(--disk) - var(--g)*.375);visibility:hidden;transform-origin:50% 84%}
+.bs-lada img{position:absolute;inset:0;width:100%;height:100%}
+.bs-lada .bs-lock{visibility:hidden}
+.bs-lada::before{content:"";position:absolute;left:8%;right:8%;bottom:9%;height:15%;border-radius:50%;background:radial-gradient(closest-side,rgba(40,18,4,.55),transparent)}
+/* ljuset i lådan: ett sken bakom framsidan, och strimmor som letar sig ut mellan brädorna */
+.bs-sken,.bs-springor{position:absolute;opacity:0;pointer-events:none}
+.bs-sken{inset:-30% -12% -4%;background:radial-gradient(ellipse 46% 42% at 50% 58%,#fff,var(--ljus) 38%,transparent 72%)}
+.bs-springor{inset:-26% -22% -16%;background:radial-gradient(ellipse 50% 46% at 50% 52%,var(--ljus),transparent 72%);mix-blend-mode:screen}
+.bs-fisk{position:absolute;width:var(--bredf);height:calc(var(--bredf)*.44);visibility:hidden;will-change:transform}
+.bs-fisk::before{content:"";position:absolute;left:12%;right:10%;bottom:2%;height:34%;border-radius:50%;background:radial-gradient(closest-side,rgba(40,18,4,.45),transparent)}
+.bs-fisk .fv{position:absolute;inset:0;height:auto;background:none;box-shadow:none}
+.bs-fisk .fv-back,.bs-fisk .fv-front{display:none}
+.bs-fisk .fv-fish{width:100%;height:100%;transform:none!important}
+.bs-fisk *{animation-play-state:paused!important}
+/* den nya fisken: en skugga i nivåns färg, som siluetten när man fiskar */
+.bs-stralar{position:absolute;left:50%;top:calc(var(--disk) - var(--g)*.38);width:calc(var(--g)*3);height:calc(var(--g)*3);margin:calc(var(--g)*-1.5) 0 0 calc(var(--g)*-1.5);opacity:0;pointer-events:none;mix-blend-mode:screen}
+.bs-stralar::before{content:"";position:absolute;inset:0;background:repeating-conic-gradient(var(--nf) 0 6deg,transparent 6deg 17deg);-webkit-mask:radial-gradient(circle,#000 4%,transparent 48%);mask:radial-gradient(circle,#000 4%,transparent 48%);opacity:.62;animation:snurr 14s linear infinite}
+.bs-ny{position:absolute;left:50%;top:calc(var(--disk) - var(--g)*.14);width:calc(var(--g)*.74);height:calc(var(--g)*.34);visibility:hidden;pointer-events:none}
+.bs-ny b{position:absolute;inset:0;background:linear-gradient(#fff,var(--nf) 55%);-webkit-mask:var(--img) center/contain no-repeat;mask:var(--img) center/contain no-repeat}
+.bs-glod{position:absolute;inset:-46% -18%;background:radial-gradient(closest-side,#fff,var(--nf) 38%,transparent);opacity:.85}
+.bs-markis{position:absolute;left:50%;top:min(0px,calc(var(--h)*var(--syns,.15) - var(--mw)*.2));--mw:max(calc(var(--w)*1.04),calc(var(--h)*.86));width:var(--mw);height:calc(var(--mw)*.2);margin-left:calc(var(--mw)*-.5);background:url(img/byte/markis.webp) center bottom/100% auto no-repeat;filter:drop-shadow(0 8px 8px rgba(0,20,30,.45))}
+.bs-bubbla{position:absolute;left:0;right:0;top:max(8px,calc(var(--disk) - var(--g)*1.095));display:flex;justify-content:center;opacity:0;transform-origin:50% 130%;pointer-events:none}
+.bs-bubbla span{position:relative;background:#fff;color:var(--ink);font-size:clamp(24px,calc(var(--g)*.07),38px);font-weight:900;line-height:1.1;padding:12px 24px 13px;border-radius:26px;box-shadow:0 5px 0 rgba(6,30,48,.35);white-space:nowrap}
+.bs-bubbla span::after{content:"";position:absolute;left:50%;top:calc(100% - 3px);margin-left:-12px;border:12px solid transparent;border-top:16px solid #fff;border-bottom:0}
+/* fyra små streck visar hur långt det är kvar */
+.bs-delar{position:absolute;left:50%;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 6px);transform:translateX(-50%);display:flex;gap:7px;width:min(220px,50%);pointer-events:none}
+.bs-delar i{flex:1;height:6px;border-radius:9px;background:rgba(255,255,255,.28);overflow:hidden}
+.bs-delar b{display:block;height:100%;border-radius:9px;background:#fff;transform:scaleX(0);transform-origin:0 50%}
+/* liggande: pratbubblan bredvid huvudet i stället för ovanför */
+.byte-scen.ligg{--syns:.115}
+.byte-scen.ligg .bs-bubbla{top:calc(var(--disk) - var(--g)*.72);left:calc(50% + var(--g)*.26);right:auto;transform-origin:-8% 70%}
+.byte-scen.ligg .bs-bubbla span::after{left:-13px;top:58%;margin:0;border:11px solid transparent;border-right:16px solid #fff;border-left:0}
+.byte-scen.ligg .bs-bubbla span{font-size:clamp(19px,calc(var(--g)*.1),36px);padding:10px 20px 11px}
+.byte-scen.ligg .bs-delar{bottom:10px}
+@media (prefers-reduced-motion:reduce){.byte-knapp::after,.bs-stralar::before{animation:none}}

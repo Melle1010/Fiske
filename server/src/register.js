@@ -129,6 +129,7 @@ export class Register {
         plus(sort);
         if (sort === 'fangst' && ord(x[1])) plus('plats_' + x[1]);
         else if (sort === 'salj') pengar('salt', x[0] && x[0][5], 4); else if (sort === 'saljalla') { plus('salj', hel(x[0], 1e5)); pengar('salt', x[1], 4); }
+        else if (sort === 'byte') plus('bytta', hel(x[1], 100));
         else if (sort === 'hamta') pengar('hamtat', x[0], 4); else if (sort === 'kop' || sort === 'kort') pengar('kopt', x[1], 5);
         else if (sort === 'haj') { plus(x[0] === 'mork' ? 'hajmork' : x[0] === 'guld' ? 'hajguld' : 'hajvit'); if (x[0] === 'guld') plus('hajpengar', hel(x[3])); i[6] = (i[6] || 0) + 1; if (b) b[8]++; if (x[1]) { plus('hajfisk'); plus('hajvarde', hel(x[1][5])); } }
       }

@@ -47,8 +47,9 @@ window.LIVE = {
 };
 if (typeof document === 'undefined') return;
 
-// ---------- visas i spelet: liten rund ikon till vänster om pengarna i båtvyn, list överst i de andra flikarna, och ett kort
-// med tiden och vad eventet innebär när man trycker ----------
+// ---------- visas i spelet: bara en liten rund ikon till vänster om pengarna i båtvyn, och ett kort med tiden och vad eventet
+// innebär när man trycker. Eventen ska inte ta över (Melvin 2026-12-22): ingen list i flikarna och inget märke på flikikonerna.
+// Vid en rea visar butiken lappar på underfliken och på sakerna (butik.js). ----------
 const svg = e => `<svg viewBox="0 0 80 80" aria-hidden="true">${e.typ.bild}</svg>`;
 const tid = ms => {
   const s = Math.max(1, Math.ceil(ms / 1000)); if (s < 60) return s + ' s';
@@ -56,8 +57,6 @@ const tid = ms => {
   return (h ? h + ' tim' : '') + (h && m % 60 ? ' ' : '') + (m % 60 ? m % 60 + ' min' : '');
 };
 const klocka = ms => new Date(ms).toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' }).replace(':', '.');
-const box = document.createElement('div'); box.id = 'live';
-document.querySelector('#app .top').after(box);
 const ikoner = document.createElement('div'); ikoner.id = 'liveIkoner';   // sitter på pengabrickan, så att den följer med när beloppet blir längre
 document.getElementById('pengar').append(ikoner);
 let oppet = null;                                          // kortet som visas just nu: { el, id }
@@ -67,13 +66,8 @@ function ritaTid() {
 }
 function stang() { if (oppet) oppet.el.remove(); oppet = null; }
 function rita() {
-  const knapp = (e, klass, inuti) => `<button class="${klass} live-${e.typ.klass}" data-live="${e.id}" aria-label="${e.typ.namn}: ${e.typ.marke(e.procent)}">${inuti}</button>`;
-  ikoner.innerHTML = aktiva.map(e => knapp(e, 'live-ikon', svg(e))).join('');
-  box.innerHTML = aktiva.map(e => knapp(e, 'live-knapp', `<span class="live-namn">${e.typ.namn}: ${e.typ.marke(e.procent)}</span>
-    <span class="live-tid"><span data-live-slut="${e.slut}"></span> kvar</span>`)).join('');
+  ikoner.innerHTML = aktiva.map(e => `<button class="live-ikon live-${e.typ.klass}" data-live="${e.id}" aria-label="${e.typ.namn}: ${e.typ.marke(e.procent)}">${svg(e)}</button>`).join('');
   document.body.classList.toggle('live-turtid', LIVE.tur() > 1);
-  const butik = document.querySelector('#flikar [data-v=butik]'), rea = Math.max(...Object.keys(TYPER).map(t => TYPER[t].rea ? LIVE.rea(TYPER[t].rea) : 0));
-  if (butik) { if (rea) butik.dataset.rea = `−${rea} %`; else delete butik.dataset.rea; }
   if (oppet && !aktiva.some(e => e.id === oppet.id)) stang();
   ritaTid();
 }
@@ -98,7 +92,7 @@ function visa(e) {
   oppet = { el, id: e.id };
   ritaTid();
 }
-for (const el of [box, ikoner]) el.addEventListener('click', ev => {
+ikoner.addEventListener('click', ev => {
   const b = ev.target.closest('[data-live]'), e = b && aktiva.find(x => x.id === b.dataset.live);
   if (e) visa(e);
 });

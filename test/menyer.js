@@ -56,14 +56,6 @@ const fel = [];
       const vanta = undan => s.waitForFunction(undan => (document.getElementById('flikar').getBoundingClientRect().top >= innerHeight) === undan && getComputedStyle(document.getElementById('pengar')).opacity === (undan ? '0' : '1'), undan, { timeout: 60000 });
       await vanta(true); assert(await s.evaluate(() => document.getElementById('batKasta').getBoundingClientRect().bottom < innerHeight)); await s.evaluate(() => document.querySelector('.pov-sluta').click()); await vanta(false); assert.strictEqual(await s.evaluate(() => document.body.classList.contains('fritt')), false);
     },
-    // liggande telefon: Kasta sitter i hörnet på kartan men i mitten så länge man är i 3D-vyn, och flötet syns ovanför knappen när det nappar
-    async liggande() {
-      const s = await oppna(SPAR, 667, 375), knapp = () => s.evaluate(() => { const r = document.getElementById('batKasta').getBoundingClientRect(); return { mitt: Math.round(r.left + r.width / 2 - innerWidth / 2), hoger: Math.round(innerWidth - r.right), topp: r.top / innerHeight }; });
-      const vid = mitt => s.waitForFunction(mitt => { const r = document.getElementById('batKasta').getBoundingClientRect(), m = r.left + r.width / 2 - innerWidth / 2; return mitt ? Math.abs(m) < 2 : Math.abs(innerWidth - r.right - 26) < 2; }, mitt, { timeout: 60000 });
-      await s.waitForFunction(() => window.POV3D && POV3D.lage().varm === 3, null, { timeout: 120000 }); assert.strictEqual((await knapp()).hoger, 26); await s.evaluate(() => __bat.kasta()); await vid(true);
-      await s.waitForFunction(() => __bat.fiske.fas === 'vantar' && POV3D.lage().lage === 'inne', null, { timeout: 120000 }); await s.evaluate(() => { __bat.fiske.t = 99; }); await s.waitForFunction(() => document.querySelector('#batKasta.napp'), null, { timeout: 60000 }); const k = await knapp(); assert(Math.abs(k.mitt) < 2 && k.topp > .49, JSON.stringify(k));
-      await s.evaluate(() => document.querySelector('.pov-sluta').click()); await vid(false);
-    },
   };
   const vilka = process.argv.slice(2); await Promise.all(Object.keys(kor).filter(k => !vilka.length || vilka.includes(k)).map(k => kor[k]().catch(e => { throw Object.assign(e, { message: k + ': ' + e.message }); })));
   await wb.close(); server.close(); assert.deepStrictEqual(fel, []); console.log('Menyerna, handen och den fria vyn fungerar.');

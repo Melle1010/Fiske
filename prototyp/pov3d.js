@@ -1089,8 +1089,7 @@ const nyaTrad = () => { const v = natur.vid(); if (v) valjSkog(v.x, v.y, v.kast)
 film = window.Film ? window.Film.bygg(THREE, { R, scene, kamera, natur, vatten, himmel, foto, spegel, terrang: () => terrang, batGrupp, egenKropp, batNr: () => batNr, batar: () => { const m = new Set(); batGrupp.traverse(o => { if (o.isMesh && o.material.uniforms && o.material.uniforms.uEgen) m.add(o.material); }); for (const a of andraMod.values()) m.add(a.mat); return m; }, storlek: () => { if (scen.clientWidth && scen.clientHeight) mat = storlek(); }, nytt: () => { varm = 0; nyaTrad(); }, nyaTrad }) : null;
 cv.addEventListener('webglcontextrestored', () => { natur.glom(); if (film) { film.glom(); film.ladda(); } natur.ladda(R); varm = 0; });      // grafikkortet började om, till exempel när spelet har legat i bakgrunden: hämta bilderna igen, även mitt i 3D-vyn
 
-// klasser på body: fritt = flikarna och pengarna är undan, i3d = hela tiden i 3D-vyn (Kasta-knappen står då i mitten även i liggande läge, liggande.css)
-const fritt = (pa, pengar, i3d) => { const c = document.body.classList; c.toggle('fritt', pa); c.toggle('fritt-pengar', pa && !pengar); c.toggle('i3d', !!i3d); };
+const fritt = (pa, pengar) => { const c = document.body.classList; c.toggle('fritt', pa); c.toggle('fritt-pengar', pa && !pengar); };
 function uppdatera(t, dt) {
   const b = B(), f = b.fiske, fas = f.fas, kort = b.kortOppet;
   const nyFas = fas !== fasFore;
@@ -1135,7 +1134,7 @@ function uppdatera(t, dt) {
   if (slutaTxt && sluta.textContent !== slutaTxt) sluta.textContent = slutaTxt;   // texten står kvar medan knappen tonas bort
   sluta.classList.toggle('syns', !!slutaTxt);
   // medan man fiskar glider flikarna och pengarna undan (bat.css), så att man ser vattnet. De är tillbaka när fångstkortet kommer. Hajen kan ta pengar, så då syns de
-  fritt(vill && !kort && fas !== 'sitter', fas === 'haj', vill);
+  fritt(vill && !kort && fas !== 'sitter', fas === 'haj');
   if (alfa <= 0 || !stod || !fotoMitt) return false;
   // gubben vrider sig mjukt om nästa kast går åt andra hållet
   const km = Math.min(1, dt * 2.5);

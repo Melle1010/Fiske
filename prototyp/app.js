@@ -484,8 +484,10 @@ async function visaFangst(f, n, nya) {
   el.className = 'skym fangst-skym' + (n >= 5 ? ' mork' : '');
   LJ.kort();
   const bandKlass = n === 6 ? 'regn' : n === 5 ? 'gul' : '';
-  el.innerHTML = (n >= 4 ? `<div class="stralfalt ${n === 6 ? 'regn' : ''}" style="--sf:${n === 5 ? 'rgba(255,215,90,.32)' : 'rgba(255,150,60,.28)'}"></div>` : '') +
-    (n === 5 || n === 6 ? `<div class="ljusstrale ${n === 6 ? 'regn' : ''}"></div>` : '') +
+  const sagans = sp.saga && window.SagaEffekter ? window.SagaEffekter.farger(f.sp) : null;      // en sagofisk har egna färger och flyger in i kortet
+  if (sagans) { el.classList.add('saga-in'); el.style.setProperty('--sagans', sagans[0]); }
+  el.innerHTML = (sagans ? '<div class="stralfalt sagans"></div>' : n >= 4 ? `<div class="stralfalt ${n === 6 ? 'regn' : ''}" style="--sf:${n === 5 ? 'rgba(255,215,90,.32)' : 'rgba(255,150,60,.28)'}"></div>` : '') +
+    ((n === 5 || n === 6) && !sagans ? `<div class="ljusstrale ${n === 6 ? 'regn' : ''}"></div>` : '') +
     `<div class="ikonfalt"></div><div class="fangst n${n} ${n >= 3 ? 'ljus' : ''} ${sp.saga ? 'saga' : ''}" role="dialog" aria-label="Fångst">
     <div class="band ${bandKlass}" style="--tc:${niv.c}">${niv.n}</div>
     <div class="fv-hallare">${fiskbild(f)}<div class="taggar">${nya.art ? '<span class="tagg ny-art">Ny i indexet!</span>' : ''}${nya.kombo ? '<span class="tagg ny-kombo">Ny kombination!</span>' : ''}</div></div>
@@ -508,9 +510,12 @@ async function visaFangst(f, n, nya) {
   const kort = el.querySelector('.fangst');
   passa(el, kort, el.querySelector('.fv'));
   if (window.Varde) window.Varde.folj(el, f.pris);   // extra animation efter vad fisken är värd (varde.js)
-  await inkomst(n, kort, el, f);
-  if (n >= 2) ikoner(n, f, kort, el.querySelector('.ikonfalt'));
-  firaNiva(n, el.querySelector('.fv'));
+  if (sagans) { await sagaInkomst(kort, el, sagans); firaSaga(el.querySelector('.fv'), sagans); }
+  else {
+    await inkomst(n, kort, el, f);
+    if (n >= 2) ikoner(n, f, kort, el.querySelector('.ikonfalt'));
+    firaNiva(n, el.querySelector('.fv'));
+  }
   if (nya.art || nya.kombo) setTimeout(() => {
     const t = el.querySelector('.tagg'); if (!t) return;
     const [x, y] = centrum(t);
@@ -719,6 +724,34 @@ function inkomst(n, kort, el, f) {
   const p = kl([{ transform: 'scale(0) rotate(-40deg)', opacity: 0 }, { transform: 'scale(1.32) rotate(9deg)', opacity: 1, offset: 0.45 }, { transform: 'scale(.9) rotate(-5deg)', offset: 0.7 }, { transform: 'scale(1.05) rotate(2deg)', offset: 0.85 }, { transform: 'none' }], { duration: 1100, easing: 'ease-out' });
   setTimeout(() => blixt(0.8, 300), 450); setTimeout(() => blixt(0.5, 300), 750);
   return p.then(() => fv.animate([{ transform: 'none' }, { transform: 'rotate(-6deg) scale(1.08)' }, { transform: 'rotate(6deg) scale(1.08)' }, { transform: 'none' }], { duration: 500, iterations: 2 }));
+}
+
+// En sagofisk poppar inte fram: fisken som hänger i luften i 3D-vyn (Boss.nu.ruta) flyger in på sin plats i kortet, som växer fram runt den
+function sagaInkomst(kort, el, farger) {
+  const b = window.Boss && window.Boss.nu, klon = b && b.klon, fran = b && b.ruta, img = kort.querySelector('.fv-fish img');
+  if (reducera.matches || !klon || !fran || !klon.complete) return kort.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 450, easing: 'ease-out' }).finished.catch(() => {});
+  const m = img.getBoundingClientRect(), x = m.left + m.width / 2, y = m.top + m.height / 2, T = 1000;
+  klon.className = 'saga-klon'; klon.alt = ''; Object.assign(klon.style, { left: m.left + 'px', top: m.top + 'px', width: m.width + 'px' });
+  el.appendChild(klon); img.style.opacity = 0;
+  kort.animate([{ opacity: 0, transform: 'translateY(40px) scale(.9)' }, { opacity: 0, transform: 'translateY(40px) scale(.9)', offset: .22 }, { opacity: 1, transform: 'none' }], { duration: T, easing: 'cubic-bezier(.2,.7,.3,1)' });
+  glid(220, 900, 0, T / 1000, 'sine', 0.05);
+  const dag = window.DYGN ? window.DYGN.ton.reduce((a, b) => a + b, 0) / 3 * .75 + .25 : 1, ljus = k => `brightness(${k}) drop-shadow(0 6px 10px rgba(10,6,50,.55))`;      // lika mörk som i 3D-vyn först
+  return klon.animate([
+    { transform: `translate(${fran.x - x}px,${fran.y - y}px) rotate(${fran.v}rad) scale(${fran.b / m.width})`, filter: ljus(.88 * dag), easing: 'cubic-bezier(.45,0,.55,1)' },
+    { transform: `translate(${(fran.x - x) * .3}px,${(fran.y - y) * .3 - 26}px) rotate(-5deg) scale(1.16)`, filter: ljus(1.08), offset: .62, easing: 'cubic-bezier(.4,0,.7,1)' },
+    { transform: 'none', filter: ljus(1) }], { duration: T }).finished.catch(() => {}).then(() => {
+    img.style.opacity = ''; klon.remove(); LJ.landar();
+    const ring = document.createElement('div'), h = el.getBoundingClientRect(); ring.className = 'ljusring'; ring.style.setProperty('--rc', farger[1]); ring.style.left = x - h.left + 'px'; ring.style.top = y - h.top + 'px'; el.appendChild(ring); setTimeout(() => ring.remove(), 1000);
+    kort.querySelector('.fv').animate([{ transform: 'none' }, { transform: 'scale(1.05)', offset: .3 }, { transform: 'none' }], { duration: 420, easing: 'ease-out' });
+  });
+}
+// firandet i fiskens egna färger. Mynten sköter varde.js
+function firaSaga(fvEl, farger) {
+  const [x, y] = centrum(fvEl), alla = [...farger, '#ffffff'];
+  LJ.niva(6); skaka(1);
+  burst(x, y, 110, { farger: alla, fart: 17, upp: 5, liv: 130 });
+  burst(x, y, 40, { farger: alla, form: 'stjarna', fart: 12, g: 0.02, st: 11, liv: 120 });
+  for (let k = 0; k < 5; k++) setTimeout(() => { burst(slump(innerWidth * .12, innerWidth * .88), slump(innerHeight * .08, innerHeight * .34), 54, { farger: [farger[k % farger.length], '#fff'], form: 'gnista', fart: 9, g: 0.08, st: 5, liv: 70, drag: 0.96 }); LJ.fyrverkeri(); }, 600 + k * 430);
 }
 
 function firaNiva(n, fvEl) {

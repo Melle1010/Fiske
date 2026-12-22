@@ -142,6 +142,12 @@
       else if (sort === 'is') { for (let i = 0; i < 7; i++) metall(r(0, .32), r(2100, 4600), .016 * s, r(.2, .5), [1, 2.41, 3.9]); brusP(0, .16, { typ: 'highpass', f1: 5200, f2: 2600, q: .6, vol: .07 * s, a: .002 }); }
       else { for (let i = 0; i < 9; i++) brusP(i * .035 + r(0, .02), .03, { typ: 'bandpass', f1: r(2400, 6500), q: 2.5, vol: .1 * s, a: .001 }); tonP(0, 98, 62, .4, 'sawtooth', .03 * s, .005); }
     }),
+    // sagofiskarna reser sig ur vattnet (sagaeffekter.js). dan = ett djupt slag med en klang över, glitter = klockor uppåt, vral = odjuret ryter
+    sagaLjud: kor((sort, s) => {
+      if (sort === 'glitter') [0, 2, 4, 7, 9, 12, 16].forEach((n, i) => metall(i * .055 + r(0, .012), 1046.5 * 2 ** (n / 12), .03 * s, .7 - i * .04, [1, 2, 3.01]));
+      else if (sort === 'dan') { tonP(0, 92, 46, .9, 'sine', .26 * s, .006); brusP(0, .5, { typ: 'lowpass', f1: 520, f2: 90, q: .7, vol: .16 * s, a: .004 }); [293.66, 440, 587.33, 739.99].forEach((f, i) => not(.02 + i * .018, f, 1.3, .05 * s)); }
+      else { tonP(0, 74, 41, 1.5, 'sawtooth', .07 * s, .18); tonP(.06, 111, 58, 1.3, 'triangle', .12 * s, .2); brusP(0, 1.5, { typ: 'bandpass', f1: 170, fm: 420, f2: 120, q: 1.1, vol: .2 * s, a: .22, mitt: .4 }); }
+    }),
     // åskan långt borta, högst var sjätte sekund
     aska: kor(s => { if (AC.currentTime - aska0 < 6) return; aska0 = AC.currentTime; brusP(.25, 2.2, { typ: 'lowpass', f1: 420, fm: 180, f2: 70, q: .6, vol: .2 * s, a: .08, mitt: .3 }); brusP(.9, 1.7, { typ: 'lowpass', f1: 150, f2: 60, q: .6, vol: .16 * s, a: .3 }); }),
     // spöet svischar och linan rusar ut från rullen

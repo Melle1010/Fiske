@@ -1001,6 +1001,7 @@ function laseStod(mjukt) {      // mjukt: kameran vrider sig dit (nytt kast meda
 // våghöjd vid flötet (enkla dyningar, ungefär som vattnets normalkarta)
 const vag = (x, y, t) => Math.sin(x * .9 + t * 1.6) * .025 + Math.sin(y * 1.3 - t * 1.25) * .02 + Math.sin((x + y) * 2.1 + t * 2.4) * .01;
 
+let spoRest = null;
 const HAND_S = .245;                        // var på spöet handen håller (meter från knoppen)
 function uppdateraSpo(t, dt, fas, ft, bort, ner) {       // bort: hur långt från kroken man tittar (radianer), ner = 0–1: gubben tappar spöet neråt (hajen)
   // spöet i kroppens koordinater: handtaget nere till höger, toppen ut och upp mot vattnet
@@ -1015,6 +1016,8 @@ function uppdateraSpo(t, dt, fas, ft, bort, ner) {       // bort: hur långt fr�
   else if (fas === 'drillar') { lyft = .78 + Math.sin(t * 6.1) * .05; bojd = .32 + Math.sin(t * 9.3) * .07; sid = -.1 + Math.sin(t * 3.7) * .08; }
   else if (fas === 'upp') { const k = klamp(ft / 2, 0, 1); lyft = lerp(.8, 1.05, mjuk(Math.min(1, k * 2))); bojd = .25 * (1 - k); }
   else if (fas === 'boss') ({ lyft, bojd, sid } = window.Boss.spo(t));
+  if (fas === 'boss' && window.Boss.strid && window.Boss.strid.saga) spoRest = [lyft - .55, sid + .12];      // en sagofisk hänger i luften och spöet är ur vägen: det lyfts lugnt igen när den är uppe
+  else if (spoRest) { const k = Math.exp(-dt * 2.4); spoRest = spoRest.map(x => x * k); lyft += spoRest[0]; sid += spoRest[1]; if (Math.abs(spoRest[0]) < .002) spoRest = null; }
   const dir = V3(sid, lyft, -1).normalize(), start = grepp.clone().addScaledVector(dir, -.35), L = SM.LANG;
   // under last dras toppen ner mot linan. Handtaget står nästan rakt och böjen blir större ju längre ut man kommer
   bojd *= spoNu.bojning;
@@ -1174,6 +1177,7 @@ function uppdatera(t, dt) {
     if (bossen) bossen.gom();
     if (f.gast) byggBoss().ladda(f.gast, 1);   // en sagofisk är på väg till kroken: bygg den medan man väntar
   }
+  if (bossen && bossen.nya) R.compileAsync(scene, kamera).catch(() => {});      // nya effekter: grafikkortets program byggs innan de syns
   kamera.updateMatrixWorld();
   himmel.position.copy(kamera.position);
   himmel.material.uniforms.uT.value = t;

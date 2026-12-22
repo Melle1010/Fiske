@@ -140,6 +140,38 @@ function sparbild(sort) {
   return c;
 }
 
+// ---------------- delas med sagofiskarna (sagaeffekter.js) ----------------
+// ett sken: ljust i mitten och mjukt ut mot ingenting (h.prick är en jämn rund prick)
+function glodbild(THREE) { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); for (let i = 0; i <= 10; i++) g.addColorStop(i / 10, `rgba(255,255,255,${(Math.pow(1 - i / 10, 2.2)).toFixed(3)})`); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); }
+// Himlen, skogen och vattnet mörknar runt bossen: en yta över hela bilden som bara gör det som redan är ritat mörkare. Bossen ritas efter och
+// behåller sitt ljus. I spegelbilden gör den ingenting, för den läggs ändå på vattnet sedan. styrka() = 0–1
+function nattduk(THREE, styrka) {
+  const uN = { uFarg: { value: new THREE.Vector3(1, 1, 1) }, uK: { value: 0 } };
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, uniforms: uN,
+    vertexShader: 'varying vec2 vP;void main(){vP=position.xy;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'uniform vec3 uFarg;uniform float uK;varying vec2 vP;void main(){gl_FragColor=vec4(mix(vec3(1.),uFarg,uK*(.78+.22*min(1.,dot(vP,vP)))),1.);}' }));
+  mesh.onBeforeRender = r => { uN.uK.value = r.getRenderTarget() ? 0 : styrka() * (1 - .8 * (window.DYGN ? window.DYGN.morker : 0)); };      // på natten är det redan mörkt
+  return { mesh, uN };
+}
+// taggiga band av ström som alltid är vända mot kameran. rita(nr, från, till, bredd, hur taggigt, styrka, hur högt det välver sig)
+function blixtband(THREE, h, uF1, antal, SEG = 12) {
+  const bP = new Float32Array(antal * (SEG + 1) * 6), bS = new Float32Array(antal * (SEG + 1) * 4), bIdx = [];
+  for (let b = 0; b < antal; b++) for (let i = 0; i <= SEG; i++) { const p = (b * (SEG + 1) + i) * 2; bS[p * 2] = -1; bS[p * 2 + 2] = 1; if (i < SEG) bIdx.push(p, p + 1, p + 2, p + 1, p + 3, p + 2); }
+  const bG = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(bP, 3)).setAttribute('aS', new THREE.BufferAttribute(bS, 2)); bG.setIndex(bIdx);
+  const mesh = new THREE.Mesh(bG, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, premultipliedAlpha: true, side: THREE.DoubleSide, uniforms: { uF1 }, vertexShader: 'attribute vec2 aS;varying vec2 vS;void main(){vS=aS;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform vec3 uF1;varying vec2 vS;void main(){float d=abs(vS.x),k=smoothstep(.26,.1,d),g=pow(1.-d,2.)*.8;gl_FragColor=vec4((uF1*g+vec3(1.,1.,1.)*k)*vS.y,k*vS.y*.6);}' }));
+  const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), v4 = new THREE.Vector3();
+  function rita(nr, fran, till, bred, tagg, styrka, hojd) {
+    const o = nr * (SEG + 1); v1.subVectors(till, fran);
+    const lang = v1.length(); v3.copy(fran).sub(h.kamera.position).cross(v1).normalize();     // åt sidan, sett från kameran
+    for (let i = 0; i <= SEG; i++) {
+      const q = i / SEG, m = Math.sin(q * Math.PI), j = (S() - .5) * lang * tagg * Math.min(1, m * 3), w = bred * (.45 + .55 * m);
+      v2.copy(fran).addScaledVector(v1, q).addScaledVector(v3, j); v2.y += m * hojd + (S() - .5) * lang * tagg * .5 * Math.min(1, m * 3);
+      for (const s of [0, 1]) { v4.copy(v2).addScaledVector(v3, s ? w : -w); bP.set([v4.x, v4.y, v4.z], (o + i) * 6 + s * 3); bS[((o + i) * 2 + s) * 2 + 1] = styrka; }
+    }
+  }
+  function slack(nr) { const o = nr * (SEG + 1) * 4; for (let i = 0; i <= SEG; i++) bS[o + i * 4 + 1] = bS[o + i * 4 + 3] = 0; }
+  return { mesh, rita, slack, klar() { for (const a of ['position', 'aS']) bG.attributes[a].needsUpdate = true; } };
+}
+
 // ---------------- allt tillsammans ----------------
 // h = samma som till bygg3D i boss.js, u = kroppens uniforms, boss = gruppen som kroppen sitter i
 function bygg(THREE, h, u, boss) {
@@ -147,17 +179,10 @@ function bygg(THREE, h, u, boss) {
   const tom = () => new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0], 3));
   const lagg = (o, ordning, var_ = h.scene) => { o.renderOrder = ordning; o.visible = false; o.frustumCulled = false; var_.add(o); return o; };
   const spegla = o => { h.speglad(o); o.userData.spegel.uniforms = o.material.uniforms; return o; };
-  // skenet: ljust i mitten och mjukt ut mot ingenting (h.prick är en jämn rund prick)
-  const glod = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); for (let i = 0; i <= 10; i++) g.addColorStop(i / 10, `rgba(255,255,255,${(Math.pow(1 - i / 10, 2.2)).toFixed(3)})`); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+  const glod = glodbild(THREE);
   const brus = (() => { const n = 64, d = new Uint8Array(n * n * 4), A = [8, 16].map((r, k) => { const s = tal(3 + k), P = Array.from({ length: r * r }, s); return (x, y) => { x *= r / n; y *= r / n; const i = Math.floor(x), j = Math.floor(y), a = sstep(0, 1, x - i), b = sstep(0, 1, y - j), q = (p, o) => P[(o % r) * r + p % r]; return lerp(lerp(q(i, j), q(i + 1, j), a), lerp(q(i, j + 1), q(i + 1, j + 1), a), b); }; }); for (let i = 0; i < n * n; i++) { d[i * 4] = A[0](i % n, Math.floor(i / n)) * 255; d[i * 4 + 1] = A[1](i % n, Math.floor(i / n)) * 255; d[i * 4 + 3] = 255; } const t = new THREE.DataTexture(d, n, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; })();
 
-  // Himlen, skogen och vattnet mörknar runt bossen: en yta över hela bilden som bara gör det som redan är ritat mörkare. Bossen ritas efter och
-  // behåller sitt ljus. I spegelbilden gör den ingenting, för den läggs ändå på vattnet sedan.
-  const uN = { uFarg: { value: new THREE.Vector3(1, 1, 1) }, uK: { value: 0 } };
-  const natt = lagg(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, uniforms: uN,
-    vertexShader: 'varying vec2 vP;void main(){vP=position.xy;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'uniform vec3 uFarg;uniform float uK;varying vec2 vP;void main(){gl_FragColor=vec4(mix(vec3(1.),uFarg,uK*(.78+.22*min(1.,dot(vP,vP)))),1.);}' })), -10);
-  let morker = 0, blixtrar = 0; natt.onBeforeRender = r => { uN.uK.value = r.getRenderTarget() ? 0 : morker * (1 - blixtrar) * (1 - .8 * (window.DYGN ? window.DYGN.morker : 0));      // på natten är det redan mörkt
-  };
+  let morker = 0, blixtrar = 0; const { mesh: duken, uN } = nattduk(THREE, () => morker * (1 - blixtrar)), natt = lagg(duken, -10);
 
   const uFl = { uBoj: u.uBoj, uFas: u.uFas, uL: u.uL, uT: u.uT, uLut: { value: .6 }, uKraft: { value: 1 }, uBrus: { value: brus } };
   const flamma = spegla(lagg(new THREE.Mesh(tom(), new THREE.ShaderMaterial({ ...premul, clipping: true, vertexShader: FLAMMA_V, fragmentShader: FLAMMA_F, uniforms: uFl })), -2, boss));
@@ -188,23 +213,11 @@ function bygg(THREE, h, u, boss) {
     for (const n of ['position', 'aF', 'aD']) kG.attributes[n].needsUpdate = true; korn.visible = lever;
   }
 
-  // blixtarna: taggiga band som alltid är vända mot kameran. De första hoppar längs kroppen, den sista slår ner från himlen
-  const BAGAR = 8, SEG = 12, bP = new Float32Array((BAGAR + 1) * (SEG + 1) * 6), bS = new Float32Array((BAGAR + 1) * (SEG + 1) * 4), bIdx = [];
-  for (let b = 0; b <= BAGAR; b++) for (let i = 0; i <= SEG; i++) { const p = (b * (SEG + 1) + i) * 2; bS[p * 2] = -1; bS[p * 2 + 2] = 1; if (i < SEG) bIdx.push(p, p + 1, p + 2, p + 1, p + 3, p + 2); }
-  const bG = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(bP, 3)).setAttribute('aS', new THREE.BufferAttribute(bS, 2)); bG.setIndex(bIdx);
-  const bagar = lagg(new THREE.Mesh(bG, new THREE.ShaderMaterial({ ...premul, uniforms: { uF1: u.uF1 }, vertexShader: 'attribute vec2 aS;varying vec2 vS;void main(){vS=aS;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform vec3 uF1;varying vec2 vS;void main(){float d=abs(vS.x),k=smoothstep(.26,.1,d),g=pow(1.-d,2.)*.8;gl_FragColor=vec4((uF1*g+vec3(1.,1.,1.)*k)*vS.y,k*vS.y*.6);}' })), 4);
-  const B = Array.from({ length: BAGAR + 1 }, () => ({ liv: 0, vanta: S(), a: new THREE.Vector3(), b: new THREE.Vector3(), hojd: 0, ny: 0 })), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), v4 = new THREE.Vector3();
+  // blixtarna: de första hoppar längs kroppen, den sista slår ner från himlen
+  const BAGAR = 8, band = blixtband(THREE, h, u.uF1, BAGAR + 1), bagar = lagg(band.mesh, 4), slack = band.slack;
+  const B = Array.from({ length: BAGAR + 1 }, () => ({ liv: 0, vanta: S(), a: new THREE.Vector3(), b: new THREE.Vector3(), hojd: 0, ny: 0 })), v1 = new THREE.Vector3();
   const pa = (i, dy, ut) => { const [x, y, hh] = form.rygg[klamp(Math.round(i), 0, form.rygg.length - 1)], a = klamp(.5 - x / form.langd, 0, 1); return ut.set(x, y + hh * dy, u.uBoj.value * a * a * Math.sin(u.uFas.value - a * 2.6)).applyMatrix4(boss.matrixWorld); };
-  function ritaBage(nr, bred, tagg_, styrka) {
-    const b = B[nr], o = nr * (SEG + 1); v1.subVectors(b.b, b.a);
-    const lang = v1.length(); v3.copy(b.a).sub(h.kamera.position).cross(v1).normalize();     // åt sidan, sett från kameran
-    for (let i = 0; i <= SEG; i++) {
-      const q = i / SEG, m = Math.sin(q * Math.PI), j = (S() - .5) * lang * tagg_ * Math.min(1, m * 3), w = bred * (.45 + .55 * m);
-      v2.copy(b.a).addScaledVector(v1, q).addScaledVector(v3, j); v2.y += m * b.hojd + (S() - .5) * lang * tagg_ * .5 * Math.min(1, m * 3);
-      for (const s of [0, 1]) { v4.copy(v2).addScaledVector(v3, s ? w : -w); bP.set([v4.x, v4.y, v4.z], (o + i) * 6 + s * 3); bS[((o + i) * 2 + s) * 2 + 1] = styrka; }
-    }
-  }
-  function slack(nr) { const o = nr * (SEG + 1) * 4; for (let i = 0; i <= SEG; i++) bS[o + i * 4 + 1] = bS[o + i * 4 + 3] = 0; }
+  const ritaBage = (nr, bred, tagg_, styrka) => band.rita(nr, B[nr].a, B[nr].b, bred, tagg_, styrka, B[nr].hojd);
   function askan(dt, t, niva, uppe, stod) {
     let nagon = false;
     B.forEach((b, i) => {
@@ -222,7 +235,7 @@ function bygg(THREE, h, u, boss) {
       if (S() < .3 && boss.position.y < 1) { b.b.copy(b.a).add(v1.set(spann(-1.6, 1.6), 0, spann(-1.6, 1.6))); b.b.y = .03; b.hojd = .3; }      // ner i vattnet
       else { pa(p + (S() < .5 ? -1 : 1) * spann(5, 17), S() < .6 ? 1 : -.3, b.b); b.hojd = spann(.15, niva === 3 ? 1 : .4); }
     });
-    for (const a of ['position', 'aS']) bG.attributes[a].needsUpdate = true; bagar.visible = nagon;
+    band.klar(); bagar.visible = nagon;
   }
   const LJ = (n, ...a) => { const l = window.LJUD; if (l && l[n]) l[n](...a); };
 
@@ -293,7 +306,7 @@ function bygg(THREE, h, u, boss) {
     if (sort === 'blixt' && niva === 3 && vad !== 'ut') { blixtrar = Math.max(blixtrar, .6); B[BAGAR].vanta = Math.min(B[BAGAR].vanta, .15); }
     LJ('bossEffekt', sort, vad === 'drag' ? .6 : 1);
   }
-  return { stall, uppdatera, handelse, gom: slackAllt, get niva() { return niva; } };
+  return { stall, uppdatera, handelse, gom: slackAllt, slapp: () => stall({}, 1), get niva() { return niva; } };
 }
-window.BossEffekter = { ELEMENT, bygg, karta };
+window.BossEffekter = { ELEMENT, bygg, karta, glodbild, nattduk, blixtband };
 })();

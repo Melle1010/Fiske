@@ -61,11 +61,18 @@ if (require.main !== module) return;
   assert.strictEqual(e.hink[0].sp, 'drakgaddan'); assert(e.hink[0].kg >= 400 && e.hink[0].kg <= 900 && e.hink[0].pris > 0); assert.deepStrictEqual([e.saga.drakgaddan.antal, 'sagaNu' in e], [1, false]);
   assert.deepStrictEqual([e.idx, e.kombo, e.pengar], [fore.idx, fore.kombo, fore.pengar], 'arterna och kombinationerna är desamma');
 
+  // Storlekarna: mindre än bossarna men ändå stora, och var och en har sin egen animation med egna bilder
+  const M = await s.evaluate(() => { const E = window.SagaEffekter, D = E.delar; return { ids: window.Saga.FISKAR.map(f => f.id).sort(), langd: window.Saga.FISKAR.map(f => f.langd), boss: Math.min(...Object.values(window.Boss.BOSSAR).map(b => b.langd)), delar: Object.fromEntries(Object.entries(D).map(([n, d]) => [n, Object.keys(d).sort()])), olika: ['RORELSE', 'SHOW'].map(n => new Set(Object.values(D[n]).map(String)).size), langre: E.TID.visa > E.IGEN.visa && E.TID.forspel > E.IGEN.forspel }; });
+  assert(M.langd.every(l => l < M.boss && l > 4), 'storlekarna: ' + M.langd); for (const n in M.delar) assert.deepStrictEqual(M.delar[n], M.ids, n + ' finns för alla tio'); assert.deepStrictEqual(M.olika, [10, 10]); assert(M.langre);
+
   // 4. Alla tio går att få, och kortet ryms. Den sista säljs
   const ids = await s.evaluate(() => window.Saga.FISKAR.map(f => f.id));
   await s.emulateMedia({ reducedMotion: 'reduce' });      // utan animationerna, så att det går fort
   for (const id of ids.slice(1)) {
-    await s.evaluate(id => { window.Saga.nasta = id; }, id); assert.strictEqual(await kasta(), id); await hugg(); await dra(3); k = await kort(); assert(k.h3.startsWith('Du fick '), k.h3);
+    await s.evaluate(id => { window.Saga.nasta = id; }, id); assert.strictEqual(await kasta(), id); await hugg(); await dra(3);
+    const R = await s.evaluate(async () => { const B = window.Boss; await window.__kor(() => B.strid.lage === 'slut'); const F = B.strid.saga, n = B.nu; await window.__kor(() => !B.strid); return { id: F.id, ute: F.upp === 1 && F.hem, r: n.ruta, klon: !!n.klon, W: innerWidth, H: innerHeight, matare: !!document.querySelector('.boss-matare.syns') }; });      // hela fisken syns när den flyger in i kortet
+    assert.strictEqual(R.id, id); assert(R.ute > .9 && R.klon && !R.matare, JSON.stringify(R)); assert(R.r.b > R.W * .5 && R.r.x - R.r.b / 2 > -R.W * .06 && R.r.x + R.r.b / 2 < R.W * 1.06 && R.r.y > R.H * .15 && R.r.y < R.H * .6 && Math.abs(R.r.v) < .12, 'fisken syns: ' + JSON.stringify(R));
+    k = await kort(); assert(k.h3.startsWith('Du fick '), k.h3);
     assert.strictEqual(await s.evaluate(() => { const k = document.querySelector('.fangst'); for (let e = k; e; e = e.parentElement) for (const a of e.getAnimations()) if (a.effect.getComputedTiming().endTime !== Infinity) a.finish();      // mät när det ligger stilla
       const r = k.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth; }), true, 'kortet ryms: ' + id);
     await valj(id === ids[9] ? 'salj' : 'behall');

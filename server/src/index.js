@@ -6,7 +6,7 @@
 // Alla spelare är i samma Durable Object ("världen"). Det är billigast: ett objekt som är vaket dygnet runt använder
 // 10 800 GB-s, och gratisnivån är 13 000 per dag. Delar man upp världen i flera objekt kan den gränsen spräckas.
 //
-// Fem bottar (bottar.js) åker och fiskar medan minst en riktig spelare är inne. De räknas inte som spelare och kostar inga anrop.
+// Tio bottar (bottar.js) åker och fiskar medan minst en riktig spelare är inne. De räknas inte som spelare och kostar inga anrop.
 //
 // Meddelanden (JSON):
 //   spelet -> servern  [x, y, h, v, f, bat]    plats, riktning, fart, f = 0 åker/sitter, ±1 fiskar, ±2 drillar (tecknet = sida)

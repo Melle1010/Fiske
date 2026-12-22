@@ -1,5 +1,6 @@
 // ================= BOTTARNA =================
-// Fem båtar som servern kör. De är inne så länge minst en riktig spelare är inne, annars räknas ingenting och servern får sova.
+// Femton båtar som servern kör. Tio av dem är inne så länge minst en riktig spelare är inne: när en loggar ut loggar en annan in.
+// Är ingen riktig spelare inne räknas ingenting och servern får sova.
 // När någon kommer in igen räknas det ut hur långt de har kommit under tiden, som om de hade spelat i pass på ungefär
 // 20 minuter, sammanlagt cirka 3 timmar per dygn. Level, båt och öppna områden följer av hur många timmar de har spelat.
 // Fisket är bara en tidtabell som ser ut som fiske för andra. Rutterna är ritade i förväg (rutter.js), så ingen karta behövs här.
@@ -7,16 +8,31 @@ import { PLATSER, RUTTER } from './rutter.js';
 
 const VISA_BOTT = false;          // true = namnrutan i spelet visar "Bott" före leveln. Ska inte visas (Melvin 2026-12-22).
 // start = timmar den hade spelat när bottarna infördes. takt = hur mycket den hinner på en timme jämfört med en van spelare.
+// tak = så långt kommer den som mest. Ju närmare taket, desto långsammare går det. Alla tak ligger under Fjällsjön (OPPNA), så att
+// ingen bott någonsin har Fjällsjön, Skärgården eller Havet, eller en bättre båt än aluminiumbåten (Melvin 2026-12-22).
 // gillar = områden den helst fiskar i (0 Hemsjön, 1 Skogstjärnen, 2 Storsjön, 3 Myrtjärnen, 4 Långsjön, 5 Fjällsjön, 6 Skärgården, 7 Havet).
 // kast = antal kast på varje ställe, lugn = hur länge den dröjer mellan sakerna, paus = chans till en längre paus efter ett kast,
 // langt = chans att den åker förbi ett ställe och fortsätter till nästa.
 const BOTTAR = [
-  { id: 'bott1', namn: 'TystMört318', start: .35, takt: .5, gillar: [0, 1], kast: [2, 5], lugn: 1.3, paus: .05, langt: .35 },
-  { id: 'bott2', namn: 'PiggAbborre72', start: 1.7, takt: .65, gillar: [0, 2], kast: [1, 3], lugn: .7, paus: .03, langt: .6 },
-  { id: 'bott3', namn: 'Morgonfiskaren', start: 3.7, takt: .4, gillar: [2, 3], kast: [3, 6], lugn: 1.4, paus: .07, langt: .5 },
-  { id: 'bott4', namn: 'KvickHarr640', start: 6.3, takt: .45, gillar: [4, 5, 2], kast: [1, 4], lugn: .9, paus: .04, langt: .5 },
-  { id: 'bott5', namn: 'Storgäddan', start: 9.2, takt: .3, gillar: [6, 2, 0], kast: [2, 6], lugn: 1.1, paus: .06, langt: .7 },
+  { id: 'bott1', namn: 'TystMört318', start: .35, tak: 1.6, takt: .2, gillar: [0, 1], kast: [2, 5], lugn: 1.3, paus: .05, langt: .35 },
+  { id: 'bott2', namn: 'PiggAbborre72', start: .8, tak: 2.2, takt: .25, gillar: [0, 2], kast: [1, 3], lugn: .7, paus: .03, langt: .6 },
+  { id: 'bott3', namn: 'Morgonfiskaren', start: 1.8, tak: 2.9, takt: .2, gillar: [2, 3], kast: [3, 6], lugn: 1.4, paus: .07, langt: .5 },
+  { id: 'bott4', namn: 'KvickHarr640', start: 2.5, tak: 3.5, takt: .2, gillar: [1, 2, 3], kast: [1, 4], lugn: .9, paus: .04, langt: .5 },
+  { id: 'bott5', namn: 'Storgäddan', start: 3.4, tak: 4.6, takt: .15, gillar: [4, 2], kast: [2, 6], lugn: 1.1, paus: .06, langt: .7 },
+  { id: 'bott6', namn: 'GladLax55', start: .06, tak: .9, takt: .2, gillar: [0], kast: [2, 4], lugn: 1.2, paus: .05, langt: .2 },
+  { id: 'bott7', namn: 'LurigGös911', start: 1.25, tak: 2.6, takt: .2, gillar: [2], kast: [1, 4], lugn: 1, paus: .05, langt: .6 },
+  { id: 'bott8', namn: 'Bryggkungen', start: .2, tak: 1.4, takt: .15, gillar: [0, 1], kast: [3, 6], lugn: 1.5, paus: .08, langt: .3 },
+  { id: 'bott9', namn: 'KlokÖring204', start: 2.1, tak: 3.1, takt: .2, gillar: [3, 2], kast: [2, 5], lugn: 1.2, paus: .05, langt: .45 },
+  { id: 'bott10', namn: 'RaskSik37', start: .6, tak: 2, takt: .3, gillar: [2, 0], kast: [1, 3], lugn: .75, paus: .02, langt: .65 },
+  { id: 'bott11', namn: 'Metmästaren', start: 3, tak: 4.2, takt: .15, gillar: [2, 4], kast: [3, 5], lugn: 1.3, paus: .06, langt: .5 },
+  { id: 'bott12', namn: 'LugnBraxen860', start: .45, tak: 1.8, takt: .15, gillar: [1, 0], kast: [3, 7], lugn: 1.6, paus: .08, langt: .3 },
+  { id: 'bott13', namn: 'StarkTorsk12', start: 1.5, tak: 2.8, takt: .2, gillar: [2, 3], kast: [2, 4], lugn: .9, paus: .04, langt: .55 },
+  { id: 'bott14', namn: 'Spinnfantasten', start: 1, tak: 2.4, takt: .25, gillar: [2, 0], kast: [1, 3], lugn: .8, paus: .03, langt: .7 },
+  { id: 'bott15', namn: 'SnabbLake476', start: .12, tak: 1.2, takt: .2, gillar: [0], kast: [1, 4], lugn: .9, paus: .04, langt: .4 },
 ];
+const OMGANG = 2;                 // höj för att låta alla bottar börja om från start
+const INNE = 10;                  // så många är inne samtidigt
+const PASSTID = [12, 40];         // så här många minuter är en bott inne innan den loggar ut och en annan loggar in
 // Hur långt en vanlig spelare har kommit efter så här många timmar, från balans/simulera.js
 const XP = [[0, 0], [.5, 2900], [1, 5500], [2, 10400], [3, 15000], [5, 24900], [7, 37100], [9, 50600], [11, 62100], [13, 73100], [15, 84800], [17, 100300], [21, 130800]];
 const XP_SEN = 6000;              // per timme när allt är klart
@@ -43,6 +59,9 @@ const vinkel = a => Math.atan2(Math.sin(a), Math.cos(a));
 export const xpVid = h => { for (let i = 1; i < XP.length; i++) if (h < XP[i][0]) { const [a, x] = XP[i - 1], [b, y] = XP[i]; return x + (y - x) * (h - a) / (b - a); } return XP[XP.length - 1][1] + (h - XP[XP.length - 1][0]) * XP_SEN; };
 export const levelVid = h => Math.floor((1 + Math.sqrt(1 + xpVid(h) * 4 / 25)) / 2);   // samma formel som prototyp/profil.js
 export const oppnaVid = h => OPPNA.reduce((s, t, i) => h >= t ? s | 1 << i : s, 0);
+// timmarna efter h timmars spel till
+export const framat = (B, tim, h) => Math.max(tim, B.tak - (B.tak - tim) * Math.exp(-h * B.takt / B.tak));
+const vila = (ork, ms) => Math.min(ORK, ork + ms / 36e5 * PASS * PASS_PER_DYGN / 24);
 const batVid = h => BATAR.filter(b => h >= b[1]).pop();
 function valj(lista, vikt) {
   const v = lista.map(vikt); let r = Math.random() * v.reduce((a, b) => a + b, 0);
@@ -53,6 +72,7 @@ function valj(lista, vikt) {
 export class Bottar {
   // sparat = det som spara() gav förra gången, eller null första gången
   constructor(sparat, nu) {
+    if (sparat && sparat.omgang !== OMGANG) sparat = null;
     const fore = sparat ? Math.max(0, nu - sparat.t) : 0, samma = sparat && sparat.version === VERSION && fore < KORT;
     this.t = samma ? sparat.t : nu;
     this.lista = BOTTAR.map(B => {
@@ -60,21 +80,26 @@ export class Bottar {
       let tim = s ? s.tim : B.start;
       if (s && fore >= KORT) {                     // passen den hade hunnit med medan ingen riktig spelare var inne
         const pass = Math.floor(fore / 864e5 * PASS_PER_DYGN * mellan(.75, 1.25) + Math.random());
-        tim += pass * PASS * B.takt;
+        tim = framat(B, tim, pass * PASS);
       }
-      const b = { B, id: B.id, bott: VISA_BOTT, namn: B.namn, tim, ork: s ? Math.min(ORK, s.ork + fore / 36e5 * PASS * PASS_PER_DYGN / 24) : ORK, level: levelVid(tim), nyttNamn: true, andrad: true, t: 0 };
+      const b = { B, id: B.id, bott: VISA_BOTT, namn: B.namn, tim, ork: s ? vila(s.ork, fore) : ORK, level: levelVid(tim), nyttNamn: true, andrad: true, t: 0 };
       b.sim = samma && s && s.sim ? s.sim : null;
+      b.inne = !!(b.sim && s.inne); b.ut = b.sim ? s.ut : 0;      // ut = när den loggar ut, eller när den loggade ut
       return b;
     });
     for (const b of this.lista) if (!b.sim) b.sim = this.nystart(b);
     for (const b of this.lista) { b.bat = b.sim.bat; this.beskriv(b, nu); }
+    // vilka som är inne från början. De har varit inne olika länge redan, så att de inte byts samtidigt.
+    this.bytT = nu + mellan(20, 90) * 1000;
+    for (let inne = this.lista.filter(b => b.inne); inne.length > INNE;) inne.pop().inne = false;
+    while (this.lista.filter(b => b.inne).length < INNE) { const b = valj(this.lista, b => b.inne ? 0 : 1); b.inne = true; b.ut = nu + mellan(1, PASSTID[1]) * 60e3; }
   }
-  spara() { return { version: VERSION, t: this.t, b: Object.fromEntries(this.lista.map(b => [b.id, { tim: b.tim, ork: b.ork, sim: b.sim }])) }; }
+  spara() { return { omgang: OMGANG, version: VERSION, t: this.t, b: Object.fromEntries(this.lista.map(b => [b.id, { tim: b.tim, ork: b.ork, inne: b.inne, ut: b.ut, sim: b.sim }])) }; }
 
   // andra bottar som är på eller på väg till platsen
-  upptagen(nod, b) { return this.lista.some(a => a !== b && a.sim && (a.sim.nod === nod || a.sim.fran === nod)); }
+  upptagen(nod, b) { return this.lista.some(a => a !== b && a.inne && a.sim && (a.sim.nod === nod || a.sim.fran === nod)); }
   nystart(b) {
-    const ok = oppnaVid(b.tim), nod = valj(P.map((_, i) => i), i => !(ok >> P[i].omr & 1) || this.upptagen(i, b) ? 0 : b.B.gillar.includes(P[i].omr) ? 4 : 1);
+    const ok = oppnaVid(b.tim), nod = valj(P.map((_, i) => i), i => !(ok >> P[i].omr & 1) || this.lista.some(a => a.sim && a.sim.nod === i) ? 0 : b.B.gillar.includes(P[i].omr) ? 4 : 1);
     const [x, y] = runt(nod, 150);
     return { nod, fran: nod, forra: [], x, y, h: mellan(-3.1, 3.1), v: 0, f: 0, bat: batVid(b.tim)[0], lage: 'vila', kvar: mellan(0, 20), kast: this.kast(b), sida: 1, p: null, i: 0 };
   }
@@ -104,19 +129,33 @@ export class Bottar {
     Object.assign(s, { fran: s.nod, nod, forra, p, i: 0, fram: 0, lage: 'aker', f: 0, bat: batVid(b.tim)[0], tid: 0 });
   }
 
-  // kör fram allt till tiden nu och markerar vad de andra behöver få veta
+  // en i taget: någon som har varit inne länge nog loggar ut när den står still, och någon av de andra loggar in där den var sist
+  bytAv(nu) {
+    if (nu < this.bytT) return;
+    const gar = this.lista.find(b => b.inne && nu > b.ut && b.sim.lage === 'vila'); if (!gar) return;
+    const ute = this.lista.filter(b => !b.inne), fria = ute.filter(b => !this.upptagen(b.sim.nod, b));      // helst någon vars plats ingen annan har tagit
+    const b = valj(fria.length ? fria : ute, b => 1 + Math.max(0, nu - b.ut) / 60e3), s = b.sim;
+    gar.inne = false; gar.ut = nu; b.ork = vila(b.ork, nu - b.ut);
+    b.inne = true; b.ut = nu + mellan(...PASSTID) * 60e3; b.nyttNamn = true;
+    if (s.lage !== 'aker') Object.assign(s, { lage: 'vila', f: 0, kvar: mellan(2, 12) });
+    this.beskriv(b, nu); this.bytT = nu + mellan(20, 90) * 1000;
+  }
+
+  // kör fram allt till tiden nu och markerar vad de andra behöver få veta. Ger bottarna som är inne.
   stega(nu) {
     const dt = Math.max(0, Math.min(KORT, nu - this.t)) / 1000; this.t = nu;
-    for (const b of this.lista) {
+    this.bytAv(nu);
+    const inne = this.lista.filter(b => b.inne);
+    for (const b of inne) {
       for (let kvar = dt; kvar > 0;) kvar -= this.steg(b, kvar);
-      b.ork = Math.min(ORK, b.ork + dt / 3600 * PASS * PASS_PER_DYGN / 24); const h = Math.min(b.ork, dt / 3600);
-      b.ork -= h; b.tim += h * b.B.takt;
+      b.ork = vila(b.ork, dt * 1000); const h = Math.min(b.ork, dt / 3600);
+      b.ork -= h; b.tim = framat(b.B, b.tim, h);
       const l = levelVid(b.tim); if (l !== b.level) { b.level = l; b.nyttNamn = true; }
       const s = b.sim, ms = nu - b.t, fel = Math.hypot(s.x - b.x - Math.cos(b.h) * b.v * ms / 1000, s.y - b.y - Math.sin(b.h) * b.v * ms / 1000);
       if (s.f !== b.f || s.bat !== b.bat || !(s.v > 8) !== !b.v || fel > FEL || Math.abs(vinkel(s.h - b.h)) > .25 || (b.v && ms > LIV)) this.beskriv(b, nu);
       b.nx = Math.round(s.x); b.ny = Math.round(s.y);
     }
-    return this.lista;
+    return inne;
   }
   beskriv(b, nu) {
     const s = b.sim;

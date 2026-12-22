@@ -6,7 +6,7 @@ Servern gör att spelare ser varandras båtar. Den ligger på Melvins Cloudflare
 - `src/index.js`: hela servern. Alla spelare är i ett enda Durable Object, `varld-1`. Inget om spelarna sparas.
 - `src/namn.js`: städar namnen som spelarna har valt. Fula ord, telefonnummer och tomma namn blir "Fiskare" för andra spelare.
   Nya ord läggs till i `DELAR` (stoppas överallt i namnet) eller `ORD` (stoppas bara som eget ord).
-- `src/bottar.js`: de fem bottarna, se nedan. `src/rutter.js`: deras fiskeplatser och rutter, skapad av `verktyg/rutter.mjs`.
+- `src/bottar.js`: de femton bottarna, se nedan. `src/rutter.js`: deras fiskeplatser och rutter, skapad av `verktyg/rutter.mjs`.
 - `../prototyp/online.js`: spelets del. Ansluter tyst 1,5 s efter start. Går det inte fortsätter spelet som single player, och
   nya försök görs efter 3 s, 6 s, 12 s … som mest var femte minut.
 - `test.mjs`: test av servern, se överst i filen. `namntest.mjs`: test av namnfiltret, även mot alla namn som spelet kan slumpa.
@@ -20,13 +20,15 @@ Servern gör att spelare ser varandras båtar. Den ligger på Melvins Cloudflare
 
 ## Bottarna
 
-Fem bottar åker och fiskar så länge minst en riktig spelare är inne. Annars räknas ingenting, och servern får sova. De har olika
-favoritsjöar, tempo och båtar, och de väljer sällan samma ställe. Fisket är bara en tidtabell som ser ut som fiske för andra.
+Det finns femton bottar, och tio av dem (`INNE`) åker och fiskar så länge minst en riktig spelare är inne. Annars räknas ingenting,
+och servern får sova. En bott är inne 12 till 40 minuter (`PASSTID`). Sedan loggar den ut när den står still, och en av de andra
+loggar in där den var sist. De byts en i taget. De har olika favoritsjöar, tempo och båtar, och de väljer sällan samma ställe. Fisket är bara en tidtabell som ser ut som fiske för andra.
 
 - Level, båt och öppna områden följer av hur många timmar en bott har "spelat". `start` i `BOTTAR` är timmarna från början och
-  `takt` hur snabbt den kommer framåt. Siffrorna för vad man hinner på en timme kommer från `balans/simulera.js`.
+  `takt` hur snabbt den kommer framåt. `tak` är så långt den kommer som mest, och alla tak ligger under Fjällsjön. Höj `OMGANG` om
+  alla ska börja om från `start`. Siffrorna för vad man hinner på en timme kommer från `balans/simulera.js`.
 - När ingen har varit inne på minst 15 minuter räknas pass på 20 minuter fram för tiden som gått, cirka 3 timmar per dygn.
-- Är någon alltid inne går det långsammare framåt efter 3 timmar, annars hade de haft allt efter några dagar.
+- Är någon alltid inne går det långsammare framåt efter 3 timmar, annars hade alla nått sina tak efter några dagar.
 - Timmarna sparas i objektets lagring (nyckeln `bottar`) var femte minut och när den sista spelaren går.
 - Namnrutan i spelet visar inte att det är en bott. `VISA_BOTT = true` visar "Bott" före leveln.
 - Har kartan ändrats: `node verktyg/rutter.mjs` (ungefär två minuter), sedan `node botttest.mjs`, och lägg ut servern.

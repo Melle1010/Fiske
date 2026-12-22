@@ -1,49 +1,65 @@
 // Testar bottarna utan server: node botttest.mjs [timmar]
-// Kör dem många timmar och kollar att de aldrig åker på land, in i låsta områden eller efter varandra, och att tiden räknas rätt.
+// Kör dem många timmar och kollar att de aldrig åker på land, in i låsta områden eller efter varandra, att tio är inne hela tiden,
+// och att tiden räknas rätt.
 import assert from 'node:assert';
-import { Bottar, levelVid, oppnaVid } from './src/bottar.js';
+import { Bottar, levelVid, oppnaVid, framat } from './src/bottar.js';
+import { rentNamn } from './src/namn.js';
 import { strandfalt, omradesfalt, OMR } from './verktyg/karta.mjs';
 const { strand } = strandfalt(), omrade = omradesfalt(), TIM = +process.argv[2] || 60;
 const DYGN = 864e5; let nu = 1.8e12;
 
 // start: alla kommit olika långt, ingen har allt
 let B = new Bottar(null, nu);
-assert.strictEqual(B.lista.length, 5);
-assert.strictEqual(new Set(B.lista.map(b => b.level)).size, 5, 'olika level');
-for (const b of B.lista) { assert(oppnaVid(b.tim) < 255 && b.bat !== 'lyx', 'ingen har allt från början'); console.log(b.namn.padEnd(16), 'level', b.level, b.bat, 'öppna områden', oppnaVid(b.tim).toString(2).split('1').length - 1); }
+assert.strictEqual(B.lista.length, 15); assert.strictEqual(new Set(B.lista.map(b => b.namn)).size, 15);
+assert(new Set(B.lista.map(b => b.level)).size > 11, 'olika level');
+for (const b of B.lista) { assert.strictEqual(rentNamn(b.namn), b.namn); console.log(b.namn.padEnd(16), 'level', b.level, b.bat, 'öppna områden', oppnaVid(b.tim).toString(2).split('1').length - 1); }
 
 // de åker och fiskar
-const timFore = B.lista.map(b => b.tim); const stat = B.lista.map(b => ({ minst: 1e9, mitt: 1e9, aker: 0, fiskar: 0, max: 0, omr: new Array(8).fill(0), nod: new Set() })); let besked = 0, nara = 0, par = 0, n = 0;
+const timFore = B.lista.map(b => b.tim); const stat = B.lista.map(b => ({ minst: 1e9, mitt: 1e9, aker: 0, fiskar: 0, max: 0, omr: new Array(8).fill(0), nod: new Set() })); const byten = []; let innan = new Set(B.lista.filter(b => b.inne)), besked = 0, nara = 0, par = 0, n = 0;
 for (let i = 0, forr = null; i < TIM * 14400; i++) {
   nu += 250; const lista = B.stega(nu); n++;
-  lista.forEach((b, k) => {
-    const s = stat[k], v = b.sim;
+  assert.strictEqual(lista.length, 10, 'alltid tio inne');
+  const nya = lista.filter(b => !innan.has(b)); assert(nya.length < 2, 'en i taget'); if (nya.length) { byten.push(nu); innan = new Set(lista); }
+  lista.forEach((b, j_) => {
+    const k = B.lista.indexOf(b), s = stat[k], v = b.sim; s.n = (s.n || 0) + 1;
     // mitten av båten, och för och akter (de får som mest vara en kartpixel, 20 enheter, in över strandkanten i en sväng)
     s.mitt = Math.min(s.mitt, strand(v.x, v.y));
     for (const d of [-120, 120]) s.minst = Math.min(s.minst, strand(v.x + Math.cos(v.h) * d, v.y + Math.sin(v.h) * d));
     if (forr) { const hopp = Math.hypot(v.x - forr[k][0], v.y - forr[k][1]); s.max = Math.max(s.max, hopp * 4); assert(Math.hypot(b.nx - b.x - Math.cos(b.h) * b.v * (nu - b.t) / 1000, b.ny - b.y - Math.sin(b.h) * b.v * (nu - b.t) / 1000) < 50, 'de andra gissar rätt'); }
     if (v.v > 8) s.aker++; else if (v.f) s.fiskar++;
     s.omr[omrade(v.x, v.y)]++; s.nod.add(v.nod); if (b.andrad) { besked++; b.andrad = false; }
-    if (i % 4 === 0) for (let j = 0; j < k; j++) { par++; if (Math.hypot(v.x - lista[j].sim.x, v.y - lista[j].sim.y) < 600) nara++; }
+    if (i % 4 === 0) for (let j = 0; j < j_; j++) { par++; if (Math.hypot(v.x - lista[j].sim.x, v.y - lista[j].sim.y) < 600) nara++; }
   });
-  forr = lista.map(b => [b.sim.x, b.sim.y]);
+  forr = B.lista.map(b => [b.sim.x, b.sim.y]);
 }
 stat.forEach((s, k) => {
-  const b = B.lista[k], ok = oppnaVid(b.tim), pr = x => Math.round(x / n * 100) + ' %';
-  console.log(b.namn.padEnd(16), 'åker', pr(s.aker), 'fiskar', pr(s.fiskar), 'minst till land', Math.round(s.mitt), 'högsta fart', Math.round(s.max), 'platser', s.nod.size, s.omr.map((x, i) => x && OMR[i] + ' ' + pr(x)).filter(Boolean).join(', '));
+  const b = B.lista[k], ok = oppnaVid(b.tim), pr = x => Math.round(x / s.n * 100) + ' %';
+  console.log(b.namn.padEnd(16), 'inne', Math.round(s.n / n * 100) + ' %', 'åker', pr(s.aker), 'fiskar', pr(s.fiskar), 'minst till land', Math.round(s.mitt), 'högsta fart', Math.round(s.max), 'platser', s.nod.size, s.omr.map((x, i) => x && OMR[i] + ' ' + pr(x)).filter(Boolean).join(', '));
   assert(s.mitt > 75 && s.minst > -20, 'aldrig på land'); assert(s.max < 800, 'inga hopp'); assert(s.nod.size > 6, 'åker till många ställen');
-  assert(s.omr.every((x, i) => !x || ok >> i & 1), 'aldrig i ett låst område'); assert(s.fiskar / n > .25 && s.aker / n > .05);
+  assert(s.omr.every((x, i) => !x || ok >> i & 1), 'aldrig i ett låst område'); assert(s.fiskar / s.n > .25 && s.aker / s.n > .05); assert(s.n / n > .4 && s.n / n < .9, 'alla är inne ibland');
 });
-B.lista.forEach((b, k) => assert(b.tim - timFore[k] < (3.2 + TIM / 8) * b.B.takt, 'går långsamt framåt även om någon alltid är inne'));
-console.log('Besked per bott och minut:', (besked / 5 / TIM / 60).toFixed(1), ' två bottar nära varandra:', (nara / par * 100).toFixed(1), '% av tiden');
+// timmar som en bott måste ha spelat för att komma från a till b
+const spelat = (B, a, b) => -Math.log((B.tak - b) / (B.tak - a)) * B.tak / B.takt;
+B.lista.forEach((b, k) => assert(spelat(b.B, timFore[k], b.tim) < 3.2 + TIM / 8, 'går långsamt framåt även om någon alltid är inne'));
+console.log('Besked per bott och minut:', (besked / 10 / TIM / 60).toFixed(1), ' två bottar nära varandra:', (nara / par * 100).toFixed(1), '% av tiden');
 assert(nara / par < .05, 'de följer inte efter varandra');
+const mellanrum = byten.slice(1).map((t, i) => (t - byten[i]) / 6e4).sort((a, b) => a - b);
+console.log('Byten per timme:', (byten.length / TIM).toFixed(1), ' minst', (mellanrum[0] * 60).toFixed(0), 's och som mest', mellanrum[mellanrum.length - 1].toFixed(1), 'min mellan dem');
 
 // sparas och fortsätter på samma ställe efter ett kort avbrott, men har flyttat sig och spelat ungefär 3 timmar per dygn efter ett långt
 const spar = () => JSON.parse(JSON.stringify(B.spara()));
 let f = spar(), C = new Bottar(f, nu + 20e3); C.stega(nu + 20e3);
+assert.deepStrictEqual(new Bottar(spar(), nu + 20e3).lista.map(b => b.inne), B.lista.map(b => b.inne), 'samma är inne'); assert.strictEqual(new Bottar(spar(), nu + 2 * DYGN).stega(nu + 2 * DYGN).length, 10);
 C.lista.forEach((b, k) => assert(Math.hypot(b.sim.x - B.lista[k].sim.x, b.sim.y - B.lista[k].sim.y) < 20 * 800 && Math.abs(b.tim - B.lista[k].tim) < .01));
-const pass = []; for (let i = 0; i < 400; i++) { C = new Bottar(f, nu + 10 * DYGN); pass.push(...C.lista.map((b, k) => (b.tim - B.lista[k].tim) / b.B.takt / 10)); }
+const pass = []; for (let i = 0; i < 400; i++) { C = new Bottar(f, nu + 10 * DYGN); pass.push(...C.lista.map((b, k) => spelat(b.B, B.lista[k].tim, b.tim) / 10)); }
 const snitt = pass.reduce((a, b) => a + b) / pass.length; console.log('Spelad tid när ingen är inne:', snitt.toFixed(2), 'timmar per dygn'); assert(Math.abs(snitt - 3) < .15);
-const kort = []; for (let i = 0; i < 4000; i++) kort.push((new Bottar(f, nu + 36e5).lista[0].tim - B.lista[0].tim) / .5 * 60); console.log('Efter en timme utan spelare:', [...new Set(kort.map(Math.round))].sort((a, b) => a - b).join(' eller '), 'minuter');
+const kort = []; for (let i = 0; i < 4000; i++) kort.push(spelat(B.lista[0].B, B.lista[0].tim, new Bottar(f, nu + 36e5).lista[0].tim) * 60); console.log('Efter en timme utan spelare:', [...new Set(kort.map(Math.round))].sort((a, b) => a - b).join(' eller '), 'minuter');
+// hur länge de än spelar får de aldrig Fjällsjön, Skärgården, Havet eller en bättre båt än aluminiumbåten
+for (const dygn of [7, 30, 3650]) {
+  C = new Bottar({ ...new Bottar(null, 0).spara(), t: 0 }, dygn * DYGN);
+  console.log('Efter', dygn, 'dygn:', C.lista.map(b => `level ${b.level} ${b.bat}`).join(', '));
+  for (const b of C.lista) assert(oppnaVid(b.tim) < 32 && ['traeka', 'plast', 'alu'].includes(b.bat), 'inte för långt komna');
+}
+assert.strictEqual(new Bottar({ ...f, omgang: 1 }, nu).lista[4].tim, B.lista[4].B.start, 'ny omgång: börjar om');
 for (let h = 0, l = 0; h < 200; h += .05) { assert(levelVid(h) >= l); l = levelVid(h); }
 console.log('Sparad storlek', JSON.stringify(f).length, 'tecken. Bottarna fungerar.');

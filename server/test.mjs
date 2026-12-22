@@ -52,9 +52,9 @@ const n = a.antal; await vanta(2500);
 assert.strictEqual(a.antal, n, 'inget skickas när allt står still');
 b.ws.close(); c.ws.close();
 
-// de fem bottarna är inne när någon är inne: a åker runt på kartan och letar upp dem
+// tio bottar är inne när någon är inne (någon kan bytas av medan testet letar): a åker runt på kartan och letar upp dem
 for (let y = 4000; y < 22000; y += 7000) for (let x = 4000; x < 32000; x += 8000) { a.sag(x, y, 0, 0, 0, 'alu'); await vanta(450); }
 const bottar = [...a.bottar.values()]; console.log(bottar.map(b => `${b.namn} level ${b.level} ${b.plats[5]}`).join(', '));
-assert.strictEqual(bottar.length, 5, 'alla fem bottar'); assert.strictEqual(new Set(bottar.map(b => b.namn)).size, 5);
+assert(bottar.length >= 10 && bottar.length <= 12, 'tio bottar'); assert.strictEqual(new Set(bottar.map(b => b.namn)).size, bottar.length);
 a.ws.close();
 console.log('Servern fungerar.');

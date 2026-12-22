@@ -36,6 +36,9 @@ assert.deepStrictEqual([...a.namn.values()], [['Testbåten', 12]], 'namn och lev
 for (const s of [a, b, c]) { assert(s.platser[0].allt === 1 && s.platser[0].platser.length > 1); assert(s.platser.slice(1).every(m => m.allt === 0)); }
 const p = s => s.platser[0].platser.map(q => q.slice(0, 5)); assert.deepStrictEqual(p(a), p(b)); assert.deepStrictEqual(p(a), p(c));
 console.log(p(a).filter(q => q[1] === 'guld').length, 'guldplatser och', p(a).filter(q => q[1] === 'diamant').length, 'diamantplatser');
+// båtens utseende följer med namnet, och det som inte ser ut som ett utseende släpps inte igenom
+{ const kod = 'rod/rand/sverige/haj,,rekord/livboj,lykta/karp', far = () => [...a.namn.values()][0]; b.sag('Testbåten', 12, kod); await vanta(600); assert.deepStrictEqual(far(), ['Testbåten', 12, 0, kod]); assert.strictEqual(a.ser.size, 1);
+  b.sag('Testbåten', 12, '<script>'); await vanta(600); assert.deepStrictEqual(far(), ['Testbåten', 12]); b.sag('Testbåten', 12, kod); await vanta(600); b.sag('Testbåten', 12, ''); await vanta(600); assert.deepStrictEqual(far(), ['Testbåten', 12]); }
 b.sag('Kuk', 13); await vanta(600);
 assert.deepStrictEqual([...a.namn.values()], [['Fiskare', 13]], 'fula namn byts ut'); assert.strictEqual(a.ser.size, 1);
 

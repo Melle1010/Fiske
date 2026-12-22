@@ -10,6 +10,7 @@ import { PLATSER, RUTTER } from './rutter.js';
 import { ZONER } from './platsdata.js';
 import { VAGAR } from './platsvagar.js';
 import { platsFor } from './bossar.js';
+import { bottstil } from './bottstil.js';
 
 const VISA_BOTT = false;          // true = namnrutan i spelet visar "Bott" före leveln. Ska inte visas (Melvin 2026-12-22).
 // Ingen bott har något tak: de spelar vidare tills de har klarat hela spelet, med alla områden och båtar, och leveln fortsätter uppåt
@@ -294,6 +295,7 @@ export class Bottar {
   beskriv(b, nu) {
     const s = b.sim;
     Object.assign(b, { x: s.x, y: s.y, nx: Math.round(s.x), ny: Math.round(s.y), h: Math.round(vinkel(s.h) * 100) / 100, v: s.v > 8 ? Math.round(s.v) : 0, f: s.f, bat: s.bat, t: nu, andrad: true });
+    const stil = bottstil(b.id, s.bat); if (stil !== b.stil) { b.stil = stil; b.nyttNamn = true; }      // en ny båt kan se annorlunda ut
   }
   // ett steg på högst kvar sekunder, ger tillbaka hur långt det blev
   steg(b, kvar) {

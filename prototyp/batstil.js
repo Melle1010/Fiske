@@ -232,6 +232,13 @@ async function urLagret(k, egen) {
     return nagot && ut.bild ? ut : null;
   } catch (e) { return null; }
 }
+// Bottarnas båtar är ritade i förväg (verktyg/rita_bottbatar.js), i img/batstil/fardiga/. lista.json: filnamn -> vilka av DELAR som finns
+const filnamn = k => { let h = 2166136261; for (const c of LAGER + '|' + k) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h.toString(36); };
+let listan = null; const fardigaLista = () => listan || (listan = fetch('img/batstil/fardiga/lista.json').then(r => r.json()).catch(() => { listan = null; return {}; }));
+async function fardig(k) {
+  const namn = filnamn(k), delar = (await fardigaLista())[namn]; if (!delar) return null;
+  try { const ut = {}; for (const del of delar) { const i = new Image(); i.src = `img/batstil/fardiga/${namn}-${del}.webp`; await i.decode(); ut[del] = i; } return ut; } catch (e) { return null; }
+}
 async function tillLagret(k, blobbar) {
   try {
     const L = await caches.open(LAGER); for (const del in blobbar) await L.put(adress(k, del), new Response(blobbar[del]));
@@ -243,7 +250,7 @@ const vantaMs = ms => new Promise(r => setTimeout(r, ms));
 function ledigt(sedan) {
   const A = window.__bat, P = window.POV3D; if (document.hidden || B.oppen) return false;
   if (P && P.aktiv || A && !['sitter', 'ror'].includes(A.fiske.fas)) return false;
-  return !A || !document.getElementById('vy-bat').classList.contains('aktiv') || A.bat.v < 8 || Date.now() - sedan > 5000;
+  return !A || !document.getElementById('vy-bat').classList.contains('aktiv') || A.bat.v < 8 || Date.now() - sedan > 20000;
 }
 const tillBlob = c => new Promise((ok, fel) => c.toBlob(b => b ? ok(b) : fel(new Error('ingen bild')), 'image/webp', .92));
 async function arbeta() {
@@ -251,7 +258,7 @@ async function arbeta() {
   while (ko.length) {
     ko.sort((a, b) => b.egen - a.egen); const b = ko.shift();
     try {
-      let d = await urLagret(b.k, b.egen);
+      let d = !b.egen && await fardig(b.k) || await urLagret(b.k, b.egen);
       if (!d) {
         const sedan = Date.now(); while (!window.BATVY || (!b.egen && !ledigt(sedan)) || B.oppen) await vantaMs(300);
         const c = await window.BATVY.fota(b.bat, tolka(b.kod), b.egen), blobbar = {}; d = {};
@@ -327,7 +334,7 @@ async function oppna() {
   try { await window.BATVY.oppna({ bat, stil: rena(S().batstil), art: rekord(), klar(stil) { B.oppen = false; sedda(); satt(stil); } }); }
   catch (e) { B.oppen = false; console.warn('Vyn kunde inte öppnas', e); }
 }
-Object.assign(B, { krav, kolla, lasUpp, arNy, rekord, mott(id) { if (!mott()[id]) { mott()[id] = 1; window.SPEL.spara(); } kolla(); }, bilden, min, satt, oppna, ritaLjus, stilAv, harLjus, morker, vidBild: f => lyssnare.push(f) });
+Object.assign(B, { krav, kolla, lasUpp, arNy, rekord, mott(id) { if (!mott()[id]) { mott()[id] = 1; window.SPEL.spara(); } kolla(); }, bilden, min, satt, oppna, ritaLjus, stilAv, harLjus, morker, vidBild: f => lyssnare.push(f), filnamn, kodAv: s => kod(s, s.art) });
 Object.defineProperty(B, 'kod', { get: () => egenKod === null ? egenKod = minKod() : egenKod });      // spelarens egen stil som text
 addEventListener('DOMContentLoaded', () => { kolla(); min(); });
 })();

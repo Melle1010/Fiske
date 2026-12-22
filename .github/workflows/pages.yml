@@ -27,6 +27,9 @@ jobs:
       - run: node test/sparfiler.js
       # stoppar utläggningen om det står något fel i liveevent-schemat (live.json)
       - run: node test/live.js
+      # versionsnummer på skript och css, så att webbläsaren aldrig blandar gamla och nya filer precis efter en utläggning
+      # (tre.js hoppas över: den hämtas även av pov3d.js, och adresserna måste vara lika)
+      - run: node test/version.js prototyp/index.html "${GITHUB_SHA::10}"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

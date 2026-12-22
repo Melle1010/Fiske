@@ -383,6 +383,113 @@ def tradfena(t, v, a, l, boj, w, farg):
     return lambda b: horn(b, *b.F.pt(t, v), a, l, w, farg, boj, spets=.7)
 
 
+def hajstjart(l, h, farg, undre=.42, h2=.45, flik=.16, kant=None, prickar=None):
+    """hajarnas sneda stjärt utan strålar: l lång, h hög, undre och h2 = den nedre lobens längd och höjd. farg = (vid kroppen, mitten, spetsen)"""
+    def f(b):
+        F = b.F; px, ya, yb = F.ped_x, F.yt(1), F.yb(1); cy = (ya + yb) / 2; X, Y = lambda q: px - l * q, lambda q: cy - h * q
+        d = f'M {px+22:.1f} {ya+1:.1f} C {X(.2):.1f} {ya-2:.1f} {X(.55):.1f} {Y(.62):.1f} {X(.97):.1f} {Y(1):.1f} Q {X(1.02):.1f} {Y(.98):.1f} {X(1):.1f} {Y(.9):.1f} L {X(1-flik*.35):.1f} {Y(.66):.1f} Q {X(1-flik*.9):.1f} {Y(.6):.1f} {X(1-flik):.1f} {Y(.5):.1f} C {X(.7):.1f} {Y(.3):.1f} {X(.5):.1f} {Y(.02):.1f} {X(undre*.92):.1f} {Y(-.06):.1f} Q {X(undre*1.02):.1f} {Y(-h2*.6):.1f} {X(undre*.98):.1f} {Y(-h2):.1f} Q {X(undre*.5):.1f} {Y(-h2*.62):.1f} {px-l*.06:.1f} {yb+2:.1f} L {px+22:.1f} {yb-1:.1f} Z'
+        b.extra_pts += [(X(1.02), Y(1)), (X(undre), Y(-h2))]; cid = b.nid('hs'); b.defs.append(f'<clipPath id="{cid}"><path d="{d}"/></clipPath>')
+        s = f'<path d="{d}" fill="{lin(b, px, 0, X(1), 0, [(i / (len(farg) - 1), c) for i, c in enumerate(farg)])}"/><g clip-path="url(#{cid})"><path d="M {px+30:.0f} {ya+2:.0f} C {X(.2):.1f} {ya:.1f} {X(.55):.1f} {Y(.62):.1f} {X(1):.1f} {Y(1):.1f}" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="20"{b.sudd(7)}/><path d="M {px+20:.0f} {cy-4:.0f} C {X(.25):.1f} {cy-10:.1f} {X(.6):.1f} {Y(.45):.1f} {X(.96):.1f} {Y(.9):.1f}" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="12"{b.sudd(7)}/>'
+        if kant: s += f'<path d="{d}" fill="none" stroke="{kant[0]}" stroke-width="{kant[1]*2}" opacity="{kant[2]}"{b.sudd(2)}/>'
+        for q, r_, c in prickar or []: s += f'<circle cx="{X(q):.0f}" cy="{Y(q*q*.75):.0f}" r="{r_}" fill="{c}" opacity=".8"{b.sudd(2)}/>'
+        return s + '</g>'
+    return f
+
+
+def bandstralar(T, bas_v, L, w, f1, f2, n=7, flik=0, hud=None):
+    """långa fria strålar med band (drakfisken): T = (t0, t1) för fästena på linjen bas_v, L = [(vinkel, längd, böj)], flik = hudfliken bakom strålen, hud = färg på huden längst in"""
+    def f(b):
+        F = b.F; s = ''; rot = []
+        for i, (a, l, bo) in enumerate(L):
+            x, y = F.pt(lerp(*T, i / max(1, len(L) - 1)), bas_v if not isinstance(bas_v, tuple) else lerp(*bas_v, i / max(1, len(L) - 1))); K = kurva(x, y, a, l, bo, 24); U, N = [], []
+            for j, (px, py, d) in enumerate(K):
+                q = j / 24; br = w / 2 * (1 - q) ** .6 + .8; fl = flik * math.sin(min(1, q * 1.15) * math.pi) ** .7 * (.75 + .25 * math.cos(q * n * 6.28)); nx, ny = math.sin(rg(d)), math.cos(rg(d)); U.append((px - nx * br, py - ny * br)); N.append((px + nx * (br + fl), py + ny * (br + fl)))
+            b.extra_pts += U + N; rot.append((K[0], K[7])); m = n * 2
+            for j in range(m): i0, i1 = round(24 * j / m), round(24 * (j + 1) / m); s += f'<path d="M {P(U[i0:i1+1])} L {P(N[i0:i1+1][::-1])} Z" fill="{f1 if j % 2 == 0 else f2}" opacity="{.96 if j % 2 == 0 else .92}"/>'
+            s += f'<path d="M {P([(p[0], p[1]) for p in K])}" fill="none" stroke="rgba(255,235,215,.45)" stroke-width="{w*.22:.1f}"/>'
+        if hud and len(rot) > 1: A = [r_[1][:2] for r_ in rot]; B = [r_[0][:2] for r_ in rot]; s = f'<path d="M {P(B)} L {P(A[::-1])} Z" fill="{hud}" opacity=".85"/>' + s
+        return s
+    return f
+
+
+# ---------- fiskar som inte är fiskformade ----------
+class Tom:
+    """så mycket av Builder som hjälparna behöver (lin, rad, horn)"""
+    def __init__(self, id): self.defs, self.n, self.extra_pts, self.fr = [], 0, [], __import__('random').Random(zlib.crc32(id.encode()))
+    def nid(self, a): self.n += 1; return f'{a}{self.n}'
+    def sudd(self, v):
+        if not v: return ''
+        i = f'su{str(v).replace(".", "_")}'; d = f'<filter id="{i}" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="{v}"/></filter>'
+        if d not in self.defs: self.defs.append(d)
+        return f' filter="url(#{i})"'
+
+
+def rocka(p, bredd=1200):
+    """rockorna ligger platt och ritas uppifrån, med nosen åt höger.
+    halv = [(x, y)] halva konturen från nosen till svansroten   svans = [(x, halva bredden)]   fenor = [([(x, y)...], färg)] ritas på båda sidor, mitt = [(x, längd, höjd)] ryggfenor på svansen
+    farg = (kanten, mellan, mitten)   prickar = [(färg, antal, (r0, r1), täckning, ring)]   linjer = [([(x, y)..], färg, bredd, täckning)] speglas   oga = (x, y, r)"""
+    b = Tom(p['id']); H = p['halv']; ov = [(x, -y) for x, y in H]; ned = [(x, y) for x, y in H][::-1]; K = ov + ned[1:-1] if H[0][1] == 0 else ov + ned
+    kd = f'M {K[0][0]:.1f} {K[0][1]:.1f} {catmull(K + K[:1])}Z'; c1, c2, c3 = p['farg']; xs = [q[0] for q in H]; cx, R = p.get('centrum', (min(xs) + max(xs)) / 2), max(max(xs) - min(xs), 2 * max(q[1] for q in H)) / 2; R = p.get('R', R); b.extra_pts += K; bak = ''
+    S = p['svans']; A = [(x, -w) for x, w in S]; B = [(x, w) for x, w in S]; b.extra_pts += A + B; sd = f'M {A[0][0]:.1f} {A[0][1]:.1f} {catmull(A)}L {B[-1][0]:.1f} {B[-1][1]:.1f} {catmull(B[::-1])}Z'; sw = max(w for _, w in S)
+    for L, c in p.get('fenor', []):
+        for m in (-1, 1): L2 = [(x, y * m) for x, y in L]; b.extra_pts += L2; bak += f'<path d="M {L2[0][0]:.1f} {L2[0][1]:.1f} {catmull(L2 + L2[:1])}Z" fill="{lin(b, 0, L2[0][1], 0, m * max(y for _, y in L), [(0, c[0]), (1, c[1])])}" stroke="rgba(20,12,4,.35)" stroke-width="2"/>'
+    cid, cs = b.nid('rk'), b.nid('rk'); b.defs += [f'<clipPath id="{cid}"><path d="{kd}"/></clipPath>', f'<clipPath id="{cs}"><path d="{sd}"/><path d="{kd}"/></clipPath>']
+    s = bak + f'<path d="{sd}" fill="{lin(b, 0, -sw, 0, sw, [(0, blanda(c2, "#ffffff", .12)), (.4, c3), (1, c1)])}"/>'
+    for x, l, h in p.get('mitt', []): L2 = [(x, 0), (x - l * .55, -h), (x - l, -h * .8), (x - l * .86, 0), (x - l, h * .15)]; b.extra_pts += L2; s += f'<path d="M {x} 2 Q {x-l*.35:.0f} {-h*.95:.0f} {x-l*.8:.0f} {-h:.0f} Q {x-l*1.05:.0f} {-h*.9:.0f} {x-l*.88:.0f} {-h*.35:.0f} L {x-l:.0f} 4 Z" fill="{lin(b, x, 0, x-l, -h, [(0, c2), (1, c3)])}" stroke="rgba(20,12,4,.4)" stroke-width="2"/>'
+    s += f'<path d="{kd}" fill="{rad(b, cx, -R*.12, R*1.12, [(0, c3), (.45, c2), (.86, c1), (1, blanda(c1, "#000000", .25))])}"/>'
+    inre = ''
+    for i in range(p.get('korn', 420)):                 # sandig hud
+        x, y = b.fr.uniform(S[-1][0], max(xs)), b.fr.gauss(0, R * .42); q = b.fr.random(); inre += f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{b.fr.uniform(1.5, 4.5):.1f}" fill="{"#000" if q < .5 else "#fff"}" opacity="{b.fr.uniform(.05, .17):.2f}"/>'
+    for c, n, (r0, r1), o, ring in p.get('prickar', []):
+        lagda = []; f = 0
+        while len(lagda) < n and f < 9000:
+            f += 1; x, y, r_ = b.fr.uniform(min(xs) - 60, max(xs)), b.fr.uniform(-R, R), b.fr.uniform(r0, r1)
+            if all(math.hypot(x - a, y - d_) > (r_ + e) * 1.25 for a, d_, e in lagda): lagda.append((x, y, r_))
+        for x, y, r_ in lagda: inre += (f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{r_*1.5:.1f}" fill="{ring}" opacity="{o*.7}"{b.sudd(2)}/>' if ring else '') + f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{r_:.1f}" fill="{c}" opacity="{o}"{b.sudd(1)}/>'
+    for L, c, w, o in p.get('linjer', []):
+        for m in (-1, 1): L2 = [(x, y * m) for x, y in L]; inre += f'<path d="M {L2[0][0]:.1f} {L2[0][1]:.1f} {catmull(L2)}" fill="none" stroke="{c}" stroke-width="{w}" stroke-linecap="round" opacity="{o}"{b.sudd(1.2)}/>'
+    s += f'<g clip-path="url(#{cs})">{inre}</g><g clip-path="url(#{cid})">'
+    for i in range(p.get('stralar', 0)):                  # fenstrålarna anas under huden
+        a = math.pi * (i + .5) / p['stralar']; s += ''.join(f'<path d="M {cx+math.cos(a)*R*.42:.0f} {m*math.sin(a)*R*.42:.0f} L {cx+math.cos(a)*R*1.3:.0f} {m*math.sin(a)*R*1.3:.0f}" stroke="rgba(0,0,0,.07)" stroke-width="5"/>' for m in (-1, 1))
+    s += f'<path d="{kd}" fill="none" stroke="rgba(0,0,0,.5)" stroke-width="26"{b.sudd(12)}/><path d="{kd}" fill="none" stroke="{p.get("rand", "rgba(255,245,220,.35)")}" stroke-width="7"{b.sudd(1.2)}/></g>'
+    x0, x1, br = p.get('rygg', (max(xs) - 120, S[len(S) // 2][0], 46)); s += f'<path d="M {x0} 0 Q {(x0*2+x1)/3:.0f} {-br} {x1} 0 Q {(x0*2+x1)/3:.0f} {br} {x0} 0 Z" fill="rgba(255,250,230,.3)"{b.sudd(12)}/><path d="M {x0-20} {br*.8:.0f} Q {(x0*2+x1)/3:.0f} {br*1.5:.0f} {x1} {br*.3:.0f}" fill="none" stroke="rgba(0,0,0,.22)" stroke-width="12"{b.sudd(7)}/>'
+    for x, r_ in p.get('taggar', []): s += f'<path d="M {x+r_} {-r_*.7:.1f} L {x-r_*1.6:.1f} 0 L {x+r_} {r_*.7:.1f} Z" fill="#f4ead0" stroke="rgba(40,26,8,.6)" stroke-width="1.4"/>'
+    if p.get('gadd'): x, l = p['gadd']; b.extra_pts.append((x - l, -34)); s += f'<path d="M {x} -7 L {x-l} -30 L {x-20} 5 Z" fill="#f0e6cc" stroke="rgba(40,26,8,.7)" stroke-width="2"/>'
+    ex, ey, er = p['oga']
+    for m in (-1, 1):
+        y = ey * m; s += f'<ellipse cx="{ex-er*2.2:.0f}" cy="{y*1.08:.0f}" rx="{er*1.05:.0f}" ry="{er*.62:.0f}" fill="rgba(12,8,4,.8)" transform="rotate({m*22} {ex-er*2.2:.0f} {y*1.08:.0f})"/><ellipse cx="{ex}" cy="{y}" rx="{er*1.5:.1f}" ry="{er*1.25:.1f}" fill="{blanda(c2, '#ffffff', .25)}" stroke="rgba(20,12,4,.5)" stroke-width="2.4"/><circle cx="{ex+er*.15:.1f}" cy="{y+m*er*.25:.1f}" r="{er*.86:.1f}" fill="{p.get("iris", "#d8b050")}"/><ellipse cx="{ex+er*.15:.1f}" cy="{y+m*er*.3:.1f}" rx="{er*.56:.1f}" ry="{er*.4:.1f}" fill="#0c0906"/><circle cx="{ex+er*.45:.1f}" cy="{y-er*.2:.1f}" r="{er*.2:.1f}" fill="#fff"/>'
+    s += ''.join(f(b) for f in p.get('over', []))
+    return ram(''.join(b.defs), s, b.extra_pts, bredd, p.get('marg', 24))
+
+
+def sjohast(p, bredd=900):
+    """sjöhästen står upp: ryggraden är en böjd linje från nacken till den rullade svansen, med ringar av ben"""
+    b = Tom(p['id']); c1, c2, c3 = p['farg']
+    rygg = [(610, 235), (560, 260), (520, 320), (515, 400), (540, 490), (565, 580), (560, 670), (530, 750), (480, 820), (415, 865), (340, 872), (285, 832), (272, 770), (305, 722), (358, 722), (380, 762), (352, 790)]
+    W = [46, 58, 70, 92, 112, 110, 88, 64, 50, 41, 34, 28, 24, 20, 16, 12, 6]; n = 86; pts = []
+    for i in range(n + 1):                           # jämna punkter på linjen
+        q = i / n * (len(rygg) - 1); k = min(int(q), len(rygg) - 2); u = q - k; g = lambda j: rygg[min(len(rygg) - 1, max(0, j))]; cr = lambda a: .5 * (2 * g(k)[a] + (g(k + 1)[a] - g(k - 1)[a]) * u + (2 * g(k - 1)[a] - 5 * g(k)[a] + 4 * g(k + 1)[a] - g(k + 2)[a]) * u * u + (3 * g(k)[a] - g(k - 1)[a] - 3 * g(k + 1)[a] + g(k + 2)[a]) * u ** 3); pts.append((cr(0), cr(1), lerp(W[k], W[k + 1], u)))
+    U, N = [], []
+    for i, (x, y, w) in enumerate(pts):
+        A, B = pts[max(0, i - 1)], pts[min(n, i + 1)]; d = math.hypot(B[0] - A[0], B[1] - A[1]); nx, ny = (B[1] - A[1]) / d, -(B[0] - A[0]) / d; kn = 1.07 if i % 3 == 0 else .97; U.append((x + nx * w * kn, y + ny * w * kn)); N.append((x - nx * w * kn * .9, y - ny * w * kn * .9))
+    b.extra_pts += U + N; kd = f'M {P(U)} L {P(N[::-1])} Z'; cid = b.nid('sj'); b.defs.append(f'<clipPath id="{cid}"><path d="{kd}"/></clipPath>')
+    fena = [(445, 430), (352, 420), (318, 470), (322, 535), (365, 585), (462, 575)]; b.extra_pts += fena
+    s = f'<path d="M 452 425 Q 385 385 330 430 Q 292 500 330 570 Q 390 615 470 575 Z" fill="{lin(b, 460, 0, 310, 0, [(0, c2, .95), (1, blanda(c3, "#ffffff", .3), .75)])}" stroke="rgba(70,40,10,.4)" stroke-width="2"/>' + ''.join(f'<path d="M {458+i*1.2:.0f} {430+i*12.5:.0f} Q {390-i:.0f} {412+i*14:.0f} {332-abs(i-5)*-2.5:.0f} {426+i*14:.0f}" fill="none" stroke="rgba(70,40,10,.35)" stroke-width="2.4"/>' for i in range(12))
+    s += f'<path d="{kd}" fill="{lin(b, 400, 0, 680, 0, [(0, c1), (.4, c2), (.75, c3), (1, blanda(c3, "#ffffff", .25))])}" stroke-linejoin="round"/><g clip-path="url(#{cid})">'
+    for i in range(0, n + 1, 3): s += f'<path d="M {U[i][0]:.1f} {U[i][1]:.1f} L {N[i][0]:.1f} {N[i][1]:.1f}" stroke="rgba(60,34,8,.45)" stroke-width="{1.5+pts[i][2]*.035:.1f}"/><path d="M {U[i][0]:.1f} {U[i][1]-5:.1f} L {N[i][0]:.1f} {N[i][1]-5:.1f}" stroke="rgba(255,244,214,.4)" stroke-width="{1.2+pts[i][2]*.03:.1f}"/>'
+    for q in (.45, -.35): s += f'<path d="M {P([(x + (a[0]-x)*q if q > 0 else x + (c[0]-x)*-q, y + (a[1]-y)*q if q > 0 else y + (c[1]-y)*-q) for (x, y, w), a, c in zip(pts, U, N)])}" fill="none" stroke="rgba(60,34,8,.3)" stroke-width="3"/>'
+    for i in range(130): j = b.fr.randrange(n); q = b.fr.uniform(-.9, .9); x, y, w = pts[j]; a = U[j] if q > 0 else N[j]; s += f'<circle cx="{x+(a[0]-x)*abs(q):.0f}" cy="{y+(a[1]-y)*abs(q):.0f}" r="{b.fr.uniform(1.6, 5.5):.1f}" fill="{"#4a2c0c" if i % 3 else "#fff4d8"}" opacity="{b.fr.uniform(.25, .55):.2f}"/>'
+    s += f'<path d="M {P(N)}" fill="none" stroke="rgba(40,20,4,.5)" stroke-width="22"{b.sudd(9)}/><path d="M {P(U)}" fill="none" stroke="rgba(40,20,4,.4)" stroke-width="18"{b.sudd(9)}/></g>'
+    # huvudet: hals, kind, nosrör
+    hd = 'M 560 330 C 520 270 520 190 580 150 C 620 122 670 124 706 150 C 728 166 744 184 776 192 L 868 206 Q 884 204 888 214 Q 892 236 880 246 Q 870 252 860 244 L 772 252 C 744 268 722 296 690 306 C 664 314 654 330 640 344 C 610 366 570 356 556 330 Z'; hc = b.nid('sj'); b.defs.append(f'<clipPath id="{hc}"><path d="{hd}"/></clipPath>'); b.extra_pts += [(890, 200), (600, 96), (890, 250)]
+    s += ''.join(f'<path d="M {x} {y} L {x+dx} {y-dy} L {x+w} {y+4} Z" fill="{c2}" stroke="rgba(60,34,8,.5)" stroke-width="2" stroke-linejoin="round"/>' for x, y, dx, dy, w in ((584, 156, 2, 44, 26), (608, 142, 10, 48, 28), (636, 134, 16, 34, 24)))
+    s += f'<path d="{hd}" fill="{lin(b, 600, 130, 660, 340, [(0, c2), (.45, c3), (1, c1)])}"/><g clip-path="url(#{hc})"><path d="{hd}" fill="none" stroke="rgba(40,20,4,.5)" stroke-width="16"{b.sudd(7)}/><path d="M 600 160 Q 660 136 712 176 L 868 214" fill="none" stroke="rgba(255,246,220,.5)" stroke-width="12"{b.sudd(5)}/><path d="M 640 214 Q 610 250 632 300" fill="none" stroke="rgba(60,34,8,.45)" stroke-width="5"{b.sudd(1.2)}/><path d="M 862 208 Q 852 226 862 246" fill="none" stroke="rgba(60,34,8,.6)" stroke-width="3"/>'
+    s += ''.join(f'<circle cx="{b.fr.uniform(560, 760):.0f}" cy="{b.fr.uniform(140, 320):.0f}" r="{b.fr.uniform(1.6, 4):.1f}" fill="#4a2c0c" opacity=".4"/>' for _ in range(34)) + ''.join(f'<path d="M {690+math.cos(a)*34:.0f} {200+math.sin(a)*30:.0f} L {690+math.cos(a)*48:.0f} {200+math.sin(a)*43:.0f}" stroke="rgba(60,34,8,.4)" stroke-width="3" stroke-linecap="round"/>' for a in [i * .7 for i in range(9)]) + '</g>'
+    s += f'<path d="M 634 262 Q 596 250 580 276 Q 584 306 624 306 Z" fill="{blanda(c3, "#ffffff", .3)}" opacity=".85" stroke="rgba(70,40,10,.4)" stroke-width="2"/>' + ''.join(f'<path d="M 630 {268+i*7} L {588+abs(i-2)*3} {264+i*9}" stroke="rgba(70,40,10,.4)" stroke-width="2"/>' for i in range(5))
+    s += f'<circle cx="690" cy="198" r="25" fill="{blanda(c2, "#000000", .15)}"/><circle cx="690" cy="198" r="21" fill="{rad(b, 690, 198, 21, [(0, "#fff0a8"), (.6, "#e0a83a"), (1, "#5a3408")])}"/><ellipse cx="692" cy="198" rx="10" ry="12" fill="#0e0a06"/><circle cx="696" cy="191" r="4.6" fill="#fff"/>'
+    return ram(''.join(b.defs), s, b.extra_pts, bredd, 24)
+
+
 def defs0_storre(s): return s.replace('x="-600" y="-600" width="2800" height="2000"', 'x="-900" y="-700" width="3300" height="2300"')
 
 

@@ -79,6 +79,7 @@ const kandFisk = f => !!(SP[f.sp] && ST[f.storlek] && UT[f.look] && UR[f.orig]);
 let S = SPARNING.ladda({ pengar: 0, hink: [], idx: {}, kombo: {}, tur: false, uid: 1 }, kandFisk);
 S.tur = false;   // turläget fanns bara i den borttagna Testa-fliken; stäng av det i gamla sparade spel
 const spara = () => SPARNING.spara(S);
+const dagbok = (sort, ...data) => { if (window.Dagbok) window.Dagbok.skriv(sort, ...data.map(x => x && x.sp ? window.Dagbok.fisk(x) : x)); };      // det som händer skrivs ner (dagbok.js)
 
 // ================= HJÄLP =================
 const $ = s => document.querySelector(s);
@@ -317,7 +318,7 @@ function niva(f) {
   if (ar === 'l') n = Math.max(n, 4); else if (ar === 'm') n = Math.max(n, 2);
   return n;
 }
-function registrera(f) {
+function registrera(f, fick) {      // fick = från dashboarden, inte från kroken
   const e = S.idx[f.sp] || (S.idx[f.sp] = { antal: 0, tyngst: 0, bast: 0, forst: Date.now(), storlek: {}, look: {}, orig: {}, bastF: null });
   const nya = { art: e.antal === 0, storlek: !e.storlek[f.storlek], look: !e.look[f.look], orig: !e.orig[f.orig], kombo: !S.kombo[kNyckel(f)] };
   const xpMer = window.LIVE && window.PROFIL ? window.LIVE.mer('xp') - 1 : 0, xpFore = xpMer && window.PROFIL.xp;      // liveevent med mer xp
@@ -328,7 +329,7 @@ function registrera(f) {
   if (f.pris > e.bast) { e.bast = f.pris; e.bastF = { sp: f.sp, storlek: f.storlek, look: f.look, orig: f.orig }; }
   if (nya.art && window.Samlingar) window.Samlingar.kolla();      // var det sjöns sista art? Den firas efter fångstkortet (fanga)
   if (xpMer) S.profil.bonusXp = (S.profil.bonusXp || 0) + Math.round((window.PROFIL.xp - xpFore) * xpMer);
-  spara();
+  spara(); if (window.Dagbok) window.Dagbok.fangst(f, nya, fick);
   return nya;
 }
 const hittade = e => e ? [[e.storlek, ST], [e.look, UT], [e.orig, UR]].reduce((n, [har, tab]) => n + Object.keys(har).filter(k => !tab[k]?.chans).length, 0) : 0;
@@ -480,7 +481,7 @@ async function visaFangst(f, n, nya) {
     el.querySelector('[data-a=behall]').onclick = () => {
       if (valt) return; valt = true; visaPris();
       LJ.behall();
-      S.hink.unshift(f); spara();
+      S.hink.unshift(f); spara(); dagbok('behall', f);
       const flik = document.querySelector('[data-v=hinken]');
       const r1 = kort.getBoundingClientRect(), r2 = flik.getBoundingClientRect();
       // fram till fliken: överkanten när flikarna ligger längst ner, mitten när de står till vänster. / k = kortet kan vara krympt (passa)
@@ -490,7 +491,7 @@ async function visaFangst(f, n, nya) {
     };
     el.querySelector('[data-a=salj]').onclick = e => {
       if (valt) return; valt = true; visaPris();
-      saljEffekt(e.currentTarget, f.pris);
+      saljEffekt(e.currentTarget, f.pris); dagbok('salj', f, 'kort');
       el.remove(); ritaAllt(); res();
     };
   });
@@ -894,15 +895,15 @@ $('#hinkLista').onclick = e => {
   const b = e.target.closest('[data-salj]'); if (!b) return;
   const uid = +b.dataset.salj, f = S.hink.find(x => x.uid === uid); if (!f) return;
   S.hink = S.hink.filter(x => x.uid !== uid);
-  saljEffekt(b, f.pris);
+  saljEffekt(b, f.pris); dagbok('salj', f, 'hink');
   const post = b.closest('.post'); post.classList.add('ut');
   setTimeout(ritaHink, 340);
 };
 $('#saljAlla').onclick = e => {
   if (!S.hink.length) return;
-  const tot = S.hink.reduce((a, f) => a + f.pris, 0);
+  const tot = S.hink.reduce((a, f) => a + f.pris, 0), salda = S.hink;
   S.hink = [];
-  saljEffekt(e.currentTarget, tot);
+  saljEffekt(e.currentTarget, tot); dagbok('saljalla', salda.length, tot, [...salda].sort((a, b) => b.pris - a.pris).slice(0, 100).map(f => window.Dagbok && window.Dagbok.fisk(f)));
   if (tot >= 1000) { const [x, y] = centrum(e.currentTarget); burst(x, y, 40, { form: 'mynt', fart: 12, upp: 7, st: 10, liv: 100 }); }
   document.querySelectorAll('.post').forEach(p => p.classList.add('ut'));
   setTimeout(ritaHink, 340);
@@ -932,9 +933,14 @@ window.Fiske = {
 // en fisk från dashboarden (gavor.js): räknas som fångad och hamnar i hinken
 function geFisk({ sp, storlek, look, orig }) {
   if (!kandFisk({ sp, storlek, look, orig })) return false;
-  const f = skapaFisk(sp, storlek, look, orig); S.hink.unshift(f); registrera(f); ritaAllt(); return true;
+  const f = skapaFisk(sp, storlek, look, orig); S.hink.unshift(f); registrera(f, true); ritaAllt(); return true;
 }
-window.SPEL = { get S() { return S; }, spara, geFisk, saljEffekt, fiskbild, fiskNamn, chips, postKlass, ritaPengar, ritaHink, ritaAllt, visaArt, toast, kr, vikt, esc, SP, LJ, burst, centrum, passa };
+// exakt samma fisk igen, till exempel den som hajen tog: samma vikt och värde, och den räknas inte som fångad en gång till. Ger fisken.
+function likadanFisk([sp, storlek, look, orig, kg, pris], boss) {
+  if (!kandFisk({ sp, storlek, look, orig }) || !(kg > 0) || !(pris > 0)) return null;
+  return { ...skapaFisk(sp, storlek, look, orig), kg, pris, ...(boss && window.Boss && window.Boss.BOSSAR[boss] && { boss }) };
+}
+window.SPEL = { get S() { return S; }, spara, geFisk, likadanFisk, saljEffekt, fiskbild, fiskNamn, chips, postKlass, ritaPengar, ritaHink, ritaAllt, visaArt, toast, kr, vikt, esc, SP, LJ, burst, centrum, passa };
 
 ritaAllt();
 }

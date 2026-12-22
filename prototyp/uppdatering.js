@@ -89,6 +89,7 @@ async function laddaOm() {
   if (!(await hamta(location.pathname)).includes('?v=' + v + '"') || !ratt()) return;
   sessionStorage.setItem(PROVAD, JSON.stringify([v, Date.now()]));                         // går det inte att minnas görs ingen omladdning
   try { minns(); } catch (e) {}
+  if (window.Dagbok) window.Dagbok.skriv('laddarom');
   window.SPARNING.laddaOm(window.SPEL.S);
 }
 function steg() {

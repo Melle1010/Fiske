@@ -156,7 +156,7 @@ function borja() {                             // bossen har nappat (bat.js hugg
   const g = gubben(), dx = (skugga.x - g.x) * M, dy = (skugga.y - g.y) * M, c = Math.cos(g.a), s = Math.sin(g.a);
   strid = { lage: '', t: 0, d: 0, drag: 0, f: c * dx + s * dy, s: -s * dx + c * dy, y: -1.3, r: vinkel(skugga.h - g.a), l: 0, rull: 0, boj: .5, fart: 7, sida: 1, fran: null, hopp: 0, ute: false, handelser: [] };
   strid.sida = strid.s > 0 ? -1 : 1;
-  LJ('hajNara', 1.6); byt('rusar');
+  LJ('hajNara', 1.6); byt('rusar'); if (window.Dagbok) window.Dagbok.skriv('bosskamp', nu.boss, nu.kraft);
 }
 const TID = { trott: 6, drar: .85, hopp: 2.15, slut: 2.1 };
 function byt(lage) {
@@ -221,6 +221,7 @@ function ivagen(x, y) {
 }
 const mellan = (t, a, b) => klamp((t - a) / (b - a), 0, 1);
 function avsluta(uppe) {                       // uppe = bossen är fångad, annars tryckte man på Sluta fiska
+  if (!uppe && window.Dagbok) window.Dagbok.skriv('bossavbrot', nu.boss, nu.kraft);
   strid = null;
   skugga.cx = skugga.x; skugga.cy = skugga.y; skugga.r = 1;
   if (uppe) { nu.uppe = true; LJ('landar'); const b = document.getElementById('blixt'); if (b && b.animate) b.animate([{ opacity: 0 }, { opacity: .95, offset: .2 }, { opacity: 0 }], { duration: 700 }); }

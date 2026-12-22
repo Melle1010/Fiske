@@ -71,6 +71,17 @@ Melvin kan se och hantera spelare och bottar från en privat sida, se `../dashbo
 regler, och Workflowet `fiske-skotsel` (klassen `Skotsel` i `src/index.js`) är vägen in. Det som är valt där sparas i objektets lagring
 (nyckeln `skotsel`) och läggs ovanpå `BOTTAR`, så en ändring i `BOTTAR` gäller bara det som inte är ändrat i dashboarden.
 
+### Loggen (dagboken)
+
+Spelet skriver upp allt som händer (`prototyp/dagbok.js`): fångster, missade napp, hajar, sålt, köp, akvariet, områden, bosskamper, level,
+flikar, fel och när man kommer och går. Varje rad har tid, pengarna efteråt, antal i hinken och akvariet och var båten var. Ungefär var
+fyrahundrade rad, och varje gång spelet startar, skrivs också hela hinken och akvariet. Raderna ligger i en kö på telefonen tills servern har
+svarat `{ dagbok: tid }`, så inget försvinner utan nät (högst 1 500 rader, sedan tappas de äldsta och det syns i loggen).
+
+`src/dagbok.js` sparar dem i tabellen `dagbok` i block om högst 150 rader, så att det blir få skrivningar (gratisnivån har 100 000 per dygn).
+Högst 400 block per spelare och ett halvår. Tas en spelare bort ur registret försvinner loggen också. Bottarna har nummer 0.
+Skriver spelet upp något nytt: lägg till texten i `HAND` i `dashboard/sida.html` och kolla att `prototyp/integritetspolicy.html` stämmer.
+
 **Registret** (`src/register.js`) ligger i objektets SQLite-databas. Spelet berättar hur långt spelaren har kommit när det ansluter, när
 något har ändrats (högst var åttonde sekund) och annars varannan minut: `{ jag: { … } }`. Servern skriver högst en gång i minuten per
 spelare, så att gratisnivåns 100 000 rader per dag räcker. Spelaren känns igen på ett slumpat hemligt id som spelet hittar på
@@ -100,14 +111,14 @@ samma ställe. Servern skickar dem inte till spelen, utan behöver dem för bott
 **Bortkoppling** gäller spelaren, så länge man väljer. För den som har en äldre version av spelet, utan nummer, gäller den nätverket:
 IP-adressen sparas då tills tiden är slut, högst ett dygn.
 
-`skotseltest.mjs` (bottarna) och `registertest.mjs` (spelarna) testar allt utan server.
+`skotseltest.mjs` (bottarna) och `registertest.mjs` (spelarna och loggen) testar allt utan server.
 
 ## Lägga ut en ändring
 
 `npx wrangler deploy` i den här mappen, inloggad på kontot. Servern läggs inte ut av GitHub när main ändras. Lägg ut servern före
 spelet om meddelandena ändras, och låt gamla versioner av spelet fungera (använd annars en ny adress, `/v2`).
 Är någon spelare inne kan servern köra kvar den gamla koden i upp till fem minuter efter utläggningen. Vänta innan du kollar live.
-Läggs servern ut genom Cloudflares API i stället: skicka med alla filer i `src/`. Klassen `Skotsel` måste finnas kvar i `index.js`.
+Läggs servern ut genom Cloudflares API i stället: skicka med alla tolv filer i `src/`. Klassen `Skotsel` måste finnas kvar i `index.js`.
 Får spelet en ny adress ska den läggas till i `TILLATNA` i `src/index.js` och i `adress` i `prototyp/online.js`.
 
 ## Vad gratisnivån räcker till

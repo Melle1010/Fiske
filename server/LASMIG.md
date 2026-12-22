@@ -131,7 +131,7 @@ IP-adressen sparas då tills tiden är slut, högst ett dygn.
 `npx wrangler deploy` i den här mappen, inloggad på kontot. Servern läggs inte ut av GitHub när main ändras. Lägg ut servern före
 spelet om meddelandena ändras, och låt gamla versioner av spelet fungera (använd annars en ny adress, `/v2`).
 Är någon spelare inne kan servern köra kvar den gamla koden i upp till fem minuter efter utläggningen. Vänta innan du kollar live.
-Läggs servern ut genom Cloudflares API i stället: skicka med alla tolv filer i `src/`. Klassen `Skotsel` måste finnas kvar i `index.js`.
+Läggs servern ut genom Cloudflares API i stället: skicka med alla filer i `src/`. Klassen `Skotsel` måste finnas kvar i `index.js`.
 Får spelet en ny adress ska den läggas till i `TILLATNA` i `src/index.js` och i `adress` i `prototyp/online.js`.
 
 ## Vad gratisnivån räcker till

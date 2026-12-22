@@ -107,7 +107,7 @@ function myra({ m = lack(0x9a3a1a), bak = m, stor = 1, blad, vingar }) {
 }
 // en skalbagge sedd snett uppifrån. skal = täckvingarna, hals = halsskölden
 function skalbagge({ skal, hals, huvud = hals, benm = lack(0x14110d), L = 1.9, B = .82, H = .62, spr = 1 }) {
-  const g = grupp(), f = t => Math.pow(Math.max(0, Math.sin(Math.PI * (.03 + .72 * Math.pow(t, .95)))), .55);
+  const g = grupp(), f = t => Math.pow(Math.max(0, Math.sin(Math.PI * (.03 + .72 * Math.pow(t, .95)))), .55) * Math.pow(Math.min(1, t * 14 + .01), .5);
   g.add(kropp(L, t => H * f(t), t => B * f(t), () => .05, skal).translateX(-.35)); g.add(kropp(.66, t => H * .92 * Math.pow(Math.sin(Math.PI * (.28 + .6 * t)), .6), t => B * .88 * Math.pow(Math.sin(Math.PI * (.3 + .56 * t)), .6), () => .02, hals).translateX(.86));
   g.add(kropp(.5, t => .3 * Math.pow(Math.sin(Math.PI * (.2 + .72 * t)), .6), t => .4 * Math.pow(Math.sin(Math.PI * (.2 + .72 * t)), .6), () => -.04, huvud).translateX(1.28));
   for (const z of [1, -1]) {

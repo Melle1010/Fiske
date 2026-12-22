@@ -23,7 +23,7 @@
 //            { gor: 'nyttevent', id, event: [{ event, procent, minuter, visa, start? }] }
 //                                                                    startar liveevent för alla spelare (event() i register.js).
 //                                                                    minuter: null = tills vidare, visa: false = märks inte i spelet.
-//                                                                    En boss har också boss (vilken) och ibland omrade (var)
+//                                                                    En boss har också boss (vilken), niva (1–3) och ibland omrade (var)
 //            { gor: 'andraevent', id, procent?, visa?, forlang? }    ett pågående eller planerat event (forlang = minuter till)
 //            { gor: 'avslutaevent', id }                             id: '*' = alla
 //            { gor: 'sparapaket', namn, event: [{ event, procent, minuter, visa }] } | { gor: 'tabortpaket', namn }
@@ -52,7 +52,7 @@ const MAX_BOTTAR = 40, MAX_INNE = 20, MAX_DOLDA = 500, MAX_STANGDA = 200, MAX_MI
 // Det som är ändrat från dashboarden. Sparas i objektets lagring (nyckeln "skotsel").
 // bottar = ändringar per bott, egna = nya bottar, dolda = namn som inte visas,
 // egnaPlatser = guld- och diamantplatser som Melvin har lagt ut, som i platser.js. Deras id börjar på m, det känner spelet igen dem på.
-// event = liveevent för alla: { id, typ, procent, visa, start, slut, boss?, omrade? } (slut: null = tills vidare), paket = { namn, event: [{ event, procent, minuter, visa }] }
+// event = liveevent för alla: { id, typ, procent, visa, start, slut, boss?, niva?, omrade? } (slut: null = tills vidare), paket = { namn, event: [{ event, procent, minuter, visa }] }
 // stangda = [{ id, nat, namn, till }], nat = spelarens nätadress. Den tas bort när tiden är slut (alarm i index.js) och visas aldrig.
 export const tomt = () => ({ bottar: {}, egna: [], inne: INNE, dolda: [], stangda: [], pass: PASSTID, dygn: DYGN, egnaPlatser: [], event: [], paket: [] });
 
@@ -233,8 +233,8 @@ function gor(v, k, nu) {
   return { val, sparade, forst, sist, logg };
 }
 
-const eventtext = (e, minuter) => (e.boss ? 'bossen ' + (BOSSAR.find(b => b.id === e.boss) || { namn: e.boss }).namn + (e.omrade ? ` (${e.omrade})` : '') : `${e.typ} ${e.procent} %`) + (minuter === undefined ? '' : minuter === null ? ' tills vidare' : ` i ${minuter} min`);
-const gavotext = g => ({ ater: () => `${g.fisk[0]} (${g.fisk[5]} kr) i ${g.till === 'akv' ? 'akvariet' : 'hinken'}`, satt: () => 'exakt ' + g.antal.toLocaleString('sv-SE') + ' kr', xp: () => g.level ? 'level ' + g.level : g.antal + ' xp', rensa: () => 'inga bestämda fångster', event: () => 'liveevent: ' + eventtext({ ...g, typ: g.event }, g.minuter) + (g.visa ? '' : ', dolt'), avsluta: () => 'slut på liveevent', nasta: () => 'nästa fångst: ' + g.sp, haj: () => ({ vit: 'vit haj på nästa kast', mork: 'mörk haj på nästa kast', ingen: 'ingen haj på nästa kast' })[g.haj], lamna: () => 'tillbaka det som togs',
+const eventtext = (e, minuter) => (e.boss ? 'bossen ' + (BOSSAR.find(b => b.id === e.boss) || { namn: e.boss }).namn + (e.niva ? ` nivå ${e.niva}` : '') + (e.omrade ? ` (${e.omrade})` : '') : `${e.typ} ${e.procent} %`) + (minuter === undefined ? '' : minuter === null ? ' tills vidare' : ` i ${minuter} min`);
+const gavotext = g => ({ ater: () => `${g.fisk[0]} (${g.fisk[5]} kr) i ${g.till === 'akv' ? 'akvariet' : 'hinken'}`, satt: () => 'exakt ' + g.antal.toLocaleString('sv-SE') + ' kr', xp: () => g.level ? 'level ' + g.level : g.antal + ' xp', rensa: () => 'inga bestämda fångster', event: () => 'liveevent: ' + eventtext({ ...g, typ: g.event }, g.minuter) + (g.visa ? '' : ', dolt'), avsluta: () => 'slut på liveevent', nasta: () => 'nästa fångst: ' + g.sp, haj: () => ({ vit: 'vit haj på nästa kast', mork: 'mörk haj på nästa kast', guld: 'guldhaj på nästa kast', ingen: 'ingen haj på nästa kast' })[g.haj], lamna: () => 'tillbaka det som togs',
   ta: () => ({ pengar: () => g.antal === undefined ? 'alla pengar' : g.antal.toLocaleString('sv-SE') + ' kr', sak: () => 'utrustning: ' + g.sak, omrade: () => 'område: ' + g.omrade, hink: () => g.fisk ? 'en fisk i hinken: ' + g.fisk[0] : 'allt i hinken', akv: () => g.fisk ? 'en fisk i akvariet: ' + g.fisk[0] : 'allt i akvariet' })[g.vad](), pengar: () => g.antal.toLocaleString('sv-SE') + ' kr', sak: () => 'utrustning: ' + g.sak, omrade: () => 'område: ' + g.omrade, fisk: () => 'en fisk: ' + g.sp, tur: () => `${g.procent} % extra tur i ${g.minuter} min`,
   rea: () => `${g.procent} % rabatt på båtar i ${g.minuter} min`, flytta: () => 'flyttad båt', namn: () => 'nytt namn', omladdning: () => 'en omladdning av spelet' })[g.typ]();
 // Kommandona för en eller flera spelare i registret. Ger false om kommandot är ett annat.

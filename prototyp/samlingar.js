@@ -5,7 +5,7 @@
 // och en liten pokal bredvid sjöns namn när man åker in i den.
 // Sparas i S.pokaler = { områdesid: när (ms) }. En pokal man har fått försvinner aldrig, inte ens om sjön får fler arter senare.
 (() => {
-const BONUS = .10;              // så mycket mer är fiskarna värda i en sjö som är klar
+const BONUS = .05;              // så mycket mer är fiskarna värda i en sjö som är klar
 const POKAL = {                 // fisken på pokalen och färgen på bandet (pokal3d.js). Ny sjö: lägg till den här och kör verktyg/rita_pokaler.js
   hemsjon: ['abborre', '#1c58a0'], skogstjarnen: ['ruda', '#1f6f3d'], storsjon: ['gos', '#2a36b8'], myrtjarnen: ['sutare', '#54260b'],
   langsjon: ['harr', '#0c8584'], fjallsjon: ['roding', '#2ba6cf'], skargarden: ['gadda', '#55806c'], havet: ['tonfisk', '#10206e'],

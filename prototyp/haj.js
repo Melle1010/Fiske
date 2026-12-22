@@ -3,13 +3,16 @@
 // biter mot kameran, och simmar iväg med en slumpmässig fisk från akvariet. Den dyraste fisken är alltid skyddad.
 // Är akvariet tomt, eller finns bara den dyraste där, händer inget mer än skrämseln.
 // 1 kast av 1200 är det i stället den mörka hajen: samma förlopp, men den tar alltid den dyraste fisken (Melvin 2026-12-22).
+// 1 kast av 150 är det guldhajen: den rör inte akvariet utan tar 8–12 % av pengarna man har just då (Melvin 2026-12-22).
 // Lekfullt och utan blod. Inget nytt sparas: fisken försvinner bara ur S.akv (akvarium.js), och indexet påverkas inte.
 //   bat.js     lottar i hugg(), räknar tiden (fiske.fas 'haj', fiske.t) och visar kortet efteråt
 //   pov3d.js   ritar hajen i 3D-vyn med bygg3D() (saknas 3D-vyn ritar rita2D() en skugga i vattnet uppifrån)
 (() => {
-let sort = 'vit';               // vilken haj som är här nu: 'vit' eller 'mork'
+let sort = 'vit';               // vilken haj som är här nu: 'vit', 'mork' eller 'guld'
 const CHANS = 1 / 200;          // den vita hajen, per kast som dras upp
 const MORK_CHANS = 1 / 1200;    // den mörka hajen
+const GULD_CHANS = 1 / 150;     // guldhajen
+const GULD_TAR = [.08, .12];    // så stor del av pengarna tar guldhajen, slumpat däremellan
 const T = { dyk: 2.3, hopp: 3.15, bett: 3.95, slapp: 4.4, plums: 5.0, bort: 5.35, slut: 6.9 };   // sekunder in i fasen
 const lugn = matchMedia('(prefers-reduced-motion: reduce)');
 const klamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + (b - a) * k;
@@ -157,13 +160,13 @@ void main(){
  vec4 mvPosition=viewMatrix*w;gl_Position=projectionMatrix*mvPosition;
  #include <clipping_planes_vertex>
 }`;
-const FRAGMENT = `varying vec3 vB,vN,vW;varying float vTyp,vIn;uniform vec3 uSol;uniform float uMork;
+const FRAGMENT = `varying vec3 vB,vN,vW;varying float vTyp,vIn;uniform vec3 uSol;uniform float uMork,uGuld;
 #include <clipping_planes_pars_fragment>
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 void main(){
  #include <clipping_planes_fragment>
- vec3 N=normalize(vN),V=normalize(cameraPosition-vW);float blank=.5,skugga=1.;vec3 c;
+ vec3 N=normalize(vN),V=normalize(cameraPosition-vW);float blank=.5,skugga=1.,guld=0.;vec3 c;
  float x=vB.x,y=vB.y,z=abs(vB.z);
  if(vTyp<.5||vTyp>4.5){                                // huden: mörkgrå rygg och vit buk med ojämn gräns
   float fl=n(vB.xy*vec2(7.,9.)+z*3.)*.6+n(vB.xy*vec2(19.,23.))*.4;
@@ -172,11 +175,12 @@ void main(){
   vec3 gra=mix(vec3(.25,.31,.37),vec3(.37,.43,.48),n(vB.xz*vec2(3.,5.))*.6+fl*.4)*mix(1.12,.8,smoothstep(.0,.65,y));
   vec3 vit=vec3(.93,.94,.92)*(.95+.07*fl);
   gra=mix(gra,gra*vec3(.27,.25,.31),uMork);vit=mix(vit,vit*vec3(.40,.39,.46),uMork);   // den mörka hajen: nästan svart rygg och mörkgrå buk
+  vit=mix(vit,vit*vec3(1.05,.93,.66),uGuld);guld=uGuld*(vTyp>4.5?clamp(vTyp-5.,0.,1.):rygg)*(.9+.2*fl);   // guldhajen: ryggen och fenorna är av guld (längst ner), buken är gräddgul
   if(vTyp>5.5||y>.6)gra*=1.3;                          // fenorna lite ljusare, så att de syns mot vattnet
   c=mix(vit,gra,vTyp>4.5?clamp(vTyp-5.,0.,1.):rygg);
   if(vTyp<.5&&z>.2&&x>.5&&x<1.08){                      // gälarna
    float s=1e3;for(int i=0;i<5;i++)s=min(s,abs(x-(.66+float(i)*.085)+(y+.05)*.16));
-   float g=smoothstep(.016,.005,s)*smoothstep(-.36,-.28,y)*smoothstep(.2,.1,y);c*=1.-.72*g;
+   float g=smoothstep(.016,.005,s)*smoothstep(-.36,-.28,y)*smoothstep(.2,.1,y);c*=1.-.72*g;guld*=1.-.6*g;
   }
   if(vTyp<.5&&x>1.7){vec3 q=vB*42.,i=floor(q);c*=1.-.4*step(.72,h(i.xy+i.z*17.3))*smoothstep(.3,.16,length(q-i-.5))*smoothstep(1.7,2.,x)*smoothstep(.3,.1,y);}   // små prickar på nosen
   if(vTyp<.5)c*=1.-.85*smoothstep(.026,.014,length(vec2((x-2.03)*.7,y-.035)));                               // näsborren
@@ -188,6 +192,7 @@ void main(){
  vec3 ljus=mix(vec3(.50,.54,.56),vec3(.80,.88,.98),him)*.72+vec3(1.,.95,.86)*d*.42;if(vTyp>1.5&&vTyp<2.5)ljus=max(ljus,vec3(.86));
  c*=ljus*skugga;
  vec3 R=reflect(-V,N);float s=max(dot(R,uSol),0.),f=pow(1.-max(dot(N,V),0.),4.);
+ if(guld>0.){float g=R.y*.5+.5+.05*sin(x*5.+y*3.);vec3 m=mix(vec3(.50,.26,.03),vec3(.93,.60,.09),smoothstep(.05,.5,g));m=mix(m,vec3(1.,.83,.30),smoothstep(.5,1.05,g));c=mix(c,m*(.72+.34*d+.12*him)+vec3(1.,.85,.5)*pow(s,14.)*.35,min(guld,1.));f*=1.-.7*min(guld,1.);blank*=1.-.6*min(guld,1.);}   // guld speglar himlen ljust och vattnet mörkt
  c+=(vec3(1.,.97,.9)*(pow(s,48.)*.55+pow(s,9.)*.09)+vec3(.75,.86,.96)*(f*.28+pow(max(R.y,0.),6.)*.05))*blank*skugga;   // blöt och blank
  if(vTyp>2.5&&vTyp<3.5)c=mix(c,mix(vec3(1.,.20,.04),vec3(1.,.80,.36),pow(max(dot(N,V),0.),3.)),uMork);   // den mörka hajens ögon glöder
  gl_FragColor=vec4(c,1.);}`;
@@ -214,7 +219,7 @@ function vittSkum(THREE, h) {
 // h = { scene, kamera, speglad, plaska, prick, SOL, OGA } från pov3d.js. Ger { uppdatera, gom }.
 function bygg3D(THREE, h) {
   const mat = new THREE.ShaderMaterial({ side: THREE.DoubleSide, clipping: true, vertexShader: VERTEX, fragmentShader: FRAGMENT,
-    uniforms: { uGap: { value: 0 }, uBoj: { value: 0 }, uBage: { value: 0 }, uFas: { value: 0 }, uSol: { value: h.SOL }, uMork: { value: 0 } } });
+    uniforms: { uGap: { value: 0 }, uBoj: { value: 0 }, uBage: { value: 0 }, uFas: { value: 0 }, uSol: { value: h.SOL }, uMork: { value: 0 }, uGuld: { value: 0 } } });
   const haj = new THREE.Group(), kropp = h.speglad(new THREE.Mesh(byggForm(THREE), mat)), u = mat.uniforms;
   kropp.userData.spegel.uniforms = u; kropp.frustumCulled = false;
   haj.rotation.order = 'YZX'; haj.add(kropp); haj.visible = false; h.scene.add(haj);
@@ -232,7 +237,14 @@ function bygg3D(THREE, h) {
   // fiskens utseende: samma bild, men tonad (över 1 = ljusare)
   const TON = { guldig: [1.9, 1.25, .4], mork: [.45, .45, .5], albino: [1.7, 1.7, 1.65], silvrig: [1.25, 1.35, 1.5], glodande: [1, 1.7, 1.4], kristall: [1.1, 1.5, 1.8], diamant: [1.4, 1.7, 1.9] };
   const ladda = new THREE.TextureLoader(), MUN = [1.78, -.13], fore = { x: 0, z: 0 };
-  let bild = '', mera = 0, plums = 0;
+  let bild = '', mera = 0, plums = 0, hog = null;
+  // guldhajen har munnen full av mynt (samma mynt som i pengahögen, varde.js)
+  function mynthog() {
+    const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 512; c.height = 256;
+    let s = 5; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    for (let rad = 0; rad < 6; rad++) for (let k = 0, n = 12 - rad * 1.6; k < n; k++) { x.save(); x.translate(256 + (k - (n - 1) / 2) * 34 + (r() - .5) * 16, 186 - rad * 27 + (r() - .5) * 12); x.rotate((r() - .5) * 1.1); x.scale(1.75, 1.75); x.translate(-17, -17); window.Varde.mynt(x, .35 + r() * .65); x.restore(); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = h.prick ? h.prick.colorSpace : t.colorSpace; return t;
+  }
 
   // hajens väg sedd från båten: f = meter framför kameran, s = meter åt höger, y = höjd, r = riktning (0 = bort från båten), l = lutning uppåt
   const bez = (a, b, c, d, q) => { const r = 1 - q; return r * r * r * a + 3 * r * r * q * b + 3 * r * q * q * c + q * q * q * d; };
@@ -272,13 +284,14 @@ function bygg3D(THREE, h) {
     const varld = (f, s) => [stod.x + ca * f - sa * s, stod.y + sa * f + ca * s];
     const [x, z] = varld(p.f, p.s);
     haj.visible = true; haj.position.set(x, p.y, z); haj.rotation.set(p.rull, -(stod.a + p.r), p.l);
-    u.uMork.value = sort === 'mork' ? 1 : 0; ogon.visible = sort === 'mork'; ogon.rotation.z = p.gap * .3;
+    u.uMork.value = sort === 'mork' ? 1 : 0; u.uGuld.value = sort === 'guld' ? 1 : 0; ogon.visible = sort === 'mork'; ogon.rotation.z = p.gap * .3;
     u.uGap.value = p.gap; u.uBoj.value = p.boj; u.uBage.value = p.bage; u.uFas.value = klocka * p.fart;
     // fisken i munnen
     if (fisk && sp && bild !== sp.img) { bild = sp.img; byte_.material.map = ladda.load(sp.img); }
     if (fisk) byte_.material.color.setRGB(...(TON[fisk.look] || [1, 1, 1]));
-    byte_.visible = !!fisk && t > T.bett + .1 && t < T.bort;
-    if (byte_.visible) { const b = 1.05; byte_.scale.set(b, b / (sp.ar || 2.5), 1); byte_.position.set(MUN[0] + .22, MUN[1] - .06, 0); byte_.rotation.set(0, Math.PI / 2, Math.sin(klocka * 21) * .1, 'YXZ'); }
+    if (tog && window.Varde) { bild = ''; byte_.material.map = hog || (hog = mynthog()); byte_.material.color.setRGB(1, 1, 1); }
+    byte_.visible = (!!fisk || !!(tog && hog)) && t > T.bett + .1 && t < T.bort;
+    if (byte_.visible) { const b = fisk ? 1.05 : .82; byte_.scale.set(b, b / (fisk ? sp.ar || 2.5 : 2), 1); byte_.position.set(MUN[0] + .22, MUN[1] - .06, 0); byte_.rotation.set(0, Math.PI / 2, Math.sin(klocka * 21) * .1, 'YXZ'); }
     // skuggan och skummet
     const nara = p.y < .4 && t < T.bett;
     skugga.visible = nara && t > .3;
@@ -312,8 +325,8 @@ function bygg3D(THREE, h) {
 function rita2D(ctx, t, punkt, klocka) {
   const a = t < T.bett ? lerp(900, 120, Math.pow(mellan(t, 0, T.bett), 1.4)) : lerp(150, 1000, mellan(t, T.slapp, T.slut)), fram = t < T.bett ? -1 : 1;
   const p = punkt(a, 58 + Math.sin(a / 130) * 60), q = punkt(a + fram * 20, 58 + Math.sin((a + fram * 20) / 130) * 60), L = 240 * (1 + .25 * sstep(T.hopp, T.bett, t) * (t < T.slapp ? 1 : 0)), s = Math.sin(klocka * 8) * .05 * L;
-  ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(Math.atan2(q.y - p.y, q.x - p.x)); ctx.fillStyle = sort === 'mork' ? '#000' : '#04121f';
-  ctx.globalAlpha = (sort === 'mork' ? .85 : .55) * sstep(0, .6, t) * (1 - sstep(T.slut - .6, T.slut, t));
+  ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(Math.atan2(q.y - p.y, q.x - p.x)); ctx.fillStyle = { mork: '#000', guld: '#c08a12' }[sort] || '#04121f';
+  ctx.globalAlpha = (sort === 'vit' ? .55 : .85) * sstep(0, .6, t) * (1 - sstep(T.slut - .6, T.slut, t));
   ctx.beginPath(); ctx.moveTo(.5 * L, 0); ctx.bezierCurveTo(.38 * L, -.15 * L, .05 * L, -.15 * L, -.36 * L, s * .6 - .02 * L); ctx.lineTo(-.5 * L, s - .1 * L); ctx.lineTo(-.45 * L, s); ctx.lineTo(-.5 * L, s + .1 * L);
   ctx.lineTo(-.36 * L, s * .6 + .02 * L); ctx.bezierCurveTo(.05 * L, .15 * L, .38 * L, .15 * L, .5 * L, 0); ctx.fill();
   for (const k of [-1, 1]) { ctx.beginPath(); ctx.moveTo(.2 * L, k * .1 * L); ctx.lineTo(-.02 * L, k * .3 * L); ctx.lineTo(.04 * L, k * .1 * L); ctx.fill(); }
@@ -343,26 +356,37 @@ function stangGap() {
 function oppnaGap() { const g = gap; gap = null; if (g) { g.classList.add('oppnas'); setTimeout(() => g.remove(), 420); } }
 
 // ---------------- förloppet (anropas av bat.js) ----------------
+const SORTER = ['vit', 'mork', 'guld'];
 const AKV = () => window.Akvarium, LJ = () => window.LJUD || {}, lj = (n, ...a) => { const f = LJ()[n]; if (f) f(...a); };
-let fisk = null, morker = null;
+let fisk = null, morker = null, tog = null;   // tog = det guldhajen tog: { kr, del, kvar }
 // hajen har nappat: välj vilken av akvariets fiskar den ska ta (den försvinner först i själva bettet)
 function borja(vilken) {
-  sort = vilken === 'mork' ? 'mork' : 'vit';
-  fisk = !AKV() ? null : sort === 'mork' ? AKV().dyrast() : AKV().slumpad();
+  sort = SORTER.includes(vilken) ? vilken : 'vit'; tog = null;
+  fisk = !AKV() || sort === 'guld' ? null : sort === 'mork' ? AKV().dyrast() : AKV().slumpad();
   ljusna();
   if (sort === 'mork') { morker = document.createElement('div'); morker.className = 'haj-morker'; document.querySelector('.bat-scen').appendChild(morker); }
   lj('hajNara', T.hopp);
+}
+// guldhajen: hela kronor, aldrig mer än 12 %. Har man under 9 kr blir det inget
+function andel(kr) {
+  const mest = Math.floor(kr * GULD_TAR[1]), minst = Math.min(mest, Math.ceil(kr * GULD_TAR[0]));
+  return Math.max(0, klamp(Math.round(kr * lerp(...GULD_TAR, Math.random())), minst, mest)) || 0;
+}
+function taPengar() {
+  const S = window.SPEL.S, kr = andel(S.pengar); if (!kr) return null;
+  const del = kr / S.pengar; S.pengar -= kr; window.SPEL.spara();
+  return { kr, del, kvar: S.pengar };
 }
 function ljusna() { if (morker) morker.remove(); morker = null; }
 const HANDER = [
   [T.hopp + .15, () => lj('hajHopp')],
   [T.bett, () => {
     const utlagd = bestamd; if (bestamd) { bestamd = false; H.nasta = ''; }
-    fisk = fisk && AKV().ta(fisk.uid, sort === 'mork');
-    if (window.Dagbok) window.Dagbok.skriv('haj', sort, fisk && window.Dagbok.fisk(fisk), utlagd ? 1 : 0);
+    if (sort === 'guld') tog = taPengar(); else fisk = fisk && AKV().ta(fisk.uid, sort === 'mork');
+    if (window.Dagbok) window.Dagbok.skriv('haj', sort, fisk && window.Dagbok.fisk(fisk), utlagd ? 1 : 0, ...(sort === 'guld' ? [tog ? tog.kr : 0] : []));
     stangGap(); lj('hajBett'); if (window.VIBRATION) window.VIBRATION.haj();
   }],
-  [T.slapp, oppnaGap],
+  [T.slapp, () => { oppnaGap(); if (tog) window.SPEL.tappaEffekt(innerWidth / 2, innerHeight * .55, tog.kr); }],   // mynten flyger från pengabrickan in i munnen
   [T.plums, () => lj('hajPlums')],
 ];
 function steg(fran, till) {
@@ -370,17 +394,17 @@ function steg(fran, till) {
   if (morker) morker.style.opacity = sstep(0, 1.6, till) * (1 - sstep(T.bort, T.slut - .2, till));   // det mörknar när den mörka hajen är nära
 }
 
-// kortet efteråt: vilken fisk hajen tog. Löser när man trycker på Okej
+// kortet efteråt: vad hajen tog. Löser när man trycker på Okej
 function visaKort() {
-  const { fiskbild, chips, esc, SP, passa } = window.SPEL, f = fisk, mork = sort === 'mork'; fisk = null; ljusna();
-  const rubrik = f ? `${mork ? 'Den mörka hajen' : 'Hajen'} tog din ${esc(SP[f.sp].namn.toLowerCase())}!` : mork ? 'Den mörka hajen bet dig!' : 'En vit haj bet dig!';
-  const text = f ? (mork ? 'Det var din dyraste akvariefisk.' : 'Fisken bodde i ditt akvarium.')
+  const { fiskbild, chips, esc, SP, passa, kr } = window.SPEL, f = fisk, p = tog, mork = sort === 'mork', guld = sort === 'guld'; fisk = tog = null; ljusna();
+  const rubrik = p ? 'Guldhajen tog' : f ? `${mork ? 'Den mörka hajen' : 'Hajen'} tog din ${esc(SP[f.sp].namn.toLowerCase())}!` : guld ? 'Guldhajen bet dig!' : mork ? 'Den mörka hajen bet dig!' : 'En vit haj bet dig!';
+  const text = p ? `Det var ${Math.round(p.del * 100)} % av dina pengar.<br>Du har ${kr(p.kvar)} kvar.` : guld ? 'Du har så lite pengar att hajen inte tog något.' : f ? (mork ? 'Det var din dyraste akvariefisk.' : 'Fisken bodde i ditt akvarium.')
     : !mork && AKV() && AKV().antal() ? 'Din dyraste akvariefisk är skyddad, så hajen fick ingen fisk.' : 'Akvariet är tomt, så hajen fick ingen fisk.';
   return new Promise(klar => {
     const el = document.createElement('div');
     el.className = 'skym haj-skym';
-    el.innerHTML = `<div class="haj-kort${mork ? ' haj-mork' : ''}" role="dialog" aria-label="${mork ? 'Mörk haj' : 'Vit haj'}"><img class="haj-bild" src="img/${mork ? 'morkhaj' : 'vithaj'}.webp" width="900" height="609" alt="" draggable="false"><div class="haj-text">
-      <h3>${rubrik}</h3>${f ? `${fiskbild(f)}<div class="chips">${chips(f)}</div>` : ''}<p>${text}</p>
+    el.innerHTML = `<div class="haj-kort haj-${sort}" role="dialog" aria-label="${{ vit: 'Vit haj', mork: 'Mörk haj', guld: 'Guldhaj' }[sort]}"><img class="haj-bild" src="img/${sort}haj.webp" width="900" height="609" alt="" draggable="false"><div class="haj-text">
+      <h3>${rubrik}</h3>${p ? `<strong class="haj-kr${kr(p.kr).length > 10 ? ' lang' : ''}">${kr(p.kr)}</strong>` : ''}${f ? `${fiskbild(f)}<div class="chips">${chips(f)}</div>` : ''}<p>${text}</p>
       <button class="knapp haj-ok"><span>Okej</span></button></div></div>`;
     document.getElementById('lager').appendChild(el);
     passa(el, el.querySelector('.haj-kort'), el.querySelector('.fv') || el.querySelector('.haj-bild'));   // ryms alltid utan att man rullar
@@ -388,18 +412,20 @@ function visaKort() {
     el.querySelector('button').onclick = () => { el.remove(); klar(); };
   });
 }
-// Vilken haj kastet slutar med: 'vit', 'mork' eller '' (en vanlig fisk).
+// Vilken haj kastet slutar med: 'vit', 'mork', 'guld' eller '' (en vanlig fisk).
 // nasta = en haj som är bestämd i förväg, t.ex. från dashboarden (gavor.js). Den går före slumpen och eventet hajfri, men väntar
-// tills det finns en fisk i akvariet som den får ta, och nollas när den har bitit. Sparas i S.nastaHaj, som bara finns när den är satt.
+// tills det finns något som den får ta (en fisk i akvariet, eller pengar för guldhajen), och nollas när den har bitit. Sparas i S.nastaHaj, som bara finns när den är satt.
 let bestamd = false;            // är hajen som är här nu den som var bestämd i förväg?
-const H = window.Haj = { chans: CHANS, morkChans: MORK_CHANS, T,
-  get nasta() { const n = window.SPEL ? window.SPEL.S.nastaHaj : ''; return n === 'vit' || n === 'mork' ? n : ''; },
-  set nasta(n) { const S = window.SPEL.S; if (n === 'vit' || n === 'mork') S.nastaHaj = n; else delete S.nastaHaj; window.SPEL.spara(); },
+const KAN_TA = { vit: () => !!AKV() && AKV().antal() > 1, mork: () => !!AKV() && AKV().antal() > 0, guld: () => window.SPEL.S.pengar * GULD_TAR[1] >= 1 };
+const H = window.Haj = { chans: CHANS, morkChans: MORK_CHANS, guldChans: GULD_CHANS, T,
+  get nasta() { const n = window.SPEL ? window.SPEL.S.nastaHaj : ''; return SORTER.includes(n) ? n : ''; },
+  set nasta(n) { const S = window.SPEL.S; if (SORTER.includes(n)) S.nastaHaj = n; else delete S.nastaHaj; window.SPEL.spara(); },
   slump() {
-    const n = this.nasta, r = Math.random(); bestamd = !!n && !!AKV() && AKV().antal() > (n === 'vit' ? 1 : 0);
+    const n = this.nasta, r = Math.random(); bestamd = !!n && KAN_TA[n]();
     if (bestamd) return n;
     if (window.LIVE && window.LIVE.har('hajfri')) return '';
-    return r < this.morkChans ? 'mork' : r < this.morkChans + this.chans ? 'vit' : '';
+    const mork = this.morkChans, vit = mork + this.chans, guld = vit + this.guldChans;
+    return r < mork ? 'mork' : r < vit ? 'vit' : r < guld ? 'guld' : '';
   },
   borja, steg, visaKort, bygg3D, rita2D, vittSkum, get fisk() { return fisk; } };
 })();

@@ -84,4 +84,5 @@
   .saml-info h3{font-size:19px;margin:2px 0}.saml-info p{font-size:15px;margin-bottom:10px}.saml-info br{display:none}
   .saml-info .knapp{min-height:50px;font-size:21px}
 }
+@media (max-width:359px){.saml-info br{display:none}}
 @media (prefers-reduced-motion:reduce){.fram .saml-scen canvas,.fram .saml-info>*,.saml-scen .stralar{animation:none!important}}

@@ -187,11 +187,12 @@ function framfor(o, look, mini) {
   }
   return h;
 }
+const fiskFil = f => bossen(f) && f.bossNiva > 1 ? window.Boss.bildFor(bossen(f), f.bossNiva) : SP[f.sp].img;      // en boss på nivå 2 eller 3 har sin egen bild
 function fiskbild(f, opt = {}) {
-  const sp = SP[f.sp], st = ST[f.storlek] || ST.normal;
-  return `<div class="fv ${opt.mini ? 'mini' : ''} look-${f.look} orig-${f.orig} storlek-${st.id}" style="--img:url('${sp.img}');--s:${opt.mini ? Math.min(st.s, 1.05) : st.s}">
+  const sp = SP[f.sp], st = ST[f.storlek] || ST.normal, bild = fiskFil(f);
+  return `<div class="fv ${opt.mini ? 'mini' : ''} ${bild !== sp.img ? 'fv-boss ' + window.Boss.klass(bossen(f), f.bossNiva) : ''} look-${f.look} orig-${f.orig} storlek-${st.id}" style="--img:url('${bild}');--s:${opt.mini || bild !== sp.img ? Math.min(st.s, 1.05) : st.s}">
     <div class="fv-back">${bakgrund(f.orig, opt.mini)}${st.id === 'galaktisk' ? '<i class="galax"></i>' : ''}</div>
-    <div class="fv-fish"><img src="${sp.img}" alt="${esc(sp.namn)}" draggable="false"><div class="fv-ov"></div><div class="fv-ov2"></div></div>
+    <div class="fv-fish"><img src="${bild}" alt="${esc(sp.namn)}" draggable="false"><div class="fv-ov"></div><div class="fv-ov2"></div></div>
     <div class="fv-front">${framfor(f.orig, f.look, opt.mini)}</div></div>`;
 }
 const chipKlass = x => x.r === 'legend' || x.r === 'omojlig' ? x.r : '';
@@ -291,9 +292,9 @@ const BOSS_SPRIDNING = .8;                     // 0 = alltid snittet. 0,8 ger h�
 const BOSS_TUR = slump => Math.max(.2, Math.min(6, Math.exp(BOSS_SPRIDNING * Math.sqrt(-2 * Math.log(1 - slump())) * Math.cos(2 * Math.PI * slump()) - BOSS_SPRIDNING ** 2 / 2)));   // 1 i snitt
 // etiketterna följer värdet: finare ju mer den är värd, och de finaste bara när man har tur (talet är den tur som krävs)
 const BOSS_STORLEK = { stor: 0, gigantisk: 0, kolossal: .6, astronomisk: 1.1 }, BOSS_URSPRUNG = { vanlig: 0, vild: 0, djuphavs: 0, frusen: .6, spoklik: .9, uraldrig: 1.5, mytisk: 3 };
-// b = bossen, id = eventet. Slumpen är bestämd av eventet och spelaren, så det går inte att ladda om spelet och få ett nytt värde
-function bossFisk(b, id) {
-  const slump = window.Boss.slump(id + (S.profil && (S.profil.id || S.profil.start))), tur = BOSS_TUR(slump), varde = BOSS_SNITT(window.PROFIL ? window.PROFIL.level : 1) * tur;
+// b = bossen, id = eventet, niva = bossens nivå (NIVAER i boss.js): nivå 2 är värd snittet, nivå 1 lite mindre och nivå 3 dubbelt så mycket. Slumpen är bestämd av eventet och spelaren, så det går inte att ladda om spelet och få ett nytt värde
+function bossFisk(b, id, niva) {
+  const slump = window.Boss.slump(id + (S.profil && (S.profil.id || S.profil.start))), tur = BOSS_TUR(slump) * window.Boss.NIVAER[niva].varde, varde = BOSS_SNITT(window.PROFIL ? window.PROFIL.level : 1) * tur;
   const vanligt = (st, ur) => ART_RAR[SP[b.art].r].p * multi({ storlek: st, look: b.look, orig: ur });      // vad en vanlig fisk med samma etiketter är värd
   let storlek = 'stor', orig = 'vanlig';
   for (const st in BOSS_STORLEK) for (const ur in BOSS_URSPRUNG)
@@ -301,7 +302,7 @@ function bossFisk(b, id) {
   const f = skapaFisk(b.art, storlek, b.look, orig);
   f.kg = SP[b.art].max * ST[storlek].m * (.9 + Math.random() * .2);
   f.pris = Math.round(Math.max(varde, vanligt(storlek, orig) * (.75 + slump() * .5)) * (window.LIVE ? window.LIVE.mer('pris') : 1) / 10) * 10;      // aldrig mindre värd än en vanlig fisk med samma etiketter brukar vara
-  f.boss = b.id;
+  f.boss = b.id; if (niva > 1) f.bossNiva = niva;      // saknas = nivå 1, eller fångad innan det fanns nivåer
   return f;
 }
 const bossen = f => f.boss && window.Boss && window.Boss.BOSSAR[f.boss] || null;
@@ -438,7 +439,7 @@ function nyArt(f) {
 }
 
 async function visaFangst(f, n, nya) {
-  const sp = SP[f.sp], bonus = arBonus(f), niv = bossen(f) ? { n: 'BOSSEN ÄR FÅNGAD!', c: NIVAER[n].c } : bonus ? { n: 'NÄSTAN OMÖJLIG!!!', c: NIVAER[6].c } : NIVAER[n];
+  const sp = SP[f.sp], bonus = arBonus(f), niv = bossen(f) ? { n: f.bossNiva > 1 ? `NIVÅ ${f.bossNiva}-BOSS FÅNGAD!` : 'BOSSEN ÄR FÅNGAD!', c: NIVAER[n].c } : bonus ? { n: 'NÄSTAN OMÖJLIG!!!', c: NIVAER[6].c } : NIVAER[n];
   const el = document.createElement('div');
   el.className = 'skym fangst-skym' + (n >= 5 ? ' mork' : '');
   LJ.kort();
@@ -722,6 +723,26 @@ function saljEffekt(fran, belopp) {
   setTimeout(() => { if (vant === pengarAnim) raknaPengar(Math.max(500, antal * 70), belopp); }, 560);
 }
 
+// Tvärtom: mynten flyger ur pengabrickan till x, y och siffran räknar ner. Pengarna är redan dragna och sparade (guldhajen, haj.js)
+function tappaEffekt(x, y, belopp) {
+  const [sx, sy] = centrum($('#pengar')), antal = Math.min(16, 4 + Math.round(Math.log10(belopp + 1) * 3));
+  for (let i = 0; i < antal; i++) {
+    const d = document.createElement('div');
+    d.style.cssText = 'position:fixed;left:0;top:0;width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff1a8,#f7c948 45%,#b9851a);z-index:65;pointer-events:none;box-shadow:0 2px 0 #8a5d00';
+    document.body.appendChild(d);
+    const tx = x + slump(-30, 30), ty = y + slump(-14, 14), vx = sx + (tx - sx) * .35 + slump(-30, 30), vy = sy + (ty - sy) * .35 + slump(-30, 30);
+    d.animate([{ transform: `translate(${sx - 13}px,${sy - 13}px) scale(.5)`, offset: 0 }, { transform: `translate(${vx - 13}px,${vy - 13}px) scale(1.1)`, offset: .35 }, { transform: `translate(${tx - 13}px,${ty - 13}px) scale(.7)`, offset: 1 }],
+      { duration: 420 + i * 25, delay: i * 22, easing: 'cubic-bezier(.4,0,.7,1)', fill: 'backwards' }).finished.then(() => { d.remove(); LJ.mynt(i); });
+  }
+  const fran = pengarVisat === null ? S.pengar + belopp : pengarVisat, id = ++pengarAnim, tal = $('#pengarTal'); pengarRaknar = true;
+  $('#pengar').style.transform = $('#pengar').style.transition = '';   // om den var mitt i en uppräkning
+  anim(700, k => {
+    if (id !== pengarAnim) return;
+    pengarVisat = k < 1 ? fran + (S.pengar - fran) * (1 - Math.pow(1 - k, 2)) : S.pengar;
+    tal.textContent = Math.round(pengarVisat).toLocaleString('sv-SE');
+  }).then(() => { if (id === pengarAnim) pengarRaknar = false; });
+}
+
 // Pengabrickan: visat värde räknas mjukt mot S.pengar och växer en stund medan det räknar.
 let pengarVisat = null, pengarAnim = 0, pengarRaknar = false;
 function raknaPengar(tid, belopp) {
@@ -936,11 +957,11 @@ function geFisk({ sp, storlek, look, orig }) {
   const f = skapaFisk(sp, storlek, look, orig); S.hink.unshift(f); registrera(f, true); ritaAllt(); return true;
 }
 // exakt samma fisk igen, till exempel den som hajen tog: samma vikt och värde, och den räknas inte som fångad en gång till. Ger fisken.
-function likadanFisk([sp, storlek, look, orig, kg, pris], boss) {
+function likadanFisk([sp, storlek, look, orig, kg, pris], boss, niva) {
   if (!kandFisk({ sp, storlek, look, orig }) || !(kg > 0) || !(pris > 0)) return null;
-  return { ...skapaFisk(sp, storlek, look, orig), kg, pris, ...(boss && window.Boss && window.Boss.BOSSAR[boss] && { boss }) };
+  return { ...skapaFisk(sp, storlek, look, orig), kg, pris, ...(boss && window.Boss && window.Boss.BOSSAR[boss] && { boss, ...(niva > 1 && window.Boss.NIVAER[niva] && { bossNiva: niva }) }) };
 }
-window.SPEL = { get S() { return S; }, spara, geFisk, likadanFisk, saljEffekt, fiskbild, fiskNamn, chips, postKlass, ritaPengar, ritaHink, ritaAllt, visaArt, toast, kr, vikt, esc, SP, LJ, burst, centrum, passa };
+window.SPEL = { get S() { return S; }, spara, geFisk, likadanFisk, saljEffekt, tappaEffekt, fiskbild, fiskFil, fiskNamn, chips, postKlass, ritaPengar, ritaHink, ritaAllt, visaArt, toast, kr, vikt, esc, SP, LJ, burst, centrum, passa };
 
 ritaAllt();
 }

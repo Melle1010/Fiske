@@ -458,7 +458,7 @@ function hugg() {               // spelaren trycker när det nappar
     if (F.LJ) F.LJ.hugg();
     window.Boss.borja(); return true;
   }
-  fiske.haj = F && window.Haj ? window.Haj.slump() : '';   // 'vit' (1 gång av 200), 'mork' (1 av 1200) eller '' (haj.js). En haj räknas inte av från guld-/diamantplatsen
+  fiske.haj = F && window.Haj ? window.Haj.slump() : '';   // 'vit' (1 gång av 200), 'mork' (1 av 1200), 'guld' (1 av 150) eller '' (haj.js). En haj räknas inte av från guld-/diamantplatsen
   if (fiske.haj) { fiske.fangst = null; fiske.fangster = null; }
   else if (F) {
     const u = F.utrustning();
@@ -520,7 +520,7 @@ function uppdateraFiske(dt, t) {
     case 'upp': if (f.t > f.langd) { f.upp = null; byt('sitter'); const F = API(); if (F && F.LJ && F.LJ.landar) F.LJ.landar(); visaKort(); } break;
     case 'haj': window.Haj.steg(tFore, f.t); if (f.t > f.langd) { byt('sitter'); visaKort(); } break;
     case 'boss': if (window.Boss.steg(dt)) {   // bossen är uppe: ett vanligt fångstkort
-      const F = API(), x = F.bossFisk(window.Boss.nu.boss, window.Boss.nu.id);
+      const F = API(), x = F.bossFisk(window.Boss.nu.boss, window.Boss.nu.id, window.Boss.nu.niva);
       f.fangst = x; f.fangster = [{ f: x, n: F.niva(x) }]; f.boss = true; byt('sitter'); visaKort();
     } break;
     case 'drillar':

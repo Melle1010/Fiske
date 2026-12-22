@@ -60,12 +60,15 @@ for (const t of Object.values(LIVE.TYPER)) if (t.id !== 'boss') for (const p of 
 // 6. Bossar: raden behöver en boss som finns (och ett område som finns), men ingen procent
 const boss = o => LIVE.tolka({ event: [{ typ: 'boss', boss: 'storgadda', start: '2026-12-27T18:00', timmar: 2, ...o }] });
 assert.strictEqual(boss({}).length, 1); assert.strictEqual(boss({ omrade: 'storsjon' }).length, 1);
-for (const fel of [{ boss: undefined }, { boss: 'finnsinte' }, { boss: 'toString' }, { omrade: 'finnsinte' }, { timmar: 0 }]) assert.strictEqual(boss(fel).length, 0, 'ska hoppas över: ' + JSON.stringify(fel));
+for (const fel of [{ boss: undefined }, { boss: 'finnsinte' }, { boss: 'toString' }, { omrade: 'finnsinte' }, { timmar: 0 }, { niva: 0 }, { niva: 4 }, { niva: '2' }, { niva: null }]) assert.strictEqual(boss(fel).length, 0, 'ska hoppas över: ' + JSON.stringify(fel));
 for (const [id, b] of Object.entries(Boss.BOSSAR)) {
-  const t = boss({ boss: id })[0].typ; for (const x of [t.namn, t.text(), t.knapp, t.bild, t.topp, t.klass]) assert(typeof x === 'string' && x && !/undefined|NaN/.test(x), id);
+  assert.strictEqual(boss({ boss: id })[0].typ.niva, 2, 'utan nivå gäller nivå 2');
+  for (const niva of [1, 2, 3]) {
+    const t = boss({ boss: id, niva })[0].typ; assert.strictEqual(t.niva, niva); for (const x of [t.namn, t.text(), t.knapp, t.bild, t.topp, t.klass]) assert(typeof x === 'string' && x && !/undefined|NaN/.test(x), id);
+    assert(t.topp.includes('Nivå ' + niva)); assert(fs.existsSync(path.join(__dirname, '..', 'prototyp', Boss.bildFor(b, niva))), `Bossen ${id}: bilden på nivå ${niva} saknas (node boss/bilder.cjs)`);
+  }
   for (const [tabell, v] of [['arter', b.art], ['look', b.look], ['omraden', b.omrade]]) assert(ID[tabell].includes(v), `Bossen ${id}: "${v}" finns inte bland ${tabell}`);
   for (const o of b.fler) assert(ID.omraden.includes(o), `Bossen ${id}: området ${o} finns inte`);
-  assert(fs.existsSync(path.join(__dirname, '..', 'prototyp', b.bild)), `Bossen ${id}: bilden ${b.bild} saknas`);
 }
 
 // 7. En boss kommer av sig själv var tredje timme och finns kvar i 1,5 timme. En inlagd boss går före, och det finns bara en åt gången

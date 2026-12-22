@@ -91,7 +91,7 @@ export class Register {
     return p;
   }
   // gåvorna som väntar och som spelarens version av spelet förstår
-  attGe(p) { return p.admin.gavor.filter(g => !(Math.max(g.boss ? 4 : 0, NYARE[g.typ] || (g.antal && g.typ === 'fisk' ? 2 : 0)) > (p.kort.kan || 0))); }
+  attGe(p) { return p.admin.gavor.filter(g => !(Math.max(g.niva ? 6 : g.boss ? 4 : 0, g.haj === 'guld' ? 7 : 0, NYARE[g.typ] || (g.antal && g.typ === 'fisk' ? 2 : 0)) > (p.kort.kan || 0))); }
   // spelet har tagit emot gåvor
   fatt(nr, ids, nu) {
     const p = this.hamta(nr); if (!p || !Array.isArray(ids)) return;
@@ -124,7 +124,7 @@ export class Register {
         if (sort === 'fangst' && ord(x[1])) plus('plats_' + x[1]);
         else if (sort === 'salj') pengar('salt', x[0] && x[0][5], 4); else if (sort === 'saljalla') { plus('salj', hel(x[0], 1e5)); pengar('salt', x[1], 4); }
         else if (sort === 'hamta') pengar('hamtat', x[0], 4); else if (sort === 'kop' || sort === 'kort') pengar('kopt', x[1], 5);
-        else if (sort === 'haj') { plus(x[0] === 'mork' ? 'hajmork' : 'hajvit'); i[6] = (i[6] || 0) + 1; if (b) b[8]++; if (x[1]) { plus('hajfisk'); plus('hajvarde', hel(x[1][5])); } }
+        else if (sort === 'haj') { plus(x[0] === 'mork' ? 'hajmork' : x[0] === 'guld' ? 'hajguld' : 'hajvit'); if (x[0] === 'guld') plus('hajpengar', hel(x[3])); i[6] = (i[6] || 0) + 1; if (b) b[8]++; if (x[1]) { plus('hajfisk'); plus('hajvarde', hel(x[1][5])); } }
       }
       if (!this.inne.has(nr)) this.spara(p, nu);
     }
@@ -186,15 +186,15 @@ function zon(t) {
   return Date.UTC(d.year, d.month - 1, d.day, d.hour, d.minute, d.second) - Math.floor(t / 1000) * 1000;
 }
 
-// Det som bara en boss har: vilken, och område om den inte ska vara där den brukar
-export const bossdel = e => ({ ...(ord(e.boss) && { boss: ord(e.boss) }), ...(ord(e.omrade) && { omrade: ord(e.omrade) }) });
-// Kontrollerar ett liveevent från dashboarden: { event (sorten), procent, minuter, visa, start?, boss?, omrade? }. start = när det börjar (ms), annars genast.
+// Det som bara en boss har: vilken, nivån (1–3), och område om den inte ska vara där den brukar
+export const bossdel = e => ({ ...(ord(e.boss) && { boss: ord(e.boss) }), ...([1, 2, 3].includes(e.niva) && { niva: e.niva }), ...(ord(e.omrade) && { omrade: ord(e.omrade) }) });
+// Kontrollerar ett liveevent från dashboarden: { event (sorten), procent, minuter, visa, start?, boss?, niva?, omrade? }. start = när det börjar (ms), annars genast.
 export function event(g, krav, langst = 43200) {
   krav(g && typeof g.event === 'string' && Object.hasOwn(EVENT, g.event), 'Välj ett event.'); const hogst = EVENT[g.event];
   krav(Number.isInteger(g.procent) && g.procent >= 1 && g.procent <= hogst, `Skriv en styrka mellan 1 och ${hogst} %.`);
   krav(Number.isInteger(g.minuter) && g.minuter >= 1 && g.minuter <= langst, 'Skriv en tid mellan 1 minut och 30 dygn.');
   krav(g.start === undefined || (Number.isFinite(g.start) && g.start > 0 && g.start < 9e15), 'Välj när eventet ska börja.');
-  const boss = g.event === 'boss'; krav(!boss || BOSSAR.some(b => b.id === g.boss), 'Välj en boss.'); krav(!boss || !g.omrade || Object.hasOwn(STALLEN, g.omrade), 'Välj ett område.');
+  const boss = g.event === 'boss'; krav(!boss || BOSSAR.some(b => b.id === g.boss), 'Välj en boss.'); krav(!boss || !g.omrade || Object.hasOwn(STALLEN, g.omrade), 'Välj ett område.'); krav(!boss || g.niva === undefined || [1, 2, 3].includes(g.niva), 'Välj en nivå.');
   return { typ: g.event, procent: g.procent, minuter: g.minuter, visa: g.visa !== false, ...(boss && bossdel(g)), ...(g.start !== undefined && { start: Math.round(g.start) }) };
 }
 
@@ -211,7 +211,7 @@ export function gava(g, krav) {
       return { typ: g.typ, sp: g.sp, storlek: g.storlek, look: g.look, orig: g.orig, ...(antal > 1 && { antal }) };
     }
     case 'event': { const { typ, ...e } = event(g, krav); return { typ: 'event', event: typ, ...e }; }
-    case 'haj': krav(['vit', 'mork', 'ingen'].includes(g.haj), 'Välj en haj.'); return { typ: 'haj', haj: g.haj };      // nästa kast blir en haj (prototyp/haj.js). ingen = ångra
+    case 'haj': krav(['vit', 'mork', 'guld', 'ingen'].includes(g.haj), 'Välj en haj.'); return { typ: 'haj', haj: g.haj };      // nästa kast blir en haj (prototyp/haj.js). ingen = ångra
     // tar bort något från spelaren. Utan antal eller fisk = allt. Spelet minns vad som togs, så att lamna kan ge tillbaka exakt det.
     case 'ta': {
       const ut = { typ: 'ta', vad: g.vad };
@@ -224,7 +224,7 @@ export function gava(g, krav) {
     // exakt en viss fisk, till exempel den som hajen tog. till = 'akv' eller 'hink'
     case 'ater': {
       const f = g.fisk; krav(Array.isArray(f) && f.length >= 6 && f.slice(0, 4).every(ord) && f.slice(4, 6).every(x => Number.isFinite(x) && x > 0), 'Välj en fisk.');
-      return { typ: 'ater', fisk: [...f.slice(0, 4), tal(f[4], 1e9), hel(f[5], 1e12)], till: g.till === 'akv' ? 'akv' : 'hink', ...(ord(g.boss) && { boss: g.boss }) };
+      return { typ: 'ater', fisk: [...f.slice(0, 4), tal(f[4], 1e9), hel(f[5], 1e12)], till: g.till === 'akv' ? 'akv' : 'hink', ...(ord(g.boss) && { boss: g.boss, ...([2, 3].includes(g.niva) && { niva: g.niva }) }) };
     }
     case 'satt': return { typ: 'satt', antal: n(g.antal, 0, 1e12, 'Skriv ett belopp mellan 0 och 1 000 000 000 000 kronor.') };
     case 'xp': return g.level !== undefined ? { typ: 'xp', level: n(g.level, 2, 200, 'Skriv en level mellan 2 och 200.') } : { typ: 'xp', antal: n(g.antal, 1, 1e7, 'Skriv ett antal mellan 1 och 10 000 000.') };

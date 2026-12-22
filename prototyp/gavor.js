@@ -13,7 +13,7 @@ const p0 = S().profil;
 if (!/^[a-z0-9]{20}$/.test(p0.id || '')) { p0.id = Array.from(crypto.getRandomValues(new Uint8Array(20)), x => (x % 36).toString(36)).join(''); SPEL.spara(); }
 
 // ---------------- rapporten ----------------
-const KAN = 5;                       // vilka gåvor den här versionen förstår (NYARE i server/src/register.js). Servern väntar med de andra.
+const KAN = 7;                       // vilka gåvor den här versionen förstår (NYARE i server/src/register.js). Servern väntar med de andra.
 const fangster = [];                 // de senaste sedan spelet startade
 const kort = f => [f.sp, f.storlek, f.look, f.orig, Math.round(f.kg * 1000) / 1000, Math.round(f.pris)];
 const levande = lista => (Array.isArray(lista) ? lista : []).filter(e => e && Date.parse(e.start) + e.timmar * 36e5 > Date.now());
@@ -47,7 +47,7 @@ const heltal = (x, max) => Number.isFinite(x) ? Math.min(max, Math.floor(x)) : 0
 // ett eget liveevent. g.start = när det börjar (ms), saknas = nu. Kommer spelaren in senare är bara resten kvar.
 function event(typ, g) {
   const nu = Date.now(), start = Number.isFinite(g.start) ? g.start : nu;
-  const e = { id: g.id, typ, start: new Date(start).toISOString(), timmar: heltal(g.minuter, 525600) / 60, procent: heltal(g.procent, 10000), ...(g.boss && { boss: g.boss }), ...(g.omrade && { omrade: g.omrade }), ...(g.visa === false && { visa: false }) };
+  const e = { id: g.id, typ, start: new Date(start).toISOString(), timmar: heltal(g.minuter, 525600) / 60, procent: heltal(g.procent, 10000), ...(g.boss && { boss: g.boss }), ...(g.niva && { niva: g.niva }), ...(g.omrade && { omrade: g.omrade }), ...(g.visa === false && { visa: false }) };
   if (window.LIVE.tolka({ event: [e] }).length) S().egnaEvent = [...levande(S().egnaEvent), e];
   window.LIVE.egna = S().egnaEvent;
 }
@@ -89,7 +89,7 @@ const GOR = {
   haj: g => { window.Haj.nasta = g.haj; },      // nästa kast blir en haj (haj.js). 'ingen' = ångra. Inget syns förrän den kommer.
   ta, lamna,
   // exakt en viss fisk, till exempel den som hajen tog. Är akvariet fullt hamnar den i hinken. Räknas inte som fångad.
-  ater: g => { const s = S(), f = SPEL.likadanFisk(g.fisk, g.boss); if (!f) return; if (g.till === 'akv' && (s.akv || []).length < window.Akvarium.PLATSER) s.akv = [...(s.akv || []), f]; else s.hink.unshift(f); rita(); },
+  ater: g => { const s = S(), f = SPEL.likadanFisk(g.fisk, g.boss, g.niva); if (!f) return; if (g.till === 'akv' && (s.akv || []).length < window.Akvarium.PLATSER) s.akv = [...(s.akv || []), f]; else s.hink.unshift(f); rita(); },
   satt: g => { S().pengar = heltal(g.antal, 1e15); rita(); },                            // exakt så mycket pengar
   xp: g => { const p = S().profil, P = window.PROFIL, mer = g.level ? P.xpFor(heltal(g.level, 200)) - P.xp : heltal(g.antal, 1e8); if (mer > 0) p.bonusXp = (p.bonusXp || 0) + mer; rita(); },      // leveln kan bara gå upp
   rensa: () => { delete S().nasta; },                                                    // inga bestämda fångster längre

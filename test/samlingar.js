@@ -33,7 +33,7 @@ const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')
     await s.evaluate(() => document.querySelector('.saml-fest').click());      // hoppar över virveln
     await s.waitForSelector('.saml-fest.fram', { state: 'attached', timeout: 15000 }); await s.evaluate(() => document.querySelector('.saml-fest .knapp').click());
     await s.waitForFunction(() => window.__klar, null, { timeout: 5000 }); assert.strictEqual(await s.evaluate(() => document.querySelectorAll('#lager > *').length), 0);
-    assert.strictEqual(await snittpris(s, 'hemsjon'), Math.round(fore * 1.1)); assert.strictEqual(await snittpris(s, 'havet'), fore, 'bara i den sjön');
+    assert.strictEqual(await snittpris(s, 'hemsjon'), Math.round(fore * 1.05), 'fem procent mer'); assert.strictEqual(await snittpris(s, 'havet'), fore, 'bara i den sjön');
     const sparat = await s.evaluate(() => JSON.parse(localStorage.getItem('fiske-prototyp-v1'))); assert(sparat.pokaler.hemsjon > 0); assert.strictEqual(sparat.pengar, 777); assert.strictEqual(sparat.hink.length, 1);
     await s.reload(); await s.waitForFunction(() => window.Samlingar); assert.strictEqual(await s.evaluate(() => Samlingar.klar('hemsjon') && !document.querySelector('.saml-fest')), true);
   })(), (async () => {                // ett gammalt spel som redan har alla: pokalen finns direkt, inget firande. Index visar den

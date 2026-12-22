@@ -20,6 +20,11 @@ const AKV = { platser: +(/const PLATSER = (\d+)/.exec(P('akvarium.js'))[1]), ran
 const HAJ = process.env.HAJ !== undefined ? +process.env.HAJ : 1 / +(/const CHANS = 1 \/ (\d+)/.exec(P('haj.js'))[1]);
 const HAJ_TID = 2.7 + 6.9 + 3;   // drillning, hajen och kortet efteråt
 
+// bossarna (boss.js): en per så här många timmars spelande, värd en del av nästa spö (bossFisk i app.js). BOSS=0 räknar utan dem
+const BOSS = process.env.BOSS !== undefined ? +process.env.BOSS : +(/const AUTO = \{ var: ([\d.]+)/.exec(P('boss.js'))[1]);
+const BOSS_PRIS = (() => { const m = /f\.pris = Math\.max\((\d+), Math\.round\(nasta\.pris \* ([\d.]+)/.exec(P('app.js')); return spo => Math.max(+m[1], ((U.SPON[U.SPON.indexOf(spo) + 1] || U.SPON[U.SPON.length - 1]).pris) * +m[2]); })();
+const BOSS_TID = 60 + 45 + 8;    // åka dit, kampen och kortet
+
 // ---------- samma fångstlogik som app.js rollCatch/skapaFisk/niva ----------
 function valj(lista, nyckel, faktor) {
   const v = lista.map(x => Math.max(0, x[nyckel] * faktor(x))); let r = Math.random() * v.reduce((a, b) => a + b, 0);
@@ -86,6 +91,11 @@ function spela(utskrift) {
       if (!bast || v > bast.v) bast = { v, om, b }; } }
     if (bast.om.id !== S.omHar) { S.t += 60 / S.bat.fart; S.omHar = bast.om.id; }   // åka dit
     if ((platsTid -= 1) <= 0) { plats = slumpPlats(); platsTid = 25; }
+    if (BOSS && S.t > ((S.bossar || 0) + .5) * BOSS * 3600) {
+      const pris = BOSS_PRIS(S.spo); S.bossar = (S.bossar || 0) + 1; S.bossKr = (S.bossKr || 0) + pris; S.t += BOSS_TID * SPILL; S.omHar = '';
+      if (S.akv.length < AKV.platser) S.akv.push(pris); else { const min = Math.min(...S.akv); if (pris > 3 * min) { S.akv[S.akv.indexOf(min)] = pris; S.kr += min; } else S.kr += pris; }
+      continue;
+    }
     if (Math.random() < HAJ) {
       S.hajar = (S.hajar || 0) + 1; S.t += (2.5 + Math.random() * 4.5 + 2.2 + HAJ_TID) * SPILL;
       if (S.akv.length > 1) {
@@ -115,6 +125,7 @@ console.log('Klart på (timmar):', tider.map(t => t.toFixed(1)).join(', '), ' me
 console.log('Spelare som fick en nästan omöjlig variant:', res.filter(r => r.bonus).length, 'av', N);
 const r = res[N >> 1];
 if (HAJ) console.log('Vita hajar per spelare:', (res.reduce((s, x) => s + (x.hajar || 0), 0) / N).toFixed(0), ' fiskar för', Math.round(res.reduce((s, x) => s + (x.hajKr || 0), 0) / N), 'kr togs ur akvariet i snitt');
+if (BOSS) console.log('Bossar per spelare:', (res.reduce((s, x) => s + (x.bossar || 0), 0) / N).toFixed(1), ' värda', Math.round(res.reduce((s, x) => s + (x.bossKr || 0), 0) / N), 'kr i snitt');
 console.log('Kast:', r.kast, ' arter:', r.arter.size, ' fångat för', Math.round(r.salj), 'kr, akvariet gav', Math.round(r.akvTot), 'kr');
 for (const [h, namn] of r.logg) console.log(h.toFixed(2).padStart(6), 'h ', namn);
 if (process.env.EV) {

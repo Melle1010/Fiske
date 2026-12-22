@@ -1,7 +1,9 @@
 // ================= BOSSAR (liveevent) =================
 // En jättefisk som finns på ett ställe på kartan så länge eventet varar. Alla spelare ser den på samma plats, men var och en
-// fångar sin egen (man påverkar aldrig varandra). Starta en boss med en rad i live.json:
+// fångar sin egen (man påverkar aldrig varandra). En boss kommer av sig själv var tredje timme och finns kvar i 1,5 timme (AUTO).
+// Extra bossar läggs in i dashboarden, eller med en rad i live.json:
 //   { "typ": "boss", "boss": "storgadda", "start": "2026-12-27T18:00", "timmar": 2 }
+// En sådan går före den automatiska. Det finns aldrig mer än en boss åt gången, och när man har fångat den är den borta.
 // Valfritt: "omrade": "storsjon" lägger bossen någon annanstans än i BOSSAR. Har en spelare inte låst upp området ligger bossen
 // i Hemsjön för den spelaren, så att alla kan vara med.
 //
@@ -16,9 +18,10 @@
 (() => {
 const BOSSAR = {
   // langd = meter i 3D-vyn, tjock = kroppens bredd mot höjden. storlek/look/orig = varianterna man får på fisken
-  storgadda: { namn: 'Storgäddan', art: 'gadda', en: 'En jättegädda', omrade: 'hemsjon', bild: 'img/boss/gadda.webp', langd: 6.6, tjock: .62, storlek: 'astronomisk', look: 'guldig', orig: 'vild' },
-  jattemal: { namn: 'Jättemalen', art: 'mal', en: 'En jättemal', omrade: 'storsjon', bild: 'img/boss/mal.webp', langd: 6.8, tjock: .85, storlek: 'astronomisk', look: 'albino', orig: 'djuphavs' },
-  urstor: { namn: 'Urstören', art: 'stor', en: 'En uråldrig jättestör', omrade: 'langsjon', bild: 'img/boss/stor.webp', langd: 7, tjock: .8, storlek: 'astronomisk', look: 'silvrig', orig: 'uraldrig' },
+  // omrade = där den dyker upp om inget annat sägs, fler = andra områden där den kan komma av sig själv
+  storgadda: { namn: 'Storgäddan', art: 'gadda', en: 'En jättegädda', omrade: 'hemsjon', fler: ['skogstjarnen', 'skargarden'], bild: 'img/boss/gadda.webp', langd: 6.6, tjock: .62, storlek: 'astronomisk', look: 'guldig', orig: 'vild' },
+  jattemal: { namn: 'Jättemalen', art: 'mal', en: 'En jättemal', omrade: 'storsjon', fler: ['hemsjon', 'myrtjarnen'], bild: 'img/boss/mal.webp', langd: 6.8, tjock: .85, storlek: 'astronomisk', look: 'albino', orig: 'djuphavs' },
+  urstor: { namn: 'Urstören', art: 'stor', en: 'En uråldrig jättestör', omrade: 'langsjon', fler: ['fjallsjon', 'havet'], bild: 'img/boss/stor.webp', langd: 7, tjock: .8, storlek: 'astronomisk', look: 'silvrig', orig: 'uraldrig' },
 };
 for (const id in BOSSAR) BOSSAR[id].id = id;
 const HEM = 'hemsjon';
@@ -38,6 +41,16 @@ function typ(e) {
     knapp: 'Åk dit', knappKlass: 'boss-knapp', ga: akDit,
     nyttigt: id => !tagna[id],                           // har man fångat bossen är eventet slut för den spelaren
   };
+}
+
+// ---------------- bossen som kommer av sig själv ----------------
+// Dygnet delas i lika långa pass som räknas från samma ögonblick i hela världen, så alla spelare får samma boss samtidigt utan att
+// spelet behöver fråga servern. På svensk vintertid börjar passen 01, 04, 07, 10, 13, 16, 19 och 22, på sommartid en timme senare.
+const AUTO = { var: 3, timmar: 1.5 };
+function auto(t) {                             // raden som i live.json för passet som t ligger i, eller null när ingen boss är framme
+  const pass = Math.floor(t / (AUTO.var * 3600e3)), start = pass * AUTO.var * 3600e3; if (t >= start + AUTO.timmar * 3600e3) return null;
+  const ids = Object.keys(BOSSAR), b = BOSSAR[ids[pass % ids.length]], O = [b.omrade, ...b.fler];
+  return { typ: 'boss', boss: b.id, omrade: O[Math.floor(pass / ids.length) % O.length], start: new Date(start).toISOString(), timmar: AUTO.timmar };
 }
 
 // ---------------- vilka bossar spelaren redan har fångat ----------------
@@ -62,7 +75,6 @@ const klamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + 
 const sstep = (a, b, x) => { const t = klamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const vinkel = a => Math.atan2(Math.sin(a), Math.cos(a));
 const B = () => window.__bat;
-let vald = '';                // är flera bossar igång samtidigt: den man senast valde att åka till
 let nu = null;                // bossen som finns just nu: { id, slut, boss, x, y, syn (0–1), kraft, max }
 const skugga = { x: 0, y: 0, h: 0, v: 0, r: CIRKEL, cx: 0, cy: 0, skala: 1 };   // skuggan i vattnet, i världen
 
@@ -86,7 +98,7 @@ const fiskar = () => { const f = B().fiske; return !!(f.plats && f.plats.boss &&
 // anropas av bat.js varje bild
 function uppdatera(dt) {
   const b = B(); if (!b || !b.redo || !kartaInne || !window.LIVE || !window.UPPLASNING || !window.UPPLASNING.sparrar.length) return;
-  const L = window.LIVE.aktiva.filter(x => x.typ.boss), e = L.find(x => x.id === vald) || L[0];
+  const e = window.LIVE.aktiva.find(x => x.typ.boss);
   if (!nu && e) {
     const p = hittaPlats(e.typ.fro, bossOmrade(e.typ.boss, e.typ)); if (!p) return;
     nu = { id: e.id, slut: e.slut, boss: e.typ.boss, ...p, syn: 0, max: 0, kraft: 0 };
@@ -118,8 +130,7 @@ function gubben() {
 // ligger båten vid bossen? Då blir Kasta-knappen bossens (bat.js platsHar). Bossen nappar fort.
 const PLATS = { niva: 'boss', namn: 'Boss', boss: true, tur: 1, storlek: 1, napp: 2.2 };
 const vid = (x, y) => nu && nu.syn > .3 && !tagna[nu.id] && Math.hypot(nu.x - x, nu.y - y) < RADIE ? PLATS : null;
-function akDit(e) {
-  if (nu && nu.id !== e.id && !fiskar()) { vald = e.id; nu = null; uppdatera(0); }      // flera bossar samtidigt: den man trycker på
+function akDit() {
   document.querySelector('#flikar [data-v=bat]').click();
   if (nu && B().akTill) B().akTill(nu.x, nu.y);
 }
@@ -412,5 +423,5 @@ function bygg3D(THREE, h) {
   return { uppdatera, gom, boss, kropp };
 }
 
-window.Boss = { BOSSAR, typ, uppdatera, rita, vid, borja, steg, tryck, tagen, avsluta, spo, bygg3D, get nu() { return nu; }, get strid() { return strid; } };
+window.Boss = { BOSSAR, AUTO, auto, typ, uppdatera, rita, vid, borja, steg, tryck, tagen, avsluta, spo, bygg3D, get nu() { return nu; }, get strid() { return strid; } };
 })();

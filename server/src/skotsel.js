@@ -234,12 +234,12 @@ function gor(v, k, nu) {
 }
 
 const eventtext = (e, minuter) => (e.boss ? 'bossen ' + (BOSSAR.find(b => b.id === e.boss) || { namn: e.boss }).namn + (e.niva ? ` nivå ${e.niva}` : '') + (e.omrade ? ` (${e.omrade})` : '') : `${e.typ} ${e.procent} %`) + (minuter === undefined ? '' : minuter === null ? ' tills vidare' : ` i ${minuter} min`);
-const gavotext = g => ({ event: () => 'liveevent: ' + eventtext({ ...g, typ: g.event }, g.minuter) + (g.visa ? '' : ', dolt'), avsluta: () => 'slut på liveevent', nasta: () => 'nästa fångst: ' + g.sp, haj: () => ({ vit: 'vit haj på nästa kast', mork: 'mörk haj på nästa kast', ingen: 'ingen haj på nästa kast' })[g.haj], lamna: () => 'tillbaka det som togs',
+const gavotext = g => ({ ater: () => `${g.fisk[0]} (${g.fisk[5]} kr) i ${g.till === 'akv' ? 'akvariet' : 'hinken'}`, satt: () => 'exakt ' + g.antal.toLocaleString('sv-SE') + ' kr', xp: () => g.level ? 'level ' + g.level : g.antal + ' xp', rensa: () => 'inga bestämda fångster', event: () => 'liveevent: ' + eventtext({ ...g, typ: g.event }, g.minuter) + (g.visa ? '' : ', dolt'), avsluta: () => 'slut på liveevent', nasta: () => 'nästa fångst: ' + g.sp, haj: () => ({ vit: 'vit haj på nästa kast', mork: 'mörk haj på nästa kast', ingen: 'ingen haj på nästa kast' })[g.haj], lamna: () => 'tillbaka det som togs',
   ta: () => ({ pengar: () => g.antal === undefined ? 'alla pengar' : g.antal.toLocaleString('sv-SE') + ' kr', sak: () => 'utrustning: ' + g.sak, omrade: () => 'område: ' + g.omrade, hink: () => g.fisk ? 'en fisk i hinken: ' + g.fisk[0] : 'allt i hinken', akv: () => g.fisk ? 'en fisk i akvariet: ' + g.fisk[0] : 'allt i akvariet' })[g.vad](), pengar: () => g.antal.toLocaleString('sv-SE') + ' kr', sak: () => 'utrustning: ' + g.sak, omrade: () => 'område: ' + g.omrade, fisk: () => 'en fisk: ' + g.sp, tur: () => `${g.procent} % extra tur i ${g.minuter} min`,
   rea: () => `${g.procent} % rabatt på båtar i ${g.minuter} min`, flytta: () => 'flyttad båt', namn: () => 'nytt namn', omladdning: () => 'en omladdning av spelet' })[g.typ]();
 // Kommandona för en eller flera spelare i registret. Ger false om kommandot är ett annat.
 function spelarna(v, k, nu) {
-  if (!['ge', 'angragava', 'anteckna', 'doljspelare', 'stangspelare', 'slappspelare', 'glom'].includes(k.gor)) return false;
+  if (!['ge', 'angragava', 'anteckna', 'doljspelare', 'stangspelare', 'slappspelare', 'glom', 'rensadagbok'].includes(k.gor)) return false;
   const R = v.reg; krav(R, 'Servern kunde inte läsa registret. Försök igen om en stund.');
   const klar = (p, text) => { R.spara(p, nu); if (text) R.logga(text, p.nr, nu); v.spelarenAndrad(p.nr, p, nu); };
   if (k.gor === 'ge') {
@@ -256,7 +256,8 @@ function spelarna(v, k, nu) {
   const p = R.hamta(k.nr); krav(p, 'Spelaren finns inte längre.');
   const a = p.admin;
   switch (k.gor) {
-    case 'angragava': { const g = a.gavor.find(g => g.id === k.id); krav(g, 'Gåvan har redan kommit fram.'); a.gavor = a.gavor.filter(x => x !== g); klar(p, 'Tog tillbaka ' + gavotext(g)); break; }
+    case 'rensadagbok': v.reg.dagbok.glom(p.nr); klar(p, 'Tömde loggen'); break;
+    case 'angragava': { if (k.id === '*') { krav(a.gavor.length, 'Inget väntar.'); const antal = a.gavor.length; a.gavor = []; klar(p, `Ångrade allt som väntade (${antal} st)`); break; } const g = a.gavor.find(g => g.id === k.id); krav(g, 'Gåvan har redan kommit fram.'); a.gavor = a.gavor.filter(x => x !== g); klar(p, 'Tog tillbaka ' + gavotext(g)); break; }
     case 'anteckna': krav(typeof k.text === 'string', 'Skriv en text.'); a.anteckning = k.text.trim().slice(0, 300); klar(p); break;
     case 'doljspelare': a.dold = !!k.pa; klar(p, k.pa ? 'Dolde namnet' : 'Visar namnet igen'); break;
     case 'stangspelare':
@@ -283,6 +284,8 @@ export async function skotsel(v, k) {
   if (v.reg && vad) {
     if (vad.lista !== undefined) ut.register = v.reg.lista(vad.lista, nu);
     if (vad.nr) ut.spelaren = v.reg.detalj(vad.nr);
+    if (vad.handelser) ut.handelser = v.reg.handelserna(vad.handelser);
+    if (vad.lager) ut.lager = v.reg.dagbok.vid(vad.lager.nr, vad.lager.t) || { nr: vad.lager.nr, t: vad.lager.t, saknas: true };
     if (vad.logg) ut.logg = v.reg.logg();
     if (vad.statistik) ut.statistik = v.reg.statistik();
   }

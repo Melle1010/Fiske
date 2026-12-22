@@ -3,7 +3,7 @@
 // Spelet är alltid single player i grunden: det här ansluter tyst i bakgrunden när spelet har startat. Går servern inte att nå,
 // eller tappas nätet, tonas de andra båtarna bort och inget annat händer. Inga felmeddelanden, och inget sparas.
 // Servern ligger i server/ (Cloudflare). Dit skickas båtens plats, riktning, fart och typ, om gubben fiskar, namn och level,
-// och hur långt man har kommit i spelet (gavor.js), som bara visas i Melvins dashboard.
+// hur långt man har kommit i spelet (gavor.js) och vad som har hänt (dagbok.js), som bara visas i Melvins dashboard.
 // Trycker man på en annan båt visas spelarens namn och level en stund ovanför den.
 // Härifrån kommer också guld- och diamantplatserna (platser.js), så att alla ser samma.
 (() => {
@@ -51,6 +51,7 @@ function anslut() {
     else if (m && Array.isArray(m.platser) && window.Platser && window.Platser.delade) window.Platser.delade(m.platser, m.allt);   // guld- och diamantplatserna
     else if (m && Array.isArray(m.event) && window.LIVE && window.LIVE.franServern) window.LIVE.franServern(m.event);      // liveevent för alla
     else if (m && Array.isArray(m.gava) && window.Gavor) window.Gavor.taEmot(m.gava);      // något från dashboarden
+    else if (m && m.dagbok && window.Dagbok) window.Dagbok.framme(m.dagbok);                // servern har sparat det som har hänt (dagbok.js)
   };
   s.onclose = s.onerror = () => { clearTimeout(nog); tappad(s); };
 }
@@ -81,7 +82,7 @@ if (adress) {
   if (document.readyState === 'complete') setTimeout(anslut, 1500);
   else addEventListener('load', () => setTimeout(anslut, 1500));     // spelet startar först
   addEventListener('online', () => { vantetid = 3; anslut(); });
-  addEventListener('pagehide', koppla);
+  addEventListener('pagehide', () => { if (oppen) rapportera(); koppla(); });
   addEventListener('pageshow', e => { if (e.persisted) anslut(); });
   document.addEventListener('visibilitychange', () => {
     clearTimeout(doljT);

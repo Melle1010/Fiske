@@ -86,7 +86,13 @@ export class Bottar {
     const forra = [...s.forra, nod].slice(-5), hopp = 1 + (Math.random() < b.B.langt) + (Math.random() < b.B.langt * .6);
     p.push([P[nod].x, P[nod].y]);
     for (let k = 0; k < hopp; k++) {
-      const val = P[nod].till.filter(r => !(r.omr & ~ok) && !(k && (r.nod === s.nod || p.some(q => q.nod === r.nod)))); if (!val.length) break;
+      const { x, y } = P[nod], innan = p[p.length - 1];
+      const val = P[nod].till.filter(r => {
+        if (r.omr & ~ok) return false; if (!k) return true;
+        const [ux, uy] = r.p[0] || [P[r.nod].x, P[r.nod].y];       // förbi ett ställe bara om den slipper vända tvärt där
+        return r.nod !== s.nod && (x - innan[0]) * (ux - x) + (y - innan[1]) * (uy - y) > .2 * Math.hypot(x - innan[0], y - innan[1]) * Math.hypot(ux - x, uy - y);
+      });
+      if (!val.length) break;
       const r = valj(val, r => (b.B.gillar.includes(P[r.nod].omr) ? 3 : 1) * (forra.includes(r.nod) ? .12 : 1) * (this.upptagen(r.nod, b) ? .02 : 1));
       if (k) p.push(runt(nod, 50));
       p.push(...r.p); nod = r.nod;

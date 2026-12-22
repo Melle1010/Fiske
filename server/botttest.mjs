@@ -18,6 +18,7 @@ for (let i = 0, forr = null; i < TIM * 14400; i++) {
   nu += 250; const lista = B.stega(nu); n++;
   lista.forEach((b, k) => {
     const s = stat[k], v = b.sim;
+    // mitten av båten, och för och akter (de får som mest vara en kartpixel, 20 enheter, in över strandkanten i en sväng)
     s.mitt = Math.min(s.mitt, strand(v.x, v.y));
     for (const d of [-120, 120]) s.minst = Math.min(s.minst, strand(v.x + Math.cos(v.h) * d, v.y + Math.sin(v.h) * d));
     if (forr) { const hopp = Math.hypot(v.x - forr[k][0], v.y - forr[k][1]); s.max = Math.max(s.max, hopp * 4); assert(Math.hypot(b.nx - b.x - Math.cos(b.h) * b.v * (nu - b.t) / 1000, b.ny - b.y - Math.sin(b.h) * b.v * (nu - b.t) / 1000) < 50, 'de andra gissar rätt'); }
@@ -30,7 +31,7 @@ for (let i = 0, forr = null; i < TIM * 14400; i++) {
 stat.forEach((s, k) => {
   const b = B.lista[k], ok = oppnaVid(b.tim), pr = x => Math.round(x / n * 100) + ' %';
   console.log(b.namn.padEnd(16), 'åker', pr(s.aker), 'fiskar', pr(s.fiskar), 'minst till land', Math.round(s.mitt), 'högsta fart', Math.round(s.max), 'platser', s.nod.size, s.omr.map((x, i) => x && OMR[i] + ' ' + pr(x)).filter(Boolean).join(', '));
-  assert(s.mitt > 55 && s.minst > 10, 'aldrig på land'); assert(s.max < 800, 'inga hopp'); assert(s.nod.size > 6, 'åker till många ställen');
+  assert(s.mitt > 75 && s.minst > -20, 'aldrig på land'); assert(s.max < 800, 'inga hopp'); assert(s.nod.size > 6, 'åker till många ställen');
   assert(s.omr.every((x, i) => !x || ok >> i & 1), 'aldrig i ett låst område'); assert(s.fiskar / n > .25 && s.aker / n > .05);
 });
 B.lista.forEach((b, k) => assert(b.tim - timFore[k] < (3.2 + TIM / 8) * b.B.takt, 'går långsamt framåt även om någon alltid är inne'));

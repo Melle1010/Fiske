@@ -21,7 +21,7 @@
 //   servern -> spelet  [allt, båtar, bort]     allt = 1: listan ersätter allt spelet visste, 0: bara det som ändrats
 //                                              båtar = [id, x, y, h, v, f, bat, namn, level, bott, stil], bort = id på båtar som försvann
 //                                              (namn och resten följer bara med när de är nya för mottagaren, bott = 1 för bottarna. Saknas stil är båten vanlig)
-//                      {platser, allt, klocka} guld- och diamantplatserna: [id, typ, x, y, antal, sekunder kvar]. allt = 1: hela kartan (när man
+//                      {platser, allt, klocka} guld- och diamantplatserna: [id, typ, x, y, antal, sekunder kvar, sjö, sträcka]. allt = 1: hela kartan (när man
 //                                              ansluter), 0: de som just dök upp. Spelet tar själv bort dem när tiden är slut.
 //                      {kuster: […]}            kustområdena som Melvin har lagt ut: [id, sort, sjö, sträcka, antal, sekunder kvar], när man ansluter och när
 //                                              något har ändrats. De andra räknar spelet ut själv (prototyp/kuster.js).
@@ -187,10 +187,11 @@ export class Varld extends DurableObject {
   // Tar i bruk det som är ändrat i dashboarden: sparar det, låter bottarna fortsätta där de är och kopplar bort den som är stängd
   async taIBruk({ val, sparade, forst, sist }, stang, nu) {
     await this.ctx.storage.put(sparade ? { skotsel: val, bottar: sparade } : { skotsel: val });
-    // egna guld- eller diamantplatser har lagts ut eller tagits bort: alla får hela listan igen
-    if (JSON.stringify(val.egnaPlatser) !== JSON.stringify(this.val.egnaPlatser)) { this.platser = null; for (const b of this.batar.values()) b.platsT = 0; }
-    if (JSON.stringify(val.event) !== JSON.stringify(this.val.event)) for (const b of this.batar.values()) b.eventT = 0;
-    if (JSON.stringify(val.egnaKuster) !== JSON.stringify(this.val.egnaKuster)) for (const b of this.batar.values()) b.kustT = 0;
+    // egna guld- eller diamantplatser eller kustområden har lagts ut eller tagits bort: alla får hela listan med platser igen
+    const andrad = k => JSON.stringify(val[k]) !== JSON.stringify(this.val[k]);
+    if (andrad('egnaPlatser') || andrad('egnaKuster')) { this.platser = null; for (const b of this.batar.values()) b.platsT = 0; }
+    if (andrad('event')) for (const b of this.batar.values()) b.eventT = 0;
+    if (andrad('egnaKuster')) for (const b of this.batar.values()) b.kustT = 0;
     this.val = val; if (sparade) this.bottarSparade = sparade;
     if (this.bottar) this.bottar = new Bottar(structuredClone(sparade), nu, val, forst, sist);
     await this.stallKlockan();
@@ -256,7 +257,7 @@ export class Varld extends DurableObject {
 
   // Guld- och diamantplatserna just nu, och när nästa dyker upp. finns kan ha med någon vars tid nyss har gått ut (till).
   platserna(nu) {
-    if (!this.platser || nu >= this.platser.nasta) this.platser = platserNu(nu, this.val.egnaPlatser);
+    if (!this.platser || nu >= this.platser.nasta) this.platser = platserNu(nu, this.val.egnaPlatser, this.val.egnaKuster);
     return this.platser;
   }
   // Berättar om guld- och diamantplatserna: alla på hela kartan för den som är ny, sedan bara de som har dykt upp
@@ -266,7 +267,7 @@ export class Varld extends DurableObject {
       const { finns, nasta } = this.platserna(nu);
       for (const [ws, b] of alla) {
         const nya = finns.filter(p => p.till > nu && (!b.platsT || p.fran > b.platsT));
-        if (!b.platsT || nya.length || nu - b.platsHord >= HOR_AV) { b.platsHord = nu; try { ws.send(JSON.stringify({ platser: nya.map(p => [p.id, p.typ, p.x, p.y, p.antal, Math.round((p.till - nu) / 1000)]), allt: b.platsT ? 0 : 1, klocka: nu })); } catch (e) {} }
+        if (!b.platsT || nya.length || nu - b.platsHord >= HOR_AV) { b.platsHord = nu; try { ws.send(JSON.stringify({ platser: nya.map(p => [p.id, p.typ, p.x, p.y, p.antal, Math.round((p.till - nu) / 1000), p.o, p.str]), allt: b.platsT ? 0 : 1, klocka: nu })); } catch (e) {} }
         b.platsT = nu;
       }
       this.snart(Math.max(TAKT, Math.min(nasta - nu, HOR_AV)));

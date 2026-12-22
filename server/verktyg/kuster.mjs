@@ -1,5 +1,7 @@
-// Letar upp kuststräckor där kustområdena (../prototyp/kuster.js) kan dyka upp, och skriver ../prototyp/kustdata.js och src/kustdata.js (servern).
-// Kör när kartan, sorterna eller tiderna i kuster.js har ändrats: node verktyg/kuster.mjs   och sedan node kusttest.mjs
+// Letar upp kuststräckor där kustområdena (../prototyp/kuster.js) och guld- och diamantplatserna (../prototyp/platser.js) kan dyka upp, och skriver
+// ../prototyp/kustdata.js och src/kustdata.js (servern).
+// Kör när kartan, sorterna eller tiderna i kuster.js har ändrats: node verktyg/kuster.mjs   och sedan node kusttest.mjs. Har sträckorna för guld och
+// diamant ändrats behövs också platser.mjs, platsvagar.mjs och platstest.mjs.
 // En sträcka är en mjuk linje längs stranden med vattnet på vänster sida (när man går framåt längs linjen är normalen (dy, -dx) ute i vattnet).
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -7,8 +9,8 @@ import { strandfalt, omradesfalt, OMR, VE, KANT } from './karta.mjs';
 const { bredd, hojd, strand, fritt } = strandfalt(), omrade = omradesfalt();
 
 //               Hemsjön, Skogstj., Storsjön, Myrtj., Långsjön, Fjällsjön, Skärgården, Havet
-const ANTAL =   [10, 6, 12, 6, 10, 8, 12, 12];     // så många sträckor att välja mellan
-const LANGD = [1500, 2500];                        // hur långa de är
+const KUST = { antal: [10, 6, 12, 6, 10, 8, 12, 12], langd: [1500, 2500], isar: 900, prova: 3 };      // kustområdena: så många sträckor att välja mellan (om de får plats), hur långa de är, minsta avståndet mellan dem och var hur många punkter en ny provas
+const GULD = { antal: [14, 12, 20, 12, 17, 12, 16, 16], langd: [1200, 2100], isar: 800, prova: 1 };   // guld- och diamantplatserna har egna sträckor: fler och lite kortare, så att de inte alltid ligger på samma ställen
 const BRED = 520;                                  // så långt ut från stranden når området (samma som i kuster.js)
 const STEG = 100;                                  // avstånd mellan punkterna i linjen
 const EXTRA = 6;                                   // så många punkter till i varje ände, så att mönstren följer stranden även där området rundas av
@@ -51,10 +53,10 @@ function nabart(o) {
   return (x, y) => nar[Math.floor(y / r) * w + Math.floor(x / r)];
 }
 
-const ut = OMR.map((namn, o) => {
-  const nar = nabart(o), kand = [];
-  for (const k of kurvor) for (let i = 0; i < k.p.length; i += 3) {
-    const n = Math.round((LANGD[0] + slump() * (LANGD[1] - LANGD[0])) / STEG), N = k.p.length; if (n + 2 * EXTRA + 4 > N || (!k.sluten && (i < EXTRA || i + n + EXTRA >= N))) continue;
+const NAR = OMR.map((_, o) => nabart(o)), leta = ({ antal, langd, isar: minst, prova }) => OMR.map((namn, o) => {
+  const nar = NAR[o], kand = [];
+  for (const k of kurvor) for (let i = 0; i < k.p.length; i += prova) {
+    const n = Math.round((langd[0] + slump() * (langd[1] - langd[0])) / STEG), N = k.p.length; if (n + 2 * EXTRA + 4 > N || (!k.sluten && (i < EXTRA || i + n + EXTRA >= N))) continue;
     const p = Array.from({ length: n + 1 }, (_, j) => k.p[(i + j) % N]); let ok = 0, fel = false, ryms = 0;
     for (let j = 0; j <= n && !fel; j++) {
       const a = p[Math.max(0, j - 1)], b = p[Math.min(n, j + 1)], l = avst(a, b), nx = (b[1] - a[1]) / l, ny = -(b[0] - a[0]) / l, [x, y] = p[j];
@@ -68,17 +70,23 @@ const ut = OMR.map((namn, o) => {
     kand.push({ p: Array.from({ length: n + 1 + 2 * EXTRA }, (_, j) => k.p[(i + j - EXTRA + N) % N]), mitt: p[n >> 1] });
   }
   // utspridda: så långt ifrån varandra som det går om alla ska få rum
-  let val = []; for (let isar = 5000; val.length < ANTAL[o] && isar >= 900; isar *= .88) for (let f = 0; f < 25 && val.length < ANTAL[o]; f++) {
-    const v = []; for (const q of kand.map(q => [slump(), q]).sort((a, b) => a[0] - b[0]).map(q => q[1])) if (v.length < ANTAL[o] && v.every(a => avst(a.mitt, q.mitt) >= isar)) v.push(q); if (v.length > val.length) val = v;
+  let val = []; for (let isar = 5000; val.length < antal[o] && isar >= minst; isar *= .88) for (let f = 0; f < 25 && val.length < antal[o]; f++) {
+    const v = []; for (const q of kand.map(q => [slump(), q]).sort((a, b) => a[0] - b[0]).map(q => q[1])) if (v.length < antal[o] && v.every(a => avst(a.mitt, q.mitt) >= isar)) v.push(q); if (v.length > val.length) val = v;
   }
   console.log(namn.padEnd(13), val.length, 'sträckor av', kand.length, ' minst', Math.round(Math.min(...val.flatMap((a, i) => val.slice(i + 1).map(b => avst(a.mitt, b.mitt))))), 'mellan dem');
   if (val.length < 3) throw new Error('för få sträckor i ' + namn);
   return val.map(v => v.p.map(q => q.map(t => Math.round(t / 10)).join()).join(' '));
 });
+const ut = leta(KUST); console.log('Guld och diamant:'); const guld = leta(GULD);
+const lista = l => OMR.map((n, o) => `  ${n}: [\n${l[o].map(v => `    '${v}',`).join('\n')}\n  ],`).join('\n');
 fs.writeFileSync(new URL('../../prototyp/kustdata.js', import.meta.url), `// Skapad av server/verktyg/kuster.mjs, ändra inte för hand. Sträckor längs stränderna där kustområdena (kuster.js) kan dyka upp: x,y i tiotal
 // världsenheter, ${STEG} enheter mellan punkterna och vattnet till vänster. De ${EXTRA} första och sista punkterna är bara stranden bredvid, dit området inte når.
 window.KUSTDATA = {
-${OMR.map((n, o) => `  ${n}: [\n${ut[o].map(v => `    '${v}',`).join('\n')}\n  ],`).join('\n')}
+${lista(ut)}
+};
+// samma sak för guld- och diamantplatserna (platser.js)
+window.GULDDATA = {
+${lista(guld)}
 };
 `);
 

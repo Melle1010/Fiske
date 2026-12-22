@@ -2,7 +2,7 @@
 import assert from 'node:assert';
 import { skotsel, tomt, arStangd, natet, stada, visatNamn } from './src/skotsel.js';
 import { Bottar, bottlista, levelVid, timVid, oppnaVid, LEVEL_MAX, BATTYPER, KLART } from './src/bottar.js';
-import { narmasteVatten } from './src/platser.js';
+import { narmasteStrand } from './src/platser.js';
 import { bossarna } from './src/bossar.js';
 import { strandfalt, omradesfalt } from './verktyg/karta.mjs';
 
@@ -97,9 +97,9 @@ v = varld(false); assert((await skotsel(v, { gor: 'bottin', id: 'bott1' })).fel.
 // egna guld- och diamantplatser
 v = varld(false); l = await skotsel(v, { gor: 'lage' }); assert(l.platser.length > 1 && l.platser.every(p => !p.egen));
 const NY = { gor: 'nyplats', id: 'mabcdef1', typ: 'diamant', x: 7000, y: 15600, antal: 7, minuter: 90 }; l = await skotsel(v, NY); assert(!l.fel, l.fel); l = await skotsel(v, NY);
-{ const egna = l.platser.filter(p => p.egen), p = egna[0]; assert.strictEqual(egna.length, 1, 'samma kommando två gånger ger en plats'); assert.deepStrictEqual([p.typ, p.antal, p.till - p.fran], ['diamant', 7, 90 * 60e3]); assert(Math.hypot(p.x - 7000, p.y - 15600) < 500); }
+{ const egna = l.platser.filter(p => p.egen), p = egna[0]; assert.strictEqual(egna.length, 1, 'samma kommando två gånger ger en plats'); assert.deepStrictEqual([p.typ, p.antal, p.till - p.fran], ['diamant', 7, 90 * 60e3]); assert(Math.hypot(p.x - 7000, p.y - 15600) < 2500, 'en strand i närheten'); }
 for (const k of [{ typ: 'silver' }, { x: null }, { y: 'x' }, { antal: 0 }, { antal: 51 }, { antal: 1.5 }, { minuter: 0 }, { minuter: 10081 }, { id: 'g1-1' }]) assert((await skotsel(v, { ...NY, id: 'mabcdef2', ...k })).fel, JSON.stringify(k));
-{ const { strand } = strandfalt(); for (let i = 0; i < 300; i++) { const [x, y] = narmasteVatten(Math.random() * 32000, Math.random() * 22000); assert(strand(x, y) > 380, 'aldrig nära land'); } }
+{ const { fritt } = strandfalt(), upptagna = l.platser.map(p => narmasteStrand(p.x, p.y)); for (let i = 0; i < 300; i++) { const q = narmasteStrand(Math.random() * 32000, Math.random() * 22000, upptagna); assert(fritt(q.x, q.y) > 150, 'båten kommer dit'); assert(!upptagna.some(p => p.x === q.x && p.y === q.y), 'inte där det redan ligger en'); } }
 v.val.egnaPlatser[0].till = Date.now() - 1; l = await skotsel(v, { gor: 'lage' }); assert(!l.platser.some(p => p.egen), 'slut'); assert((await skotsel(v, { gor: 'tabortplats', id: NY.id })).fel);
 for (let i = 0; i < 30; i++) l = await skotsel(v, { ...NY, id: 'mnummer' + i }); assert.strictEqual(l.platser.filter(p => p.egen).length, 30, l.fel); assert((await skotsel(v, { ...NY, id: 'mnummer30' })).fel);
 l = await skotsel(v, { gor: 'tabortplats', id: 'mnummer3' }); assert(!l.fel); assert.strictEqual(l.platser.filter(p => p.egen).length, 29);
@@ -110,6 +110,8 @@ l = await skotsel(v, { gor: 'tabortplats', id: 'mnummer3' }); assert(!l.fel); as
   l = await skotsel(v, NYK); assert(!l.fel, l.fel); l = await skotsel(v, NYK); const egna = l.kuster.filter(p => p.egen), p = egna[0]; assert.strictEqual(egna.length, 1, 'samma kommando två gånger ger ett'); assert.deepStrictEqual([p.sort, p.antal, p.till - p.fran], ['frusen', 7, 90 * 60e3]); assert(Math.hypot(p.x - 6000, p.y - 17000) < 1500);
   assert((await skotsel(v, { ...NYK, id: 'mabcdef2', sort: 'albino' })).fel.includes('redan'), 'samma strand');
   for (const k of [{ sort: 'guldig' }, { sort: 'toString' }, { x: null }, { y: 'x' }, { antal: 0 }, { antal: 51 }, { minuter: 0 }, { minuter: 10081 }, { id: '3-7' }]) assert((await skotsel(v, { ...NYK, id: 'mabcdef3', x: 20000, ...k })).fel, JSON.stringify(k));
+  // hans område och hans guldplats hamnar aldrig på varandra, åt vilket håll han än gör det
+  l = await skotsel(v, { ...NY, id: 'mguld1a', x: p.x, y: p.y }); assert(!l.fel && l.kuster.some(q => q.id === NYK.id), 'området syns fortfarande'); const g = l.platser.find(q => q.id === 'mguld1a'); assert((await skotsel(v, { ...NYK, id: 'mabcdef4', x: g.x, y: g.y })).fel.includes('redan'), 'där hans guldplats ligger');
   l = await skotsel(v, { gor: 'tabortkust', id: NYK.id }); assert(!l.fel && !l.kuster.some(p => p.egen)); assert((await skotsel(v, { gor: 'tabortkust', id: NYK.id })).fel);
 }
 

@@ -65,8 +65,9 @@ for (const r of RUTTER) {
   P[a].till.push({ nod: b, omr, p }); P[b].till.push({ nod: a, omr, p: [...p].reverse() });
 }
 // ställe för en guld- eller diamantplats, 'x,y' -> numren på fiskeställena som det går att åka rakt från
-const VAG = new Map(ZONER.flatMap((z, i) => { const v = VAGAR[i].split(' '); return z.split(' ').map((q, j) => [q.split(',').map(n => n * 50).join(), v[j] === '-' ? [] : v[j].split('/').map(Number)]); }));
+const VAG = new Map(ZONER.flatMap((z, i) => { const v = VAGAR[i].split(' '); return z.split(' ').map((q, j) => [q.split(',').slice(1, 3).join(), v[j] === '-' ? [] : v[j].split('/').map(Number)]); }));
 const SER = 3300, LANGST = 4500;  // så nära (rakt och längs rutten) ska platsen vara för att en bott ska åka dit, ungefär det som syns på en skärm
+const BREDVID = [80, 140];         // så långt från mitten av platsen lägger den sig (verktyg/platser.mjs kollar att det finns rum)
 const LUST = .85;                 // chansen att den bryr sig om en plats som den ser, eller ett område som den just har låst upp
 const DELAR = { guld: 1, diamant: 2 };       // så många bottar får vara på samma plats, så att de inte samlas i klunga
 const VID_BOSS = 3;                // så många bottar får vara vid bossen samtidigt
@@ -181,9 +182,9 @@ export class Bottar {
     const { g, nod, l, p } = bast, fart = VMAX * BATAR.find(x => x[0] === batFor(b))[2];
     s.sett = [...sett, g.id].slice(-8);
     if (Math.random() > LUST || this.t + (l / fart / .75 + 8) * 1000 > g.till) return false;       // hinner den inte fram bryr den sig inte
-    // är en annan bott redan där lägger den sig på andra sidan
-    const a = this.lista.find(a => a !== b && a.inne && a.sim.plats && a.sim.plats.id === g.id), v = a ? Math.atan2(g.y - a.sim.plats.my, g.x - a.sim.plats.mx) + mellan(-.4, .4) : mellan(-3.1, 3.1), d = mellan(110, 165);
-    const mal = [g.x + Math.cos(v) * d, g.y + Math.sin(v) * d];
+    // den lägger sig en bit från mitten åt något håll längs stranden. Är en annan bott redan där blir det på andra sidan
+    const a = this.lista.find(a => a !== b && a.inne && a.sim.plats && a.sim.plats.id === g.id), u = [Math.cos(g.v), Math.sin(g.v)];
+    const d = mellan(...BREDVID) * (a ? (a.sim.plats.mx - g.x) * u[0] + (a.sim.plats.my - g.y) * u[1] > 0 ? -1 : 1 : Math.random() < .5 ? -1 : 1), mal = [g.x + u[0] * d, g.y + u[1] * d];
     this.ivag(b, nod, p, [g.x, g.y], mal, { id: g.id, antal: g.antal, mx: mal[0], my: mal[1] });
     return true;
   }

@@ -18,7 +18,7 @@
 //                                                                    hur många bottar som är inne samtidigt, hur många minuter de är inne,
 //                                                                    och hur mycket de spelar när ingen riktig spelare är inne
 //            { gor: 'nyplats', id, typ, x, y, antal, minuter }       lägger ut en egen guld- eller diamantplats (typ: 'guld' | 'diamant') på
-//                                                                    närmaste öppna vatten. antal = fångster för varje spelare
+//                                                                    närmaste lediga strand. antal = fångster för varje spelare
 //            { gor: 'tabortplats', id }                              tar bort en egen plats
 //            { gor: 'nykust', id, sort, x, y, antal, minuter }       lägger ut ett eget kustområde (kuster.js) på den närmaste stranden
 //            { gor: 'tabortkust', id }                               tar bort det
@@ -48,7 +48,7 @@ import { bottlista, levelVid, timVid, xpVid, oppnaVid, Bottar, BATTYPER, INNE, P
 import { gava, event, bossdel, EVENT, MAX_GAVOR } from './register.js';
 import { framme, kommande } from './bossar.js';
 import { BOSSAR, SAGOR } from './bossdata.js';
-import { platserNu, narmasteVatten } from './platser.js';
+import { platserNu, narmasteStrand, tackta } from './platser.js';
 import { kusterNu, kustmitt, narmasteKust, kustnamn } from './kuster.js';
 
 const MAX_BOTTAR = 40, MAX_INNE = 20, MAX_DOLDA = 500, MAX_STANGDA = 200, MAX_MINUTER = 24 * 60, MAX_PLATSER = 30, MAX_KUSTER = 20, MAX_EVENT = 40, MAX_PAKET = 20, TILLS_VIDARE = 9e15;
@@ -186,7 +186,7 @@ function gor(v, k, nu) {
       krav(Number.isInteger(k.antal) && k.antal >= 1 && k.antal <= 50, 'Skriv ett antal fångster mellan 1 och 50.');
       krav(Number.isInteger(k.minuter) && k.minuter >= 1 && k.minuter <= 10080, 'Skriv en tid mellan 1 minut och 7 dygn.');
       val.egnaPlatser = val.egnaPlatser.filter(p => p.till > nu); krav(val.egnaPlatser.length < MAX_PLATSER, `Det går att ha högst ${MAX_PLATSER} egna platser samtidigt.`);
-      const [x, y] = narmasteVatten(k.x, k.y); val.egnaPlatser.push({ id: k.id, typ: k.typ, x, y, antal: k.antal, fran: nu, till: nu + k.minuter * 60e3 });
+      val.egnaPlatser.push({ id: k.id, typ: k.typ, ...narmasteStrand(k.x, k.y, platserNu(nu, val.egnaPlatser, val.egnaKuster).finns, val.egnaKuster.filter(p => p.till > nu)), antal: k.antal, fran: nu, till: nu + k.minuter * 60e3 });
       logg = `La ut en ${k.typ}plats: ${k.antal} fångster, ${k.minuter} minuter`; break;
     }
     case 'tabortplats': {
@@ -201,6 +201,7 @@ function gor(v, k, nu) {
       krav(Number.isInteger(k.minuter) && k.minuter >= 1 && k.minuter <= 10080, 'Skriv en tid mellan 1 minut och 7 dygn.');
       val.egnaKuster = val.egnaKuster.filter(p => p.till > nu); krav(val.egnaKuster.length < MAX_KUSTER, `Det går att ha högst ${MAX_KUSTER} egna kustområden samtidigt.`);
       const dar = narmasteKust(k.x, k.y); krav(!val.egnaKuster.some(p => p.o === dar.o && p.str === dar.str), 'Det ligger redan ett eget område vid den stranden. Välj en annan eller ta bort det först.');
+      krav(!tackta(platserNu(nu, val.egnaPlatser).finns.filter(p => p.id[0] === 'm')).has(dar.o + '.' + dar.str), 'Det ligger redan en egen guld- eller diamantplats vid den stranden. Välj en annan eller ta bort den först.');
       val.egnaKuster.push({ id: k.id, sort: k.sort, ...dar, antal: k.antal, fran: nu, till: nu + k.minuter * 60e3 });
       logg = `La ut kustområdet ${kustnamn(k.sort)}: ${k.antal} fångster, ${k.minuter} minuter`; break;
     }
@@ -319,6 +320,7 @@ function lage(v, nu) {
     const [x, y] = gissa(b, Math.min(6, (nu - b.t) / 1000));
     spelare.push({ id: b.id, nr: b.nr || 0, namn: b.eget || '', dold: visatNamn(val, b.eget, b.dold) !== b.eget, level: b.level, bat: b.bat, x, y, h: b.h, v: b.v, f: b.f, inne: Math.round((nu - b.sedan) / 1000), version: v.reg && b.nr && v.reg.inne.has(b.nr) ? v.reg.inne.get(b.nr).kort.version || null : null });
   }
+  const platser = platserNu(nu, val.egnaPlatser, val.egnaKuster).finns, under = tackta(platser);      // under en guldplats syns inget kustområde
   const vaken = !!v.bottar, sparade = v.bottarSparade;
   const bottar = bottlista(val).map(B => {
     const b = vaken ? v.bottar.lista.find(b => b.id === B.id) : null, s = b || (sparade && sparade.b[B.id]) || null, tim = s ? s.tim : B.start, sim = s && s.sim;
@@ -334,8 +336,8 @@ function lage(v, nu) {
     borttagna: alla.filter(B => val.bottar[B.id] && val.bottar[B.id].borta).map(B => ({ id: B.id, namn: B.namn, level: levelVid(B.start) })),
     event: val.event.filter(e => e.slut === null || e.slut > nu), paket: val.paket, bossar: kommande(nu, 4),
     framme: framme(nu, val.event, v.reg ? [...v.reg.inne.values()].flatMap(p => (p.kort.event || []).filter(e => e.typ === 'boss' && e.boss && e.fran <= nu).map(e => ({ ...e, nr: p.nr, namn: p.namn }))) : []),
-    platser: platserNu(nu, val.egnaPlatser).finns.map(p => ({ id: p.id, typ: p.typ, x: p.x, y: p.y, antal: p.antal, fran: Math.round(p.fran), till: Math.round(p.till), egen: p.id[0] === 'm' })),
-    kuster: kusterNu(nu, val.egnaKuster).map(p => { const [x, y] = kustmitt(p); return { id: p.id, sort: p.sort, x, y, antal: p.antal, fran: Math.round(p.fran), till: Math.round(p.till), egen: p.id[0] === 'm' }; }),
+    platser: platser.map(p => ({ id: p.id, typ: p.typ, x: p.x, y: p.y, antal: p.antal, fran: Math.round(p.fran), till: Math.round(p.till), egen: p.id[0] === 'm' })),
+    kuster: kusterNu(nu, val.egnaKuster).filter(p => !under.has(p.o + '.' + p.str)).map(p => { const [x, y] = kustmitt(p); return { id: p.id, sort: p.sort, x, y, antal: p.antal, fran: Math.round(p.fran), till: Math.round(p.till), egen: p.id[0] === 'm' }; }),
     dolda: val.dolda, stangda: val.stangda.filter(s => s.till > nu).map(({ id, namn, till }) => ({ id, namn, till })),
     granser: { level: LEVEL_MAX, bottar: MAX_BOTTAR, inne: MAX_INNE, omraden: OMRADEN, batar: BATTYPER, event: EVENT },
   };

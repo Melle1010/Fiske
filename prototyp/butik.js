@@ -1,7 +1,7 @@
 // ================= BUTIK-fliken: köp spön, beten och båtar =================
 // Sortimentet och effekterna finns i utrustning.js. Det spelaren äger sparas i S.utr.
 (() => {
-const U = window.UTRUSTNING, lista = document.getElementById('butikLista'), flikarna = document.getElementById('butikFlikar');
+const U = window.UTRUSTNING, lista = document.getElementById('butikLista'), flikarna = document.getElementById('butikFlikar'), sida = document.getElementById('butikSida');
 if (!U || !lista || !flikarna) return;
 const SPEL = () => window.SPEL;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -13,25 +13,11 @@ const nivaStorlek = v => skala(v, U.spon, 'storlek');
 const nivaSallsynt = v => skala(v, U.spon, 'sallsynt');
 const nivaFart = v => skala(v, U.batar, 'fart');
 
-// enkla bilder på sakerna
+// bilder på sakerna
 function bildFor(typ, s) {
   if (typ === 'bat') return `<img src="${s.bild}" alt="" class="sak-bat">`;
   if (typ === 'spo') return `<img src="img/spon/${s.id}.webp" alt="" width="400" height="400" loading="lazy" decoding="async" class="sak-spo">`;   // samma modell som i 3D-vyn (spon/bilder.cjs)
-  const f = s.farg, b = {
-    mask: `<path d="M20 50 C35 20 50 70 65 40 S95 30 100 50" fill="none" stroke="${f}" stroke-width="10" stroke-linecap="round"/>`,
-    majs: [[40, 30], [60, 26], [80, 32], [50, 50], [70, 48], [60, 66]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="10" ry="9" fill="${f}" stroke="#c99a10" stroke-width="2"/>`).join(''),
-    spinnare: `<path d="M20 40 H58" stroke="#6b7c93" stroke-width="3"/><ellipse cx="74" cy="40" rx="20" ry="11" fill="${f}" stroke="#8494a5" stroke-width="2"/><ellipse cx="68" cy="36" rx="7" ry="3" fill="#fff" opacity=".7"/><path d="M94 40 h6 v8 a5 5 0 0 1 -10 0" fill="none" stroke="#4a5d78" stroke-width="3"/>`,
-    fluga: `<path d="M30 40 L80 40" stroke="#4a3020" stroke-width="7" stroke-linecap="round"/><path d="M40 38 C50 10 70 10 82 30 M40 42 C50 70 70 70 82 50" fill="${f}" opacity=".85"/><path d="M80 40 h10 v8 a5 5 0 0 1 -10 0" fill="none" stroke="#4a5d78" stroke-width="3"/>`,
-    rakor: `<path d="M30 50 C30 20 80 15 90 40 C80 34 60 34 52 48 Z" fill="${f}"/><path d="M90 40 l14 -10 M88 44 l16 0" stroke="${f}" stroke-width="3"/>`,
-    pirk: `<path d="M18 40 C30 28 80 28 96 40 C80 52 30 52 18 40Z" fill="${f}" stroke="#6b7c93" stroke-width="2"/><path d="M28 36 C45 31 70 31 86 36" stroke="#fff" stroke-width="3" opacity=".7" fill="none"/><path d="M96 40 h6 v8 a5 5 0 0 1 -10 0" fill="none" stroke="#4a5d78" stroke-width="3"/>`,
-    larver: [[34, 34], [52, 46], [70, 32], [86, 48], [46, 60]].map(([x, y], i) => `<ellipse cx="${x}" cy="${y}" rx="10" ry="6" transform="rotate(${i * 37 - 30} ${x} ${y})" fill="${f}" stroke="#b9a582" stroke-width="2"/>`).join(''),
-    nattkrypare: `<path d="M14 54 C30 20 46 66 62 36 S90 20 106 46" fill="none" stroke="${f}" stroke-width="13" stroke-linecap="round"/><path d="M14 54 C30 20 46 66 62 36 S90 20 106 46" fill="none" stroke="#b56d5a" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 7"/>`,
-    wobbler: `<path d="M22 40 C30 24 78 22 94 40 C78 58 30 56 22 40Z" fill="${f}"/><path d="M22 40 C40 44 76 46 94 40 C78 58 30 56 22 40Z" fill="#f2c230"/><circle cx="82" cy="36" r="4" fill="#fff"/><circle cx="83" cy="36" r="2" fill="#111"/><path d="M94 40 L108 48 L100 34Z" fill="#cfe3f2" opacity=".85"/><path d="M40 56 v6 a4 4 0 0 0 8 0 M66 56 v6 a4 4 0 0 0 8 0" fill="none" stroke="#4a5d78" stroke-width="2.5"/>`,
-    blackfisk: `<ellipse cx="44" cy="40" rx="22" ry="15" fill="${f}"/>${[0, 1, 2, 3, 4].map(i => `<path d="M62 ${30 + i * 5} C80 ${24 + i * 7} 92 ${30 + i * 5} 108 ${22 + i * 9}" fill="none" stroke="${f}" stroke-width="4" stroke-linecap="round"/>`).join('')}<circle cx="38" cy="36" r="3.5" fill="#fff"/>`,
-    lysbete: `<circle cx="60" cy="40" r="26" fill="${f}" opacity=".25"/><circle cx="60" cy="40" r="17" fill="${f}" opacity=".5"/><path d="M42 40 C50 28 72 28 80 40 C72 52 50 52 42 40Z" fill="#e9fffa" stroke="${f}" stroke-width="3"/><path d="M80 40 h10 v8 a5 5 0 0 1 -10 0" fill="none" stroke="#4a5d78" stroke-width="3"/>`,
-    sillbit: `<path d="M24 52 L40 26 H86 L98 52 Z" fill="${f}"/><path d="M24 52 L40 26 H86 L98 52" fill="none" stroke="#e9eef2" stroke-width="4"/><path d="M44 44 H80" stroke="#c96d6d" stroke-width="6"/>`,
-  }[s.id] || '';
-  return `<svg viewBox="0 0 120 80" aria-hidden="true">${b}</svg>`;
+  return `<img src="img/beten/${s.id}.webp" alt="" width="330" height="220" loading="lazy" decoding="async" class="sak-bete">`;      // tas av butik/bilder.cjs
 }
 function effekter(typ, s) {
   if (typ === 'spo') return `<div class="eff"><span>Större fiskar</span>${prickar(nivaStorlek(s.storlek))}</div><div class="eff"><span>Sällsynta fiskar</span>${prickar(nivaSallsynt(s.sallsynt))}</div>${s.napp < 1 ? `<div class="eff"><span>Snabbare napp</span><b>${Math.round((1 - s.napp) * 100)} %</b></div>` : ''}${s.fler ? `<div class="eff"><span>Fiskar per kast</span><b>upp till ${s.fler.max}</b></div>` : ''}`;
@@ -59,16 +45,17 @@ function sakKort(typ, s) {
 }
 function rita() {
   flikarna.querySelectorAll('button').forEach(b => {
-    b.classList.toggle('vald', b.dataset.f === flik);
-    const rea = window.LIVE && window.utrustning.kvar(b.dataset.f) ? window.LIVE.lapp(b.dataset.f) : 0;
-    if (rea) b.dataset.rea = andring(rea); else delete b.dataset.rea;
+    b.classList.toggle('vald', b.dataset.f === flik); b.setAttribute('aria-selected', b.dataset.f === flik);
+    const rea = window.LIVE && window.utrustning.kvar(b.dataset.f) ? window.LIVE.lapp(b.dataset.f) : 0, text = b.querySelector('span');
+    if (rea) text.dataset.rea = andring(rea); else delete text.dataset.rea;
   });
+  sida.dataset.f = flik;
   const u = window.utrustning;
   // spön och båtar: bara det man använder och det som är bättre (sämre saker försvinner, inga dåliga val)
   const synliga = U[LISTA[flik]].filter(s => !u.rangordnat(flik) || u[flik]().id === s.id || u.bättreAn(flik, s));
   lista.innerHTML = synliga.map(s => sakKort(flik, s)).join('');
 }
-flikarna.onclick = e => { const b = e.target.closest('[data-f]'); if (!b) return; flik = b.dataset.f; rita(); };
+flikarna.onclick = e => { const b = e.target.closest('[data-f]'); if (!b) return; const ny = b.dataset.f !== flik; flik = b.dataset.f; rita(); if (ny) sida.animate({ opacity: [0, 1] }, 250); };
 lista.onclick = e => {
   const sp = SPEL();
   const kop = e.target.closest('[data-kop]');

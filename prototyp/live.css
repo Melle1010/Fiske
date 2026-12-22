@@ -51,12 +51,11 @@ body:has(#vy-bat.aktiv):has(#batKasta.kasta):not(:has(.pov-sluta.syns)) #liveIko
   .live-blad .knapp{min-height:54px}
 }
 
-/* realappar: på underfliken i butiken och på varje sak som är billigare */
-#butikFlikar button[data-rea]{position:relative}
-#butikFlikar button[data-rea]::after,.rea-lapp{position:absolute;padding:3px 8px;border-radius:999px;background:#c9302c;color:#fff;font-size:15px;font-weight:900;line-height:1.1;white-space:nowrap;box-shadow:0 0 0 2.5px #fff;pointer-events:none}
-#butikFlikar button[data-rea]::after{content:attr(data-rea);top:-13px;right:-5px;transform:rotate(5deg)}
+/* realappar: på fliken i butiken och på varje sak som är billigare */
+#butikFlikar [data-rea]::after,.rea-lapp{position:absolute;padding:3px 8px;border-radius:999px;background:#c9302c;color:#fff;font-size:15px;font-weight:900;line-height:1.1;white-space:nowrap;box-shadow:0 0 0 2.5px #fff;pointer-events:none}
+#butikFlikar [data-rea]::after{content:attr(data-rea);top:-15px;right:1px;transform:rotate(5deg)}
 .sak-bild{position:relative}
-#butikFlikar button[data-rea^="+"]::after,.rea-lapp.dyr{background:#4d5663}
+#butikFlikar [data-rea^="+"]::after,.rea-lapp.dyr{background:#4d5663}
 .rea-lapp{left:-8px;top:-9px;font-size:18px;padding:4px 10px;transform:rotate(-6deg)}
 .ord-pris{text-align:center;font-size:17px;color:var(--ink2);margin-bottom:2px}
 .ord-pris s{text-decoration-thickness:2px;text-decoration-color:#c9302c}

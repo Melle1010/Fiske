@@ -1,14 +1,23 @@
 /* BUTIK-fliken (UI-stil Klassisk) */
-.butik-topp{position:relative;overflow:hidden;background:linear-gradient(180deg,#f4f8fc,#fff 60%)}
-.butik-topp h2{position:relative;text-align:center;font-size:36px;margin:2px 0 16px}
-.butik-mon{position:absolute;top:0;width:150px;height:96px;pointer-events:none}
+/* flikarna (.parmflikar i style.css): grönt som Kasta, rött som masken, blått som vattnet */
+#butikSida[data-f=spo],#butikFlikar [data-f=spo]{--fb:#d3efda;--fm:#7ac694;--ft:#0e3b1d}
+#butikSida[data-f=bete],#butikFlikar [data-f=bete]{--fb:#ffdccb;--fm:#f0a07b;--ft:#54200d}
+#butikSida[data-f=bat],#butikFlikar [data-f=bat]{--fb:#d2e7f9;--fm:#82b4e0;--ft:#0d3357}
+#butikFlikar img{width:min(110px,94%)}
+#butikFlikar [data-f=spo] img{height:62px}
+#butikFlikar [data-f=bete] img{height:64px}
+#butikFlikar [data-f=bat] img{width:min(110px,88%)}
+.butik-topp{overflow:hidden;background:linear-gradient(var(--fb),#fff)}
+#butikSida[data-f=spo]>.kort{border-top-left-radius:0}
+#butikSida[data-f=bat]>.kort{border-top-right-radius:0}
+.butik-topp h2{position:relative;text-align:center;font-size:36px;margin:2px 0}
+.butik-mon{position:absolute;top:0;width:150px;height:96px;color:var(--ft);opacity:.15;pointer-events:none}
 .butik-mon.v{left:0}.butik-mon.h{right:0}
-.butik-topp .seg{position:relative;margin:4px 0 0;box-shadow:none;background:var(--bg);padding:6px}
 .sak{display:grid;grid-template-columns:110px 1fr;gap:8px 16px;align-items:center;background:#fff;border-radius:28px;box-shadow:0 4px 0 var(--kant);padding:16px 18px;margin-bottom:16px;border:3px solid transparent}
 .sak.anv{border-color:var(--gron);background:#f1f9f3}
 .sak-bild{width:110px;height:74px;display:flex;align-items:center;justify-content:center;background:var(--bg);border-radius:18px}
-.sak-bild svg{width:100px;height:68px}
 .sak-bild .sak-bat{width:100px;height:auto;filter:drop-shadow(2px 3px 2px rgba(0,0,0,.25))}
+.sak-bild .sak-bete{width:104px;height:auto}
 .sak-bild.spo{height:110px}
 .sak-bild .sak-spo{width:100%;height:100%;border-radius:inherit}
 .sak-text h4{margin:0;font-size:24px;font-weight:900;line-height:1.15}
@@ -26,12 +35,10 @@
   .sak{grid-template-columns:88px 1fr;padding:14px}
   .sak-bild{width:88px;height:62px}
   .sak-bild.spo{height:96px}
-  .sak-bild svg,.sak-bild .sak-bat{width:80px}
+  .sak-bild .sak-bat{width:80px}
+  .sak-bild .sak-bete{width:84px}
   .sak-text h4{font-size:21px}
 }
-/* underflikarna: ikon ovanför texten, så att texten står kvar i mitten */
-#butikFlikar button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:76px;padding:8px 4px}
-#butikFlikar .seg-ikon{width:34px;height:28px;flex:none}
 /* låsta saker: man måste köpa saken före först */
 .sak.last{background:#eef2f6;box-shadow:0 4px 0 #d5dde6}
 .sak.last .sak-bild{position:relative}

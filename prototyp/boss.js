@@ -158,20 +158,21 @@ function steg(dt) {
   const k = strid, forr = { f: k.f, s: k.s, y: k.y }; k.t += dt;
   const q = Math.min(1, k.t / k.d), a = k.fran, H = .75;                   // H = ungefär halva kroppens höjd
   let r = null, l = 0, rull = 0, trog = 5;                                 // trog = hur fort den vrider sig
+  const hall = Math.sign(Math.sin(k.r)) || 1;                              // åt vilket håll nosen pekar: 1 = höger
   if (k.lage === 'rusar') {                    // rusar åt sidan med ryggen över ytan
     const e = q * q * (3 - 2 * q);
     k.f = lerp(a.f, avst(), sstep(0, .7, q)) + Math.sin(q * Math.PI) * .9; k.s = lerp(a.s, k.sida * bredd(), e);
     k.y = lerp(a.y, -H * .22, sstep(0, .45, k.t)) + Math.sin(k.t * 9) * .04; k.boj = .55; k.fart = 11;
     if (q >= 1) { k.sida *= -1; byt('trott'); }
   } else if (k.lage === 'trott') {             // ligger i ytan och vilar: nu går det att dra
-    k.f = lerp(a.f, avst() - .3, sstep(0, 1, k.t)); k.s = lerp(a.s, a.s * .35, sstep(0, 1.6, k.t));
-    k.y = lerp(a.y, .02, sstep(0, .5, k.t)) + Math.sin(k.t * 3.2) * .06; rull = Math.sin(k.t * 2.1) * .16 - .3 * Math.sign(Math.sin(k.r) || 1); k.boj = .16; k.fart = 4;
-    r = Math.sign(Math.sin(k.r) || 1) * Math.PI / 2; l = .1; trog = 2.5;
+    k.f = lerp(a.f, avst() - .3, sstep(0, 1, k.t)); k.s = lerp(a.s, -hall * bredd() * .4, sstep(0, 1.6, k.t));
+    k.y = lerp(a.y, .02, sstep(0, .5, k.t)) + Math.sin(k.t * 3.2) * .06; rull = Math.sin(k.t * 2.1) * .16 - .3 * hall; k.boj = .16; k.fart = 4;
+    r = hall * (Math.PI / 2 + .5); l = .1; trog = 2.5;                     // nosen snett mot båten, så att huvudet syns även på smala skärmar
     if (q >= 1) byt('rusar');                  // man hann inte: den orkar en stund till, men blir inte starkare
   } else if (k.lage === 'drar') {
     const e = 1 - Math.pow(1 - q, 2);
     k.f = lerp(a.f, avst(), e); k.s = lerp(a.s, a.s * .5, e); k.y = lerp(a.y, .12, e) + Math.sin(k.t * 26) * .05; k.boj = .5; k.fart = 20;
-    r = Math.sign(Math.sin(k.r) || 1) * (Math.PI / 2 + .45); trog = 3; rull = Math.sin(k.t * 22) * .12;
+    r = hall * (Math.PI / 2 + .6); trog = 3; rull = Math.sin(k.t * 22) * .12;
     if (q >= 1) byt(nu.kraft <= 0 ? 'slut' : k.drag % 2 ? 'hopp' : 'rusar');
   } else {                                     // hopp: ett språng åt sidan. slut: det sista språnget, upp till båten
     const slut = k.lage === 'slut', dyk = .5, p = mellan(k.t, dyk, k.d), bage = Math.sin(Math.PI * (slut ? p * .74 : p));
@@ -353,7 +354,7 @@ function bygg3D(THREE, h) {
   const skum = Array.from({ length: 6 }, () => platt(ytG, new THREE.MeshBasicMaterial({ map: h.prick, color: 0xffffff, transparent: true, depthWrite: false }), 2));
   const { vitt, kasta, flyg, gomSkum } = window.Haj.vittSkum(THREE, h);
   const lugn = matchMedia('(prefers-reduced-motion: reduce)').matches;      // då skakar inte kameran
-  let modell = null, laddar = '', skak = 9;
+  let modell = null, laddar = '', skak = 9, sikt = 0;                    // sikt = hur mycket kameran är vriden mot bossen
 
   function ladda(b) {
     if (laddar === b.id) return; laddar = b.id; modell = null;
@@ -399,7 +400,9 @@ function bygg3D(THREE, h) {
     }
     // kameran följer bossen, och båten gungar till när den landar
     const inne = sstep(0, 1, k.t + (k.lage === 'rusar' && !k.drag ? 0 : 1)), st = Math.exp(-skak * 2.4) * (lugn ? 0 : 1);
-    K.rotation.y -= Math.atan2(k.s, k.f) * .55 * inne;
+    const fram = k.lage === 'trott' || k.lage === 'drar' ? hl * .45 : 0, mal = Math.atan2(k.s + Math.sin(k.r) * fram, k.f + Math.cos(k.r) * fram) * .6;
+    sikt = k.lage === 'rusar' && !k.drag && k.t < .1 ? mal : sikt + (mal - sikt) * Math.min(1, dt * 5);      // mot huvudet när den är trött
+    K.rotation.y -= sikt * inne;
     K.rotation.x += klamp(Math.atan2(k.y - h.OGA, k.f) + .13, -.06, .6) * .62 * inne + st * .035 * Math.sin(t * 31);
     K.rotation.z += st * .05 * Math.sin(t * 23);
     return { mun, gunga: st * .9 + (k.lage === 'drar' ? .3 : 0) };

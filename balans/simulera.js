@@ -14,7 +14,7 @@ const K = vm.runInContext(`(()=>{${del(P('karta.js'), 'const VIKT', '// gör om'
 for (const o of K.OMRADEN) o.lista = Object.entries(o.arter).filter(([id]) => SP[id]).map(([id, r]) => ({ id, r, vikt: K.VIKT[r], art: SP[id] }));
 const U = vm.runInContext(`(()=>{${del(P('utrustning.js'), 'const SPON', 'const typer')}; return { SPON, BETEN, BATAR }; })()`, ctx);
 const OMR = vm.runInContext(`(()=>{${del(P('omraden.js'), 'const OMR = [', 'const NARA')}; return OMR; })()`, ctx);
-const PL = vm.runInContext(`(()=>{${del(P('platser.js'), 'const NIVAER', 'const RADIE')}; return NIVAER; })()`, ctx);
+const PL = vm.runInContext(`(()=>{${del(P('platser.js'), 'const NIVAER', 'const TYPER')}; return NIVAER; })()`, ctx);
 const AKV = { platser: +(/const PLATSER = (\d+)/.exec(P('akvarium.js'))[1]), ranta: process.env.RANTA ? +process.env.RANTA : +(/const RANTA = ([\d.]+)/.exec(P('akvarium.js'))[1]) };
 
 // vita hajen (haj.js): så ofta kommer den i stället för en fisk och tar en slumpmässig akvariefisk, men aldrig den dyraste. HAJ=0 räknar utan den

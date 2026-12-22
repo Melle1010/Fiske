@@ -616,7 +616,9 @@ const egenKropp = new THREE.Group(); egenKropp.visible = false; scene.add(egenKr
     UTAN.push([boll(.07, .4, .15, s * .3, 0, 1.75, .7, .8), [.13, .12, .13]]);
   }
   ror([-.14, .83, -.22], [-.03, .62, -.34], .07, .066, RUTA_M); ror([-.03, .62, -.34], [.22, .575, -.26], .066, .054, RUTA_M);
-  UTAN.push([boll(.045, .29, .565, -.245, 0, 1.45, .7, 1), [.94, .72, .56]]);
+  const HUD = [.94, .72, .56];
+  UTAN.push([boll(.042, .285, .565, -.245, 0, 1.35, .7, 1.05), HUD], [boll(.013, .3, .565, -.196, 0, 2.4, .9, .95), HUD]);
+  for (let k = 0; k < 4; k++) UTAN.push([boll(.0125, .355 - .006 * Math.abs(k - 1.6), .551, -.279 + k * .0225, 0, 3, .95, .92), HUD]);
   const ihop = lista => {                   // en geometri per tyg, med bildens koordinater kvar
     const g = slaIhop(lista, []), uv = []; for (const d of lista) uv.push(...d.toNonIndexed().attributes.uv.array);
     g.deleteAttribute('color'); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); return g;

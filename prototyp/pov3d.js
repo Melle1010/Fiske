@@ -70,7 +70,7 @@ function laddaPixlar(src) {
   });
 }
 const PIX = {};
-Promise.all(['terrang', 'vatten', 'nyans'].map(n => laddaPixlar('img/' + n + '.png').then(p => { PIX[n] = p; })));
+Promise.all(['terrang', 'vatten', 'nyans'].map(n => laddaPixlar(window.VARLD.bild(n + '.png')).then(p => { PIX[n] = p; })));
 // läs en bildkarta (0–1 per kanal) i världsposition (världsenheter)
 function karta(namn, x, y) {
   const p = PIX[namn], b = B(); if (!p || !b) return [0, 0, 0];

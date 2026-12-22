@@ -211,8 +211,17 @@ const S = () => window.SPEL.S, arObjekt = x => !!x && typeof x === 'object' && !
 const upp = () => arObjekt(S().batUpp) ? S().batUpp : (S().batUpp = {});
 const mott = () => arObjekt(S().batMott) ? S().batMott : (S().batMott = {});
 const tal = x => typeof x === 'number' && isFinite(x) ? x : 0;
+// Båtens utseende följer med till alla världar, så allt man har gjort räknas ihop. Nordens sjöar och pokaler ligger i S.varldar.norden medan man är borta (varld.js)
 function siffror() {
-  const s = S(), idx = Object.values(s.idx || {}), saga = s.saga || {}, summa = l => l.reduce((n, e) => n + tal(e && e.antal), 0), P = window.Samlingar, U = window.UTRUSTNING;
+  const s = S(), hemma = !window.VARLD || window.VARLD.hemma, V = [s, ...Object.values(s.varldar || {})], N = hemma ? s : (s.varldar || {}).norden || {}, NP = N.pokaler || {};
+  const D = varldens(s), idx = V.flatMap(v => Object.values(v.idx || {})), saga = V.flatMap(v => Object.values(v.saga || {})), sum = (l, f) => l.reduce((n, x) => n + tal(f(x)), 0);
+  if (V.length === 1) return D;
+  return { ...D, antal: sum([...idx, ...saga], e => e && e.antal), arter: idx.length, vikt: sum(V, v => v.totKg), kg: Math.max(0, ...[...idx, ...saga].map(e => tal(e && e.tyngst))),
+    fisk: id => sum(V, v => ((v.idx || {})[id] || {}).antal), saga: id => sum(V, v => ((v.saga || {})[id] || {}).antal), med: (typ, id) => idx.filter(e => e && e[typ] && e[typ][id]).length,
+    ...(hemma ? {} : { omrade: id => id === 'hemsjon' || !!(N.omraden && N.omraden[id]), sjo: id => [NP[id] ? 1 : 0, 1], pokaler: () => [Object.keys(NP).length, Object.keys(SJO).length] }) };
+}
+function varldens(s) {
+  const idx = Object.values(s.idx || {}), saga = s.saga || {}, summa = l => l.reduce((n, e) => n + tal(e && e.antal), 0), P = window.Samlingar, U = window.UTRUSTNING;
   return {
     antal: summa(idx) + summa(Object.values(saga)), arter: idx.length, vikt: tal(s.totKg), kg: Math.max(0, ...idx.concat(Object.values(saga)).map(e => tal(e && e.tyngst))), level: window.PROFIL ? window.PROFIL.level : 1,
     mott: id => tal(mott()[id]), kuster: Object.keys(mott()).filter(k => k.startsWith('kust-')).length, fisk: id => tal((s.idx[id] || {}).antal), saga: id => tal((saga[id] || {}).antal), med: (typ, id) => idx.filter(e => e && e[typ] && e[typ][id]).length,

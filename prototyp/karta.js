@@ -65,6 +65,8 @@ const OMRADEN = [
              sjokock: 's', klumpfisk: 'l', stor: 'l', lax: 's', piggvar: 's', berggylta: 'o' } },
 ];
 
+if (window.VARLD) window.VARLD.byt(OMRADEN, 'omraden');      // en annan värld har egna områden (varld.js)
+
 // gör om { id: 'v' } till [{ art, r, vikt }] när artlistan finns (okända id hoppas över)
 const perId = {};
 for (const a of window.ARTER || []) perId[a.id] = a;
@@ -74,6 +76,7 @@ for (const o of OMRADEN) {
 }
 
 // ---------------- kartbilderna: områden (omraden.png) och vatten (vatten.png) ----------------
+const NRSTEG = window.VARLD && !window.VARLD.hemma ? 15 : 30;      // omraden.png: områdets nummer gånger det här (de andra världarna har upp till 16 områden)
 const VE = 40;          // världsenheter per pixel i de små kartbilderna (800 × 550)
 let OW = 0, OH = 0, OMR = null, VATTEN = null;
 function lasBild(src) {
@@ -88,10 +91,10 @@ function lasBild(src) {
     im.src = src;
   });
 }
-const klar = Promise.all([lasBild('img/omraden.png'), lasBild('img/vatten.png')]).then(([o, v]) => {
+const klar = Promise.all(['omraden.png', 'vatten.png'].map(f => lasBild(window.VARLD ? window.VARLD.bild(f) : 'img/' + f))).then(([o, v]) => {
   if (o) {
     OW = o.w; OH = o.h; OMR = new Uint8Array(OW * OH);
-    for (let i = 0; i < OMR.length; i++) OMR[i] = Math.round(o.px[i * 4] / 30);
+    for (let i = 0; i < OMR.length; i++) OMR[i] = Math.round(o.px[i * 4] / NRSTEG);
   }
   if (v) VATTEN = v;
 });
@@ -129,4 +132,5 @@ window.KARTA_PASSAGER = {
   'Skärgården': [21500, 12600],      // Storälven
   'Havet': [27900, 11000],           // gränsen skärgård/hav går ungefär längs x = 27900 (från norr till söder)
 };
+if (window.VARLD && !window.VARLD.hemma) window.KARTA_PASSAGER = Object.fromEntries(OMRADEN.filter(o => o.passage).map(o => [o.namn, o.passage]));
 })();

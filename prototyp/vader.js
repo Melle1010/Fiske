@@ -7,7 +7,8 @@
 //   bygg3D(THREE, scene)  regnet i 3D-vyn (pov3d.js). Himlen, ljuset och ringarna på vattnet ligger i natur.js
 (() => {
 const DY = window.DYGN; if (!DY) return;
-const SKUR = 4, INTONING = .7, REGNDAGAR = .7, NORRNATTER = .5;      // minuter, minuter, och andelen av dygnen
+const EGET = window.VARLD && window.VARLD.data.vader || {};      // en annan världs väder: { regndagar, skur }. Norrsken finns bara i Norden
+const SKUR = EGET.skur || 4, INTONING = .7, REGNDAGAR = EGET.regndagar ?? .7, NORRNATTER = window.VARLD && !window.VARLD.hemma ? 0 : .5;      // minuter, minuter, och andelen av dygnen
 const NORRPLATS = [5900, 3100, 3800, 6200];      // Fjällsjöns mitt på kartan: fullt norrsken inom det första avståndet, inget bortom det andra
 const klamp = (x, a, b) => Math.max(a, Math.min(b, x)), sstep = (a, b, x) => { const t = klamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const slump = (n, k) => { let h = Math.imul(n ^ 0x5bd1e995, 374761393) + Math.imul(k + 1, 668265263) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };

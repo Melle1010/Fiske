@@ -19,6 +19,7 @@ const OMR = [
   { id: 'skargarden', fran: 'storsjon', namn: 'Skärgården', arter: 38, kr: 120000, bat: 'alu' },
   { id: 'havet', fran: 'skargarden', namn: 'Havet', boj: true, arter: 55, kr: 390000, bat: 'snabb' },
 ];
+if (window.VARLD && window.VARLD.data.omraden) OMR.splice(0, OMR.length, ...window.VARLD.data.omraden.map(o => ({ id: o.id, namn: o.namn, ...o.lasUpp })));      // en annan värld (varld.js)
 const NARA = 430;         // så nära spärren båten ska vara för att kortet ska visas av sig självt
 
 // ---------------- sparat läge ----------------
@@ -357,7 +358,7 @@ function visaKort(s) {
   const nya = nyaArter(o), n = nya.length, plats = innerHeight < 720 ? 4 : 8, visa = nya.slice(0, n > plats ? plats - 1 : plats);
   kort = el(`<div class="omr-kort" role="dialog" aria-label="${esc(vad)} är stängd. Fiskekort för ${esc(o.namn)}">
     <div class="omr-sjo">
-      <div class="omr-bild" style="background-image:url(img/sjo/${o.id}.webp)"><b>${esc(o.namn)}</b>${n || vardMer(o) ? `<span>${[n ? `${n} ${n === 1 ? 'ny art' : 'nya arter'}` : '', vardMer(o) ? (n ? 'fisken är värd mer' : 'Fisken är värd mer') : ''].filter(Boolean).join(', och ')}</span>` : ''}</div>
+      <div class="omr-bild" style="background-image:url(${window.VARLD.bild('sjo/' + o.id + '.webp')})"><b>${esc(o.namn)}</b>${n || vardMer(o) ? `<span>${[n ? `${n} ${n === 1 ? 'ny art' : 'nya arter'}` : '', vardMer(o) ? (n ? 'fisken är värd mer' : 'Fisken är värd mer') : ''].filter(Boolean).join(', och ')}</span>` : ''}</div>
       ${n ? `<div class="omr-nya" style="--k:${Math.min(4, n)}">${visa.map(id => `<i><img src="${SPEL.SP[id].img}" alt=""></i>`).join('')}${n > plats ? `<i>+${n - visa.length}</i>` : ''}</div>` : ''}
     </div>
     <div class="omr-kop">
@@ -393,7 +394,7 @@ function avstand(s) {
 // ett område har låsts igen (Testa-fliken eller Nollställ allt): bygg om, och flytta hem båten om den står i ett låst område
 function lastOm() {
   byggLas();
-  if (window.batHinder(B.bat.x, B.bat.y) < 60) { B.bat.x = 7000; B.bat.y = 15600; B.kam.x = B.bat.x; B.kam.y = B.bat.y; B.bat.v = 0; }
+  if (window.batHinder(B.bat.x, B.bat.y) < 60) { B.bat.x = B.start.x; B.bat.y = B.start.y; B.kam.x = B.bat.x; B.kam.y = B.bat.y; B.bat.v = 0; }
 }
 let senast = '';
 function kollaNarhet(t) {

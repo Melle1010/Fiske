@@ -8,7 +8,7 @@ const ctx = cv.getContext('2d');
 // Världskartan: img/karta.png (vit = vatten, svart = land), ritad av karta/rita_karta.py.
 // 1 pixel i kartan = VE världsenheter. Kartan blir ett avståndsfält (avstånd till stranden, + i vatten, - på land).
 const VE = 20;
-const START = { x: 700 * 10, y: 1560 * 10 };   // mitt i Hemsjön
+const VARLD = window.VARLD, START = VARLD.data.start || { x: 700 * 10, y: 1560 * 10 };   // mitt i Hemsjön
 const BARR = 40 * VE;        // barriären (bojlinjen) ute till havs ligger så här långt in från kartans kant
 const BOJ_AVST = 520;        // avstånd mellan bojarna
 const KANT = 150;            // båtens avstånd till stranden (växer med båten)
@@ -177,7 +177,7 @@ function startaGL() {
     if (im.complete && im.naturalWidth) lagg(); else im.addEventListener('load', lagg);
     if (ny) im.src = src;
   };
-  bildTex(2, 'uTer', 'img/terrang.png'); bildTex(3, 'uVat', 'img/vatten.png'); bildTex(4, 'uNy', 'img/nyans.png');
+  bildTex(2, 'uTer', VARLD.bild('terrang.png')); bildTex(3, 'uVat', VARLD.bild('vatten.png')); bildTex(4, 'uNy', VARLD.bild('nyans.png'));
   laddaAvstand();
 }
 // Kartans pixlar ger en kantig strandlinje. Bilden (inte krockarna) får därför ett utjämnat avståndsfält: två svep med
@@ -265,7 +265,7 @@ if (gl) {
   gl0.addEventListener('webglcontextlost', e => { e.preventDefault(); prog = null; });
   gl0.addEventListener('webglcontextrestored', startaGL);
 }
-KARTA.src = 'img/karta.png';
+KARTA.src = VARLD.bild('karta.png');
 // avstånd till stranden i (x, y), interpolerat
 function strand(x, y) {
   if (!D) return 1e4;
@@ -344,7 +344,7 @@ for (const k in GUBBE) GBILD[k] = bild('img/gubbe/' + k + '.webp');
 // samma modell som i 3D-vyn (spon/bilder.cjs) och laddas när de behövs. Andra spelares spön vet vi inte, de får ett vanligt haspelspö.
 const HANDER = {}, SPOBILD = {}, MED_SPO = ['siktar', 'kastar', 'vantar', 'drillar'];
 for (const k of MED_SPO) HANDER[k] = bild('img/gubbe/' + k + '-over.webp');
-const spoBild = (id, k) => SPOBILD[id + k] || (SPOBILD[id + k] = bild('img/gubbe/spo/' + id + '-' + k + '.webp'));
+const spoBild = (id, k) => SPOBILD[id + k] || (SPOBILD[id + k] = bild(VARLD.bild('gubbe/spo/' + id + '-' + k + '.webp')));
 const mittSpo = () => window.utrustning ? window.utrustning.spo().id : 'bambu';
 const spoBilder = () => MED_SPO.map(k => spoBild(mittSpo(), k));
 spoBilder(); if (window.utrustning) window.utrustning.vidAndring(spoBilder);      // laddas direkt, så att de finns när man kastar
@@ -844,6 +844,8 @@ function ritaOverlay(t) {
     }
   }
   ctx.globalAlpha = 1;
+  if (window.RESA) window.RESA.rita(ctx, t);      // bryggan och skeppet till de andra världarna (resa.js)
+  if (window.TWIST && window.TWIST.rita) window.TWIST.rita(ctx, t);      // världens eget påhitt (varldar/<id>/twist.js)
   ritaVag(t);
   if (window.Boss) window.Boss.rita(ctx, t);     // en boss: skuggan i vattnet (boss.js)
   if (window.Online) window.Online.rita(ctx, t);   // andra spelares båtar (online.js)
@@ -967,7 +969,7 @@ cv.addEventListener('pointerup', () => {
   if (ner.annan && !hall) { ner = null; return; }
   // både efter ett kort tryck och när man hållit inne: båten åker till punkten där fingret släpptes
   // (ett kort tryck på skylten vid en bom går till bommen, se omraden.js)
-  const U = window.UPPLASNING, p = !hall && U && U.skyltMal && U.skyltMal(ner.sx, ner.sy) || tillVarld(ner.sx, ner.sy);
+  const U = window.UPPLASNING, p = !hall && U && U.skyltMal && U.skyltMal(ner.sx, ner.sy) || !hall && window.RESA && window.RESA.tryckt(tillVarld(ner.sx, ner.sy).x, tillVarld(ner.sx, ner.sy).y) || tillVarld(ner.sx, ner.sy);
   hall = null;
   if (strand(p.x, p.y) > 0) splash.push({ x: p.x, y: p.y, t: 0, a: Math.random() * 6.28 });
   planera(p); vagT = performance.now() / 1000;
@@ -1021,7 +1023,7 @@ function akTill(x, y) {
 function klar() {
   return ritadVid >= 0 && !!(window.UPPLASNING && window.UPPLASNING.sparrar.length) && [...Object.values(KARTBILD), ...window.KartNatur.bilder, ...Object.values(GBILD), ...Object.values(HANDER), ...spoBilder(), batIm(batNu(), minStil())].every(i => i.complete);
 }
-window.__bat = { get klar() { return klar(); }, ritaBat, gubbBild, flytta, akTill, ritaNu: n => { if (n !== ritadVid) ritaNu(n); }, bakomKort, bat, kam, fiske, kasta, hugg, slutaFiska, avbrytVanta: () => { zoomKvar = 0; }, vantaOm: () => { if (zoomKvar > 0) zoomKvar = ZOOM_VANTA; }, get zoom() { return zoom; }, get zoomKvar() { return zoomKvar; }, fiskPos: FISK_POS, CM, batNu, VE, get terrBild() { const im = KARTBILD['img/terrang.png']; return im && im.complete && im.naturalWidth ? im : null; }, salt: (x, y) => window.saltVid ? window.saltVid(x, y) : 0, get kortOppet() { return kortOppet; }, strand, fritt, get bojar() { return bojar; }, get spar() { return spar; }, set spar(v) { spar = v; }, get mal() { return mal; }, get vag() { return vag; }, get kastarSnart() { return kastaSen; }, planera, steg: (dt, t) => uppdatera(dt, t), get hall() { return hall; }, get splash() { return splash.length; }, gl: !!prog };
+window.__bat = { start: START, get klar() { return klar(); }, ritaBat, gubbBild, flytta, akTill, ritaNu: n => { if (n !== ritadVid) ritaNu(n); }, bakomKort, bat, kam, fiske, kasta, hugg, slutaFiska, avbrytVanta: () => { zoomKvar = 0; }, vantaOm: () => { if (zoomKvar > 0) zoomKvar = ZOOM_VANTA; }, get zoom() { return zoom; }, get zoomKvar() { return zoomKvar; }, fiskPos: FISK_POS, CM, batNu, VE, get terrBild() { const im = KARTBILD['img/terrang.png']; return im && im.complete && im.naturalWidth ? im : null; }, salt: (x, y) => window.saltVid ? window.saltVid(x, y) : 0, get kortOppet() { return kortOppet; }, strand, fritt, get bojar() { return bojar; }, get spar() { return spar; }, set spar(v) { spar = v; }, get mal() { return mal; }, get vag() { return vag; }, get kastarSnart() { return kastaSen; }, planera, steg: (dt, t) => uppdatera(dt, t), get hall() { return hall; }, get splash() { return splash.length; }, gl: !!prog };
 // för omraden.js (spärrarna mellan områdena)
 Object.defineProperties(window.__bat, { skala: { get: () => S }, W: { get: () => W }, H: { get: () => H }, CY: { get: () => CY }, vkant: { get: () => VK }, redo: { get: () => !!D }, varld: { get: () => [KW * VE, KH * VE] }, tillVarld: { value: tillVarld } });
 })();

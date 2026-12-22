@@ -37,6 +37,9 @@ const SORTER = {
   mytisk:    { namn: 'Trollvirveln',   grupp: 'orig', ger: ['mytisk'],    andel: .07, vikt: 2, hem: [], farg: [.46, .16, .8], lyser: true },
   kunglig:   { namn: 'Kungsviken',     grupp: 'orig', ger: ['kunglig'],   andel: .05, vikt: 1, hem: [], farg: [.66, .05, .1], lyser: true },
 };
+// i en annan värld heter några av varianterna något annat, och då heter och ser stränderna annorlunda ut också: { frusen: { namn, farg, hem, ritas } }
+const EGNA = window.VARLD && window.VARLD.data.kuster || {}; for (const id in EGNA) Object.assign(SORTER[id], EGNA[id]);
+if (window.VARLD && !window.VARLD.hemma) for (const id in SORTER) if (!(EGNA[id] || {}).hem) SORTER[id].hem = [];
 for (const id in SORTER) SORTER[id].ljus = SORTER[id].lyser ? .75 : .25;      // hur mycket av nattens mörker som inte tar
 // guld- och diamantplatserna (platser.js) lyser starkast av allt på kartan
 const SKATTER = { guld: { lyser: true, ljus: .75, farg: [.98, .53, 0] }, diamant: { lyser: true, ljus: .75, farg: [.50, .84, .96] } }, UT = { ...SORTER, ...SKATTER };
@@ -46,6 +49,8 @@ const FANGSTER = [3, 6];       // så många fångster räcker ett område till
 const PASS = 1060;             // ungefär var artonde minut kommer ett nytt på varje ställe i SAMTIDIGT, vid en slumpad tid
 const LIV = [360, 540];        // så länge ligger det kvar (s)
 const SAMTIDIGT = { hemsjon: 1, skogstjarnen: 1, storsjon: 2, myrtjarnen: 1, langsjon: 2, fjallsjon: 1, skargarden: 1, havet: 2 };   // hur många som kan finnas samtidigt i området
+if (window.VARLD && window.VARLD.data.omraden) window.VARLD.data.samtidigt = window.VARLD.data.samtidigt || Object.fromEntries(window.VARLD.data.omraden.map(o => [o.id, o.kuster || 1]));
+if (window.VARLD) window.VARLD.byt(SAMTIDIGT, 'samtidigt');
 const FULL = .5;               // med en fångst kvar är området så här stor del av hela sträckan
 
 const klamp = (x, a, b) => Math.max(a, Math.min(b, x)), sstep = (a, b, x) => { const t = klamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -113,9 +118,9 @@ const halva = q => q.S.halv * q.del;
 
 // ---------------- områdena som finns just nu ----------------
 const nu = [];                   // { id, sort, S, kvar, max, till, t, syn (0–1), del (hur stor del av sträckan), c (mitten), borta }
-const NYCKEL = 'fiske-kuster';   // det spelaren har fiskat upp ligger för sig, inte i det sparade spelet
+const NYCKEL = window.VARLD ? window.VARLD.nyckel('fiske-kuster') : 'fiske-kuster';   // det spelaren har fiskat upp ligger för sig, inte i det sparade spelet
 let tagna = {}; try { const m = JSON.parse(localStorage.getItem(NYCKEL)); if (m && typeof m === 'object' && !Array.isArray(m)) for (const id in m) if (Array.isArray(m[id])) tagna[id] = m[id]; } catch (e) {}
-const last = o => o !== 'hemsjon' && !!window.UPPLASNING && !window.UPPLASNING.upplast(o);
+const HEM = window.VARLD ? window.VARLD.hem : 'hemsjon', last = o => o !== HEM && !!window.UPPLASNING && !window.UPPLASNING.upplast(o);
 const storlek = q => FULL + (1 - FULL) * (q.kvar - 1) / (q.max - 1 || 1);
 let koll = 0, lagda = [];        // lagda = Melvins egna, utlagda från dashboarden
 const egen = x => String(x.id)[0] === 'm', samma = (a, b) => a.o === b.o && a.str === b.str;

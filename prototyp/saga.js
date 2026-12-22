@@ -30,8 +30,9 @@ const FISKAR = [
   { id: 'sjokungen', namn: 'Sjökungen', latin: 'Rex aquarum', min: 800, max: 1800, langd: 5, tjock: .62, oga: [.89, .52] },
   { id: 'storsjoodjuret', namn: 'Storsjöodjuret', latin: 'Serpens storsjoensis', min: 2000, max: 5000, langd: 6.4, tjock: .8, oga: [.93, .42] },
 ];
+if (window.VARLD) { window.VARLD.NORDENS_SAGA = [...FISKAR]; window.VARLD.byt(FISKAR, 'saga'); }      // varje värld har sina egna sagofiskar (varld.js)
 // saga = skiljer dem från arterna i data.js. img = kortet och indexet, bild = 3D-vyn
-for (const f of FISKAR) Object.assign(f, { saga: true, r: 'l', look: 'vanlig', img: `img/saga/${f.id}.webp`, bild: `img/saga/${f.id}-stor.webp` });
+for (const f of window.VARLD ? new Set([...window.VARLD.NORDENS_SAGA, ...FISKAR]) : FISKAR) Object.assign(f, { saga: true, r: 'l', look: 'vanlig', img: f.img || `img/saga/${f.id}.webp`, bild: f.bild || `img/saga/${f.id}-stor.webp` });
 const FISK = Object.fromEntries(FISKAR.map(f => [f.id, f]));
 const S = () => window.SPEL.S;
 

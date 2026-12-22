@@ -107,12 +107,12 @@ function beratta() {
 // ---------------- de andras båtar ----------------
 function taEmot([allt, batar, bort]) {
   const nu = nuS(), finns = new Set();
-  for (const [id, x, y, h, v, f, typ, namn, level] of batar) {
+  for (const [id, x, y, h, v, f, typ, namn, level, bott] of batar) {
     finns.add(id);
     let o = andra.get(id);
     if (!o || Math.hypot(o.x - x, o.y - y) > 2500) o = { id, x, y, h, v: 0, dx: 0, dy: 0, alfa: 0, fiske: { fas: 'sitter', t: 0, rodd: Math.random() }, sida: { x: -9, y: 0, r: Math.PI / 2 } };
     Object.assign(o, { mx: x, my: y, mh: h, mv: v, mf: f, nu, typ: battyp(typ), borta: false });
-    if (namn) { o.namn = String(namn); o.level = level; }
+    if (namn) { o.namn = String(namn); o.level = level; o.bott = !!bott; }
     if (f) o.sida.r = Math.sign(f) * Math.PI / 2;
     andra.set(id, o);
   }
@@ -235,7 +235,7 @@ function visaNamn(o) {
   if (!o) { vald = null; skylt.classList.add('borta'); return; }
   vald = o; valdTill = nuS() + 4;
   skyltNamn.textContent = o.namn || 'Fiskare';
-  skyltLevel.textContent = o.level ? 'Level ' + o.level : '';
+  skyltLevel.textContent = (o.bott ? 'Bott · ' : '') + (o.level ? 'Level ' + o.level : '');   // bottarna körs av servern (server/src/bottar.js)
   // skylten sitter ovanför båten, men under den om den annars skulle täcka den egna båten
   const p = skarm(o), B = window.__bat, P = window.POV3D;
   if (p && !(P && P.aktiv)) {

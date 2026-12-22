@@ -23,7 +23,6 @@ body:has(#vy-bat.aktiv):has(#batKasta.kasta) #liveIkoner{position:absolute;right
 .live-blad p{margin:4px 0 16px;font-size:21px;line-height:1.35;color:var(--ink2)}
 .live-slut{margin-bottom:18px;padding:12px;border-radius:20px;background:var(--bg)}
 .live-slut b{display:block;font-size:27px;font-weight:900;font-variant-numeric:tabular-nums}
-.live-slut small{font-size:18px;color:var(--ink2)}
 
 /* låg skärm (liggande telefon): lägre topp och tätare, så att knappen syns utan att man rullar */
 @media (max-height:560px){
@@ -32,7 +31,7 @@ body:has(#vy-bat.aktiv):has(#batKasta.kasta) #liveIkoner{position:absolute;right
   .live-blad .live-topp svg{width:64px;height:64px}
   .live-blad h3{font-size:26px}
   .live-blad p{margin:0 0 8px;font-size:18px;line-height:1.25}
-  .live-slut{display:flex;align-items:baseline;justify-content:center;gap:12px;margin-bottom:10px;padding:6px 12px}
+  .live-slut{margin-bottom:10px;padding:6px 12px}
   .live-slut b{font-size:21px}
   .live-blad .knapp{min-height:54px}
 }

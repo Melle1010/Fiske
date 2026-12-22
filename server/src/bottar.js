@@ -1,0 +1,156 @@
+// ================= BOTTARNA =================
+// Fem båtar som servern kör. De är inne så länge minst en riktig spelare är inne, annars räknas ingenting och servern får sova.
+// När någon kommer in igen räknas det ut hur långt de har kommit under tiden, som om de hade spelat i pass på ungefär
+// 20 minuter, sammanlagt cirka 3 timmar per dygn. Level, båt och öppna områden följer av hur många timmar de har spelat.
+// Fisket är bara en tidtabell som ser ut som fiske för andra. Rutterna är ritade i förväg (rutter.js), så ingen karta behövs här.
+import { PLATSER, RUTTER } from './rutter.js';
+
+const VISA_BOTT = true;           // namnrutan i spelet visar "Bott" före leveln. false = visas inte.
+// start = timmar den hade spelat när bottarna infördes. takt = hur mycket den hinner på en timme jämfört med en van spelare.
+// gillar = områden den helst fiskar i (0 Hemsjön, 1 Skogstjärnen, 2 Storsjön, 3 Myrtjärnen, 4 Långsjön, 5 Fjällsjön, 6 Skärgården, 7 Havet).
+// kast = antal kast på varje ställe, lugn = hur länge den dröjer mellan sakerna, paus = chans till en längre paus efter ett kast,
+// langt = chans att den åker förbi ett ställe och fortsätter till nästa.
+const BOTTAR = [
+  { id: 'bott1', namn: 'TystMört318', start: .35, takt: .5, gillar: [0, 1], kast: [2, 5], lugn: 1.3, paus: .05, langt: .35 },
+  { id: 'bott2', namn: 'PiggAbborre72', start: 1.7, takt: .65, gillar: [0, 2], kast: [1, 3], lugn: .7, paus: .03, langt: .6 },
+  { id: 'bott3', namn: 'Morgonfiskaren', start: 3.7, takt: .4, gillar: [2, 3], kast: [3, 6], lugn: 1.4, paus: .07, langt: .5 },
+  { id: 'bott4', namn: 'KvickHarr640', start: 6.3, takt: .45, gillar: [4, 5, 2], kast: [1, 4], lugn: .9, paus: .04, langt: .5 },
+  { id: 'bott5', namn: 'Storgäddan', start: 9.2, takt: .3, gillar: [6, 2, 0], kast: [2, 6], lugn: 1.1, paus: .06, langt: .7 },
+];
+// Hur långt en vanlig spelare har kommit efter så här många timmar, från balans/simulera.js
+const XP = [[0, 0], [.5, 2900], [1, 5500], [2, 10400], [3, 15000], [5, 24900], [7, 37100], [9, 50600], [11, 62100], [13, 73100], [15, 84800], [17, 100300], [21, 130800]];
+const XP_SEN = 6000;              // per timme när allt är klart
+const BATAR = [['traeka', 0, 1, 1], ['plast', 1.3, 1.5, 1.4], ['alu', 3.3, 2, 1.8], ['snabb', 6.1, 2.6, 2.3], ['fiskebat', 10.2, 3.2, 2.8], ['lyx', 21.3, 4, 3.4]];   // id, timmar, fart, broms (utrustning.js)
+const OPPNA = [0, .1, .75, 1.6, 2.95, 5.6, 7.4, 15.6];   // timmar till fiskekortet för varje område
+
+const PASS = 20 / 60, PASS_PER_DYGN = 9;                 // 9 pass på 20 minuter = 3 timmar per dygn
+const ORK = 3;                    // är någon alltid inne går det långsammare framåt när en bott har spelat så här många timmar i sträck
+const KORT = 15 * 60e3;           // har ingen varit inne på kortare tid än så här fortsätter de där de var
+const STEG = .1, VMAX = 190, SVANG = 2.6;                // samma fart och svängar som prototyp/bat.js
+const FEL = 45, LIV = 4000;       // samma regler som prototyp/online.js för när de andra behöver ett nytt besked
+
+const P = PLATSER.split(' ').map(t => { const [x, y, omr] = t.split(',').map(Number); return { x: x * 5, y: y * 5, omr, till: [] }; });
+for (const r of RUTTER) {
+  const [huvud, ...pts] = r.trim().split(' '), [a, b, omr] = huvud.split(',').map(Number), p = pts.map(t => t.split(',').map(n => n * 5));
+  P[a].till.push({ nod: b, omr, p }); P[b].till.push({ nod: a, omr, p: [...p].reverse() });
+}
+const VERSION = PLATSER.length + '.' + RUTTER.join().length;   // nya rutter: gamla sparade platser gäller inte längre
+
+// en slumpad punkt inom r från platsen, så att de inte alltid åker och stannar exakt likadant
+const runt = (nod, r) => { const a = mellan(0, 6.283), d = r * Math.sqrt(Math.random()); return [P[nod].x + Math.cos(a) * d, P[nod].y + Math.sin(a) * d]; };
+const mellan = (a, b) => a + Math.random() * (b - a);
+const vinkel = a => Math.atan2(Math.sin(a), Math.cos(a));
+export const xpVid = h => { for (let i = 1; i < XP.length; i++) if (h < XP[i][0]) { const [a, x] = XP[i - 1], [b, y] = XP[i]; return x + (y - x) * (h - a) / (b - a); } return XP[XP.length - 1][1] + (h - XP[XP.length - 1][0]) * XP_SEN; };
+export const levelVid = h => Math.floor((1 + Math.sqrt(1 + xpVid(h) * 4 / 25)) / 2);   // samma formel som prototyp/profil.js
+export const oppnaVid = h => OPPNA.reduce((s, t, i) => h >= t ? s | 1 << i : s, 0);
+const batVid = h => BATAR.filter(b => h >= b[1]).pop();
+function valj(lista, vikt) {
+  const v = lista.map(vikt); let r = Math.random() * v.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < lista.length; i++) if ((r -= v[i]) <= 0) return lista[i];
+  return lista[lista.length - 1];
+}
+
+export class Bottar {
+  // sparat = det som spara() gav förra gången, eller null första gången
+  constructor(sparat, nu) {
+    const fore = sparat ? Math.max(0, nu - sparat.t) : 0, samma = sparat && sparat.version === VERSION && fore < KORT;
+    this.t = samma ? sparat.t : nu;
+    this.lista = BOTTAR.map(B => {
+      const s = sparat && sparat.b[B.id];
+      let tim = s ? s.tim : B.start;
+      if (s && fore >= KORT) {                     // passen den hade hunnit med medan ingen riktig spelare var inne
+        const pass = Math.floor(fore / 864e5 * PASS_PER_DYGN * mellan(.75, 1.25) + Math.random());
+        tim += pass * PASS * B.takt;
+      }
+      const b = { B, id: B.id, bott: VISA_BOTT, namn: B.namn, tim, ork: s ? Math.min(ORK, s.ork + fore / 36e5 * PASS * PASS_PER_DYGN / 24) : ORK, level: levelVid(tim), nyttNamn: true, andrad: true, t: 0 };
+      b.sim = samma && s && s.sim ? s.sim : null;
+      return b;
+    });
+    for (const b of this.lista) if (!b.sim) b.sim = this.nystart(b);
+    for (const b of this.lista) { b.bat = b.sim.bat; this.beskriv(b, nu); }
+  }
+  spara() { return { version: VERSION, t: this.t, b: Object.fromEntries(this.lista.map(b => [b.id, { tim: b.tim, ork: b.ork, sim: b.sim }])) }; }
+
+  // andra bottar som är på eller på väg till platsen
+  upptagen(nod, b) { return this.lista.some(a => a !== b && a.sim && (a.sim.nod === nod || a.sim.fran === nod)); }
+  nystart(b) {
+    const ok = oppnaVid(b.tim), nod = valj(P.map((_, i) => i), i => !(ok >> P[i].omr & 1) || this.upptagen(i, b) ? 0 : b.B.gillar.includes(P[i].omr) ? 4 : 1);
+    const [x, y] = runt(nod, 150);
+    return { nod, fran: nod, forra: [], x, y, h: mellan(-3.1, 3.1), v: 0, f: 0, bat: batVid(b.tim)[0], lage: 'vila', kvar: mellan(0, 20), kast: this.kast(b), sida: 1, p: null, i: 0 };
+  }
+  kast(b) { return Math.round(mellan(...b.B.kast)); }
+
+  // nästa ställe att fiska på: helst ett den gillar, inte ett den nyss var på, och inte där en annan bott är
+  nyResa(b) {
+    const s = b.sim, ok = oppnaVid(b.tim), p = []; let nod = s.nod;
+    const forra = [...s.forra, nod].slice(-5), hopp = 1 + (Math.random() < b.B.langt) + (Math.random() < b.B.langt * .6);
+    p.push([P[nod].x, P[nod].y]);
+    for (let k = 0; k < hopp; k++) {
+      const val = P[nod].till.filter(r => !(r.omr & ~ok) && !(k && (r.nod === s.nod || p.some(q => q.nod === r.nod)))); if (!val.length) break;
+      const r = valj(val, r => (b.B.gillar.includes(P[r.nod].omr) ? 3 : 1) * (forra.includes(r.nod) ? .12 : 1) * (this.upptagen(r.nod, b) ? .02 : 1));
+      if (k) p.push(runt(nod, 50));
+      p.push(...r.p); nod = r.nod;
+    }
+    if (nod === s.nod) { s.kvar = mellan(5, 20); return; }
+    // den stannar inte exakt på platsen varje gång, men följer rutten ända tills det är en liten bit kvar
+    const a = p[p.length - 1], q = [P[nod].x, P[nod].y], d = Math.hypot(q[0] - a[0], q[1] - a[1]), k = 1 - Math.min(.5, 400 / d);
+    p.push([a[0] + (q[0] - a[0]) * k, a[1] + (q[1] - a[1]) * k], runt(nod, 150));
+    Object.assign(s, { fran: s.nod, nod, forra, p, i: 0, fram: 0, lage: 'aker', f: 0, bat: batVid(b.tim)[0], tid: 0 });
+  }
+
+  // kör fram allt till tiden nu och markerar vad de andra behöver få veta
+  stega(nu) {
+    const dt = Math.max(0, Math.min(KORT, nu - this.t)) / 1000; this.t = nu;
+    for (const b of this.lista) {
+      for (let kvar = dt; kvar > 0;) kvar -= this.steg(b, kvar);
+      b.ork = Math.min(ORK, b.ork + dt / 3600 * PASS * PASS_PER_DYGN / 24); const h = Math.min(b.ork, dt / 3600);
+      b.ork -= h; b.tim += h * b.B.takt;
+      const l = levelVid(b.tim); if (l !== b.level) { b.level = l; b.nyttNamn = true; }
+      const s = b.sim, ms = nu - b.t, fel = Math.hypot(s.x - b.x - Math.cos(b.h) * b.v * ms / 1000, s.y - b.y - Math.sin(b.h) * b.v * ms / 1000);
+      if (s.f !== b.f || s.bat !== b.bat || !(s.v > 8) !== !b.v || fel > FEL || Math.abs(vinkel(s.h - b.h)) > .25 || (b.v && ms > LIV)) this.beskriv(b, nu);
+      b.nx = Math.round(s.x); b.ny = Math.round(s.y);
+    }
+    return this.lista;
+  }
+  beskriv(b, nu) {
+    const s = b.sim;
+    Object.assign(b, { x: s.x, y: s.y, nx: Math.round(s.x), ny: Math.round(s.y), h: Math.round(vinkel(s.h) * 100) / 100, v: s.v > 8 ? Math.round(s.v) : 0, f: s.f, bat: s.bat, t: nu, andrad: true });
+  }
+  // ett steg på högst kvar sekunder, ger tillbaka hur långt det blev
+  steg(b, kvar) {
+    const s = b.sim, l = b.B.lugn;
+    if (s.lage !== 'aker') {
+      const d = Math.min(kvar, s.kvar); s.kvar -= d; if (s.kvar > 0) return d;
+      if (s.lage === 'vila') {
+        if (s.kast > 0) { if (Math.random() < .25) s.sida *= -1; s.lage = 'vantar'; s.f = s.sida; s.kvar = 1.25 + mellan(2.5, 7) + mellan(.4, 1.6) * l; }
+        else this.nyResa(b);
+      } else if (s.lage === 'vantar') { s.lage = 'drillar'; s.f = 2 * s.sida; s.kvar = mellan(3.3, 4.8); }
+      else { s.lage = 'vila'; s.f = 0; s.kast--; s.kvar = (Math.random() < b.B.paus ? mellan(15, 80) : mellan(2.6, 7)) * l; }
+      return d + 1e-6;
+    }
+    const dt = Math.min(kvar, STEG), [, , fart, broms] = BATAR.find(x => x[0] === s.bat), vmax = VMAX * fart, sista = s.p.length - 2;
+    // båten styr mot en punkt som glider längs rutten en bit framför den (på sträcka i, fram = hur långt in på den)
+    const L = 80 + s.v * .2; let mx, my, nara, lang;
+    for (;;) {
+      const [ax, ay] = s.p[s.i], [bx, by] = s.p[s.i + 1]; lang = Math.hypot(bx - ax, by - ay) || 1;
+      const k = Math.min(1, s.fram / lang); mx = ax + (bx - ax) * k - s.x; my = ay + (by - ay) * k - s.y; nara = Math.hypot(mx, my);
+      if (s.fram >= lang) { if (s.i === sista) break; s.i++; s.fram = 0; continue; }
+      if (nara >= L) break;
+      s.fram += 15;
+    }
+    let rest = nara + Math.max(0, lang - s.fram);
+    for (let k = s.i + 1; k <= sista && rest < 900; k++) rest += Math.hypot(s.p[k + 1][0] - s.p[k][0], s.p[k + 1][1] - s.p[k][1]);
+    const diff = vinkel(Math.atan2(my, mx) - s.h), w = Math.min(SVANG, (s.v + 60) / (90 + s.v * .16)) * dt;
+    s.tid += dt;
+    if (s.i === sista && rest < 160 && (nara < 25 || Math.abs(diff) > 1.4) || s.tid > 400) {   // framme
+      if (s.v < 9 || s.tid > 400) { Object.assign(s, { v: 0, p: null, i: 0, lage: 'vila', kvar: mellan(.8, 5) * l, kast: this.kast(b) }); return dt; }
+      s.v += (0 - s.v) * Math.min(1, dt * 2.6 * broms);
+    } else {
+      s.h = vinkel(s.h + Math.max(-w, Math.min(w, diff)));
+      const mal = Math.min(vmax, rest * 1.5 + 12) * Math.max(.09, Math.max(0, Math.cos(diff)) ** 5);
+      s.v += (mal - s.v) * Math.min(1, dt * (mal > s.v ? 1.8 : 2.6 * broms));
+    }
+    s.x += Math.cos(s.h) * s.v * dt; s.y += Math.sin(s.h) * s.v * dt;
+    return dt;
+  }
+}

@@ -36,17 +36,22 @@ const VS = `attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}`;
 // Land, träd, strand och vass på håll ritas av koden i land.js, som läggs in här nedan (window.LAND).
 const FS = `#ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
+#define NOGA highp
 #else
 precision mediump float;
+#define NOGA mediump
 #endif
-uniform vec2 uRes,uCtr,uCam,uKS;uniform float uS,uT,uTrN;uniform vec4 uTr[${SPAR_N}];uniform vec4 uTrB,uBoat;uniform sampler2D uN,uC,uD,uTer,uVat,uNy;
-// avstånd till stranden (världsenheter), lagrat i två kanaler (16 bitar)
-float sdf(vec2 p){vec4 t=texture2D(uD,p/uKS);return (t.r*65280.+t.g*255.-32768.)*.5;}
+uniform vec2 uRes,uCtr,uCam,uKS;uniform float uS,uT,uTrN;uniform vec4 uTr[${SPAR_N}];uniform vec4 uTrB,uBoat;uniform sampler2D uN,uC,uTer,uVat,uNy;uniform NOGA sampler2D uD;
+// avstånd till stranden (världsenheter), lagrat i två kanaler (16 bitar, se laddaAvstand). Många telefoner läser texturer med
+// låg noggrannhet om man inte ber om mer (NOGA), och då blir strandlinjen taggig
+float sdf(vec2 p){vec4 t=texture2D(uD,p/uKS);return (t.r*65280.+t.g*255.-32896.)*.5;}
 // brus från en slumptextur (stabilt även på mobilers grafikkort, ingen sin/fract-hash).
 // uN: varje pixel har sitt eget slumptal och grannarnas (höger, under, snett under), så att en läsning räcker
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);vec2 u=f*f*(3.-2.*f);
  vec4 h=texture2D(uN,(mod(i,256.)+.5)/256.);
  return mix(mix(h.x,h.y,u.x),mix(h.z,h.w,u.x),u.y);}
+// brus med f rutor per världsenhet, som tonas ut mot sitt medelvärde när rutorna blir mindre än ett par pixlar (annars flimmer)
+float brusLangt(vec2 p,float f,float t){return mix(noise(p*f+t),.5,smoothstep(.25,1.1,f/uS));}
 float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*noise(p);p=mat2(1.6,1.2,-1.2,1.6)*p;a*=.5;}return s;}
 // terräng (karta/rita_karta.py): uTer = skog, berg (0,5 häll, 1 snö), myr; uVat = vass, djup, salt
 vec3 ter(vec2 p){return texture2D(uTer,p/uKS).rgb;}
@@ -93,16 +98,15 @@ void main(){
  if(edge>-165.&&edge<60.)swash=(noise(p*.02+vec2(uT*.35,0.))-.5)*6.+(noise(p*.03+uT*.08)-.5)*7.;   // bara vid stranden
  float e2=edge+swash;
  vec3 sun=normalize(vec3(-.42,-.52,.74));
- vec3 col;
+ vec3 col=vec3(0.);
  // långt ifrån är vassen ett mjukt bälte (land.js). Den räknas först, för där den är tät syns inget vatten
  float fin=nara();vec4 vl=vec4(0.);
- if(e2>=0.&&fin<1.&&vat(p).r>.02)vl=vassLangt(p+vec2(sin(uT*1.1+p.y*.01),cos(uT*.9+p.x*.01))*3.);
- if(e2<0.){
-  col=landFarg(p,e2);
-  if(e2>-6.)col=mix(col,vec3(.97,.98,1.),smoothstep(-6.,0.,e2)*.5*(.5+noise(p*.1+uT*.4)));
- }else if(fin<=0.&&vl.a>=1.){
+ if(e2*uS>-.72&&fin<1.&&vat(p).r>.02)vl=vassLangt(p+vec2(sin(uT*1.1+p.y*.01),cos(uT*.9+p.x*.01))*3.);
+ // strandlinjen: på den smala remsan (ungefär en pixel) där land och vatten möts räknas båda och blandas, annars hackar kanten när båten åker
+ float land=clamp(.5-e2*uS*.7,0.,1.);
+ if(fin<=0.&&vl.a>=1.){
   col=vl.rgb;
- }else{
+ }else if(land<1.){
   vec3 v=normalize(vec3((uCam-p)*uS,1250.));   // blickriktning i skärmpixlar, så att reflexen ser likadan ut vid alla zoomnivåer
   vec3 V=vat(p);
   iSpar=uTrN>0.&&p.x>uTrB.x&&p.y>uTrB.y&&p.x<uTrB.z&&p.y<uTrB.w;
@@ -120,7 +124,10 @@ void main(){
   if(sh<1.){   // botten syns bara på grunt vatten
    vec2 rp=p+n.xy*14.;
    float c1=noise(rp*.045+vec2(uT*.12,uT*.07)),c2=noise(rp*.045*1.37-vec2(uT*.09,-uT*.11));
-   float ca=pow(1.-abs(c1-c2),12.);
+   // ljusnätet på botten: medelvärdet av pow(1.-abs(c1-c2),12.) över en pixel, så att de tunna strecken inte flimrar på håll
+   float cb=clamp(.018/uS,.02,.3);
+   vec2 c3=c1-c2+vec2(cb,-cb),c4=1.-min(abs(c3),1.),c5=c4*c4;c5*=c5;c4*=c5*c5*c5;   // c4 upphöjt till 13
+   c3=sign(c3)*(1.-c4);float ca=(c3.x-c3.y)/(26.*cb);
    vec3 bed=vec3(.80,.72,.52)*(.75+.35*fbm(rp*.04))+ca*.45;
    bed=mix(bed,vec3(.30,.24,.12),ter(p).b*.75);
    bed=mix(bed,bed*shallow*1.7,.4);
@@ -141,8 +148,8 @@ void main(){
    f*=smoothstep(.15,.75,f*.6+fbm(p*.07+vec2(uT*.3,0.))*.8);
    col=mix(col,vec3(.94,.97,1.),clamp(f,0.,1.)*.9);}
   if(e2<40.){
-   float sf=smoothstep(16.,0.,e2)*(.55+.6*noise(p*.11+uT*.35));
-   sf+=smoothstep(40.,24.,e2)*smoothstep(10.,24.,e2)*.35*noise(p*.2-uT*.3);
+   float sf=smoothstep(16.,0.,e2)*(.55+.6*brusLangt(p,.11,uT*.35));
+   sf+=smoothstep(40.,24.,e2)*smoothstep(10.,24.,e2)*.35*brusLangt(p,.2,-uT*.3);
    col=mix(col,vec3(.97,.99,1.),clamp(sf,0.,1.)*.85);}
   // vass: tuvor av strån (uppifrån) med vatten emellan, vajar lite i vinden
   // tuvorna och näckrosorna ritas bara på nära håll
@@ -183,6 +190,10 @@ void main(){
   }
   col=mix(langt,col,fin);
  }
+ if(land>0.){
+  vec3 lf=landFarg(p,e2);
+  if(e2>-6.)lf=mix(lf,vec3(.97,.98,1.),smoothstep(-6.,0.,e2)*.5*(.5+brusLangt(p,.1,uT*.4)));
+  col=mix(col,lf,land);}
  vec2 q=(fc-uRes*.5)/uRes;col*=1.-.35*dot(q,q);
  gl_FragColor=vec4(pow(col,vec3(.98)),1.);
 }`;
@@ -248,12 +259,13 @@ function mjuktAvstand() {
   }
   return a;
 }
-// avståndsfältet som textur (16 bitar i två kanaler)
+// avståndsfältet som textur (16 bitar i två kanaler). Själva strandlinjen (0) ligger mitt i ett steg av den grova kanalen (+128),
+// så att bara den fina kanalen ändras där. Då blir linjen jämn även på telefoner som läser texturen med låg noggrannhet
 function laddaAvstand() {
   if (!prog || !D) return;
   const tex = new Uint8Array(D.length * 4), F = mjuktAvstand();
   for (let i = 0, j = 0; i < D.length; i++, j += 4) {
-    const k = Math.max(0, Math.min(65535, Math.round(F[i] * 2) + 32768));
+    const k = Math.max(0, Math.min(65535, Math.round(F[i] * 2) + 32896));
     tex[j] = k >> 8; tex[j + 1] = k & 255; tex[j + 3] = 255;
   }
   const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, t);

@@ -67,6 +67,7 @@ Ett liveevent gäller för alla spelare under en bestämd tid, t.ex. båtrea ell
 
 - Vattenshadern (`prototyp/bat.js`) räknar bara det som syns i varje pixel. Lägger du till något: sätt det i en `if` där det annars blir noll.
 - Land, träd, strand och vass i båtvyn ritas av `prototyp/land.js` (en del av samma shader). På håll ritas bara stora former, för allt som är mindre än ett par pixlar blir brus. Det finaste syns först när kameran zoomar in.
+- Strandlinjen är kantutjämnad: på den pixelbreda remsan där land möter vatten räknas båda och blandas. Brus som blir mindre än ett par pixlar tonas ut med `brusLangt()`, annars flimrar det när båten åker.
 - 3D-vyn (`prototyp/pov3d.js`) förbereds lite i taget medan man åker båt (`forbered()`), och bara de rutor av världen som kameran ser ritas.
 - `prototyp/tre.js` är three.js med bara de delar som används. Använder `pov3d.js` något nytt ur `THREE`: kör `sh prototyp/verktyg/bygg_tre.sh`.
 - `prototyp/stod.js` lägger till sådant som saknas i äldre webbläsare (t.ex. iOS 15).

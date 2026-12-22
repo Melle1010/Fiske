@@ -427,7 +427,7 @@ function hugg() {               // spelaren trycker när det nappar
     if (F.LJ) F.LJ.hugg();
     window.Boss.borja(fiske.gast); return true;
   }
-  fiske.haj = F && window.Haj ? window.Haj.slump() : '';   // 'vit' (1 gång av 200), 'mork' (1 av 1200), 'guld' (1 av 150) eller '' (haj.js). En haj räknas inte av från guld-/diamantplatsen
+  fiske.haj = F && window.Haj ? window.Haj.slump() : '';   // 'vit' (1 gång av 200), 'mork' (1 av 1200), 'guld' (1 av 300) eller '' (haj.js). En haj räknas inte av från guld-/diamantplatsen
   if (fiske.haj) { fiske.fangst = null; fiske.fangster = null; }
   else if (F) {
     const u = F.utrustning();

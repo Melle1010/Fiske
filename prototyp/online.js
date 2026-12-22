@@ -2,7 +2,8 @@
 // Visar de andra spelarnas båtar på kartan (och i 3D-vyn, pov3d.js). Man kan inte påverka varandra, bara se varandra.
 // Spelet är alltid single player i grunden: det här ansluter tyst i bakgrunden när spelet har startat. Går servern inte att nå,
 // eller tappas nätet, tonas de andra båtarna bort och inget annat händer. Inga felmeddelanden, och inget sparas.
-// Servern ligger i server/ (Cloudflare). Dit skickas båtens plats, riktning, fart och typ, om gubben fiskar, och namn och level.
+// Servern ligger i server/ (Cloudflare). Dit skickas båtens plats, riktning, fart och typ, om gubben fiskar, namn och level,
+// och hur långt man har kommit i spelet (gavor.js), som bara visas i Melvins dashboard.
 // Trycker man på en annan båt visas spelarens namn och level en stund ovanför den.
 // Härifrån kommer också guld- och diamantplatserna (platser.js), så att alla ser samma.
 (() => {
@@ -28,7 +29,7 @@ const TRAEKA = { id: 'traeka', fart: 1, motor: false, bild: 'img/bat.png', ror: 
 const battyp = id => (window.UTRUSTNING && window.UTRUSTNING.hitta('bat', id)) || TRAEKA;   // okänd båt (nyare version av spelet): träekan
 
 // ---------------- anslutningen ----------------
-let ws = null, oppen = false, skickat = null, presenterad = '', presT = 0, nasta = 0, vantetid = 3, livT = 0, svarT = 0, doljT = 0;
+let ws = null, oppen = false, skickat = null, presenterad = '', presT = 0, nasta = 0, vantetid = 3, livT = 0, svarT = 0, doljT = 0, rapT = 0;
 
 function anslut() {
   clearTimeout(nasta); nasta = 0;
@@ -39,7 +40,7 @@ function anslut() {
   s.onopen = () => {
     if (ws !== s) return;
     clearTimeout(nog); oppen = true; skickat = null; presenterad = ''; svarT = nuS();
-    presentera(); beratta();
+    rapportera(true); presentera(); beratta();
   };
   s.onmessage = e => {
     if (ws !== s) return;
@@ -48,6 +49,7 @@ function anslut() {
     let m; try { m = JSON.parse(e.data); } catch (x) { return; }
     if (Array.isArray(m)) taEmot(m);
     else if (m && Array.isArray(m.platser) && window.Platser && window.Platser.delade) window.Platser.delade(m.platser, m.allt);   // guld- och diamantplatserna
+    else if (m && Array.isArray(m.gava) && window.Gavor) window.Gavor.taEmot(m.gava);      // något från dashboarden
   };
   s.onclose = s.onerror = () => { clearTimeout(nog); tappad(s); };
 }
@@ -69,6 +71,7 @@ setInterval(() => {
   beratta();
   const n = nuS();
   if (n - presT > 5) presentera();
+  if (n - rapT > 2) rapportera();
   if (n - livT > 30) { livT = n; try { ws.send('p'); } catch (e) {} }
   if (n - svarT > 45) tappad(ws);        // servern har slutat svara
 }, TAKT);
@@ -92,6 +95,12 @@ function presentera() {
   const P = window.PROFIL; if (!P) return;
   const m = JSON.stringify([P.namn, P.level]);
   if (m !== presenterad) try { ws.send(m); presenterad = m; } catch (e) {}
+}
+// hur långt man har kommit, och vilka gåvor man har fått (gavor.js), till Melvins dashboard
+function rapportera(forst) {
+  rapT = nuS();
+  const G = window.Gavor; if (!G) return;
+  for (const m of G.attSkicka(!!forst)) try { ws.send(m); } catch (e) {}
 }
 // ---------------- berätta var den egna båten är ----------------
 // De andra räknar själva båten framåt. Därför behövs ett nytt besked bara när den svänger, bromsar eller gör något annat.

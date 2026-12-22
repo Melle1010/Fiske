@@ -7,9 +7,9 @@ import { strandfalt, omradesfalt } from './verktyg/karta.mjs';
 // en låtsasvärld med samma delar som Varld i src/index.js
 const varld = (vaken = true) => {
   const v = { val: tomt(), utanVal: false, batar: new Map(), bottar: vaken ? new Bottar(null, Date.now()) : null, bottarSparade: null, bort: [] };
-  v.taIBruk = async ({ val, sparade, forst }, stang, nu) => {
+  v.taIBruk = async ({ val, sparade, forst, sist }, stang, nu) => {
     v.val = JSON.parse(JSON.stringify(val)); if (sparade) v.bottarSparade = JSON.parse(JSON.stringify(sparade));
-    if (v.bottar) v.bottar = new Bottar(structuredClone(v.bottarSparade), nu, v.val, forst); if (stang) v.bort.push(stang);
+    if (v.bottar) v.bottar = new Bottar(structuredClone(v.bottarSparade), nu, v.val, forst, sist); if (stang) v.bort.push(stang);
   };
   return v;
 };
@@ -71,6 +71,24 @@ assert((await skotsel(v, { gor: 'stang', id: 'p1', minuter: 1e6 })).fel, 'högst
 assert(!stada(v.val, nu)); assert(stada(v.val, nu + 61 * 60e3)); assert.strictEqual(v.val.stangda.length, 0, 'adressen tas bort');
 await skotsel(v, { gor: 'stang', id: 'p1', minuter: 5 }); l = await skotsel(v, { gor: 'slapp', id: 'p1' }); assert.strictEqual(l.stangda.length, 0);
 v.utanVal = true; assert((await skotsel(v, { gor: 'inne', antal: 2 })).fel); assert(!(await skotsel(v, { gor: 'lage' })).fel);
+
+// bottarnas vanor, flera på en gång, in och ut, flytta
+v = varld(); l = await skotsel(v, { gor: 'bott', id: 'bott2', tak: 25, takt: .5, kast: [2, 9], lugn: 2, paus: .5, langt: 0 }); assert(!l.fel, l.fel);
+{ const b = bott(l, 'bott2'); assert.deepStrictEqual([b.tak, b.takt, b.kast, b.lugn, b.paus, b.langt, b.andrad], [25, .5, [2, 9], 2, .5, 0, true]); }
+for (const k of [{ tak: 34 }, { takt: -1 }, { kast: [5, 2] }, { kast: [1] }, { lugn: 0 }, { paus: 2 }, { langt: 'x' }]) assert((await skotsel(v, { gor: 'bott', id: 'bott2', ...k })).fel, JSON.stringify(k));
+l = await skotsel(v, { gor: 'bottoriginal', id: 'bott2' }); assert.deepStrictEqual([bott(l, 'bott2').takt, bott(l, 'bott2').andrad], [.25, false]);
+l = await skotsel(v, { gor: 'bottgrupp', ids: ['bott1', 'bott2', 'bott3'], vad: 'av' }); assert.strictEqual(l.bottar.filter(b => b.av).length, 3); assert.strictEqual(inne(l), 10);
+l = await skotsel(v, { gor: 'bottgrupp', ids: ['bott1', 'bott2'], vad: 'tabort' }); assert.strictEqual(l.bottar.length, 13); assert.strictEqual(l.borttagna.length, 2);
+l = await skotsel(v, { gor: 'bottgrupp', ids: ['bott3'], vad: 'pa' }); assert(!bott(l, 'bott3').av); assert((await skotsel(v, { gor: 'bottgrupp', ids: [], vad: 'av' })).fel);
+for (let i = 0; i < 30; i++) {
+  const ute = l.bottar.find(b => !b.inne).id; l = await skotsel(v, { gor: 'bottin', id: ute }); assert(bott(l, ute).inne && inne(l) === 10);
+  l = await skotsel(v, { gor: 'bottut', id: ute }); assert(!bott(l, ute).inne && inne(l) === 10, l.fel);
+}
+l = await skotsel(v, { gor: 'bottflytta', id: 'bott5', x: 14000, y: 12000 }); assert(!l.fel, l.fel); assert(Math.hypot(bott(l, 'bott5').x - 14000, bott(l, 'bott5').y - 12000) < 2500);
+l = await skotsel(v, { gor: 'bottflytta', id: 'bott6', x: 30000, y: 11000 }); assert.strictEqual(omradesfaltet(bott(l, 'bott6').x, bott(l, 'bott6').y), 0, 'bara i områden den har öppnat');
+l = await skotsel(v, { gor: 'pass', min: 5, max: 9 }); assert.deepStrictEqual(l.pass, [5, 9]); l = await skotsel(v, { gor: 'dygn', timmar: 0 }); assert.strictEqual(l.dygn, 0); assert((await skotsel(v, { gor: 'pass', min: 9, max: 5 })).fel);
+{ const innan = v.bottar.spara(), sen = new Bottar(structuredClone(innan), Date.now() + 5 * 864e5, v.val); assert.deepStrictEqual(sen.lista.map(b => b.tim.toFixed(9)), v.bottar.lista.map(b => b.tim.toFixed(9)), 'noll timmar per dygn: ingen utveckling när ingen är inne'); }
+v = varld(false); assert((await skotsel(v, { gor: 'bottin', id: 'bott1' })).fel.includes('vilar'));
 
 // alla båtar klarar rutterna utan att åka upp på land, även de som bara går att välja i dashboarden
 const { strand } = strandfalt();

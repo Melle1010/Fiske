@@ -1,0 +1,131 @@
+// ================= REGISTRET: spelarna i Melvins dashboard =================
+// Spelet berättar hur långt spelaren har kommit (prototyp/gavor.js), och det senaste sparas här så att dashboarden kan visa alla spelare,
+// även de som inte är inne. Spelaren känns igen på ett slumpat nummer som spelet har hittat på. Det är hemligt och visas aldrig, inte
+// ens i dashboarden: där heter spelarna nr 1, 2, 3 … IP-adressen sparas inte här. Den som inte har spelat på ett halvår tas bort.
+// Integritetspolicyn (prototyp/integritetspolicy.html) säger vad som sparas: ändra den om det blir mer.
+//
+// Gåvor ({ id, typ, … }) väntar här tills spelet har svarat att de har kommit fram. De kan bara ge, aldrig ta bort något.
+import { rentNamn, RESERV } from './namn.js';
+
+export const GLOM = 180 * 864e5;            // så länge sparas en spelare som inte har varit inne
+const MAX_SPELARE = 5000, NYA_PER_NAT = 15; // nya spelare per nätadress och timme
+const SPARA = 60e3;                         // det senaste skrivs högst så här ofta medan någon spelar (gratisnivån: 100 000 rader per dygn)
+const DAGAR = 30, FANGSTER = 40, GAVOR = 50, FATT = 40, LOGG = 1000, LISTA = 200;
+
+const ord = x => typeof x === 'string' && /^[a-z0-9_-]{1,24}$/.test(x) ? x : '';
+const tal = (x, max = 1e15) => Number.isFinite(x) ? Math.max(0, Math.min(max, x)) : 0;
+const hel = (x, max) => Math.round(tal(x, max));
+const lista = (x, max, fn) => (Array.isArray(x) ? x.slice(0, max) : []).map(fn).filter(Boolean);
+const fisk = f => Array.isArray(f) && ord(f[0]) ? [ord(f[0]), ord(f[1]), ord(f[2]), ord(f[3]), tal(f[4], 1e9), hel(f[5])] : null;
+const dag = t => new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Europe/Stockholm' });
+
+export class Register {
+  constructor(sql, nu = Date.now()) {
+    this.sql = sql; this.inne = new Map(); this.nya = new Map();      // inne: nr -> raden, för dem som spelar just nu
+    sql.exec(`CREATE TABLE IF NOT EXISTS spelare (nr INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT UNIQUE NOT NULL, namn TEXT NOT NULL, forst INTEGER NOT NULL, senast INTEGER NOT NULL, kort TEXT NOT NULL, stor TEXT NOT NULL, admin TEXT NOT NULL)`);
+    sql.exec('CREATE INDEX IF NOT EXISTS spelare_senast ON spelare (senast)');
+    sql.exec('CREATE TABLE IF NOT EXISTS logg (nr INTEGER PRIMARY KEY AUTOINCREMENT, t INTEGER NOT NULL, spelare INTEGER, text TEXT NOT NULL)');
+    this.stada(nu);
+  }
+  alla(fraga, ...v) { return this.sql.exec(fraga, ...v).toArray(); }
+  // tar bort dem som inte har spelat på länge. Ger tiden då det är dags nästa gång, eller null.
+  stada(nu) {
+    for (const { nr } of this.alla('SELECT nr FROM spelare WHERE senast < ?', nu - GLOM)) this.glom(nr);
+    const [r] = this.alla('SELECT senast FROM spelare ORDER BY senast LIMIT 1'); return r ? r.senast + GLOM : null;
+  }
+  tolka(r) { return r ? { nr: r.nr, namn: r.namn, forst: r.forst, senast: r.senast, kort: JSON.parse(r.kort), stor: JSON.parse(r.stor), admin: { gavor: [], fatt: [], ...JSON.parse(r.admin) }, sparadT: r.senast } : null; }
+  hamta(nr) { return this.inne.get(nr) || this.tolka(this.alla('SELECT * FROM spelare WHERE nr = ?', nr)[0]); }
+  spara(p, nu) {
+    p.sparadT = nu;
+    this.sql.exec('UPDATE spelare SET namn = ?, senast = ?, kort = ?, stor = ?, admin = ? WHERE nr = ?', p.namn, p.senast, JSON.stringify(p.kort), JSON.stringify(p.stor), JSON.stringify(p.admin), p.nr);
+  }
+  logga(text, spelare, nu) {
+    this.sql.exec('INSERT INTO logg (t, spelare, text) VALUES (?, ?, ?)', nu, spelare, text);
+    this.sql.exec('DELETE FROM logg WHERE nr <= (SELECT MAX(nr) FROM logg) - ?', LOGG);
+  }
+  glom(nr) { this.inne.delete(nr); this.sql.exec('DELETE FROM logg WHERE spelare = ?', nr); this.sql.exec('DELETE FROM spelare WHERE nr = ?', nr); }
+
+  // Spelets rapport. nat = nätadressen (bara för att räkna nya spelare, sparas inte), plats = [x, y]. Ger spelaren, eller null om rapporten är fel.
+  rapport(r, nat, plats, nu) {
+    if (!r || typeof r !== 'object' || typeof r.id !== 'string' || !/^[a-z0-9]{20}$/.test(r.id)) return null;
+    let [{ nr } = {}] = this.alla('SELECT nr FROM spelare WHERE id = ?', r.id), p = nr && this.hamta(nr);
+    if (!p) {
+      const [antal, sedan] = this.nya.get(nat) || [0, nu], samma = nu - sedan < 36e5;
+      if (samma && antal >= NYA_PER_NAT) return null;
+      if (this.nya.size > 1000) this.nya.clear(); this.nya.set(nat, samma ? [antal + 1, sedan] : [1, nu]);
+      this.antal ??= this.alla('SELECT COUNT(*) AS n FROM spelare')[0].n;
+      if (++this.antal > MAX_SPELARE) { const [g] = this.alla('SELECT nr FROM spelare ORDER BY senast LIMIT 1'); this.glom(g.nr); this.antal--; }
+      nr = this.alla('INSERT INTO spelare (id, namn, forst, senast, kort, stor, admin) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING nr', r.id, '', nu, nu, '{}', '{}', '{}')[0].nr;
+      p = this.hamta(nr); this.logga('Ny spelare', nr, nu);
+    }
+    const ny = !this.inne.has(nr), forr = p.kort, fiskar = lista(r.idx, 300, f => Array.isArray(f) && ord(f[0]) ? [ord(f[0]), hel(f[1]), tal(f[2], 1e9), hel(f[3]), hel(f[4])] : null);
+    const antal = fiskar.reduce((a, f) => a + f[1], 0), tid = hel(r.tid), namn = rentNamn(r.namn);
+    const dagar = p.stor.dagar || [], d = dag(nu);
+    if (!dagar.length || dagar[dagar.length - 1][0] !== d) dagar.push([d, 0, 0, 0]);
+    const i = dagar[dagar.length - 1]; if (forr.tid !== undefined) { i[1] += Math.max(0, tid - forr.tid); i[2] += Math.max(0, antal - forr.fiskar); } i[3] = hel(r.level, 999);
+    p.kort = {
+      level: hel(r.level, 999), xp: hel(r.xp), pengar: hel(r.pengar), tid, start: hel(r.start), fiskar: antal, arter: fiskar.length, spo: ord(r.spo), bete: ord(r.bete), bat: ord(r.bat), omr: lista(r.omr, 20, ord),
+      kg: hel(r.kg), kombo: hel(r.kombo), kassa: hel(r.kassa), tjanat: hel(r.tjanat), hinkN: hel(r.hinkN), hinkV: hel(r.hinkV), stoppat: namn === RESERV && r.namn !== RESERV,
+      besok: (forr.besok || 0) + (ny && (!forr.besok || nu - p.senast > 6e5) ? 1 : 0), x: plats[0] || forr.x || 0, y: plats[1] || forr.y || 0,
+      event: lista(r.event, 5, e => e && ord(e.typ) && Number.isFinite(Date.parse(e.start)) ? { typ: ord(e.typ), procent: hel(e.procent, 500), till: Date.parse(e.start) + tal(e.timmar, 1e4) * 36e5 } : null),
+    };
+    const sedda = new Set((p.stor.fangster || []).map(f => f[6]));
+    p.stor = {
+      hink: lista(r.hink, 40, fisk), akv: lista(r.akv, 20, fisk), idx: fiskar, dagar: dagar.slice(-DAGAR),
+      fangster: [...(p.stor.fangster || []), ...lista(r.nya, 20, f => { const g = fisk(f), t = hel(f && f[6], nu + 864e5); return g && t && !sedda.has(t) ? [...g, t] : null; })].sort((a, b) => a[6] - b[6]).slice(-FANGSTER),
+    };
+    p.namn = namn; p.senast = nu; this.inne.set(nr, p);
+    if (ny || nu - p.sparadT > SPARA) this.spara(p, nu);
+    return p;
+  }
+  // spelet har tagit emot gåvor
+  fatt(nr, ids, nu) {
+    const p = this.hamta(nr); if (!p || !Array.isArray(ids)) return;
+    const kom = p.admin.gavor.filter(g => ids.includes(g.id)); if (!kom.length) return;
+    p.admin.gavor = p.admin.gavor.filter(g => !ids.includes(g.id)); p.admin.fatt = [...p.admin.fatt, ...kom.map(g => ({ ...g, fram: nu }))].slice(-FATT);
+    this.spara(p, nu);
+  }
+  gick(nr, plats, nu) { const p = this.inne.get(nr); if (!p) return; if (plats[0]) { p.kort.x = plats[0]; p.kort.y = plats[1]; } p.senast = nu; this.spara(p, nu); this.inne.delete(nr); }
+
+  // ---------------- till dashboarden ----------------
+  rad(p) {
+    const { kort: k, admin: a } = p;
+    return { nr: p.nr, namn: p.namn, stoppat: !!k.stoppat, forst: p.forst, senast: p.senast, level: k.level, pengar: k.pengar, tid: k.tid, fiskar: k.fiskar, arter: k.arter, spo: k.spo, bat: k.bat, x: k.x, y: k.y,
+      anteckning: a.anteckning || '', dold: !!a.dold, stangd: a.stangd || 0, vantar: a.gavor.length };
+  }
+  lista(sok, nu) {
+    const s = String(sok || '').trim().toLowerCase().slice(0, 40), vad = 'SELECT nr, namn, forst, senast, kort, \'{}\' AS stor, admin FROM spelare ';
+    // SQLite kan inte göra om Å, Ä och Ö till små bokstäver, så sökningen görs här
+    const rader = (s ? this.alla(vad + 'ORDER BY senast DESC').filter(r => String(r.nr) === s || (r.namn + '\n' + (JSON.parse(r.admin).anteckning || '')).toLowerCase().includes(s)).slice(0, LISTA) : this.alla(vad + 'ORDER BY senast DESC LIMIT ?', LISTA));
+    const antal = sedan => this.alla('SELECT COUNT(*) AS n FROM spelare WHERE senast >= ?', sedan)[0].n, idag = nu - ((nu + zon(nu)) % 864e5);
+    return { sok: s, rader: rader.map(r => this.rad(this.inne.get(r.nr) || this.tolka(r))), idag: antal(idag), vecka: antal(nu - 7 * 864e5), alla: antal(0) };
+  }
+  detalj(nr) {
+    const p = this.hamta(nr); if (!p) return null;
+    const { gavor, fatt } = p.admin;
+    return { ...p.kort, ...p.stor, ...this.rad(p), gavor, fatt, logg: this.alla('SELECT t, text FROM logg WHERE spelare = ? ORDER BY nr DESC LIMIT 40', nr) };
+  }
+  logg() { return this.alla('SELECT t, spelare, text FROM logg ORDER BY nr DESC LIMIT 200'); }
+}
+// hur långt före UTC klockan är i Sverige (ms)
+function zon(t) {
+  const d = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Stockholm', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric', hourCycle: 'h23' }).formatToParts(t).map(x => [x.type, +x.value]));
+  return Date.UTC(d.year, d.month - 1, d.day, d.hour, d.minute, d.second) - Math.floor(t / 1000) * 1000;
+}
+
+// Kontrollerar en gåva från dashboarden. fel(villkor, text) kastar felet.
+export function gava(g, krav) {
+  krav(g && typeof g === 'object', 'Välj vad du vill ge.');
+  const n = (x, a, b, text) => { krav(Number.isInteger(x) && x >= a && x <= b, text); return x; };
+  switch (g.typ) {
+    case 'pengar': return { typ: 'pengar', antal: n(g.antal, 1, 1e9, 'Skriv ett belopp mellan 1 och 1 000 000 000 kronor.') };
+    case 'sak': krav(ord(g.sak), 'Välj en sak.'); return { typ: 'sak', sak: g.sak };
+    case 'omrade': krav(ord(g.omrade), 'Välj ett område.'); return { typ: 'omrade', omrade: g.omrade };
+    case 'fisk': krav(ord(g.sp) && ord(g.storlek) && ord(g.look) && ord(g.orig), 'Välj en fisk.'); return { typ: 'fisk', sp: g.sp, storlek: g.storlek, look: g.look, orig: g.orig };
+    case 'tur': case 'rea': return { typ: g.typ, procent: n(g.procent, 1, g.typ === 'rea' ? 90 : 500, g.typ === 'rea' ? 'Skriv en rabatt mellan 1 och 90 %.' : 'Skriv mellan 1 och 500 % extra tur.'), minuter: n(g.minuter, 1, 10080, 'Skriv en tid mellan 1 minut och 7 dygn.') };
+    case 'flytta': return { typ: 'flytta', x: n(g.x, 0, 32000, 'Välj en plats på kartan.'), y: n(g.y, 0, 22000, 'Välj en plats på kartan.') };
+    case 'namn': { const namn = rentNamn(g.namn); krav(namn !== RESERV, 'Det namnet går inte att använda.'); return { typ: 'namn', namn }; }
+  }
+  krav(false, 'Den gåvan finns inte.');
+}
+export const MAX_GAVOR = GAVOR;

@@ -4,9 +4,10 @@ Servern gör att spelare ser varandras båtar och samma guld- och diamantplatser
 Cloudflare-konto som Workern `fiske-online` (gratisnivån) på `wss://fiske-online.fiskespelet.workers.dev/v1`. Själva spelet ligger
 kvar på GitHub Pages.
 
-- `src/index.js`: hela servern. Alla spelare är i ett enda Durable Object, `varld-1`. Inget om spelarna sparas.
+- `src/index.js`: hela servern. Alla spelare är i ett enda Durable Object, `varld-1`.
 - `src/namn.js`: städar namnen som spelarna har valt. Fula ord, telefonnummer och tomma namn blir "Fiskare" för andra spelare.
   Nya ord läggs till i `DELAR` (stoppas överallt i namnet) eller `ORD` (stoppas bara som eget ord).
+- `src/register.js`: registret över spelare och gåvorna till dem, se Dashboarden nedan. `../prototyp/gavor.js` är spelets del.
 - `src/bottar.js`: de femton bottarna, se nedan. `src/rutter.js`: deras fiskeplatser och rutter, skapad av `verktyg/rutter.mjs`.
 - `src/platser.js`: guld- och diamantplatserna, se nedan. `src/platsdata.js`: ställena där de kan dyka upp, skapad av
   `verktyg/platser.mjs`.
@@ -54,7 +55,21 @@ zonen räknas ut ur klockan, så inget sparas och platserna är desamma efter en
 Melvin kan se och hantera spelare och bottar från en privat sida, se `../dashboard/LASMIG.md`. `src/skotsel.js` har alla kommandon och
 regler, och Workflowet `fiske-skotsel` (klassen `Skotsel` i `src/index.js`) är vägen in. Det som är valt där sparas i objektets lagring
 (nyckeln `skotsel`) och läggs ovanpå `BOTTAR`, så en ändring i `BOTTAR` gäller bara det som inte är ändrat i dashboarden.
-IP-adressen till en bortkopplad spelare sparas bara tills tiden är slut, högst ett dygn. `skotseltest.mjs` testar allt utan server.
+
+**Registret** (`src/register.js`) ligger i objektets SQLite-databas. Spelet berättar hur långt spelaren har kommit när det ansluter, när
+något har ändrats (högst var åttonde sekund) och annars varannan minut: `{ jag: { … } }`. Servern skriver högst en gång i minuten per
+spelare, så att gratisnivåns 100 000 rader per dag räcker. Spelaren känns igen på ett slumpat hemligt id som spelet hittar på
+(`S.profil.id`). Det lämnar aldrig servern: dashboarden ser bara ett löpnummer. Den som inte har spelat på 180 dagar (`GLOM`) tas bort.
+Det som sparas står i `../prototyp/integritetspolicy.html`. **Börjar spelet skicka mer måste den ändras samtidigt.**
+
+**Gåvor** (pengar, utrustning, områden, fiskar, tur, rabatt, nytt namn, flyttad båt) väntar på servern tills spelet har svarat
+`{ fatt: [id] }`. Spelet minns id:na i sparningen (`S.fatt`), så inget kommer fram två gånger. Det går bara att ge, aldrig att ta bort
+något ur ett sparat spel: `gava()` stoppar allt annat, och spelet tar inte emot det heller.
+
+**Bortkoppling** gäller spelaren, så länge man väljer. För den som har en äldre version av spelet, utan nummer, gäller den nätverket:
+IP-adressen sparas då tills tiden är slut, högst ett dygn.
+
+`skotseltest.mjs` (bottarna) och `registertest.mjs` (spelarna) testar allt utan server.
 
 ## Lägga ut en ändring
 

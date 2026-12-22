@@ -791,6 +791,21 @@ function kollaPlats() {
   bat.x = kam.x = p.x; bat.y = kam.y = p.y; bat.v = 0; mal = null; vag = null; spar = [];
 }
 
+// Flyttar båten till vattnet närmast (x, y) som går att nå (från dashboarden, gavor.js). Ger false om det inte går just nu.
+function flytta(x, y) {
+  if (!redo || !D || !platsKollad || fiske.fas !== 'sitter' || kortOppet) return false;
+  for (let r = 0; r < 9000; r += 120) for (let k = 0, n = r ? 16 : 1; k < n; k++) {
+    const p = { x: x + Math.cos(k / n * 6.283) * r, y: y + Math.sin(k / n * 6.283) * r };
+    if (p.x < 0 || p.y < 0 || p.x > KW * VE || p.y > KH * VE || fritt(p.x, p.y) <= KANT) continue;
+    const q = window.Vagsok ? window.Vagsok.nabar(START, p) : null;
+    if (q === undefined) return false;                     // rutnätet är inte klart än
+    if (q) continue;
+    bat.x = kam.x = p.x; bat.y = kam.y = p.y; bat.v = 0; mal = hall = vag = null; spar = [];
+    minnsPlats(); window.SPEL.spara(); return true;
+  }
+  return true;                                             // inget vatten där: låt båten ligga
+}
+
 function ritaOverlay(t) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, cv.width, cv.height);
@@ -974,7 +989,7 @@ function slutaFiska() {
   if (f !== 'siktar' && f !== 'kastar' && f !== 'vantar' && f !== 'napp') return;
   fiske.flote = null; byt('sitter');
 }
-window.__bat = { ritaBat, ritaNu: n => { if (n !== ritadVid) ritaNu(n); }, bakomKort, bat, kam, fiske, kasta, hugg, slutaFiska, avbrytVanta: () => { zoomKvar = 0; }, vantaOm: () => { if (zoomKvar > 0) zoomKvar = ZOOM_VANTA; }, get zoom() { return zoom; }, get zoomKvar() { return zoomKvar; }, fiskPos: FISK_POS, CM, batNu, VE, get kortOppet() { return kortOppet; }, strand, fritt, get bojar() { return bojar; }, get spar() { return spar; }, set spar(v) { spar = v; }, get mal() { return mal; }, get vag() { return vag; }, planera, steg: (dt, t) => uppdatera(dt, t), get hall() { return hall; }, get splash() { return splash.length; }, gl: !!prog };
+window.__bat = { ritaBat, flytta, ritaNu: n => { if (n !== ritadVid) ritaNu(n); }, bakomKort, bat, kam, fiske, kasta, hugg, slutaFiska, avbrytVanta: () => { zoomKvar = 0; }, vantaOm: () => { if (zoomKvar > 0) zoomKvar = ZOOM_VANTA; }, get zoom() { return zoom; }, get zoomKvar() { return zoomKvar; }, fiskPos: FISK_POS, CM, batNu, VE, get kortOppet() { return kortOppet; }, strand, fritt, get bojar() { return bojar; }, get spar() { return spar; }, set spar(v) { spar = v; }, get mal() { return mal; }, get vag() { return vag; }, planera, steg: (dt, t) => uppdatera(dt, t), get hall() { return hall; }, get splash() { return splash.length; }, gl: !!prog };
 // för omraden.js (spärrarna mellan områdena)
 Object.defineProperties(window.__bat, { skala: { get: () => S }, W: { get: () => W }, H: { get: () => H }, CY: { get: () => CY }, vkant: { get: () => VK }, redo: { get: () => !!D }, varld: { get: () => [KW * VE, KH * VE] }, tillVarld: { value: tillVarld } });
 })();

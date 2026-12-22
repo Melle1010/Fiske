@@ -101,5 +101,5 @@ function visa() {
   el.addEventListener('click', e => { if (e.target === el) stang(); });
 }
 document.getElementById('idxStat').addEventListener('click', e => { if (e.target.closest('.profil-kort')) visa(); });
-window.PROFIL = { get namn() { return S().profil.namn; }, get level() { return level().l; } };
+window.PROFIL = { get namn() { return S().profil.namn; }, get level() { return level().l; }, get xp() { return xp(); }, stada };
 })();

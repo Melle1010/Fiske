@@ -1,5 +1,6 @@
 // ================= FISKE ONLINE =================
-// Skickar vidare var spelarnas båtar är, så att de ser varandra. Inget sparas när man slutar spela. En båt är ett slumpat nummer,
+// Skickar vidare var spelarnas båtar är, så att de ser varandra, och sparar hur långt varje spelare har kommit till Melvins
+// dashboard (register.js). En båt är ett slumpat nummer,
 // en plats, en riktning, en fart, en båttyp, om gubben fiskar och spelarens namn och level. Spelet klarar sig utan servern
 // (prototyp/online.js), så det värsta som kan hända är att de andra båtarna inte syns.
 //
@@ -13,17 +14,21 @@
 // Meddelanden (JSON):
 //   spelet -> servern  [x, y, h, v, f, bat]    plats, riktning, fart, f = 0 åker/sitter, ±1 fiskar, ±2 drillar (tecknet = sida)
 //                      [namn, level]            när man ansluter och när något av dem ändras
+//                      {jag}                    hur långt man har kommit (gavor.js), visas bara i dashboarden
+//                      {fatt: [id]}             gåvor från dashboarden som har kommit fram
 //   servern -> spelet  [allt, båtar, bort]     allt = 1: listan ersätter allt spelet visste, 0: bara det som ändrats
 //                                              båtar = [id, x, y, h, v, f, bat, namn, level, bott], bort = id på båtar som försvann
 //                                              (namn, level och bott följer bara med när de är nya för mottagaren, bott = 1 för bottarna)
 //                      {platser, allt}         guld- och diamantplatserna: [id, typ, x, y, antal, sekunder kvar]. allt = 1: hela kartan (när man
 //                                              ansluter), 0: de som just dök upp. Spelet tar själv bort dem när tiden är slut.
+//                      {gava: [{id, typ, …}]}   gåvor från dashboarden (register.js)
 //   "p" -> "o"                                 livstecken, besvaras av Cloudflare utan att väcka objektet
 import { DurableObject, WorkflowEntrypoint } from 'cloudflare:workers';
 import { rentNamn } from './namn.js';
 import { Bottar } from './bottar.js';
 import { platserNu } from './platser.js';
-import { skotsel, tomt, visatNamn, arStangd, stada } from './skotsel.js';
+import { Register } from './register.js';
+import { skotsel, tomt, visatNamn, natet, arStangd, stada } from './skotsel.js';
 
 const TILLATNA = ['https://melle1010.github.io'];
 const LOKALT = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
@@ -66,7 +71,8 @@ export class Varld extends DurableObject {
     super(ctx, env);
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('p', 'o'));
     // Objektet somnar när ingen rör sig och tappar då sitt minne; båtarna ligger kvar hos sina anslutningar
-    this.batar = new Map();       // ws -> { id, ip, sedan, x, y, h, v, f, bat, t, namn, eget, level, andrad, nyttNamn, ser, kvot, kvotT, platsT }
+    this.batar = new Map();       // ws -> { id, ip, sedan, x, y, h, v, f, bat, t, namn, eget, level, andrad, nyttNamn, ser, kvot, kvotT, platsT, nr, dold }
+                                  // nr och dold: spelarens nummer i registret, och om Melvin alltid visar hen som Fiskare. 0 = äldre version av spelet
                                   // eget = spelarens namn, namn = det som visas för andra ("Fiskare" om Melvin har dolt det)
     for (const ws of ctx.getWebSockets()) {
       const a = ws.deserializeAttachment();
@@ -77,12 +83,14 @@ export class Varld extends DurableObject {
     this.utanBottar = false;
     this.val = tomt(); this.utanVal = false;      // det som är valt i dashboarden (skotsel.js)
     this.platser = null;          // { finns, nasta } från platser.js
+    try { this.reg = new Register(ctx.storage.sql); } catch (e) { console.error(e); this.reg = null; }     // båtarna syns även utan registret
     ctx.blockConcurrencyWhile(async () => {
       try { this.bottarSparade = await ctx.storage.get('bottar') || null; }
       catch (e) { console.error(e); this.utanBottar = true; }      // går det inte att läsa ska de inte börja om från början
       try { this.val = { ...tomt(), ...await ctx.storage.get('skotsel') }; }
       catch (e) { console.error(e); this.utanVal = true; }          // och då ska inget heller skrivas över
-      for (const b of this.batar.values()) { b.eget ??= b.namn; b.namn = visatNamn(this.val, b.eget); }
+      for (const b of this.batar.values()) { b.eget ??= b.namn; b.namn = visatNamn(this.val, b.eget, b.dold); }
+      this.stallKlockan().catch(e => console.error(e));
     });
   }
 
@@ -94,23 +102,24 @@ export class Varld extends DurableObject {
     const { 0: klient, 1: ws } = new WebSocketPair();
     this.ctx.acceptWebSocket(ws);
     // båten syns först när spelet har berättat var den är (t = 0 tills dess)
-    const b = { id: crypto.getRandomValues(new Uint32Array(1))[0].toString(36), ip, sedan: Date.now(), x: 0, y: 0, h: 0, v: 0, f: 0, bat: '', t: 0, namn: '', eget: '', level: 0, andrad: false, nyttNamn: false, ser: null, kvot: TAK, kvotT: 0 };
+    const b = { id: crypto.getRandomValues(new Uint32Array(1))[0].toString(36), ip, sedan: Date.now(), x: 0, y: 0, h: 0, v: 0, f: 0, bat: '', t: 0, namn: '', eget: '', level: 0, nr: 0, dold: false, andrad: false, nyttNamn: false, ser: null, kvot: TAK, kvotT: 0 };
     this.batar.set(ws, b); this.minns(ws, b);
     return new Response(null, { status: 101, webSocket: klient });
   }
 
-  minns(ws, b) { ws.serializeAttachment({ id: b.id, ip: b.ip, sedan: b.sedan, x: b.x, y: b.y, h: b.h, v: b.v, f: b.f, bat: b.bat, t: b.t, namn: b.namn, eget: b.eget, level: b.level }); }
+  minns(ws, b) { ws.serializeAttachment({ id: b.id, ip: b.ip, sedan: b.sedan, x: b.x, y: b.y, h: b.h, v: b.v, f: b.f, bat: b.bat, t: b.t, namn: b.namn, eget: b.eget, level: b.level, nr: b.nr, dold: b.dold }); }
 
   webSocketMessage(ws, text) {
     const b = this.batar.get(ws), nu = Date.now();
     if (!b) return;
     b.kvot = Math.min(TAK, b.kvot + (nu - b.kvotT) / 1000 * PER_SEK); b.kvotT = nu;
     if (--b.kvot < 0) { if (b.kvot < -100) { this.bort(ws); ws.close(1008, 'För mycket'); } return; }
-    let m; try { m = typeof text === 'string' && text.length < 200 ? JSON.parse(text) : null; } catch (e) { m = null; }
+    let m; try { m = typeof text === 'string' && text.length < (text.startsWith('{') ? 24000 : 200) ? JSON.parse(text) : null; } catch (e) { m = null; }
+    if (m && !Array.isArray(m)) { try { this.omSpelaren(ws, b, m, nu); } catch (e) { console.error(e); } return; }
     if (Array.isArray(m) && m.length === 2) {
       const namn = rentNamn(m[0]), level = Number.isFinite(m[1]) ? heltal(m[1], 1, 999) : 1;
       if (namn === b.eget && level === b.level) return;
-      b.eget = namn; b.namn = visatNamn(this.val, namn); b.level = level; b.nyttNamn = true;
+      b.eget = namn; b.namn = visatNamn(this.val, namn, b.dold); b.level = level; b.nyttNamn = true;
       this.minns(ws, b); this.snart(TAKT);
       return;
     }
@@ -124,7 +133,28 @@ export class Varld extends DurableObject {
 
   webSocketClose(ws, kod) { this.bort(ws); try { ws.close(kod >= 3000 || kod === 1000 ? kod : 1000); } catch (e) {} }
   webSocketError(ws) { this.bort(ws); }
-  bort(ws) { if (this.batar.delete(ws)) this.snart(TAKT); }
+  bort(ws) {
+    const b = this.batar.get(ws); if (!b) return;
+    this.batar.delete(ws); this.snart(TAKT);
+    if (b.nr && this.reg) try { this.reg.gick(b.nr, [b.x, b.y], Date.now()); } catch (e) { console.error(e); }
+  }
+
+  // Hur långt spelaren har kommit, och svar på gåvor (prototyp/gavor.js)
+  omSpelaren(ws, b, m, nu) {
+    if (!this.reg) return;
+    if (m.fatt && b.nr) this.reg.fatt(b.nr, m.fatt, nu);
+    if (!m.jag) return;
+    const p = this.reg.rapport(m.jag, natet(b.ip), [b.x, b.y], nu); if (!p) return;
+    if (p.admin.stangd > nu) { this.bort(ws); ws.close(1008, 'Stängt'); return; }       // spelet fortsätter som single player
+    const forst = b.nr !== p.nr, dold = !!p.admin.dold;
+    if (forst || dold !== b.dold) { b.nr = p.nr; b.dold = dold; const namn = visatNamn(this.val, b.eget, dold); if (namn !== b.namn) { b.namn = namn; b.nyttNamn = true; this.snart(TAKT); } this.minns(ws, b); }
+    if (forst) this.geTill(p.nr);
+  }
+  // skickar gåvorna som väntar, om spelaren är inne. De ligger kvar tills spelet har svarat, och samma gåva två gånger gör inget.
+  geTill(nr) {
+    const p = this.reg.hamta(nr), [ws] = [...this.batar].filter(([, b]) => b.nr === nr).sort((a, b) => b[1].sedan - a[1].sedan)[0] || [];
+    if (p && ws && p.admin.gavor.length) try { ws.send(JSON.stringify({ gava: p.admin.gavor })); } catch (e) {}
+  }
 
   snart(ms) {
     const vid = Date.now() + ms;
@@ -136,22 +166,37 @@ export class Varld extends DurableObject {
   // Anropas av dashboarden (klassen Skotsel), aldrig av spelet
   skotsel(k) { return skotsel(this, k); }
   // Tar i bruk det som är ändrat i dashboarden: sparar det, låter bottarna fortsätta där de är och kopplar bort den som är stängd
-  async taIBruk({ val, sparade, forst }, stang, nu) {
+  async taIBruk({ val, sparade, forst, sist }, stang, nu) {
     await this.ctx.storage.put(sparade ? { skotsel: val, bottar: sparade } : { skotsel: val });
     this.val = val; if (sparade) this.bottarSparade = sparade;
-    if (this.bottar) this.bottar = new Bottar(structuredClone(sparade), nu, val, forst);
-    if (val.stangda.length) await this.ctx.storage.setAlarm(Math.min(...val.stangda.map(s => s.till)) + 1000);
+    if (this.bottar) this.bottar = new Bottar(structuredClone(sparade), nu, val, forst, sist);
+    await this.stallKlockan();
     for (const [ws, b] of this.batar) {
       if (b.id === stang) { this.batar.delete(ws); try { ws.close(1008, 'Stängt'); } catch (e) {} continue; }
-      const namn = visatNamn(val, b.eget); if (namn !== b.namn) { b.namn = namn; b.nyttNamn = true; this.minns(ws, b); }
+      const namn = visatNamn(val, b.eget, b.dold); if (namn !== b.namn) { b.namn = namn; b.nyttNamn = true; this.minns(ws, b); }
     }
     this.snart(TAKT);
   }
-  // när tiden är slut för någon som är bortkopplad tas adressen bort ur lagringen
+  // Något har ändrats för en spelare i registret: visar rätt namn för de andra, och kopplar bort den som är stängd. p = null: borttagen
+  spelarenAndrad(nr, p, nu) {
+    for (const [ws, b] of [...this.batar]) {
+      if (b.nr !== nr) continue;
+      if (p && p.admin.stangd > nu) { this.bort(ws); try { ws.close(1008, 'Stängt'); } catch (e) {} continue; }
+      b.dold = !!(p && p.admin.dold); if (!p) b.nr = 0;
+      const namn = visatNamn(this.val, b.eget, b.dold); if (namn !== b.namn) { b.namn = namn; b.nyttNamn = true; }
+      this.minns(ws, b);
+    }
+    if (p) this.geTill(nr);
+    this.snart(TAKT);
+  }
+  // Nästa gång något ska tas bort: adressen till någon som är bortkopplad, eller en spelare som inte har varit inne på länge
+  async stallKlockan() {
+    const nar = this.val.stangda.map(s => s.till + 1000), sista = this.reg ? this.reg.stada(Date.now()) : null; if (sista) nar.push(sista + 6e4);
+    if (nar.length) await this.ctx.storage.setAlarm(Math.max(Date.now() + 1000, Math.min(...nar)));
+  }
   async alarm() {
-    const nu = Date.now();
-    if (stada(this.val, nu)) await this.ctx.storage.put('skotsel', this.val);
-    if (this.val.stangda.length) await this.ctx.storage.setAlarm(Math.min(...this.val.stangda.map(s => s.till)) + 1000);
+    if (stada(this.val, Date.now())) await this.ctx.storage.put('skotsel', this.val);
+    await this.stallKlockan();
   }
 
   // Bottarna fram till nu, eller inga alls när ingen riktig spelare är inne. Går något fel där syns de riktiga spelarna ändå.

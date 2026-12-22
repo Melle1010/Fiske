@@ -32,7 +32,7 @@ const BOTTAR = [
 ];
 const OMGANG = 2;                 // höj för att låta alla bottar börja om från start
 export const INNE = 10;           // så många är inne samtidigt, om Melvin inte har valt något annat i dashboarden (skotsel.js)
-const PASSTID = [12, 40];         // så här många minuter är en bott inne innan den loggar ut och en annan loggar in
+export const PASSTID = [12, 40];         // så här många minuter är en bott inne innan den loggar ut och en annan loggar in
 // Hur långt en vanlig spelare har kommit efter så här många timmar, från balans/simulera.js
 const XP = [[0, 0], [.5, 2900], [1, 5500], [2, 10400], [3, 15000], [5, 24900], [7, 37100], [9, 50600], [11, 62100], [13, 73100], [15, 84800], [17, 100300], [21, 130800]];
 const XP_SEN = 6000;              // per timme när allt är klart
@@ -42,7 +42,8 @@ const OPPNA = [0, .1, .75, 1.6, 2.95, 5.6, 7.4, 15.6];   // timmar till fiskekor
 // gränser för det som går att välja i dashboarden: ingen bott får Fjällsjön eller områdena efter den (Melvin 2026-12-22)
 export const OPPET_MAX = 5, TAK_MAX = OPPNA[OPPET_MAX] - .1, BATTYPER = BATAR.map(b => b[0]);
 
-const PASS = 20 / 60, PASS_PER_DYGN = 9;                 // 9 pass på 20 minuter = 3 timmar per dygn
+const PASS = 20 / 60;                                    // ett pass är 20 minuter
+export const DYGN = 3;                                   // timmar per dygn, om Melvin inte har valt något annat i dashboarden
 const ORK = 3;                    // är någon alltid inne går det långsammare framåt när en bott har spelat så här många timmar i sträck
 const KORT = 15 * 60e3;           // har ingen varit inne på kortare tid än så här fortsätter de där de var
 const STEG = .1, VMAX = 190, SVANG = 2.6;                // samma fart och svängar som prototyp/bat.js
@@ -65,7 +66,7 @@ export const timVid = level => { let a = 0, b = 200; for (let i = 0; i < 50; i++
 export const oppnaVid = h => OPPNA.reduce((s, t, i) => h >= t ? s | 1 << i : s, 0);
 // timmarna efter h timmars spel till
 export const framat = (B, tim, h) => Math.max(tim, B.tak - (B.tak - tim) * Math.exp(-h * B.takt / B.tak));
-const vila = (ork, ms) => Math.min(ORK, ork + ms / 36e5 * PASS * PASS_PER_DYGN / 24);
+const vila = (ork, ms, dygn) => Math.min(ORK, ork + ms / 36e5 * dygn / 24);
 const batVid = h => BATAR.filter(b => h >= b[1]).pop();
 const batFor = b => b.B.bat || batVid(b.tim)[0];
 export const LEVEL_MAX = levelVid(TAK_MAX);
@@ -79,8 +80,9 @@ function valj(lista, vikt) {
 
 export class Bottar {
   // sparat = det som spara() gav förra gången, eller null första gången. val = det som är valt i dashboarden (skotsel.js),
-  // forst = id på en bott som ska vara inne direkt
-  constructor(sparat, nu, val = {}, forst = null) {
+  // forst = id på en bott som ska vara inne direkt, sist = id på en som inte ska det
+  constructor(sparat, nu, val = {}, forst = null, sist = null) {
+    this.pass = val.pass || PASSTID; const dygn = this.dygn = val.dygn ?? DYGN;
     if (sparat && sparat.omgang !== OMGANG) sparat = null;
     const fore = sparat ? Math.max(0, nu - sparat.t) : 0, samma = sparat && sparat.version === VERSION && fore < KORT;
     this.t = samma ? sparat.t : nu;
@@ -88,10 +90,10 @@ export class Bottar {
       const s = sparat && sparat.b[B.id];
       let tim = s ? s.tim : B.start;
       if (s && fore >= KORT) {                     // passen den hade hunnit med medan ingen riktig spelare var inne
-        const pass = Math.floor(fore / 864e5 * PASS_PER_DYGN * mellan(.75, 1.25) + Math.random());
+        const pass = Math.floor(fore / 864e5 * dygn / PASS * mellan(.75, 1.25) + Math.random() * (dygn > 0));
         tim = framat(B, tim, pass * PASS);
       }
-      const b = { B, id: B.id, bott: VISA_BOTT, namn: B.namn, tim, ork: s ? vila(s.ork, fore) : ORK, level: levelVid(tim), nyttNamn: true, andrad: true, t: 0 };
+      const b = { B, id: B.id, bott: VISA_BOTT, namn: B.namn, tim, ork: s ? vila(s.ork, fore, dygn) : ORK, level: levelVid(tim), nyttNamn: true, andrad: true, t: 0 };
       b.sim = samma && s && s.sim ? s.sim : null;
       b.inne = !!(b.sim && s.inne && !B.av); b.ut = b.sim ? s.ut : 0;      // ut = när den loggar ut, eller när den loggade ut
       if (b.sim && [b.sim.nod, b.sim.fran].some(n => !(oppnaVid(tim) >> P[n].omr & 1))) b.sim = null;      // området är inte öppet längre (lägre level): börja någon annanstans
@@ -105,18 +107,24 @@ export class Bottar {
     // vilka som är inne från början. De har varit inne olika länge redan, så att de inte byts samtidigt.
     this.bytT = nu + mellan(20, 90) * 1000;
     const kan = this.lista.filter(b => !b.B.av), antal = Math.min(val.inne ?? INNE, kan.length);
-    const f = kan.find(b => b.id === forst); if (f && antal && !f.inne) { f.inne = true; f.ut = nu + mellan(...PASSTID) * 60e3; }
+    const f = kan.find(b => b.id === forst); if (f && antal && !f.inne) { f.inne = true; f.ut = nu + mellan(...this.pass) * 60e3; }
     for (let inne = kan.filter(b => b.inne && b !== f); inne.length + (f && f.inne ? 1 : 0) > antal;) { const b = inne.pop(); b.inne = false; b.ut = nu; }
-    for (let ute = kan.filter(b => !b.inne); kan.length - ute.length < antal;) { const b = valj(ute, () => 1); ute.splice(ute.indexOf(b), 1); b.inne = true; b.ut = nu + mellan(1, PASSTID[1]) * 60e3; }
+    for (let ute = kan.filter(b => !b.inne); kan.length - ute.length < antal;) { const b = valj(ute, b => b.id === sist && ute.length > 1 ? 0 : 1); ute.splice(ute.indexOf(b), 1); b.inne = true; b.ut = nu + mellan(1, this.pass[1]) * 60e3; }
   }
   spara() { return { omgang: OMGANG, version: VERSION, t: this.t, b: Object.fromEntries(this.lista.map(b => [b.id, { tim: b.tim, ork: b.ork, inne: b.inne, ut: b.ut, sim: b.sim }])) }; }
 
   // andra bottar som är på eller på väg till platsen
   upptagen(nod, b) { return this.lista.some(a => a !== b && a.inne && a.sim && (a.sim.nod === nod || a.sim.fran === nod)); }
-  nystart(b) {
-    const ok = oppnaVid(b.tim), nod = valj(P.map((_, i) => i), i => !(ok >> P[i].omr & 1) || this.lista.some(a => a.sim && a.sim.nod === i) ? 0 : b.B.gillar.includes(P[i].omr) ? 4 : 1);
+  nystart(b, vid = null) {
+    const ok = oppnaVid(b.tim), nod = vid ?? valj(P.map((_, i) => i), i => !(ok >> P[i].omr & 1) || this.lista.some(a => a.sim && a.sim.nod === i) ? 0 : b.B.gillar.includes(P[i].omr) ? 4 : 1);
     const [x, y] = runt(nod, 150);
     return { nod, fran: nod, forra: [], x, y, h: mellan(-3.1, 3.1), v: 0, f: 0, bat: batFor(b), lage: 'vila', kvar: mellan(0, 20), kast: this.kast(b), sida: 1, p: null, i: 0 };
+  }
+  // flyttar en bott till stället närmast (x, y) i områdena den har öppnat
+  flytta(id, x, y) {
+    const b = this.lista.find(b => b.id === id), ok = oppnaVid(b.tim); let nod = -1, bast = 1e12;
+    P.forEach((p, i) => { const d = (p.x - x) ** 2 + (p.y - y) ** 2; if (ok >> p.omr & 1 && d < bast) { bast = d; nod = i; } });
+    b.sim = this.nystart(b, nod); b.bat = b.sim.bat; this.beskriv(b, this.t);
   }
   kast(b) { return Math.round(mellan(...b.B.kast)); }
 
@@ -151,8 +159,8 @@ export class Bottar {
     const ute = this.lista.filter(b => !b.inne && !b.B.av); if (!ute.length) return;
     const fria = ute.filter(b => !this.upptagen(b.sim.nod, b));      // helst någon vars plats ingen annan har tagit
     const b = valj(fria.length ? fria : ute, b => 1 + Math.max(0, nu - b.ut) / 60e3), s = b.sim;
-    gar.inne = false; gar.ut = nu; b.ork = vila(b.ork, nu - b.ut);
-    b.inne = true; b.ut = nu + mellan(...PASSTID) * 60e3; b.nyttNamn = true;
+    gar.inne = false; gar.ut = nu; b.ork = vila(b.ork, nu - b.ut, this.dygn);
+    b.inne = true; b.ut = nu + mellan(...this.pass) * 60e3; b.nyttNamn = true;
     if (s.lage !== 'aker') Object.assign(s, { lage: 'vila', f: 0, kvar: mellan(2, 12) });
     this.beskriv(b, nu); this.bytT = nu + mellan(20, 90) * 1000;
   }
@@ -164,7 +172,7 @@ export class Bottar {
     const inne = this.lista.filter(b => b.inne);
     for (const b of inne) {
       for (let kvar = dt; kvar > 0;) kvar -= this.steg(b, kvar);
-      b.ork = vila(b.ork, dt * 1000); const h = Math.min(b.ork, dt / 3600);
+      b.ork = vila(b.ork, dt * 1000, this.dygn); const h = Math.min(b.ork, dt / 3600);
       b.ork -= h; b.tim = framat(b.B, b.tim, h);
       const l = levelVid(b.tim); if (l !== b.level) { b.level = l; b.nyttNamn = true; }
       const s = b.sim, ms = nu - b.t, fel = Math.hypot(s.x - b.x - Math.cos(b.h) * b.v * ms / 1000, s.y - b.y - Math.sin(b.h) * b.v * ms / 1000);

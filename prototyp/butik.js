@@ -86,6 +86,7 @@ lista.onclick = e => {
 };
 // rita om när fliken öppnas (pengarna kan ha ändrats)
 document.getElementById('flikar').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b && b.dataset.v === 'butik') rita(); });
+window.utrustning.vidAndring(rita);              // något köptes, eller kom från dashboarden (gavor.js)
 if (window.LIVE) window.LIVE.vidAndring(rita);   // en rea började eller slutade
 rita();
 })();

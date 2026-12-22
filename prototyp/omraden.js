@@ -508,5 +508,15 @@ setInterval(() => {
   clearTimeout(namnTimer); namnTimer = setTimeout(gomNamn, 3500);
 }, 400);
 
-window.UPPLASNING = { lista: OMR, upplast: id => { const o = OMR.find(x => x.id === id || x.namn === id); return o ? upplast(o) : false; }, get sparrar() { return sparrar; }, skyltMal, byggOm: byggSparrar, visaKort: id => { const s = sparrar.find(x => x.o.id === id); if (s) visaKort(s); } };
+// Öppnar ett område utan fiskekort (gavor.js), och områdena man måste åka igenom för att komma dit
+function ge(id) {
+  for (let o = OMR.find(x => x.id === id); o && o.arter; o = OMR.find(x => x.id === o.fran)) {
+    if (upplast(o)) continue;
+    (S().omraden = S().omraden || {})[o.id] = Date.now();
+    const s = sparrar.find(x => x.o === o); if (s) { s.oppen = .001; s.t0 = 0; if (kortFor === s) stangKort(); }
+    window.dispatchEvent(new CustomEvent('omrade-upplast', { detail: { id: o.id, namn: o.namn } }));
+  }
+  SPEL.spara();
+}
+window.UPPLASNING = { lista: OMR, ge, upplast: id => { const o = OMR.find(x => x.id === id || x.namn === id); return o ? upplast(o) : false; }, get sparrar() { return sparrar; }, skyltMal, byggOm: byggSparrar, visaKort: id => { const s = sparrar.find(x => x.o.id === id); if (s) visaKort(s); } };
 })();

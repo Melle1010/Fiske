@@ -28,19 +28,19 @@ function tolka(json) {
     return { id: e.typ + start, typ, start, slut: start + timmar * 3600e3, procent };
   }).filter(Boolean);
 }
-let schema = [], aktiva = [];
+let schema = [], egna = [], aktiva = [];     // egna = event som bara den här spelaren har fått (gavor.js)
 const lyssnare = [];
 const bast = kollar => aktiva.filter(e => kollar(e.typ)).reduce((m, e) => Math.max(m, e.procent), 0);   // flera samtidigt: det bästa gäller
 // en rea visas bara om det finns något kvar att köpa
 const nyttigt = e => !e.typ.rea || !window.utrustning || window.utrustning.kvar(e.typ.rea);
 function uppdatera(nu = Date.now()) {
-  const nya = schema.filter(e => nu >= e.start && nu < e.slut && nyttigt(e)), id = L => L.map(e => e.id + e.slut + e.procent).join();
+  const nya = [...schema, ...egna].filter(e => nu >= e.start && nu < e.slut && nyttigt(e)), id = L => L.map(e => e.id + e.slut + e.procent).join();
   const andrat = id(nya) !== id(aktiva);
   aktiva = nya;
   if (andrat) lyssnare.forEach(fn => { try { fn(); } catch (e) { console.error(e); } });
 }
 window.LIVE = {
-  tolka, uppdatera, get aktiva() { return aktiva; }, set schema(json) { schema = tolka(json); uppdatera(); },
+  tolka, uppdatera, get aktiva() { return aktiva; }, set schema(json) { schema = tolka(json); uppdatera(); }, set egna(lista) { egna = tolka({ event: lista }); uppdatera(); },
   rea: kategori => bast(t => t.rea === kategori),          // procent billigare just nu (0 = ingen rea)
   tur: () => 1 + bast(t => t.tur) / 100,                   // turen gånger detta just nu (se rollCatch i app.js)
   vidAndring: fn => lyssnare.push(fn),                     // anropas när ett event börjar eller slutar

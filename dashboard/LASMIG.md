@@ -1,11 +1,17 @@
 # Dashboarden
 
-En privat sida på claude.ai där Melvin ser alla spelare och bottar som är inne och kan hantera dem:
+En privat sida på claude.ai där Melvin ser alla spelare och bottar och kan hantera dem:
 https://claude.ai/artifact/N3svwmqrgtHezzHhyuxVQg
 
-- **Spelare:** namn, level, båt, område och vad de gör. Det går att dölja ett namn (det visas som "Fiskare" för andra) och att koppla
-  bort någon i en timme eller ett dygn. Spelet fortsätter då som single player. Sparade spel ligger i spelarnas egna telefoner och nås inte.
-- **Bottar:** byta namn, level, båt och favoritsjöar, slå av och på, lägga till, ta bort och ta tillbaka, och välja hur många som är inne.
+Utseendet ska vara enkelt, gammaldags och tråkigt (Melvin 2026-12-22): vit bakgrund, grå tabeller, blå länkar, vanliga knappar.
+
+- **Spelare:** en lista över alla som har spelat, även de som inte är inne, med sökning. Varje spelare har en egen sida med pengar, level,
+  utrustning, områden, speltid, fångster, hinken, akvariet, arter och dagar. Därifrån går det att ge saker, byta namn, dölja namnet,
+  flytta båten, koppla bort, skriva en anteckning och ta bort spelaren ur registret. Det går också att ge något till flera på en gång.
+  Det går aldrig att ta bort något ur ett sparat spel. Spelaren hamnar i listan första gången hen spelar med en version av spelet från
+  den 22 december 2026 eller senare.
+- **Bottar:** alla inställningar per bott, logga in och ut, flytta, slå av, lägga till, ta bort och ta tillbaka, och några som gäller alla.
+- **Karta** med alla som är inne, och en **logg** över det som är gjort.
 
 ## Så hänger det ihop
 
@@ -19,6 +25,7 @@ anrop av gratisnivåns 100 000 per dag.
 
 ## Ändra sidan
 
-1. Ändra `sida.html` och kör `python3 bygg.py`. Den lägger in kartan och skriver `index.html`. Kör den också om kartan har ändrats.
-2. Testa: `npx wrangler dev` i `server/`, sedan `node test.cjs /tmp/bilder` här (behöver Playwright).
+1. Ändra `sida.html` och kör `python3 bygg.py`. Den lägger in kartan och namnen på allt i spelet (`speldata.cjs`) och skriver
+   `index.html`. Kör den också om kartan har ändrats eller om det finns nya arter, båtar, spön, beten eller områden.
+2. Testa: `npx wrangler dev --persist-to /tmp/ny-mapp` i `server/` (tom databas varje gång), sedan `node test.cjs /tmp/bilder` här (behöver Playwright).
 3. Publicera `index.html` som en ny version av samma artifact. Kopplingen som sidan får använda är `mcp: Cloudflare, execute`.

@@ -293,7 +293,7 @@ function niva(f) {
 function registrera(f) {
   const e = S.idx[f.sp] || (S.idx[f.sp] = { antal: 0, tyngst: 0, bast: 0, forst: Date.now(), storlek: {}, look: {}, orig: {}, bastF: null });
   const nya = { art: e.antal === 0, storlek: !e.storlek[f.storlek], look: !e.look[f.look], orig: !e.orig[f.orig], kombo: !S.kombo[kNyckel(f)] };
-  S.kombo[kNyckel(f)] = 1;
+  S.kombo[kNyckel(f)] = 1; if (window.Gavor) window.Gavor.fangst(f);
   e.antal++; e.storlek[f.storlek] = 1; e.look[f.look] = 1; e.orig[f.orig] = 1;
   if (f.kg > e.tyngst) { e.tyngst = f.kg; e.tyngstF = { storlek: f.storlek, look: f.look, orig: f.orig }; }
   S.totKg = (S.totKg || 0) + f.kg;
@@ -815,7 +815,12 @@ window.Fiske = {
   get S() { return S; }, spara, ritaAllt, LJ,
 };
 // för andra filer (utrustning.js, butik.js, omraden.js m.fl.): sparat läge, pengar och små hjälpfunktioner
-window.SPEL = { get S() { return S; }, spara, saljEffekt, fiskbild, chips, postKlass, ritaPengar, ritaHink, ritaAllt, toast, kr, vikt, esc, SP, LJ, burst, centrum, passa };
+// en fisk från dashboarden (gavor.js): räknas som fångad och hamnar i hinken
+function geFisk({ sp, storlek, look, orig }) {
+  if (!kandFisk({ sp, storlek, look, orig })) return false;
+  const f = skapaFisk(sp, storlek, look, orig); S.hink.unshift(f); registrera(f); ritaAllt(); return true;
+}
+window.SPEL = { get S() { return S; }, spara, geFisk, saljEffekt, fiskbild, chips, postKlass, ritaPengar, ritaHink, ritaAllt, toast, kr, vikt, esc, SP, LJ, burst, centrum, passa };
 
 ritaAllt();
 }

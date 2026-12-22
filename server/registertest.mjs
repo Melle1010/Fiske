@@ -49,6 +49,8 @@ assert((await ge({ typ: 'pengar', antal: 5 }, [999])).fel); assert((await ge({ t
   l = await ge({ typ: 'event', event: 'boss', procent: 100, minuter: 90, visa: true, boss: 'urstor', niva: 3 }); assert(!l.fel, l.fel); assert((await ge({ typ: 'event', event: 'boss', procent: 100, minuter: 90, visa: true, boss: 'urstor', niva: 4 })).fel);
   R.rapport({ ...jag(1), kan: 6 }, 'x', [1, 1], nu); assert.deepStrictEqual(R.attGe(R.hamta(1)).filter(g => g.event === 'boss').map(g => g.niva), [undefined, 3]);
   R.rapport({ ...jag(1), kan: 4, event: [{ id: 'gboss1', typ: 'boss', start: new Date(nu).toISOString(), timmar: 1.5, procent: 100, boss: 'storgadda' }] }, 'x', [1, 1], nu); assert.deepStrictEqual(bossar(), [['storgadda', 'storsjon']]); assert.strictEqual(R.detalj(1).event[0].boss, 'storgadda'); R.rapport({ ...jag(1), kan: 2 }, 'x', [1, 1], nu);
+  // en sagofisk som boss, bara till spel som känner till dem (KAN 10). Den har ingen nivå
+  { const p = R.hamta(1), kan = p.kort.kan, vantar = () => R.attGe(R.hamta(1)).filter(g => g.boss === 'sjokungen').map(g => [g.niva, g.minuter]); l = await ge({ typ: 'event', event: 'boss', procent: 100, minuter: 10, visa: true, boss: 'sjokungen', niva: 3 }); assert(!l.fel, l.fel); p.kort.kan = 9; assert.deepStrictEqual(vantar(), []); p.kort.kan = 10; assert.deepStrictEqual(vantar(), [[undefined, 10]]); p.kort.kan = kan; }
   // negativa event: samma regler, men bara till spel som känner till dem (KAN 8)
   { const p = R.hamta(1), kan = p.kort.kan, vantar = () => R.attGe(R.hamta(1)).filter(g => g.event === 'otur').length; l = await ge({ typ: 'event', event: 'otur', procent: 50, minuter: 30, visa: true }); assert(!l.fel, l.fel); p.kort.kan = 7; assert.strictEqual(vantar(), 0); p.kort.kan = 8; assert.strictEqual(vantar(), 1); p.kort.kan = kan;
     p.admin.gavor = p.admin.gavor.filter(g => g.event !== 'otur'); assert((await ge({ typ: 'event', event: 'otur', procent: 96, minuter: 30, visa: true })).fel); }
@@ -106,6 +108,7 @@ assert((await ge({ typ: 'pengar', antal: 5 }, [999])).fel); assert((await ge({ t
 await skotsel(v, { gor: 'doljspelare', nr: 1, pa: true }); assert(R.detalj(1).dold); await skotsel(v, { gor: 'doljspelare', nr: 1, pa: false }); assert(!R.detalj(1).dold);
 await skotsel(v, { gor: 'stangspelare', nr: 1, minuter: 60 }); assert.strictEqual(R.detalj(1).stangd, nu + 36e5); await skotsel(v, { gor: 'stangspelare', nr: 1, minuter: null }); assert(R.detalj(1).stangd > nu + 1e12);
 await skotsel(v, { gor: 'slappspelare', nr: 1 }); assert.strictEqual(R.detalj(1).stangd, 0); assert((await skotsel(v, { gor: 'stangspelare', nr: 1, minuter: 0 })).fel);
+l = await skotsel(v, { gor: 'nyttevent', id: 'esagalogg', event: [{ event: 'boss', procent: 100, minuter: 10, visa: true, boss: 'askhajen' }], visa: { logg: true } }); assert(!l.fel, l.fel); assert(/bossen Åskhajen i 10 min/.test(l.logg[0].text), l.logg[0].text);
 l = await skotsel(v, { gor: 'glom', nr: 2, visa: { logg: true } }); assert.strictEqual(R.detalj(2), null); assert(!l.logg.some(x => x.spelare === 2)); assert(l.logg[0].text.includes('nr 2')); assert.strictEqual(v.andrade.at(-1)[1], null);
 
 // den som inte har varit inne på ett halvår tas bort

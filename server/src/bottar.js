@@ -69,8 +69,8 @@ const SER = 3300, LANGST = 4500;  // så nära (rakt och längs rutten) ska plat
 const LUST = .85;                 // chansen att den bryr sig om en plats som den ser, eller ett område som den just har låst upp
 const DELAR = { guld: 1, diamant: 2 };       // så många bottar får vara på samma plats, så att de inte samlas i klunga
 const VID_BOSS = 3;                // så många bottar får vara vid bossen samtidigt
-const BOSS_DROJ = 60;             // de märker bossen vid olika tid, som mest så här många minuter efter att den har kommit eller de har loggat in
-const KAMP = [35, 70], KAMP_NIVA = { 1: 1, 2: 1.5, 3: 2.2 }, FORSOK = [2, 4];         // sekunder den kämpar varje gång (gånger KAMP_NIVA för bossens nivå), och hur många gånger innan den är uppe
+const BOSS_DROJ = 60, SAGA_DROJ = 4;         // de märker bossen vid olika tid, som mest så här många minuter efter att den har kommit eller de har loggat in. En sagofisk är bara kvar i 10 minuter
+const KAMP = [35, 70], KAMP_NIVA = { 0: .5, 1: 1, 2: 1.5, 3: 2.2 }, FORSOK = [2, 4];         // sekunder den kämpar varje gång (gånger KAMP_NIVA för bossens nivå, 0 är en sagofisk), och hur många gånger innan den är uppe
 const VERSION = PLATSER.length + '.' + RUTTER.join().length;   // nya rutter: gamla sparade platser gäller inte längre
 
 // en slumpad punkt inom r från platsen, så att de inte alltid åker och stannar exakt likadant
@@ -190,7 +190,7 @@ export class Bottar {
   tillBoss(b) {
     const s = b.sim, klara = s.klara || [], boss = this.bossar.find(q => q.slut > this.t && !klara.includes(q.fro)); if (!boss) return false;
     const klar = () => { s.klara = [...klara, boss.fro].slice(-6); s.boss = null; return false; };      // den bryr sig inte om den bossen (längre)
-    if (!s.boss || s.boss.fro !== boss.fro) { if (Math.random() > LUST) return klar(); s.boss = { fro: boss.fro, nar: this.t + mellan(0, BOSS_DROJ) * 60e3 }; }
+    if (!s.boss || s.boss.fro !== boss.fro) { if (Math.random() > LUST) return klar(); s.boss = { fro: boss.fro, nar: this.t + mellan(0, boss.niva ? BOSS_DROJ : SAGA_DROJ) * 60e3 }; }
     if (this.t < s.boss.nar) return false;
     const g = platsFor(boss, oppnaVid(b.tim)), dar = this.lista.filter(a => a !== b && a.inne && a.sim.plats && a.sim.plats.id === g.id).map(a => a.sim.plats);
     if (dar.length >= VID_BOSS) return false;                            // den kommer när någon av de andra har åkt

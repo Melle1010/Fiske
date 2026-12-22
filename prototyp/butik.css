@@ -11,7 +11,7 @@
 #butikSida[data-f=spo]>.kort{border-top-left-radius:0}
 #butikSida[data-f=bat]>.kort{border-top-right-radius:0}
 .butik-topp h2{position:relative;text-align:center;font-size:36px;margin:2px 0}
-.butik-mon{position:absolute;top:0;width:150px;height:96px;color:var(--ft);opacity:.15;pointer-events:none}
+.butik-mon{position:absolute;top:0;width:150px;height:96px;color:var(--ft);transition:color .3s;opacity:.15;pointer-events:none}
 .butik-mon.v{left:0}.butik-mon.h{right:0}
 .sak{display:grid;grid-template-columns:110px 1fr;gap:8px 16px;align-items:center;background:#fff;border-radius:28px;box-shadow:0 4px 0 var(--kant);padding:16px 18px;margin-bottom:16px;border:3px solid transparent}
 .sak.anv{border-color:var(--gron);background:#f1f9f3}

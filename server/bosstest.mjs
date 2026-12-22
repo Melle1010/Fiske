@@ -1,7 +1,7 @@
 // Testar att servern och spelet alltid är överens om vilken boss som är framme och var den ligger: node bosstest.mjs
 // (att bottarna hittar dit testas i botttest.mjs)
 import assert from 'node:assert';
-import { auto, platsFor } from './src/bossar.js';
+import { framme as framme_, auto, platsFor } from './src/bossar.js';
 import { BOSSAR, STALLEN } from './src/bossdata.js';
 import { bossarna } from './verktyg/spelets-bossar.mjs';
 import { strandfalt, omradesfalt, OMR } from './verktyg/karta.mjs';
@@ -26,4 +26,9 @@ for (let t = T0; t < T0 + 365 * 864e5; t += 6e5, n++) {
 assert.strictEqual(framme / n, .5, 'framme halva tiden'); assert(utan.size <= 3, 'bottarna hittar dit nästan alltid');
 // nivå 3 kommer en gång varje dygn, aldrig på natten, och nivå 1 och 2 lika ofta
 assert.strictEqual(Object.keys(treor).length, 365); assert(Object.values(treor).every(h => h >= 9 && h <= 18)); assert.strictEqual(Math.round(nivaer[3]), 365); assert(Math.abs(nivaer[1] - nivaer[2]) < 40, 'nivå 1 och 2 varannan gång');
+// kartan i dashboarden: den automatiska, en inlagd före den, och en som bara en spelare har
+{ const t = T0 + 6e5, r = framme_(t, [], []), g = auto(t); assert.deepStrictEqual([r.length, r[0].boss, r[0].lagd, r[0].slut], [1, g.boss, false, g.slut]); assert.deepStrictEqual([r[0].x, r[0].y], [platsFor(g, 255).x, platsFor(g, 255).y]);
+  const e = { id: 'eprov', typ: 'boss', boss: 'urstor', niva: 3, omrade: 'havet', start: t - 1e3, slut: null }, l = framme_(t, [e], [{ nr: 7, namn: 'Eva', id: 'gprov', typ: 'boss', boss: 'jattemal', omrade: 'hemsjon', fran: t - 1e3, till: t + 1e6 }, { nr: 8, namn: 'Bo', id: 'gsen', boss: 'jattemal', fran: t - 1e6, till: t - 1e3 }]);
+  assert.deepStrictEqual(l.map(b => [b.boss, b.niva, b.lagd, b.nr, !!b.hem]), [['urstor', 3, true, undefined, true], [g.boss, g.niva, false, undefined, g.omrade !== 'hemsjon'], ['jattemal', 2, true, 7, false]]); assert.strictEqual(l[0].slut, null);
+  const p = Boss.platsFor('eprov', 'havet'), h = Boss.platsFor('eprov', 'hemsjon'); assert.deepStrictEqual([l[0].x, l[0].y, l[0].hem.x, l[0].hem.y], [p.x, p.y, h.x, h.y], 'samma ställe som i spelet'); }
 console.log(`Spelet och servern är överens. Bossen har varit på ${stallen.size} olika ställen på ett år.`);

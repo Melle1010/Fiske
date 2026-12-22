@@ -45,16 +45,15 @@ summary{cursor:pointer;font-weight:bold;margin:20px 0 6px}
 #status{position:fixed;inset:auto 0 0;background:#ddd;border-top:2px outset #eee;padding:4px 12px;display:flex;gap:4px 16px;align-items:center;min-height:36px;z-index:9;font-size:13px}
 #status span:first-child{flex:1;overflow-wrap:anywhere}#status label{white-space:nowrap}
 .karta{position:relative;aspect-ratio:16/11;background:#e4e4d8;border:1px solid #888;overflow:hidden;isolation:isolate;max-width:1000px}
-.karta.liten{max-width:480px}
 .karta::before{content:"";position:absolute;inset:0;background:#c3d6e4;-webkit-mask:url("data:image/webp;base64,@@KARTA@@") 0 0/100% 100%;mask:url("data:image/webp;base64,@@KARTA@@") 0 0/100% 100%}
 .sjo{position:absolute;transform:translate(-50%,-50%);font-size:12px;color:#444;pointer-events:none;white-space:nowrap}
-.liten .sjo{font-size:10px}
 .bat{position:absolute;width:12px;height:12px;margin:-6px;background:#fff;border:2px solid #000;z-index:1}
 .bat.spelare{background:#d00000;z-index:3}.bat::before{content:"";position:absolute;inset:-12px}
 .bat b{position:absolute;top:11px;left:50%;transform:translateX(-50%);font-size:12px;font-weight:normal;padding:0 3px;background:#fff;color:#000;border:1px solid #888;white-space:nowrap;pointer-events:none}
 .bat.tyst b{display:none}.bat.tyst:hover b,.bat.tyst:focus-visible b{display:block}.bat:hover{z-index:5}
 .bat b:empty{display:none}
 .bat.guld,.bat.diamant,.prick{width:14px;height:14px;margin:-7px;border:2px solid #000;background:#fc0;border-radius:50%;z-index:0}.bat.diamant,.prick.diamant{background:#6fe6ff;border-radius:0;width:12px;height:12px;margin:-6px;transform:rotate(45deg)}
+.bat.boss,.prick.boss{width:18px;height:18px;margin:-9px;border-radius:50%;background:#7a2fb0;z-index:2}.bat.boss b{top:17px}.prick.boss{width:14px;height:14px}.bat.boss.reserv{width:12px;height:12px;margin:-6px;background:#e3cdf5}.bat.boss.reserv b{top:11px}.bat.jag{box-shadow:0 0 0 3px #fff,0 0 0 5px #000;z-index:4}
 .prick.spelare,.prick.bott{background:#d00000;border-radius:0;width:12px;height:12px}.prick.bott{background:#fff}
 .prick{display:inline-block;margin:0 6px 0 2px!important;vertical-align:-2px}
 .rull button.k{padding:4px 8px}
@@ -243,16 +242,22 @@ const nummer = (id, value, egen = {}) => el('input', { type: 'number', id, value
 const las = id => { const v = $(id).value.trim(); return v === '' ? NaN : +v.replace(',', '.'); };
 
 // ---------------- kartan ----------------
-// valj: funktion som får { x, y } när man trycker på kartan
-function karta({ liten, valj } = {}) {
-  const k = el('div', { class: 'karta' + (liten ? ' liten' : '') + (valj ? ' kan' : '') }), batar = new Map(), mal = el('span', { class: 'mal', hidden: true }, '×');
+// Det finns bara en karta, och den ser likadan ut överallt (Melvin 2026-12-22): rutorna för vad som ska synas, kartan och raden om bossen.
+// valj: funktion som får { x, y } när man trycker på kartan. rita(jag): jag = båten som sidan handlar om. Den syns alltid, med en ring runt.
+function karta({ valj } = {}) {
+  const v = kartval(() => rita(senast)), k = vattnet(valj), boss = el('p', { class: 'gra' }); let senast = null;
+  function rita(jag) { senast = jag; k.rita([...(jag ? [{ ...jag, typ: jag.typ + ' jag' }] : []), ...v.las().filter(b => !jag || b.id !== jag.id)]); boss.textContent = bosstext(); }
+  return { el: el('div', {}, v.el, k.el, boss), rita, rensa: k.rensa };
+}
+function vattnet(valj) {
+  const k = el('div', { class: 'karta' + (valj ? ' kan' : '') }), batar = new Map(), mal = el('span', { class: 'mal', hidden: true }, '×');
   OMR.forEach((n, i) => k.append(el('span', { class: 'sjo', style: `left:${SJOAR[i][0] * 100}%;top:${SJOAR[i][1] * 100}%` }, n))); k.append(mal);
   if (valj) k.addEventListener('click', e => { const r = k.getBoundingClientRect(), x = Math.round((e.clientX - r.left) / r.width * B), y = Math.round((e.clientY - r.top) / r.height * H); mal.style.left = x / B * 100 + '%'; mal.style.top = y / H * 100 + '%'; mal.hidden = false; valj({ x: Math.max(0, Math.min(B, x)), y: Math.max(0, Math.min(H, y)) }); });
   function rita(lista) {                              // [{ id, href, typ, namn, x, y }]. Guld- och diamantplatser har titel i stället för namn
     const finns = new Set();
     for (const b of lista) {
-      finns.add(b.id); let m = batar.get(b.id);
-      if (!m) { m = el(valj ? 'span' : 'a', { class: 'bat ' + b.typ }, el('b')); if (!valj) m.href = b.href; batar.set(b.id, m); k.append(m); }
+      finns.add(b.id); let m = batar.get(b.id); if (m && m.sort !== b.typ) { m.remove(); m = null; }
+      if (!m) { m = el(valj ? 'span' : 'a', { class: 'bat ' + b.typ }, el('b')); m.sort = b.typ; if (!valj) m.href = b.href; batar.set(b.id, m); k.append(m); }
       m.style.left = b.x / B * 100 + '%'; m.style.top = b.y / H * 100 + '%'; m.firstChild.textContent = b.namn || ''; if (b.titel && m.title !== b.titel) { m.title = b.titel; m.setAttribute('aria-label', b.titel); }
     }
     for (const [id, m] of batar) if (!finns.has(id)) { m.remove(); batar.delete(id); }
@@ -265,7 +270,7 @@ const platsnamn = p => (p.typ === 'guld' ? 'Guldplats' : 'Diamantplats'), platsP
 // kartan där man väljer en plats, med knappen "Flytta hit"
 function flyttkarta(id, kommando, klar) {
   let plats = null; const text = el('span', { class: 'gra' }, 'Tryck på kartan där båten ska ligga.'), b = gorknapp('Flytta hit', () => kommando(plats), klar, () => { plats = null; b.disabled = true; text.textContent = 'Tryck på kartan där båten ska ligga.'; k.rensa(); }); b.disabled = true; b.id = id;
-  const k = karta({ liten: true, valj: p => { plats = p; b.disabled = false; text.textContent = omrade(p.x, p.y) || 'Land'; } });
+  const k = karta({ valj: p => { plats = p; b.disabled = false; text.textContent = omrade(p.x, p.y) || 'Land'; } });
   return { el: el('div', {}, k.el, el('div', { class: 'rad' }, b, text)), rita: k.rita };
 }
 
@@ -365,14 +370,28 @@ function gavor(p, vilka, till, har) {
   } };
 }
 
-// rutorna över kartorna: vad som ska synas. Det man har kryssat i ligger kvar tills sidan stängs.
-const kartvalen = {};
-function kartval(p, forst, andrat) {
-  const v = kartvalen[p] ||= { ...forst }, antal = {}, ruta = (typ, text, klass) => el('label', {}, el('input', { type: 'checkbox', id: p + 'Visa' + typ, checked: v[typ], onchange: e => { v[typ] = e.target.checked; andrat(); } }), ' ', el('span', { class: 'prick ' + klass }), text + ' ', antal[typ] = el('span', { class: 'gra' }));
-  const TEXT = { spelare: ['Spelare', 'spelare'], bottar: ['Bottar', 'bott'], guld: ['Guldplatser', 'guld'], diamant: ['Diamantplatser', 'diamant'] };
-  return { el: el('div', { class: 'rad' }, el('span', {}, 'Visa på kartan:'), ...Object.keys(forst).map(typ => ruta(typ, ...TEXT[typ]))), las() {
-    const allt = { spelare: lage.spelare.map(s => ({ id: 's' + s.id, typ: 'spelare', href: '#' + (s.nr ? 'spelare-' + s.nr : 'gammal-' + s.id), namn: s.namn || 'Fiskare', x: s.x, y: s.y })), bottar: lage.bottar.filter(b => b.inne).map(b => ({ id: b.id, typ: 'bott', href: '#bott-' + b.id, namn: b.namn, x: b.x, y: b.y })), ...Object.fromEntries(['guld', 'diamant'].map(t => [t, lage.platser.filter(q => q.typ === t).map(platsPaKarta)])) };
-    for (const typ in antal) antal[typ].textContent = `(${allt[typ].length})`;
+// bossarna på kartan: där de ligger, och reservplatsen i Hemsjön för den som inte har öppnat området
+const bossnamn = b => namnet('boss', b.boss) + (b.niva ? ' nivå ' + b.niva : '');
+function bossarPaKarta() {
+  const forst = (lage.framme || []).find(b => !b.nr);
+  return (lage.framme || []).flatMap(b => {
+    const kvar = b.slut === null ? 'tills vidare' : `försvinner om ${lang((b.slut - lage.nu) / 1000)}`, vem = b.nr ? `, bara ${b.namn || 'nr ' + b.nr}` : '', mer = !b.nr && b !== forst ? `. Kommer fram för den som redan har fångat ${namnet('boss', forst.boss)}` : '', id = `boss${b.boss}${b.start}${b.nr || ''}`;
+    return [{ id, typ: 'boss', href: '#event', namn: bossnamn(b) + vem, x: b.x, y: b.y, titel: `${bossnamn(b)}${vem}, ${kvar}${mer}` }, b.hem && { id: id + 'hem', typ: 'boss reserv', href: '#event', namn: `${namnet('boss', b.boss)} för den som inte har öppnat ${namnet('omr', b.omrade)}`, ...b.hem, titel: `Här ligger ${bossnamn(b)} för den som inte har öppnat ${namnet('omr', b.omrade)}` }].filter(Boolean);
+  });
+}
+function bosstext() {
+  const klockan = t => new Date(t).toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' }), alla = (lage.framme || []).filter(b => !b.nr), nasta = (lage.bossar || []).find(b => b.start > lage.nu);
+  return (alla.length ? alla.map((b, i) => `${bossnamn(b)} är i ${namnet('omr', b.omrade)} ${b.slut === null ? 'tills vidare' : 'till ' + klockan(b.slut)}${i ? ', för den som redan har fångat ' + namnet('boss', alla[0].boss) : ''}.`).join(' ') : 'Ingen boss är framme just nu.') + (nasta ? ` Nästa är ${bossnamn(nasta)} i ${namnet('omr', nasta.omrade)} klockan ${klockan(nasta.start)}.` : '');
+}
+
+// rutorna över kartan: vad som ska synas. Samma val gäller på alla kartor och ligger kvar tills sidan stängs.
+const kartvalen = { spelare: true, bottar: true, guld: true, diamant: true, bossar: true };
+function kartval(andrat) {
+  const v = kartvalen, antal = {}, ruta = (typ, text, klass) => el('label', {}, el('input', { type: 'checkbox', id: 'kVisa' + typ, checked: v[typ], onchange: e => { v[typ] = e.target.checked; andrat(); } }), ' ', el('span', { class: 'prick ' + klass }), text + ' ', antal[typ] = el('span', { class: 'gra' }));
+  const TEXT = { spelare: ['Spelare', 'spelare'], bottar: ['Bottar', 'bott'], guld: ['Guldplatser', 'guld'], diamant: ['Diamantplatser', 'diamant'], bossar: ['Bossar', 'boss'] };
+  return { el: el('div', { class: 'rad' }, el('span', {}, 'Visa på kartan:'), ...Object.keys(TEXT).map(typ => ruta(typ, ...TEXT[typ]))), las() {
+    const allt = { spelare: lage.spelare.map(s => ({ id: 's' + s.id, typ: 'spelare', href: '#' + (s.nr ? 'spelare-' + s.nr : 'gammal-' + s.id), namn: s.namn || 'Fiskare', x: s.x, y: s.y })), bossar: bossarPaKarta(), bottar: lage.bottar.filter(b => b.inne).map(b => ({ id: b.id, typ: 'bott', href: '#bott-' + b.id, namn: b.namn, x: b.x, y: b.y })), ...Object.fromEntries(['guld', 'diamant'].map(t => [t, lage.platser.filter(q => q.typ === t).map(platsPaKarta)])) };
+    for (const typ in antal) antal[typ].textContent = `(${typ === 'bossar' ? (lage.framme || []).length : allt[typ].length})`;
     return Object.keys(allt).filter(typ => v[typ]).flatMap(typ => allt[typ]);
   } };
 }
@@ -529,10 +548,10 @@ const VYER = {
     const besok = tabell([['Kom', d => klocktid(d[0]), { sort: d => d[0] }], ['Gick', (d, i) => d.nu ? 'Är inne' : klocktid(d[1]), { sort: d => d[1] }], ['Hur länge', d => sekunder((d[1] - d[0]) / 1000), { tal: 1, sort: d => d[1] - d[0] }], ['Fiskar', d => tal(d[5] - d[2]), { tal: 1, sort: d => d[5] - d[2] }], ['Pengar', d => (d[6] < d[3] ? '−' : '+') + kr(Math.abs(d[6] - d[3])), { tal: 1, sort: d => d[6] - d[3] }], ['Level', d => d[4] === d[7] ? d[7] : `${d[4]} till ${d[7]}`, { tal: 1, bred: 1 }], ['Hajar', d => tal(d[8]), { tal: 1, bred: 1, sort: d => d[8] }]], { nyckel: d => d[0], tom: 'Inga besök sedan loggen började.', sort: [0, -1] });
     const taFisk = vad => ['', d => taBort('Ta bort', '', { vad, fisk: d })], hink = tabell([...fisk, taFisk('hink')], { nyckel: d => d.join(), tom: 'Hinken är tom.', sort: [2, -1] }), akv = tabell([...fisk, taFisk('akv')], { nyckel: d => d.join(), tom: 'Akvariet är tomt.', sort: [2, -1] }), idx = tabell([['Art', d => namnet('arter', d[0]), { sort: d => namnet('arter', d[0]) }], ['Antal', d => tal(d[1]), { tal: 1, sort: d => d[1] }], ['Tyngst', d => vikt(d[2]), { tal: 1, sort: d => d[2] }], ['Bästa värde', d => kr(d[3]), { tal: 1, sort: d => d[3] }], ['Först fångad', d => datum(d[4]), { bred: 1, sort: d => d[4] }]], { nyckel: d => d[0], tom: 'Inga arter än.', sort: [1, -1] });
     const logg = handelser('s', nr), lagret = lagervy(nr), summor = uppgifter();
-    const delar = [['Loggen', logg.el], ['Hinken vid en viss tid', lagret.el], ['Ge', g.el], ['Ta bort', taDel], ['Hantera', hantera]], hoppa = el('p', {}, 'Gå till: ', delar.flatMap(([t, e], i) => [i ? ', ' : '', el('button', { type: 'button', class: 'lank2', onclick: () => e.scrollIntoView() }, t)]));
+    const delar = [['Loggen', logg.el], ['Hinken vid en viss tid', lagret.el], ['Ge', g.el], ['Ta bort', taDel], ['Hantera', hantera], ['Kartan', f.el]], hoppa = el('p', {}, 'Gå till: ', delar.flatMap(([t, e], i) => [i ? ', ' : '', el('button', { type: 'button', class: 'lank2', onclick: () => e.scrollIntoView() }, t)]));
     g.el.insertBefore(taDel, g.el.children[1]);
     pagar.el.style.marginTop = '14px'; const angraAlla = el('p', { hidden: true }, gorknapp('Ångra allt som väntar', { gor: 'angragava', nr, id: '*' }, 'Allt som väntade är ångrat.'));
-    allt.append(hoppa, el('div', { class: 'tva' }, u.el, u2.el), pagar.el, el('div', { class: 'tva' }, el('details', { open: true }, el('summary', {}, 'Besök'), besok.el), el('details', { open: true }, el('summary', {}, 'Sammanräknat'), summor.el)), el('fieldset', {}, el('legend', {}, 'Loggen'), logg.el), lagret.el, g.el, vantar.el, angraAlla, framme.el, el('div', { class: 'tva' }, hantera, el('fieldset', {}, el('legend', {}, 'Båten'), f.el)),
+    allt.append(hoppa, el('div', { class: 'tva' }, u.el, u2.el), pagar.el, el('div', { class: 'tva' }, el('details', { open: true }, el('summary', {}, 'Besök'), besok.el), el('details', { open: true }, el('summary', {}, 'Sammanräknat'), summor.el)), el('fieldset', {}, el('legend', {}, 'Loggen'), logg.el), lagret.el, g.el, vantar.el, angraAlla, framme.el, hantera, el('fieldset', { id: 'delkarta' }, el('legend', {}, 'Båten på kartan'), f.el),
       el('div', { class: 'tva' }, del('Senaste fångsterna', fangster, true), del('Dag för dag', dagar, true)), el('div', { class: 'tva' }, del('Hinken', hink), del('Akvariet', akv)), del('Alla arter', idx));
     ut.append(el('p', {}, el('a', { href: '#spelare' }, '« Alla spelare')), rubrik, saknas, allt);
     let sagt = '', forst = true;
@@ -546,7 +565,7 @@ const VYER = {
       const ev = [...d.event.filter(e => e.till > +da), ...lage.event.map(e => ({ ...e, fran: e.start, till: e.slut, alla: true }))]; pagar.rita(ev); pagar.el.hidden = !ev.length;
       u2.rita({ Speltid: lang(d.tid), 'Började spela': datum(d.start), 'I registret sedan': datum(d.forst), Besök: tal(d.besok), 'Fångade fiskar': `${tal(d.fiskar)} (${vikt(d.kg)})`, Arter: `${d.arter} av ${SPEL.arter.length}`, 'Nästa kast': HAJ[d.haj] || '', Version: senaste(d) ? `${versionen(d)}, den senaste` : (d.version ? `${d.version.nr || 'Okänt nummer'}${d.version.t ? ' från ' + nar(d.version.t * 1000) : ''}. ` : 'Äldre än versionsnumren. ') + (s ? 'Laddas om vid nästa lugna stund.' : 'Den senaste hämtas nästa gång spelet öppnas.'), Kombinationer: tal(d.kombo), Hinken: `${fiskar(d.hinkN)}, värde ${kr(d.hinkV)}` + (d.hinkN > d.hink.length ? `. Listan visar de ${d.hink.length} dyraste` : ''), Akvariet: `${fiskar(d.akv.length)}, ${kr(d.kassa)} att hämta`, 'Tjänat på akvariet': kr(d.tjanat), Anteckning: d.anteckning });
       g.rita(); taRita(d); vantar.rita(d.gavor.map(x => x)); vantar.el.hidden = !d.gavor.length; angraAlla.hidden = d.gavor.length < 2; framme.rita([...d.fatt].reverse().slice(0, 10)); framme.el.hidden = !d.fatt.length;
-      f.rita(x || y ? [{ id: 'jag', typ: 'spelare', namn: d.namn || 'Fiskare', x, y }] : []);
+      f.rita(x || y ? { id: s ? 's' + s.id : 'jag', typ: 'spelare', namn: d.namn || 'Fiskare', x, y } : null);
       const n = [d.dold, stangd].join(); if (n !== sagt) { sagt = n;
         dolj.replaceChildren(d.dold ? 'Visas som Fiskare. ' : 'Visas som vanligt. ', d.dold ? gorknapp('Visa namnet', { gor: 'doljspelare', nr, pa: false }, 'Namnet visas igen.') : gorknapp('Dölj namnet', { gor: 'doljspelare', nr, pa: true }, 'Namnet är dolt.'));
         stang.replaceChildren(...(stangd ? ['Är bortkopplad. ', gorknapp('Släpp in', { gor: 'slappspelare', nr }, 'Spelaren får komma in igen, inom fem minuter.')] : [tid, ' ', gorknapp('Koppla bort', () => ({ gor: 'stangspelare', nr, minuter: tid.value ? +tid.value : null }), 'Spelaren är bortkopplad.')])); }
@@ -610,13 +629,13 @@ const VYER = {
       el('div', { class: 'rad' }, d ? gorknapp('Spara', () => { const n = allt(), k = {}; for (const x in n) if (JSON.stringify(n[x]) !== JSON.stringify(fore[x])) k[x] = n[x]; if (!Object.keys(k).length) { status('Inget är ändrat.'); return null; } return { gor: 'bott', id, ...k }; }, 'Sparat.', () => { const b = hitta(); if (b) { $('bLevel').value = b.level; $('bHogst').value = b.hogst ?? ''; $('bNamn').value = b.namn; } fore = allt(); })
         : gorknapp('Lägg till', () => ({ gor: 'nybott', id: nyttId, ...allt() }), 'Botten är tillagd.', () => { location.hash = 'bott-' + nyttId; })));
     const gorAv = el('span'), inUt = el('span'), f = d && flyttkarta('bFlytta', p => p && ({ gor: 'bottflytta', id, ...p }), 'Botten är flyttad till närmaste fiskeställe.');
-    ut.append(rubrik, u.el, el('div', { class: 'tva' }, form, d && el('fieldset', {}, el('legend', {}, 'Båten'), f.el)));
+    ut.append(...[rubrik, u.el, form, d && el('fieldset', {}, el('legend', {}, 'Båten på kartan'), f.el)].filter(Boolean));
     if (d) ut.append(el('fieldset', {}, el('legend', {}, 'Hantera'), rad('På eller av', null, gorAv), rad('Logga in eller ut nu', null, inUt), !d.egen && rad('Återställ', null, saker('Ta bort alla ändringar', 'Botten blir som den var från början. Säker?', { gor: 'bottoriginal', id }, 'Botten är återställd.', () => visa(true))), rad('Ta bort', null, gorknapp('Ta bort botten', { gor: 'tabort', id }, 'Botten är borttagen. Den finns längst ner på sidan Bottar.', () => { location.hash = 'bottar'; }))));
     $('bBat').value = d && d.egenBat ? d.bat : ''; fore = allt(); let sagt = '';
     return { rita() {
       const b = id && hitta(); if (!b) return; rubrik.textContent = 'Bott: ' + b.namn;
       u.rita({ Läge: b.av ? 'Avstängd' : b.inne ? `Inne. ${syssla(b)}. Loggar ut ${b.ut > 0 ? 'om ' + lang(b.ut) : 'strax'}` : lage.vaken ? 'Väntar på sin tur' : 'Vilar tills en riktig spelare kommer in', Level: `${b.level} (${tal(b.xp)} xp)`, Båt: namnet('bat', b.bat), Plats: b.inne ? omrade(b.x, b.y) : '', 'Har spelat': lang(b.tim * 3600), 'Klarat av spelet': Math.round(b.klart * 100) + ' %', 'Öppna områden': OMR.filter((n, i) => b.oppna >> i & 1).join(', ') });
-      f.rita(b.inne ? [{ id: 'jag', typ: 'bott', namn: b.namn, x: b.x, y: b.y }] : []);
+      f.rita(b.inne ? { id: b.id, typ: 'bott', namn: b.namn, x: b.x, y: b.y } : null);
       const n = [b.av, b.inne, lage.vaken].join(); if (n !== sagt) { sagt = n;
         gorAv.replaceChildren(b.av ? gorknapp('Slå på', { gor: 'bott', id, av: false }, 'Botten är på.') : gorknapp('Slå av', { gor: 'bott', id, av: true }, 'Botten är avstängd.'));
         inUt.replaceChildren(!lage.vaken ? 'Går bara när en riktig spelare är inne.' : b.av ? 'Slå på botten först.' : b.inne ? gorknapp('Logga ut', { gor: 'bottut', id }, 'Botten är utloggad och en annan har loggat in.') : gorknapp('Logga in', { gor: 'bottin', id }, 'Botten är inloggad.')); }
@@ -625,26 +644,25 @@ const VYER = {
   nybott(ut) { return VYER.bott(ut, null); },
 
   karta(ut) {
-    const k = karta(), text = el('p'), v = kartval('k', { spelare: true, bottar: true, guld: true, diamant: true }, () => vy.rita()); ut.append(el('h2', {}, 'Karta'), text, v.el, k.el);
-    const vy = { rita() { text.textContent = 'Tryck på något på kartan för att öppna sidan.'; k.rita(v.las()); } }; return vy;
+    const k = karta(); ut.append(el('h2', {}, 'Karta'), el('p', {}, 'Tryck på något på kartan för att öppna sidan.'), k.el); return k;
   },
 
   // guld- och diamantplatserna, och att lägga ut egna
   platser(ut) {
     const summa = el('p'), text = el('span', { class: 'gra' }), typ = val('pTyp', [['guld', 'Guldplats'], ['diamant', 'Diamantplats']]); let vald = null;
-    const b = gorknapp('Lägg ut', () => ({ gor: 'nyplats', id: slumpid('m'), typ: typ.value, ...vald, antal: las('pAntal'), minuter: las('pMin') }), () => platsnamn({ typ: typ.value }) + 'en är utlagd.', () => valj(null)), k = karta({ valj: p => valj(p) }), v = kartval('p', { guld: true, diamant: true, spelare: false, bottar: false }, () => vy.rita());
+    const b = gorknapp('Lägg ut', () => ({ gor: 'nyplats', id: slumpid('m'), typ: typ.value, ...vald, antal: las('pAntal'), minuter: las('pMin') }), () => platsnamn({ typ: typ.value }) + 'en är utlagd.', () => valj(null)), k = karta({ valj: p => valj(p) });
     const valj = p => { vald = p; b.disabled = !p; if (!p) k.rensa(); text.textContent = !p ? 'Tryck på kartan där den ska ligga.' : 'Vald plats: ' + (omrade(p.x, p.y) || 'land') + '. Den hamnar på närmaste öppna vatten.'; }; valj(null);
     const t = tabell([
       ['Sort', d => el('span', { style: 'white-space:nowrap' }, el('span', { class: 'prick ' + d.typ }), d.typ === 'guld' ? 'Guld' : 'Diamant'), { sort: d => d.typ }], ['Område', d => omrade(d.x, d.y), { sort: d => omrade(d.x, d.y) }], ['Antal', d => d.antal, { tal: 1, sort: d => d.antal }],
       ['Kvar', d => lang((d.till - lage.nu) / 1000).replace('mindre än', '<'), { tal: 1, sort: d => d.till }], ['Egen', d => d.egen ? gorknapp('Ta bort', { gor: 'tabortplats', id: d.id }, platsnamn(d) + 'en är borttagen.') : '', { sort: d => d.egen ? 0 : 1 }],
     ], { nyckel: d => d.id, klass: d => d.egen && 'inne', tom: 'Inga platser just nu.', sort: [4, 1] });
-    ut.append(el('h2', {}, 'Guld- och diamantplatser'), summa, v.el, k.el, el('fieldset', {}, el('legend', {}, 'Lägg ut en egen'),
+    ut.append(el('h2', {}, 'Guld- och diamantplatser'), summa, k.el, el('fieldset', {}, el('legend', {}, 'Lägg ut en egen'),
       rad('Sort', 'pTyp', typ), rad('Fångster', 'pAntal', nummer('pAntal', 5, { class: 'kort', min: 1, max: 50 }), 'för varje spelare'), rad('Ligger kvar i', 'pMin', nummer('pMin', 60, { min: 1, max: 10080 }), 'minuter'), el('div', { class: 'rad' }, b, text),
       el('p', { class: 'gra' }, 'Alla som har öppnat området ser platsen. När en spelare har tagit sina fångster försvinner den för den spelaren.')), t.el);
     const vy = { rita() {
       const n = typ => lage.platser.filter(p => p.typ === typ).length; const egna = lage.platser.filter(p => p.egen).length;
       summa.textContent = `${n('guld')} guldplatser och ${n('diamant')} diamantplatser finns just nu. ${egna === 1 ? '1 av dem är din egen' : (egna || 'Inga') + ' av dem är dina egna'}. Antal är hur många fångster varje spelare kan få där.`;
-      k.rita(v.las()); t.rita(lage.platser);
+      k.rita(); t.rita(lage.platser);
     } }; return vy;
   },
 

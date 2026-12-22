@@ -43,7 +43,7 @@
 import { rentNamn, RESERV } from './namn.js';
 import { bottlista, levelVid, timVid, xpVid, oppnaVid, Bottar, BATTYPER, INNE, PASSTID, DYGN, KLART, LEVEL_MAX, OMRADEN } from './bottar.js';
 import { gava, event, bossdel, EVENT, MAX_GAVOR } from './register.js';
-import { kommande } from './bossar.js';
+import { framme, kommande } from './bossar.js';
 import { BOSSAR } from './bossdata.js';
 import { platserNu, narmasteVatten } from './platser.js';
 
@@ -313,6 +313,7 @@ function lage(v, nu) {
     vaken, spelare, bottar, inne: val.inne, pass: val.pass, dygn: val.dygn,
     borttagna: alla.filter(B => val.bottar[B.id] && val.bottar[B.id].borta).map(B => ({ id: B.id, namn: B.namn, level: levelVid(B.start) })),
     event: val.event.filter(e => e.slut === null || e.slut > nu), paket: val.paket, bossar: kommande(nu, 4),
+    framme: framme(nu, val.event, v.reg ? [...v.reg.inne.values()].flatMap(p => (p.kort.event || []).filter(e => e.typ === 'boss' && e.boss && e.fran <= nu).map(e => ({ ...e, nr: p.nr, namn: p.namn }))) : []),
     platser: platserNu(nu, val.egnaPlatser).finns.map(p => ({ id: p.id, typ: p.typ, x: p.x, y: p.y, antal: p.antal, fran: Math.round(p.fran), till: Math.round(p.till), egen: p.id[0] === 'm' })),
     dolda: val.dolda, stangda: val.stangda.filter(s => s.till > nu).map(({ id, namn, till }) => ({ id, namn, till })),
     granser: { level: LEVEL_MAX, bottar: MAX_BOTTAR, inne: MAX_INNE, omraden: OMRADEN, batar: BATTYPER, event: EVENT },

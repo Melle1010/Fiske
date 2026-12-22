@@ -47,7 +47,8 @@ window.LIVE = {
 };
 if (typeof document === 'undefined') return;
 
-// ---------- visas i spelet: rund knapp i båtvyn, list överst i de andra flikarna, och ett kort när man trycker ----------
+// ---------- visas i spelet: liten rund ikon till vänster om pengarna i båtvyn, list överst i de andra flikarna, och ett kort
+// med tiden och vad eventet innebär när man trycker ----------
 const svg = e => `<svg viewBox="0 0 80 80" aria-hidden="true">${e.typ.bild}</svg>`;
 const tid = ms => {
   const s = Math.max(1, Math.ceil(ms / 1000)); if (s < 60) return s + ' s';
@@ -57,6 +58,8 @@ const tid = ms => {
 const klocka = ms => new Date(ms).toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' }).replace(':', '.');
 const box = document.createElement('div'); box.id = 'live';
 document.querySelector('#app .top').after(box);
+const ikoner = document.createElement('div'); ikoner.id = 'liveIkoner';   // sitter på pengabrickan, så att den följer med när beloppet blir längre
+document.getElementById('pengar').append(ikoner);
 let oppet = null;                                          // kortet som visas just nu: { el, id }
 
 function ritaTid() {
@@ -64,10 +67,10 @@ function ritaTid() {
 }
 function stang() { if (oppet) oppet.el.remove(); oppet = null; }
 function rita() {
-  box.innerHTML = aktiva.map(e => `<button class="live-knapp live-${e.typ.klass}" data-live="${e.id}" aria-label="${e.typ.namn}: ${e.typ.marke(e.procent)}">
-    <span class="live-rund">${svg(e)}<b>${e.typ.marke(e.procent)}</b></span>
-    <span class="live-namn">${e.typ.namn}: ${e.typ.marke(e.procent)}</span>
-    <span class="live-tid"><span data-live-slut="${e.slut}"></span><span class="live-kvar"> kvar</span></span></button>`).join('');
+  const knapp = (e, klass, inuti) => `<button class="${klass} live-${e.typ.klass}" data-live="${e.id}" aria-label="${e.typ.namn}: ${e.typ.marke(e.procent)}">${inuti}</button>`;
+  ikoner.innerHTML = aktiva.map(e => knapp(e, 'live-ikon', svg(e))).join('');
+  box.innerHTML = aktiva.map(e => knapp(e, 'live-knapp', `<span class="live-namn">${e.typ.namn}: ${e.typ.marke(e.procent)}</span>
+    <span class="live-tid"><span data-live-slut="${e.slut}"></span> kvar</span>`)).join('');
   document.body.classList.toggle('live-turtid', LIVE.tur() > 1);
   const butik = document.querySelector('#flikar [data-v=butik]'), rea = Math.max(...Object.keys(TYPER).map(t => TYPER[t].rea ? LIVE.rea(TYPER[t].rea) : 0));
   if (butik) { if (rea) butik.dataset.rea = `−${rea} %`; else delete butik.dataset.rea; }
@@ -95,13 +98,9 @@ function visa(e) {
   oppet = { el, id: e.id };
   ritaTid();
 }
-box.addEventListener('click', ev => {
+for (const el of [box, ikoner]) el.addEventListener('click', ev => {
   const b = ev.target.closest('[data-live]'), e = b && aktiva.find(x => x.id === b.dataset.live);
-  if (!e) return;
-  // mitt i ett kast öppnas inget kort; nappar det räknas trycket som "Dra upp!", precis som överallt annars i båtvyn
-  const B = window.__bat;
-  if (B && document.querySelector('#vy-bat.aktiv') && (B.hugg() || !['ror', 'sitter'].includes(B.fiske.fas))) return;
-  visa(e);
+  if (e) visa(e);
 });
 LIVE.vidAndring(rita);
 

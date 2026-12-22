@@ -191,6 +191,8 @@ const MATT = {
 const framsteg = (k, D) => k[0] === 'kop' ? null : MATT[k[0]](D, ...k.slice(1));
 const FISK = { harr: ['en harr', 'harrar'], gadda: ['en gädda', 'gäddor'], gos: ['en gös', 'gösar'], roding: ['en röding', 'rödingar'], lax: ['en lax', 'laxar'], rodspatta: ['en rödspätta', 'rödspättor'] };
 const LOOK = { glodande: ['en glödande fisk', 'glödande fiskar'], diamant: ['en diamantfisk', 'diamantfiskar'], regnbage: ['en regnbågsfisk', 'regnbågsfiskar'], norrsken: ['en norrskensfisk', 'norrskensfiskar'], stormfodd: ['en stormfödd fisk', 'stormfödda fiskar'] };
+// i en annan värld heter några av dem något annat (fisk: ['en smaragdfisk', 'smaragdfiskar'] i varianter.js), men de räknas ihop från alla världar
+for (const g of Object.values(window.VARLD && window.VARLD.data.varianter || {})) for (const id in g) if (LOOK[id] && g[id].fisk) LOOK[id] = g[id].fisk;
 const BOSS = { storgadda: 'Storgäddan', jattemal: 'Jättemalen', urstor: 'Urstören' }, SAGA = { drakgaddan: 'Drakgäddan', sjokungen: 'Sjökungen' };
 const tusen = n => Math.round(n).toLocaleString('sv-SE'), ganger = n => n > 1 ? ` ${tusen(n)} gånger` : '';
 const TEXT = {

@@ -53,7 +53,7 @@ function typ(e) {
   if (!b || (e.omrade && !omradet(e.omrade)) || !saga && (typeof niva !== 'number' || !NIVAER[niva])) return null;
   return {
     namn: b.namn, boss: b, niva, klass: ['boss', klass(b, niva)].join(' ').trim(), omrade: e.omrade, fro, bild: IKON,
-    topp: saga ? `<span><img src="${b.img}" alt="" draggable="false"></span>` : `<span class="${niva > 1 ? '' : 'look-' + b.look}"><img src="${bildFor(b, niva)}" alt="" draggable="false"></span><b class="live-niva">Nivå ${niva}</b>`,
+    topp: saga ? `<span><img src="${b.img}" alt="" draggable="false"></span>` : `<span class="${niva > 1 ? '' : 'look-' + window.SPEL.lookKlass(b.look)}"><img src="${bildFor(b, niva)}" alt="" draggable="false"></span><b class="live-niva">Nivå ${niva}</b>`,
     text: () => `${saga ? 'En sagofisk' : b.en[niva - 1]} har kommit till ${(omradet(bossOmrade(b, { omrade: e.omrade, fro })) || window.OMRADEN[0]).namn}. Åk dit och fånga den.`,
     ga: akDit,
     nyttigt: id => !tagna[id],                           // har man fångat bossen är eventet slut för den spelaren
@@ -398,7 +398,7 @@ const FILTER = {                               // varje filter blir [matris, til
   'hue-rotate': v => { const c = Math.cos(v * Math.PI / 180), s = Math.sin(v * Math.PI / 180), S = [[-.213, -.715, .928], [.143, .14, -.283], [-.787, .715, .072]]; return [EN.map((r, i) => r.map((x, j) => LUM[j] + c * (x - LUM[j]) + s * S[i][j])), 0]; },
 };
 function farga(px, look) {
-  const el = document.createElement('div'); el.className = 'look-' + look; el.innerHTML = '<img alt="">'; el.style.display = 'none'; document.body.appendChild(el);
+  const el = document.createElement('div'); el.className = 'look-' + window.SPEL.lookKlass(look); el.innerHTML = '<img alt="">'; el.style.display = 'none'; document.body.appendChild(el);
   const steg = [...getComputedStyle(el.firstChild).filter.matchAll(/([a-z-]+)\((-?[\d.]+)(?:deg)?\)/g)].filter(m => FILTER[m[1]]).map(m => FILTER[m[1]](+m[2])); el.remove();
   if (steg.length) for (let i = 0; i < px.length; i += 4) {
     if (!px[i + 3]) continue;

@@ -37,7 +37,11 @@ const SORTER = {
   mytisk:    { namn: 'Trollvirveln',   grupp: 'orig', ger: ['mytisk'],    andel: .07, vikt: 2, hem: [], farg: [.46, .16, .8], lyser: true },
   kunglig:   { namn: 'Kungsviken',     grupp: 'orig', ger: ['kunglig'],   andel: .05, vikt: 1, hem: [], farg: [.66, .05, .1], lyser: true },
 };
-// i en annan värld heter några av varianterna något annat, och då heter och ser stränderna annorlunda ut också: { frusen: { namn, farg, hem, ritas } }
+SORTER.stormfodd.blixt = true;      // blixten() lyser upp vattnet då och då
+// I en annan värld heter några av varianterna något annat, och då heter och ser stränderna annorlunda ut också (kuster i världens varianter.js):
+//   { frusen: { namn, farg, lyser, hem: [områden], vatten: 'shadern' (också hjalp och land, se kustfarg.js), ritas(ctx, q, t, K), blixt } }
+// ritas = det som rör sig i vattnet, K = hjälpfunktionerna VERKTYG här nere. Kasta-knappens färger ligger i världens stil.css: [data-varld=amazonas] .plats-frusen.
+// Grupp, vad den ger, chansen och hur ofta den kommer är alltid Nordens.
 const EGNA = window.VARLD && window.VARLD.data.kuster || {}; for (const id in EGNA) Object.assign(SORTER[id], EGNA[id]);
 if (window.VARLD && !window.VARLD.hemma) for (const id in SORTER) if (!(EGNA[id] || {}).hem) SORTER[id].hem = [];
 for (const id in SORTER) SORTER[id].ljus = SORTER[id].lyser ? .75 : .25;      // hur mycket av nattens mörker som inte tar
@@ -190,7 +194,7 @@ function ritaVatten(gl, v) {
   for (const q of allaSyns()) {
     if (!synligt(q, B)) continue;
     if (!ritat) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); ritat = true; }
-    const vaxt = mjuk(q), bl = q.sort === 'stormfodd' && blixten(v.t);
+    const vaxt = mjuk(q), bl = UT[q.sort].blixt && blixten(v.t);
     window.KustFarg.rita(gl, v, { sort: q.sort, ljus: UT[q.sort].ljus, nat: nat(gl, q.S), fro: q.fro, mitt: punkt(q.S, q.c - halva(q) * .52, BRED * .5).slice(0, 2), bred: (q.bred || BRED) * (.35 + .65 * vaxt), halva: halva(q) * (.3 + .7 * vaxt), c: q.c, syn: vaxt * tat(q), blixt: q.mangd ?? (bl ? bl.kraft : 0) });
   }
   if (ritat) gl.disable(gl.BLEND);
@@ -318,9 +322,10 @@ RITA.guld = RITA.diamant = (ctx, q, t) => {
   ctx.globalAlpha = a * .5; for (let i = 0; i < 2 + q.mangd; i++) { const [x, y, h] = simmar(q, i + 231, t, 90, 170 * D, 400 * D); fisk(ctx, x, y, h, 138 - i * 12, t * .9 + i, farg); }
   ctx.globalAlpha = a * .85; ctx.fillStyle = ljus; for (let i = 0; i < 2 + 3 * q.mangd; i++) { const p = stund(q, i + 240, t, 2.4 + i % 3 * .7, 90 * D, 430 * D); stjarna(ctx, p.x, p.y, (34 + 12 * (i % 3)) * Math.sin(p.u * 3.14)); }
 };
+const VERKTYG = { fisk, simmar, stund, sken, stjarna, punkt, halva, bukt, slump, sstep, blixten, morker: () => window.DYGN ? window.DYGN.morker : 0 };      // till andra världars egna områden
 // ritas på vattnet i båtvyn, före båtarna (bat.js): först de som mörknar på natten, sedan de som lyser
 function rita(ctx, t, lyser) {
-  const B = window.__bat; for (const q of allaSyns()) { if (!!UT[q.sort].lyser !== lyser || !synligt(q, B)) continue; ctx.save(); ctx.globalAlpha = mjuk(q) ** 2 * tat(q); RITA[q.sort](ctx, q, t); ctx.restore(); }
+  const B = window.__bat; for (const q of allaSyns()) { if (!!UT[q.sort].lyser !== lyser || !synligt(q, B)) continue; ctx.save(); ctx.globalAlpha = mjuk(q) ** 2 * tat(q); (UT[q.sort].ritas || RITA[q.sort])(ctx, q, t, VERKTYG); ctx.restore(); }
 }
 // i webbläsarens konsol: Kuster.prova('frusen') lägger ett område på den närmaste stranden, helt nytt varje gång
 function prova(sort, antal = 6) {

@@ -49,8 +49,8 @@
 .saml-rad img{width:31px;height:38px;object-fit:contain}
 .saml-rad b{color:#ffe07a}
 
-/* sjöns namn när man åker in i den */
-.omr-namn.pokal-namn{padding-left:62px;background:rgba(20,36,61,.78) var(--pokal) 16px 50%/auto 46px no-repeat;box-shadow:inset 0 0 0 3px #f2b630}
+/* sjöns namn i guld när man åker in i den (omraden.css) */
+.omr-namn.pokal-namn{color:#ffd75e}
 
 /* firandet */
 .skym.saml-fest{flex-direction:column;gap:0;padding:max(10px,env(safe-area-inset-top)) 16px max(20px,env(safe-area-inset-bottom));overflow:hidden;background:radial-gradient(ellipse at 50% 38%,var(--sj1),var(--sj2) 48%,#030a14 100%)}

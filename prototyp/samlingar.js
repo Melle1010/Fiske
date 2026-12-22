@@ -2,7 +2,7 @@
 // Har man fångat alla arter som finns i en sjö får man sjöns pokal, och fiskarna man fångar där är värda lite mer för alltid.
 // En art räknas var man än fångade den, så gamla sparade spel får sina pokaler direkt (utan firande, de står i Index).
 // Syns på så få ställen som möjligt: valet Sjöar i Index, en rad när man får en ny art, firandet när en sjö blir klar
-// och en liten pokal bredvid sjöns namn när man åker in i den.
+// och sjöns namn i guld när man åker in i den.
 // Sparas i S.pokaler = { områdesid: när (ms) }. En pokal man har fått försvinner aldrig, inte ens om sjön får fler arter senare.
 (() => {
 const BONUS = .05;              // så mycket mer är fiskarna värda i en sjö som är klar
@@ -66,8 +66,8 @@ function rad(f) {
   const o = sjo(f.omrade) || SJOAR.find(o => o.arter.some(a => a.id === f.sp)); if (!o || !o.arter.some(a => a.id === f.sp)) return '';
   return `<p class="saml-rad"><img src="${o.bild}" alt=""><b>${antal(o)}</b> av ${o.arter.length} i ${esc(o.namn)}</p>`;
 }
-// sjöns namn när man åker in i den (omraden.js)
-function skylt(el, id) { const k = klar(id); el.classList.toggle('pokal-namn', k); if (k) el.style.setProperty('--pokal', `url(${sjo(id).bild})`); }
+// sjöns namn när man åker in i den (omraden.js): guldtext när man har pokalen, annars som vanligt
+function skylt(el, id) { el.classList.toggle('pokal-namn', klar(id)); }
 
 // ---------- firandet ----------
 // Sjöns alla fiskar simmar in i en virvel, det blixtrar till och pokalen stiger upp i mitten. Fiskarna fortsätter att simma runt den.

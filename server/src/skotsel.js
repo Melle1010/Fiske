@@ -20,6 +20,8 @@
 //            { gor: 'nyplats', id, typ, x, y, antal, minuter }       lägger ut en egen guld- eller diamantplats (typ: 'guld' | 'diamant') på
 //                                                                    närmaste öppna vatten. antal = fångster för varje spelare
 //            { gor: 'tabortplats', id }                              tar bort en egen plats
+//            { gor: 'nykust', id, sort, x, y, antal, minuter }       lägger ut ett eget kustområde (kuster.js) på den närmaste stranden
+//            { gor: 'tabortkust', id }                               tar bort det
 //            { gor: 'nyttevent', id, event: [{ event, procent, minuter, visa, start? }] }
 //                                                                    startar liveevent för alla spelare (event() i register.js).
 //                                                                    minuter: null = tills vidare, visa: false = märks inte i spelet.
@@ -46,15 +48,17 @@ import { gava, event, bossdel, EVENT, MAX_GAVOR } from './register.js';
 import { framme, kommande } from './bossar.js';
 import { BOSSAR, SAGOR } from './bossdata.js';
 import { platserNu, narmasteVatten } from './platser.js';
+import { kusterNu, kustmitt, narmasteKust, kustnamn } from './kuster.js';
 
-const MAX_BOTTAR = 40, MAX_INNE = 20, MAX_DOLDA = 500, MAX_STANGDA = 200, MAX_MINUTER = 24 * 60, MAX_PLATSER = 30, MAX_EVENT = 40, MAX_PAKET = 20, TILLS_VIDARE = 9e15;
+const MAX_BOTTAR = 40, MAX_INNE = 20, MAX_DOLDA = 500, MAX_STANGDA = 200, MAX_MINUTER = 24 * 60, MAX_PLATSER = 30, MAX_KUSTER = 20, MAX_EVENT = 40, MAX_PAKET = 20, TILLS_VIDARE = 9e15;
 
 // Det som är ändrat från dashboarden. Sparas i objektets lagring (nyckeln "skotsel").
 // bottar = ändringar per bott, egna = nya bottar, dolda = namn som inte visas,
 // egnaPlatser = guld- och diamantplatser som Melvin har lagt ut, som i platser.js. Deras id börjar på m, det känner spelet igen dem på.
+// egnaKuster = kustområden som Melvin har lagt ut, som i kuster.js. Deras id börjar också på m.
 // event = liveevent för alla: { id, typ, procent, visa, start, slut, boss?, niva?, omrade? } (slut: null = tills vidare), paket = { namn, event: [{ event, procent, minuter, visa }] }
 // stangda = [{ id, nat, namn, till }], nat = spelarens nätadress. Den tas bort när tiden är slut (alarm i index.js) och visas aldrig.
-export const tomt = () => ({ bottar: {}, egna: [], inne: INNE, dolda: [], stangda: [], pass: PASSTID, dygn: DYGN, egnaPlatser: [], event: [], paket: [] });
+export const tomt = () => ({ bottar: {}, egna: [], inne: INNE, dolda: [], stangda: [], pass: PASSTID, dygn: DYGN, egnaPlatser: [], egnaKuster: [], event: [], paket: [] });
 
 const nyckel = namn => namn.toLowerCase();
 export const visatNamn = (val, namn, dold = false) => namn && (dold || val.dolda.some(d => nyckel(d) === nyckel(namn))) ? RESERV : namn;
@@ -188,6 +192,21 @@ function gor(v, k, nu) {
       const p = val.egnaPlatser.find(p => p.id === k.id && p.till > nu); krav(p, 'Den platsen har redan försvunnit.');
       val.egnaPlatser = val.egnaPlatser.filter(q => q !== p); logg = `Tog bort en ${p.typ}plats`; break;
     }
+    case 'nykust': {
+      krav(typeof k.id === 'string' && /^m[a-z0-9]{6,14}$/.test(k.id), 'Fel id.');
+      if (val.egnaKuster.some(p => p.id === k.id)) return null;
+      krav(kustnamn(k.sort), 'Välj vilken sorts kustområde det ska vara.'); krav(Number.isFinite(k.x) && Number.isFinite(k.y), 'Välj en plats på kartan.');
+      krav(Number.isInteger(k.antal) && k.antal >= 1 && k.antal <= 50, 'Skriv ett antal fångster mellan 1 och 50.');
+      krav(Number.isInteger(k.minuter) && k.minuter >= 1 && k.minuter <= 10080, 'Skriv en tid mellan 1 minut och 7 dygn.');
+      val.egnaKuster = val.egnaKuster.filter(p => p.till > nu); krav(val.egnaKuster.length < MAX_KUSTER, `Det går att ha högst ${MAX_KUSTER} egna kustområden samtidigt.`);
+      const dar = narmasteKust(k.x, k.y); krav(!val.egnaKuster.some(p => p.o === dar.o && p.str === dar.str), 'Det ligger redan ett eget område vid den stranden. Välj en annan eller ta bort det först.');
+      val.egnaKuster.push({ id: k.id, sort: k.sort, ...dar, antal: k.antal, fran: nu, till: nu + k.minuter * 60e3 });
+      logg = `La ut kustområdet ${kustnamn(k.sort)}: ${k.antal} fångster, ${k.minuter} minuter`; break;
+    }
+    case 'tabortkust': {
+      const p = val.egnaKuster.find(p => p.id === k.id && p.till > nu); krav(p, 'Det området har redan försvunnit.');
+      val.egnaKuster = val.egnaKuster.filter(q => q !== p); logg = `Tog bort kustområdet ${kustnamn(p.sort)}`; break;
+    }
     case 'nyttevent': {
       krav(typeof k.id === 'string' && /^e[a-z0-9]{6,14}$/.test(k.id), 'Fel id.'); krav(Array.isArray(k.event) && k.event.length && k.event.length <= 30, 'Kryssa i minst ett event.');
       if (val.event.some(e => e.id.startsWith(k.id))) return null;
@@ -315,6 +334,7 @@ function lage(v, nu) {
     event: val.event.filter(e => e.slut === null || e.slut > nu), paket: val.paket, bossar: kommande(nu, 4),
     framme: framme(nu, val.event, v.reg ? [...v.reg.inne.values()].flatMap(p => (p.kort.event || []).filter(e => e.typ === 'boss' && e.boss && e.fran <= nu).map(e => ({ ...e, nr: p.nr, namn: p.namn }))) : []),
     platser: platserNu(nu, val.egnaPlatser).finns.map(p => ({ id: p.id, typ: p.typ, x: p.x, y: p.y, antal: p.antal, fran: Math.round(p.fran), till: Math.round(p.till), egen: p.id[0] === 'm' })),
+    kuster: kusterNu(nu, val.egnaKuster).map(p => { const [x, y] = kustmitt(p); return { id: p.id, sort: p.sort, x, y, antal: p.antal, fran: Math.round(p.fran), till: Math.round(p.till), egen: p.id[0] === 'm' }; }),
     dolda: val.dolda, stangda: val.stangda.filter(s => s.till > nu).map(({ id, namn, till }) => ({ id, namn, till })),
     granser: { level: LEVEL_MAX, bottar: MAX_BOTTAR, inne: MAX_INNE, omraden: OMRADEN, batar: BATTYPER, event: EVENT },
   };

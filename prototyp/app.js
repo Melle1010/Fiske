@@ -245,7 +245,7 @@ function valjModif(lista, faktor, tur) {
 function rollCatch(omrade, spo, bete, plats) {
   const om = omrade && typeof omrade === 'object' ? omrade : OMRADEN[omrade];
   const sp = hamta(SPON, spo, 'start'), bt = hamta(BETEN, bete, 'mask'), pl = plats || {};
-  const tur = (S.tur ? 20 : 1) * (sp.tur || 1) * (bt.tur || 1) * (pl.tur || 1);
+  const tur = (S.tur ? 20 : 1) * (sp.tur || 1) * (bt.tur || 1) * (pl.tur || 1) * (window.LIVE ? window.LIVE.tur() : 1);   // LIVE = liveevent med extra tur
   const sallsynt = x => x.r && x.r !== 'vanlig' ? tur : 1;
   // art: områdets arter (eller alla), viktat efter artens sällsynthet, områdets vikt och betet
   const bv = id => bt.arter && bt.arter[id] || 1;

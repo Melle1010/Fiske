@@ -58,6 +58,7 @@ const GOR = {
   tur: g => event('extratur', g),
   rea: g => event('batrea', g),
   flytta: g => Date.now() - oppnat < 6000 ? false : window.__bat && Number.isFinite(g.x) && Number.isFinite(g.y) ? window.__bat.flytta(g.x, g.y) : true,
+  omladdning: () => { if (window.Uppdatering) window.Uppdatering.bedd(); },              // laddar om spelet vid nästa lugna läge (uppdatering.js)
   namn: g => { const n = window.PROFIL.stada(g.namn || ''); if (n) S().profil.namn = n; },
 };
 let ko = [], oppnat = 0;                 // oppnat: när ett område senast öppnades. Bommen ska hinna upp innan båten flyttas dit.

@@ -255,7 +255,7 @@ function flyttkarta(id, kommando, klar) {
 
 // ---------------- gåvor ----------------
 const gavotext = g => ({ pengar: () => kr(g.antal), sak: () => ['spo', 'bete', 'bat'].map(t => (SPEL[t].find(x => x[0] === g.sak) || [])[1]).find(Boolean) || g.sak, omrade: () => 'Området ' + namnet('omr', g.omrade), fisk: () => fisknamn([g.sp, g.storlek, g.look, g.orig]),
-  tur: () => `Extra tur ${g.procent} %, ${lang(g.minuter * 60)}`, rea: () => `Båtrabatt ${g.procent} %, ${lang(g.minuter * 60)}`, flytta: () => 'Båten flyttas till ' + (omrade(g.x, g.y) || 'kartan'), namn: () => 'Nytt namn: ' + g.namn })[g.typ]();
+  tur: () => `Extra tur ${g.procent} %, ${lang(g.minuter * 60)}`, rea: () => `Båtrabatt ${g.procent} %, ${lang(g.minuter * 60)}`, flytta: () => 'Båten flyttas till ' + (omrade(g.x, g.y) || 'kartan'), namn: () => 'Nytt namn: ' + g.namn, omladdning: () => 'Omladdning av spelet' })[g.typ]();
 // formulären för att ge något. vilka() ger spelarnas nr, till() deras namn, har() det spelaren redan har (null när det är flera)
 function gavor(p, vilka, till, har) {
   const ge = (text, gava) => gorknapp(text, () => { const nr = vilka(); if (!nr.length) { status('Markera minst en spelare i listan först.', true); return null; } return { gor: 'ge', nr, id: slumpid('g'), gava: gava() }; }, () => 'Skickat till ' + till() + '. Kommer fram när spelaren är inne och inte fiskar.');
@@ -323,9 +323,10 @@ const VYER = {
     const f = flyttkarta('gFlytta', p => p && ({ gor: 'ge', nr: [nr], id: slumpid('g'), gava: { typ: 'flytta', ...p } }), () => 'Båten flyttas när spelaren är inne och inte fiskar.');
     const nyttNamn = el('input', { type: 'text', id: 'sNamn', maxLength: 16, autocomplete: 'off' }), ant = el('textarea', { id: 'sAnt', rows: 3, maxLength: 300 }), dolj = el('span'), stang = el('span');
     const tid = val('sTid', [[60, '1 timme'], [1440, '1 dygn'], [10080, '1 vecka'], [43200, '30 dagar'], ['', 'Tills vidare']]);
+    const ladda = gorknapp('Ladda om', () => ({ gor: 'ge', nr: [nr], id: slumpid('g'), gava: { typ: 'omladdning' } }), 'Spelet laddas om vid nästa lugna stund, aldrig mitt i en fångst.'), laddaText = el('span', { class: 'gra' });
     const hantera = el('fieldset', {}, el('legend', {}, 'Hantera'),
       rad('Byt namn', 'sNamn', nyttNamn, gorknapp('Byt', () => ({ gor: 'ge', nr: [nr], id: slumpid('g'), gava: { typ: 'namn', namn: nyttNamn.value } }), () => 'Namnet byts när spelaren är inne.', () => { nyttNamn.value = ''; })),
-      rad('Namnet för andra', null, dolj), rad('Koppla bort', 'sTid', stang),
+      rad('Namnet för andra', null, dolj), rad('Ladda om spelet', null, ladda, laddaText), rad('Koppla bort', 'sTid', stang),
       rad('Anteckning', 'sAnt', el('div', {}, ant, gorknapp('Spara anteckning', () => ({ gor: 'anteckna', nr, text: ant.value }), 'Anteckningen är sparad.'))),
       rad('Ta bort', null, saker('Ta bort ur registret', 'Allt som är sparat här om spelaren tas bort. Spelet på telefonen påverkas inte. Säker?', { gor: 'glom', nr }, 'Spelaren är borttagen ur registret.', () => { location.hash = 'spelare'; })),
       el('p', { class: 'gra' }, 'En bortkopplad spelare kan fortsätta spela, men ser inga andra och syns inte.'));
@@ -351,6 +352,7 @@ const VYER = {
       const n = [d.dold, stangd].join(); if (n !== sagt) { sagt = n;
         dolj.replaceChildren(d.dold ? 'Visas som Fiskare. ' : 'Visas som vanligt. ', d.dold ? gorknapp('Visa namnet', { gor: 'doljspelare', nr, pa: false }, 'Namnet visas igen.') : gorknapp('Dölj namnet', { gor: 'doljspelare', nr, pa: true }, 'Namnet är dolt.'));
         stang.replaceChildren(...(stangd ? ['Är bortkopplad. ', gorknapp('Släpp in', { gor: 'slappspelare', nr }, 'Spelaren får komma in igen, inom fem minuter.')] : [tid, ' ', gorknapp('Koppla bort', () => ({ gor: 'stangspelare', nr, minuter: tid.value ? +tid.value : null }), 'Spelaren är bortkopplad.')])); }
+      ladda.disabled = !s; laddaText.textContent = s ? '' : 'Går bara när spelaren är inne. Den senaste versionen kommer ändå när spelet öppnas.';
       if (forst) { ant.value = d.anteckning; forst = false; }
       fangster.rita(d.fangster); dagar.rita(d.dagar); hink.rita(d.hink); akv.rita(d.akv); idx.rita(d.idx); logg.rita(d.logg);
     } };

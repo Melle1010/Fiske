@@ -10,6 +10,8 @@ self.addEventListener('fetch', e => {
   // Spelets egna filer kontrolleras alltid mot servern. Annars kan webbläsaren blanda nya och upp till 10 minuter gamla filer
   // precis efter en uppdatering, och då passar de inte ihop (så fastnade båten 2026-12-22). Oförändrade filer hämtas inte om.
   const url = new URL(e.request.url), egen = url.origin === location.origin;
+  // uppdatering.js kollar om det finns en ny version. De svaren ska aldrig komma från kopian, och inte sparas där bland den gamla versionens filer.
+  if (egen && e.request.cache === 'no-store' && !url.pathname.endsWith('/live.json')) return;
   const namn = egen ? url.origin + url.pathname : e.request;   // utan ?v=..., så att bara den senaste versionen sparas
   e.respondWith(
     fetch(e.request, egen ? { cache: 'no-cache' } : {}).then(svar => {

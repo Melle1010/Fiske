@@ -124,6 +124,7 @@ export function gava(g, krav) {
     case 'fisk': krav(ord(g.sp) && ord(g.storlek) && ord(g.look) && ord(g.orig), 'Välj en fisk.'); return { typ: 'fisk', sp: g.sp, storlek: g.storlek, look: g.look, orig: g.orig };
     case 'tur': case 'rea': return { typ: g.typ, procent: n(g.procent, 1, g.typ === 'rea' ? 90 : 500, g.typ === 'rea' ? 'Skriv en rabatt mellan 1 och 90 %.' : 'Skriv mellan 1 och 500 % extra tur.'), minuter: n(g.minuter, 1, 10080, 'Skriv en tid mellan 1 minut och 7 dygn.') };
     case 'flytta': return { typ: 'flytta', x: n(g.x, 0, 32000, 'Välj en plats på kartan.'), y: n(g.y, 0, 22000, 'Välj en plats på kartan.') };
+    case 'omladdning': return { typ: 'omladdning' };
     case 'namn': { const namn = rentNamn(g.namn); krav(namn !== RESERV, 'Det namnet går inte att använda.'); return { typ: 'namn', namn }; }
   }
   krav(false, 'Den gåvan finns inte.');

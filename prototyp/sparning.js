@@ -90,5 +90,8 @@ function kollaAnnatFonster() {
 }
 if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (!document.hidden) kollaAnnatFonster(); });
 
-window.SPARNING = { NYCKEL, KOPIA, TRASIG, ladda, spara, reparera, tolka };
+// Sparar och laddar om spelet till en ny version (uppdatering.js). Har ett annat fönster spelat vidare är det dess sparade spel som gäller.
+function laddaOm(S) { if (kollaAnnatFonster()) return; spara(S); location.reload(); }
+
+window.SPARNING = { NYCKEL, KOPIA, TRASIG, ladda, spara, reparera, tolka, laddaOm };
 })();

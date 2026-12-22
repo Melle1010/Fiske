@@ -65,7 +65,7 @@ spelare, så att gratisnivåns 100 000 rader per dag räcker. Spelaren känns ig
 (`S.profil.id`). Det lämnar aldrig servern: dashboarden ser bara ett löpnummer. Den som inte har spelat på 180 dagar (`GLOM`) tas bort.
 Det som sparas står i `../prototyp/integritetspolicy.html`. **Börjar spelet skicka mer måste den ändras samtidigt.**
 
-**Gåvor** (pengar, utrustning, områden, fiskar, tur, rabatt, nytt namn, flyttad båt) väntar på servern tills spelet har svarat
+**Gåvor** (pengar, utrustning, områden, fiskar, tur, rabatt, nytt namn, flyttad båt, och en omladdning av spelet) väntar på servern tills spelet har svarat
 `{ fatt: [id] }`. Spelet minns id:na i sparningen (`S.fatt`), så inget kommer fram två gånger. Det går bara att ge, aldrig att ta bort
 något ur ett sparat spel: `gava()` stoppar allt annat, och spelet tar inte emot det heller.
 

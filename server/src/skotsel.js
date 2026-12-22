@@ -20,6 +20,7 @@
 //                                                                    närmaste öppna vatten. antal = fångster för varje spelare
 //            { gor: 'tabortplats', id }                              tar bort en egen plats
 //            { gor: 'ge', nr: [nr], id, gava }                       ger spelare något (gava() i register.js). id väljs av sidan
+//                                                                    gava { typ: 'omladdning' } laddar om spelet vid nästa lugna läge
 //            { gor: 'angragava', nr, id }                            tar tillbaka en gåva som inte har kommit fram
 //            { gor: 'anteckna', nr, text }                           Melvins egen anteckning om en spelare
 //            { gor: 'doljspelare', nr, pa }                          spelaren syns alltid som "Fiskare", vad hen än heter
@@ -198,7 +199,7 @@ function gor(v, k, nu) {
 }
 
 const gavotext = g => ({ pengar: () => g.antal.toLocaleString('sv-SE') + ' kr', sak: () => 'utrustning: ' + g.sak, omrade: () => 'område: ' + g.omrade, fisk: () => 'en fisk: ' + g.sp, tur: () => `${g.procent} % extra tur i ${g.minuter} min`,
-  rea: () => `${g.procent} % rabatt på båtar i ${g.minuter} min`, flytta: () => 'flyttad båt', namn: () => 'nytt namn' })[g.typ]();
+  rea: () => `${g.procent} % rabatt på båtar i ${g.minuter} min`, flytta: () => 'flyttad båt', namn: () => 'nytt namn', omladdning: () => 'en omladdning av spelet' })[g.typ]();
 // Kommandona för en eller flera spelare i registret. Ger false om kommandot är ett annat.
 function spelarna(v, k, nu) {
   if (!['ge', 'angragava', 'anteckna', 'doljspelare', 'stangspelare', 'slappspelare', 'glom'].includes(k.gor)) return false;
@@ -209,6 +210,7 @@ function spelarna(v, k, nu) {
     krav(typeof k.id === 'string' && /^g[a-z0-9]{6,16}$/.test(k.id), 'Fel id.');
     const g = gava(k.gava, krav), alla = nr.map(n => R.hamta(n)).filter(Boolean); krav(alla.length, 'Spelaren finns inte längre.');
     krav(alla.every(p => p.admin.gavor.length < MAX_GAVOR), `En spelare har redan ${MAX_GAVOR} gåvor som väntar.`);
+    if (g.typ === 'omladdning') krav(alla.every(p => [...v.batar.values()].some(b => b.nr === p.nr)), 'Spelaren är inte inne. Den senaste versionen kommer ändå nästa gång spelet öppnas.');
     for (const p of alla) { if ([...p.admin.gavor, ...p.admin.fatt].some(x => x.id === k.id)) continue; p.admin.gavor.push({ id: k.id, t: nu, ...g }); klar(p, 'Gav ' + gavotext(g)); }
     return true;
   }

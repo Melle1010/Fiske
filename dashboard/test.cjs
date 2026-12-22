@@ -66,6 +66,9 @@ const spelare = (namn, level, plats, rapport) => new Promise(ok => {
   await s.selectOption('#gArt', 'gadda'); await s.selectOption('#gLo', 'guldig'); await tryck('Fisk', 'Ge'); await svar('Skickat'); await tryck('Extra tur', 'Ge'); await tryck('Rabatt på båtar', 'Ge'); await s.fill('#sNamn', 'Nya Evert'); await tryck('Byt namn', 'Byt'); await svar('Namnet byts'); await s.waitForFunction(() => document.getElementById('sNamn').value === '');
   await s.locator('.kan').click({ position: { x: 150, y: 200 } }); await s.click('#gFlytta'); await svar('Båten flyttas'); for (let i = 0; i < 30 && eva.gavor.length < 8; i++) await vanta(200);
   assert.deepStrictEqual(eva.gavor.map(g => g.typ), ['pengar', 'sak', 'omrade', 'fisk', 'tur', 'rea', 'namn', 'flytta']); assert.deepStrictEqual([eva.gavor[3].sp, eva.gavor[3].look, eva.gavor[4].procent, eva.gavor[5].minuter], ['gadda', 'guldig', 50, 60]);
+  // ladda om spelet: bara den som är inne
+  await tryck('Ladda om spelet', 'Ladda om'); await svar('nästa lugna stund'); for (let i = 0; i < 30 && eva.gavor.length < 9; i++) await vanta(200); assert.strictEqual(eva.gavor[8].typ, 'omladdning'); await text('Omladdning av spelet');
+  await ga('spelare'); await rad('Farfar Bo').locator('a').click(); await text('Går bara när spelaren är inne'); assert(await faltrad('Ladda om spelet').getByRole('button').isDisabled());
   // anteckning, dölj, koppla bort, släpp in
   await ga('spelare'); await rad('Elak Kalle').locator('a').click(); await s.waitForSelector('h2:has-text("Elak Kalle")'); await s.fill('#sAnt', '<b>Håll koll'); await tryck('Anteckning', 'Spara anteckning'); await svar('sparad'); assert.strictEqual(await uppg('Anteckning'), '<b>Håll koll');
   await tryck('Namnet för andra', 'Dölj namnet'); await svar('dolt'); await vanta(600); assert([...eva.namn.values()].includes('Fiskare') && [...eva.namn.values()].filter(n => n === 'Elak Kalle').length === 0, 'andra ser Fiskare');

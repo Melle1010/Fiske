@@ -10,6 +10,12 @@
 .fangst.saga .band.regn{background:linear-gradient(100deg,#5a45d6,#16a89a 35%,#c86bd6 68%,#5a45d6);background-size:250% 100%}
 .fangst.saga .raknare{grid-template-columns:repeat(2,minmax(0,1fr))}
 
+/* fisken flyger från 3D-vyn in i kortet, och världen bakom tonas ner lugnt */
+#lager .skym.saga-in{background:rgba(9,7,36,.78);-webkit-backdrop-filter:none;backdrop-filter:none;animation:sagain 1s ease-out}
+@keyframes sagain{from{background-color:rgba(9,7,36,0)}}
+.saga-klon{position:fixed;z-index:5;pointer-events:none;height:auto;will-change:transform;filter:drop-shadow(0 6px 10px rgba(10,6,50,.55))}
+.stralfalt.sagans{background:repeating-conic-gradient(var(--sagans) 0 7deg,transparent 7deg 16deg);opacity:.3}
+
 /* hinken och akvariet */
 .tema-saga{--txt:#dcd3ff;--ring:#5a4bc4;background:linear-gradient(170deg,#5747c4 0%,#2b2482 50%,#141250 100%);--bgk:#0f0d3f}
 .tema-saga::before{opacity:.4;background:radial-gradient(circle,#fff 0 1.2px,transparent 2px) 0 0/34px 30px,radial-gradient(circle,rgba(255,240,190,.8) 0 .8px,transparent 1.6px) 17px 11px/23px 27px}

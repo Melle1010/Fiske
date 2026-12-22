@@ -738,6 +738,26 @@ function flygMynt(fran, belopp, vant) {
   setTimeout(() => { if (vant === pengarAnim) raknaPengar(Math.max(500, antal * 70), belopp); }, 560);
 }
 
+// Tvärtom: mynten flyger ur pengabrickan till x, y och siffran räknar ner. Pengarna är redan dragna och sparade (guldhajen, haj.js)
+function tappaEffekt(x, y, belopp) {
+  const [sx, sy] = centrum($('#pengar')), antal = Math.min(16, 4 + Math.round(Math.log10(belopp + 1) * 3));
+  for (let i = 0; i < antal; i++) {
+    const d = document.createElement('div');
+    d.style.cssText = 'position:fixed;left:0;top:0;width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff1a8,#f7c948 45%,#b9851a);z-index:65;pointer-events:none;box-shadow:0 2px 0 #8a5d00';
+    document.body.appendChild(d);
+    const tx = x + slump(-30, 30), ty = y + slump(-14, 14), vx = sx + (tx - sx) * .35 + slump(-30, 30), vy = sy + (ty - sy) * .35 + slump(-30, 30);
+    d.animate([{ transform: `translate(${sx - 13}px,${sy - 13}px) scale(.5)`, offset: 0 }, { transform: `translate(${vx - 13}px,${vy - 13}px) scale(1.1)`, offset: .35 }, { transform: `translate(${tx - 13}px,${ty - 13}px) scale(.7)`, offset: 1 }],
+      { duration: 420 + i * 25, delay: i * 22, easing: 'cubic-bezier(.4,0,.7,1)', fill: 'backwards' }).finished.then(() => { d.remove(); LJ.mynt(i); });
+  }
+  const fran = pengarVisat === null ? S.pengar + belopp : pengarVisat, id = ++pengarAnim, tal = $('#pengarTal'); pengarRaknar = true;
+  $('#pengar').style.transform = $('#pengar').style.transition = '';   // om den var mitt i en uppräkning
+  anim(700, k => {
+    if (id !== pengarAnim) return;
+    pengarVisat = k < 1 ? fran + (S.pengar - fran) * (1 - Math.pow(1 - k, 2)) : S.pengar;
+    tal.textContent = Math.round(pengarVisat).toLocaleString('sv-SE');
+  }).then(() => { if (id === pengarAnim) pengarRaknar = false; });
+}
+
 // Pengabrickan: visat värde räknas mjukt mot S.pengar och växer en stund medan det räknar.
 let pengarVisat = null, pengarAnim = 0, pengarRaknar = false;
 function raknaPengar(tid, belopp) {
@@ -954,7 +974,7 @@ function likadanFisk([sp, storlek, look, orig, kg, pris], boss, niva) {
   if (!kandFisk({ sp, storlek, look, orig }) || !(kg > 0) || !(pris > 0)) return null;
   return { ...skapaFisk(sp, storlek, look, orig), kg, pris, ...(boss && window.Boss && window.Boss.BOSSAR[boss] && { boss, ...(niva > 1 && window.Boss.NIVAER[niva] && { bossNiva: niva }) }) };
 }
-window.SPEL = { get S() { return S; }, spara, geFisk, likadanFisk, saljEffekt, fiskbild, fiskFil, fiskNamn, chips, postKlass, ritaPengar, ritaHink, ritaAllt, toast, kr, vikt, esc, SP, LJ, burst, centrum, passa };
+window.SPEL = { get S() { return S; }, spara, geFisk, likadanFisk, saljEffekt, tappaEffekt, fiskbild, fiskFil, fiskNamn, chips, postKlass, ritaPengar, ritaHink, ritaAllt, toast, kr, vikt, esc, SP, LJ, burst, centrum, passa };
 
 ritaAllt();
 }

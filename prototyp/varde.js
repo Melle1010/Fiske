@@ -212,5 +212,5 @@ function folj(el, pris) {
   if (!lugn) requestAnimationFrame(steg);
 }
 
-window.Varde = { folj, niva, GRANS };
+window.Varde = { folj, niva, GRANS, mynt };
 })();

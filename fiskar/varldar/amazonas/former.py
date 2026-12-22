@@ -95,7 +95,8 @@ class Rit(Builder):
             rk = s.get('stral', 'rgba(35,28,10,.4)'); w = s.get('sw', 1.7); ut += f'<g clip-path="url(#{cid})" stroke="{rk}" fill="none" stroke-linecap="round"><path d="{rd}" stroke-width="{w}"/><path d="{tj}" stroke-width="{w*1.7:.1f}"/></g>'
         ut += f'<path d="{d}" fill="none" stroke="rgba(30,25,10,.2)" stroke-width="1.4"/>'
         if s.get('stor'): col, w = s['stor']; a, b = bas[0], tip[0]; ut += horn(self, a[0], a[1], math.degrees(math.atan2(a[1] - b[1], b[0] - a[0])), math.hypot(a[0] - b[0], a[1] - b[1]) * 1.02, w, col, 6 if sida == 'rygg' else -6)      # kraftig tagg längst fram
-        for u, l, col in s.get('trad', []): x, y = M(u, .955); ut += self.tom(x, y, 180 + (-1 if sida == 'rygg' else 1) * s.get('tradv', 24), l, (18 if sida == 'rygg' else -18), 7, col)
+        for u, l, col in s.get('trad', []):       # långa trådar: de fortsätter åt samma håll som strålen och svänger sedan bakåt
+            (x, y), (xa, ya) = M(u, .9), M(u, .3); a = math.degrees(math.atan2(ya - y, x - xa)) % 360; ut += self.tom(x, y, a, l, 180 + sg * s.get('tradv', 8) - a, 7, col)
         return ut
 
     def tom(self, x, y, a, l, boj, w, col, ljus=True):

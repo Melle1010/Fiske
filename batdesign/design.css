@@ -1,0 +1,82 @@
+/* Designa båten: 3D-vyn överst och menyn under (stående), eller menyn till höger (liggande). Samma stil som resten av spelet. */
+.bd{position:fixed;inset:0;z-index:50;display:none;flex-direction:column;background:#cfe5f4}
+.bd.oppen{display:flex;animation:tona .25s}
+.bd-scen{position:relative;flex:1;min-height:0;margin-bottom:-30px}
+.bd-scen canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;opacity:0;transition:opacity .3s}
+.bd.redo .bd-scen canvas{opacity:1}
+.bd-scen canvas:active{cursor:grabbing}
+.bd-slump{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;width:76px;height:76px;border:none;border-radius:24px;background:#fff;color:#7a3fb0;box-shadow:0 4px 0 var(--kant);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:15px;font-weight:900;cursor:pointer}
+.bd-slump svg{width:34px;height:34px}
+.bd-slump:active{transform:translateY(4px);box-shadow:none}
+.bd-slump:active svg{transform:rotate(40deg)}
+
+.bd-panel{position:relative;flex:none;display:flex;flex-direction:column;height:min(56%,470px);background:var(--bg);border-radius:30px 30px 0 0;padding:10px 12px max(16px,env(safe-area-inset-bottom));box-shadow:0 -6px 24px rgba(20,36,61,.16)}
+.bd-flikar{margin:0;padding:6px;gap:4px;border-radius:24px}
+.bd-flikar button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:62px;padding:4px 0;border-radius:19px;font-size:16px}
+.bd-flikar .seg-ikon{width:32px;height:27px}
+.bd-flikar button.vald{background:var(--bla);color:#fff}
+.bd-info{position:relative;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 12px;padding:10px 8px 8px;min-height:44px;font-size:17px;color:var(--ink2);line-height:1.25}
+.bd-info b{font-size:20px;font-weight:900;color:var(--ink)}
+.bd-info em{font-style:normal;color:var(--ink)}
+.bd-stapel{flex:0 0 100%;height:9px;margin-top:6px;border-radius:9px;background:#fff;overflow:hidden}
+.bd-stapel i{display:block;height:100%;border-radius:9px;background:var(--gron)}
+.bd-rutor{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:min-content;gap:9px;padding:2px 3px 12px;scrollbar-width:none}
+.bd-rutor::-webkit-scrollbar{display:none}
+.bd-rutor.bd-farg{grid-template-columns:repeat(4,minmax(0,1fr))}
+.bd-rutor button{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 4px 7px;border:3px solid transparent;border-radius:20px;background:#fff;box-shadow:0 3px 0 var(--kant);color:var(--ink);font-size:15px;font-weight:800;line-height:1.12;cursor:pointer}
+.bd-rutor button:active{transform:translateY(3px);box-shadow:none}
+.bd-rutor button.vald{border-color:var(--gron);background:#f1f9f3;box-shadow:0 3px 0 #b9dcc4}
+.bd-rutor button.vald::after{content:"";position:absolute;top:-6px;right:-5px;width:25px;height:25px;border-radius:50%;background:var(--gron) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center/19px no-repeat;box-shadow:0 0 0 3px #fff}
+.bd-bild{position:relative;display:flex;align-items:center;justify-content:center;width:100%;height:72px}
+.bd-bild img{max-width:100%;max-height:100%;object-fit:contain}
+.bd-bild img[data-sak]{height:100%;opacity:0}
+.bd-bild img.fram{opacity:1;transition:opacity .2s}
+.bd-ingen{width:40px;height:40px;color:var(--grå)}
+.bd-namn{display:flex;align-items:center;min-height:2.24em;text-align:center}
+.bd-farg .bd-namn,.bd-monster .bd-namn,.bd-flagga .bd-namn,.bd-pryl .bd-namn{min-height:1.2em}
+.bd-farg .bd-bild{height:50px}.bd-monster .bd-bild{height:54px}
+i.bd-farg{width:48px;height:48px;border-radius:50%;background:radial-gradient(circle at 34% 28%,rgba(255,255,255,.75),rgba(255,255,255,.12) 26%,transparent 44%),radial-gradient(circle at 60% 74%,rgba(0,0,20,.0),rgba(0,0,20,.24) 92%),var(--f);box-shadow:inset 0 0 0 1.5px rgba(20,36,61,.16)}
+i.bd-farg:has(img){background:none;box-shadow:none;width:100%;display:flex;align-items:center;justify-content:center}
+i.bd-farg.metall{background:linear-gradient(125deg,rgba(255,255,255,.95) 8%,transparent 30%,rgba(60,40,10,.32) 50%,rgba(255,255,255,.75) 66%,rgba(60,40,10,.25) 92%),var(--f)}
+i.bd-farg.yta1{background:radial-gradient(circle at 34% 28%,#fff,transparent 42%),conic-gradient(from 40deg,#ffd9ec,#d8e6ff,#d6fff0,#fff6d2,#ffd9ec)}
+i.bd-farg.yta2{background:radial-gradient(circle at 34% 26%,rgba(255,255,255,.6),transparent 34%),linear-gradient(130deg,#0b2a4a 8%,#12c78a 38%,#0c5a70 55%,#7a35d0 80%,#0b1c4a)}
+.bd-rutor .last{background:#eef2f6;color:var(--ink2);box-shadow:0 3px 0 #d5dde6}
+.bd-rutor .last .bd-bild>:not(.bd-las){filter:grayscale(1);opacity:.5}
+.bd-rutor .last.visad{border-color:#8fa0b4}
+.bd-las{position:absolute;right:2px;bottom:-3px;width:27px;height:27px;border-radius:50%;background:#4a5d78;color:#fff;display:flex;align-items:center;justify-content:center}
+.bd-las svg{width:16px;height:16px}
+.bd-klar{flex:none;min-height:62px;font-size:26px;margin-top:4px}
+
+/* större skärmar, stående: fler rutor i bredd */
+@media (min-width:640px) and (orientation:portrait){
+  .bd-panel{height:min(46%,560px);padding:14px max(20px,calc(50% - 370px)) 20px;border-radius:36px 36px 0 0}
+  .bd-rutor{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.bd-rutor.bd-farg{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .bd-rutor button{font-size:18px}.bd-bild{height:92px}.bd-farg .bd-bild{height:62px}.bd-flikar button{font-size:19px;min-height:72px}.bd-info b{font-size:24px}.bd-info{font-size:20px}
+}
+/* liggande: båten till vänster, menyn till höger */
+@media (orientation:landscape){
+  .bd{flex-direction:row}
+  .bd-scen{margin:0 -28px 0 0}
+  .bd-panel{width:min(47%,520px);height:100%;border-radius:30px 0 0 30px;padding:10px max(12px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) 12px;box-shadow:-6px 0 24px rgba(20,36,61,.16)}
+  .bd-slump{right:44px}
+  .bd-rutor.bd-farg{grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+@media (orientation:landscape) and (max-height:480px){
+  .bd-flikar{padding:5px}.bd-flikar button{min-height:50px;font-size:15px}.bd-flikar .seg-ikon{width:27px;height:22px}
+  .bd-info{padding:6px 8px 5px;min-height:34px;font-size:16px}.bd-info b{font-size:18px}
+  .bd-rutor.bd-farg .bd-bild{height:44px}i.bd-farg{width:42px;height:42px}
+  .bd-klar{min-height:52px;font-size:23px}
+  .bd-slump{width:66px;height:66px;font-size:14px}.bd-slump svg{width:28px;height:28px}
+}
+
+/* små telefoner: lägre flikar och knapp, så att fler rutor syns */
+@media (orientation:portrait) and (max-height:700px){
+  .bd-panel{height:59%;padding-top:8px;padding-bottom:12px}
+  .bd-flikar{padding:4px}.bd-flikar button{min-height:52px;font-size:15px}.bd-flikar .seg-ikon{width:28px;height:23px}
+  .bd-info{padding:7px 8px 6px;min-height:36px}
+  .bd-klar{min-height:52px;font-size:23px}
+}
+
+/* knappen i butiken, på kortet för båten man har */
+.sak-knapp .bd-oppna{background:var(--bla);color:#fff;box-shadow:0 6px 0 var(--blaK);margin-top:8px}
+@media (prefers-reduced-motion:reduce){.bd,.bd *{animation:none}}

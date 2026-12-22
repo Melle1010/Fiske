@@ -17,6 +17,7 @@ Designen är inte spikad än. Just nu finns en prototyp för att prova fiskarna,
 | `prishopp/` | Rörlig bild på hur priset hoppar uppåt på fångstkortet. |
 | `boss/` | Film och skärmbilder på bossarna. |
 | `haj/` | Film och skärmbilder på vita hajen, tagna innan den dyraste fisken blev skyddad. |
+| `batdesign/` | Förslag, inte i spelet: designa sin båt i 3D med färger, flaggor och troféer. Film, skärmbilder och en sida att prova på. Se `batdesign/LASMIG.md`. |
 | `pengahog/` | Film och skärmbilder på pengahögen som visar vad en fisk är värd. |
 
 ## Prototypen

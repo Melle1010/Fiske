@@ -106,25 +106,22 @@ button{font-family:inherit}
 .prog-rad{display:flex;justify-content:space-between;font-size:20px;margin:10px 0 6px}
 .prog{height:18px;background:#e3ecf5;border-radius:999px;overflow:hidden}
 .prog i{display:block;height:100%;width:0;background:var(--gron);border-radius:999px;transition:width .8s cubic-bezier(.2,.9,.3,1.2)}
-.seg{display:flex;gap:6px;padding:8px;background:#fff;border-radius:28px;box-shadow:0 4px 0 var(--kant);margin-bottom:16px}
-.seg button{flex:1;min-height:52px;border:none;border-radius:20px;background:transparent;color:var(--ink2);font-size:19px;font-weight:900;cursor:pointer}
-.seg button.vald{background:var(--ink);color:#fff}
-/* Fiskar och Troféer i Index: flikar som i en pärm. Den valda sitter ihop med kortet under, den andra sticker upp bakom det.
-   --fb = kortets färg längst upp */
-.idx-flikar{display:flex;align-items:flex-end;height:112px}
-.idx-flikar button{--h:98px;flex:1 1 0;position:relative;height:var(--h);padding:0 8px 12px;border:none;border-radius:28px 28px 0 0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;font-size:23px;font-weight:900;line-height:1.1;cursor:pointer;transition:height .18s}
-.idx-flikar [data-f=fiskar]{--fb:#e6d8f5;--fm:#b896d8;--ft:#3d1d5c}
-.idx-flikar [data-f=trofeer]{--fb:#ffefbd;--fm:#eebf4e;--ft:#4a3000}
-.idx-flikar button.vald{z-index:2;background:var(--fb);color:var(--ink)}
-.idx-flikar button:not(.vald){--h:118px;margin-bottom:-32px;padding-bottom:42px;background:linear-gradient(var(--fm),var(--fm) 60%,rgba(20,36,61,.28)) var(--fm);color:var(--ft)}
-.idx-flikar img{height:48px;width:110px;object-fit:contain;transform-origin:50% 100%;transition:transform .25s cubic-bezier(.2,1.6,.4,1)}
-.idx-flikar [data-f=trofeer] img{height:66px}      /* pokalen sticker upp ovanför fliken */
-.idx-flikar .vald img{transform:scale(1.12)}
-/* den lilla innerkurvan där den valda fliken går över i kortet */
-.idx-flikar .vald::after{content:"";position:absolute;bottom:0;width:20px;height:20px}
-.idx-flikar .vald:first-child::after{left:100%;background:radial-gradient(circle at 100% 0,transparent 19.5px,var(--fb) 20px)}
-.idx-flikar .vald:last-child::after{right:100%;background:radial-gradient(circle at 0 0,transparent 19.5px,var(--fb) 20px)}
-.idx-flikar~div>.kort:first-child{position:relative;z-index:1}
+/* Flikar som i en pärm (Index och Butik). Den valda sitter ihop med kortet under, de andra sticker upp bakom det.
+   --fb = kortets färg längst upp, --fm = fliken när den inte är vald, --ft = texten på den */
+.parmflikar{display:flex;align-items:flex-end;height:112px}
+.parmflikar button{--h:98px;flex:1 1 0;position:relative;height:var(--h);padding:0 8px 12px;border:none;border-radius:28px 28px 0 0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;font-size:23px;font-weight:900;line-height:1.1;cursor:pointer;transition:height .18s}
+.parmflikar button.vald{z-index:2;background:var(--fb);color:var(--ink)}
+.parmflikar button:not(.vald){--h:118px;margin-bottom:-32px;padding-bottom:42px;background:linear-gradient(var(--fm),var(--fm) 60%,rgba(20,36,61,.28)) var(--fm);color:var(--ft)}
+.parmflikar img{height:48px;width:110px;object-fit:contain;transform-origin:50% 100%;transition:transform .25s cubic-bezier(.2,1.6,.4,1)}
+.parmflikar .vald img{transform:scale(1.12)}
+/* de små innerkurvorna där den valda fliken går över i kortet */
+.parmflikar .vald:not(:first-child)::before,.parmflikar .vald:not(:last-child)::after{content:"";position:absolute;bottom:0;width:20px;height:20px}
+.parmflikar .vald::before{right:100%;background:radial-gradient(circle at 0 0,transparent 19.5px,var(--fb) 20px)}
+.parmflikar .vald::after{left:100%;background:radial-gradient(circle at 100% 0,transparent 19.5px,var(--fb) 20px)}
+.parmflikar~div>.kort:first-child{position:relative;z-index:1}
+#idxFlikar [data-f=fiskar]{--fb:#e6d8f5;--fm:#b896d8;--ft:#3d1d5c}
+#idxFlikar [data-f=trofeer]{--fb:#ffefbd;--fm:#eebf4e;--ft:#4a3000}
+#idxFlikar [data-f=trofeer] img{height:66px}      /* pokalen sticker upp ovanför fliken */
 #idxFiskar>.kort:first-child{border-top-left-radius:0}
 #idxTrofeer>.kort:first-child{border-top-right-radius:0}
 #idxFiskar,#idxTrofeer{animation:tona .25s}

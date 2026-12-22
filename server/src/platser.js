@@ -10,9 +10,10 @@ import { ZONER, OMRADE, VATTEN } from './platsdata.js';
 export const GULD = { typ: 'guld', nr: 1, period: 1080, liv: [300, 420] };         // sekunder, delat med TAKT för området
 export const DIAMANT = { typ: 'diamant', nr: 2, period: 3600, liv: [200, 300] };
 // Så många gånger oftare platserna dyker upp i varje område, så att man stöter på guld och diamant ungefär lika ofta var man än fiskar
-// (Melvin 2026-12-22). Trånga vatten med få öppna ställen, som Skärgården, behöver mer. Samma ordning som OMR i verktyg/karta.mjs.
+// (Melvin 2026-12-22), och 15 % mer sällan sedan kustområdena kom. Trånga vatten med få öppna ställen, som Skärgården, behöver mer.
+// Samma ordning som OMR i verktyg/karta.mjs.
 //            Hemsjön, Skogstj., Storsjön, Myrtj., Långsjön, Fjällsjön, Skärgården, Havet
-const TAKT = [.9, .82, .76, .83, .94, .82, 1.22, .85];
+const TAKT = [.74, .67, .62, .68, .77, .67, 1, .7];
 const FANGSTER = [2, 7];          // så många fångster räcker en plats till, samma som i prototyp/platser.js (Melvin 2026-12-22)
 const ISAR = 900;                 // en guldplats hamnar minst så här långt från zonens diamantplats, om det finns rum
 

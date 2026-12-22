@@ -35,6 +35,11 @@ const BOSS_TID = n => 60 + 45 * n.ork + 8;    // åka dit, kampen och kortet
 vm.runInContext(P('saga.js'), ctx);
 const SAGOR = ctx.window.Saga, SAGA = process.env.SAGA !== undefined ? +process.env.SAGA : SAGOR.CHANS, SAGA_TID = 26 + 8;    // tre drag och kortet
 
+// kustområdena (kuster.js): så stor del av kasten hamnar i ett (uppmätt med node server/kusttest.mjs), och vad de kan ge. KUST=0 räknar utan dem
+ctx.performance = { now: () => 0 }; vm.runInContext(P('kuster.js'), ctx);
+const KUST = process.env.KUST !== undefined ? +process.env.KUST : .065, KUSTER = Object.values(ctx.window.Kuster.SORTER);
+const kustsort = om => { let r = Math.random() * KUSTER.reduce((s, x) => s + x.vikt * (x.hem.includes(om.id) ? 3 : 1), 0); return KUSTER.find(x => (r -= x.vikt * (x.hem.includes(om.id) ? 3 : 1)) <= 0) || KUSTER[0]; };
+
 // det slumpade eventet varannan timme (AUTO i live.js), räknat i speltid. EVENT=0 räknar utan. Medvind och Snabbare level räknas inte
 const EVENT = process.env.EVENT === '0' ? null : vm.runInNewContext('(' + /const AUTO = (\{[\s\S]*?\} \});/.exec(P('live.js'))[1] + ')');
 function handelse(S) {
@@ -67,8 +72,10 @@ function fanga(om, spo, bete, plats, arter, tid = DYGN ? DYGN.tidVid(Math.random
   const kand = om.lista.map(x => ({ id: x.id, p: x.vikt * bv(x.id), r: x.r === 'v' ? 'vanlig' : 'x' }));
   const mer = (vad, x) => x.r && x.r !== 'vanlig' ? plats[vad] || 1 : 1, variant = x => sall(x) * mer('variant', x);
   const art = valj(kand, 'p', x => sall(x) * mer('art', x) * (arter && !arter.has(x.id) ? plats.nyart || 1 : 1)), stor = spo.storlek * (bete.storlek || 1) * (plats.storlek || 1);
-  const st = modif(T.STORLEK, x => sall(x) * (x.m > 1 ? stor : x.m < 1 ? 1 / stor : 1), tur, plats.bonus);
-  const ut = modif(T.UTSEENDE, variant, tur, plats.bonus), ur = modif(T.URSPRUNG, x => variant(x) * urT(x.id), tur, plats.bonus);
+  // lyft i app.js: i ett kustområde får fisken ibland områdets egenskap, om den är finare
+  const kust = Math.random() < KUST && kustsort(om), lyft = (grupp, lista, nu, f) => { if (!kust || kust.grupp !== grupp || Math.random() >= kust.andel) return nu; const ny = valj(lista.filter(x => kust.ger.includes(x.id)), 'p', f); return ny.m > nu.m ? ny : nu; };
+  const storre = x => sall(x) * (x.m > 1 ? stor : x.m < 1 ? 1 / stor : 1), st = lyft('storlek', T.STORLEK, modif(T.STORLEK, storre, tur, plats.bonus), storre);
+  const ut = lyft('look', T.UTSEENDE, modif(T.UTSEENDE, variant, tur, plats.bonus), variant), ur = lyft('orig', T.URSPRUNG, modif(T.URSPRUNG, x => variant(x) * urT(x.id), tur, plats.bonus), variant);
   const sp = SP[art.id], r = Math.pow(Math.random(), 1.6);
   const pris = Math.max(1, Math.round(T.ART_RAR[sp.r].p * (0.6 + 0.8 * r) * st.m * ut.m * ur.m * (om.varde || 1) * (plats.pris || 1)));
   const m = (st.m > 1 ? st.m : 1) * ut.m * ur.m;
@@ -77,7 +84,7 @@ function fanga(om, spo, bete, plats, arter, tid = DYGN ? DYGN.tidVid(Math.random
 }
 const antalFiskar = (spo, bete) => { let n = 1; const f = spo.fler; if (!f) return 1; while (n < f.max && Math.random() < f.chans + (bete.fler || 0)) n++; return n; };
 // andel av kasten på guld- och diamantplatser (platser.js): en vanlig spelare åker till ringarna när de dyker upp. node server/platstest.mjs mäter den
-const ANDEL = { guld: +(process.env.GULD || .086), diamant: +(process.env.DIAMANT || .023) };
+const ANDEL = { guld: +(process.env.GULD || .074), diamant: +(process.env.DIAMANT || .02) };
 const slumpPlats = () => { const r = Math.random(); return r < ANDEL.diamant ? PL.diamant : r < ANDEL.diamant + ANDEL.guld ? PL.guld : PL.vanlig; };
 // sekunder för ett kast: sikta + kasta + vänta + reagera + drill + siluett + kort(en per fisk)
 const KORT = [2.6, 2.8, 3.2, 3.6, 5.2, 6.2, 7.5];

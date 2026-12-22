@@ -13,7 +13,8 @@ Utseendet ska vara enkelt, gammaldags och tråkigt (Melvin 2026-12-22): vit bakg
   En haj eller en sagofisk (en viss, en slumpad eller alla tio) kan bestämmas till nästa kast, och det märks inte för spelaren. Spelaren hamnar i listan första gången hen spelar med en version av spelet från
   den 22 december 2026 eller senare.
 - **Bottar:** alla inställningar per bott (level upp till 999, och hur mycket av spelet den har klarat), logga in och ut, flytta, slå av, lägga till, ta bort och ta tillbaka, och några som gäller alla.
-- **Platser:** alla guld- och diamantplatser på kartan just nu, och egna som man lägger ut och tar bort själv.
+- **Platser:** alla guld- och diamantplatser och kustområden på kartan just nu, och egna som man lägger ut och tar bort själv. Ett eget
+  kustområde hamnar vid den strand som är närmast där man trycker. Sorterna läses ur `prototyp/kuster.js`.
 - **Event:** 40 sorters liveevent för alla spelare, med styrka, tid, starttid och en ruta för om spelaren ska se eventet. Färdiga paket och egna sparade.
   19 av dem är negativa (mindre tur, långsammare napp, fler hajar, dyrare butik, motvind) och startas på samma sätt. De tar aldrig bort något som spelaren har.
   Överst ligger Boss, där man väljer vilken, nivån (1 till 3) och i vilket område. Där finns också de tio sagofiskarna, som inte har någon nivå och
@@ -24,7 +25,7 @@ Utseendet ska vara enkelt, gammaldags och tråkigt (Melvin 2026-12-22): vit bakg
   på deras sidor och i Statistik. Numret är hur många gånger spelet har lagts ut (`test/version.js`). "Äldre" är spel från före versionsnumren.
 - **Dygnet:** under versionen står vad klockan är i spelet (`prototyp/dygn.js`) och när solen går ner eller upp härnäst. Loggen säger vilken tid på
   dygnet varje fisk fångades, och listorna Alla arter visar när arten är som vanligast. Spelarna får inte se något av det i spelet.
-- **Karta** med alla som är inne, guld- och diamantplatser och bossar (var de ligger, reservplatsen i Hemsjön och när nästa kommer). Det finns bara en
+- **Karta** med alla som är inne, guld- och diamantplatser, kustområden och bossar (var de ligger, reservplatsen i Hemsjön och när nästa kommer). Det finns bara en
   sorts karta (`karta()` i `sida.html`), med samma rutor för vad som ska synas på alla sidor: Karta, Platser och varje spelares och botts sida.
 - **Logg:** allt som alla spelare har gjort, sekund för sekund, tillsammans med det som är gjort i dashboarden. Rutor väljer sorterna, och det går
   att välja spelare, söka och välja tid. Ett tryck på en tid visar hinken och akvariet som de var just då. Tog en haj en fisk finns knappen

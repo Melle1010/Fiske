@@ -36,10 +36,10 @@ D.prova = 0; assert(D.morker === 1 && Math.min(...D.ton) > .35, 'natten är för
   delete minne['fiske-klocka']; ratt.synka(NaN); ratt.synka(undefined); assert(nara(ratt.tid, spel(0).tid));
 }
 D.prova = null; assert(D.tid >= 0 && D.tid < 24 );
-// 40 minuter dag och 20 minuter natt, och klockan går framåt hela tiden
+// 24 minuter dag och 12 minuter natt, och klockan går framåt hela tiden
 {
-  let natt = 0, forra = D.tidVid(0); for (let s = 1; s <= 3600; s++) { const h = D.tidVid(s * 1000), steg = (h - forra + 24) % 24; assert(steg > 0 && steg < .01, 'klockan hoppar'); forra = h; if (h < D.SOLUPP || h >= D.SOLNER) natt++; }
-  assert(D.MINUTER === 60 && Math.abs(natt - 1200) <= 1, `natten är ${natt} sekunder`); assert(Math.abs(D.minuterTill(D.SOLNER, 5.5) - 40) < 1e-9 && Math.abs(D.minuterTill(D.SOLUPP, 20.5) - 20) < 1e-9 && Math.abs(D.minuterTill(5.5, 5.4) - .1 / 9 * 20) < 1e-9);
+  let natt = 0, forra = D.tidVid(0); for (let s = 1; s <= D.MINUTER * 60; s++) { const h = D.tidVid(s * 1000), steg = (h - forra + 24) % 24; assert(steg > 0 && steg < .02, 'klockan hoppar'); forra = h; if (h < D.SOLUPP || h >= D.SOLNER) natt++; }
+  assert(D.MINUTER === 36 && Math.abs(natt - 720) <= 1, `natten är ${natt} sekunder`); assert(Math.abs(D.minuterTill(D.SOLNER, 5.5) - 24) < 1e-9 && Math.abs(D.minuterTill(D.SOLUPP, 20.5) - 12) < 1e-9 && Math.abs(D.minuterTill(5.5, 5.4) - .1 / 9 * 12) < 1e-9);
 }
 console.log('Dag och natt fungerar.', window.ARTER.length, 'arter,', K.OMRADEN.length, 'områden');
 process.exit(0);

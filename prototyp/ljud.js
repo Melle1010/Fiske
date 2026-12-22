@@ -323,7 +323,7 @@
       not(0.5, 1047, 1.2, 0.14); not(0.5, 1319, 1.2, 0.08);
       metall(0.5, 2093, 0.05, 1.2, [1, 2.76, 5.4]);
     }),
-    // Kasta-knappen byter utseende (vanlig, guld eller diamant): lågt och diskret, rikare ju finare plats
+    // Kasta-knappen byter utseende (vanlig, guld, diamant eller ett kustområde): lågt och diskret, rikare ju finare plats
     plats: kor(n => {
       const v = 0.035;
       if (n === 'guld') {                                                                             // guld: liten klockslinga
@@ -333,6 +333,9 @@
       if (n === 'diamant') {                                                                          // diamant: högt glitter
         [784, 988, 1175, 1568, 1976, 2349].forEach((f, i) => not(i * 0.06, f, 0.7, v));
         [0.3, 0.42, 0.55, 0.7].forEach((t, i) => metall(t, 2637 + i * 440, v * 0.6, 1, [1, 2.76, 5.4])); return;
+      }
+      if (window.Kuster && window.Kuster.SORTER[n]) {                                                 // kustområden: tre mjuka toner, i dur eller moll efter hur det ser ut där
+        (['mork', 'djuphavs', 'spoklik', 'stormfodd', 'jatte', 'manfisk'].includes(n) ? [440, 523, 659] : [587, 740, 988]).forEach((f, i) => not(i * 0.08, f, 0.6, v)); return;
       }
       not(0, 523, 0.35, v); not(0.09, 659, 0.45, v * 0.8);                                            // vanlig: två mjuka toner
     }),

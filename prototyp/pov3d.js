@@ -349,10 +349,10 @@ const vatten = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000, 40, 40).rotate
   uniforms: {
     uT: { value: 0 }, uSpegel: { value: spegel.texture }, uNorm: { value: vagKarta() }, uDjup: { value: null }, uVarld: { value: new THREE.Vector2(1, 1) },
     uRes: { value: new THREE.Vector2(1, 1) }, uKam: { value: new THREE.Vector3() }, uSol: { value: SOL },
-    uDjupF: { value: new THREE.Color(.10, .30, .42) }, uTon: { value: ton }, uSolF: { value: new THREE.Vector3(1, .95, .82) }, uFog: { value: HORISONT }, uFogN: { value: 120 }, uFogF: { value: 760 },
+    uDjupF: { value: new THREE.Color(.10, .30, .42) }, uTon: { value: ton }, uKust: { value: [0, 0, 0, 0] }, uSolF: { value: new THREE.Vector3(1, .95, .82) }, uFog: { value: HORISONT }, uFogN: { value: 120 }, uFogF: { value: 760 },
   },
   vertexShader: `varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
-  fragmentShader: `varying vec3 vW;uniform float uT,uFogN,uFogF;uniform sampler2D uSpegel,uNorm,uDjup;uniform vec2 uRes,uVarld;uniform vec3 uKam,uSol,uDjupF,uFog,uTon,uSolF;
+  fragmentShader: `varying vec3 vW;uniform float uT,uFogN,uFogF;uniform sampler2D uSpegel,uNorm,uDjup;uniform vec2 uRes,uVarld;uniform vec3 uKam,uSol,uDjupF,uFog,uTon,uSolF;uniform vec4 uKust;
   vec3 nk(vec2 p){vec3 n=texture2D(uNorm,p).xyz*2.-1.;return n;}
   void main(){
    vec2 p=vW.xz;float dist=length(uKam-vW);
@@ -369,6 +369,8 @@ const vatten = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000, 40, 40).rotate
    vec3 sp=texture2D(uSpegel,su).rgb;
    vec3 grunt=uDjupF*1.25+vec3(.17,.30,.24);
    vec3 kropp=mix(mix(vec3(.62,.66,.52),grunt,smoothstep(0.,.12,dj)),uDjupF,smoothstep(.05,.7,dj));
+   // i ett kustområde (kuster.js) har vattnet runt båten områdets färg
+   if(uKust.a>0.)kropp=mix(kropp,uKust.rgb*1.35,uKust.a*smoothstep(17.,9.,dist+(texture2D(uNorm,p*.02+uT*.002).x-.5)*7.));
    kropp*=(.62+.3*max(dot(n,uSol),0.))*uTon;
    vec3 c=mix(kropp,sp,clamp(fr*1.5+.05,0.,.92));
    vec3 r=reflect(-v,n);float s=max(dot(r,uSol),0.);
@@ -1246,6 +1248,8 @@ function uppdatera(t, dt) {
   if (lever) stankG.attributes.position.needsUpdate = true; else stankP.visible = false;
   vatten.position.set(Math.round(kamera.position.x / 100) * 100, 0, Math.round(kamera.position.z / 100) * 100);
   const u = vatten.material.uniforms; u.uT.value = t; u.uKam.value.copy(kamera.position);
+  const kust = window.Kuster && b.fiske.plats && b.fiske.plats.kust, kf = kust && window.Kuster.SORTER[kust.sort], nl = kf && window.DYGN ? kf.ljus * window.DYGN.morker : 0;      // vattnet får kustområdets färg
+  if (kf) for (let i = 0; i < 3; i++) u.uKust.value[i] = kf.farg[i] * lerp(1, 1 / ton[i], nl); u.uKust.value[3] += ((kf ? .85 : 0) - u.uKust.value[3]) * Math.min(1, dt * 3);
   // dimman på avstånd minskar när man är högt upp (annars blir allt grått ovanifrån)
   const dimma = Math.max(1, hNu / 8);
   scene.fog.near = 120 * dimma; scene.fog.far = 760 * dimma; u.uFogN.value = scene.fog.near; u.uFogF.value = scene.fog.far;

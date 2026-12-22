@@ -243,7 +243,16 @@ VARLD.lagg('afrika', {
     {"nr": 240, "id": "af_zebrabraxen", "namn": "Zebrabraxen", "latin": "Diplodus hottentotus", "vatten": "salt", "img": "img/varldar/afrika/fisk/af_zebrabraxen.webp", "ar": 2.029, "min": 0.3, "max": 6, "r": "o"}
   ],
   saga: [
-
+    {"id": "af_mokele", "namn": "Mokele-mbembe", "latin": "Serpens congoensis", "min": 3000, "max": 6000, "langd": 6.4, "tjock": 0.8, "oga": [0.938, 0.153], "img": "img/varldar/afrika/saga/af_mokele.webp", "bild": "img/varldar/afrika/saga/af_mokele-stor.webp"},
+    {"id": "af_inkanyamba", "namn": "Inkanyamba", "latin": "Anguilla tempestatis", "min": 1200, "max": 2600, "langd": 5.8, "tjock": 0.74, "oga": [0.897, 0.445], "img": "img/varldar/afrika/saga/af_inkanyamba.webp", "bild": "img/varldar/afrika/saga/af_inkanyamba-stor.webp"},
+    {"id": "af_grootslang", "namn": "Grootslang", "latin": "Elephas serpens", "min": 4000, "max": 7000, "langd": 6.2, "tjock": 0.85, "oga": [0.845, 0.382], "img": "img/varldar/afrika/saga/af_grootslang.webp", "bild": "img/varldar/afrika/saga/af_grootslang-stor.webp"},
+    {"id": "af_faraofisken", "namn": "Faraofisken", "latin": "Rex niloticus", "min": 600, "max": 1400, "langd": 5.2, "tjock": 0.6, "oga": [0.898, 0.563], "img": "img/varldar/afrika/saga/af_faraofisken.webp", "bild": "img/varldar/afrika/saga/af_faraofisken-stor.webp"},
+    {"id": "af_lejonkarpen", "namn": "Lejonkarpen", "latin": "Cyprinus leo", "min": 500, "max": 1100, "langd": 5.2, "tjock": 0.64, "oga": [0.888, 0.447], "img": "img/varldar/afrika/saga/af_lejonkarpen.webp", "bild": "img/varldar/afrika/saga/af_lejonkarpen-stor.webp"},
+    {"id": "af_flamingofisken", "namn": "Flamingofisken", "latin": "Phoenicopterus piscis", "min": 250, "max": 600, "langd": 4.9, "tjock": 0.58, "oga": [0.873, 0.282], "img": "img/varldar/afrika/saga/af_flamingofisken.webp", "bild": "img/varldar/afrika/saga/af_flamingofisken-stor.webp"},
+    {"id": "af_baobabmalen", "namn": "Baobabmalen", "latin": "Silurus adansoniae", "min": 1500, "max": 3500, "langd": 5.4, "tjock": 0.85, "oga": [0.888, 0.597], "img": "img/varldar/afrika/saga/af_baobabmalen.webp", "bild": "img/varldar/afrika/saga/af_baobabmalen-stor.webp"},
+    {"id": "af_lavafisken", "namn": "Lavafisken", "latin": "Vulcanus kilimanjari", "min": 900, "max": 2200, "langd": 5.3, "tjock": 0.68, "oga": [0.885, 0.561], "img": "img/varldar/afrika/saga/af_lavafisken.webp", "bild": "img/varldar/afrika/saga/af_lavafisken-stor.webp"},
+    {"id": "af_maskdansaren", "namn": "Maskdansaren", "latin": "Persona saltans", "min": 400, "max": 1000, "langd": 5, "tjock": 0.62, "oga": [0.862, 0.547], "img": "img/varldar/afrika/saga/af_maskdansaren.webp", "bild": "img/varldar/afrika/saga/af_maskdansaren-stor.webp"},
+    {"id": "af_anansi", "namn": "Anansi", "latin": "Aranea fabularum", "min": 300, "max": 800, "langd": 4.8, "tjock": 0.78, "oga": [0.84, 0.495], "img": "img/varldar/afrika/saga/af_anansi.webp", "bild": "img/varldar/afrika/saga/af_anansi-stor.webp"}
   ],
   fiskar: {
     savannsjon: {"af_niltilapia": "v", "af_mocambiquetilapia": "v", "af_rendalli": "o", "af_sparrmanii": "o", "af_almal": "v", "af_traskbarb": "v", "af_treflacksbarb": "o", "af_streckbarb": "o", "af_silvertetra": "v", "af_dvargmunruvare": "o", "af_silvermal": "o", "af_turkoskilli": "s", "af_rachovii": "s", "af_lysoga": "s", "af_imberi": "o", "af_lungfisk": "s"},

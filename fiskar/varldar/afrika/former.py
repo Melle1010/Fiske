@@ -498,10 +498,26 @@ def rita(p, bredd=1200):
     p = dict(p); p.pop('rita', None); p.setdefault('seed', zlib.crc32(p['id'].encode()) & 0xffff); p['pattern'] = list(p.get('pattern', []))
     if p.get('upp'): p.setdefault('top', max(h for _, h in p['upp'])); p.setdefault('bot', max(h for _, h in p['ner'])); p.setdefault('tm', .4)
     if p.get('vag') or p.get('axel'): p['pat_flat'] = True
-    b = Bygg(p); defs, g, _ = b.build(); g = defs0_storre(g).replace('x="0" y="0" width="1600" height="900"', 'x="-900" y="-700" width="3300" height="2300"'); defs = defs.replace('x="0" y="0" width="1600" height="900"', 'x="-900" y="-700" width="3300" height="2300"')
+    b = Bygg(p)
+    if p.get('sagan'): b.F.body_path(); bak, kropp, fram = p['sagan'](b); p['bak'] = [lambda _: bak]; p['fram'] = [lambda _: fram]; p['extra_body'] = kropp
+    defs, g, _ = b.build(); g = defs0_storre(g).replace('x="0" y="0" width="1600" height="900"', 'x="-900" y="-700" width="3300" height="2300"'); defs = defs.replace('x="0" y="0" width="1600" height="900"', 'x="-900" y="-700" width="3300" height="2300"')
     pts = b.F.bbox_pts + b.extra_pts
     if p.get('uppner'): m = (min(q[1] for q in pts) + max(q[1] for q in pts)) / 2; g = f'<g transform="translate(0 {2*m:.1f}) scale(1 -1)">{g}</g>'      # simmar upp och ner
+    if p.get('kampbild'): g = kroppmask(b, g)
     return ram(defs, g, pts, bredd, p.get('marg', 26))
+
+
+def kroppmask(b, g):
+    """allt utom kroppen blir en aning genomskinligt. Kampen bygger fiskens runda kropp av det som är helt täckande i bilden (byggKropp i prototyp/boss.js), och resten blir tunna fenor"""
+    return f'<mask id="mKropp" maskUnits="userSpaceOnUse" x="-1200" y="-900" width="4000" height="2800"><rect x="-1200" y="-900" width="4000" height="2800" fill="#f3f3f3"/><path d="{b.F.body_path()}" fill="#fff"/></mask><g mask="url(#mKropp)">{g}</g>'
+
+
+def rita_boss(p, bredd=1200): return rita(dict(p, kampbild=True), bredd)
+
+
+def rita_saga(p, bredd=1200):
+    """sagofiskarna: p['sagan'](b) → (bakom kroppen, på kroppen, framför)"""
+    return rita(dict(p, kampbild=True), bredd)
 
 
 def ram(defs, g, pts, bredd=1200, m=26):

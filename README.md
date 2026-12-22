@@ -20,12 +20,14 @@ Designen är inte spikad än. Just nu finns en prototyp för att prova fiskarna,
 | `batdesign/` | Förslag, inte i spelet: designa sin båt i 3D med färger, flaggor och troféer. Film, skärmbilder och en sida att prova på. Se `batdesign/LASMIG.md`. |
 | `samlingar/` | Film och skärmbilder på pokalerna för hela samlingar. |
 | `pengahog/` | Film och skärmbilder på pengahögen som visar vad en fisk är värd. |
+| `butik/` | 3D-modellerna av betena (`beten.js`) och skriptet som tar deras bilder till butiken (`bilder.cjs`), samt skärmbilder. |
 
 ## Prototypen
 
 Öppna `prototyp/index.html` i en webbläsare. Prototypen har flikarna:
 
 - **Fiska**: tryck på Kasta och få en fisk.
+- **Butik**: köp spön, beten och båtar. Flikarna är samma pärmflikar som i Index (`.parmflikar` i `style.css`), med bilder i `prototyp/img/flik/` (fliken Beten visar masken). Ett nytt bete behöver en modell i `butik/beten.js`: kör sedan `node butik/bilder.cjs` och `node test/beten.js`.
 - **Hinken**: behåll eller sälj det du fångat.
 - **Index**: alla 124 arter och vilka varianter du har hittat. Det lila kortet Profil öppnar profilen med namn, level och speltid (`profil.js`), som i spelet bara visas där. Andra spelare ser namn och level om de trycker på ens båt (`online.js`).
 - **Testa**: välj exakt vilken fisk och variant du vill se.

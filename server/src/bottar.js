@@ -13,7 +13,7 @@ import { platsFor } from './bossar.js';
 
 const VISA_BOTT = false;          // true = namnrutan i spelet visar "Bott" före leveln. Ska inte visas (Melvin 2026-12-22).
 // Ingen bott har något tak: de spelar vidare tills de har klarat hela spelet, med alla områden och båtar, och leveln fortsätter uppåt
-// efter det (Melvin 2026-12-22). Vill man stoppa en går det i dashboarden (hogst = den levelns slut, annars null).
+// efter det (Melvin 2026-12-22). Vill man stoppa en går det i dashboarden (hogst = leveln där den stannar, annars null).
 // start = timmar den hade spelat när bottarna infördes. takt = hur mycket den hinner på en timme jämfört med en van spelare.
 // gillar = favoritsjöar (0 Hemsjön, 1 Skogstjärnen, 2 Storsjön, 3 Myrtjärnen, 4 Långsjön, 5 Fjällsjön, 6 Skärgården, 7 Havet). De som
 // inte är öppna än väntar. Den åker också gärna till området den har låst upp senast (valjHem).

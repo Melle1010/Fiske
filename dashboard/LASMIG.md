@@ -20,7 +20,11 @@ Utseendet ska vara enkelt, gammaldags och tråkigt (Melvin 2026-12-22): vit bakg
 - **Statistik:** dag för dag, topplistor, senaste fångster och hur långt spelarna har kommit. Bara riktiga spelare räknas.
 - **Version:** överst står vilken version av spelet som är utlagd, och hur många av dem som är inne som har den. Spelarnas versioner står i listan,
   på deras sidor och i Statistik. Numret är hur många gånger spelet har lagts ut (`test/version.js`). "Äldre" är spel från före versionsnumren.
-- **Karta** med alla som är inne, och en **logg** över det som är gjort.
+- **Karta** med alla som är inne.
+- **Logg:** allt som alla spelare har gjort, sekund för sekund, tillsammans med det som är gjort i dashboarden. Rutor väljer sorterna, och det går
+  att välja spelare, söka och välja tid. Ett tryck på en tid visar hinken och akvariet som de var just då. Tog en haj en fisk finns knappen
+  Ge tillbaka, som lämnar exakt den fisken. Samma logg finns på varje spelares sida, med besök, sammanräknat och Töm loggen.
+  Spelare som inte har laddat om spelet sedan loggen kom (den 22 december 2026) har bara det som servern själv ser.
 
 ## Så hänger det ihop
 

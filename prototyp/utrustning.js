@@ -124,7 +124,7 @@ window.utrustning = {
   kop(id) {
     const typ = typAv(id), sak = hitta(typ, id), S = window.SPEL.S, u = lage(), pris = this.pris(sak);
     if (u.ager.includes(id) || S.pengar < pris || !this.bättreAn(typ, sak) || !this.upplast(typ, sak)) return false;
-    S.pengar -= pris; u.ager.push(id); u[typ] = id;
+    S.pengar -= pris; u.ager.push(id); u[typ] = id; if (window.Dagbok) window.Dagbok.skriv('kop', id, pris, sak.pris);
     window.SPEL.spara(); window.SPEL.ritaPengar(); this.meddela();
     return true;
   },

@@ -106,7 +106,7 @@ function fangat(plats) {
   const q = plats && ringar.find(r => r.id === plats.ring);
   if (!q || q.borta) return;
   const nu = Date.now(); q.kvar = kvar(q, nu); q.borjad = true;
-  if (--q.kvar <= 0) q.borta = .001;
+  if (--q.kvar <= 0) { q.borta = .001; if (window.Dagbok) window.Dagbok.skriv('platsslut', q.typ); }
   if (!q.delad) return;
   if (q.borta && !egen(q) && !vilar(q.typ, nu)) minne.vila[q.typ] = nu + slump(...TYPER[q.typ].vila) * 1000;
   for (const i of Object.keys(minne.tagna)) if (!(minne.tagna[i][1] > nu - 60e3)) delete minne.tagna[i];

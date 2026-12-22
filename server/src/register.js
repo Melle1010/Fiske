@@ -7,6 +7,7 @@
 // Gåvor ({ id, typ, … }) väntar här tills spelet har svarat att de har kommit fram. Se gava() för vad som går.
 import { rentNamn, RESERV } from './namn.js';
 import { BOSSAR, STALLEN } from './bossdata.js';
+import { Dagbok, SPELARE } from './dagbok.js';
 
 export const GLOM = 180 * 864e5;            // så länge sparas en spelare som inte har varit inne
 const MAX_SPELARE = 5000, NYA_PER_NAT = 15; // nya spelare per nätadress och timme
@@ -17,8 +18,8 @@ export const EVENT = {
   fiskpris: 500, akvarium: 1000, batrea: 90, sporea: 90, betesrea: 90, kortrea: 90, allrea: 90, merxp: 1000, medvind: 100, boss: 500,
 };
 // gåvor som äldre versioner av spelet inte förstår: de väntar tills spelet har laddat om (KAN i prototyp/gavor.js)
-const NYARE = { event: 2, avsluta: 2, nasta: 2, haj: 3, ta: 3, lamna: 3 };
-const DAGAR = 30, FANGSTER = 40, GAVOR = 50, FATT = 40, LOGG = 1000, LISTA = 200, STATISTIK = 500;
+const NYARE = { event: 2, avsluta: 2, nasta: 2, haj: 3, ta: 3, lamna: 3, ater: 5, satt: 5, xp: 5, rensa: 5 };
+const DAGAR = 30, FANGSTER = 40, GAVOR = 50, FATT = 40, LOGG = 5000, BESOK = 60, PAUS = 180e3 /* är man borta kortare än så är det samma besök */, LISTA = 200, STATISTIK = 500;
 
 const ord = x => typeof x === 'string' && /^[a-z0-9_-]{1,24}$/.test(x) ? x : '';
 const tal = (x, max = 1e15) => Number.isFinite(x) ? Math.max(0, Math.min(max, x)) : 0;
@@ -33,6 +34,7 @@ export class Register {
     sql.exec(`CREATE TABLE IF NOT EXISTS spelare (nr INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT UNIQUE NOT NULL, namn TEXT NOT NULL, forst INTEGER NOT NULL, senast INTEGER NOT NULL, kort TEXT NOT NULL, stor TEXT NOT NULL, admin TEXT NOT NULL)`);
     sql.exec('CREATE INDEX IF NOT EXISTS spelare_senast ON spelare (senast)');
     sql.exec('CREATE TABLE IF NOT EXISTS logg (nr INTEGER PRIMARY KEY AUTOINCREMENT, t INTEGER NOT NULL, spelare INTEGER, text TEXT NOT NULL)');
+    this.dagbok = new Dagbok(sql);
     this.stada(nu);
   }
   alla(fraga, ...v) { return this.sql.exec(fraga, ...v).toArray(); }
@@ -51,7 +53,7 @@ export class Register {
     this.sql.exec('INSERT INTO logg (t, spelare, text) VALUES (?, ?, ?)', nu, spelare, text);
     this.sql.exec('DELETE FROM logg WHERE nr <= (SELECT MAX(nr) FROM logg) - ?', LOGG);
   }
-  glom(nr) { this.inne.delete(nr); this.sql.exec('DELETE FROM logg WHERE spelare = ?', nr); this.sql.exec('DELETE FROM spelare WHERE nr = ?', nr); }
+  glom(nr) { this.inne.delete(nr); this.dagbok.glom(nr); this.sql.exec('DELETE FROM logg WHERE spelare = ?', nr); this.sql.exec('DELETE FROM spelare WHERE nr = ?', nr); }
 
   // Spelets rapport. nat = nätadressen (bara för att räkna nya spelare, sparas inte), plats = [x, y]. Ger spelaren, eller null om rapporten är fel.
   rapport(r, nat, plats, nu) {
@@ -77,9 +79,11 @@ export class Register {
       kan: hel(r.kan, 99), haj: ord(r.haj), version: Array.isArray(r.version) && ord(r.version[0]) ? { v: ord(r.version[0]), nr: hel(r.version[1], 1e6), t: hel(r.version[2], 1e11) } : null, besok: (forr.besok || 0) + (ny && (!forr.besok || nu - p.senast > 6e5) ? 1 : 0), x: plats[0] || forr.x || 0, y: plats[1] || forr.y || 0,
       event: lista(r.event, 40, e => { const fran = e && ord(e.typ) ? Date.parse(e.start) : NaN; return Number.isFinite(fran) ? { id: ord(e.id) || ord(e.typ) + fran, typ: ord(e.typ), procent: hel(e.procent, 1e4), fran, till: fran + tal(e.timmar, 1e4) * 36e5, visa: e.visa !== false, ...bossdel(e) } : null; }),
     };
+    // besöken: [från, till, fiskar, pengar och level när det började, och samma tre nu, hajar]
+    const besok = p.stor.besoken || [], lage = [antal, p.kort.pengar, p.kort.level]; if (!besok.length || nu - besok.at(-1)[1] > PAUS) besok.push([nu, nu, ...lage, ...lage, 0]); besok.at(-1).splice(1, 1, nu); besok.at(-1).splice(5, 3, ...lage);
     const sedda = new Set((p.stor.fangster || []).map(f => f[6]));
     p.stor = {
-      hink: lista(r.hink, 40, fisk), akv: lista(r.akv, 20, fisk), idx: fiskar, dagar: dagar.slice(-DAGAR),
+      hink: lista(r.hink, 40, fisk), akv: lista(r.akv, 20, fisk), idx: fiskar, dagar: dagar.slice(-DAGAR), besoken: besok.slice(-BESOK), rakn: p.stor.rakn,
       fangster: [...(p.stor.fangster || []), ...lista(r.nya, 20, f => { const g = fisk(f), t = hel(f && f[6], nu + 864e5); return g && t && !sedda.has(t) ? [...g, t] : null; })].sort((a, b) => a[6] - b[6]).slice(-FANGSTER),
     };
     p.namn = namn; p.senast = nu; this.inne.set(nr, p);
@@ -87,7 +91,7 @@ export class Register {
     return p;
   }
   // gåvorna som väntar och som spelarens version av spelet förstår
-  attGe(p) { return p.admin.gavor.filter(g => !((g.boss ? 4 : NYARE[g.typ] || (g.antal && g.typ === 'fisk' ? 2 : 0)) > (p.kort.kan || 0))); }
+  attGe(p) { return p.admin.gavor.filter(g => !(Math.max(g.boss ? 4 : 0, NYARE[g.typ] || (g.antal && g.typ === 'fisk' ? 2 : 0)) > (p.kort.kan || 0))); }
   // spelet har tagit emot gåvor
   fatt(nr, ids, nu) {
     const p = this.hamta(nr); if (!p || !Array.isArray(ids)) return;
@@ -95,7 +99,48 @@ export class Register {
     p.admin.gavor = p.admin.gavor.filter(g => !ids.includes(g.id)); p.admin.fatt = [...p.admin.fatt, ...kom.map(g => ({ ...g, fram: nu }))].slice(-FATT);
     this.spara(p, nu);
   }
-  gick(nr, plats, nu) { const p = this.inne.get(nr); if (!p) return; if (plats[0]) { p.kort.x = plats[0]; p.kort.y = plats[1]; } p.senast = nu; this.spara(p, nu); this.inne.delete(nr); }
+  gick(nr, plats, nu) {
+    const p = this.inne.get(nr); if (!p) return; if (plats[0]) { p.kort.x = plats[0]; p.kort.y = plats[1]; }
+    const b = (p.stor.besoken || []).at(-1); if (b) b[1] = nu;
+    p.senast = nu; this.spara(p, nu); this.handelse(p, 'ut', [b ? Math.round((nu - b[0]) / 1000) : 0], nu); this.inne.delete(nr);
+  }
+
+  // ---------------- det som har hänt (dagbok.js) ----------------
+  // något som servern själv skriver ner om en spelare
+  handelse(p, sort, data, nu) {
+    const { kort: k, stor: s } = p;
+    this.dagbok.spara(p.nr, [[nu, sort, data, k.pengar || 0, k.hinkN || 0, (s.akv || []).length, k.x || 0, k.y || 0]], nu, nu - GLOM);
+  }
+  // spelaren har anslutit. Var hen borta bara en kort stund fortsätter besöket.
+  kom(p, nu) { const sist = this.dagbok.block(p.nr).rader.at(-1); if (sist && sist[1] === 'ut' && nu - sist[0] < PAUS) this.dagbok.angraUt(p.nr); else this.handelse(p, 'in', [], nu); }
+  // spelet berättar vad som har hänt. Räknar också ihop det. Ger svaret till spelet: tiden på den sista raden
+  handelser(nr, lista, nu) {
+    const p = this.hamta(nr), svar = p && this.dagbok.taEmot(nr, lista, nu, nu - GLOM); if (!svar) return 0;
+    if (svar.nya.length) {
+      const r = p.stor.rakn ||= { fran: nu }, dagar = p.stor.dagar ||= [], d = dag(nu); if (!dagar.length || dagar.at(-1)[0] !== d) dagar.push([d, 0, 0, p.kort.level || 0]);
+      const i = dagar.at(-1), plus = (k, n = 1) => { r[k] = (r[k] || 0) + n; }, pengar = (k, n, kol) => { n = hel(n); plus(k, n); i[kol] = (i[kol] || 0) + n; }, b = (p.stor.besoken || []).at(-1);
+      for (const [, sort, x] of svar.nya) {
+        plus(sort);
+        if (sort === 'fangst' && ord(x[1])) plus('plats_' + x[1]);
+        else if (sort === 'salj') pengar('salt', x[0] && x[0][5], 4); else if (sort === 'saljalla') { plus('salj', hel(x[0], 1e5)); pengar('salt', x[1], 4); }
+        else if (sort === 'hamta') pengar('hamtat', x[0], 4); else if (sort === 'kop' || sort === 'kort') pengar('kopt', x[1], 5);
+        else if (sort === 'haj') { plus(x[0] === 'mork' ? 'hajmork' : 'hajvit'); i[6] = (i[6] || 0) + 1; if (b) b[8]++; if (x[1]) { plus('hajfisk'); plus('hajvarde', hel(x[1][5])); } }
+      }
+      if (!this.inne.has(nr)) this.spara(p, nu);
+    }
+    return svar.sist;
+  }
+  // till dashboarden: händelserna, och det som är gjort där. f = { nr?, fore?, efter?, sorter?, orden?, antal? }, se Dagbok.las
+  handelserna(f) {
+    const heltal = (x, annars) => Number.isFinite(x) ? Math.round(x) : annars, nr = heltal(f.nr, 0), antal = Math.max(1, Math.min(300, heltal(f.antal, 100))), fore = heltal(f.fore, 9e15), efter = heltal(f.efter, 0);
+    const sorter = Array.isArray(f.sorter) ? f.sorter.filter(ord).slice(0, 60) : null, orden = Array.isArray(f.orden) ? f.orden.filter(ord).slice(0, 90) : null, vill = s => !sorter || sorter.includes(s);
+    const senast = nr ? [this.hamta(nr)].filter(Boolean) : this.alla('SELECT nr, namn FROM spelare ORDER BY senast DESC LIMIT ?', SPELARE), vilka = senast.map(p => p.nr); if (!nr && (!sorter || sorter.some(s => s.startsWith('bott')))) vilka.push(0);
+    const ut = sorter && !sorter.some(s => s !== 'admin') ? { rader: [], fore: null } : this.dagbok.las(vilka, { fore, efter, sorter, orden, antal });
+    const egna = vill('admin') && !orden ? this.alla('SELECT t, spelare, text FROM logg WHERE t < ? AND t >= ?' + (nr ? ' AND spelare = ' + nr : '') + ' ORDER BY logg.nr DESC LIMIT ?', fore, efter, antal) : [];
+    const grans = Math.max(ut.fore || 0, egna.length === antal ? egna.at(-1).t : 0);      // äldre än så här är inte allt med
+    const alla = [...ut.rader, ...egna.map(l => [l.spelare || 0, l.t, 'admin', [l.text]])].filter(r => r[1] >= grans).sort((a, b) => b[1] - a[1]), rader = alla.slice(0, antal), har = new Set(rader.map(r => r[0]));
+    return { nr, nyckel: heltal(f.nyckel, 0), rader, fore: alla.length > antal ? rader.at(-1)[1] : grans || null, namn: Object.fromEntries(senast.filter(p => har.has(p.nr)).map(p => [p.nr, p.namn])) };
+  }
 
   // ---------------- till dashboarden ----------------
   rad(p) {
@@ -126,7 +171,7 @@ export class Register {
     }
     return {
       antal: alla.length, summa: Object.fromEntries(['tid', 'fiskar', 'pengar'].map(k => [k, alla.reduce((a, p) => a + (p.kort[k] || 0), 0)])),
-      topp: { level: topp(p => p.kort.level), pengar: topp(p => p.kort.pengar), fiskar: topp(p => p.kort.fiskar), arter: topp(p => p.kort.arter), tid: topp(p => p.kort.tid), dyrast: topp(p => storst(p, 3)[3], p => [storst(p, 3)[0]]), tyngst: topp(p => storst(p, 2)[2], p => [storst(p, 2)[0]]) },
+      topp: { level: topp(p => p.kort.level), pengar: topp(p => p.kort.pengar), fiskar: topp(p => p.kort.fiskar), arter: topp(p => p.kort.arter), tid: topp(p => p.kort.tid), hajar: topp(p => (p.stor.rakn || {}).hajvarde || 0), dyrast: topp(p => storst(p, 3)[3], p => [storst(p, 3)[0]]), tyngst: topp(p => storst(p, 2)[2], p => [storst(p, 2)[0]]) },
       dagar: Object.values(dagar).sort((a, b) => a[0] < b[0] ? 1 : -1).slice(0, 14), arter: Object.values(arter).sort((a, b) => b[1] - a[1]),
       bat: rakna(p => p.kort.bat), spo: rakna(p => p.kort.spo), bete: rakna(p => p.kort.bete), omr: rakna(p => p.kort.omr || []), level: rakna(p => 'l' + Math.floor(p.kort.level / 10)),
       version: rakna(p => p.kort.version ? p.kort.version.v + ' ' + p.kort.version.nr : '-'),
@@ -176,6 +221,14 @@ export function gava(g, krav) {
       else { krav(g.vad === 'hink' || g.vad === 'akv', 'Välj vad du vill ta bort.'); const f = g.fisk; if (f !== undefined) { krav(Array.isArray(f) && f.length === 6 && f.slice(0, 4).every(ord) && f.slice(4).every(Number.isFinite), 'Välj en fisk.'); ut.fisk = f; } }
       return ut;
     }
+    // exakt en viss fisk, till exempel den som hajen tog. till = 'akv' eller 'hink'
+    case 'ater': {
+      const f = g.fisk; krav(Array.isArray(f) && f.length >= 6 && f.slice(0, 4).every(ord) && f.slice(4, 6).every(x => Number.isFinite(x) && x > 0), 'Välj en fisk.');
+      return { typ: 'ater', fisk: [...f.slice(0, 4), tal(f[4], 1e9), hel(f[5], 1e12)], till: g.till === 'akv' ? 'akv' : 'hink', ...(ord(g.boss) && { boss: g.boss }) };
+    }
+    case 'satt': return { typ: 'satt', antal: n(g.antal, 0, 1e12, 'Skriv ett belopp mellan 0 och 1 000 000 000 000 kronor.') };
+    case 'xp': return g.level !== undefined ? { typ: 'xp', level: n(g.level, 2, 200, 'Skriv en level mellan 2 och 200.') } : { typ: 'xp', antal: n(g.antal, 1, 1e7, 'Skriv ett antal mellan 1 och 10 000 000.') };
+    case 'rensa': return { typ: 'rensa' };
     case 'lamna': krav(ord(g.av), 'Välj vad du vill ge tillbaka.'); return { typ: 'lamna', av: g.av };
     case 'avsluta': krav(g.event === '*' || ord(g.event), 'Välj ett event.'); return { typ: 'avsluta', event: g.event };
     case 'tur': case 'rea': return { typ: g.typ, procent: n(g.procent, 1, g.typ === 'rea' ? 90 : 500, g.typ === 'rea' ? 'Skriv en rabatt mellan 1 och 90 %.' : 'Skriv mellan 1 och 500 % extra tur.'), minuter: n(g.minuter, 1, 10080, 'Skriv en tid mellan 1 minut och 7 dygn.') };

@@ -425,10 +425,10 @@ cv.addEventListener('pointerup', e => {
 function kop(s) {
   const o = s.o, St = S();
   if (antalArter() < o.arter || pengar() < pris(o) || !batOk(o)) return;
-  St.pengar -= pris(o);
+  const betalt = pris(o); St.pengar -= betalt;
   St.omraden = St.omraden || {};
   St.omraden[o.id] = Date.now();
-  SPEL.spara(); SPEL.ritaPengar();
+  SPEL.spara(); SPEL.ritaPengar(); if (window.Dagbok) window.Dagbok.skriv('kort', o.id, betalt);
   stangKort();
   s.oppen = .001; s.t0 = 0;
   window.dispatchEvent(new CustomEvent('omrade-upplast', { detail: { id: o.id, namn: o.namn } }));
@@ -503,6 +503,7 @@ setInterval(() => {
   const o = window.omradeVid(B.bat.x, B.bat.y), n = o && o.namn;
   if (!n || n === iOmrade) return;
   const visa = iOmrade !== null && harAkt;   // vid start kan båten flyttas till en säker plats (kollaPlats i bat.js), det räknas inte
+  if (visa && window.Dagbok) window.Dagbok.skriv('omrade', o.id);
   iOmrade = n;
   if (!visa) return;
   namnEl.textContent = n; namnEl.classList.remove('borta');

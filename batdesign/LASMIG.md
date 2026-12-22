@@ -6,15 +6,15 @@ I Butik, under Båtar, får båten man använder knappen **Ändra utseende**. De
 | --- | --- | --- |
 | Färg | 16 | Från Ljusblå och Vit till Guld, Pärlemor och Norrsken. |
 | Mönster | 9 | Bland annat Vågor, Lågor och Hajgap. |
-| Flagga | 11 | Från Sverige till Pirat och Guldflagga. |
+| Flagga | 11 | Från Sverige och Norrland till Pirat och Guldflagga. |
 | Troféer | 17 | Pokalerna man har fått för alla arter i en sjö, bossarna, tre hajkäftar, två sagofiskar och ens tyngsta fisk. Tre får plats. |
-| Prylar | 8 | Till exempel lykta, blomlåda, fiskmås och ljusslinga. Alla får plats samtidigt. |
+| Prylar | 15 | Nio lampor (se nedan), och till exempel blomlåda, livboj och fiskmås. Alla får plats samtidigt. |
 
-- Allt utom den vanliga båten låses upp (Melvin 2026-12-22): 58 saker, genom fångster, vissa arter och varianter, level, nätter, hajar, bossar, sagofiskar, områden, kustområden, sjöarnas pokaler och köp. Några kommer i början, och resten är något att samla på när allt annat är klart. Kraven står i listorna i `batstil.js` (`krav`).
+- Allt utom den vanliga båten och ljusburken låses upp (Melvin 2026-12-22): 64 saker, genom fångster, vissa arter och varianter, level, nätter, hajar, bossar, sagofiskar, områden, kustområden, sjöarnas pokaler och köp. Några kommer i början, och resten är något att samla på när allt annat är klart. Kraven står i listorna i `batstil.js` (`krav`).
 - Allt är bara utseende. Inget gör båten bättre eller sämre. Silver och Guld (2 och 5 miljoner) går att köpa först när alla spön, beten och båtar är köpta, så att ingen lägger pengar på färg som skulle ha räckt till ett bättre spö. Guldhajen tar ungefär en tiondel av pengarna varje gång, så dyrare än så går det knappt att spara ihop till. Köper man en ny båt följer utseendet med.
 - Man vrider båten genom att dra med fingret. **Slumpa** ger en slumpad båt av det man har låst upp. Tar man en fjärde trofé byts den äldsta ut.
 - En låst sak visar vad som krävs och hur långt man har kommit, eller priset. Det man har låst upp en gång har man alltid kvar. Uppe till vänster står hur många man har. Knappen i butiken får en röd lapp när det finns något nytt.
-- Utseendet syns i butiken, på kartan och i 3D-vyn när man fiskar, och andra spelare ser det. Lyktan och ljusslingan lyser på natten (`DYGN.morker` i `prototyp/dygn.js`).
+- Utseendet syns i butiken, på kartan och i 3D-vyn när man fiskar, och andra spelare ser det. Lamporna lyser på natten (`DYGN.morker` i `prototyp/dygn.js`).
 
 ## Filerna i `prototyp/`
 
@@ -30,7 +30,15 @@ I det sparade spelet: `S.batstil` (utseendet), `S.batUpp` (upplåsta saker, 0 = 
 
 ## Hur lång tid tar det?
 
-`BATSAK=180 node balans/simulera.js 12` låter tolv simulerade spelare spela i 180 timmar och skriver ut när varje sak låses upp. Senast (2026-12-22): 10 saker efter en timme, 24 efter fem, 37 efter tjugo, 42 när allt annat i spelet är köpt (ungefär 29 timmar), 52 efter femtio och 57 efter hundra. Ändra kraven i listorna och kör igen.
+`BATSAK=180 node balans/simulera.js 12` låter tolv simulerade spelare spela i 180 timmar och skriver ut när varje sak låses upp. Senast (2026-12-22): 10 saker efter en timme, 25 efter fem, 43 efter tjugo, 50 när allt annat i spelet är köpt (ungefär 29 timmar), 57 efter femtio och 63 efter hundra. Ändra kraven i listorna och kör igen.
+
+## Lamporna
+
+Ljusburken är gratis från början, och lyktan får man för fiskar fångade på natten. De andra köps: stormlykta 1 200 kr, kräftlykta 6 000, lanternor 15 000, strålkastare 40 000, ljusslinga 120 000, vattenljus 250 000 och fyrtorn 500 000 (Melvin 2026-12-22 ville ha fler lampor, några billigare och en gratis).
+
+En ny lampa behöver, utöver stegen nedan, `ljus: true` i listan, en rad i `LJUS` (skenet på kartan) och en i `GLANS` (hur mycket den lyser upp båten när man fiskar) i `batstil.js`, och en i `GLOD` i `batsaker.js` (skenet på andras båtar). I vyn lyser högst sex lampor upp båten samtidigt (`LJUSMAX` i `batvy.js`), för fartens skull.
+
+Flaggan med id `regnbage` är Norrlandsflaggan. Den ersatte en regnbågsflagga 2026-12-22, och id:t fick vara kvar så att ingen blev av med sin flagga.
 
 ## Lägga till en färg, flagga, trofé eller pryl
 
@@ -44,4 +52,4 @@ Ser en båt eller sak annorlunda ut än förut: höj numret i `LAGER` i `batstil
 
 ## Bottarna
 
-Bottarnas utseenden står i `server/src/bottstil.js`. Bilderna är ritade i förväg (`img/batstil/fardiga/`), så att telefonerna slipper göra det. De har bara saker som en spelare hade hunnit få med samma båt (`TIM`). Efter en ändring där: `node prototyp/verktyg/rita_bottbatar.js`, lägg ut spelet och sedan servern.
+Alla bottar har ett eget utseende, och inget är likt ett annat. De står i `server/src/bottstil.js`: en rad för varje bott, och tio (`x1` till `x10`) som bottarna från dashboarden får var sin av. Bilderna är ritade i förväg (`img/batstil/fardiga/`), så att telefonerna slipper göra det. De har bara saker som en spelare hade hunnit få med samma båt (`TIM`). Efter en ändring där: `node prototyp/verktyg/rita_bottbatar.js`, lägg ut spelet och sedan servern.

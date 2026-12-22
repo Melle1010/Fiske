@@ -94,7 +94,7 @@ for (const trasig of [undefined, null, 5, 'x', [], {}, { farg: 7, monster: 'finn
 lika(BS.rena(stil), stil); lika(BS.rena({ trofeer: ['haj', 'haj', 'mal', 'stor'] }).trofeer, ['haj', null, 'mal'], 'en trofé kan bara stå på ett ställe'); assert.strictEqual(BS.kod({}), '');
 const text = BS.kod(stil, 'karp'); assert.strictEqual(text, 'rod/rand/sverige/haj,,rekord/lykta,livboj/karp'); lika(BS.tolka(text), { ...stil, art: 'karp' });
 const langst = L => L.map(x => x.id).sort((a, b) => b.length - a.length), max = BS.kod({ farg: langst(BS.FARGER)[0], monster: langst(BS.MONSTER)[0], flagga: langst(BS.FLAGGOR)[0], trofeer: ['rekord', ...langst(BS.TROFEER)], prylar: langst(BS.PRYLAR) }, langst(window.ARTER)[0]);
-assert(max.length <= 180 && /^[a-z0-9_,/-]+$/.test(max), 'servern släpper bara igenom stilar på högst 180 tecken (STIL i server/src/index.js): ' + max);
+assert(max.length <= 240 && /^[a-z0-9_,/-]+$/.test(max), 'servern släpper bara igenom stilar på högst 240 tecken (STIL i server/src/register.js): ' + max);
 for (const k in malat) for (const L of Object.values(BS.LISTOR)) assert.strictEqual(new Set(L.map(x => x.id)).size, L.length, 'två likadana id');
 
 for (const k in lager) delete lager[k];

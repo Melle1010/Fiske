@@ -58,7 +58,7 @@ assert((await ge({ typ: 'pengar', antal: 5 }, [999])).fel); assert((await ge({ t
   const fel = await skotsel(v, { gor: 'ge', nr: [1], id: 'gmanga02', gavor: [{ typ: 'pengar', antal: 7 }, { typ: 'pengar', antal: -7 }] }); assert(fel.fel); assert(!R.hamta(1).admin.gavor.some(g => g.id === 'gmanga02'), 'allt eller inget');
   // båtens utseende: texten sparas om den ser rätt ut, och saker till det går bara till en version som har det (KAN 10)
   { const forr = structuredClone(R.hamta(1).kort), kod = 'rod/rand/pirat/haj,,rekord/livboj,lykta/karp'; R.rapport({ ...jag(1), kan: 9, stil: kod, batupp: ['flagga-pirat', '<b>', 5] }, 'x', [1, 1], nu); assert.deepStrictEqual([R.detalj(1).stil, R.detalj(1).batupp], [kod, ['flagga-pirat']]);
-    for (const x of ['<b>', 'R', 'a'.repeat(181), 5, null]) { R.rapport({ ...jag(1), kan: 9, stil: x }, 'x', [1, 1], nu); assert.strictEqual(R.detalj(1).stil, ''); }
+    for (const x of ['<b>', 'R', 'a'.repeat(241), 5, null]) { R.rapport({ ...jag(1), kan: 9, stil: x }, 'x', [1, 1], nu); assert.strictEqual(R.detalj(1).stil, ''); }
     for (const sak of ['*', 'trofe-pokal-skogstjarnen']) assert(!(await ge({ typ: 'batsak', sak })).fel); assert((await ge({ typ: 'batsak', sak: '<b>' })).fel); const n = () => R.attGe(R.hamta(1)).filter(g => g.typ === 'batsak').map(g => g.sak); assert.deepStrictEqual(n(), []);
     R.hamta(1).kort.kan = 10; assert.deepStrictEqual(n(), ['*', 'trofe-pokal-skogstjarnen']); R.hamta(1).admin.gavor = R.hamta(1).admin.gavor.filter(g => g.typ !== 'batsak'); R.hamta(1).kort = forr; }
   // hajen: bara de som finns, och spelet får den först när det förstår den

@@ -25,7 +25,7 @@ export const NEGATIVA = ['otur', 'vanligaarter', 'sammaarter', 'smafisk', 'graaf
 const NYARE = { event: 2, avsluta: 2, nasta: 2, haj: 3, ta: 3, lamna: 3, ater: 5, satt: 5, xp: 5, rensa: 5, saga: 9, batsak: 10 };
 const DAGAR = 30, FANGSTER = 40, GAVOR = 50, FATT = 40, LOGG = 5000, BESOK = 60, PAUS = 180e3 /* är man borta kortare än så är det samma besök */, LISTA = 200, STATISTIK = 500;
 
-export const STIL = /^[a-z0-9_,/-]{0,180}$/;      // så ser texten för båtens utseende ut (kod() i prototyp/batstil.js). Vad orden betyder vet bara spelet, som hoppar över det som det inte känner igen
+export const STIL = /^[a-z0-9_,/-]{0,240}$/;      // så ser texten för båtens utseende ut (kod() i prototyp/batstil.js). Vad orden betyder vet bara spelet, som hoppar över det som det inte känner igen
 const ord = x => typeof x === 'string' && /^[a-z0-9_-]{1,24}$/.test(x) ? x : '';
 const tal = (x, max = 1e15) => Number.isFinite(x) ? Math.max(0, Math.min(max, x)) : 0;
 const hel = (x, max) => Math.round(tal(x, max));

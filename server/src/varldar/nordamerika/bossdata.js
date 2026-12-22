@@ -1,2 +1,24 @@
-// tillfällig
-export const BOSSAR = [], SAGOR = [], STALLEN = {}, AUTO = {"var":3,"timmar":1.5}, SAGA = {"chans":0.01,"minuter":10};
+// Skapad av verktyg/bossar.mjs, ändra inte för hand. Bossarna och tiderna i ../prototyp/boss.js: id, namn och områdena där den kan dyka upp.
+export const BOSSAR = [
+  { id: 'na_boss1', namn: 'Provbossen', omraden: ['lonnsjon'] },
+];
+export const AUTO = { var: 3, timmar: 1.5 };
+// Sagofiskarna (../prototyp/saga.js) kan också vara boss: chansen varje hel timme, och hur länge den är kvar
+export const SAGOR = [
+  { id: 'na_saga1', namn: 'Provsagan' },
+];
+export const SAGA = { chans: 0.01, minuter: 10 };
+// Ställena i varje område: x,y i hundratal världsenheter, och efter kolonet numren på bottarnas fiskeställen (rutter.js) som det går att åka
+// rakt från, det närmaste först
+export const STALLEN = {
+  lonnsjon: '143,129:6/3/1 166,122:8 119,130:1 131,123:1/6/3 149,113:1 116,120:1/6 153,123:3 118,109:5 171,103:4 135,104:7',
+  baverdammen: '77,146:14/12/9 116,162:10 81,147:9/14/12 101,157:11/13 98,154:13/11 76,150:12/14/9 112,163:10 97,158:13 115,166:10 80,151:9/12/14',
+  storasjoarna: '295,71:16 280,100:16 189,45:24/15 303,124:21/20/18/22 223,45:26 264,80:28/23 179,63:15/24 283,123:22/20/21 206,57:27/25 243,59:17',
+  fallen: '332,88:31 341,89:29/31/35 336,87:31/29/34 336,94:31/29/34/35 341,84:29/35/31 318,80:36/33 322,78:33/36 322,82:33/36 338,91:29/31/35 334,91:31/29/35',
+  klippigabergen: '75,39:43 68,78:40 87,64:38 65,89:40/41 75,99:41/39/40 65,107:41 73,90:41 61,82:40/41 69,70:40 80,67:38',
+  laxfloden: '27,222:49/51 45,154:50/48 38,208:51 41,175:45/52 46,141:53/48 36,220:51/49 51,131:53 58,185:52 39,184:45 51,162:50/48',
+  mississippi: '152,159:57/56 206,136:58 234,133:55 193,155:61/62 213,138:58 159,156:57 170,151:56 146,162:57/56 245,155:60 199,134:58',
+  trasket: '251,198:63 228,188:68 225,182:64/68 182,198:65/70/69 184,191:69/65/70 171,202:67/70 177,203:70/67/69 204,202:66 245,199:63 189,188:69/65',
+  floridakusten: '261,226:76/85/75/73 279,215:76/73/85 298,223:75/85 340,178:71/78 280,187:72 325,189:82 339,209:83/80 266,199:76 325,219:83/79 341,226:86/80/79',
+  golfen: '220,225:95/93/89/91/96 132,225:92/98/97 153,222:94/88/96 107,202:99/100/98 126,189:99/87/98 138,202:98/87/99 122,210:99/98/87 202,224:91/96/95/93 101,223:100/99 171,226:88/96/94/91',
+};

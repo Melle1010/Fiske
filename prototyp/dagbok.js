@@ -1,7 +1,7 @@
 // ================= DAGBOKEN: ALLT SOM HAR HÄNT =================
 // Skriver ner allt som händer medan man spelar (fångster, hajar, köp, sålda fiskar, akvariet, områden, tider), så att Melvin kan se exakt
 // vad som har hänt i sin dashboard. gavor.js och online.js skickar det till servern (server/src/dagbok.js). Inget av det syns i spelet.
-// En rad: [tid i ms, sort, uppgifter, pengar efteråt, fiskar i hinken, fiskar i akvariet, båtens x, båtens y].
+// En rad: [tid i ms, sort, uppgifter, pengar efteråt, fiskar i hinken, fiskar i akvariet, båtens x, båtens y, världen (saknas i Norden)].
 //   * Raderna ligger i localStorage tills servern har svarat att de har kommit fram, för sig och inte i det sparade spelet.
 //     Utan nät väntar de, högst MAX stycken. Kommer samma rad två gånger behåller servern bara en.
 //   * En fisk skrivs med sitt nummer (uid), så att man kan följa den från kroken till hinken, akvariet och hajen.
@@ -12,6 +12,7 @@ const NYCKEL = 'fiske-dagbok', MAX = 1500, PER_GANG = 120, TECKEN = 15000;      
 const TATAST = 12, OM_IGEN = 20;       // sekunder mellan sändningarna, och hur länge vi väntar på svar innan raderna skickas igen
 const LAGER = 120, LAGER_EFTER = 400;  // så många fiskar ur hinken skrivs ner, och så många rader mellan gångerna
 const SPEL = window.SPEL, S = () => SPEL.S;
+const VARLDEN = window.VARLD && !window.VARLD.hemma ? [window.VARLD.id] : [];      // pengarna, hinken och platsen är från den världen
 let ko = [], sist = 0;                 // raderna som inte har kommit fram, och tiden på den senaste
 try { const m = JSON.parse(localStorage.getItem(NYCKEL)); if (m && Array.isArray(m.ko)) { ko = m.ko.filter(r => Array.isArray(r) && r[0] > 0); sist = +m.sist || 0; } } catch (e) {}
 const forra = sist;
@@ -23,7 +24,7 @@ function skriv(sort, ...data) {
   try {
     const s = S(), B = window.__bat, p = B && B.redo ? B.bat : s.batPlats || {}, nu = Date.now();
     sist = sist > nu + 6e4 ? nu : Math.max(nu, sist + 1);      // varje rad har en egen tid. Har klockan ställts tillbaka gäller den nya tiden
-    ko.push([sist, sort, data, Math.round(s.pengar), s.hink.length, (s.akv || []).length, Math.round(p.x) || 0, Math.round(p.y) || 0]);
+    ko.push([sist, sort, data, Math.round(s.pengar), s.hink.length, (s.akv || []).length, Math.round(p.x) || 0, Math.round(p.y) || 0, ...VARLDEN]);
     if (ko.length > MAX) { const bort = ko.splice(0, 100); ko.unshift([bort[99][0], 'lucka', [bort.reduce((n, r) => n + (r[1] === 'lucka' ? r[2][0] : 1), 0)], 0, 0, 0, 0, 0]); }
     sparas ||= setTimeout(spara, 1000);
     if (sort !== 'lager' && ++antal % LAGER_EFTER === 0) lager();
@@ -41,9 +42,9 @@ function kollaLevel() { const l = window.PROFIL ? window.PROFIL.level : 0; if (l
 // ---------------- till servern (gavor.js attSkicka) ----------------
 let flyg = null, flygT = -1e9, vantar = OM_IGEN;      // flyg = tiderna på raderna som är på väg
 const nyAnslutning = () => { flyg = null; flygT = -1e9; vantar = OM_IGEN; };      // det som var på väg kan ha försvunnit
-function attSkicka() {
+function attSkicka(nog) {      // nog = det är dags, vi skickar ändå något annat
   const nu = performance.now() / 1000;
-  if (!ko.length || (flyg ? nu - flygT < vantar : !bratt && ko.length < PER_GANG && nu - flygT < TATAST)) return null;
+  if (!ko.length || (flyg ? nu - flygT < vantar : !nog && !bratt && ko.length < PER_GANG && nu - flygT < TATAST)) return null;
   if (flyg) vantar = Math.min(300, vantar * 2);        // inget svar: servern kanske är äldre än spelet
   const ut = []; let n = 0;
   for (const r of ko) { n += JSON.stringify(r).length + 1; if (ut.length && (n > TECKEN || ut.length >= PER_GANG)) break; ut.push(r); }
@@ -57,14 +58,14 @@ function framme(t) {
 }
 
 window.Dagbok = {
-  skriv, fisk, lager, attSkicka, nyAnslutning, framme, get ko() { return ko; },
+  skriv, fisk, lager, attSkicka, nyAnslutning, framme, get ko() { return ko; }, get manga() { return !flyg && ko.length > PER_GANG; },
   // en fångst (app.js registrera). nya = vad som var nytt, fick = den kom från dashboarden och inte på kroken
   fangst(f, nya, fick) {
     const k = !fick && window.__bat && window.__bat.fiske.kast || {}, avrunda = x => Math.round((x || 0) * 10) / 10;
     skriv(fick ? 'fick' : 'fangst', fisk(f), k.plats || '', avrunda(k.vantade), avrunda(k.tryckte), nya.art ? 'art' : nya.kombo ? 'kombo' : '', window.DYGN ? Math.round(window.DYGN.tid * 100) / 100 : ''); kollaLevel();
   },
   // något från dashboarden har kommit fram (gavor.js)
-  gava({ id, ...g }) { skriv('gava', g); kollaLevel(); if (!['namn', 'flytta', 'omladdning', 'event', 'avsluta', 'haj', 'saga'].includes(g.typ)) lager(); },
+  gava({ id, ...g }) { skriv('gava', g); kollaLevel(); if (!['namn', 'flytta', 'omladdning', 'event', 'avsluta', 'haj', 'saga', 'biljett'].includes(g.typ)) lager(); },
 };
 
 // ---------------- det som inte har en egen plats i de andra filerna ----------------

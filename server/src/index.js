@@ -10,7 +10,7 @@
 // spelen berättar (rapporten nedan) och får svaret därifrån.
 //
 // Gratisnivån räknar hur länge ett objekt är vaket (13 000 GB-s per dygn, ett som är vaket hela dygnet drar 10 800). Därför sover en värld nästan hela tiden
-// fast någon spelar: spelen med version 2 av språket nedan får bottarna som en film en minut i taget (film.js), och servern vaknar bara när någon säger något
+// fast någon spelar: spelen med version 2 av språket nedan får bottarna som en film några minuter i taget (film.js), och servern vaknar bara när någon säger något
 // och när nästa film ska göras (alarm). Är någon inne med en äldre version av spelet (bara i Norden) får den allt i små bitar som förut, och då är objektet vaket.
 //
 // Guld- och diamantplatserna (platser.js) är samma för alla och räknas ut ur klockan, så de sparas inte heller.
@@ -34,9 +34,9 @@
 //                      {event: […]}             liveeventen för alla (eventFor nedan), när man ansluter och när något har ändrats
 //                      {gava: [{id, typ, …}]}   gåvor från dashboarden (register.js)
 //                      {dagbok: t}              raderna till och med tiden t är sparade
-// Version 2 (?v=2, spelen från och med KAN 13 i gavor.js) säger samma saker till servern, men {jag}, {fatt} och {dagbok} kommer i samma meddelande ungefär en
-// gång i minuten. Tillbaka får den besked om alla riktiga spelare i världen direkt när de kommer (spelet väljer själv vilka som är nära nog att visas), och:
-//                      {film, allt, klocka, fran, nya}   bottarna den närmaste minuten, se packa() i film.js. fran = när filmen börjar (ms från nu), allt = 1: den
+// Version 2 (?v=2, spelen från och med KAN 13 i gavor.js) säger samma saker till servern, men {jag}, {fatt} och {dagbok} kommer i samma meddelande, ungefär
+// varannan minut. Tillbaka får den besked om alla riktiga spelare i världen direkt när de kommer (spelet väljer själv vilka som är nära nog att visas), och:
+//                      {film, allt, klocka, fran, nya}   bottarna de närmaste minuterna, se packa() i film.js. fran = när filmen börjar (ms från nu), allt = 1: den
 //                                              ersätter det spelet hade. nya = guld och diamant som dyker upp under tiden, som i platser, och sist när (ms från nu)
 //                      {ofta: s}                Melvin tittar i dashboarden: berätta oftare så här många sekunder
 //                      {tatt: 1 | 0}            det är trångt: spelet vet inte om alla som är nära, så det ska alltid säga till när det svänger (1), eller inte längre
@@ -130,8 +130,8 @@ export class Varld extends DurableObject {
     if (this.V.id === id) return; if (!this.hemma || !finns(id) || this.bottarSparade || this.batar.size || (this.ctx.id.name || objekt(id)) !== objekt(id)) throw new Error('fel värld');
     this.V = VARLDAR[id]; await this.ctx.storage.put('varld', id);
   }
-  // namnet som de andra ser. I en annan värld än Norden vet vi inte om det är dolt förrän registret har svarat
-  visat(b) { return !this.hemma && !b.nr && b.eget ? RESERV : visatNamn(this.val, b.eget, b.dold); }
+  // namnet som de andra ser. Om Melvin har dolt det vet vi inte förrän registret har svarat, och då står det Fiskare så länge (de äldsta spelen svarar aldrig)
+  visat(b) { return (!this.hemma || b.v2) && !b.nr && b.eget ? RESERV : visatNamn(this.val, b.eget, b.dold); }
 
   async fetch(req) {
     const fraga = new URL(req.url).searchParams, id = fraga.get('varld') ?? 'norden';
@@ -237,13 +237,13 @@ export class Varld extends DurableObject {
   // I Nordens objekt: en rapport från ett spel i en av världarna. Ger { nr, dold, gavor, dagbok, stangd, ofta }
   rapporten(varld, { nr, m, nat, plats, ses, mer }) {
     const R = this.reg, nu = Date.now(), svar = {}; if (!R || !finns(varld)) return svar;
-    if (m.fatt && nr) R.fatt(nr, m.fatt, nu);
+    if (m.fatt && nr) R.fatt(nr, m.fatt, nu);      // är anslutningen ny vet vi inte vem det är förrän rapporten är läst
     if (m.dagbok && nr) svar.dagbok = R.handelser(nr, m.dagbok, nu);
     if (!m.jag) return svar;
     const p = R.rapport(m.jag, nat, plats, nu, varld, ses); if (!p) return svar;
     if (p.admin.stangd > nu) return { ...svar, stangd: true };
     Object.assign(svar, { nr: p.nr, dold: !!p.admin.dold, ofta: nu - this.tittar < 60e3 });
-    if (nr !== p.nr) { R.kom(p, nu); if (m.dagbok && !nr) svar.dagbok = R.handelser(p.nr, m.dagbok, nu); svar.gavor = R.attGe(p); }
+    if (nr !== p.nr) { R.kom(p, nu); if (m.fatt && !nr) R.fatt(p.nr, m.fatt, nu); if (m.dagbok && !nr) svar.dagbok = R.handelser(p.nr, m.dagbok, nu); svar.gavor = R.attGe(p); }
     else if (mer) svar.gavor = R.attGe(p);      // om någon inte kom fram förra gången
     return svar;
   }
@@ -397,7 +397,7 @@ export class Varld extends DurableObject {
     if (!this.reg || !rader.length) return;
     try { let t = 0; for (const r of rader) r[0] = t = Math.max(t + 1, r[0]); this.reg.dagbok.spara(0, rader, nu, nu - 30 * 864e5); } catch (e) { console.error(e); }
   }
-  // Filmen till de nya spelen. film = nästa minut till dem som redan tittar, annars allt från och med nu
+  // Filmen till de nya spelen. film = nästa del till dem som redan tittar, annars allt från och med nu
   skickaFilm(alla, nu, film = null) {
     if (!this.film || !alla.length) return;
     const { fran, borjan, rader, nya } = film ? { ...film, borjan: [] } : this.film.resten(nu);

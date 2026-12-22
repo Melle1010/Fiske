@@ -1,17 +1,17 @@
-// ================= FILMEN: bottarna en minut i förväg =================
-// Bottarna (bottar.js) reagerar aldrig på vad spelarna gör. Därför behöver servern inte vara vaken och räkna medan de åker: den räknar ut en hel minut på
+// ================= FILMEN: bottarna några minuter i förväg =================
+// Bottarna (bottar.js) reagerar aldrig på vad spelarna gör. Därför behöver servern inte vara vaken och räkna medan de åker: den räknar ut flera minuter på
 // en gång, skickar den till spelen som en film, och somnar till strax innan den är slut. Spelen visar varje besked när dess tid kommer (prototyp/online.js).
 // Det är det som gör att flera världar får plats på gratisnivån, se "Vad det kostar" i LASMIG.md.
 //
 // Samma början ger alltid samma film (bottarnas slump är sparad i läget), så om objektet har tappat sitt minne medan det sov räknar det ut samma film igen.
-// Det tar ungefär 10 ms att räkna ut en minut.
+// Det tar ungefär 10 ms att räkna ut en minut. Längre film = färre larm och skrivna rader, men mer att räkna om när något ändras i dashboarden.
 // En äldre version av spelet, som inte kan visa filmer, får samma båtar ur samma film, men då måste servern vara vaken och skicka varje besked i tid (Visning).
 import { platserNu } from './platser.js';
 import { bossarna } from './bossar.js';
 import { Bottar, VISA_BOTT } from './bottar.js';
 
-export const LANGD = 60e3;        // så lång är en film
-export const FORE = 15e3;         // nästa film skickas så här långt innan den förra är slut
+export const LANGD = 180e3;       // så lång är en film
+export const FORE = 20e3;         // nästa film skickas så här långt innan den förra är slut
 export const TICK = 250;          // så ofta räknas bottarna fram (ms)
 
 // Guld- och diamantplatserna vid tiden t: hamta(t) räknar bara om dem när en ny dyker upp

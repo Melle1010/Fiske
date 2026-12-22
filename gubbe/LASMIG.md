@@ -24,3 +24,8 @@ ror0/ror/ror2 (årtagets tre lägen, när båten åker), sitter, siktar, kastar,
 fangst-utan-fisk + fangst-hander (en slumpad art ritas mellan dem).
 Extra states för rodden ritas med `python3 rita_gubbe.py C ror0` och `C ror2`; `LAGER=1 ... C fangst` ger fångstens lager.
 Båten utan åror: `UTAN_AROR=1 python3 bat/rita_varianter.py A` -> `prototyp/img/bat-ror.png`.
+
+## Spöet är en egen bild (2026-12-22)
+I siktar, kastar, vantar och drillar ritas gubben utan spö, och spöet läggs dit i spelet så att det syns vilket spö man har:
+`img/gubbe/<läge>.webp` (gubben), `img/gubbe/spo/<spö>-<läge>.webp` (spöet, 4 px/cm, tas av `node spon/bilder.cjs`) och `img/gubbe/<läge>-over.webp` (händer och ärmar ovanpå).
+Gubben och händerna: `UTAN_SPO=1 python3 rita_gubbe.py C siktar utmapp`, förminskat till 2 px/cm.

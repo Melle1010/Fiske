@@ -216,6 +216,16 @@ I 3D-vyn kan man titta runt i båten genom att vrida telefonen (`prototyp/gyro.j
 - iPhone frågar en gång om lov att använda rörelsesensorn, vid första trycket på Kasta. Säger man nej, eller saknar telefonen sensor, fungerar 3D-vyn som vanligt.
 - `node test/gyro.js` kontrollerar riktningarna, skakningarna och tiderna.
 
+## Fiskespön
+
+Varje spö i butiken har en egen 3D-modell i `prototyp/spomodell.js`: handtag, rulle, klinga, öglor och lina. Samma modell används överallt.
+
+- **3D-vyn:** spöet är en enda form med ett enda material, så det är billigt att rita. Grafikkortet böjer det längs en kurva (`uppdateraSpo` i `prototyp/pov3d.js`), och rullen vevar när man drar. Det byggs lite i taget i bakgrunden när man får ett nytt spö.
+- **Butiken och båten:** bilder av modellerna, `prototyp/img/spon/` och `prototyp/img/gubbe/spo/`. Kör `node spon/bilder.cjs` när en modell har ändrats.
+- **Ett nytt spö:** en rad i `SPON` i `prototyp/utrustning.js`, en modell med samma id i `BYGG` i `prototyp/spomodell.js`, och `node spon/bilder.cjs`. `node test/spon.js` kontrollerar att inget saknas.
+- Bambuspöet och glasfiberspöet har ingen rulle, precis som riktiga metspön. Rullen kommer med Kastspö med rulle.
+- Andra spelares spön visas som ett haspelspö, eftersom servern inte skickar vilket spö de har.
+
 ## App-ikon och Google Play
 
 - `app-ikon/`: app-ikonen (en abborre som hoppar ur vattnet), Play-ikonen 512 × 512, den runda "maskable"-varianten och Play-bannern 1024 × 500. Ritas om med `python3 rita_ikon.py`.

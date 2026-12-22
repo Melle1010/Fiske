@@ -67,10 +67,10 @@ const server = http.createServer((q, s) => {
       await vanta(500); P.lagg(); await inte(P, 'medan båten åker'); await s.evaluate(() => clearInterval(window.__resa)); await ny(P, 40000); await kvar(P);
     },
     async guldplats() {
-      const P = await oppna('guldplats'); await P.s.evaluate(() => { window.Platser.tvinga = 'guld'; }); P.lagg(); await inte(P, 'på en guldplats'); await P.s.evaluate(() => { window.Platser.tvinga = ''; }); await ny(P);
+      const P = await oppna('guldplats'); await P.s.evaluate(() => { const b = window.__bat.bat; window.Platser.ringar.push({ id: 'prov', typ: 'guld', x: b.x, y: b.y, kvar: 5, liv: 1e6, t: 0, borta: 0 }); }); P.lagg(); await inte(P, 'på en guldplats'); await P.s.evaluate(() => { window.Platser.ringar.length = 0; }); await ny(P);
     },
     async fiske() {                                // hela kastet, från att gubben siktar till att kortet stängs och kameran har åkt ut
-      const P = await oppna('fiske', { STILLA: 300, DOLD: 100 }), s = P.s; await s.evaluate(() => { window.Haj.chans = 0; window.__bat.kasta(); }); assert.notStrictEqual(await s.evaluate(() => window.__bat.fiske.fas), 'sitter'); P.lagg();
+      const P = await oppna('fiske', { STILLA: 300, DOLD: 100 }), s = P.s; await s.evaluate(() => { window.Haj.chans = window.Haj.morkChans = 0; window.__bat.kasta(); }); assert.notStrictEqual(await s.evaluate(() => window.__bat.fiske.fas), 'sitter'); P.lagg();
       await inte(P, 'medan flötet ligger i', 2500); await s.evaluate(() => window.__dolj(true)); await inte(P, 'i en annan app mitt i fisket', 1500); await s.evaluate(() => window.__dolj(false));
       await s.waitForFunction(() => { window.__bat.hugg(); return document.querySelector('#lager .fangst, #lager .skym [data-a]') || window.Fiske.upptagen; }, null, { timeout: 60000, polling: 100 });
       await inte(P, 'med fångstkortet öppet', 2500); await s.evaluate(() => window.__dolj(true)); await inte(P, 'i en annan app med fångstkortet öppet', 1500); await s.evaluate(() => window.__dolj(false));

@@ -449,7 +449,7 @@ function kasta() {
 function hugg() {               // spelaren trycker när det nappar
   if (fiske.fas !== 'napp') return false;
   const F = API();
-  fiske.haj = !!(F && window.Haj && window.Haj.slump());   // 1 gång av 100 är det en vit haj (haj.js). Den räknas inte av från guld-/diamantplatsen
+  fiske.haj = F && window.Haj ? window.Haj.slump() : '';   // 'vit' (1 gång av 200), 'mork' (1 av 1200) eller '' (haj.js). En haj räknas inte av från guld-/diamantplatsen
   if (fiske.haj) { fiske.fangst = null; fiske.fangster = null; }
   else if (F) {
     const u = F.utrustning();
@@ -479,7 +479,7 @@ async function visaKort() {
     else if (F && fiske.fangst) await F.visaFangst(fiske.fangst);
     else await new Promise(r => setTimeout(r, 1500));
   }
-  finally { kortOppet = false; fiske.fisk = null; fiske.fangst = null; fiske.fangster = null; fiske.haj = false; byt('sitter'); zoomKvar = ZOOM_VANTA; }
+  finally { kortOppet = false; fiske.fisk = null; fiske.fangst = null; fiske.fangster = null; fiske.haj = ''; byt('sitter'); zoomKvar = ZOOM_VANTA; }
 }
 const FISKE_ZOOM = 8;      // (båten är 50 % större, så lite mindre inzoomning än förr)
 const ZOOM_VANTA = 7;      // sekunder kameran ligger kvar efter fångstkortet (knappen Tillbaka i 3D-vyn hoppar över väntan)
@@ -511,7 +511,7 @@ function uppdateraFiske(dt, t) {
     case 'haj': window.Haj.steg(tFore, f.t); if (f.t > f.langd) { byt('sitter'); visaKort(); } break;
     case 'drillar':
       if (f.t > f.langd && f.haj) {     // linan går av, och en fena dyker upp ute i vattnet
-        f.flote = null; byt('haj', window.Haj.T.slut); window.Haj.borja();
+        f.flote = null; byt('haj', window.Haj.T.slut); window.Haj.borja(fiske.haj);
         const F = API(); if (F && F.LJ) F.LJ.slapp();
       } else if (f.t > f.langd) {
         // fisken dras upp ur vattnet som en siluett i sällsynthetens färg; när den landar hos gubben kommer fångstkortet
@@ -977,7 +977,7 @@ function slinga(n) {
   varAktiv = aktiv;
   if (aktiv) {
     if (!redo) redo = storlek();
-    if (redo && D) { const t = n / 1000; if (window.Vagsok) window.Vagsok.forbered(fritt, KW * VE, KH * VE, KANT, 3); VMAX = VMAX0 * batNu().fart; kollaPlats(); uppdatera(dt, t); minnsPlats(); if (window.Platser && window.Platser.uppdatera) window.Platser.uppdatera(dt, window.__bat); uppdateraFiske(dt, t); if (window.Online) window.Online.uppdatera(dt);
+    if (redo && D) { const t = n / 1000; if (window.Vagsok) window.Vagsok.forbered(fritt, KW * VE, KH * VE, KANT, 3); VMAX = Math.min(1200, VMAX0 * batNu().fart * (window.LIVE ? window.LIVE.mer('fart') : 1)); kollaPlats(); uppdatera(dt, t); minnsPlats(); if (window.Platser && window.Platser.uppdatera) window.Platser.uppdatera(dt, window.__bat); uppdateraFiske(dt, t); if (window.Online) window.Online.uppdatera(dt);
       // 3D-vyn från gubbens ögon (pov3d.js) täcker hela skärmen medan man fiskar: då behöver 2D-vyn inte ritas
       if (!(window.POV3D && window.POV3D.tacker) && !bakomKort(n, ritadVid)) ritaNu(n); }
   }

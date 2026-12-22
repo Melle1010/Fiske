@@ -238,7 +238,7 @@ function valjVar(lista, nyckel, faktor) {      // viktat val där faktor(x) mult
 // annars skulle de bli vanliga för den som har Legendspöet på en diamantplats.
 function valjModif(lista, faktor, tur) {
   const bonus = lista.find(x => x.chans);
-  if (bonus && Math.random() < bonus.chans * Math.sqrt(Math.max(1, tur))) return bonus;
+  if (bonus && Math.random() < bonus.chans * Math.sqrt(Math.max(1, tur)) * (window.LIVE ? window.LIVE.mer('bonus') : 1)) return bonus;
   return valjVar(ordinarie(lista), 'p', faktor);
 }
 // plats (valfri): fiskeplatsens nivå från platser.js, { tur, storlek, napp }
@@ -246,7 +246,7 @@ function rollCatch(omrade, spo, bete, plats) {
   const om = omrade && typeof omrade === 'object' ? omrade : OMRADEN[omrade];
   const sp = hamta(SPON, spo, 'start'), bt = hamta(BETEN, bete, 'mask'), pl = plats || {};
   const tur = (S.tur ? 20 : 1) * (sp.tur || 1) * (bt.tur || 1) * (pl.tur || 1) * (window.LIVE ? window.LIVE.tur() : 1);   // LIVE = liveevent med extra tur
-  const sallsynt = x => x.r && x.r !== 'vanlig' ? tur : 1;
+  const ev = vad => window.LIVE ? window.LIVE.mer(vad) : 1, ovanlig = x => x.r && x.r !== 'vanlig', sallsynt = x => ovanlig(x) ? tur : 1;      // ev = övriga liveevent
   // art: områdets arter (eller alla), viktat efter artens sällsynthet, områdets vikt och betet
   const bv = id => bt.arter && bt.arter[id] || 1;
   let kandidater;
@@ -256,15 +256,17 @@ function rollCatch(omrade, spo, bete, plats) {
     const pool = om && om.arter ? Object.keys(om.arter).filter(id => SP[id]) : ARTER.map(a => a.id);
     kandidater = pool.map(id => ({ id, p: ART_RAR[SP[id].r].w * (om && om.arter ? om.arter[id] : 1) * bv(id), r: SP[id].r === 'v' ? 'vanlig' : 'x' }));
   }
+  const vald = S.nasta && S.nasta.shift(), kommande = vald && kandFisk(vald) ? skapaFisk(vald.sp, vald.storlek, vald.look, vald.orig) : null;      // Melvin har bestämt nästa fångst (gavor.js)
   if (!kandidater.length) kandidater = ARTER.map(a => ({ id: a.id, p: ART_RAR[a.r].w, r: a.r === 'v' ? 'vanlig' : 'x' }));
-  const art = valjVar(kandidater, 'p', sallsynt);
-  const stor = (sp.storlek || 1) * (bt.storlek || 1) * (pl.storlek || 1);
+  const art = valjVar(kandidater, 'p', x => sallsynt(x) * (ovanlig(x) ? ev('art') : 1) * (S.idx[x.id] ? 1 : ev('nyart')));
+  const stor = (sp.storlek || 1) * (bt.storlek || 1) * (pl.storlek || 1) * ev('storlek'), variant = x => sallsynt(x) * (ovanlig(x) ? ev('variant') : 1);
   const st = valjModif(STORLEK, x => sallsynt(x) * (x.m > 1 ? stor : x.m < 1 ? 1 / stor : 1), tur);
-  const ut = valjModif(UTSEENDE, sallsynt, tur);
-  let ur = valjModif(URSPRUNG, sallsynt, tur);
+  const ut = valjModif(UTSEENDE, variant, tur);
+  let ur = valjModif(URSPRUNG, variant, tur);
   if (ur.id === 'kunglig' && S.idx[art.id]?.orig?.kunglig) ur = UR.vanlig; // en kunglig per art
-  const f = skapaFisk(art.id, st.id, ut.id, ur.id);
+  const f = kommande || skapaFisk(art.id, st.id, ut.id, ur.id);
   if (om && om.varde && om.varde !== 1) f.pris = Math.max(1, Math.round(f.pris * om.varde));   // fiskar längre bort är värda mer (karta.js varde)
+  if (ev('pris') > 1) f.pris = Math.round(f.pris * ev('pris'));
   const omId = typeof omrade === 'string' ? omrade : om && om.id;
   if (omId) f.omrade = omId;
   return f;
@@ -274,10 +276,11 @@ function rollCatch(omrade, spo, bete, plats) {
 function antalFiskar(spo, bete) {
   const f = hamta(SPON, spo, 'start').fler, extra = hamta(BETEN, bete, 'mask').fler || 0; let n = 1;   // betet ökar spöets chans
   if (f) while (n < f.max && Math.random() < f.chans + extra) n++;
-  return n;
+  const till = window.LIVE ? window.LIVE.mer('fler') - 1 : 0;      // liveevent: 1 = alltid en till, 0,5 = varannan gång
+  return till ? Math.max(n, Math.min(5, n + Math.floor(till) + (Math.random() < till % 1 ? 1 : 0))) : n;
 }
 // hur länge man väntar på napp (sekunder)
-const vantetid = (spo, bete, plats) => (2.5 + Math.random() * 4.5) / ((hamta(SPON, spo, 'start').napp || 1) * (hamta(BETEN, bete, 'mask').napp || 1) * ((plats && plats.napp) || 1));
+const vantetid = (spo, bete, plats) => (2.5 + Math.random() * 4.5) / ((hamta(SPON, spo, 'start').napp || 1) * (hamta(BETEN, bete, 'mask').napp || 1) * ((plats && plats.napp) || 1) * (window.LIVE ? window.LIVE.mer('napp') : 1));
 function slumpaFisk() { const u = window.Fiske ? window.Fiske.utrustning() : S; return rollCatch(null, u.spo, u.bete); }
 function niva(f) {
   const m = (ST[f.storlek].m > 1 ? ST[f.storlek].m : 1) * UT[f.look].m * UR[f.orig].m;
@@ -293,11 +296,13 @@ function niva(f) {
 function registrera(f) {
   const e = S.idx[f.sp] || (S.idx[f.sp] = { antal: 0, tyngst: 0, bast: 0, forst: Date.now(), storlek: {}, look: {}, orig: {}, bastF: null });
   const nya = { art: e.antal === 0, storlek: !e.storlek[f.storlek], look: !e.look[f.look], orig: !e.orig[f.orig], kombo: !S.kombo[kNyckel(f)] };
+  const xpMer = window.LIVE && window.PROFIL ? window.LIVE.mer('xp') - 1 : 0, xpFore = xpMer && window.PROFIL.xp;      // liveevent med mer xp
   S.kombo[kNyckel(f)] = 1; if (window.Gavor) window.Gavor.fangst(f);
   e.antal++; e.storlek[f.storlek] = 1; e.look[f.look] = 1; e.orig[f.orig] = 1;
   if (f.kg > e.tyngst) { e.tyngst = f.kg; e.tyngstF = { storlek: f.storlek, look: f.look, orig: f.orig }; }
   S.totKg = (S.totKg || 0) + f.kg;
   if (f.pris > e.bast) { e.bast = f.pris; e.bastF = { sp: f.sp, storlek: f.storlek, look: f.look, orig: f.orig }; }
+  if (xpMer) S.profil.bonusXp = (S.profil.bonusXp || 0) + Math.round((window.PROFIL.xp - xpFore) * xpMer);
   spara();
   return nya;
 }

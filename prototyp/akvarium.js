@@ -35,11 +35,12 @@ function tillHinken(uid) {
   SPEL().ritaHink(); rita();
 }
 // den vita hajen (haj.js) väljer en av fiskarna och tar den. Den dyraste är alltid skyddad (Melvin), så har man bara en fisk
-// får hajen ingen. Pengarna som fisken redan har tjänat är kvar
-const tagbara = () => { const L = lista(), dyrast = L.reduce((a, f) => (a && a.pris >= f.pris ? a : f), null); return L.filter(f => f !== dyrast); };
+// får hajen ingen. Den mörka hajen tar tvärtom alltid den dyraste. Pengarna som fisken redan har tjänat är kvar
+const dyrast = () => lista().reduce((a, f) => (a && a.pris >= f.pris ? a : f), null);
+const tagbara = () => { const d = dyrast(); return lista().filter(f => f !== d); };
 const slumpad = () => { const L = tagbara(); return L[(Math.random() * L.length) | 0] || null; };
-function ta(uid) {
-  const f = tagbara().find(x => x.uid === uid) || slumpad(); if (!f) return null;   // har fisken hunnit flyttas till hinken, eller blivit den dyraste, tar hajen en annan
+function ta(uid, mork) {
+  const f = mork ? dyrast() : tagbara().find(x => x.uid === uid) || slumpad(); if (!f) return null;   // har fisken hunnit flyttas till hinken, eller blivit den dyraste, tar hajen en annan
   raknaTid();
   SPEL().S.akv = lista().filter(x => x !== f); SPEL().spara();
   rita();
@@ -142,8 +143,9 @@ function mynt(belopp) {
 }
 let sparT = 0;
 // pengarna samlas i akvariet (S.akvKassa) tills man trycker på "Hämta"
-function tjana(sek, borta) {
-  const S = SPEL().S, v = totalPerMin() / 60 * sek;
+// fran = när tiden började (ms), för liveevent som gör att akvariet tjänar mer
+function tjana(sek, borta, fran) {
+  const S = SPEL().S, v = totalPerMin() / 60 * sek * (window.LIVE ? window.LIVE.snitt('akvarium', fran, fran + sek * 1000) : 1);
   if (!v) return 0;
   const fore = Math.floor(S.akvKassa || 0);
   S.akvKassa = (S.akvKassa || 0) + v;
@@ -174,7 +176,7 @@ function raknaTid() {
   const sek = S.akvTid ? Math.max(0, (nu - S.akvTid) / 1000) : 0;
   S.akvTid = nu;
   const borta = sek > 60;
-  tjana(Math.min(BORTA_MAX, sek), borta);
+  tjana(Math.min(BORTA_MAX, sek), borta, nu - sek * 1000);
   ritaHamta();
   if (borta) SPEL().spara();
 }
@@ -215,6 +217,6 @@ addEventListener('scroll', e => {
   rullT = setTimeout(() => { rullT = 0; listor.forEach(l => l.classList.remove('rullar')); }, 140);
 }, { capture: true, passive: true });
 
-window.Akvarium = { rita, slumpad, ta, antal: () => lista().length, PLATSER, RANTA };
+window.Akvarium = { rita, slumpad, dyrast, ta, antal: () => lista().length, PLATSER, RANTA };
 rita();
 })();

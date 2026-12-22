@@ -44,7 +44,7 @@ function sakKort(typ, s) {
   const u = window.utrustning, ager = u.ager(s.id), anv = u[typ]().id === s.id, pengar = SPEL().S.pengar, pris = u.pris(s);
   let knapp;
   // under en rea (live.js): röd lapp på bilden och det vanliga priset ovanför knappen
-  const rea = !ager && pris < s.pris, lapp = rea ? `<span class="rea-lapp">−${window.LIVE.rea(typ)} %</span>` : '', ord = rea ? `<div class="ord-pris">Vanligt pris <s>${kr(s.pris)}</s></div>` : '';
+  const rea = !ager && pris < s.pris && window.LIVE.lapp(typ), lapp = rea ? `<span class="rea-lapp">−${rea} %</span>` : '', ord = rea ? `<div class="ord-pris">Vanligt pris <s>${kr(s.pris)}</s></div>` : '';
   const last = !ager && !u.upplast(typ, s);
   if (last) {
     const fore = u.foregaende(typ, s);
@@ -59,7 +59,7 @@ function sakKort(typ, s) {
 function rita() {
   flikarna.querySelectorAll('button').forEach(b => {
     b.classList.toggle('vald', b.dataset.f === flik);
-    const rea = window.LIVE ? window.LIVE.rea(b.dataset.f) : 0;
+    const rea = window.LIVE && window.utrustning.kvar(b.dataset.f) ? window.LIVE.lapp(b.dataset.f) : 0;
     if (rea) b.dataset.rea = `−${rea} %`; else delete b.dataset.rea;
   });
   const u = window.utrustning;

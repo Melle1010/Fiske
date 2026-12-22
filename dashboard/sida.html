@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Fiske dashboard</title>
-<meta name="claude:search" content="Administration (admin, kontrollpanel) för spelet Fiske. Ett register över alla spelare med level, pengar, båt, fångster och speltid, och en sida per spelare där man kan ge pengar, utrustning, områden, fiskar och tur, byta namn, flytta båten eller koppla bort. Här sköter man också bottarna, ser alla på en karta, ser och lägger ut guld- och diamantplatser och läser loggen. Enkelt och gammaldags utseende: vit bakgrund, grå tabeller, blå länkar.">
+<meta name="claude:search" content="Administration (admin, kontrollpanel) för spelet Fiske. Ett register över alla spelare med level, pengar, båt, fångster och speltid, och en sida per spelare där man kan ge pengar, utrustning, områden, fiskar och tur, byta namn, flytta båten eller koppla bort. Här sköter man också bottarna, ser alla på en karta, ser och lägger ut guld- och diamantplatser, startar liveevent för alla eller en spelare, ser statistik och topplistor och läser loggen. Enkelt och gammaldags utseende: vit bakgrund, grå tabeller, blå länkar.">
 <style>
 :root{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
@@ -55,14 +55,17 @@ summary{cursor:pointer;font-weight:bold;margin:20px 0 6px}
 .bat.guld,.bat.diamant,.prick{width:14px;height:14px;margin:-7px;border:2px solid #000;background:#fc0;border-radius:50%;z-index:0}.bat.diamant,.prick.diamant{background:#6fe6ff;border-radius:0;width:12px;height:12px;margin:-6px;transform:rotate(45deg)}
 .prick{display:inline-block;margin:0 6px 0 2px!important;vertical-align:-2px}
 .rull button.k{padding:4px 8px}
+.evt td{vertical-align:middle}.evt input[type=number]{width:5.5em}.evt small{display:block;color:#444;font-size:12px}.evt td:nth-child(n+3){white-space:nowrap}.evt .grupp th{background:#eee}.evt td:first-child{width:34px}
+.stapel{display:inline-block;height:12px;background:#7f9db9;border:1px solid #456;vertical-align:-1px;margin-right:6px}
+.spalter{columns:2 340px;column-gap:24px}.spalter>div{break-inside:avoid;padding-bottom:6px}.spalter h3{margin-top:10px}
 .mal{position:absolute;transform:translate(-50%,-50%);font-size:24px;line-height:1;font-weight:bold;color:#b00000;pointer-events:none;z-index:6}
 .kan{cursor:crosshair}
-@media(max-width:760px){.tva{grid-template-columns:minmax(0,1fr)}.bred{display:none}body{font-size:15px}input,select,textarea,button.k{font-size:16px!important;min-height:40px!important}nav a{padding:10px 8px}.uppg{width:100%}.uppg th{width:38%}.rad>b,.rad>label:first-child{width:100%;font-weight:bold}h1{font-size:20px}.val{padding:9px;margin:-6px}th,td{padding:5px 4px}.rull{font-size:14px}.karta:not(.liten) .sjo{font-size:10px}}
+@media(max-width:760px){.evt thead{display:none}.evt,.evt tbody{display:block}.evt tr{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;border:1px solid #999;margin-top:-1px;padding:7px}.evt td,.evt th{border:0;padding:0}.evt .grupp{background:#eee}.evt td.namn{flex:1 1 calc(100% - 50px)}.evt td:last-child{margin-left:auto}.evt input[type=number]{width:4.6em}.tva{grid-template-columns:minmax(0,1fr)}.bred{display:none}body{font-size:15px}input,select,textarea,button.k{font-size:16px!important;min-height:40px!important}nav a{padding:10px 8px}.uppg{width:100%}.uppg th{width:38%}.rad>b,.rad>label:first-child{width:100%;font-weight:bold}h1{font-size:20px}.val{padding:9px;margin:-6px}th,td{padding:5px 4px}.rull{font-size:14px}.karta:not(.liten) .sjo{font-size:10px}}
 </style>
 </head>
 <body>
 <header><h1>Fiske, administration</h1>
-<nav id="meny"><a href="#spelare">Spelare</a><a href="#bottar">Bottar</a><a href="#karta">Karta</a><a href="#platser">Platser</a><a href="#logg">Logg</a></nav>
+<nav id="meny"><a href="#spelare">Spelare</a><a href="#bottar">Bottar</a><a href="#karta">Karta</a><a href="#platser">Platser</a><a href="#event">Event</a><a href="#statistik">Statistik</a><a href="#logg">Logg</a></nav>
 <div id="fel" role="alert" hidden><span id="felText"></span><button class="k" id="igen">Försök igen</button></div></header>
 <main id="vy"><p>Hämtar från servern …</p></main>
 <div id="status"><span id="svar" role="status">Klar.</span><span id="tid"></span><label><input type="checkbox" id="live" checked> Uppdatera själv</label></div>
@@ -94,6 +97,7 @@ const nar = t => t ? new Date(t).toLocaleString('sv-SE', { day: 'numeric', month
 const datum = t => t ? new Date(t).toLocaleDateString('sv-SE') : '';
 const syssla = b => b.v > 8 ? 'Åker' : Math.abs(b.f) === 2 ? 'Drar upp en fisk' : b.f ? 'Väntar på napp' : 'Ligger still';
 const fisknamn = f => [f[1] !== 'normal' && namnet('storlek', f[1]), f[2] !== 'vanlig' && namnet('look', f[2]), f[3] !== 'vanlig' && namnet('orig', f[3]), namnet('arter', f[0])].filter(Boolean).map((o, i) => i ? o.toLowerCase() : o).join(' ');
+const mintext = m => m === null ? 'tills vidare' : m % 1440 === 0 ? m / 1440 + ' dygn' : m % 60 === 0 ? m / 60 + ' h' : m + ' min';
 const slumpid = fore => fore + Array.from(crypto.getRandomValues(new Uint8Array(10)), x => (x % 36).toString(36)).join('');
 let svarT = 0;
 const status = (text, fel) => { svarT = Date.now(); $('svar').textContent = text; $('svar').className = fel ? 'rod' : ''; };
@@ -144,11 +148,13 @@ function visaFel(e) {
   console.error('dashboard', k, e && e.message);
 }
 // register, spelaren och logg kommer bara med när vyn behöver dem
-let register = null, spelaren, loggen = null, hamtat = {}, sok = '';
+let register = null, spelaren, loggen = null, statistiken = null, hamtat = {}, sok = '';
 function behov() {
   const [typ, id] = vag(), gammal = (n, s) => Date.now() - (hamtat[n] || 0) > s * 1000;
   if (typ === 'spelare' && id) return { nr: +id };
   if (typ === 'spelare' && (gammal('register', 60) || !register || register.sok !== sok.toLowerCase())) return { lista: sok };
+  if (typ === 'event' && (gammal('register', 60) || !register || register.sok)) return { lista: '' };
+  if (typ === 'statistik' && gammal('statistik', 60)) return { statistik: true };
   if (typ === 'logg' && gammal('logg', 30)) return { logg: true };
 }
 async function uppdatera() {
@@ -165,6 +171,7 @@ function taEmot(l) {
   lage = l; $('fel').hidden = true; $('tid').textContent = new Date().toLocaleTimeString('sv-SE');
   if (l.register) { register = l.register; hamtat.register = Date.now(); }
   if (l.logg) { loggen = l.logg; hamtat.logg = Date.now(); }
+  if (l.statistik) { statistiken = l.statistik; hamtat.statistik = Date.now(); }
   if ('spelaren' in l) spelaren = l.spelaren;
   rita();
 }
@@ -253,23 +260,76 @@ function flyttkarta(id, kommando, klar) {
   return { el: el('div', {}, k.el, el('div', { class: 'rad' }, b, text)), rita: k.rita };
 }
 
+// ---------------- liveevent ----------------
+// [id, namn, förklaring, styrka från början (saknas = eventet har ingen styrka)]. Samma event som i prototyp/live.js, test/live.js kollar det.
+const EVENT = [
+  ['Fiske'],
+  ['extratur', 'Extra tur', 'Sällsynta fiskar och utseenden', 50], ['arttur', 'Ovanliga arter', 'Bara arten, inte utseendet', 100], ['nyaarter', 'Nya arter', 'Arter som spelaren inte har fångat än', 200], ['storfisk', 'Större fiskar', '', 100],
+  ['varianter', 'Vackra fiskar', 'Ovanliga utseenden och ursprung', 100], ['stjarnfall', 'Nästan omöjliga', 'Galaktisk, Norrsken och Gudomlig', 1000], ['napp', 'Snabbare napp', '', 50], ['flerfisk', 'Flera fiskar per kast', '100 % är alltid en fisk till', 100],
+  ['guldfiske', 'Guldvatten överallt', 'Som en guldplats var man än är'], ['diamantfiske', 'Diamantvatten överallt', 'Som en diamantplats var man än är'], ['hajfri', 'Ingen haj', 'Hajen kommer inte'],
+  ['Pengar och butik'],
+  ['fiskpris', 'Fisken är mer värd', 'Fiskar som fångas under tiden', 50], ['akvarium', 'Akvariet tjänar mer', '', 100], ['batrea', 'Rabatt på båtar', '', 20], ['sporea', 'Rabatt på spön', '', 20], ['betesrea', 'Rabatt på beten', '', 20],
+  ['kortrea', 'Rabatt på fiskekort', 'Nya områden', 20], ['allrea', 'Rabatt på allt', 'Båtar, spön, beten och fiskekort', 20],
+  ['Annat'],
+  ['merxp', 'Mer xp', 'Leveln går upp fortare', 100], ['medvind', 'Snabbare båt', '', 50],
+];
+const SORTER = EVENT.filter(e => e.length > 1), eventet = id => SORTER.find(e => e[0] === id) || [id, id, '', 0];
+const eventtext = (id, procent) => { const e = eventet(id); return e[1] + (e[3] === undefined ? '' : ` ${tal(procent)} %`); };
+const PAKET = Object.entries({
+  Fiskefest: { extratur: 50, napp: 50, flerfisk: 50 }, Rekordjakt: { storfisk: 200, arttur: 100 }, Stjärnnatt: { stjarnfall: 1000, varianter: 200 }, Handelsdag: { allrea: 20, fiskpris: 50 }, 'Hjälp i början': { nyaarter: 200, napp: 50, kortrea: 50, merxp: 100 },
+}).map(([namn, e]) => ({ namn, fast: true, event: Object.entries(e).map(([event, procent]) => ({ event, procent, minuter: 60, visa: true })) }));
+const ENHET = [[1, 'min'], [60, 'timmar'], [1440, 'dygn']];
+// Tabellen med alla event: styrka, tid och om spelaren ska se det. kommando(lista) gör om de valda till ett kommando, vidare = de får gälla tills vidare.
+function eventval(p, kommando, klar, vidare) {
+  const ord = vidare ? 'Starta' : 'Ge';
+  const rader = SORTER.map(([id, namn, text, styrka]) => {
+    const r = { id, val: el('input', { type: 'checkbox', id: p + id, 'aria-label': 'Kryssa i ' + namn }), styrka: styrka !== undefined && nummer(p + id + 'P', styrka, { min: 1, 'aria-label': 'Styrka för ' + namn }), tid: nummer(p + id + 'T', 60, { min: 1, 'aria-label': 'Tid för ' + namn }), enhet: val(p + id + 'U', [...ENHET, ...(vidare ? [['', 'tills vidare']] : [])], { 'aria-label': 'Enhet för tiden', onchange: () => { r.tid.disabled = !r.enhet.value; } }), visa: el('input', { type: 'checkbox', id: p + id + 'V', checked: true }) };
+    r.las = () => ({ event: id, procent: r.styrka ? +r.styrka.value : 100, minuter: r.enhet.value ? Math.round(+r.tid.value * r.enhet.value) : null, visa: r.visa.checked, ...(borjar.value && { start: new Date(start.value).getTime() }) });
+    r.satt = e => { if (r.styrka) r.styrka.value = e.procent; satttid(r, e.minuter); r.visa.checked = e.visa; };
+    r.el = el('tr', {}, el('td', {}, el('label', { class: 'val' }, r.val)), el('td', { class: 'namn' }, namn, text && el('small', {}, text)), el('td', {}, r.styrka || el('span', { class: 'gra' }, 'Ingen'), r.styrka && ' %'), el('td', {}, r.tid, ' ', r.enhet), el('td', {}, el('label', {}, r.visa, ' Visa')), el('td', {}, gorknapp(ord, () => skicka([r]), klar)));
+    return r;
+  });
+  const satttid = (r, m) => { const e = m === null ? (vidare ? '' : 1440) : m % 1440 === 0 ? 1440 : m % 60 === 0 ? 60 : 1; r.enhet.value = e; r.tid.disabled = !e; if (e) r.tid.value = m === null ? 30 : m / e; };
+  const borjar = val(p + 'Borjar', [['', 'Nu'], ['tid', 'Vid en viss tid']], { onchange: () => { start.hidden = !borjar.value; } }), start = el('input', { type: 'datetime-local', id: p + 'Nar', hidden: true, 'aria-label': 'Startar' });
+  const valda = () => { const l = rader.filter(r => r.val.checked); if (!l.length) status('Kryssa i minst ett event först.', true); return l; };
+  function skicka(l) { if (!l.length) return null; if (borjar.value && !start.value) { status('Välj när det ska börja.', true); return null; } return kommando(l.map(r => r.las())); }
+  const paket = el('select', { id: p + 'Paket' }), bort = el('span'), paketnamn = el('input', { type: 'text', id: p + 'PaketN', maxLength: 30, 'aria-label': 'Paketets namn', placeholder: 'Namn', autocomplete: 'off' }), alla = () => [...PAKET.filter(x => !lage.paket.some(y => y.namn === x.namn)), ...lage.paket]; let sagt = null;
+  const valt = () => alla().find(x => x.namn === paket.value), ritaBort = () => bort.replaceChildren(...(valt() && !valt().fast ? [gorknapp('Ta bort paketet', { gor: 'tabortpaket', namn: paket.value }, 'Paketet är borttaget.')] : []));
+  paket.onchange = () => { const x = valt(); for (const r of rader) { const e = x && x.event.find(e => e.event === r.id); r.val.checked = !!e; if (e) r.satt(e); } ritaBort(); if (x) status(`Paketet ${x.namn} är ikryssat. Ändra det du vill och tryck på ${ord} ikryssade.`); };
+  const allT = nummer(p + 'AllT', 60, { class: 'kort', min: 1 }), allU = val(p + 'AllU', ENHET, { 'aria-label': 'Enhet' }), allV = v => () => { for (const r of rader) r.visa.checked = v; };
+  const kropp = el('tbody', {}, EVENT.map(e => e.length === 1 ? el('tr', { class: 'grupp' }, el('th', { colSpan: 6, scope: 'colgroup' }, e[0])) : rader.find(r => r.id === e[0]).el));
+  return {
+    el: el('div', {},
+      rad('Färdigt paket', p + 'Paket', paket, bort), rad('Börjar', p + 'Borjar', borjar, start),
+      rad('Ändra alla rader', p + 'AllT', allT, allU, knapp('Sätt tiden', () => { for (const r of rader) { r.enhet.value = allU.value; r.tid.disabled = false; r.tid.value = allT.value; } }), knapp('Alla syns', allV(true)), knapp('Alla dolda', allV(false))),
+      el('div', { class: 'rull' }, el('table', { class: 'evt' }, el('thead', {}, el('tr', {}, ['', 'Event', 'Styrka', 'Tid', 'Visa för spelaren', ''].map(t => el('th', { scope: 'col' }, t)))), kropp)),
+      el('div', { class: 'rad' }, gorknapp(ord + ' ikryssade', () => skicka(valda()), klar, () => { for (const r of rader) r.val.checked = false; paket.value = ''; ritaBort(); }), el('span', { class: 'gra' }, 'eller spara dem som ett paket:'), paketnamn, gorknapp('Spara paket', () => { const l = valda(); if (!l.length) return null; if (!paketnamn.value.trim()) { status('Skriv ett namn på paketet.', true); return null; } return { gor: 'sparapaket', namn: paketnamn.value, event: l.map(r => { const { start, ...e } = r.las(); return e; }) }; }, 'Paketet är sparat.', () => { paketnamn.value = ''; })),
+      el('p', { class: 'gra' }, 'Visa ikryssat: spelaren ser en liten rund ikon vid pengarna och kan trycka på den. Utan kryss gäller eventet i det tysta, och vid rabatt syns bara det lägre priset. Ger du två av samma sort gäller det starkaste.')),
+    rita() { const s = JSON.stringify(lage.paket); if (s !== sagt) { sagt = s; const v = paket.value; paket.replaceChildren(el('option', { value: '' }, 'Välj …'), ...alla().map(x => el('option', { value: x.namn }, x.namn))); if (alla().some(x => x.namn === v)) paket.value = v; ritaBort(); } },
+  };
+}
+
 // ---------------- gåvor ----------------
-const gavotext = g => ({ pengar: () => kr(g.antal), sak: () => ['spo', 'bete', 'bat'].map(t => (SPEL[t].find(x => x[0] === g.sak) || [])[1]).find(Boolean) || g.sak, omrade: () => 'Området ' + namnet('omr', g.omrade), fisk: () => fisknamn([g.sp, g.storlek, g.look, g.orig]),
+const gavotext = g => ({ pengar: () => kr(g.antal), sak: () => ['spo', 'bete', 'bat'].map(t => (SPEL[t].find(x => x[0] === g.sak) || [])[1]).find(Boolean) || g.sak, omrade: () => 'Området ' + namnet('omr', g.omrade), fisk: () => (g.antal ? g.antal + ' st ' : '') + fisknamn([g.sp, g.storlek, g.look, g.orig]), nasta: () => (g.antal ? `Nästa ${g.antal} fångster: ` : 'Nästa fångst: ') + fisknamn([g.sp, g.storlek, g.look, g.orig]),
+  event: () => `${eventtext(g.event, g.procent)}, ${g.start ? nar(g.start) + ', ' : ''}${mintext(g.minuter)}${g.visa ? '' : ', dolt'}`, avsluta: () => g.event === '*' ? 'Avsluta alla event' : 'Avsluta ett event',
   tur: () => `Extra tur ${g.procent} %, ${lang(g.minuter * 60)}`, rea: () => `Båtrabatt ${g.procent} %, ${lang(g.minuter * 60)}`, flytta: () => 'Båten flyttas till ' + (omrade(g.x, g.y) || 'kartan'), namn: () => 'Nytt namn: ' + g.namn, omladdning: () => 'Omladdning av spelet' })[g.typ]();
 // formulären för att ge något. vilka() ger spelarnas nr, till() deras namn, har() det spelaren redan har (null när det är flera)
 function gavor(p, vilka, till, har) {
-  const ge = (text, gava) => gorknapp(text, () => { const nr = vilka(); if (!nr.length) { status('Markera minst en spelare i listan först.', true); return null; } return { gor: 'ge', nr, id: slumpid('g'), gava: gava() }; }, () => 'Skickat till ' + till() + '. Kommer fram när spelaren är inne och inte fiskar.');
+  const skicka = k => { const nr = vilka(); if (!nr.length) { status('Markera minst en spelare i listan först.', true); return null; } return { gor: 'ge', nr, id: slumpid('g'), ...k }; }, klar = () => 'Skickat till ' + till() + '. Kommer fram när spelaren är inne och inte fiskar.', ge = (text, gava) => gorknapp(text, () => skicka({ gava: gava() }), klar);
+  const ev = eventval(p + 'Ev', lista => skicka({ gavor: lista.map(e => ({ typ: 'event', ...e })) }), klar), sista = typ => SPEL[typ].at(-1)[0];
+  const fiskval = [p + 'Art', p + 'St', p + 'Lo', p + 'Or'], slumpa = () => { for (const id of fiskval) { const s = $(id); s.selectedIndex = Math.floor(Math.random() * s.options.length); } };
   const sak = el('select', { id: p + 'Sak' }), omr = el('select', { id: p + 'Omr' }), sakB = ge('Ge', () => ({ typ: 'sak', sak: sak.value })), omrB = ge('Öppna', () => ({ typ: 'omrade', omrade: omr.value })); let sagt = null;
   const f = el('fieldset', {}, el('legend', {}, 'Ge'),
     rad('Pengar', p + 'Kr', nummer(p + 'Kr', 1000, { min: 1 }), 'kr', ge('Ge', () => ({ typ: 'pengar', antal: las(p + 'Kr') }))),
     rad('Utrustning', p + 'Sak', sak, sakB), rad('Område', p + 'Omr', omr, omrB),
-    rad('Fisk', p + 'Art', val(p + 'Art', SPEL.arter), val(p + 'St', SPEL.storlek.map(o => o[0] === 'normal' ? ['normal', 'Normal storlek'] : o), { 'aria-label': 'Storlek' }), val(p + 'Lo', SPEL.look.map(o => o[0] === 'vanlig' ? ['vanlig', 'Vanligt utseende'] : o), { 'aria-label': 'Utseende' }), val(p + 'Or', SPEL.orig.map(o => o[0] === 'vanlig' ? ['vanlig', 'Vanligt ursprung'] : o), { 'aria-label': 'Ursprung' }), ge('Ge', () => ({ typ: 'fisk', sp: $(p + 'Art').value, storlek: $(p + 'St').value, look: $(p + 'Lo').value, orig: $(p + 'Or').value }))),
-    rad('Extra tur', p + 'Tur', nummer(p + 'Tur', 50, { class: 'kort', min: 1 }), '% i', nummer(p + 'TurM', 60, { class: 'kort', min: 1, 'aria-label': 'Minuter' }), 'minuter', ge('Ge', () => ({ typ: 'tur', procent: las(p + 'Tur'), minuter: las(p + 'TurM') }))),
-    rad('Rabatt på båtar', p + 'Rea', nummer(p + 'Rea', 20, { class: 'kort', min: 1 }), '% i', nummer(p + 'ReaM', 60, { class: 'kort', min: 1, 'aria-label': 'Minuter' }), 'minuter', ge('Ge', () => ({ typ: 'rea', procent: las(p + 'Rea'), minuter: las(p + 'ReaM') }))),
-    el('p', { class: 'gra' }, 'Det går bara att ge saker, inte att ta bort dem. Spelaren får ingen ruta i spelet, sakerna bara finns där. En fisk hamnar i hinken och räknas som fångad.'));
+    rad('Fisk', p + 'Art', val(p + 'Art', SPEL.arter), val(p + 'St', SPEL.storlek.map(o => o[0] === 'normal' ? ['normal', 'Normal storlek'] : o), { 'aria-label': 'Storlek' }), val(p + 'Lo', SPEL.look.map(o => o[0] === 'vanlig' ? ['vanlig', 'Vanligt utseende'] : o), { 'aria-label': 'Utseende' }), val(p + 'Or', SPEL.orig.map(o => o[0] === 'vanlig' ? ['vanlig', 'Vanligt ursprung'] : o), { 'aria-label': 'Ursprung' }), nummer(p + 'Ant', 1, { class: 'kort', min: 1, max: 50, 'aria-label': 'Antal' }), 'st', knapp('Slumpa', slumpa),
+      ge('Ge', () => ({ typ: $(p + 'Hur').value, sp: $(p + 'Art').value, storlek: $(p + 'St').value, look: $(p + 'Lo').value, orig: $(p + 'Or').value, antal: las(p + 'Ant') }))),
+    rad('Fisken kommer', p + 'Hur', val(p + 'Hur', [['fisk', 'Direkt i hinken'], ['nasta', 'På kroken nästa gång spelaren fiskar']])),
+    rad('Allt på en gång', null, saker('Bästa båten, spöet och betet', 'Det går inte att ta tillbaka. Säker?', () => skicka({ gavor: ['bat', 'spo', 'bete'].map(t => ({ typ: 'sak', sak: sista(t) })) }), klar), saker('Alla områden', 'Det går inte att ta tillbaka. Säker?', () => skicka({ gavor: SPEL.omr.slice(1).map(o => ({ typ: 'omrade', omrade: o[0] })) }), klar)),
+    el('p', { class: 'gra' }, 'Det går bara att ge saker, inte att ta bort dem. Spelaren får ingen ruta i spelet, sakerna bara finns där. En fisk räknas som fångad.'));
   f.querySelector('#' + p + 'St').value = 'normal';
-  return { el: f, rita() {
-    const h = har(), s = JSON.stringify(h && [h.spo, h.bete, h.bat, h.omr]); if (s === sagt) return; sagt = s;
+  return { el: el('div', {}, f, el('fieldset', {}, el('legend', {}, 'Ge liveevent'), ev.el)), titel: t => f.firstChild.replaceChildren(t), forst: b => f.insertBefore(b, f.children[1]), rita() {
+    ev.rita(); const h = har(), s = JSON.stringify(h && [h.spo, h.bete, h.bat, h.omr]); if (s === sagt) return; sagt = s;
     const battre = typ => { const i = h ? SPEL[typ].findIndex(x => x[0] === h[typ]) : 0; return SPEL[typ].slice(i + 1); }, v = [sak.value, omr.value];
     const grupper = [['Båtar', 'bat'], ['Spön', 'spo'], ['Beten', 'bete']].map(([t, typ]) => [t, battre(typ)]).filter(g => g[1].length);
     sak.replaceChildren(...grupper.map(([t, l]) => el('optgroup', { label: t }, l.map(([id, n, pris]) => el('option', { value: id }, `${n} (${kr(pris)})`))))); sakB.disabled = !grupper.length; if (!grupper.length) sak.append(el('option', {}, 'Har redan det bästa'));
@@ -293,10 +353,10 @@ const VYER = {
       ['Level', d => d.level ?? '', { tal: 1, sort: d => d.level }], ['Pengar', d => d.pengar == null ? '' : kr(d.pengar), { tal: 1, sort: d => d.pengar }],
       ['Båt', d => namnet('bat', d.bat), { bred: 1, sort: d => SPEL.bat.findIndex(b => b[0] === d.bat) }], ['Område', d => omrade(d.x, d.y), { bred: 1, sort: d => omrade(d.x, d.y) }],
       ['Speltid', d => d.tid == null ? '' : lang(d.tid), { tal: 1, bred: 1, sort: d => d.tid }], ['Fiskar', d => d.fiskar == null ? '' : tal(d.fiskar), { tal: 1, bred: 1, sort: d => d.fiskar }], ['Arter', d => d.arter ?? '', { tal: 1, bred: 1, sort: d => d.arter }],
-      ['Senast inne', d => d.s ? 'Nu' : nar(d.senast), { bred: 1, sort: d => d.s ? 9e15 : d.senast }], ['Anteckning', d => (d.anteckning || '').slice(0, 40), { bred: 1, sort: d => d.anteckning || '' }],
-    ], { nyckel: d => d.nr || 'g' + d.id, valda: valSpelare, valText: d => d.namn, klass: d => d.s && 'inne', tom: 'Inga spelare hittades.', sort: [10, -1] });
+      ['Event', d => d.event && d.event.length || '', { tal: 1, bred: 1, sort: d => d.event ? d.event.length : 0 }], ['Senast inne', d => d.s ? 'Nu' : nar(d.senast), { bred: 1, sort: d => d.s ? 9e15 : d.senast }], ['Anteckning', d => (d.anteckning || '').slice(0, 40), { bred: 1, sort: d => d.anteckning || '' }],
+    ], { nyckel: d => d.nr || 'g' + d.id, valda: valSpelare, valText: d => d.namn, klass: d => d.s && 'inne', tom: 'Inga spelare hittades.', sort: [11, -1] });
     const antal = el('b'), g = gavor('m', () => [...valSpelare].filter(n => typeof n === 'number'), () => valSpelare.size + ' spelare', () => null); valSpelare.andrad = () => { antal.textContent = valSpelare.size + ' markerade'; }; valSpelare.andrad();
-    g.el.firstChild.replaceChildren('Ge till markerade spelare'); g.el.insertBefore(el('p', {}, antal), g.el.children[1]);
+    g.titel('Ge till markerade spelare'); g.forst(el('p', {}, antal));
     const dolda = el('div'), stangda = el('div');
     ut.append(el('h2', {}, 'Spelare'), summa, el('form', { class: 'rad', onsubmit: e => { e.preventDefault(); leta(falt.value.trim()); } }, el('label', { htmlFor: 'sok' }, 'Namn, nr eller anteckning'), falt, el('button', { class: 'k' }, 'Sök'), knapp('Visa alla', () => leta(''))), t.el, g.el, stangda, dolda);
     let forra = '';
@@ -319,6 +379,7 @@ const VYER = {
     const nr = +id; if (!spelaren || spelaren.nr !== nr) spelaren = undefined;      // null = servern har svarat att den inte finns
     const rubrik = el('h2', {}, 'Spelare nr ' + nr), saknas = el('p', { hidden: true }, 'Spelaren finns inte i registret.'), allt = el('div', { hidden: true }), u = uppgifter(), u2 = uppgifter(), namn = () => spelaren.namn;
     const g = gavor('g', () => [nr], namn, () => spelaren);
+    const pagar = tabell([['Liveevent just nu', d => eventtext(d.typ, d.procent)], ['Visas', d => d.visa ? 'Ja' : 'Nej'], ['Börjar', d => d.fran > Date.now() ? nar(d.fran) : 'Pågår', { bred: 1 }], ['Slutar', d => d.till === null ? 'Tills vidare' : nar(d.till)], ['', d => d.alla ? el('a', { href: '#event' }, 'Gäller alla') : gorknapp('Avsluta', { gor: 'ge', nr: [nr], id: slumpid('g'), gava: { typ: 'avsluta', event: d.id } }, 'Eventet avslutas när spelaren är inne och inte fiskar.')]], { nyckel: d => d.id, tom: '' });
     const vantar = tabell([['Väntar på att komma fram', gavotext], ['Skickad', d => nar(d.t)], ['', d => gorknapp('Ta tillbaka', { gor: 'angragava', nr, id: d.id }, 'Tillbakatagen.')]], { nyckel: d => d.id, tom: '' }), framme = tabell([['Har kommit fram', gavotext], ['Skickad', d => nar(d.t), { bred: 1 }], ['Kom fram', d => nar(d.fram)]], { nyckel: d => d.id, tom: '' });
     const f = flyttkarta('gFlytta', p => p && ({ gor: 'ge', nr: [nr], id: slumpid('g'), gava: { typ: 'flytta', ...p } }), () => 'Båten flyttas när spelaren är inne och inte fiskar.');
     const nyttNamn = el('input', { type: 'text', id: 'sNamn', maxLength: 16, autocomplete: 'off' }), ant = el('textarea', { id: 'sAnt', rows: 3, maxLength: 300 }), dolj = el('span'), stang = el('span');
@@ -335,7 +396,7 @@ const VYER = {
     const fangster = tabell([...fisk, ['När', d => nar(d[6]), { sort: d => d[6] }]], { nyckel: d => d[6] + d[0], tom: 'Inga fångster sedan registret började.', sort: [3, -1] }), dagar = tabell([['Dag', d => d[0], { sort: d => d[0] }], ['Speltid', d => lang(d[1]), { tal: 1, sort: d => d[1] }], ['Fiskar', d => tal(d[2]), { tal: 1, sort: d => d[2] }], ['Level', d => d[3], { tal: 1, sort: d => d[3] }]], { nyckel: d => d[0], sort: [0, -1] });
     const hink = tabell(fisk, { tom: 'Hinken är tom.', sort: [2, -1] }), akv = tabell(fisk, { tom: 'Akvariet är tomt.', sort: [2, -1] }), idx = tabell([['Art', d => namnet('arter', d[0]), { sort: d => namnet('arter', d[0]) }], ['Antal', d => tal(d[1]), { tal: 1, sort: d => d[1] }], ['Tyngst', d => vikt(d[2]), { tal: 1, sort: d => d[2] }], ['Bästa värde', d => kr(d[3]), { tal: 1, sort: d => d[3] }], ['Först fångad', d => datum(d[4]), { bred: 1, sort: d => d[4] }]], { nyckel: d => d[0], tom: 'Inga arter än.', sort: [1, -1] });
     const logg = tabell([['Tid', d => nar(d.t)], ['Händelse', d => d.text]], { nyckel: d => d.t + d.text });
-    allt.append(el('div', { class: 'tva' }, u.el, u2.el), g.el, vantar.el, framme.el, el('div', { class: 'tva' }, hantera, el('fieldset', {}, el('legend', {}, 'Båten'), f.el)),
+    allt.append(el('div', { class: 'tva' }, u.el, u2.el), pagar.el, g.el, vantar.el, framme.el, el('div', { class: 'tva' }, hantera, el('fieldset', {}, el('legend', {}, 'Båten'), f.el)),
       el('div', { class: 'tva' }, del('Senaste fångsterna', fangster, true), del('Dag för dag', dagar, true)), el('div', { class: 'tva' }, del('Hinken', hink), del('Akvariet', akv)), del('Alla arter', idx), del('Händelser', logg));
     ut.append(el('p', {}, el('a', { href: '#spelare' }, '« Alla spelare')), rubrik, saknas, allt);
     let sagt = '', forst = true;
@@ -345,7 +406,8 @@ const VYER = {
       rubrik.textContent = `Spelare nr ${nr}: ${d.namn || 'Utan namn'}`;
       const x = s ? s.x : d.x, y = s ? s.y : d.y;
       u.rita({ Läge: stangd ? 'Bortkopplad ' + (d.stangd > 4e15 ? 'tills vidare' : 'till ' + nar(d.stangd)) : s ? `Inne i ${lang(s.inne)}. ${syssla(s)}` : 'Utloggad. Senast inne ' + nar(d.senast), Namn: d.namn + (d.stoppat ? ' (namnet hen valde stoppades av filtret)' : s && s.dold || d.dold ? ' (visas som Fiskare för andra)' : ''),
-        Level: `${d.level} (${tal(d.xp)} xp, ${tal(xpFor(d.level + 1) - d.xp)} till nästa)`, Pengar: kr(d.pengar), Båt: namnet('bat', d.bat), Spö: namnet('spo', d.spo), Bete: namnet('bete', d.bete), 'Öppna områden': d.omr.map(o => namnet('omr', o)).join(', '), Plats: omrade(x, y), Pågår: d.event.filter(e => e.till > +da).map(e => `${e.typ === 'batrea' ? 'Båtrabatt' : 'Extra tur'} ${e.procent} % till ${nar(e.till)}`).join(', ') });
+        Level: `${d.level} (${tal(d.xp)} xp, ${tal(xpFor(d.level + 1) - d.xp)} till nästa)`, Pengar: kr(d.pengar), Båt: namnet('bat', d.bat), Spö: namnet('spo', d.spo), Bete: namnet('bete', d.bete), 'Öppna områden': d.omr.map(o => namnet('omr', o)).join(', '), Plats: omrade(x, y) });
+      const ev = [...d.event.filter(e => e.till > +da), ...lage.event.map(e => ({ ...e, fran: e.start, till: e.slut, alla: true }))]; pagar.rita(ev); pagar.el.hidden = !ev.length;
       u2.rita({ Speltid: lang(d.tid), 'Började spela': datum(d.start), 'I registret sedan': datum(d.forst), Besök: tal(d.besok), 'Fångade fiskar': `${tal(d.fiskar)} (${vikt(d.kg)})`, Arter: `${d.arter} av ${SPEL.arter.length}`, Kombinationer: tal(d.kombo), Hinken: `${fiskar(d.hinkN)}, värde ${kr(d.hinkV)}` + (d.hinkN > d.hink.length ? `. Listan visar de ${d.hink.length} dyraste` : ''), Akvariet: `${fiskar(d.akv.length)}, ${kr(d.kassa)} att hämta`, 'Tjänat på akvariet': kr(d.tjanat), Anteckning: d.anteckning });
       g.rita(); vantar.rita(d.gavor.map(x => x)); vantar.el.hidden = !d.gavor.length; framme.rita([...d.fatt].reverse().slice(0, 10)); framme.el.hidden = !d.fatt.length;
       f.rita(x || y ? [{ id: 'jag', typ: 'spelare', namn: d.namn || 'Fiskare', x, y }] : []);
@@ -448,6 +510,43 @@ const VYER = {
       const n = typ => lage.platser.filter(p => p.typ === typ).length; const egna = lage.platser.filter(p => p.egen).length;
       summa.textContent = `${n('guld')} guldplatser och ${n('diamant')} diamantplatser finns just nu. ${egna === 1 ? '1 av dem är din egen' : (egna || 'Inga') + ' av dem är dina egna'}. Antal är hur många fångster varje spelare kan få där.`;
       k.rita(lage.platser.map(platsPaKarta)); t.rita(lage.platser);
+    } };
+  },
+
+  // liveevent för alla spelare
+  event(ut) {
+    const summa = el('p'), vem = val('evVem', [['alla', 'Alla spelare, även de som kommer in senare'], ['inne', 'Bara de som är inne nu']]), stoppa = el('div', { class: 'rad' }, saker('Avsluta alla', 'Alla event som gäller alla spelare avslutas. Säker?', { gor: 'avslutaevent', id: '*' }, 'Alla event är avslutade.'));
+    const v = eventval('ev', lista => { if (vem.value === 'alla') return { gor: 'nyttevent', id: slumpid('e'), event: lista }; const nr = lage.spelare.map(s => s.nr).filter(Boolean); if (!nr.length) { status('Ingen spelare är inne just nu.', true); return null; } return { gor: 'ge', nr, id: slumpid('g'), gavor: lista.map(e => ({ typ: 'event', ...e })) }; }, () => vem.value === 'alla' ? 'Startat för alla spelare.' : 'Skickat till dem som är inne.', true);
+    const t = tabell([
+      ['Event', d => eventtext(d.typ, d.procent), { sort: d => eventtext(d.typ, d.procent) }], ['Visas', d => d.visa ? 'Ja' : 'Nej', { sort: d => d.visa ? 0 : 1 }], ['Börjar', d => d.start > lage.nu ? nar(d.start) : 'Pågår', { sort: d => d.start }],
+      ['Kvar', d => d.slut === null ? 'Tills vidare' : lang((d.slut - Math.max(lage.nu, d.start)) / 1000), { tal: 1, sort: d => d.slut === null ? 9e15 : d.slut }],
+      ['Ändra', d => el('span', {}, gorknapp('Avsluta', { gor: 'avslutaevent', id: d.id }, 'Eventet är avslutat.'), ' ', d.slut !== null && gorknapp('1 h till', { gor: 'andraevent', id: d.id, forlang: 60 }, 'Eventet håller på en timme längre.'), ' ', d.visa ? gorknapp('Dölj', { gor: 'andraevent', id: d.id, visa: false }, 'Spelarna ser inte eventet längre, men det gäller.') : gorknapp('Visa', { gor: 'andraevent', id: d.id, visa: true }, 'Spelarna ser eventet.'))],
+    ], { nyckel: d => d.id, klass: d => d.start <= lage.nu && 'inne', tom: 'Inget event för alla just nu.', sort: [2, 1] });
+    const enstaka = tabell([['Spelare', d => el('a', { href: '#spelare-' + d.nr }, d.namn || 'Nr ' + d.nr), { sort: d => d.namn }], ['Event', d => eventtext(d.typ, d.procent), { sort: d => eventtext(d.typ, d.procent) }], ['Visas', d => d.visa ? 'Ja' : 'Nej'], ['Slutar', d => nar(d.till), { sort: d => d.till }],
+      ['', d => gorknapp('Avsluta', { gor: 'ge', nr: [d.nr], id: slumpid('g'), gava: { typ: 'avsluta', event: d.id } }, 'Eventet avslutas när spelaren är inne och inte fiskar.')]], { nyckel: d => d.nr + d.id, tom: 'Inget just nu.', sort: [3, 1] });
+    ut.append(el('h2', {}, 'Liveevent'), summa, t.el, stoppa, el('fieldset', {}, el('legend', {}, 'Starta'), rad('För', 'evVem', vem), v.el), el('h3', {}, 'Event som enstaka spelare har'), el('p', { class: 'gra' }, 'Ge event till en eller flera spelare på sidan Spelare.'), enstaka.el);
+    return { rita() {
+      const nu = lage.event.filter(e => e.start <= lage.nu).length, sen = lage.event.length - nu; summa.textContent = `${nu || 'Inget'} event pågår för alla spelare` + (sen ? `, ${sen} är ${sen === 1 ? 'planerat' : 'planerade'}.` : '.');
+      t.rita(lage.event); stoppa.hidden = lage.event.length < 2; v.rita(); if (register) enstaka.rita(register.rader.flatMap(r => (r.event || []).filter(e => e.till > lage.nu).map(e => ({ ...e, nr: r.nr, namn: r.namn }))));
+    } };
+  },
+
+  statistik(ut) {
+    const summa = el('p', {}, 'Hämtar …'), spelare = [['Spelare', d => el('a', { href: '#spelare-' + d[0] }, d[1] || 'Nr ' + d[0])]], topp = {}, ruta = el('div', { class: 'spalter' }), TOPP = { level: ['Högst level', tal], pengar: ['Mest pengar', kr], fiskar: ['Flest fiskar', tal], arter: ['Flest arter', tal], tid: ['Längst speltid', lang], dyrast: ['Dyraste fångsten', kr], tyngst: ['Tyngsta fisken', vikt] };
+    for (const [k, [titel, form]] of Object.entries(TOPP)) { topp[k] = tabell([['', (d, i) => d.plats, { tal: 1 }], ...spelare, ...(k === 'dyrast' || k === 'tyngst' ? [['Fisk', d => namnet('arter', d[3])]] : []), ['Resultat', d => form(d[2]), { tal: 1 }]], { nyckel: d => d[0], tom: 'Ingen än.' }); ruta.append(el('div', {}, el('h3', {}, titel), topp[k].el)); }
+    const stapel = (n, max) => el('span', { style: 'white-space:nowrap' }, n > 0 && el('span', { class: 'stapel', style: `width:${Math.max(1, Math.round(n / max * 110))}px` }), tal(n)), fordelning = (titel, lista) => { const t = tabell([[titel, d => d[1]], ['Spelare', d => stapel(d[2], d[3])]], { nyckel: d => d[0], tom: 'Ingen än.' }); return { el: el('div', {}, el('h3', {}, titel), t.el), rita(s) { const l = lista(s), max = Math.max(...l.map(x => x[2])); t.rita(l.map(x => [...x, max])); } }; };
+    const har = (titel, k) => fordelning(titel, s => SPEL[k].map(x => [x[0], x[1], s[k][x[0]] || 0])), F = [fordelning('Level', s => Object.entries(s.level).map(([k, n]) => [+k.slice(1), `${+k.slice(1) * 10 || 1} till ${+k.slice(1) * 10 + 9}`, n]).sort((a, b) => a[0] - b[0])), har('Båt', 'bat'), har('Spö', 'spo'), har('Bete', 'bete'), har('Öppna områden', 'omr')], ruta2 = el('div', { class: 'spalter' }, F.map(f => f.el));
+    const dagar = tabell([['Dag', d => d[0], { sort: d => d[0] }], ['Spelare', d => stapel(d[1], d.max[1]), { sort: d => d[1] }], ['Speltid', d => lang(d[2]), { tal: 1, sort: d => d[2] }], ['Fiskar', d => stapel(d[3], d.max[3]), { sort: d => d[3] }]], { nyckel: d => d[0], sort: [0, -1] });
+    const fangster = tabell([...spelare, ['Fisk', d => fisknamn(d[2])], ['Vikt', d => vikt(d[2][4]), { tal: 1, bred: 1, sort: d => d[2][4] }], ['Värde', d => kr(d[2][5]), { tal: 1, sort: d => d[2][5] }], ['När', d => nar(d[2][6]), { sort: d => d[2][6] }]], { nyckel: d => d[0] + '|' + d[2][6] + d[2][0], tom: 'Inga fångster än.', sort: [4, -1] });
+    const arter = tabell([['Art', d => namnet('arter', d[0]), { sort: d => namnet('arter', d[0]) }], ['Fångade', d => tal(d[1]), { tal: 1, sort: d => d[1] }], ['Spelare som har den', d => tal(d[2]), { tal: 1, sort: d => d[2] }]], { nyckel: d => d[0], sort: [1, -1] }), ingen = el('p', { class: 'gra' });
+    ut.append(el('h2', {}, 'Statistik'), summa, el('h3', {}, 'Dag för dag'), dagar.el, el('h3', {}, 'Topplistor'), ruta, el('h3', {}, 'Senaste fångsterna, alla spelare'), fangster.el, el('h3', {}, 'Vad spelarna har'), ruta2, el('details', {}, el('summary', {}, 'Alla arter'), ingen, arter.el));
+    let sagt = null;
+    return { rita() {
+      const s = statistiken; if (!s || s === sagt) return; sagt = s;
+      summa.textContent = `Riktiga spelare, inte bottar. ${tal(s.antal)} spelare har tillsammans fångat ${fiskar(s.summa.fiskar)}, spelat i ${lang(s.summa.tid)} och har ${kr(s.summa.pengar)}.` + (s.antal >= 500 ? ' Räknat på de 500 som var inne senast.' : '');
+      for (const k in topp) topp[k].rita(s.topp[k].map((r, i) => Object.assign(r, { plats: i + 1 })));
+      const max = [0, 1, 2, 3].map(i => Math.max(...s.dagar.map(d => +d[i] || 0))); dagar.rita(s.dagar.map(d => Object.assign(d, { max }))); fangster.rita(s.fangster); F.forEach(f => f.rita(s)); arter.rita(s.arter);
+      const saknas = SPEL.arter.filter(a => !s.arter.some(x => x[0] === a[0])); ingen.textContent = saknas.length ? `Ingen har fångat: ${saknas.map(a => a[1]).join(', ')}.` : 'Alla arter är fångade av någon.';
     } };
   },
 

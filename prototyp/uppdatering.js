@@ -33,7 +33,7 @@ try {
 function lugnt() {
   const B = window.__bat, P = window.POV3D;
   return !!B && B.redo && !window.Fiske.upptagen && !document.getElementById('lager').firstElementChild && !B.kortOppet && B.fiske.fas === 'sitter' && !(B.zoomKvar > 0)
-    && !(P && P.aktiv) && !B.mal && !B.hall && B.bat.v < 8 && window.Platser.vid(B.bat.x, B.bat.y).niva === 'vanlig';
+    && !(P && P.aktiv) && !B.mal && !B.hall && B.bat.v < 8 && !window.Platser.vid(B.bat.x, B.bat.y).ring;
 }
 function ratt() {
   const nu = Date.now();

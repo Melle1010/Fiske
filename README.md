@@ -46,14 +46,15 @@ Priset på fångstkortet räknas upp i hopp, och varje hopp är större än det 
 - Stoppen varierar lite från gång till gång. De räknas ut från slutpriset, så de avslöjar inget om hur mycket varje egenskap är värd.
 - Behåll och Sälj går att trycka på hela tiden, och då gäller hela priset direkt.
 
-## Vita hajen
+## Hajarna
 
-1 kast av 100 (`CHANS` i `prototyp/haj.js`) slutar med en vit haj i stället för en fisk. Fenan cirklar runt båten, hajen hoppar upp och biter mot kameran, och simmar iväg med en slumpmässig fisk från akvariet. Den dyraste fisken är alltid skyddad. Är akvariet tomt, eller finns bara en fisk där, händer inget mer än skrämseln.
+1 kast av 200 (`CHANS` i `prototyp/haj.js`) slutar med en vit haj i stället för en fisk. Fenan cirklar runt båten, hajen hoppar upp och biter mot kameran, och simmar iväg med en slumpmässig fisk från akvariet. Den dyraste fisken är alltid skyddad. Är akvariet tomt, eller finns bara en fisk där, händer inget mer än skrämseln.
 
-- Fisken försvinner i själva bettet, och då sparas spelet. Pengarna den redan har tjänat, indexet och hinken är orörda, och inget nytt läggs till i sparade spel.
+- Fisken försvinner i själva bettet, och då sparas spelet. Pengarna den redan har tjänat, indexet och hinken är orörda.
 - Kastet räknas inte av från en guld- eller diamantplats.
-- Prova den direkt: skriv `Haj.chans = 1` i webbläsarens konsol, så kommer den varje gång.
-- Speltiden med och utan hajen: `node balans/simulera.js 100` och `HAJ=0 node balans/simulera.js 100`.
+- **Den mörka hajen** är ovanligare: 1 kast av 1200 (`MORK_CHANS`). Den tar alltid den dyraste fisken i akvariet, även när det bara finns en.
+- Prova dem direkt: skriv `Haj.nasta = 'vit'` eller `Haj.nasta = 'mork'` i webbläsarens konsol, så slutar nästa kast med den hajen. Den väntar om akvariet inte har någon fisk som hajen får ta (den vita behöver minst två, den mörka en), sparas tills den har bitit och går före eventet `hajfri`.
+- Speltiden med och utan hajar: `node balans/simulera.js 100`, `MORK=0 node balans/simulera.js 100` (bara den vita) och `HAJ=0 node balans/simulera.js 100` (inga).
 
 ## Liveevent
 
@@ -72,7 +73,10 @@ Ett liveevent gäller för alla spelare under en bestämd tid, t.ex. båtrea ell
 - Öppna spel hämtar schemat var femte minut och när man kommer tillbaka till spelet. Lägg därför in eventet minst en kvart i förväg.
 - Eventet börjar och slutar av sig självt. Gamla rader gör ingen skada, men kan tas bort.
 - `node test/live.js` kontrollerar schemat och körs innan spelet läggs ut, så ett skrivfel stoppas i stället för att eventet tyst uteblir.
-- Nya sorters event läggs till i `TYPER` i `prototyp/live.js`. Inget om eventen sparas i spelarnas sparade spel.
+- `"visa": false` på en rad gör att eventet gäller utan att något syns i spelet. Sorterna utan styrka (`guldfiske`, `diamantfiske`, `hajfri`) skrivs utan `procent`.
+- Det finns 20 sorter, till exempel fler fiskar per kast, mer betalt för fisken, snabbare napp, mer level och rea på en eller alla saker. Alla står i `TYPER` i `prototyp/live.js` med högsta tillåtna styrka. En ny sort ska också in i `EVENT` i `server/src/register.js` och `dashboard/sida.html`; `test/live.js` kontrollerar att de är lika.
+- Event kan också startas från dashboarden (`dashboard/LASMIG.md`), för alla eller för en enda spelare, utan att något läggs ut. Då säger servern till de spel som är öppna direkt.
+- Inget event får göra något sämre för spelaren. Event för alla sparas inte i spelarnas sparade spel.
 
 ## Nya versioner
 

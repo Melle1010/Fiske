@@ -19,7 +19,15 @@
 //            { gor: 'nyplats', id, typ, x, y, antal, minuter }       lägger ut en egen guld- eller diamantplats (typ: 'guld' | 'diamant') på
 //                                                                    närmaste öppna vatten. antal = fångster för varje spelare
 //            { gor: 'tabortplats', id }                              tar bort en egen plats
-//            { gor: 'ge', nr: [nr], id, gava }                       ger spelare något (gava() i register.js). id väljs av sidan
+//            { gor: 'nyttevent', id, event: [{ event, procent, minuter, visa, start? }] }
+//                                                                    startar liveevent för alla spelare (event() i register.js).
+//                                                                    minuter: null = tills vidare, visa: false = märks inte i spelet
+//            { gor: 'andraevent', id, procent?, visa?, forlang? }    ett pågående eller planerat event (forlang = minuter till)
+//            { gor: 'avslutaevent', id }                             id: '*' = alla
+//            { gor: 'sparapaket', namn, event: [{ event, procent, minuter, visa }] } | { gor: 'tabortpaket', namn }
+//                                                                    färdiga paket med event att välja bland på sidan
+//            { gor: 'ge', nr: [nr], id, gava }                       ger spelare något (gava() i register.js). id väljs av sidan.
+//                                                                    gavor: [gava] i stället för gava = flera på en gång
 //                                                                    gava { typ: 'omladdning' } laddar om spelet vid nästa lugna läge
 //            { gor: 'angragava', nr, id }                            tar tillbaka en gåva som inte har kommit fram
 //            { gor: 'anteckna', nr, text }                           Melvins egen anteckning om en spelare
@@ -28,20 +36,21 @@
 //            { gor: 'glom', nr }                                     tar bort det som är sparat om spelaren på servern
 //            { gor: 'dolj' | 'visa', namn }                          alla som heter så syns som "Fiskare" för andra
 //            { gor: 'stang', id, minuter } | { gor: 'slapp', id }    samma sak för den som har en äldre version av spelet (utan nr)
-// Varje kommando kan ha visa: { lista: sökord } | { nr } | { logg: true }, och då följer det med i svaret.
+// Varje kommando kan ha visa: { lista: sökord } | { nr } | { logg: true } | { statistik: true }, och då följer det med i svaret.
 // Svaret är alltid läget (se lage() längst ner), med { fel: text } om det inte gick.
 import { rentNamn, RESERV } from './namn.js';
 import { bottlista, levelVid, timVid, xpVid, oppnaVid, Bottar, BATTYPER, INNE, PASSTID, DYGN, LEVEL_MAX, OPPET_MAX, TAK_MAX } from './bottar.js';
-import { gava, MAX_GAVOR } from './register.js';
+import { gava, event, EVENT, MAX_GAVOR } from './register.js';
 import { platserNu, narmasteVatten } from './platser.js';
 
-const MAX_BOTTAR = 40, MAX_INNE = 20, MAX_DOLDA = 500, MAX_STANGDA = 200, MAX_MINUTER = 24 * 60, MAX_PLATSER = 30, TILLS_VIDARE = 9e15;
+const MAX_BOTTAR = 40, MAX_INNE = 20, MAX_DOLDA = 500, MAX_STANGDA = 200, MAX_MINUTER = 24 * 60, MAX_PLATSER = 30, MAX_EVENT = 40, MAX_PAKET = 20, TILLS_VIDARE = 9e15;
 
 // Det som är ändrat från dashboarden. Sparas i objektets lagring (nyckeln "skotsel").
 // bottar = ändringar per bott, egna = nya bottar, dolda = namn som inte visas,
 // egnaPlatser = guld- och diamantplatser som Melvin har lagt ut, som i platser.js. Deras id börjar på m, det känner spelet igen dem på.
+// event = liveevent för alla: { id, typ, procent, visa, start, slut } (slut: null = tills vidare), paket = { namn, event: [{ event, procent, minuter, visa }] }
 // stangda = [{ id, nat, namn, till }], nat = spelarens nätadress. Den tas bort när tiden är slut (alarm i index.js) och visas aldrig.
-export const tomt = () => ({ bottar: {}, egna: [], inne: INNE, dolda: [], stangda: [], pass: PASSTID, dygn: DYGN, egnaPlatser: [] });
+export const tomt = () => ({ bottar: {}, egna: [], inne: INNE, dolda: [], stangda: [], pass: PASSTID, dygn: DYGN, egnaPlatser: [], event: [], paket: [] });
 
 const nyckel = namn => namn.toLowerCase();
 export const visatNamn = (val, namn, dold = false) => namn && (dold || val.dolda.some(d => nyckel(d) === nyckel(namn))) ? RESERV : namn;
@@ -95,6 +104,7 @@ function gor(v, k, nu) {
   const val = structuredClone(v.val), sparade = v.bottar ? structuredClone(v.bottar.spara()) : structuredClone(v.bottarSparade);
   const B = bottlista(val).find(b => b.id === k.id), nuTim = B && (sparade && sparade.b[B.id] ? sparade.b[B.id].tim : B.start);
   let forst = null, sist = null, logg = null;      // en bott som ska synas direkt i stället för att vänta på sin tur, och en som inte ska det
+  const pagar = () => val.event.filter(e => e.slut === null || e.slut > nu);
   const vaken = () => { krav(B, 'Den botten finns inte längre.'); krav(v.bottar, 'Ingen riktig spelare är inne, så bottarna vilar. Det här går bara när någon spelar.'); };
   switch (k.gor) {
     case 'lage': return null;
@@ -177,6 +187,30 @@ function gor(v, k, nu) {
       const p = val.egnaPlatser.find(p => p.id === k.id && p.till > nu); krav(p, 'Den platsen har redan försvunnit.');
       val.egnaPlatser = val.egnaPlatser.filter(q => q !== p); logg = `Tog bort en ${p.typ}plats`; break;
     }
+    case 'nyttevent': {
+      krav(typeof k.id === 'string' && /^e[a-z0-9]{6,14}$/.test(k.id), 'Fel id.'); krav(Array.isArray(k.event) && k.event.length && k.event.length <= 30, 'Kryssa i minst ett event.');
+      if (val.event.some(e => e.id.startsWith(k.id))) return null;
+      const nya = k.event.map((x, i) => { const vidare = x && x.minuter === null, e = event(vidare ? { ...x, minuter: 1 } : x, krav), start = Math.max(e.start || 0, nu); krav(!e.start || e.start + e.minuter * 60e3 > nu, 'Den tiden har redan varit.'); return { id: k.id + 'x' + i, typ: e.typ, procent: e.procent, visa: e.visa, start: e.start || start, slut: vidare ? null : (e.start || start) + e.minuter * 60e3, vidare }; });
+      val.event = [...pagar(), ...nya.map(({ vidare, ...e }) => e)]; krav(val.event.length <= MAX_EVENT, `Det går att ha högst ${MAX_EVENT} event samtidigt.`);
+      logg = 'Startade för alla: ' + nya.map(e => eventtext(e, e.vidare ? null : Math.round((e.slut - e.start) / 60e3))).join(', '); break;
+    }
+    case 'andraevent': {
+      val.event = pagar(); const e = val.event.find(e => e.id === k.id); krav(e, 'Det eventet är redan slut.');
+      if (k.procent !== undefined) e.procent = event({ event: e.typ, procent: k.procent, minuter: 1 }, krav).procent;
+      if (k.visa !== undefined) e.visa = !!k.visa;
+      if (k.forlang !== undefined) { krav(e.slut !== null, 'Det eventet gäller redan tills vidare.'); krav(Number.isInteger(k.forlang) && k.forlang >= 1 && k.forlang <= 43200, 'Skriv en tid mellan 1 minut och 30 dygn.'); e.slut += k.forlang * 60e3; }
+      logg = 'Ändrade för alla: ' + eventtext(e) + (k.forlang ? `, ${k.forlang} min längre` : '') + (k.visa === undefined ? '' : e.visa ? ', syns' : ', dolt'); break;
+    }
+    case 'avslutaevent': {
+      val.event = pagar(); const bort = val.event.filter(e => k.id === '*' || e.id === k.id); krav(bort.length, 'Det eventet är redan slut.');
+      val.event = val.event.filter(e => !bort.includes(e)); logg = 'Avslutade för alla: ' + bort.map(e => eventtext(e)).join(', '); break;
+    }
+    case 'sparapaket': {
+      const namn = String(k.namn ?? '').replace(/\s+/g, ' ').trim().slice(0, 30); krav(namn, 'Skriv ett namn på paketet.'); krav(Array.isArray(k.event) && k.event.length && k.event.length <= 30, 'Kryssa i minst ett event.');
+      const rader = k.event.map(x => { const vidare = x && x.minuter === null, e = event(vidare ? { ...x, minuter: 1, start: undefined } : { ...x, start: undefined }, krav); return { event: e.typ, procent: e.procent, minuter: vidare ? null : e.minuter, visa: e.visa }; });
+      val.paket = [...val.paket.filter(p => nyckel(p.namn) !== nyckel(namn)), { namn, event: rader }]; krav(val.paket.length <= MAX_PAKET, `Det går att ha högst ${MAX_PAKET} paket.`); break;
+    }
+    case 'tabortpaket': val.paket = val.paket.filter(p => p.namn !== k.namn); break;
     case 'dolj': {
       const namn = rentNamn(k.namn); krav(namn !== RESERV, 'Det namnet visas redan som Fiskare.');
       if (visatNamn(val, namn) !== namn) return null;
@@ -198,7 +232,8 @@ function gor(v, k, nu) {
   return { val, sparade, forst, sist, logg };
 }
 
-const gavotext = g => ({ pengar: () => g.antal.toLocaleString('sv-SE') + ' kr', sak: () => 'utrustning: ' + g.sak, omrade: () => 'område: ' + g.omrade, fisk: () => 'en fisk: ' + g.sp, tur: () => `${g.procent} % extra tur i ${g.minuter} min`,
+const eventtext = (e, minuter) => `${e.typ} ${e.procent} %` + (minuter === undefined ? '' : minuter === null ? ' tills vidare' : ` i ${minuter} min`);
+const gavotext = g => ({ event: () => 'liveevent: ' + eventtext({ ...g, typ: g.event }, g.minuter) + (g.visa ? '' : ', dolt'), avsluta: () => 'slut på liveevent', nasta: () => 'nästa fångst: ' + g.sp, pengar: () => g.antal.toLocaleString('sv-SE') + ' kr', sak: () => 'utrustning: ' + g.sak, omrade: () => 'område: ' + g.omrade, fisk: () => 'en fisk: ' + g.sp, tur: () => `${g.procent} % extra tur i ${g.minuter} min`,
   rea: () => `${g.procent} % rabatt på båtar i ${g.minuter} min`, flytta: () => 'flyttad båt', namn: () => 'nytt namn', omladdning: () => 'en omladdning av spelet' })[g.typ]();
 // Kommandona för en eller flera spelare i registret. Ger false om kommandot är ett annat.
 function spelarna(v, k, nu) {
@@ -208,10 +243,11 @@ function spelarna(v, k, nu) {
   if (k.gor === 'ge') {
     const nr = [...new Set(Array.isArray(k.nr) ? k.nr : [])]; krav(nr.length && nr.length <= 200, 'Markera minst en spelare.');
     krav(typeof k.id === 'string' && /^g[a-z0-9]{6,16}$/.test(k.id), 'Fel id.');
-    const g = gava(k.gava, krav), alla = nr.map(n => R.hamta(n)).filter(Boolean); krav(alla.length, 'Spelaren finns inte längre.');
-    krav(alla.every(p => p.admin.gavor.length < MAX_GAVOR), `En spelare har redan ${MAX_GAVOR} gåvor som väntar.`);
+    krav(k.gavor === undefined || (Array.isArray(k.gavor) && k.gavor.length && k.gavor.length <= 30), 'Kryssa i minst ett event.');
+    const lista = (k.gavor || [k.gava]).map((g, i) => ({ id: k.id + (i ? 'x' + i : ''), t: nu, ...gava(g, krav) })), g = lista[0], alla = nr.map(n => R.hamta(n)).filter(Boolean); krav(alla.length, 'Spelaren finns inte längre.');
+    krav(alla.every(p => p.admin.gavor.length + lista.length <= MAX_GAVOR), `En spelare har redan ${MAX_GAVOR} gåvor som väntar.`);
     if (g.typ === 'omladdning') krav(alla.every(p => [...v.batar.values()].some(b => b.nr === p.nr)), 'Spelaren är inte inne. Den senaste versionen kommer ändå nästa gång spelet öppnas.');
-    for (const p of alla) { if ([...p.admin.gavor, ...p.admin.fatt].some(x => x.id === k.id)) continue; p.admin.gavor.push({ id: k.id, t: nu, ...g }); klar(p, 'Gav ' + gavotext(g)); }
+    for (const p of alla) { if ([...p.admin.gavor, ...p.admin.fatt].some(x => x.id === k.id)) continue; p.admin.gavor.push(...lista); klar(p, 'Gav ' + lista.map(gavotext).join(', ')); }
     return true;
   }
   const p = R.hamta(k.nr); krav(p, 'Spelaren finns inte längre.');
@@ -244,6 +280,7 @@ export async function skotsel(v, k) {
     if (vad.lista !== undefined) ut.register = v.reg.lista(vad.lista, nu);
     if (vad.nr) ut.spelaren = v.reg.detalj(vad.nr);
     if (vad.logg) ut.logg = v.reg.logg();
+    if (vad.statistik) ut.statistik = v.reg.statistik();
   }
   return ut;
 }
@@ -267,8 +304,9 @@ function lage(v, nu) {
   return {
     nu, vaken, spelare, bottar, inne: val.inne, pass: val.pass, dygn: val.dygn,
     borttagna: alla.filter(B => val.bottar[B.id] && val.bottar[B.id].borta).map(B => ({ id: B.id, namn: B.namn, level: levelVid(B.start) })),
+    event: val.event.filter(e => e.slut === null || e.slut > nu), paket: val.paket,
     platser: platserNu(nu, val.egnaPlatser).finns.map(p => ({ id: p.id, typ: p.typ, x: p.x, y: p.y, antal: p.antal, fran: Math.round(p.fran), till: Math.round(p.till), egen: p.id[0] === 'm' })),
     dolda: val.dolda, stangda: val.stangda.filter(s => s.till > nu).map(({ id, namn, till }) => ({ id, namn, till })),
-    granser: { level: LEVEL_MAX, bottar: MAX_BOTTAR, inne: MAX_INNE, omraden: OPPET_MAX, batar: BATTYPER },
+    granser: { level: LEVEL_MAX, bottar: MAX_BOTTAR, inne: MAX_INNE, omraden: OPPET_MAX, batar: BATTYPER, event: EVENT },
   };
 }

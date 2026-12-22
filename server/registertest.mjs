@@ -38,6 +38,15 @@ for (const g of [null, {}, { typ: 'pengar', antal: -5 }, { typ: 'pengar', antal:
 assert((await ge({ typ: 'omladdning' })).fel, 'bara den som är inne kan ladda om'); v.batar.set({}, { id: 'x', nr: 1, t: 0 }); l = await ge({ typ: 'omladdning', skrap: 1 }); assert(!l.fel, l.fel); assert.deepStrictEqual(Object.keys(l.spelaren.gavor.at(-1)).sort(), ['id', 't', 'typ']); v.batar.clear();
 assert((await ge({ typ: 'pengar', antal: 5 }, [999])).fel); assert((await ge({ typ: 'pengar', antal: 5 }, [])).fel);
 
+// flera event på en gång. Spelet får dem först när det har en version som förstår dem (kan).
+{ const p = R.hamta(1), forr = p.admin.gavor.length; l = await skotsel(v, { gor: 'ge', nr: [1], id: 'gmanga01', gavor: [{ typ: 'event', event: 'napp', procent: 50, minuter: 60, visa: false }, { typ: 'nasta', sp: 'lax', storlek: 'stor', look: 'guldig', orig: 'vild', antal: 3 }, { typ: 'pengar', antal: 7 }], visa: { nr: 1 } }); assert(!l.fel, l.fel);
+  assert.deepStrictEqual(l.spelaren.gavor.slice(forr).map(g => [g.id, g.typ, g.event, g.visa, g.antal]), [['gmanga01', 'event', 'napp', false, undefined], ['gmanga01x1', 'nasta', undefined, undefined, 3], ['gmanga01x2', 'pengar', undefined, undefined, 7]]);
+  const far = () => R.attGe(R.hamta(1)).filter(g => g.id.startsWith('gmanga01')).map(g => g.typ); assert.deepStrictEqual(far(), ['pengar']); R.rapport({ ...jag(1), kan: 2, event: [{ id: 'gmanga01', typ: 'napp', start: new Date(nu).toISOString(), timmar: 1, procent: 50, visa: false }] }, 'x', [1, 1], nu); assert.deepStrictEqual(far(), ['event', 'nasta', 'pengar']);
+  assert.deepStrictEqual(R.detalj(1).event, [{ id: 'gmanga01', typ: 'napp', procent: 50, fran: nu, till: nu + 36e5, visa: false }]);
+  for (const g of [{ typ: 'event', event: 'napp', procent: 999, minuter: 5 }, { typ: 'event', event: 'napp', procent: 5, minuter: null }, { typ: 'nasta', sp: 'lax', storlek: 'stor', look: 'guldig', orig: 'vild', antal: 51 }, { typ: 'avsluta' }]) assert((await ge(g)).fel, JSON.stringify(g)); assert(!(await ge({ typ: 'avsluta', event: '*' })).fel);
+  const fel = await skotsel(v, { gor: 'ge', nr: [1], id: 'gmanga02', gavor: [{ typ: 'pengar', antal: 7 }, { typ: 'pengar', antal: -7 }] }); assert(fel.fel); assert(!R.hamta(1).admin.gavor.some(g => g.id === 'gmanga02'), 'allt eller inget');
+  const s = (await skotsel(v, { gor: 'lage', visa: { statistik: true } })).statistik; assert(s.antal > 1 && s.topp.level.length <= 10 && s.topp.level[0][2] >= s.topp.level[1][2] && s.dagar.length && s.arter.length && !JSON.stringify(s).includes(jag(1).id)); }
+
 // dölja, koppla bort, släppa in, ta bort ur registret
 await skotsel(v, { gor: 'doljspelare', nr: 1, pa: true }); assert(R.detalj(1).dold); await skotsel(v, { gor: 'doljspelare', nr: 1, pa: false }); assert(!R.detalj(1).dold);
 await skotsel(v, { gor: 'stangspelare', nr: 1, minuter: 60 }); assert.strictEqual(R.detalj(1).stangd, nu + 36e5); await skotsel(v, { gor: 'stangspelare', nr: 1, minuter: null }); assert(R.detalj(1).stangd > nu + 1e12);

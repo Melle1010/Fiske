@@ -9,7 +9,7 @@ import { ZONER, VATTEN } from './platsdata.js';
 
 export const GULD = { typ: 'guld', nr: 1, period: 1080, liv: [300, 420] };         // sekunder. Hälften så ofta som först (Melvin 2026-12-22)
 export const DIAMANT = { typ: 'diamant', nr: 2, period: 3600, liv: [200, 300] };
-const FANGSTER = [3, 6];          // så många fångster räcker en plats till, samma som i prototyp/platser.js (Melvin 2026-12-22)
+const FANGSTER = [2, 7];          // så många fångster räcker en plats till, samma som i prototyp/platser.js (Melvin 2026-12-22)
 const ISAR = 900;                 // en guldplats hamnar minst så här långt från zonens diamantplats, om det finns rum
 
 const Z = ZONER.map(z => z.split(' ').map(t => t.split(',').map(n => n * 50)));

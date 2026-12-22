@@ -18,7 +18,7 @@ for (let t = start, forra = start; t < start + 48 * 36e5; n++) {
 }
 assert.deepStrictEqual(platserNu(start), platserNu(start), 'samma för alla');
 for (const p of sedda.values()) {
-  assert(fritt(p.x, p.y) >= 400, 'öppet vatten'); assert(p.antal >= 3 && p.antal <= 6); const l = (p.till - p.fran) / 1000, T = p.typ === 'guld' ? GULD : DIAMANT; assert(l >= T.liv[0] - 1 && l <= T.liv[1] + 1);
+  assert(fritt(p.x, p.y) >= 400, 'öppet vatten'); assert(p.antal >= 2 && p.antal <= 7); const l = (p.till - p.fran) / 1000, T = p.typ === 'guld' ? GULD : DIAMANT; assert(l >= T.liv[0] - 1 && l <= T.liv[1] + 1);
   for (let k = 0; k < 8; k++) assert.strictEqual(omrade(p.x + Math.cos(k * .785) * 380, p.y + Math.sin(k * .785) * 380), omrade(p.x, p.y), 'inte vid en spärr');
 }
 console.log(`${ZONER.length} zoner, i snitt ${(guld / n).toFixed(1)} guldplatser och ${(dia / n).toFixed(1)} diamantplatser på hela kartan. Längsta tiden utan en ny: ${Math.round(paus / 1000)} s.`);
@@ -78,6 +78,15 @@ assert.strictEqual(a2.vid(9000, 15000).niva, 'vanlig', 'nästa guldplats direkt 
   const c = nyttSpel(minne), d = nyttSpel(), M = [['mabcdef1', 'guld', 12000, 13000, 3, 900]], ta = (P, x, y, n) => { for (let i = 0; i < n; i++) { assert.strictEqual(P.vid(x, y).niva, 'guld'); P.fangat(P.vid(x, y)); } assert.strictEqual(P.vid(x, y).niva, 'vanlig'); };
   c.delade(M, 1); ta(c, 12000, 13000, 3); d.delade([...M, ...lista], 1); ta(d, 12000, 13000, 3); ta(d, 7000, 15000, 3);
   d.delade([lista[1], ['mabcdef2', 'guld', 20000, 13000, 3, 900]], 1); d.uppdatera(.05, B); d.uppdatera(2, B); assert.deepStrictEqual([...d.ringar].map(q => q.id), ['g2-1', 'mabcdef2'], 'borttagna platser försvinner');
+}
+// skenet följer hur många som är kvar för spelaren, krymper inte ifrån båten, och visar bara en när man nyss har fiskat upp en likadan
+{
+  const L = {}, P = nyttSpel(L), S = { redo: true, bat: { x: 7340, y: 15000 }, fritt }, en = id => P.ringar.find(q => q.id === id), vanta = () => { for (let i = 0; i < 100; i++) P.uppdatera(.05, S); };
+  P.delade([['g1-1', 'guld', 7000, 15000, 7, 900], ['g2-1', 'guld', 9000, 15000, 5, 900], ['d2-1', 'diamant', 9000, 17000, 6, 900], ['mabcdef1', 'guld', 12000, 13000, 7, 900]], 1); vanta();
+  const syns = () => ['g1-1', 'g2-1', 'd2-1', 'mabcdef1'].map(id => en(id) && Math.round(en(id).syns)); assert.deepStrictEqual(syns(), [7, 5, 6, 7]);
+  for (let k = 7; k > 0; k--) { assert.strictEqual(Math.round(en('g1-1').syns), k); const pl = P.vid(7340, 15000); assert.strictEqual(pl.niva, 'guld', 'båten ligger kvar i skenet'); P.fangat(pl); vanta(); }
+  assert.deepStrictEqual(syns(), [undefined, 1, 6, 7], 'bara den vanliga guldplatsen krymper'); S.bat.x = 9000; P.fangat(P.vid(9000, 15000)); assert.strictEqual(P.vid(9000, 15000).niva, 'vanlig', 'och den räcker till en');
+  klocka += 401e3; const Q = nyttSpel(L); Q.delade([['g3-1', 'guld', 9000, 15000, 5, 900]], 1); Q.uppdatera(.05, S); assert.strictEqual(Q.ringar[0].syns, 5, 'och är stora igen när man har vilat');
 }
 // servern försvinner: egna platser i stället
 klocka += 301e3; a2.uppdatera(.05, B); assert.strictEqual(a2.delat, false); Object.assign(B.bat, { x: 7000, y: 15600 });

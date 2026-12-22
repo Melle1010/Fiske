@@ -249,7 +249,7 @@ A('kanadagos', 'Kanadensisk gös', 'Sander canadensis', 'söt', .3, 4, 'natt', '
     [(0, '#3e3420'), (.22, '#76643c'), (.45, '#b89e68'), (.66, '#e2d2a8'), (.85, '#f4eedc'), (1, '#faf8f0')], ('#7a6a42', '#c4b080'), ('#c8a468', '#ecd4a4'), .86, .84, ped_x=276,
     pattern=[('tvar', [(.28, 32, -1.05, .35), (.48, 36, -1.05, .4), (.68, 30, -1.05, .4), (.87, 20, -1.05, .5)], '#2a200e', .62, 'b4', -1.05, .6, .4), ('mottle', 44, '#2a200e', (5, 12), (-.9, .35), .5)], mottle_blur=3,
     back_fins=[F(.27, .5, 86, 'spiny', .22, ('#7a6a42', '#c4b080'), n=13, band=(3, '#2a200e', 10)), F(.54, .77, 74, [.7, .98, 1, .85, .6, .4], .42, ('#7a6a42', '#c4b080'), band=(3, '#2a200e', 7))],
-    tail=dict(kant='gaffel', len=150, h=106, band=(4, '#2a200e', 7)), pec=dict(blotch=None), eye=dict(r=21, iris=('#eceee0', '#b0b4a0', '#5a5e4c'), pupil=.45), mouth=dict(len=.125, slope=.07)))
+    tail=dict(kant='gaffel', len=150, h=106, band=(4, '#2a200e', 7)), eye=dict(r=21, iris=('#eceee0', '#b0b4a0', '#5a5e4c'), pupil=.45), mouth=dict(len=.125, slope=.07)))
 
 A('langnosadbengadda', 'Långnosad bengädda', 'Lepisosteus osseus', 'söt & bräckt', .5, 22.8, 'natt', 'S:s M:s', bengadda(
     [(0, '#363a20'), (.28, '#66683c'), (.54, '#a09a62'), (.76, '#d6ce9e'), (1, '#f1ecd6')], ('#8a7236', '#c6a45c'), .32, .86, .74, ped_x=80,
@@ -325,7 +325,7 @@ A('strimmighavsabborre', 'Strimmig havsabborre', 'Morone saxatilis', 'salt & sö
     profil=[(0, 8, 13), (.03, 29, 33), (.08, 54, 56), (.17, 90, 86), (.32, 122, 114), (.48, 120, 112), (.64, 94, 90), (.8, 58, 56), (.92, 39, 38), (1, 35, 34)], scales=(14, .44), sheen=.56, pat_flat=True,
     pattern=[('strimmor', [-.84, -.68, -.52, -.36, -.2, -.04, .14, .34], 7, '#1a2420', .78, .225, .98, 'b1', .012)],
     back_fins=[F(.3, .49, 84, 'spiny', .28, ('#4e5e54', '#98a498'), n=10), F(.54, .72, 82, [1, .92, .72, .5], .45, ('#4e5e54', '#98a498'))], belly_fins=[F(.6, .72, 72, [1, .92, .7, .45], .45, ('#98a298', '#d8dcd2')), F(.3, .345, 70, 'tri', .7, ('#a8b0a6', '#e2e5dc'), front=True)],
-    tail=dict(kant='gaffel', len=164, h=134), pec=dict(col=('#a0a89c', '#dade d2'.replace(' ', ''))), eye=dict(t=.11, v=.38, r=18, iris=('#f0e6b0', '#b0a058', '#443c1e')), mouth=dict(len=.12, slope=.14)))
+    tail=dict(kant='gaffel', len=164, h=134), pec=dict(col=('#a0a89c', '#daded2')), eye=dict(t=.11, v=.38, r=18, iris=('#f0e6b0', '#b0a058', '#443c1e')), mouth=dict(len=.12, slope=.14)))
 
 # ================= KLIPPIGA BERGEN =================
 A('strupsnittsoring', 'Strupsnittsöring', 'Oncorhynchus clarkii', 'söt', .2, 18.6, 'dag', 'K:v X:s', lax(
@@ -371,7 +371,7 @@ A('tjurroding', 'Tjurröding', 'Salvelinus confluentus', 'söt', .5, 14.5, 'natt
 
 A('apacheoring', 'Apacheöring', 'Oncorhynchus apache', 'söt', .1, 2.4, 'skymning', 'K:s', lax(
     [(0, '#544c12'), (.22, '#96841c'), (.44, '#dcb830'), (.64, '#f0ce52'), (.82, '#f4dc8e'), (1, '#f8ecc8')], ('#a8902e', '#e2ca6a'), ('#d8902c', '#f2be62'), 1.14, 1.1, ped_x=316,
-    pattern=[('rader', [-.86, -.62, -.38, -.14, .12], 13, '#17150a', 6.5, .85, .2, .98, .2, 'b1', 1.05)], over=[('svep', [(.082, .42 - .84), (.1, -.42), (.12, -.42)], 12, '#0e0c06', .85), ('stank', 9, '#17150a', 4, 6, .8, .05, .19, -.95, -.3, 'b1', 1, False), ('svep', [(.02, .75), (.07, .82), (.12, .78)], 8, '#f0b41c', .8)],
+    pattern=[('rader', [-.86, -.62, -.38, -.14, .12], 13, '#17150a', 6.5, .85, .2, .98, .2, 'b1', 1.05)], over=[('svep', [(.082, -.42), (.1, -.42), (.12, -.42)], 12, '#0e0c06', .85), ('stank', 9, '#17150a', 4, 6, .8, .05, .19, -.95, -.3, 'b1', 1, False), ('svep', [(.02, .75), (.07, .82), (.12, .78)], 8, '#f0b41c', .8)],
     back_fins=[F(.41, .55, 104, [1, .98, .82, .6], .4, ('#a8902e', '#e2ca6a'), n=12, spots=('#17150a', 22, 5), edge='#fdf6dc'), fett(.79, ('#a8902e', '#d0b650'))],
     belly_fins=[F(.68, .79, 82, [1, .92, .7, .45], .45, ('#d8902c', '#f2be62'), n=9, lead='#fffbee'), F(.51, .56, 70, 'tri', .7, ('#d8902c', '#f2be62'), front=True, n=7, lead='#fffbee')], tail=dict(kant='rak', spots=('#17150a', 22, 5)), eye=dict(r=17)))
 
@@ -391,7 +391,7 @@ A('okentandkarp', 'Ökentandkarp', 'Cyprinodon macularius', 'söt', .001, .005, 
     [(0, '#1c4a7c'), (.24, '#2f80c4'), (.48, '#5ab4e6'), (.7, '#96d4ee'), (1, '#d8eef0')], ('#2a6aa8', '#7ab8dc'), ('#4a9ac8', '#a8dcea'), ped_x=430, scales=(26, .7), sheen=.5,
     profil=[(0, 16, 20), (.03, 50, 50), (.08, 88, 84), (.18, 136, 122), (.34, 162, 146), (.52, 158, 146), (.7, 126, 120), (.86, 92, 88), (1, 80, 78)],
     pattern=[('tvar', [(.34 + i * .14, 18, -1, .75) for i in range(5)], '#123a6a', .45), ('fjall', '#123c6c', 3, 27, .4)],
-    back_fins=[F(.44, .72, 98, [.7, 1, 1, .9, .7], .4, ('#2a6aa8', '#7ab8dc'), edge='#0c2038')], belly_fins=[F(.66, .8, 78, [.8, 1, .95, .7], .4, ('#3a88bc', '#8accE4'.lower())), F(.46, .5, 42, 'round', .5, ('#d8b83a', '#f0dc80'), front=True, n=5)],
+    back_fins=[F(.44, .72, 98, [.7, 1, 1, .9, .7], .4, ('#2a6aa8', '#7ab8dc'), edge='#0c2038')], belly_fins=[F(.66, .8, 78, [.8, 1, .95, .7], .4, ('#3a88bc', '#8acce4')), F(.46, .5, 42, 'round', .5, ('#d8b83a', '#f0dc80'), front=True, n=5)],
     tail=dict(kant='rund', len=146, h=118, col=('#c8901c', '#f8c838'), op=(.95, .85), edge='#14161c', kw=24), pec=dict(t=.29, v=.25, size=112, col=('#e0b83a', '#f4dc80')), eye=dict(t=.13, v=.35, r=27, iris=GULD), gill=.26, mouth=dict(len=.045, slope=-.4)))
 
 A('guldoring', 'Guldöring', 'Oncorhynchus aguabonita', 'söt', .1, 5, 'dag', 'K:m', lax(

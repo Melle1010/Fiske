@@ -327,11 +327,11 @@ def brost(b, t, v, l, w, ang, col, stralar=0, buk=.5, op=.96):
 def lerp_(a, c, u): return (lerp(a[0], c[0], u), lerp(a[1], c[1], u))
 
 
-def hammare(b, h, w, farg, buk, rund=0, oga=9):
+def hammare(b, h, w, farg, buk, rund=0, oga=9, op=.96):
     """hammarhajens huvud, sett lite uppifrån: en bred balk tvärs över nosen med ett öga i var ände. rund = skyffelhajens spadform (0–1)"""
     F = b.F; x, y = NOSE - 6, F.cap_cy + 2; R = lambda u: (x + w * (.62 - (.35 + .9 * rund) * abs(u) ** (2 - .3 * rund)), y + h * u)
     fr = [R(-1 + i / 6) for i in range(13)]; ba = [(p[0] - w * (.62 - .5 * rund + (.72 + 1.1 * rund) * (1 - abs(-1 + i / 6)) ** (2 - .9 * rund)), p[1] + (h * .02 if i > 6 else -h * .02)) for i, p in enumerate(fr)]; K = fr + ba[::-1]; b.extra_pts += K; d = mjuk(K, True); c = b.nid('hk'); b.defs.append(f'<clipPath id="{c}"><path d="{d}"/></clipPath>')
-    ut = f'<g opacity=".96"><path d="{d}" fill="{lin(b, 0, y - h, 0, y + h, [(0, farg[0]), (.42, farg[1]), (.62, farg[1]), (1, farg[2])])}" stroke="rgba(20,20,20,.3)" stroke-width="1.5"/><g clip-path="url(#{c})"><path d="{d}" fill="none" stroke="rgba(15,20,25,.5)" stroke-width="{w*.24:.1f}" filter="url(#b8)"/>'
+    ut = f'<g opacity="{op}"><path d="{d}" fill="{lin(b, 0, y - h, 0, y + h, [(0, farg[0]), (.42, farg[1]), (.62, farg[1]), (1, farg[2])])}" stroke="rgba(20,20,20,.3)" stroke-width="1.5"/><g clip-path="url(#{c})"><path d="{d}" fill="none" stroke="rgba(15,20,25,.5)" stroke-width="{w*.24:.1f}" filter="url(#b8)"/>'
     ut += f'<path d="M {P([(p[0] - w * .3, p[1]) for p in fr[1:-1]])}" fill="none" stroke="rgba(255,255,255,.4)" stroke-width="{w*.16:.1f}" filter="url(#b8)" stroke-linecap="round"/><path d="M {P([(p[0] - w * .1, p[1]) for p in fr[1:-1]])}" fill="none" stroke="{buk}" stroke-width="{w*.1:.1f}" opacity=".55" filter="url(#b4)"/></g></g>'
     for sg in (-1, 1):
         px, py = R(sg * .92); px -= w * (.2 - .12 * rund); ut += f'<ellipse cx="{px:.1f}" cy="{py:.1f}" rx="{oga*1.3:.1f}" ry="{oga*1.2:.1f}" fill="rgba(15,15,15,.5)" filter="url(#b4)"/><circle cx="{px:.1f}" cy="{py:.1f}" r="{oga}" fill="#d8dcc0"/><circle cx="{px:.1f}" cy="{py:.1f}" r="{oga*.68:.1f}" fill="#0c0c0a"/><circle cx="{px-oga*.3:.1f}" cy="{py-oga*.36:.1f}" r="{oga*.26:.1f}" fill="#fff"/>'

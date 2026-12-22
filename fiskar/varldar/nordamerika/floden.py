@@ -68,7 +68,7 @@ A('stjarnskadda', 'Stjärnskädda', 'Platichthys stellatus', 'salt & bräckt', .
     body=[(0, '#3c3824'), (.3, '#5c5638'), (.6, '#6e6644'), (1, '#544e32')], scales=(8, 0), pat_flat=True, sheen=.24, inner=.5, belly_shade=.2,
     pattern=[('stank', 40, '#24200f', 12, 24, .5, .1, .98, -.9, .9, 'b4'), ('stank', 90, '#d8cc9a', 3, 6, .75, .1, .97, -.92, .92, 'b1', 1, True), ('line', .02, '#2a2614', 3, .6, None)], gill=.215, gill_bow=.1,
     back_fins=[F(.1, .93, 92, [.35, .6, .85, 1, .98, .8, .5, .3], .22, ('#e89a2c', '#f2b84c'), n=44, op=(.95, .85), ray='rgba(60,40,10,.35)')], belly_fins=[F(.24, .93, 92, [.5, .8, 1, .98, .8, .5, .3], .22, ('#e89a2c', '#f2b84c'), n=38, op=(.95, .85), ray='rgba(60,40,10,.35)')],
-    bak=lambda b: '', tail=dict(type='form', kant='rund', len=150, h=108, col=('#e89a2c', '#f2b84c'), op=(.95, .85), falt=[([(.1 + i * .19, .06 + s * (.2 + j * .22)), (.95 + (i > 9), s * (.16 + j * .32)), (.95, s * (.3 + j * .32)), (.1, s * (.16 + j * .14))], '#17140c', .9) for i in (0,) for j in range(3) for s in (-1, 1)]),
+    tail=dict(type='form', kant='rund', len=150, h=108, col=('#e89a2c', '#f2b84c'), op=(.95, .85), falt=[([(.1 + i * .19, .06 + s * (.2 + j * .22)), (.95 + (i > 9), s * (.16 + j * .32)), (.95, s * (.3 + j * .32)), (.1, s * (.16 + j * .14))], '#17140c', .9) for i in (0,) for j in range(3) for s in (-1, 1)]),
     pec=dict(t=.26, v=-.05, size=92, ang=4, col=('#6a6240', '#b09a58')), eye=dict(t=.085, v=.36, r=15, iris=GULD, second=(.1, -.12)), mouth=dict(len=.05, slope=.42, drop=2)))
 
 A('kungslax', 'Kungslax', 'Oncorhynchus tshawytscha', 'salt & söt', 4, 57, 'skymning', 'X:s', lax(
@@ -233,7 +233,7 @@ A('bagfena', 'Bågfena', 'Amia calva', 'söt', .5, 9.8, 'skymning', 'T:o', dict(
     body=[(0, '#23280f'), (.26, '#4c5520'), (.5, '#838648'), (.72, '#c4bc82'), (1, '#efe8ca')], scales=(20, .6), sheen=.36, mottle_blur=3, slut=.9,
     pattern=[('stank', 60, '#171b08', 12, 24, .55, .2, 1, -.95, .4, 'b4'), ('stank', 60, '#c8c070', 4, 9, .4, .2, 1, -.8, .6, 'b1')], over=[('svep', [(.02, .02), (.1, .04), (.2, -.02)], 13, '#171b08', .7, 'b4'), ('svep', [(.05, .4), (.12, .46), (.2, .36)], 11, '#171b08', .6, 'b4'), ('svep', [(.03, .22), (.11, .25), (.2, .18)], 6, '#c8c888', .55, 'b4')],
     back_fins=[F(.35, .945, 66, [.6, .95, 1, 1, 1, 1, .95, .7], .35, ('#3e4a1c', '#7a8848'), n=40, band=(2, '#1c220a', 10))], belly_fins=[F(.68, .77, 60, [.8, 1, .9, .6], .4, ('#3c8a4a', '#7cc088'), n=8), F(.46, .51, 58, 'round', .6, ('#3c8a4a', '#7cc088'), front=True, n=6)],
-    tail=dict(type='form', kant='fena', len=150, h=94, col=('#3e4a1c', '#7a8848'), band=(4, '#1c220a', 8), falt=[]), fram=lambda b: W.m_oga(b, 1.035, -.72, 17, '#0c0e06', '#f0a02c', .55) + ''.join(f'<path d="M {W.NOSE+b.F.cap_rx-8+dx:.0f} {b.F.cap_cy-13:.0f} q 3 -12 12 -15" stroke="#6a6e34" stroke-width="6" stroke-linecap="round" fill="none"/>' for dx in (0,)),
+    tail=dict(type='form', kant='fena', len=150, h=94, col=('#3e4a1c', '#7a8848'), band=(4, '#1c220a', 8)), fram=lambda b: W.m_oga(b, 1.035, -.72, 17, '#0c0e06', '#f0a02c', .55) + f'<path d="M {W.NOSE+b.F.cap_rx-8:.0f} {b.F.cap_cy-13:.0f} q 3 -12 12 -15" stroke="#6a6e34" stroke-width="6" stroke-linecap="round" fill="none"/>',
     pec=dict(t=.2, v=.6, size=88, ang=16, col=('#3c8a4a', '#7cc088')), eye=dict(t=.085, v=.42, r=13, iris=GULD), gill=.215, gill_bow=.13, mouth=dict(len=.1, slope=.05, lips='#8a8c50')))
 
 A('flackigbengadda', 'Fläckig bengädda', 'Lepisosteus oculatus', 'söt', .4, 4.4, 'natt', 'T:s M:s', bengadda(
@@ -334,8 +334,8 @@ A('gramulte', 'Grå multe', 'Mugil cephalus', 'salt & bräckt', .2, 8, 'natt', '
     belly_fins=[F(.64, .74, 68, [1, .9, .64, .4], .48, ('#a8a898', '#dcdccc'), n=9), F(.35, .39, 66, 'tri', .7, ('#a8a898', '#dcdccc'), front=True, n=6)], tail=dict(kant='gaffel', len=166, h=134), pec=dict(v=-.15, size=108, ang=4), eye=dict(t=.085, v=.1, r=20, iris=('#e8dcb0', '#b09850', '#3a3014')), gill=.2, mouth=dict(len=.036, slope=.35)))
 
 A('dvargtunga', 'Dvärgtunga', 'Trinectes maculatus', 'söt, bräckt & salt', .01, .12, 'natt', 'T:s', dict(
-    ped_x=430, profil=[(0, 62, 66), (.015, 94, 98), (.05, 134, 136), (.12, 180, 180), (.24, 212, 210), (.4, 218, 214), (.58, 188, 184), (.76, 130, 128), (.9, 78, 76), (1, 54, 53)],
+    ped_x=430, profil=[(0, 84, 88), (.02, 112, 115), (.05, 138, 140), (.12, 180, 180), (.24, 212, 210), (.4, 218, 214), (.58, 188, 184), (.76, 130, 128), (.9, 78, 76), (1, 54, 53)],
     body=[(0, '#3a2c18'), (.3, '#5e4a28'), (.6, '#74603a'), (1, '#574526')], scales=(9, .3), pat_flat=True, sheen=.24, inner=.5, belly_shade=.2,
-    pattern=[('tvar', [(.1 + i * .115, 3.4, -1.02, 1.02) for i in range(8)], '#17100600'[:7], .85, 'b1', -1, 1, .3), ('stank', 80, '#1e150a', 6, 14, .4, .02, .98, -.95, .95, 'b4'), ('stank', 70, '#c0a468', 3, 6, .4, .05, .95, -.9, .9)], gill=.2, gill_bow=.06, gill_col='#5e4a28',
+    pattern=[('tvar', [(.1 + i * .115, 3.4, -1.02, 1.02) for i in range(8)], '#171006', .85, 'b1', -1, 1, .3), ('stank', 80, '#1e150a', 6, 14, .4, .02, .98, -.95, .95, 'b4'), ('stank', 70, '#c0a468', 3, 6, .4, .05, .95, -.9, .9)], nose_cap=.42, gill=.2, gill_bow=.06, gill_col='#5e4a28',
     back_fins=[F(.03, .95, 56, [.5, .85, 1, 1, .95, .85, .6], .15, ('#4e3c20', '#94804e'), n=46, spots=('#1e150a', 50, 5))], belly_fins=[F(.12, .95, 56, [.6, .95, 1, 1, .9, .6], .15, ('#4e3c20', '#94804e'), n=42, spots=('#1e150a', 46, 5))],
     tail=dict(type='form', kant='rund', len=132, h=92, col=('#4e3c20', '#94804e'), spots=('#1e150a', 34, 6)), eye=dict(t=.075, v=.42, r=11, iris=MORK, second=(.105, .22)), mouth=dict(len=.045, slope=.5, drop=16)))

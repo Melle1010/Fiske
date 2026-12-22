@@ -214,7 +214,7 @@ skylt.className = 'annan-namn borta'; skylt.setAttribute('aria-live', 'polite');
 const skyltNamn = document.createElement('b'), skyltLevel = document.createElement('small');
 skylt.append(skyltNamn, skyltLevel);
 document.querySelector('.bat-scen').appendChild(skylt);
-let vald = null, valdTill = 0;
+let vald = null, valdTill = 0, under = false;
 // var på skärmen en båt syns: { x, y, r }, r = ungefär halva båten i pixlar. I 3D-vyn svarar pov3d.js.
 function skarm(o) {
   const P = window.POV3D, B = window.__bat;
@@ -236,15 +236,21 @@ function visaNamn(o) {
   vald = o; valdTill = nuS() + 4;
   skyltNamn.textContent = o.namn || 'Fiskare';
   skyltLevel.textContent = o.level ? 'Level ' + o.level : '';
+  // skylten sitter ovanför båten, men under den om den annars skulle täcka den egna båten
+  const p = skarm(o), B = window.__bat, P = window.POV3D;
+  if (p && !(P && P.aktiv)) {
+    const dx = Math.abs(B.W / 2 + (B.bat.x - B.kam.x) * B.skala - p.x), dy = p.y - (B.CY + (B.bat.y - B.kam.y) * B.skala);
+    under = dx < skylt.offsetWidth / 2 + p.r && dy > 0 && dy < p.r * 2 + skylt.offsetHeight + 12;
+  } else under = false;
   skylt.classList.remove('borta'); flyttaSkylt();
 }
 function flyttaSkylt() {
   if (!vald) return;
   const p = nuS() < valdTill && andra.get(vald.id) === vald && !vald.borta ? skarm(vald) : null;
   if (!p) { visaNamn(null); return; }
-  const B = window.__bat, b = skylt.offsetWidth / 2 + 10;
-  const y = p.y - p.r - 12;
-  skylt.style.transform = `translate(${Math.round(Math.max(b, Math.min(B.W - b, p.x)))}px,${Math.round(Math.max(skylt.offsetHeight + 12, y))}px) translate(-50%,-100%)`;
+  const B = window.__bat, b = skylt.offsetWidth / 2 + 10, h = skylt.offsetHeight;
+  const y = under ? p.y + p.r + 10 : Math.max(12, p.y - p.r - 10 - h);
+  skylt.style.transform = `translate(${Math.round(Math.max(b, Math.min(B.W - b, p.x)))}px,${Math.round(y)}px) translate(-50%,0)`;
 }
 
 window.Online = { andra, uppdatera, vid, visaNamn, rita, taEmot, get oppen() { return oppen; } };

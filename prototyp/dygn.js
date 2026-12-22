@@ -1,5 +1,6 @@
 // ================= DAG OCH NATT =================
-// Ett dygn i spelet tar 25 minuter och räknas ut ur klockan, så att det är samma tid för alla spelare. Servern behövs inte.
+// Ett dygn i spelet tar en timme, 40 minuter dag och 20 minuter natt (Melvin 2026-12-22), och följer serverns klocka, så att det är samma tid för alla spelare även om en telefon går fel (Melvin
+// 2026-12-22). Spelet minns hur fel telefonen går. Går servern inte att nå gäller det, och annars telefonens egen klocka.
 // Inget i spelet säger vad klockan är (Melvin 2026-12-22): det syns bara på ljuset, och på vilka fiskar som nappar.
 //
 // Det här finns för resten av spelet (window.DYGN):
@@ -11,10 +12,14 @@
 //   hinna      [r, g, b, a] samma sak som en färg att lägga ovanpå en bild (båtarna på kartan)
 //   sol, mane  [x, y, z] åt det håll solen och månen står (y = uppåt), och solljus och manljus: hur starkt de lyser, 0-1
 //   vikt(lista)  hur vanlig varje art är just nu: en funktion id -> tal (se fiskarna nedan)
+//   synka(ms)  serverns klocka, från online.js
 //   prova      sätt till ett klockslag (0-24) för att frysa tiden i ett test, null = vanlig tid
 (() => {
-const MINUTER = 25;                       // så lång tid tar ett dygn
-const GRYNING = [4.5, 7], KVALL = [19, 21.5];      // då ljusnar det och då mörknar det (klockslag i spelet)
+const MINUTER = 60, NATTEN = 20;          // så lång tid tar ett dygn, och så mycket av det är solen nere. Klockan går lite fortare på natten än på dagen
+const SOLUPP = 5.5, SOLNER = 20.5;                 // klockslag i spelet
+const GRYNING = [4.5, 7], KVALL = [19, 21.5];      // då ljusnar det och då mörknar det
+const UPP = 30;                           // solen går upp så här många minuter över varje hel timme, och alltså ner tio över. Eventen (live.js) börjar på hela
+                                          // timmar och håller på en kvart, så i varje event hinner det vara dag, skymning och natt
 
 const klamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + (b - a) * k;
 const sstep = (a, b, x) => { const t = klamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -29,17 +34,36 @@ const HOJD = Math.asin(MIDDAG[1]), RIKTNING = Math.atan2(MIDDAG[2], MIDDAG[0]);
 const pa = (ut, h, r) => { ut[0] = Math.cos(h) * Math.cos(r); ut[1] = Math.sin(h); ut[2] = Math.cos(h) * Math.sin(r); };
 // en båge över himlen: q = 0 upp, 1 ner. Under horisonten fortsätter den neråt
 const bage = q => q > 0 && q < 1 ? Math.pow(Math.sin(q * Math.PI), .7) : -Math.min(1, Math.abs(q < .5 ? q : q - 1) * 3);
-const SOLUPP = 5.5, SOLNER = 20.5, MANUPP = 21, MANNER = 29.2;      // 29,2 = 5.12 på morgonen
+const MANUPP = 21, MANNER = 29.2;      // 29,2 = 5.12 på morgonen
+
+// m = minuter sedan solen gick upp, h = klockslag
+const DAGEN = MINUTER - NATTEN, LJUST = SOLNER - SOLUPP, MORKT = 24 - LJUST;
+const klockslag = m => m < DAGEN ? SOLUPP + m / DAGEN * LJUST : (SOLNER + (m - DAGEN) / NATTEN * MORKT) % 24;
+const minut = h => h >= SOLUPP && h < SOLNER ? (h - SOLUPP) / LJUST * DAGEN : DAGEN + (h - SOLNER + 24) % 24 / MORKT * NATTEN;
 
 const D = {
-  MINUTER, GRYNING, KVALL, prova: null, ton: [1, 1, 1], lyft: [0, 0, 0], hinna: [0, 0, 0, 0], sol: [...MIDDAG], mane: [0, -1, 0],
-  tidVid: ms => (ms / 6e4 % MINUTER) / MINUTER * 24, morkerVid, skymningVid,
+  MINUTER, NATTEN, SOLUPP, SOLNER, GRYNING, KVALL, prova: null, ton: [1, 1, 1], lyft: [0, 0, 0], hinna: [0, 0, 0, 0], sol: [...MIDDAG], mane: [0, -1, 0],
+  tidVid: ms => klockslag(((ms / 6e4 - UPP) % MINUTER + MINUTER) % MINUTER), minuterTill: (h, fran = D.tid) => (minut(h) - minut(fran) + MINUTER) % MINUTER, morkerVid, skymningVid,
 };
+
+// ---------------- serverns klocka ----------------
+// till = så mycket (ms) som ska läggas till telefonens klocka, bara det som märks på dygnet (inom ett halvt dygn åt endera hållet).
+// Kommer ett nytt besked glider ljuset dit på några sekunder i stället för att hoppa.
+const NYCKEL = 'fiske-klocka', VARV = MINUTER * 6e4, GLID = 5000, NOGA = 1500, inom = x => ((x + VARV / 2) % VARV + VARV) % VARV - VARV / 2;
+let fran = 0, till = 0, bytt = 0;
+try { fran = till = inom(+localStorage.getItem(NYCKEL) || 0); } catch (e) {}
+const fel = nu => till === fran ? till : fran + (till - fran) * sstep(0, GLID, Math.abs(nu - bytt));
+D.synka = server => {
+  const nu = Date.now(), d = Number.isFinite(server) ? inom(server - nu) : till; if (Math.abs(inom(d - till)) < NOGA) return;
+  fran = inom(fel(nu)); till = fran + inom(d - fran); bytt = nu;
+  try { localStorage.setItem(NYCKEL, Math.round(till)); } catch (e) {}
+};
+
 let raknat = -1, tid = 13, morker = 0, skymning = 0, solljus = 1, manljus = 0;
 function rakna() {
   const nu = D.prova === null ? Date.now() : -2 - D.prova;
   if (nu === raknat) return;
-  raknat = nu; tid = D.prova === null ? D.tidVid(nu) : D.prova; morker = morkerVid(tid); skymning = skymningVid(tid);
+  raknat = nu; tid = D.prova === null ? D.tidVid(nu + fel(nu)) : D.prova; morker = morkerVid(tid); skymning = skymningVid(tid);
   const r = skymning * (1 - morker * .7);
   for (let i = 0; i < 3; i++) { D.ton[i] = lerp(1, NATT[i], morker) * lerp(1, ROD[i], r); D.lyft[i] = GLOD[i] * r; }
   // hinnan ger nästan samma färger som ton: så mycket som behövs av en mörkblå (natt) eller brandgul (skymning) färg
@@ -60,7 +84,7 @@ const TIDER = {
   dag: 'abborre gadda mort loja sarv ruda silverruda id farna stam bjorkna elritsa sandkrypare harr storspigg smaspigg tangspigg makrill taggmakrill tonfisk hornfisk berggylta stensnultra skarsnultra grassnultra blagylta multe tobis tobiskung kolja knot rodknot rodspatta bergskadda rodtunga lerskadda sandskadda sandstubb lerstubb svart_smorbult svartmunnad_smorbult sjustralig_smorbult tejstefisk tangsnalla storre_havsnal mindre_havsnal stenbit sjokock klumpfisk brugd',
 };
 const ARTTID = {}; for (const t in TIDER) for (const id of TIDER[t].split(' ')) ARTTID[id] = t;
-const MITT = Array.from({ length: 96 }, (_, i) => (i + .5) / 4), snitt = f => MITT.reduce((s, h) => s + f(h), 0) / MITT.length;
+const MITT = Array.from({ length: 120 }, (_, i) => klockslag((i + .5) / 120 * MINUTER)), snitt = f => MITT.reduce((s, h) => s + f(h), 0) / MITT.length;
 const MM = snitt(morkerVid), SM = snitt(skymningVid);
 const KURVA = {                           // 1 i snitt över dygnet
   natt: h => 1 + 1.4 * (morkerVid(h) - MM), skymning: h => 1 + 1.3 * (skymningVid(h) - SM), dag: h => 1 - .7 * (morkerVid(h) - MM),

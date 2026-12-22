@@ -86,7 +86,7 @@ Tio stora fantasifiskar som bara går att få när man fiskar: Drakgäddan, Enh�
 
 ## Dag och natt
 
-Ett dygn i spelet tar 25 minuter (`MINUTER` i `prototyp/dygn.js`): ungefär 12 minuter dag, 7 minuter natt och resten gryning och skymning. Tiden räknas ut ur klockan, så det är samma tid för alla spelare och servern behövs inte.
+Ett dygn i spelet tar en timme (`MINUTER` i `prototyp/dygn.js`): solen är uppe i 40 minuter och nere i 20 (`NATTEN`). Den går ner tio minuter över varje hel timme och upp halv. Tiden följer serverns klocka, som kommer med guld- och diamantplatserna när man ansluter och sedan minst varannan minut (`DYGN.synka`). Därför har alla spelare samma dag och natt, även den som har en telefon som går fel. Spelet minns hur fel telefonen går. Går servern inte att nå används det, och annars telefonens egen klocka.
 
 - Inget i spelet säger vad klockan är. Det syns bara på ljuset på kartan och i 3D-vyn, och på vilka fiskar som nappar. Dashboarden visar klockan i spelet, och loggen när på dygnet varje fisk fångades.
 - Varje art hör till natten, dagen eller skymningen (`TIDER`). Mitt i sin tid är den upp till ungefär dubbelt så vanlig som annars, och andra tider ovanligare, men den går alltid att få. Räknat över ett helt dygn är varje art precis lika vanlig som utan dygn, så balansen är oförändrad. En ny art ska skrivas in i `TIDER`.

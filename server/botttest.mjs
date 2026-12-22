@@ -1,8 +1,10 @@
 // Testar bottarna utan server: node botttest.mjs [timmar]
-// Kör dem många timmar och kollar att de aldrig åker på land, in i låsta områden eller efter varandra, att tio är inne hela tiden,
+// Kör dem många timmar och kollar att de aldrig åker på land, in i låsta områden eller efter varandra, att de åker till guld- och
+// diamantplatser i närheten, att tio är inne hela tiden,
 // och att tiden räknas rätt.
 import assert from 'node:assert';
 import { Bottar, levelVid, oppnaVid, framat } from './src/bottar.js';
+import { platserNu } from './src/platser.js';
 import { rentNamn } from './src/namn.js';
 import { strandfalt, omradesfalt, OMR } from './verktyg/karta.mjs';
 const { strand } = strandfalt(), omrade = omradesfalt(), TIM = +process.argv[2] || 60;
@@ -16,8 +18,10 @@ for (const b of B.lista) { assert.strictEqual(rentNamn(b.namn), b.namn); console
 
 // de åker och fiskar
 const timFore = B.lista.map(b => b.tim); const stat = B.lista.map(b => ({ minst: 1e9, mitt: 1e9, aker: 0, fiskar: 0, max: 0, omr: new Array(8).fill(0), nod: new Set() })); const byten = []; let innan = new Set(B.lista.filter(b => b.inne)), besked = 0, nara = 0, par = 0, n = 0;
+let guld = platserNu(nu); const resor = new Map(); let vidGuld = 0;      // resor: bott och plats -> antal kast där
 for (let i = 0, forr = null; i < TIM * 14400; i++) {
-  nu += 250; const lista = B.stega(nu); n++;
+  nu += 250; if (nu >= guld.nasta) guld = platserNu(nu);
+  const fas = B.lista.map(b => b.sim.lage), lista = B.stega(nu, guld.finns); n++;
   assert.strictEqual(lista.length, 10, 'alltid tio inne');
   const nya = lista.filter(b => !innan.has(b)); assert(nya.length < 2, 'en i taget'); if (nya.length) { byten.push(nu); innan = new Set(lista); }
   lista.forEach((b, j_) => {
@@ -26,6 +30,12 @@ for (let i = 0, forr = null; i < TIM * 14400; i++) {
     s.mitt = Math.min(s.mitt, strand(v.x, v.y));
     for (const d of [-120, 120]) s.minst = Math.min(s.minst, strand(v.x + Math.cos(v.h) * d, v.y + Math.sin(v.h) * d));
     if (forr) { const hopp = Math.hypot(v.x - forr[k][0], v.y - forr[k][1]); s.max = Math.max(s.max, hopp * 4); assert(Math.hypot(b.nx - b.x - Math.cos(b.h) * b.v * (nu - b.t) / 1000, b.ny - b.y - Math.sin(b.h) * b.v * (nu - b.t) / 1000) < 50, 'de andra gissar rätt'); }
+    if (v.plats && v.lage !== 'aker') {            // vid en guld- eller diamantplats
+      const g = v.plats, id = b.id + g.id, q = guld.finns.find(q => q.id === g.id); vidGuld++;
+      if (!resor.has(id)) { assert(q && q.till > nu, 'hinner fram innan den försvinner'); assert(Math.hypot(v.x - q.x, v.y - q.y) < 300, 'stannar i skenet'); resor.set(id, { kast: 0, antal: g.antal }); }
+      if (v.lage === 'vantar' && fas[k] !== 'vantar') resor.get(id).kast++;
+      assert(lista.filter(a => a.sim.plats && a.sim.plats.id === g.id).length < 3, 'inte i klunga');
+    }
     if (v.v > 8) s.aker++; else if (v.f) s.fiskar++;
     s.omr[omrade(v.x, v.y)]++; s.nod.add(v.nod); if (b.andrad) { besked++; b.andrad = false; }
     if (i % 4 === 0) for (let j = 0; j < j_; j++) { par++; if (Math.hypot(v.x - lista[j].sim.x, v.y - lista[j].sim.y) < 600) nara++; }
@@ -42,7 +52,9 @@ stat.forEach((s, k) => {
 const spelat = (B, a, b) => -Math.log((B.tak - b) / (B.tak - a)) * B.tak / B.takt;
 B.lista.forEach((b, k) => assert(spelat(b.B, timFore[k], b.tim) < 3.2 + TIM / 8, 'går långsamt framåt även om någon alltid är inne'));
 console.log('Besked per bott och minut:', (besked / 10 / TIM / 60).toFixed(1), ' två bottar nära varandra:', (nara / par * 100).toFixed(1), '% av tiden');
-assert(nara / par < .05, 'de följer inte efter varandra');
+assert(nara / par < .035, 'de följer inte efter varandra');
+console.log('Guld och diamant:', (resor.size / TIM / 10).toFixed(1), 'resor per bott och timme,', (vidGuld / n * 10).toFixed(0) + ' % av tiden där');
+assert(resor.size / TIM / 10 > 5, 'åker till platser i närheten'); for (const r of resor.values()) assert(r.kast <= r.antal + 1, 'fiskar inte mer än platsen räcker till');
 const mellanrum = byten.slice(1).map((t, i) => (t - byten[i]) / 6e4).sort((a, b) => a - b);
 console.log('Byten per timme:', (byten.length / TIM).toFixed(1), ' minst', (mellanrum[0] * 60).toFixed(0), 's och som mest', mellanrum[mellanrum.length - 1].toFixed(1), 'min mellan dem');
 

@@ -1,5 +1,5 @@
 // Delar in vattnet i zoner för guld- och diamantplatserna och väljer var i varje zon de kan dyka upp. Skriver src/platsdata.js.
-// Kör när kartan har ändrats: node verktyg/platser.mjs   och sedan node platstest.mjs
+// Kör när kartan har ändrats: node verktyg/platser.mjs   och sedan node verktyg/platsvagar.mjs och node platstest.mjs
 import fs from 'node:fs';
 import { strandfalt, omradesfalt, OMR } from './karta.mjs';
 const { bredd, hojd, fritt } = strandfalt(), omrade = omradesfalt();

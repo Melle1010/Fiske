@@ -4,11 +4,11 @@
 // guldplats per GULD.period och en diamantplats per DIAMANT.period, vid en slumpad tid och på ett slumpat ställe i zonen.
 // Hur många som är inne spelar ingen roll. Hur många fångster en plats räcker till räknar spelet för varje spelare
 // (prototyp/platser.js), så ingen kan fiska upp en plats för någon annan. Perioderna och antalet zoner är valda så att en spelare får
-// fiska på guld och diamant lika ofta som när alla hade egna platser. Ändras något här: kör node platstest.mjs, som jämför dem.
+// fiska på guld och diamant lika ofta som när spelet gör egna platser utan server. Ändras något här: kör node platstest.mjs, som jämför dem.
 import { ZONER, VATTEN } from './platsdata.js';
 
-export const GULD = { typ: 'guld', nr: 1, period: 540, liv: [300, 420] };          // sekunder
-export const DIAMANT = { typ: 'diamant', nr: 2, period: 1800, liv: [200, 300] };
+export const GULD = { typ: 'guld', nr: 1, period: 1080, liv: [300, 420] };         // sekunder. Hälften så ofta som först (Melvin 2026-12-22)
+export const DIAMANT = { typ: 'diamant', nr: 2, period: 3600, liv: [200, 300] };
 const FANGSTER = [3, 6];          // så många fångster räcker en plats till, samma som i prototyp/platser.js (Melvin 2026-12-22)
 const ISAR = 900;                 // en guldplats hamnar minst så här långt från zonens diamantplats, om det finns rum
 

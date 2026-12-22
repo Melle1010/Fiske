@@ -11,21 +11,24 @@
 (() => {
 const NIVAER = {
   vanlig:  { niva: 'vanlig',  namn: 'Vanlig plats',  tur: 1,  storlek: 1,   napp: 1 },
-  guld:    { niva: 'guld',    namn: 'Guldplats',     tur: 3,  storlek: 1.6, napp: 1.4 },
-  diamant: { niva: 'diamant', namn: 'Diamantplats',  tur: 10, storlek: 2.6, napp: 2 },
+  // 15 % bättre än från början (Melvin 2026-12-22): turen var 3 och 10, storleken 1,6 och 2,6 och nappet 1,4 och 2
+  guld:    { niva: 'guld',    namn: 'Guldplats',     tur: 3.45, storlek: 1.84, napp: 1.61 },
+  diamant: { niva: 'diamant', namn: 'Diamantplats',  tur: 11.5, storlek: 2.99, napp: 2.3 },
 };
 const RADIE = 300;          // ringens radie i världsenheter (båten är 200 lång)
 const TYPER = {
-  //            max samtidigt, väntan innan en ny dyker upp (s), hur länge den ligger kvar om ingen fiskar där (s)
-  guld:    { max: 1, vanta: [90, 240], liv: [300, 480] },
-  diamant: { max: 1, vanta: [600, 1200], liv: [200, 300] },
+  // max samtidigt, väntan innan en ny egen plats dyker upp (s), hur länge den ligger kvar om ingen fiskar där (s), vila (s, se fangat()).
+  // Hälften så ofta som förut (Melvin 2026-12-22). Servern har sina egna tider i server/src/platser.js, och node server/platstest.mjs
+  // visar att det blir lika ofta med och utan server.
+  guld:    { max: 1, vanta: [300, 660], liv: [300, 480], vila: [180, 400] },
+  diamant: { max: 1, vanta: [1400, 2700], liv: [200, 300], vila: [1000, 2000] },
 };
 const FANGSTER = [3, 6];    // så många fångster räcker en plats till (Melvin 2026-12-22, servern har samma i server/src/platser.js)
 const NARA = [1000, 3800];  // nya platser dyker upp så här långt från båten (de flesta syns direkt på skärmen)
 const BORT = 9000;          // egna platser långt bort från båten försvinner (så att det alltid finns några i närheten)
 const slump = (a, b) => a + Math.random() * (b - a);
 const ringar = [];          // { typ, x, y, kvar, liv, t, borta (0..1 när den tonar bort) }
-const nasta = { guld: slump(5, 20), diamant: slump(...TYPER.diamant.vanta) };
+const nasta = { guld: slump(10, 40), diamant: slump(...TYPER.diamant.vanta) };
 let id = 1;
 const TYST = 300e3;         // servern berättar om nya platser oftare än så här (ms). Annars är den borta och spelet gör egna.
 let delat = false, hordes = 0;
@@ -86,10 +89,10 @@ function vid(x, y) {
   return bast ? Object.assign({ ring: bast.id }, NIVAER[bast.typ]) : NIVAER.vanlig;
 }
 // har spelaren nyss fiskat upp en likadan plats? (en tid längre fram än möjligt = klockan på telefonen har ändrats)
-const vilar = (typ, nu) => minne.vila[typ] > nu && minne.vila[typ] <= nu + TYPER[typ].vanta[1] * 1000;
+const vilar = (typ, nu) => minne.vila[typ] > nu && minne.vila[typ] <= nu + TYPER[typ].vila[1] * 1000;
 // en fisk fångades på platsen: räkna ned, och när den är slut tonar ringen bort.
 // De delade platserna finns på hela kartan, så den som åker runt hittar fler än förr. För att guld och diamant ska vara lika sällsynt
-// ändå räcker en plats till en enda fångst om man nyss har fiskat upp en likadan (vila, lika lång väntan som mellan egna platser).
+// ändå räcker en plats till en enda fångst om man nyss har fiskat upp en likadan (vila).
 function fangat(plats) {
   const q = plats && ringar.find(r => r.id === plats.ring);
   if (!q || q.borta) return;
@@ -97,7 +100,7 @@ function fangat(plats) {
   if (q.delad && !q.borjad) { q.borjad = true; if (!egen && vilar(q.typ, nu)) q.kvar = 1; }
   if (--q.kvar <= 0) q.borta = .001;
   if (!q.delad) return;
-  if (q.borta && !egen && !vilar(q.typ, nu)) minne.vila[q.typ] = nu + slump(...TYPER[q.typ].vanta) * 1000;
+  if (q.borta && !egen && !vilar(q.typ, nu)) minne.vila[q.typ] = nu + slump(...TYPER[q.typ].vila) * 1000;
   for (const i of Object.keys(minne.tagna)) if (!(minne.tagna[i][1] > nu - 60e3)) delete minne.tagna[i];
   minne.tagna[q.id] = [q.kvar, q.slut];
   try { localStorage.setItem(NYCKEL, JSON.stringify(minne)); } catch (e) {}

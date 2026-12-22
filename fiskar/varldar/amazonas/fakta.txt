@@ -1,0 +1,214 @@
+# id | svenskt namn | latin | vatten | min | max (kg) | områden | tid (n natt, s skymning, d dag)
+# Områdena: fb Flodbyn, ll Lilla lagunen, sf Svarta floden, nr Näckrossjön, sk Översvämmade skogen, vf Vita floden, ps Pirayasjön, fo Forsarna, an Andersjön, fm Flodmötet, de Deltat, at Atlantkusten
+# ---- Flodbyn
+guppy | Guppy | Poecilia reticulata | söt & bräckt | .001 | .002 | fb:v ll:v de:o | d
+tvaflack | Tvåfläckig tetra | Astyanax bimaculatus | söt | .005 | .04 | fb:v ll:v | d
+metallmal | Metallpansarmal | Corydoras aeneus | söt | .003 | .012 | fb:v ll:o | s
+silvertetra | Silvertetra | Ctenobrycon spilurus | söt | .003 | .015 | fb:v ll:v | d
+rodoga | Rödögd tetra | Moenkhausia sanctaefilomenae | söt | .002 | .01 | fb:v | s
+amazonciklid | Amazonciklid | Cichlasoma amazonarum | söt | .02 | .15 | fb:v ll:o nr:v | d
+lyktbarare | Lyktbärartetra | Hemigrammus ocellifer | söt | .001 | .003 | fb:v sf:o | s
+yxmarmor | Marmorerad yxfisk | Carnegiella strigata | söt | .001 | .003 | fb:o sf:v | s
+sadelciklid | Sadelciklid | Aequidens tetramerus | söt | .05 | .25 | fb:o ll:o | d
+leporin | Trefläckig leporin | Leporinus friderici | söt | .1 | 1.5 | fb:o vf:o | d
+bubbelmal | Bubbelpansarmal | Hoplosternum littorale | söt & bräckt | .05 | .3 | fb:o ll:o de:o | n
+skogsmal | Skogsmal | Trachelyopterus galeatus | söt & bräckt | .03 | .25 | fb:o sk:o de:o | n
+vargfisk | Vargfisk | Hoplias malabaricus | söt | .2 | 3 | fb:s ll:o nr:o ps:o | n
+antennmal | Blå antennmal | Ancistrus dolichopterus | söt | .01 | .06 | fb:s sf:o | n
+vippstjart | Vippstjärtsmal | Rineloricaria lanceolata | söt | .003 | .015 | fb:s | n
+# ---- Lilla lagunen
+pingvin | Pingvintetra | Thayeria boehlkei | söt | .001 | .004 | ll:v | d
+dvargsug | Dvärgsugmal | Otocinclus vittatus | söt | .001 | .002 | ll:v nr:v | d
+puckeltetra | Puckeltetra | Charax gibbosus | söt | .005 | .03 | ll:v ps:o | s
+silverdollar | Silverdollar | Metynnis hypsauchen | söt | .05 | .3 | ll:o nr:o sk:o ps:o | d
+flaggciklid | Flaggciklid | Mesonauta festivus | söt | .02 | .12 | ll:o nr:o | d
+citrontetra | Citrontetra | Hyphessobrycon pulchripinnis | söt | .001 | .003 | ll:o | s
+pennfisk | Trebandad pennfisk | Nannostomus trifasciatus | söt | .001 | .002 | ll:o sf:o | d
+leopardmal | Leopardpansarmal | Corydoras julii | söt | .002 | .008 | ll:o | s
+pictusmal | Pictusmal | Pimelodus pictus | söt | .01 | .04 | ll:o vf:o | n
+randkniv | Randig knivfisk | Gymnotus carapo | söt | .05 | .8 | ll:o sk:o ps:s | n
+skalar | Skalar | Pterophyllum scalare | söt | .01 | .04 | ll:s nr:o sf:s | d
+segeltetra | Segelfentetra | Crenuchus spilurus | söt | .001 | .004 | ll:s sf:s | s
+kakadu | Kakaduciklid | Apistogramma cacatuoides | söt | .002 | .01 | ll:s | d
+banjomal | Banjomal | Bunocephalus coracoideus | söt | .003 | .012 | ll:s sk:s | n
+oscar | Oscarciklid | Astronotus ocellatus | söt | .2 | 1.6 | ll:s nr:o sk:s ps:s | s
+# ---- Svarta floden
+neontetra | Neontetra | Paracheirodon innesi | söt | .001 | .002 | sf:v | s
+kardinal | Kardinaltetra | Paracheirodon axelrodi | söt | .001 | .002 | sf:v | d
+rodnos | Rödnosetetra | Hemigrammus bleheri | söt | .001 | .003 | sf:v | s
+hjarttetra | Blödande hjärta | Hyphessobrycon erythrostigma | söt | .003 | .012 | sf:s sk:s | s
+fantom | Röd fantomtetra | Hyphessobrycon sweglesi | söt | .001 | .003 | sf:o | s
+rovtetra | Röd rovtetra | Acestrorhynchus falcatus | söt | .05 | .5 | sf:o nr:o | s
+flackgadda | Fläckig gäddtetra | Boulengerella maculata | söt | .1 | .8 | sf:s sk:s | d
+taggrand | Randig taggmal | Platydoras armatulus | söt | .05 | .3 | sf:s | n
+uaru | Uaruciklid | Uaru amphiacanthoides | söt | .1 | .7 | sf:s nr:s | d
+schackciklid | Schackbrädesciklid | Dicrossus filamentosus | söt | .001 | .005 | sf:s | d
+demonciklid | Demonciklid | Satanoperca daemon | söt | .1 | .6 | sf:s | d
+hojdskalar | Höjdskalar | Pterophyllum altum | söt | .02 | .07 | sf:s | d
+adolfo | Orangenackad pansarmal | Corydoras adolfoi | söt | .002 | .008 | sf:s | s
+gaddciklid | Fläckig gäddciklid | Crenicichla lenticulata | söt | .2 | 1.5 | sf:s | s
+spokkniv | Svart spökknivfisk | Apteronotus albifrons | söt | .1 | .6 | sf:s vf:s fm:s | n
+jattepafagel | Jättepåfågelciklid | Cichla temensis | söt | 1 | 13 | sf:s fo:s | d
+roddiskus | Heckels diskus | Symphysodon discus | söt | .1 | .4 | sf:m | d
+svartarowana | Svart arowana | Osteoglossum ferreirai | söt | 1 | 5 | sf:m | n
+# ---- Näckrossjön
+silveryx | Silveryxfisk | Gasteropelecus sternicla | söt | .002 | .006 | nr:v sk:v | s
+huvudprick | Prickig huvudståare | Chilodus punctatus | söt | .005 | .02 | nr:o | s
+jurupari | Jurupariciklid | Satanoperca jurupari | söt | .05 | .4 | nr:v | d
+severum | Severumciklid | Heros severus | söt | .1 | .8 | nr:o sk:o | d
+choklad | Chokladciklid | Hypselecara temporalis | söt | .1 | .7 | nr:o sk:o | s
+agassiz | Agassizciklid | Apistogramma agassizii | söt | .002 | .01 | nr:o | d
+smaragdmal | Smaragdpansarmal | Corydoras splendens | söt | .008 | .03 | nr:s | s
+segelmal | Segelfensmal | Pterygoplichthys pardalis | söt | .3 | 1.8 | nr:o | n
+guldvarg | Guldbandad vargfisk | Hoplerythrinus unitaeniatus | söt | .1 | .6 | nr:o sk:o | n
+pafagel | Påfågelciklid | Cichla monoculus | söt | .5 | 4 | nr:s ps:s | d
+storoga | Storögd ciklid | Acaronia nassa | söt | .05 | .25 | nr:s | n
+sumpal | Marmorerad sumpål | Synbranchus marmoratus | söt & bräckt | .1 | 1.8 | nr:s sk:s | n
+bladfisk | Bladfisk | Monocirrhus polyacanthus | söt | .003 | .015 | nr:s sk:s | d
+bladiskus | Blå diskus | Symphysodon aequifasciatus | söt | .1 | .4 | nr:s | d
+silverarowana | Silverarowana | Osteoglossum bicirrhosum | söt | .8 | 6 | nr:s sk:s | s
+lungfisk | Sydamerikansk lungfisk | Lepidosiren paradoxa | söt | .5 | 6 | nr:m sk:m | n
+arapaima | Arapaima | Arapaima gigas | söt | 10 | 200 | nr:l fm:l | s
+# ---- Översvämmade skogen
+silverpacu | Silverpacu | Mylossoma albiscopum | söt | .2 | 1 | sk:v vf:v | d
+kolbuk | Kölbukstetra | Triportheus angulatus | söt | .05 | .3 | sk:v vf:v ps:v | s
+svarttetra | Skuggtetra | Gymnocorymbus thayeri | söt | .002 | .008 | sk:v | s
+spruttetra | Spruttetra | Copella arnoldi | söt | .001 | .003 | sk:o | s
+matrinxa | Matrinxã | Brycon amazonicus | söt | .5 | 4 | sk:o vf:o | s
+rodpacu | Rödfenad pacu | Myloplus rubripinnis | söt | .1 | .9 | sk:o fo:o | d
+huvudrand | Randig huvudståare | Anostomus anostomus | söt | .01 | .05 | sk:s fo:s | s
+rosastjart | Rosastjärtad tetra | Chalceus macrolepidotus | söt | .05 | .3 | sk:o | s
+rivulus | Regnskogskilli | Anablepsoides urophthalmus | söt | .001 | .005 | sk:o | d
+taggprick | Vitprickig taggmal | Agamyxis pectinifrons | söt | .02 | .1 | sk:s | n
+johanna | Guldgäddciklid | Crenicichla johanna | söt | .1 | .7 | sk:s | d
+rodbukpacu | Rödbukig pacu | Piaractus brachypomus | söt | 1 | 20 | sk:s vf:s | d
+sagmal | Sågmal | Oxydoras niger | söt | 2 | 15 | sk:s vf:s fm:s | s
+rodstjart | Rödstjärtsmal | Phractocephalus hemioliopterus | söt | 3 | 50 | sk:s vf:s fm:s | n
+tambaqui | Tambaqui | Colossoma macropomum | söt | 2 | 32 | sk:s vf:s | s
+# ---- Vita floden
+asmal | Asätarmal | Calophysus macropterus | söt | .2 | 1.4 | vf:v fm:v | d
+slamtetra | Svart slamtetra | Prochilodus nigricans | söt | .3 | 2.5 | vf:v | d
+fyrband | Fyrbandad aracu | Schizodon fasciatus | söt | .2 | 1.5 | vf:v ps:o fo:v | d
+blochmal | Blochs mal | Pimelodus blochii | söt & bräckt | .05 | .4 | vf:v fm:v de:o | n
+planktonmal | Planktonmal | Hypophthalmus marginatus | söt & bräckt | .3 | 1.8 | vf:o de:o | s
+flaggstjart | Flaggstjärtstetra | Semaprochilodus insignis | söt | .2 | 1.2 | vf:s sf:s | s
+bandskagg | Bandskäggsmal | Pinirampus pirinampu | söt | .5 | 7 | vf:s fm:s | n
+skedmal | Skedmal | Sorubim lima | söt | .1 | 1.3 | vf:o sk:o | n
+flodgos | Flodgös | Plagioscion squamosissimus | söt & bräckt | .3 | 4 | vf:o fm:o de:o | s
+piskmal | Piskstjärtsmal | Loricaria cataphracta | söt & bräckt | .02 | .12 | vf:o de:o | n
+flodtunga | Flodtunga | Hypoclinemus mentalis | söt | .02 | .15 | vf:o fm:s | s
+piramutaba | Piramutaba | Brachyplatystoma vaillantii | söt & bräckt | .5 | 8 | vf:o fm:o de:o | s
+candiru | Candiru | Vandellia cirrhosa | söt | .001 | .004 | vf:s ps:s | n
+valmal | Blåvalsmal | Cetopsis coecutiens | söt | .05 | .4 | vf:s | n
+gulsill | Gul flodsill | Pellona castelnaeana | söt & bräckt | 1 | 7 | vf:s fm:s de:s | s
+slammal | Långskäggig mal | Brachyplatystoma platynemum | söt & bräckt | 1 | 12 | vf:s | n
+surubim | Surubim | Pseudoplatystoma punctifer | söt | 2 | 17 | vf:s sk:s | n
+tigersurubim | Tigersurubim | Pseudoplatystoma tigrinum | söt | 2 | 20 | vf:s | n
+dourada | Dourada | Brachyplatystoma rousseauxii | söt & bräckt | 3 | 35 | vf:s fm:s de:s | n
+# ---- Pirayasjön
+rodpiraya | Rödbukig piraya | Pygocentrus nattereri | söt | .2 | 1.8 | ps:v vf:s | d
+bucktand | Bucktandstetra | Exodon paradoxus | söt | .001 | .005 | ps:v | d
+prickdollar | Prickig silverdollar | Metynnis lippincottianus | söt | .03 | .2 | ps:v | d
+glaskniv | Glasknivfisk | Eigenmannia virescens | söt | .02 | .15 | ps:v fm:v | n
+strimpiraya | Strimmig piraya | Pristobrycon striolatus | söt | .1 | .6 | ps:o | s
+slankpiraya | Slank piraya | Serrasalmus elongatus | söt | .05 | .4 | ps:s | s
+guldpiraya | Guldpiraya | Serrasalmus spilopleura | söt | .1 | .7 | ps:o | d
+rubinpiraya | Rubinpiraya | Serrasalmus sanchezi | söt | .05 | .4 | ps:s | s
+smorpiraya | Smörpiraya | Pygopristis denticulata | söt | .1 | .5 | ps:s | d
+barracuda | Barracudatetra | Acestrorhynchus microlepis | söt | .05 | .5 | ps:o | s
+bandleporin | Bandad leporin | Leporinus fasciatus | söt | .1 | .8 | ps:o fo:o | d
+manuel | Grön piraya | Serrasalmus manueli | söt | .3 | 2 | ps:s fo:s | d
+cariba | Orinocopiraya | Pygocentrus cariba | söt | .3 | 1.6 | ps:s | s
+vimpel | Vimpelpiraya | Catoprion mento | söt | .02 | .12 | ps:s | d
+svartpiraya | Svart piraya | Serrasalmus rhombeus | söt | .5 | 4 | ps:s fo:s | s
+gery | Violett piraya | Serrasalmus geryi | söt | .3 | 1.5 | ps:m | s
+# ---- Forsarna
+stromtetra | Strömtetra | Characidium zebra | söt | .001 | .006 | fo:v an:v | d
+torpedtetra | Torpedtetra | Hemiodus unimaculatus | söt | .03 | .25 | fo:v ps:o | d
+flodsug | Flodsugmal | Aphanotorulus emarginatus | söt | .1 | .8 | fo:v | n
+forsciklid | Forsciklid | Retroculus lapidifer | söt | .05 | .4 | fo:o | d
+jatuarana | Jatuarana | Brycon melanopterus | söt | .3 | 2.5 | fo:o | s
+xingupacu | Xingupacu | Tometes kranponhah | söt | .5 | 4 | fo:s | d
+kungssug | Kungssugmal | Panaque nigrolineatus | söt | .1 | 1 | fo:s | n
+guldsug | Guldprickig sugmal | Baryancistrus xanthellus | söt | .05 | .4 | fo:s | n
+solsug | Solskenssugmal | Scobinancistrus aureatus | söt | .1 | .8 | fo:s | n
+gaddtetra | Gäddtetra | Boulengerella cuvieri | söt | .5 | 6 | fo:s | s
+rojal | Kunglig påfågelciklid | Cichla intermedia | söt | .5 | 3 | fo:s | d
+jattevarg | Jättevargfisk | Hoplias aimara | söt | 3 | 30 | fo:s | n
+payara | Payara | Hydrolycus armatus | söt | 2 | 18 | fo:s | s
+kaktussug | Kaktussugmal | Pseudacanthicus leopardus | söt | .2 | 1.5 | fo:m | n
+zebrasug | Zebrasugmal | Hypancistrus zebra | söt | .005 | .02 | fo:m | n
+ornpacu | Örnnäbbspacu | Ossubtus xinguense | söt | .2 | 1 | fo:m | d
+xingurocka | Polkaprickig rocka | Potamotrygon leopoldi | söt | 3 | 20 | fo:m | n
+gulddorado | Gulddorado | Salminus brasiliensis | söt | 2 | 20 | fo:m an:m | s
+guldmal | Guldmal | Zungaro zungaro | söt | 5 | 90 | fo:m fm:m | n
+voltaal | Voltas elål | Electrophorus voltai | söt | 5 | 20 | fo:l | n
+# ---- Andersjön
+karachi | Karachi | Orestias agassizii | söt | .01 | .1 | an:v | d
+ispi | Ispi | Orestias ispi | söt | .003 | .015 | an:v | s
+bergstetra | Bergstetra | Hemibrycon jelskii | söt | .005 | .03 | an:v | d
+gulkarachi | Gul karachi | Orestias luteus | söt | .01 | .12 | an:o | d
+titicacamal | Titicacamal | Trichomycterus rivulatus | söt | .02 | .3 | an:o | n
+molnmal | Molnskogsmal | Trichomycterus barbouri | söt | .003 | .02 | an:o | n
+inkamal | Inkaklättermal | Astroblepus mancoi | söt | .003 | .02 | an:s | n
+gumminos | Gumminosmal | Chaetostoma lineopunctatum | söt | .01 | .06 | an:o fo:o | s
+incatetra | Urubambatetra | Acrobrycon ipanquianus | söt | .005 | .03 | an:s | s
+sugtetra | Algtetra | Parodon pongoensis | söt | .01 | .05 | an:s fo:s | d
+nattmal | Nattmal | Rhamdia quelen | söt | .1 | 2 | an:o fo:o | n
+klattermal | Klättermal | Astroblepus sabalo | söt | .02 | .12 | an:s | n
+juninkarachi | Junínkarachi | Orestias polonorum | söt | .01 | .08 | an:s | s
+pejerrey | Pejerrey | Odontesthes bonariensis | söt & bräckt | .1 | 2.5 | an:s | s
+boga | Boga | Orestias pentlandii | söt | .02 | .15 | an:m | d
+# ---- Flodmötet
+amazonblas | Amazonblåsfisk | Colomesus asellus | söt | .003 | .02 | fm:v de:o | d
+nabbgadda | Flodnäbbgädda | Potamorrhaphis guianensis | söt | .005 | .04 | fm:o nr:s | d
+sabeltand | Sabeltandstetra | Rhaphiodon vulpinus | söt | .2 | 2 | fm:o | s
+sandkniv | Sandknivfisk | Rhamphichthys rostratus | söt | .05 | .7 | fm:s | n
+elefantkniv | Elefantknivfisk | Sternarchorhynchus oxyrhynchus | söt | .03 | .3 | fm:s | s
+leopmal | Leopardmal | Platynematichthys notatus | söt | .5 | 6 | fm:s | s
+stockmal | Stockmal | Sorubimichthys planiceps | söt | 1 | 18 | fm:s | n
+zebramal | Zebramal | Brachyplatystoma juruense | söt | .5 | 7 | fm:s | n
+ogonrocka | Ögonfläckig rocka | Potamotrygon motoro | söt | 2 | 14 | fm:s | s
+jattetagg | Jättetaggmal | Megalodoras uranoscopus | söt | 1 | 9 | fm:m | n
+tigermal | Tigermal | Brachyplatystoma tigrinum | söt | 1 | 12 | fm:m | n
+elal | Elål | Electrophorus electricus | söt | 3 | 20 | fm:m sk:m | n
+tigerrocka | Tigerrocka | Potamotrygon tigrina | söt | 3 | 16 | fm:m | d
+diskusrocka | Diskusrocka | Paratrygon aiereba | söt | 5 | 100 | fm:l | s
+piraiba | Piraíba | Brachyplatystoma filamentosum | söt & bräckt | 20 | 200 | fm:l de:l | n
+# ---- Deltat
+fyroga | Fyrögonfisk | Anableps anableps | bräckt | .05 | .35 | de:v at:s | d
+taggsill | Taggskarpsill | Rhinosardinia amazonica | söt & bräckt | .002 | .006 | de:v | d
+kungsgos | Kungsgös | Macrodon ancylodon | salt & bräckt | .1 | 1.2 | de:v at:o | s
+multe | Brasiliansk multe | Mugil liza | salt & bräckt | .5 | 7 | de:v at:v | d
+papegojblas | Papegojblåsfisk | Colomesus psittacus | bräckt & salt | .05 | .6 | de:o at:s | d
+korsmal | Korsmal | Sciades proops | bräckt & salt | .5 | 7 | de:o at:o | n
+paddfisk | Surinampaddfisk | Batrachoides surinamensis | bräckt & salt | .2 | 2.2 | de:s at:s | n
+havsbanjo | Havsbanjomal | Aspredo aspredo | bräckt & salt | .03 | .2 | de:s | n
+robalo | Robalo | Centropomus parallelus | salt & bräckt | .3 | 4 | de:o at:o | s
+drakbult | Violett drakbult | Gobioides broussonnetii | bräckt & salt | .05 | .4 | de:s | n
+gulgos | Gul havsgös | Cynoscion acoupa | salt & bräckt | 1 | 16 | de:s at:s | s
+stenmal | Stenmal | Lithodoras dorsalis | söt & bräckt | 1 | 11 | de:s | n
+havsmal | Gul havsmal | Sciades parkeri | bräckt & salt | 3 | 40 | de:m at:m | n
+dolkhaj | Dolknoshaj | Isogomphodon oxyrhynchus | salt & bräckt | 3 | 15 | de:m at:m | s
+sagfisk | Sågfisk | Pristis pristis | söt, bräckt & salt | 40 | 400 | de:l at:l | n
+# ---- Atlantkusten
+vitmun | Vitmunsgös | Micropogonias furnieri | salt & bräckt | .3 | 5 | at:v de:o | s
+frokenfisk | Mörk frökenfisk | Stegastes fuscus | salt | .01 | .06 | at:v | d
+blaknot | Blåvingad knorrhane | Prionotus punctatus | salt | .1 | 1 | at:v | d
+serra | Serramakrill | Scomberomorus brasiliensis | salt | 1 | 6.5 | at:o de:s | s
+brasillapp | Brasiliansk läppfisk | Halichoeres brasiliensis | salt | .05 | .7 | at:o | d
+grymtare | Brasiliansk grymtare | Anisotremus moricandi | salt | .03 | .25 | at:s | n
+snapper | Brasiliansk snapper | Lutjanus alexandrei | salt & bräckt | .1 | 1.2 | at:o de:s | s
+flundra | Brasiliansk flundra | Paralichthys brasiliensis | salt | .3 | 7 | at:s | d
+vasshaj | Brasiliansk vasshaj | Rhizoprionodon lalandii | salt | .5 | 3 | at:s | n
+pompano | Platapompano | Trachinotus marginatus | salt | .2 | 3 | at:s | d
+gramma | Brasiliansk gramma | Gramma brasiliensis | salt | .003 | .015 | at:s | d
+flamkejsare | Flamkejsarfisk | Centropyge aurantonotus | salt | .005 | .02 | at:s | d
+barberare | Barberarbult | Elacatinus figaro | salt | .001 | .002 | at:s | d
+sjohast | Långnosad sjöhäst | Hippocampus reidi | salt & bräckt | .005 | .02 | at:s | d
+murana | Ögonfläckig muräna | Gymnothorax ocellatus | salt | .1 | 1.5 | at:s | n
+gitarrocka | Gitarrocka | Pseudobatos percellens | salt | .5 | 5 | at:s | n
+papegoj | Brasiliansk papegojfisk | Scarus trispinosus | salt | 1 | 9 | at:m | d
+fladdermus | Havsfladdermus | Ogcocephalus vespertilio | salt | .05 | .5 | at:m | n
+trumfisk | Sydlig trumfisk | Pogonias courbina | salt & bräckt | 3 | 45 | at:m | s
+hammarhaj | Guldhammarhaj | Sphyrna tudes | salt & bräckt | 3 | 20 | at:l de:l | s

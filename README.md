@@ -107,11 +107,11 @@ Då och då växer det fram ett område längs en strand där en viss sorts fisk
 
 ### Guld- och diamantplatserna
 
-Guld och diamant ligger också längs stränderna och följer kusten, men är de finaste ställena på kartan: en guldplats är flytande guld med mynt och guldfiskar, och en diamantplats är slipat, gnistrande vatten med diamanter. Stranden bredvid lyser, mest på natten.
+Guld och diamant ligger också längs stränderna och följer kusten, och de är lugna: genomskinligt gyllene eller ljusblått slipat vatten som glider långsamt, med mjuka kanter och några få fiskar och glimtar. En första version med blankt guld, mynt och stora diamanter var för extrem.
 
-- En plats räcker till 2–7 fångster. Man ser hur många som är kvar: ett mynt eller en diamant i vattnet för varje fångst, och få fångster är en liten, blek plats medan många är en stor, färgstark. Den drar ihop sig mot båten för varje fångst.
+- En plats räcker till 2–7 fångster. Man ser hur många som är kvar: få fångster är en liten, blek plats och många är en stor, färgstark. Den drar ihop sig mot båten för varje fångst.
 - Servern bestämmer var de är, så att alla ser samma, se `server/LASMIG.md`. Hörs inget från servern gör spelet egna i närheten, lika ofta (`prototyp/platser.js`).
-- Stränderna de kan ligga på är fler och kortare än kustområdenas (`GULDDATA` i `prototyp/kustdata.js`). Formen ritas av samma kod som kustområdena: `SORT.guld` och `SORT.diamant` i `prototyp/kustfarg.js`, och mynten, diamanterna och fiskarna i `RITA` i `prototyp/kuster.js`. I 3D-vyn får vattnet runt båten samma färg och glittrar.
+- Stränderna de kan ligga på är fler och kortare än kustområdenas (`GULDDATA` i `prototyp/kustdata.js`). Formen ritas av samma kod som kustområdena: `SORT.guld` och `SORT.diamant` i `prototyp/kustfarg.js`, och fiskarna och glimtarna i `RITA` i `prototyp/kuster.js`. I 3D-vyn får vattnet runt båten samma färg och glittrar lite. Hur genomskinliga kustområdena, guldet och diamanten är står i `TAT` och `TAT_SKATT` i `prototyp/kuster.js`.
 - Prova: `Platser.prova('diamant', 7)` i webbläsarens konsol lägger en på den närmaste stranden, med så många fångster man vill.
 - Vattnet ritas av `prototyp/kustfarg.js`, ett litet shaderprogram per sort som bara körs där området syns. Det som simmar, snöar och blixtrar ovanpå ritas i `kuster.js`, knapparna i `kuster.css`.
 - Ny sort: en rad i `SORTER`, `SORT` (`kustfarg.js`), `RITA` (`kuster.js`) och `kuster.css`, och kör sedan `node server/verktyg/kuster.mjs` och `python3 dashboard/bygg.py`. Ändrad karta: samma verktyg. Test: `node test/kuster.js` och `node server/kusttest.mjs`.

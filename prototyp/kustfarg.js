@@ -1,5 +1,5 @@
 // ================= KUSTOMRÅDENAS OCH GULD- OCH DIAMANTPLATSERNAS UTSEENDE: vattnet (shadern) =================
-// Ett utseende för varje sort i kuster.js, och för guld och diamant (platser.js), som ska vara de finaste av alla. Koden körs på grafikkortet, bara i det rutnät av trianglar som ligger över kuststräckan, så
+// Ett utseende för varje sort i kuster.js, och för guld och diamant (platser.js). Koden körs på grafikkortet, bara i det rutnät av trianglar som ligger över kuststräckan, så
 // det kostar inget när inget område syns. Varje sort är ett eget litet program som byggs första gången den sorten ska visas.
 //
 // Varje rad är kroppen till vec4 omr(...), som ger färgen redan gångrad med täckningen (så att täckning 0 och färg över 0 = ljus som läggs till):
@@ -207,42 +207,34 @@ kunglig: `
  return farg(min(c,1.),smoothstep(0.,px*3.,e)*.88);`,
 };
 // ---------- guld och diamant ----------
+// Lugna (Melvin 2026-12-22: den första versionen, med blankt guld, mynt och stora diamanter, var "alldeles för extrem"): färgat, genomskinligt
+// vatten som glider långsamt, mjuka kanter och några få glimtar.
 const SKEN = `
-// skenet runt om: ut på vattnet och upp på stranden
-float sken(float e,float sa,float ut){return max(exp(-max(-e,0.)*.016)*(1.-smoothstep(0.,60.,e))*sa,(1.-sa)*smoothstep(-110.,0.,ut)*smoothstep(-90.,60.,e)*(.45+.75*uNatt));}`;
+// ett svagt sken på stranden, mest på natten
+float sken(float e,float sa,float ut){return (1.-sa)*smoothstep(-70.,0.,ut)*smoothstep(-90.,60.,e)*(.10+.22*uNatt);}`;
 const HJALP = {
 guld: SKEN + `
-// höjden i det flytande guldet: ådror som ringlar sig fram längs stranden
-float gh(vec2 q){q=mat2(.82,.57,-.57,.82)*q;vec2 w=vec2(noise(q*1.1+vec2(uT*.05,3.)),noise(q*1.1+vec2(9.,-uT*.045)));q+=w*1.5;
- float a=1.-abs(noise(q*1.35)*2.-1.),b=1.-abs(noise(q*2.9+w)*2.-1.);return a*a*.75+b*.25;}`,
+// ljusa stråk som glider fram längs stranden
+float gh(vec2 q){vec2 w=vec2(noise(q*1.1+vec2(uT*.04,3.)),noise(q*1.1+vec2(9.,-uT*.035)));q+=w*1.3;float a=1.-abs(noise(q*1.3)*2.-1.);return a*a*.7+.3*noise(q*2.3+w);}`,
 diamant: SKEN + `
 vec3 prisma(float x){return clamp(abs(fract(x+vec3(0.,.667,.333))*6.-3.)-1.,0.,1.);}`,
 };
 SORT.guld=`
- float m=uB,sa=smoothstep(-3.,20.,ut),e=KANT(120.,50.);
- vec2 q=vec2(s*.0034-uT*.075,d*.0062);float h=gh(q),hs=gh(q+vec2(.07,0.)),hd=gh(q+vec2(0.,.07));
- vec3 n=normalize(vec3(h-hs,h-hd,.11));float l=dot(n,normalize(vec3(.55,.62,.56))),kant=e+(h-.55)*230.;
- vec3 c=mix(vec3(.50,.22,.01),vec3(.93,.56,.05),smoothstep(-.1,.42,l));c=mix(c,vec3(1.,.80,.22),smoothstep(.35,.75,l));c=mix(c,vec3(1.,.97,.74),smoothstep(.74,.98,l));
- vec4 f=farg(mix(vec3(.50,.27,.02),vec3(.95,.60,.08),smoothstep(-.05,.38,h)+.25*sin(s*.006-uT*1.1)),smoothstep(-20.,90.,e)*.88*sa);
- float a=smoothstep(8.,40.,kant)*smoothstep(.22,.42,h);f=ovanpa(f,farg(c,a*.97*sa));
- f.rgb=mix(f.rgb,vec3(.98,.88,.62)*f.a*(.45+.75*dot(f.rgb,vec3(.4,.5,.1))),.55*(1.-m));                  // få kvar: blekare
- f+=vec4(1.,.66,.14,.12)*sken(e,sa,ut)*(.28+.12*m+.25*uNatt);
- f+=vec4(1.,.95,.70,.5)*(glitter(p,70.,.5,2.4)+glitter(p+33.,120.,.5,1.6)*1.2)*smoothstep(-30.,30.,e)*sa;
- return f;`;
+ float m=uB,sa=smoothstep(-3.,20.,ut),e=KANT(150.,60.),h=gh(vec2(s*.0030-uT*.035,d*.0052)),l=smoothstep(.30,.85,h);
+ vec3 c=mix(vec3(1.,.64,.02),vec3(1.,.87,.34),l);c=mix(c,vec3(.95,.82,.50),.5*(1.-m));                   // få kvar: blekare
+ vec4 f=farg(c,smoothstep(-30.,170.,e)*(.72+.12*l+.10*m)*sa);
+ f+=vec4(1.,.74,.30,.1)*sken(e,sa,ut);
+ return f+vec4(1.,.95,.76,.5)*glitter(p+33.,150.,.35,1.3)*.75*smoothstep(0.,60.,e)*sa;`;
 SORT.diamant=`
- float m=uB,C=190.,sa=smoothstep(-3.,20.,ut),e=KANT(120.,50.);
- vec3 q=cell(p/C);vec2 o=p/C-cM;float kc=uQ.z*.98-length(vec2(max(sdf(cM*C),0.),max(abs(s-uQ.x)-uQ.y,0.)))+(q.z-.5)*90.,kn=q.y-q.x,in_=smoothstep(-10.,10.,kc);
- float v=q.z*43.,bl=.5+.5*sin(uT*(.7+q.z*.6)+v),lut=clamp(.5+dot(o,vec2(cos(v),sin(v)))*1.1+(bl-.5)*.9,0.,1.),sv=pow(max(0.,sin((p.x+p.y*.7)*.0036-uT*1.2+q.z*1.4)),8.);
- vec3 c=mix(vec3(.13,.55,.90),vec3(.50,.90,1.),smoothstep(.05,.45,lut));c=mix(c,vec3(.97,1.,1.),smoothstep(.5,.95,lut));
- c=mix(c,prisma(lut*.9+q.z+uT*.05),.42*smoothstep(.12,.45,lut)*smoothstep(.98,.62,lut));c+=sv*.55;
- c=mix(c,vec3(1.),smoothstep(.10,.02,kn)*.9);
- vec4 f=farg(min(c,1.),in_*.93*sa);
- f.rgb=mix(f.rgb,vec3(.80,.90,.95)*f.a*(.55+.45*dot(f.rgb,vec3(.3,.5,.2))),.5*(1.-m));
- f+=vec4(.60,.93,1.,.15)*max(sken(e,sa,ut),(1.-in_)*smoothstep(0.,40.,e)*sa)*(.42+.13*m+.25*uNatt);
- f+=vec4(1.)*(glitter(p,84.,.5,2.6)+glitter(p+33.,140.,.5,1.8)*1.3)*smoothstep(-30.,30.,e)*sa;
- return f;`;
+ float m=uB,C=210.,sa=smoothstep(-3.,20.,ut),e=KANT(150.,60.);
+ vec3 q=cell(p/C);vec2 o=p/C-cM;float v=q.z*43.,l=clamp(.5+dot(o,vec2(cos(v),sin(v)))*.9+.28*sin(uT*(.35+q.z*.3)+v),0.,1.),kn=q.y-q.x;
+ vec3 c=mix(vec3(.38,.76,.95),vec3(.84,.97,1.),l);c=mix(c,prisma(l*.7+q.z+uT*.03),.13);c=mix(c,vec3(1.),smoothstep(.09,.0,kn)*.40);
+ c=mix(c,vec3(.82,.89,.93),.5*(1.-m));
+ vec4 f=farg(c,smoothstep(-30.,170.,e)*(.58+.20*l+.10*m)*sa);
+ f+=vec4(.66,.92,1.,.1)*sken(e,sa,ut);
+ return f+vec4(1.,1.,1.,.6)*glitter(p+33.,140.,.4,1.5)*.85*smoothstep(0.,60.,e)*sa;`;
 // dimman och guldets och diamanternas sken når en bit upp på land, allt annat stannar i vattnet
-const LAND = { spoklik: '210.', guld: '190.', diamant: '190.' };
+const LAND = { spoklik: '210.', guld: '80.', diamant: '80.' };
 const program = {};                                  // sort -> { pr, u, a } eller null om det inte gick att bygga
 // Programmet byggs i bakgrunden på telefoner som kan det, så att bilden aldrig hackar till. Under tiden syns området inte (null).
 function bygg(gl, sort) {

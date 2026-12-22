@@ -378,7 +378,7 @@ const vatten = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000, 40, 40).rotate
    // guld och diamant glittrar: en liten glimt i varje ruta, som tänds och slocknar
    if(uSkatt>0.){vec2 q=p*1.9+g*.5,i=floor(q),f=fract(q)-.5;float r=fract(sin(dot(i,vec2(127.1,311.7)))*43758.5453);f-=(vec2(fract(r*17.3),fract(r*41.7))-.5)*.5;
     float b=pow(max(0.,sin(uT*(1.1+r*1.5)+r*50.)),10.)*smoothstep(.2,.02,length(f));
-    c+=(uSkatt>1.5?vec3(.85,.97,1.)+.35*cos(vec3(0.,2.1,4.2)+r*40.):vec3(1.,.84,.4))*(b*1.5+.16*pow(max(n1.x*.5+n2.y*.5+.5,0.),3.))*uKust.a*smoothstep(17.,8.,dist);}
+    c+=(uSkatt>1.5?vec3(.85,.97,1.)+.35*cos(vec3(0.,2.1,4.2)+r*40.):vec3(1.,.84,.4))*(b*1.1)*uKust.a*smoothstep(17.,8.,dist);}
    // skum mot stranden
    float sk=smoothstep(.06,0.,dj)*(.45+.55*sin(dist*.0+p.x*.9+p.y*.7+uT*1.4)*.5+.25);
    c=mix(c,vec3(.95,.98,1.)*uTon,clamp(sk,0.,1.)*.6);
@@ -1331,7 +1331,7 @@ function uppdatera(t, dt) {
   const u = vatten.material.uniforms; u.uT.value = t; u.uKam.value.copy(kamera.position);
   const pl = b.fiske.plats || {}, K = window.Kuster, skatt = K && pl.ring && K.SKATTER[pl.niva], kf = skatt || K && pl.kust && K.SORTER[pl.kust.sort], nl = kf && window.DYGN ? kf.ljus * window.DYGN.morker : 0;      // vattnet får guldplatsens eller kustområdets färg
   if (kf || u.uKust.value[3] < .02) u.uSkatt.value = skatt ? pl.niva === 'guld' ? 1 : 2 : 0;
-  if (kf) for (let i = 0; i < 3; i++) u.uKust.value[i] = kf.farg[i] * lerp(1, 1 / ton[i], nl); u.uKust.value[3] += ((kf ? .85 : 0) - u.uKust.value[3]) * Math.min(1, dt * 3);
+  if (kf) for (let i = 0; i < 3; i++) u.uKust.value[i] = kf.farg[i] * lerp(1, 1 / ton[i], nl); u.uKust.value[3] += ((kf ? skatt ? .6 : .64 : 0) - u.uKust.value[3]) * Math.min(1, dt * 3);
   // dimman på avstånd minskar när man är högt upp (annars blir allt grått ovanifrån)
   const dimma = Math.max(1, hNu / 8);
   scene.fog.near = 120 * dimma; scene.fog.far = 760 * dimma; u.uFogN.value = scene.fog.near; u.uFogF.value = scene.fog.far;

@@ -69,7 +69,7 @@ for (const namn of ['STORLEK', 'UTSEENDE', 'URSPRUNG']) for (const x of require(
         const yta = async n => { let r = [0, 0]; for (let forsok = 0; forsok < 60 && r[0] < 50; forsok++) { await new Promise(r => setTimeout(r, 50)); const q = till(n), t = 6e6; b.ritaNu(t); const med = las(); q.syn = 0; b.ritaNu(t + 1); const utan = las(); q.syn = 1; r = [0, 0]; for (let i = 0; i < med.length; i += 4) { const d = Math.abs(med[i] - utan[i]) + Math.abs(med[i + 1] - utan[i + 1]) + Math.abs(med[i + 2] - utan[i + 2]); if (d > 40) { r[0]++; r[1] += d; } } } return [r[0], r[1] / r[0]]; };
         const ett = await yta(1), sju = await yta(7), p = Platser.vid(b.bat.x, b.bat.y); return { ett, sju, niva: p.niva, tur: p.tur > 3 };
       }, typ);
-      assert(d.ett[0] > 150 && d.sju[0] > d.ett[0] * 1.4 && d.sju[1] > d.ett[1] * 1.03, `${typ}: ${JSON.stringify(d)}`); assert.deepStrictEqual([d.niva, d.tur], [typ, true]); await s.waitForFunction(x => document.getElementById('batKasta').classList.contains('plats-' + x), typ, { timeout: 15000 });
+      assert(d.ett[0] > 90 && d.sju[0] > d.ett[0] * 1.4 && d.sju[1] > d.ett[1] * 1.03, `${typ}: ${JSON.stringify(d)}`); assert.deepStrictEqual([d.niva, d.tur], [typ, true]); await s.waitForFunction(x => document.getElementById('batKasta').classList.contains('plats-' + x), typ, { timeout: 15000 });
     }
   }
   { // guld och kustområden hamnar inte på varandra. Växer en guldplats fram där båten redan ligger i ett område gäller båda, och knappen visar guld

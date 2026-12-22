@@ -39,7 +39,7 @@ const SORTER = {
 };
 for (const id in SORTER) SORTER[id].ljus = SORTER[id].lyser ? .75 : .25;      // hur mycket av nattens mörker som inte tar
 // guld- och diamantplatserna (platser.js) lyser starkast av allt på kartan
-const SKATTER = { guld: { lyser: true, ljus: .92, farg: [.98, .6, .06] }, diamant: { lyser: true, ljus: .92, farg: [.42, .84, 1] } }, UT = { ...SORTER, ...SKATTER };
+const SKATTER = { guld: { lyser: true, ljus: .75, farg: [.98, .53, 0] }, diamant: { lyser: true, ljus: .75, farg: [.50, .84, .96] } }, UT = { ...SORTER, ...SKATTER };
 const BRED = 520;              // så långt ut från stranden når ett område (båten kommer som närmast 150)
 const STEG = 100, EXTRA = 6;   // avståndet mellan punkterna i kustdata.js, och så många i varje ände som bara visar hur stranden fortsätter
 const FANGSTER = [3, 6];       // så många fångster räcker ett område till
@@ -177,6 +177,8 @@ function nat(gl, S) {
 const synligt = (q, B, m = 0) => { const w = B.W / 2 / B.skala + m, h = B.H / B.skala / 2 + 200 / B.skala + m; return q.syn > 0 && q.S.x1 > B.kam.x - w && q.S.x0 < B.kam.x + w && q.S.y1 > B.kam.y - h && q.S.y0 < B.kam.y + h; };
 const mjuk = q => sstep(0, 1, q.syn), allaSyns = () => window.Platser ? [...nu, ...window.Platser.synliga()] : nu;      // guld och diamant sist, så att de hamnar överst
 const blixten = t => { const n = Math.floor(t / 3.1), u = t - n * 3.1 - slump(n, 7) * 1.6; return u > 0 && u < .5 ? { kraft: Math.max(0, 1 - u * 2.4) * (.55 + .45 * Math.sin(u * 60)), n } : null; };      // en blixt ungefär var tredje sekund
+// Hur täckande områdena är. Lägre = lugnare, vattnet under syns mer (Melvin 2026-12-22: allt skulle bli mindre extremt)
+const TAT = .74, TAT_SKATT = .78, tat = q => SKATTER[q.sort] ? TAT_SKATT : TAT;
 // ritas direkt efter vattnet i bat.js. Säger om något ritades, så att bat.js kan ställa tillbaka det som ändrades
 function ritaVatten(gl, v) {
   const B = window.__bat; let ritat = false; if (!window.KustFarg) return false;
@@ -184,7 +186,7 @@ function ritaVatten(gl, v) {
     if (!synligt(q, B)) continue;
     if (!ritat) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); ritat = true; }
     const vaxt = mjuk(q), bl = q.sort === 'stormfodd' && blixten(v.t);
-    window.KustFarg.rita(gl, v, { sort: q.sort, ljus: UT[q.sort].ljus, nat: nat(gl, q.S), fro: q.fro, mitt: punkt(q.S, q.c - halva(q) * .52, BRED * .5).slice(0, 2), bred: (q.bred || BRED) * (.35 + .65 * vaxt), halva: halva(q) * (.3 + .7 * vaxt), c: q.c, syn: vaxt, blixt: q.mangd ?? (bl ? bl.kraft : 0) });
+    window.KustFarg.rita(gl, v, { sort: q.sort, ljus: UT[q.sort].ljus, nat: nat(gl, q.S), fro: q.fro, mitt: punkt(q.S, q.c - halva(q) * .52, BRED * .5).slice(0, 2), bred: (q.bred || BRED) * (.35 + .65 * vaxt), halva: halva(q) * (.3 + .7 * vaxt), c: q.c, syn: vaxt * tat(q), blixt: q.mangd ?? (bl ? bl.kraft : 0) });
   }
   if (ritat) gl.disable(gl.BLEND);
   return ritat;
@@ -304,60 +306,16 @@ const RITA = {
   },
 };
 // ---------------- guld och diamant: det som ligger och simmar i dem ----------------
-// Lika många mynt eller diamanter som det är fångster kvar. Ger platsen för nummer i, och hur stor den är (0–1, den sista krymper bort)
-function skatt(q, i, t) {
-  const n = q.syns, f = (i + .5) / Math.max(1, n) * 2 - 1, s = q.c + f * (halva(q) + 150), d = (i % 2 ? 330 : 205) * q.bred / BRED, [x, y] = punkt(q.S, s, d * (1 - .25 * f * f + bukt(q, s, t)));
-  return { x, y, stor: klamp(n - i, 0, 1), fas: slump(i, 301) * 6.28 };
-}
-// ett guldmynt som snurrar. v = hur långt det har snurrat
-function mynt(ctx, x, y, r, v) {
-  const b = Math.cos(v), w = Math.max(.12, Math.abs(b)), tj = r * .2 * Math.sin(v), blank = Math.max(0, Math.cos(v * 2 - .7)) ** 6;
-  ctx.save(); ctx.translate(x + r * .22, y + r * .32); ctx.scale(w, 1); ctx.fillStyle = 'rgba(50,20,0,.5)'; ctx.beginPath(); ctx.arc(0, 0, r * 1.06, 0, 6.3); ctx.fill(); ctx.restore();
-  ctx.save(); ctx.translate(x, y); ctx.fillStyle = '#6d3b00'; ctx.beginPath(); ctx.ellipse(0, 0, r * w + Math.abs(tj) + r * .1, r * 1.1, 0, 0, 6.3); ctx.fill(); ctx.fillStyle = '#a8660a'; for (const k of [-1, -.5, 0, .5]) { ctx.beginPath(); ctx.ellipse(tj * k, 0, r * w, r, 0, 0, 6.3); ctx.fill(); }      // kanten på myntet
-  ctx.translate(tj, 0); ctx.scale(w, 1); const g = ctx.createLinearGradient(-r, -r, r, r); g.addColorStop(0, '#fff3b4'); g.addColorStop(.38, '#ffcf3a'); g.addColorStop(1, '#e8950c');
-  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.3); ctx.fill(); ctx.strokeStyle = '#b8720a'; ctx.lineWidth = r * .1; ctx.beginPath(); ctx.arc(0, 0, r * .76, 0, 6.3); ctx.stroke();
-  ctx.fillStyle = '#b8720a'; ctx.beginPath(); for (let k = 0; k < 10; k++) { const a = k * .6283, l = r * (k % 2 ? .22 : .52); ctx.lineTo(Math.sin(a) * l, -Math.cos(a) * l); } ctx.closePath(); ctx.fill();
-  if (blank > .02) { ctx.fillStyle = `rgba(255,255,255,${.75 * blank})`; ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.3); ctx.fill(); } ctx.restore(); return blank;
-}
-// en slipad diamant från sidan. Varje facett blänker till för sig, ibland i regnbågens färger. b = bredden
-const FACETTER = [[-.3, -.4, -.12, -.4, -.24, -.14], [-.12, -.4, .12, -.4, 0, -.14], [.12, -.4, .3, -.4, .24, -.14], [-.3, -.4, -.24, -.14, -.5, -.14], [-.12, -.4, 0, -.14, -.24, -.14], [.12, -.4, .24, -.14, 0, -.14], [.3, -.4, .5, -.14, .24, -.14], [-.5, -.14, -.24, -.14, 0, .5], [-.24, -.14, 0, -.14, 0, .5], [0, -.14, .24, -.14, 0, .5], [.24, -.14, .5, -.14, 0, .5]];
-const BLA = [[24, 96, 190], [74, 168, 240], [150, 222, 255], [224, 248, 255], [255, 255, 255]];
-function briljant(ctx, x, y, b, t, fas) {
-  const kontur = () => { ctx.beginPath(); for (const [u, v] of [[-.3, -.4], [.3, -.4], [.5, -.14], [0, .5], [-.5, -.14]]) ctx.lineTo(u * b, v * b); ctx.closePath(); };
-  ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(t * .9 + fas) * .16); ctx.lineJoin = 'round';
-  ctx.save(); ctx.translate(b * .09, b * .14); kontur(); ctx.fillStyle = 'rgba(0,30,80,.45)'; ctx.fill(); ctx.restore(); kontur(); ctx.strokeStyle = '#0b4a93'; ctx.lineWidth = b * .13; ctx.stroke();
-  FACETTER.forEach((f, i) => {
-    const u = .5 + .5 * Math.sin(t * (1.1 + slump(i, 311)) + slump(i, 312) * 6.3 + fas * 2), k = u * 3.99, j = Math.floor(k), m = k - j; let c = [0, 1, 2].map(r => BLA[j][r] + (BLA[j + 1][r] - BLA[j][r]) * m);
-    const reg = Math.max(0, Math.sin(t * .8 + i * 2.1 + fas)) ** 3 * .55, ton = [0, 2.09, 4.19].map(r => 150 + 105 * Math.sin(i * 1.7 + t * .5 + r)); c = c.map((v, r) => Math.round(v + (ton[r] - v) * reg));
-    ctx.fillStyle = ctx.strokeStyle = `rgb(${c})`; ctx.lineWidth = b * .012; ctx.beginPath(); ctx.moveTo(f[0] * b, f[1] * b); ctx.lineTo(f[2] * b, f[3] * b); ctx.lineTo(f[4] * b, f[5] * b); ctx.closePath(); ctx.fill(); ctx.stroke();
-  });
-  kontur(); ctx.strokeStyle = '#fff'; ctx.lineWidth = b * .045; ctx.stroke(); ctx.restore();
-}
-RITA.guld = (ctx, q, t) => {
-  const D = q.bred / BRED;
-  for (let i = 0; i < 3 + 2 * q.mangd; i++) {          // guldfiskar
-    const [x, y, h] = simmar(q, i + 231, t, 135, 150 * D, 430 * D), L = 165 - i * 9; ctx.globalCompositeOperation = 'lighter'; sken(ctx, x, y, L, '255,170,40', .5); ctx.globalCompositeOperation = 'source-over';
-    fisk(ctx, x + 10, y + 16, h, L * 1.08, t * 1.3 + i, 'rgba(70,26,0,.6)'); fisk(ctx, x, y, h, L * 1.1, t * 1.3 + i, '#8a4400'); fisk(ctx, x, y, h, L, t * 1.3 + i, '#ffc93a'); fisk(ctx, x, y, h, L * .72, t * 1.3 + i, '#fffbe2');
-  }
-  for (let i = 0; i < Math.ceil(q.syns); i++) {
-    const m = skatt(q, i, t), r = 62 * m.stor, v = t * 1.5 + m.fas; if (r < 2) continue; sken(ctx, m.x, m.y, r * 2.4, '255,225,120', .55); const bl = mynt(ctx, m.x, m.y + Math.sin(t * 1.4 + m.fas) * 7, r, v); if (bl > .3) { ctx.fillStyle = '#fff'; stjarna(ctx, m.x - r * .3, m.y - r * .4, 74 * bl * m.stor); }
-  }
-  for (let i = 0; i < 4 + 6 * q.mangd; i++) { const p = stund(q, i + 240, t, 1.5 + i % 3 * .4, 60 * D, 470 * D), r = (56 + 26 * (i % 3)) * Math.sin(p.u * 3.14); ctx.fillStyle = i % 3 ? '#fffbe0' : '#ffe27a'; stjarna(ctx, p.x, p.y, r); }
-};
-RITA.diamant = (ctx, q, t) => {
-  const D = q.bred / BRED;
-  for (let i = 0; i < 2 + 2 * q.mangd; i++) {          // glasklara fiskar
-    const [x, y, h] = simmar(q, i + 261, t, 120, 150 * D, 430 * D), L = 160 - i * 9; fisk(ctx, x + 9, y + 14, h, L, t * 1.2 + i, 'rgba(0,40,110,.5)'); fisk(ctx, x, y, h, L, t * 1.2 + i, '#e9fbff'); fisk(ctx, x, y, h, L * .7, t * 1.2 + i, '#8fdcff');
-  }
-  for (let i = 0; i < Math.ceil(q.syns); i++) {
-    const m = skatt(q, i, t), b = 172 * m.stor; if (b < 4) continue; const y = m.y + Math.sin(t * 1.2 + m.fas) * 9; sken(ctx, m.x, y, b * 1.25, '225,250,255', .8); briljant(ctx, m.x, y, b, t, m.fas);
-    const bl = Math.max(0, Math.sin(t * 1.9 + m.fas * 3)) ** 5; if (bl > .1) { ctx.fillStyle = '#fff'; stjarna(ctx, m.x - b * .2, y - b * .28, 92 * bl * m.stor); }
-  }
-  for (let i = 0; i < 5 + 8 * q.mangd; i++) { const p = stund(q, i + 270, t, 1.2 + i % 4 * .35, 60 * D, 480 * D), r = (56 + 30 * (i % 3)) * Math.sin(p.u * 3.14); ctx.fillStyle = ['#ffffff', '#ffffff', '#ffe9ff', '#fff8d0'][i % 4]; stjarna(ctx, p.x, p.y, r); }
+// guld och diamant: några få fiskar långt ner och glimtar på ytan
+const GLIMT = { guld: ['#fff3c4', '#e9b23c'], diamant: ['#ffffff', '#dff6ff'] };
+RITA.guld = RITA.diamant = (ctx, q, t) => {
+  const D = q.bred / BRED, a = ctx.globalAlpha, [ljus, farg] = GLIMT[q.sort];
+  ctx.globalAlpha = a * .5; for (let i = 0; i < 2 + q.mangd; i++) { const [x, y, h] = simmar(q, i + 231, t, 90, 170 * D, 400 * D); fisk(ctx, x, y, h, 138 - i * 12, t * .9 + i, farg); }
+  ctx.globalAlpha = a * .85; ctx.fillStyle = ljus; for (let i = 0; i < 2 + 3 * q.mangd; i++) { const p = stund(q, i + 240, t, 2.4 + i % 3 * .7, 90 * D, 430 * D); stjarna(ctx, p.x, p.y, (34 + 12 * (i % 3)) * Math.sin(p.u * 3.14)); }
 };
 // ritas på vattnet i båtvyn, före båtarna (bat.js): först de som mörknar på natten, sedan de som lyser
 function rita(ctx, t, lyser) {
-  const B = window.__bat; for (const q of allaSyns()) { if (!!UT[q.sort].lyser !== lyser || !synligt(q, B)) continue; ctx.save(); ctx.globalAlpha = mjuk(q) ** 2; RITA[q.sort](ctx, q, t); ctx.restore(); }
+  const B = window.__bat; for (const q of allaSyns()) { if (!!UT[q.sort].lyser !== lyser || !synligt(q, B)) continue; ctx.save(); ctx.globalAlpha = mjuk(q) ** 2 * tat(q); RITA[q.sort](ctx, q, t); ctx.restore(); }
 }
 // i webbläsarens konsol: Kuster.prova('frusen') lägger ett område på den närmaste stranden, helt nytt varje gång
 function prova(sort, antal = 6) {

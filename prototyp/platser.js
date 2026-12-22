@@ -1,9 +1,8 @@
 // ================= FISKEPLATSER: vanligt vatten, guldplatser och diamantplatser =================
-// Överallt är det vanligt vatten (grön Kasta-knapp). Här och där längs stränderna dyker det upp en GULDPLATS (flytande guld med mynt och
-// guldfiskar) och mycket sällan en DIAMANTPLATS (slipat, gnistrande vatten med diamanter). De följer stranden som kustområdena (kuster.js),
-// men är de finaste ställena på kartan (Melvin 2026-12-22). Kastar man i dem blir Kasta-knappen guldig eller diamantig och fångsten bättre.
-// En plats räcker till 2–7 fångster (slumpat), sedan försvinner den. Man ser hur många som är kvar: få = liten och blek, många = stor och
-// färgstark, och det ligger ett mynt eller en diamant i vattnet för varje fångst. Den drar ihop sig mot båten för varje fångst.
+// Överallt är det vanligt vatten (grön Kasta-knapp). Här och där längs stränderna dyker det upp en GULDPLATS (gyllene vatten) och mycket
+// sällan en DIAMANTPLATS (ljusblått, slipat vatten). De följer stranden som kustområdena (kuster.js). Kastar man i dem blir Kasta-knappen
+// guldig eller diamantig och fångsten bättre. En plats räcker till 2–7 fångster (slumpat), sedan försvinner den. Man ser hur många som är
+// kvar: få = liten och blek, många = stor och färgstark. Den drar ihop sig mot båten för varje fångst.
 // Platser som ingen fiskar på försvinner också efter en stund, och nya dyker upp.
 //
 // Alla spelare ser samma platser: servern (server/src/platser.js) bestämmer var de är på hela kartan, och online.js ger dem hit

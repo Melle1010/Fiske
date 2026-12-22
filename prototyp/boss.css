@@ -1,0 +1,37 @@
+/* BOSSAR (boss.js): eventets färger, Kasta-knappen vid bossen och mätaren med bossens ork */
+.live-boss{--lc:#4a2470;--lk:#2c1247;--lm:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 90 60'%3E%3Cg fill='none' stroke='%23fff' stroke-opacity='.2' stroke-width='3.5' stroke-linecap='round'%3E%3Cpath d='M8 20 q8 -7 16 0 t16 0 t16 0'/%3E%3Cpath d='M26 42 q8 -7 16 0 t16 0 t16 0'/%3E%3Ccircle cx='74' cy='16' r='5'/%3E%3Ccircle cx='12' cy='46' r='3.5'/%3E%3C/g%3E%3C/svg%3E")}
+.live-boss .live-topp span{display:flex;justify-content:center;width:min(92%,380px);max-height:88%;filter:drop-shadow(0 10px 10px rgba(12,2,28,.55))}
+@media (min-height:561px){.live-boss .live-topp span{margin-top:34px}}      /* under krysset */
+.live-boss .live-topp img{display:block;max-width:100%;max-height:100%;object-fit:contain}
+.live-blad.live-boss p{text-wrap:balance}
+.boss-knapp{background:#4a2470;color:#fff;box-shadow:0 6px 0 #2c1247}
+/* liggande telefon: texten till vänster och bossen till höger, så att allt syns utan att man rullar */
+@media (max-height:560px) and (min-width:560px){
+  .live-blad.live-boss{display:grid;grid-template-columns:1fr 46%;column-gap:18px;width:min(700px,100%);padding:0 0 0 18px}
+  .live-blad.live-boss .live-topp{grid-area:1/2/5/3;height:auto;margin:0}
+  .live-blad.live-boss h3{margin-top:12px}
+  .live-blad.live-boss .knapp{align-self:end;margin-bottom:20px}
+}
+@media (max-height:300px) and (min-width:560px){.live-blad.live-boss p{line-height:1.15}.live-blad.live-boss .live-slut{margin-bottom:6px}.live-blad.live-boss .knapp{margin-bottom:14px}}
+
+/* Kasta-knappen när båten ligger vid bossen: mörklila med vågor */
+.bat-kasta.kasta.plats-boss{background-color:#4a2470;color:#fff;text-shadow:0 2px 0 rgba(20,4,40,.6);box-shadow:0 7px 0 #2c1247,0 0 34px rgba(120,60,200,.75),0 12px 30px rgba(0,20,40,.3);animation:platsStuds 1.2s ease-in-out infinite;
+  background-image:radial-gradient(circle at 30% 24%,rgba(255,255,255,.3),transparent 48%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 150 150'%3E%3Cg fill='none' stroke='%23fff' stroke-opacity='.2' stroke-width='4' stroke-linecap='round'%3E%3Cpath d='M22 38 q9 -8 18 0 t18 0 t18 0 t18 0 t18 0 t18 0'/%3E%3Cpath d='M16 112 q9 -8 18 0 t18 0 t18 0 t18 0 t18 0 t18 0'/%3E%3Cpath d='M44 131 q8 -7 16 0 t16 0 t16 0 t16 0'/%3E%3C/g%3E%3C/svg%3E"),linear-gradient(160deg,#7440a8,#37165c);background-size:100% 100%}
+.bat-kasta.kasta.plats-boss::before{inset:-22px;opacity:1;border:5px solid rgba(190,150,255,.75);animation:bossRing 1.8s ease-out infinite}
+@keyframes bossRing{0%{transform:scale(.84);opacity:.9}100%{transform:scale(1.12);opacity:0}}
+@media (prefers-reduced-motion:reduce){.bat-kasta.kasta.plats-boss::before{opacity:.6}}
+
+/* mätaren: en ruta per drag som är kvar */
+.boss-matare{position:absolute;left:50%;top:calc(max(14px,env(safe-area-inset-top)) + 66px);z-index:6;width:min(360px,calc(100% - 32px));padding:8px 14px 12px;border-radius:22px;background:rgba(255,255,255,.95);color:var(--ink);box-shadow:0 5px 0 var(--kant),0 10px 24px rgba(0,20,40,.22);text-align:center;transform:translate(-50%,-14px);opacity:0;pointer-events:none;transition:opacity .35s,transform .35s}
+.boss-matare.syns{opacity:1;transform:translate(-50%,0)}
+.boss-matare b{display:block;margin-bottom:6px;font-size:22px;font-weight:900;line-height:1.15}
+.boss-matare div{display:flex;gap:5px}
+.boss-matare i{flex:1;height:20px;border-radius:7px;background:linear-gradient(#8a55c4,#5b2a8c);transition:background-color .3s,opacity .3s}
+.boss-matare i.slut{background:#d5dfea}
+/* liggande: mellan Sluta fiska och pengarna */
+@media (orientation:landscape) and (min-width:560px){
+  .boss-matare{left:calc(var(--skena) + 190px);right:170px;top:max(12px,env(safe-area-inset-top));width:auto;max-width:420px;margin:0 auto;padding:5px 12px 9px;transform:translateY(-14px)}
+  .boss-matare.syns{transform:none}
+  .boss-matare b{margin-bottom:3px;font-size:18px}
+  .boss-matare i{height:14px}
+}

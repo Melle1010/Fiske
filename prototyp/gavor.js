@@ -13,7 +13,7 @@ const p0 = S().profil;
 if (!/^[a-z0-9]{20}$/.test(p0.id || '')) { p0.id = Array.from(crypto.getRandomValues(new Uint8Array(20)), x => (x % 36).toString(36)).join(''); SPEL.spara(); }
 
 // ---------------- rapporten ----------------
-const KAN = 3;                       // vilka gåvor den här versionen förstår (NYARE i server/src/register.js). Servern väntar med de andra.
+const KAN = 4;                       // vilka gåvor den här versionen förstår (NYARE i server/src/register.js). Servern väntar med de andra.
 const fangster = [];                 // de senaste sedan spelet startade
 const kort = f => [f.sp, f.storlek, f.look, f.orig, Math.round(f.kg * 1000) / 1000, Math.round(f.pris)];
 const levande = lista => (Array.isArray(lista) ? lista : []).filter(e => e && Date.parse(e.start) + e.timmar * 36e5 > Date.now());
@@ -46,7 +46,7 @@ const heltal = (x, max) => Number.isFinite(x) ? Math.min(max, Math.floor(x)) : 0
 // ett eget liveevent. g.start = när det börjar (ms), saknas = nu. Kommer spelaren in senare är bara resten kvar.
 function event(typ, g) {
   const nu = Date.now(), start = Number.isFinite(g.start) ? g.start : nu;
-  const e = { id: g.id, typ, start: new Date(start).toISOString(), timmar: heltal(g.minuter, 525600) / 60, procent: heltal(g.procent, 10000), ...(g.visa === false && { visa: false }) };
+  const e = { id: g.id, typ, start: new Date(start).toISOString(), timmar: heltal(g.minuter, 525600) / 60, procent: heltal(g.procent, 10000), ...(g.boss && { boss: g.boss }), ...(g.omrade && { omrade: g.omrade }), ...(g.visa === false && { visa: false }) };
   if (window.LIVE.tolka({ event: [e] }).length) S().egnaEvent = [...levande(S().egnaEvent), e];
   window.LIVE.egna = S().egnaEvent;
 }

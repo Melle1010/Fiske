@@ -281,6 +281,29 @@ function antalFiskar(spo, bete) {
 }
 // hur länge man väntar på napp (sekunder)
 const vantetid = (spo, bete, plats) => (2.5 + Math.random() * 4.5) / ((hamta(SPON, spo, 'start').napp || 1) * (hamta(BETEN, bete, 'mask').napp || 1) * ((plats && plats.napp) || 1) * (window.LIVE ? window.LIVE.mer('napp') : 1));
+// ---------- vad en boss är värd (boss.js) ----------
+// Melvin 2026-12-22: värdet följer spelarens level, med mycket slump. I snitt mycket mer än en vanlig fisk, men inte så att bossar blir
+// bästa sättet att tjäna pengar. Snittet är ungefär åtta minuters fiske på samma level (balans/simulera.js räknar med samma siffror).
+const BOSS_SNITT = level => 400 + 40 * level + 6.5 * level * level;
+const BOSS_SPRIDNING = .8;                     // 0 = alltid snittet. 0,8 ger hälften av snittet eller mindre var tredje gång, och minst det dubbla var tionde
+const BOSS_TUR = slump => Math.max(.2, Math.min(6, Math.exp(BOSS_SPRIDNING * Math.sqrt(-2 * Math.log(1 - slump())) * Math.cos(2 * Math.PI * slump()) - BOSS_SPRIDNING ** 2 / 2)));   // 1 i snitt
+// etiketterna följer värdet: finare ju mer den är värd, och de finaste bara när man har tur (talet är den tur som krävs)
+const BOSS_STORLEK = { stor: 0, gigantisk: 0, kolossal: .6, astronomisk: 1.1 }, BOSS_URSPRUNG = { vanlig: 0, vild: 0, djuphavs: 0, frusen: .6, spoklik: .9, uraldrig: 1.5, mytisk: 3 };
+// b = bossen, id = eventet. Slumpen är bestämd av eventet och spelaren, så det går inte att ladda om spelet och få ett nytt värde
+function bossFisk(b, id) {
+  const slump = window.Boss.slump(id + (S.profil && (S.profil.id || S.profil.start))), tur = BOSS_TUR(slump), varde = BOSS_SNITT(window.PROFIL ? window.PROFIL.level : 1) * tur;
+  const vanligt = (st, ur) => ART_RAR[SP[b.art].r].p * multi({ storlek: st, look: b.look, orig: ur });      // vad en vanlig fisk med samma etiketter är värd
+  let storlek = 'stor', orig = 'vanlig';
+  for (const st in BOSS_STORLEK) for (const ur in BOSS_URSPRUNG)
+    if (BOSS_STORLEK[st] <= tur && BOSS_URSPRUNG[ur] <= tur && vanligt(st, ur) <= varde && vanligt(st, ur) > vanligt(storlek, orig)) { storlek = st; orig = ur; }
+  const f = skapaFisk(b.art, storlek, b.look, orig);
+  f.kg = SP[b.art].max * ST[storlek].m * (.9 + Math.random() * .2);
+  f.pris = Math.round(Math.max(varde, vanligt(storlek, orig) * (.75 + slump() * .5)) * (window.LIVE ? window.LIVE.mer('pris') : 1) / 10) * 10;      // aldrig mindre värd än en vanlig fisk med samma etiketter brukar vara
+  f.boss = b.id;
+  return f;
+}
+const bossen = f => f.boss && window.Boss && window.Boss.BOSSAR[f.boss] || null;
+const fiskNamn = f => (bossen(f) || SP[f.sp]).namn;      // bossens eget namn, annars artens
 function slumpaFisk() { const u = window.Fiske ? window.Fiske.utrustning() : S; return rollCatch(null, u.spo, u.bete); }
 function niva(f) {
   const m = (ST[f.storlek].m > 1 ? ST[f.storlek].m : 1) * UT[f.look].m * UR[f.orig].m;
@@ -318,7 +341,7 @@ async function fanga(f) {
   try {
     const n = niva(f);
     const nya = registrera(f);
-    if (n >= 4) await forvantan(n);
+    if (n >= 4 && !f.boss) await forvantan(n);             // efter en boss vet man redan vad som kommer
     if (nya.art) await nyArt(f);
     await visaFangst(f, n, nya);
   } finally { upptagen = false; ritaAllt(); }
@@ -410,7 +433,7 @@ function nyArt(f) {
 }
 
 async function visaFangst(f, n, nya) {
-  const sp = SP[f.sp], bonus = arBonus(f), niv = bonus ? { n: 'NÄSTAN OMÖJLIG!!!', c: NIVAER[6].c } : NIVAER[n];
+  const sp = SP[f.sp], bonus = arBonus(f), niv = bossen(f) ? { n: 'BOSSEN ÄR FÅNGAD!', c: NIVAER[n].c } : bonus ? { n: 'NÄSTAN OMÖJLIG!!!', c: NIVAER[6].c } : NIVAER[n];
   const el = document.createElement('div');
   el.className = 'skym fangst-skym' + (n >= 5 ? ' mork' : '');
   LJ.kort();
@@ -420,7 +443,7 @@ async function visaFangst(f, n, nya) {
     `<div class="ikonfalt"></div><div class="fangst n${n} ${n >= 3 ? 'ljus' : ''}" role="dialog" aria-label="Fångst">
     <div class="band ${bandKlass}" style="--tc:${niv.c}">${niv.n}</div>
     <div class="fv-hallare">${fiskbild(f)}<div class="taggar">${nya.art ? '<span class="tagg ny-art">Ny i indexet!</span>' : ''}${nya.kombo ? '<span class="tagg ny-kombo">Ny kombination!</span>' : ''}</div></div>
-    <h3>Du fick en ${esc(sp.namn.toLowerCase())}!</h3>
+    <h3>Du fick ${bossen(f) ? esc(fiskNamn(f)) : 'en ' + esc(sp.namn.toLowerCase())}!</h3>
     <p class="latin">${esc(sp.latin)} · ${ART_RAR[sp.r].n.toLowerCase()}</p>
     <div class="chips">${chips(f, { storlek: nya.storlek && !nya.art, look: nya.look && !nya.art, orig: nya.orig && !nya.art })}</div>
     <div class="fakta"><div><small>Vikt</small><b>${vikt(f.kg)}</b></div><div class="varde"><small>Värd</small><b class="vtal ${f.pris >= 1e6 ? 'lang' : ''}">0 kr</b></div></div>
@@ -488,7 +511,7 @@ function prisSteg(pris) {
 function rakneverk(tal, fran, till, ms, mjuk = 2) {
   const fanns = String(fran).length, antal = String(till).length, tak = Math.max(6, ms * .02), hjul = [];
   let p = antal;
-  tal.innerHTML = kr(till).slice(0, -3).replace(/./g, t => `<span class="${/\d/.test(t) ? 'siffra' : 'mellan'}">${t}</span>`) + ' kr';
+  tal.innerHTML = kr(till).slice(0, -3).replace(/./g, t => /\d/.test(t) ? `<span class="siffra"><i>${t}</i></span>` : `<span class="mellan">${t}</span>`) + ' kr';
   for (const el of tal.children) {
     if (el.className === 'mellan') { hjul.push({ el, ny: p >= fanns }); continue; }
     p--;
@@ -514,12 +537,15 @@ function raknaPris(tal, pris) {
   let av = false, tickat = 0;
   const skala = s => { if (!lugn) tal.style.transform = `scale(${s})`; };
   tal.setAttribute('role', 'img'); tal.setAttribute('aria-label', kr(pris));      // skärmläsare får hela priset i stället för hjulen
-  // ju högre pris, desto större blir siffran till slut, men aldrig så stor att den hamnar utanför skärmen
+  // ju högre pris, desto större blir siffran till slut, men aldrig så stor att den når ordet "Värd" eller går utanför rutan,
+  // inte ens i studsen när ett hopp landar. Hjulen syns från 13 till 87 % av radens höjd och växer från 48 % (fx.css)
   rakneverk(tal, pris, pris, 0);
-  const r = tal.getBoundingClientRect(), mitt = r.left + r.width / 2;
+  const ruta = tal.parentElement.getBoundingClientRect(), bredd = tal.getBoundingClientRect().width;
+  if (bredd > ruta.width - 12) tal.style.fontSize = parseFloat(getComputedStyle(tal).fontSize) * (ruta.width - 12) / bredd + 'px';      // miljoner på en smal telefon
+  const r = tal.getBoundingClientRect(), ord = tal.parentElement.querySelector('small').getBoundingClientRect();
   rakneverk(tal, 0, 0, 0);
-  const ryms = 2 * (Math.min(mitt, innerWidth - mitt) - 6) / r.width / 1.18;      // 1.18 = studsen när ett hopp landar
-  const topp = Math.max(1, Math.min(ryms, 1 + Math.min(1.3, Math.max(.08, Math.log10(Math.max(1, pris) / 40) * .38))));
+  const y = r.top + r.height * .48, ryms = Math.min((ruta.width - 12) / r.width, (y - ord.bottom + ord.height * .26 - 3) / (r.height * .35), (ruta.bottom - 3 - y) / (r.height * .39));
+  const topp = Math.max(1, Math.min(ryms / 1.14, 1 + Math.min(1.3, Math.max(.08, Math.log10(Math.max(1, pris) / 40) * .38)))), studs = Math.max(0, Math.min(.14, ryms / topp - 1));
   const spela = (ms, fn) => anim(ms, k => { if (!av && tal.isConnected) fn(k); });
   (async () => {
     if (sist) await vanta(250);                                     // låt fanfaren börja först
@@ -533,10 +559,10 @@ function raknaPris(tal, pris) {
       });
       if (av || !tal.isConnected) return;
       if (sist) landa(i);
-      if (i < sist) await spela(420 * .62 ** i, k => skala(s1 * (1 + .18 * (1 - k) ** 3)));
+      if (i < sist) await spela(420 * .62 ** i, k => skala(s1 * (1 + studs * (1 - k) ** 3)));
       fran = steg[i]; s0 = s1;
     }
-    await spela(750, k => { const u = Math.max(0, (k - .3) / .7); skala(1 + (topp * (1 + .18 * (1 - k) ** 3) - 1) * (1 - u * u * (3 - 2 * u))); });
+    await spela(750, k => { const u = Math.max(0, (k - .3) / .7); skala(1 + (topp * (1 + studs * (1 - k) ** 3) - 1) * (1 - u * u * (3 - 2 * u))); });
     tal.style.transform = '';
   })();
   function landa(i) {
@@ -741,7 +767,7 @@ function hinkKort(f) {
   const mall = document.createElement('template');
   mall.innerHTML = `<div class="post ${postKlass(f)}" data-uid="${f.uid}">
       ${fiskbild(f, { mini: true })}
-      <h3>${esc(SP[f.sp].namn)}</h3>
+      <h3>${esc(fiskNamn(f))}</h3>
       <div class="chips">${chips(f)}</div>
       <div class="rad"><span>${vikt(f.kg)}</span><strong>${kr(f.pris)}</strong></div>
       <button class="knapp guld liten monster-guld" data-salj="${f.uid}"><span>Sälj</span></button>
@@ -885,7 +911,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape') { const s = [...docum
 
 // ================= ÖPPET FÖR ANDRA FILER (bat.js m.fl.) =================
 window.Fiske = {
-  rollCatch, vantetid, antalFiskar, OMRADEN, SPON, BETEN,
+  rollCatch, bossFisk, vantetid, antalFiskar, OMRADEN, SPON, BETEN,
   // området där båten är: från kartan (karta.js) om den finns, annars null = alla arter
   omradeVid: (x, y) => { if (!window.arterVid) return null; const o = window.omradeVid ? window.omradeVid(x, y) || {} : {}; return { id: o.id || null, varde: o.varde || 1, lista: window.arterVid(x, y) }; },
   // spö och bete köps i Butik-fliken (utrustning.js, butik.js); utan den: S.spo / S.bete
@@ -901,7 +927,7 @@ function geFisk({ sp, storlek, look, orig }) {
   if (!kandFisk({ sp, storlek, look, orig })) return false;
   const f = skapaFisk(sp, storlek, look, orig); S.hink.unshift(f); registrera(f); ritaAllt(); return true;
 }
-window.SPEL = { get S() { return S; }, spara, geFisk, saljEffekt, fiskbild, chips, postKlass, ritaPengar, ritaHink, ritaAllt, toast, kr, vikt, esc, SP, LJ, burst, centrum, passa };
+window.SPEL = { get S() { return S; }, spara, geFisk, saljEffekt, fiskbild, fiskNamn, chips, postKlass, ritaPengar, ritaHink, ritaAllt, toast, kr, vikt, esc, SP, LJ, burst, centrum, passa };
 
 ritaAllt();
 }

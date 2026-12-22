@@ -15,6 +15,7 @@ Designen är inte spikad än. Just nu finns en prototyp för att prova fiskarna,
 | `fiskdesign/` | De allra första fiskdesignerna. |
 | `live/` | Skärmbilder på hur liveeventen ser ut. |
 | `haj/` | Film och skärmbilder på vita hajen, tagna innan den dyraste fisken blev skyddad. |
+| `pengahog/` | Film och skärmbilder på pengahögen som visar vad en fisk är värd. |
 
 ## Prototypen
 

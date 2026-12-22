@@ -809,7 +809,9 @@ function uppdateraAndra(t) {
   const CMm = B().CM * U;
   for (const o of lista) {
     let a = andraMod.get(o.id); if (!a) andraMod.set(o.id, a = nyAndra(o.typ));
-    const f = o.fiske, fas = f.fas, eka = !o.typ.motor, ror = fas === 'ror', T = t + (parseInt(o.id, 36) % 100) / 10, ton = Math.max(0, o.alfa);
+    const f = o.fiske, fas = f.fas, eka = !o.typ.motor, ror = fas === 'ror', T = t + (parseInt(o.id, 36) % 100) / 10;
+    a.undan = klamp((a.undan || 0) + (window.Boss && window.Boss.ivagen(o.plats.x, o.plats.y) ? 1 : -1) * (t - (a.t ?? t)) / .7, 0, 1); a.t = t;     // en båt mitt i kampen mot en boss tonas bort
+    const ton = Math.max(0, o.alfa) * (1 - a.undan); a.g.visible = ton > .01;
     a.mat.uniforms.uTon.value = a.gm.opacity = ton;
     a.mat.uniforms.map.value = batTex(ror && o.typ.ror || o.typ.bild);
     a.g.position.set(o.plats.x * U, 0, o.plats.y * U); a.g.rotation.y = -o.plats.h;

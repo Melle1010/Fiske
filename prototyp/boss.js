@@ -78,29 +78,23 @@ const B = () => window.__bat;
 let nu = null;                // bossen som finns just nu: { id, slut, boss, x, y, syn (0–1), kraft, max }
 const skugga = { x: 0, y: 0, h: 0, v: 0, r: CIRKEL, cx: 0, cy: 0, skala: 1 };   // skuggan i vattnet, i världen
 
-// Samma ställe för alla: slumpen börjar på det som står i live.json (fro). Mitt i öppet vatten, så att det finns plats för båtarna runt omkring.
-// Räknar med stranden och områdesgränserna men inte med spärrarna, för vilka som är öppna beror på spelaren.
-function hittaPlats(fro, omrade) {
+// Samma ställe för alla: slumpen börjar på det som står i raden (fro) och väljer ett av områdets ställen i bossplatser.js. De ligger på
+// öppet vatten med plats för många båtar. Servern räknar ut samma ställe när bottarna ska dit (platsFor i server/src/bossar.js).
+function platsFor(fro, omrade) {
   let h = 2166136261; for (const c of fro) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
-  const slump = () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
-  const [W, H] = B().varld, iOmr = (x, y) => window.omradeVid(x, y).id === omrade;
-  for (const luft of [900, 700, 520, 380]) for (let i = 0; i < 4000; i++) {
-    const x = slump() * W, y = slump() * H;
-    if (iOmr(x, y) && B().strand(x, y) > luft && Math.min(x, y, W - x, H - y) > 2600 && [0, 1, 2, 3, 4, 5, 6, 7].every(k => iOmr(x + Math.cos(k * .785) * luft, y + Math.sin(k * .785) * luft))) return { x: Math.round(x), y: Math.round(y) };
-  }
-  return null;
+  h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); h ^= h >>> 16;
+  const L = window.BOSSPLATSER[omrade].split(' '), [x, y] = L[(h >>> 0) % L.length].split(',').map(n => n * 100);
+  return { x, y };
 }
-let kartaInne = false;        // innan kartan är inläst svarar omradeVid alltid Hemsjön
-if (window.kartaKlar) window.kartaKlar.then(() => { kartaInne = true; });
 const KASTAT = { siktar: 1, kastar: 1, vantar: 1, napp: 1, boss: 1 };
 const fiskar = () => { const f = B().fiske; return !!(f.plats && f.plats.boss && KASTAT[f.fas]) || strid !== null || B().kortOppet && f.boss; };
 
 // anropas av bat.js varje bild
 function uppdatera(dt) {
-  const b = B(); if (!b || !b.redo || !kartaInne || !window.LIVE || !window.UPPLASNING || !window.UPPLASNING.sparrar.length) return;
+  const b = B(); if (!b || !b.redo || !window.LIVE || !window.UPPLASNING || !window.UPPLASNING.sparrar.length) return;
   const e = window.LIVE.aktiva.find(x => x.typ.boss);
   if (!nu && e) {
-    const p = hittaPlats(e.typ.fro, bossOmrade(e.typ.boss, e.typ)); if (!p) return;
+    const p = platsFor(e.typ.fro, bossOmrade(e.typ.boss, e.typ));
     nu = { id: e.id, slut: e.slut, boss: e.typ.boss, ...p, syn: 0, max: 0, kraft: 0 };
     Object.assign(skugga, { cx: p.x, cy: p.y, r: CIRKEL, v: 0, skala: 1 });
   }
@@ -207,6 +201,12 @@ function steg(dt) {
   const g = gubben(), c = Math.cos(g.a), sn = Math.sin(g.a), m = M / nara();
   skugga.x = g.x + (c * k.f - sn * k.s) / m; skugga.y = g.y + (sn * k.f + c * k.s) / m; skugga.h = g.a + k.r;
   return false;
+}
+// ligger en annan båt där kampen är? Då tonas den bort i 3D-vyn så länge, så att bossen inte simmar rakt igenom den (pov3d.js)
+function ivagen(x, y) {
+  if (!strid) return false;
+  const g = gubben(), dx = (x - g.x) * M, dy = (y - g.y) * M, c = Math.cos(g.a), s = Math.sin(g.a), f = c * dx + s * dy;
+  return f > 0 && f < 17 && Math.abs(-s * dx + c * dy) < 8;
 }
 const mellan = (t, a, b) => klamp((t - a) / (b - a), 0, 1);
 function avsluta(uppe) {                       // uppe = bossen är fångad, annars tryckte man på Sluta fiska
@@ -423,5 +423,5 @@ function bygg3D(THREE, h) {
   return { uppdatera, gom, boss, kropp };
 }
 
-window.Boss = { BOSSAR, AUTO, auto, typ, uppdatera, rita, vid, borja, steg, tryck, tagen, avsluta, spo, bygg3D, get nu() { return nu; }, get strid() { return strid; } };
+window.Boss = { BOSSAR, AUTO, auto, platsFor, typ, uppdatera, rita, vid, borja, steg, tryck, tagen, avsluta, ivagen, spo, bygg3D, get nu() { return nu; }, get strid() { return strid; } };
 })();

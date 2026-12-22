@@ -21,7 +21,8 @@
 //            { gor: 'tabortplats', id }                              tar bort en egen plats
 //            { gor: 'nyttevent', id, event: [{ event, procent, minuter, visa, start? }] }
 //                                                                    startar liveevent för alla spelare (event() i register.js).
-//                                                                    minuter: null = tills vidare, visa: false = märks inte i spelet
+//                                                                    minuter: null = tills vidare, visa: false = märks inte i spelet.
+//                                                                    En boss har också boss (vilken) och ibland omrade (var)
 //            { gor: 'andraevent', id, procent?, visa?, forlang? }    ett pågående eller planerat event (forlang = minuter till)
 //            { gor: 'avslutaevent', id }                             id: '*' = alla
 //            { gor: 'sparapaket', namn, event: [{ event, procent, minuter, visa }] } | { gor: 'tabortpaket', namn }
@@ -40,7 +41,9 @@
 // Svaret är alltid läget (se lage() längst ner), med { fel: text } om det inte gick.
 import { rentNamn, RESERV } from './namn.js';
 import { bottlista, levelVid, timVid, xpVid, oppnaVid, Bottar, BATTYPER, INNE, PASSTID, DYGN, LEVEL_MAX, OPPET_MAX, TAK_MAX } from './bottar.js';
-import { gava, event, EVENT, MAX_GAVOR } from './register.js';
+import { gava, event, bossdel, EVENT, MAX_GAVOR } from './register.js';
+import { kommande } from './bossar.js';
+import { BOSSAR } from './bossdata.js';
 import { platserNu, narmasteVatten } from './platser.js';
 
 const MAX_BOTTAR = 40, MAX_INNE = 20, MAX_DOLDA = 500, MAX_STANGDA = 200, MAX_MINUTER = 24 * 60, MAX_PLATSER = 30, MAX_EVENT = 40, MAX_PAKET = 20, TILLS_VIDARE = 9e15;
@@ -48,7 +51,7 @@ const MAX_BOTTAR = 40, MAX_INNE = 20, MAX_DOLDA = 500, MAX_STANGDA = 200, MAX_MI
 // Det som är ändrat från dashboarden. Sparas i objektets lagring (nyckeln "skotsel").
 // bottar = ändringar per bott, egna = nya bottar, dolda = namn som inte visas,
 // egnaPlatser = guld- och diamantplatser som Melvin har lagt ut, som i platser.js. Deras id börjar på m, det känner spelet igen dem på.
-// event = liveevent för alla: { id, typ, procent, visa, start, slut } (slut: null = tills vidare), paket = { namn, event: [{ event, procent, minuter, visa }] }
+// event = liveevent för alla: { id, typ, procent, visa, start, slut, boss?, omrade? } (slut: null = tills vidare), paket = { namn, event: [{ event, procent, minuter, visa }] }
 // stangda = [{ id, nat, namn, till }], nat = spelarens nätadress. Den tas bort när tiden är slut (alarm i index.js) och visas aldrig.
 export const tomt = () => ({ bottar: {}, egna: [], inne: INNE, dolda: [], stangda: [], pass: PASSTID, dygn: DYGN, egnaPlatser: [], event: [], paket: [] });
 
@@ -190,13 +193,13 @@ function gor(v, k, nu) {
     case 'nyttevent': {
       krav(typeof k.id === 'string' && /^e[a-z0-9]{6,14}$/.test(k.id), 'Fel id.'); krav(Array.isArray(k.event) && k.event.length && k.event.length <= 30, 'Kryssa i minst ett event.');
       if (val.event.some(e => e.id.startsWith(k.id))) return null;
-      const nya = k.event.map((x, i) => { const vidare = x && x.minuter === null, e = event(vidare ? { ...x, minuter: 1 } : x, krav), start = Math.max(e.start || 0, nu); krav(!e.start || e.start + e.minuter * 60e3 > nu, 'Den tiden har redan varit.'); return { id: k.id + 'x' + i, typ: e.typ, procent: e.procent, visa: e.visa, start: e.start || start, slut: vidare ? null : (e.start || start) + e.minuter * 60e3, vidare }; });
+      const nya = k.event.map((x, i) => { const vidare = x && x.minuter === null, e = event(vidare ? { ...x, minuter: 1 } : x, krav), start = Math.max(e.start || 0, nu); krav(!e.start || e.start + e.minuter * 60e3 > nu, 'Den tiden har redan varit.'); return { id: k.id + 'x' + i, typ: e.typ, procent: e.procent, visa: e.visa, ...bossdel(e), start: e.start || start, slut: vidare ? null : (e.start || start) + e.minuter * 60e3, vidare }; });
       val.event = [...pagar(), ...nya.map(({ vidare, ...e }) => e)]; krav(val.event.length <= MAX_EVENT, `Det går att ha högst ${MAX_EVENT} event samtidigt.`);
       logg = 'Startade för alla: ' + nya.map(e => eventtext(e, e.vidare ? null : Math.round((e.slut - e.start) / 60e3))).join(', '); break;
     }
     case 'andraevent': {
       val.event = pagar(); const e = val.event.find(e => e.id === k.id); krav(e, 'Det eventet är redan slut.');
-      if (k.procent !== undefined) e.procent = event({ event: e.typ, procent: k.procent, minuter: 1 }, krav).procent;
+      if (k.procent !== undefined) e.procent = event({ ...e, event: e.typ, procent: k.procent, minuter: 1 }, krav).procent;
       if (k.visa !== undefined) e.visa = !!k.visa;
       if (k.forlang !== undefined) { krav(e.slut !== null, 'Det eventet gäller redan tills vidare.'); krav(Number.isInteger(k.forlang) && k.forlang >= 1 && k.forlang <= 43200, 'Skriv en tid mellan 1 minut och 30 dygn.'); e.slut += k.forlang * 60e3; }
       logg = 'Ändrade för alla: ' + eventtext(e) + (k.forlang ? `, ${k.forlang} min längre` : '') + (k.visa === undefined ? '' : e.visa ? ', syns' : ', dolt'); break;
@@ -207,7 +210,7 @@ function gor(v, k, nu) {
     }
     case 'sparapaket': {
       const namn = String(k.namn ?? '').replace(/\s+/g, ' ').trim().slice(0, 30); krav(namn, 'Skriv ett namn på paketet.'); krav(Array.isArray(k.event) && k.event.length && k.event.length <= 30, 'Kryssa i minst ett event.');
-      const rader = k.event.map(x => { const vidare = x && x.minuter === null, e = event(vidare ? { ...x, minuter: 1, start: undefined } : { ...x, start: undefined }, krav); return { event: e.typ, procent: e.procent, minuter: vidare ? null : e.minuter, visa: e.visa }; });
+      const rader = k.event.map(x => { const vidare = x && x.minuter === null, e = event(vidare ? { ...x, minuter: 1, start: undefined } : { ...x, start: undefined }, krav); return { event: e.typ, procent: e.procent, minuter: vidare ? null : e.minuter, visa: e.visa, ...bossdel(e) }; });
       val.paket = [...val.paket.filter(p => nyckel(p.namn) !== nyckel(namn)), { namn, event: rader }]; krav(val.paket.length <= MAX_PAKET, `Det går att ha högst ${MAX_PAKET} paket.`); break;
     }
     case 'tabortpaket': val.paket = val.paket.filter(p => p.namn !== k.namn); break;
@@ -232,7 +235,7 @@ function gor(v, k, nu) {
   return { val, sparade, forst, sist, logg };
 }
 
-const eventtext = (e, minuter) => `${e.typ} ${e.procent} %` + (minuter === undefined ? '' : minuter === null ? ' tills vidare' : ` i ${minuter} min`);
+const eventtext = (e, minuter) => (e.boss ? 'bossen ' + (BOSSAR.find(b => b.id === e.boss) || { namn: e.boss }).namn + (e.omrade ? ` (${e.omrade})` : '') : `${e.typ} ${e.procent} %`) + (minuter === undefined ? '' : minuter === null ? ' tills vidare' : ` i ${minuter} min`);
 const gavotext = g => ({ event: () => 'liveevent: ' + eventtext({ ...g, typ: g.event }, g.minuter) + (g.visa ? '' : ', dolt'), avsluta: () => 'slut på liveevent', nasta: () => 'nästa fångst: ' + g.sp, haj: () => ({ vit: 'vit haj på nästa kast', mork: 'mörk haj på nästa kast', ingen: 'ingen haj på nästa kast' })[g.haj], lamna: () => 'tillbaka det som togs',
   ta: () => ({ pengar: () => g.antal === undefined ? 'alla pengar' : g.antal.toLocaleString('sv-SE') + ' kr', sak: () => 'utrustning: ' + g.sak, omrade: () => 'område: ' + g.omrade, hink: () => g.fisk ? 'en fisk i hinken: ' + g.fisk[0] : 'allt i hinken', akv: () => g.fisk ? 'en fisk i akvariet: ' + g.fisk[0] : 'allt i akvariet' })[g.vad](), pengar: () => g.antal.toLocaleString('sv-SE') + ' kr', sak: () => 'utrustning: ' + g.sak, omrade: () => 'område: ' + g.omrade, fisk: () => 'en fisk: ' + g.sp, tur: () => `${g.procent} % extra tur i ${g.minuter} min`,
   rea: () => `${g.procent} % rabatt på båtar i ${g.minuter} min`, flytta: () => 'flyttad båt', namn: () => 'nytt namn', omladdning: () => 'en omladdning av spelet' })[g.typ]();
@@ -308,7 +311,7 @@ function lage(v, nu) {
     nu, app: v.app && v.app.v ? { v: v.app.v, nr: v.app.nr, t: v.app.t } : null,      // den senaste versionen av spelet
     vaken, spelare, bottar, inne: val.inne, pass: val.pass, dygn: val.dygn,
     borttagna: alla.filter(B => val.bottar[B.id] && val.bottar[B.id].borta).map(B => ({ id: B.id, namn: B.namn, level: levelVid(B.start) })),
-    event: val.event.filter(e => e.slut === null || e.slut > nu), paket: val.paket,
+    event: val.event.filter(e => e.slut === null || e.slut > nu), paket: val.paket, bossar: kommande(nu, 4),
     platser: platserNu(nu, val.egnaPlatser).finns.map(p => ({ id: p.id, typ: p.typ, x: p.x, y: p.y, antal: p.antal, fran: Math.round(p.fran), till: Math.round(p.till), egen: p.id[0] === 'm' })),
     dolda: val.dolda, stangda: val.stangda.filter(s => s.till > nu).map(({ id, namn, till }) => ({ id, namn, till })),
     granser: { level: LEVEL_MAX, bottar: MAX_BOTTAR, inne: MAX_INNE, omraden: OPPET_MAX, batar: BATTYPER, event: EVENT },

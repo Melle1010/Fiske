@@ -6,6 +6,7 @@
 //
 // Gåvor ({ id, typ, … }) väntar här tills spelet har svarat att de har kommit fram. Se gava() för vad som går.
 import { rentNamn, RESERV } from './namn.js';
+import { BOSSAR, STALLEN } from './bossdata.js';
 
 export const GLOM = 180 * 864e5;            // så länge sparas en spelare som inte har varit inne
 const MAX_SPELARE = 5000, NYA_PER_NAT = 15; // nya spelare per nätadress och timme
@@ -13,7 +14,7 @@ const SPARA = 60e3;                         // det senaste skrivs högst så hä
 // Liveeventen i spelet (TYPER i prototyp/live.js, test/live.js kollar att de är lika) och högsta procent för varje
 export const EVENT = {
   extratur: 500, arttur: 500, nyaarter: 1000, storfisk: 500, varianter: 500, stjarnfall: 10000, napp: 500, flerfisk: 300, guldfiske: 500, diamantfiske: 500, hajfri: 500,
-  fiskpris: 500, akvarium: 1000, batrea: 90, sporea: 90, betesrea: 90, kortrea: 90, allrea: 90, merxp: 1000, medvind: 100,
+  fiskpris: 500, akvarium: 1000, batrea: 90, sporea: 90, betesrea: 90, kortrea: 90, allrea: 90, merxp: 1000, medvind: 100, boss: 500,
 };
 // gåvor som äldre versioner av spelet inte förstår: de väntar tills spelet har laddat om (KAN i prototyp/gavor.js)
 const NYARE = { event: 2, avsluta: 2, nasta: 2, haj: 3, ta: 3, lamna: 3 };
@@ -74,7 +75,7 @@ export class Register {
       level: hel(r.level, 999), xp: hel(r.xp), pengar: hel(r.pengar), tid, start: hel(r.start), fiskar: antal, arter: fiskar.length, spo: ord(r.spo), bete: ord(r.bete), bat: ord(r.bat), omr: lista(r.omr, 20, ord),
       kg: hel(r.kg), kombo: hel(r.kombo), kassa: hel(r.kassa), tjanat: hel(r.tjanat), hinkN: hel(r.hinkN), hinkV: hel(r.hinkV), stoppat: namn === RESERV && r.namn !== RESERV,
       kan: hel(r.kan, 99), haj: ord(r.haj), version: Array.isArray(r.version) && ord(r.version[0]) ? { v: ord(r.version[0]), nr: hel(r.version[1], 1e6), t: hel(r.version[2], 1e11) } : null, besok: (forr.besok || 0) + (ny && (!forr.besok || nu - p.senast > 6e5) ? 1 : 0), x: plats[0] || forr.x || 0, y: plats[1] || forr.y || 0,
-      event: lista(r.event, 40, e => { const fran = e && ord(e.typ) ? Date.parse(e.start) : NaN; return Number.isFinite(fran) ? { id: ord(e.id) || ord(e.typ) + fran, typ: ord(e.typ), procent: hel(e.procent, 1e4), fran, till: fran + tal(e.timmar, 1e4) * 36e5, visa: e.visa !== false } : null; }),
+      event: lista(r.event, 40, e => { const fran = e && ord(e.typ) ? Date.parse(e.start) : NaN; return Number.isFinite(fran) ? { id: ord(e.id) || ord(e.typ) + fran, typ: ord(e.typ), procent: hel(e.procent, 1e4), fran, till: fran + tal(e.timmar, 1e4) * 36e5, visa: e.visa !== false, ...bossdel(e) } : null; }),
     };
     const sedda = new Set((p.stor.fangster || []).map(f => f[6]));
     p.stor = {
@@ -86,7 +87,7 @@ export class Register {
     return p;
   }
   // gåvorna som väntar och som spelarens version av spelet förstår
-  attGe(p) { return p.admin.gavor.filter(g => !((NYARE[g.typ] || (g.antal && g.typ === 'fisk' ? 2 : 0)) > (p.kort.kan || 0))); }
+  attGe(p) { return p.admin.gavor.filter(g => !((g.boss ? 4 : NYARE[g.typ] || (g.antal && g.typ === 'fisk' ? 2 : 0)) > (p.kort.kan || 0))); }
   // spelet har tagit emot gåvor
   fatt(nr, ids, nu) {
     const p = this.hamta(nr); if (!p || !Array.isArray(ids)) return;
@@ -140,13 +141,16 @@ function zon(t) {
   return Date.UTC(d.year, d.month - 1, d.day, d.hour, d.minute, d.second) - Math.floor(t / 1000) * 1000;
 }
 
-// Kontrollerar ett liveevent från dashboarden: { event (sorten), procent, minuter, visa, start? }. start = när det börjar (ms), annars genast.
+// Det som bara en boss har: vilken, och område om den inte ska vara där den brukar
+export const bossdel = e => ({ ...(ord(e.boss) && { boss: ord(e.boss) }), ...(ord(e.omrade) && { omrade: ord(e.omrade) }) });
+// Kontrollerar ett liveevent från dashboarden: { event (sorten), procent, minuter, visa, start?, boss?, omrade? }. start = när det börjar (ms), annars genast.
 export function event(g, krav, langst = 43200) {
   krav(g && typeof g.event === 'string' && Object.hasOwn(EVENT, g.event), 'Välj ett event.'); const hogst = EVENT[g.event];
   krav(Number.isInteger(g.procent) && g.procent >= 1 && g.procent <= hogst, `Skriv en styrka mellan 1 och ${hogst} %.`);
   krav(Number.isInteger(g.minuter) && g.minuter >= 1 && g.minuter <= langst, 'Skriv en tid mellan 1 minut och 30 dygn.');
   krav(g.start === undefined || (Number.isFinite(g.start) && g.start > 0 && g.start < 9e15), 'Välj när eventet ska börja.');
-  return { typ: g.event, procent: g.procent, minuter: g.minuter, visa: g.visa !== false, ...(g.start !== undefined && { start: Math.round(g.start) }) };
+  const boss = g.event === 'boss'; krav(!boss || BOSSAR.some(b => b.id === g.boss), 'Välj en boss.'); krav(!boss || !g.omrade || Object.hasOwn(STALLEN, g.omrade), 'Välj ett område.');
+  return { typ: g.event, procent: g.procent, minuter: g.minuter, visa: g.visa !== false, ...(boss && bossdel(g)), ...(g.start !== undefined && { start: Math.round(g.start) }) };
 }
 
 // Kontrollerar en gåva från dashboarden. fel(villkor, text) kastar felet.

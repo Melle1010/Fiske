@@ -54,7 +54,22 @@ function borja(f) {
   }
   return s.sagaNu.kraft = Math.max(1, Math.min(ORK, Math.round(s.sagaNu.kraft) || ORK));
 }
+// Melvin har bestämt de närmaste kasten i dashboarden (gavor.js). vad = en sagofisks id, 'slump' (helst en som saknas), 'alla' (en av varje)
+// eller 'ingen' (ångra). De ligger först i S.nasta och märks inte förrän de nappar. En fisk som man redan har börjat dra i rörs inte.
+function bestam(vad, antal = 1) {
+  const s = S(), ko = s.nasta || [], sagor = ko.filter(n => FISK[n.sp]), andra = ko.filter(n => !FISK[n.sp]), lagg = f => sagor.push({ sp: f.id });
+  if (vad === 'ingen') sagor.length = 0;
+  else if (vad === 'alla') FISKAR.forEach(lagg);
+  else for (let i = 0; i < antal; i++) {
+    const nya = FISKAR.filter(x => !(s.saga && s.saga[x.id]) && !(s.sagaNu && s.sagaNu.id === x.id) && !sagor.some(n => n.sp === x.id)), lista = nya.length ? nya : FISKAR;
+    const f = vad === 'slump' ? lista[Math.floor(Math.random() * lista.length)] : FISK[vad]; if (f) lagg(f);
+  }
+  s.nasta = [...sagor, ...andra].slice(0, 50); if (!s.nasta.length) delete s.nasta;
+  window.SPEL.spara();
+}
+// de som är bestämda, i ordning, till dashboarden. Den man har börjat dra i kommer alltid först.
+const kommande = () => [S().sagaNu, ...(S().nasta || []).map(n => ({ id: n.sp }))].filter(n => n && FISK[n.id]).map(n => n.id);
 function drag(kraft) { if (S().sagaNu) { S().sagaNu.kraft = kraft; window.SPEL.spara(); } }
 
-const Saga = window.Saga = { CHANS, ORK, VARDE, FISKAR, FISK, slump, borja, drag, nasta: '' };
+const Saga = window.Saga = { CHANS, ORK, VARDE, FISKAR, FISK, slump, borja, drag, bestam, kommande, nasta: '' };
 })();

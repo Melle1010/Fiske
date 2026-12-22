@@ -1,7 +1,7 @@
 // ================= SAMLINGAR: en pokal för varje sjö =================
 // Har man fångat alla arter som finns i en sjö får man sjöns pokal, och fiskarna man fångar där är värda lite mer för alltid.
 // En art räknas var man än fångade den, så gamla sparade spel får sina pokaler direkt (utan firande, de står i Index).
-// Syns på så få ställen som möjligt: valet Sjöar i Index, en rad när man får en ny art, firandet när en sjö blir klar
+// Syns på så få ställen som möjligt: fliken Troféer i Index, en rad när man får en ny art, firandet när en sjö blir klar
 // och sjöns namn i guld när man åker in i den.
 // Sparas i S.pokaler = { områdesid: när (ms) }. En pokal man har fått försvinner aldrig, inte ens om sjön får fler arter senare.
 (() => {
@@ -37,15 +37,19 @@ const farger = o => `--sj1:${bland(o.nyans, o.farg, .7)};--sj2:${bland(o.nyans, 
 const pokalbild = o => { const k = klar(o.id) ? 1 : antal(o) / o.arter.length; return `<span class="pokal"><img src="${o.bild}" alt="" draggable="false">${k ? `<img src="${o.bild}" alt="" draggable="false" style="clip-path:inset(${k < 1 ? 92 - 48 * k : -3}% 0 0)">` : ''}</span>`; };
 const las = '<svg class="sjo-las" viewBox="0 0 24 24" aria-label="Låst"><path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="2.6"/><rect x="4.5" y="10.5" width="15" height="11" rx="3" fill="currentColor"/></svg>';
 
-// ---------- Sjöar i Index ----------
+// ---------- Troféer i Index ----------
 function kort() {
-  return SJOAR.map(o => {
+  const klara = SJOAR.filter(o => klar(o.id)).length, alla = klara === SJOAR.length;
+  return `<div class="kort trof-topp"><h2>Dina troféer</h2>
+    <div class="prog-rad"><span>${klara} av ${SJOAR.length} sjöar klara</span><span>${Math.round(klara / SJOAR.length * 100)} %</span></div><div class="prog"><i style="width:${klara / SJOAR.length * 100}%"></i></div>
+    <p class="sub">${alla ? 'Du har alla troféer!' : `Fånga alla arter i en sjö så får du sjöns pokal, och fiskarna där blir värda ${procent} mer.`}</p></div>
+    <div class="idx-grid sjoar">` + SJOAR.map(o => {
     const n = antal(o), k = klar(o.id), kvar = o.arter.filter(a => !har(a));
     const under = k ? `<span class="sjo-text">Fisken är värd ${procent} mer</span>` : kvar.length <= 3 ? `<span class="sjo-kvar"><b>Bara ${kvar.length} kvar</b>${kvar.map(a => `<img src="${a.img}" alt="">`).join('')}</span>` : '';
     return `<button class="sjo ${k ? 'full' : ''} ${oppen(o) ? '' : 'last'}" data-sjo="${o.id}" style="${farger(o)}">${pokalbild(o)}
       <span class="sjo-info"><b class="sjo-namn">${esc(o.namn)}${oppen(o) ? '' : las}</b><span class="sjo-tal">${k ? `Alla ${o.arter.length} arter fångade` : `${n} av ${o.arter.length} arter`}</span>
       <span class="minibar"><i style="width:${k ? 100 : n / o.arter.length * 100}%"></i></span>${under}</span></button>`;
-  }).join('');
+  }).join('') + '</div>';
 }
 function oppna(id) {
   const o = sjo(id), n = antal(o), k = klar(id), el = document.createElement('div');
@@ -59,7 +63,7 @@ function oppna(id) {
   el.addEventListener('click', e => { const a = e.target.closest('[data-art]'); if (a) window.SPEL.visaArt(a.dataset.art); else if (e.target === el || e.target.closest('.stang')) el.remove(); });
   $('#lager').appendChild(el);
 }
-$('#idxGrid').addEventListener('click', e => { const b = e.target.closest('[data-sjo]'); if (b) oppna(b.dataset.sjo); });
+$('#idxTrofeer').addEventListener('click', e => { const b = e.target.closest('[data-sjo]'); if (b) oppna(b.dataset.sjo); });
 
 // raden på "NY ART!": hur långt man har kommit i sjön där fisken fångades
 function rad(f) {

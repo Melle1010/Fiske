@@ -4,8 +4,8 @@
 // Scenen byggs första gången den behövs och släpps efter en stund, så att telefonens minne räcker till resten av spelet.
 import * as THREE from './tre.js';
 
-const { byggBat, FARG, linj } = window.BAT3D, { byggSak, stallSak, klocka, TROFE } = window.BATSAKER, { byggScen, SOL } = window.BATSCEN;
-const { FARGER, MONSTER, FLAGGOR, TROFEER, PRYLAR, PLATSER, ORIGINAL_M, STANDARD, rena, malad, ritaSida, krav, arNy } = window.BATSTIL;
+const { byggBat, FARG, linj } = window.BAT3D, { byggSak, stallSak, klocka, arTrofe } = window.BATSAKER, { byggScen, SOL } = window.BATSCEN;
+const { FARGER, MONSTER, FLAGGOR, TROFEER, PRYLAR, PLATSER, ORIGINAL_M, STANDARD, rena, malad, ritaSida, krav, arNy, kop, samlat } = window.BATSTIL;
 const lerp = (a, b, k) => a + (b - a) * k, klamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const mjuk = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
 
@@ -79,10 +79,10 @@ async function ordna(direkt) {              // lägger till och tar bort saker s
   R.shadowMap.needsUpdate = true;
 }
 function landa(s) {                         // båten gungar till, ringar på vattnet, och gnistor runt en trofé
-  const p = s.inne.position, tung = TROFE.test(s.id) || s.id === 'ankare' || s.id === 'fika' ? 1 : .45;
+  const p = s.inne.position, tung = arTrofe(s.id) || s.id === 'ankare' || s.id === 'fika' ? 1 : .45;
   gung.vr += p.z * .32 * tung + .02; gung.vp += -p.x * .1 * tung; gung.vy -= .16 * tung;
   const u = scen.vatten.material.uniforms.uPlums.value; u.set(p.x * .4, p.z * .4, .5, tung);
-  if (TROFE.test(s.id)) gnistor.forEach((g, i) => { const a = i / 26 * 6.283 * 3.1, r = .16 + .1 * ((i * 7) % 5) / 5; g.position.set(p.x + Math.cos(a) * r, p.y + .1 + .4 * ((i * 11) % 7) / 7, p.z + Math.sin(a) * r); g.userData = { t: -((i * 5) % 9) * .03, v: new THREE.Vector3(Math.cos(a) * .35, .35 + .3 * ((i * 3) % 5) / 5, Math.sin(a) * .35) }; g.visible = true; });
+  if (arTrofe(s.id)) gnistor.forEach((g, i) => { const a = i / 26 * 6.283 * 3.1, r = .16 + .1 * ((i * 7) % 5) / 5; g.position.set(p.x + Math.cos(a) * r, p.y + .1 + .4 * ((i * 11) % 7) / 7, p.z + Math.sin(a) * r); g.userData = { t: -((i * 5) % 9) * .03, v: new THREE.Vector3(Math.cos(a) * .35, .35 + .3 * ((i * 3) % 5) / 5, Math.sin(a) * .35) }; g.visible = true; });
 }
 function till(vy, tidS = 1.1) {
   const v = VYER[vy] || VYER.start; kam.fran = kam.nu.map(x => x.clone ? x.clone() : x);
@@ -170,11 +170,17 @@ function rutaBild(f, s) {
   if (s.id === 'rekord' && art) return '<img data-rekord alt="">';           // tavlan har spelarens egen fisk
   return `<img src="${sakBild((f === 'flagga' ? 'flagga-' : '') + s.id)}" alt="">`;
 }
-function ritaFlik() {
-  const F = FLIKAR.find(f => f.id === flik), r = $('.bd-rutor');
+const kr = n => Math.round(n).toLocaleString('sv-SE') + ' kr', kort = n => n >= 1e6 ? n / 1e6 + ' milj.' : kr(n), pengar = () => window.SPEL.S.pengar;
+function ruta(s) {                          // det som köps visar priset i stället för ett lås. Gult = man har råd
+  const k = krav(flik, s), marke = k.klar ? '' : k.pris ? `<span class="bd-pris${k.salu && pengar() >= k.pris ? ' rad' : ''}">${kort(k.pris)}</span>` : LAS;
+  return `<button data-id="${s.id}" class="${k.klar ? '' : 'last'}${k.klar && arNy(flik, s.id) ? ' ny' : ''}"><span class="bd-bild">${rutaBild(flik, s)}${marke}</span><span class="bd-namn">${s.namn}</span></button>`;
+}
+function ritaFlik(kvar = false) {           // kvar = stå kvar där man har rullat
+  const F = FLIKAR.find(f => f.id === flik), r = $('.bd-rutor'), y = kvar ? r.scrollTop : 0, [n, alla] = samlat();
+  $('.bd-samlat').textContent = `${n} av ${alla} upplåsta`; $('.bd-slump').hidden = n < 4;
   skal.querySelectorAll('.bd-flikar button').forEach(b => b.classList.toggle('vald', b.dataset.f === flik));
-  r.className = 'bd-rutor bd-' + flik; r.scrollTop = 0;
-  r.innerHTML = F.lista.map(s => { const k = krav(flik, s); return `<button data-id="${s.id}" class="${k.klar ? '' : 'last'}${k.klar && arNy(flik, s.id) ? ' ny' : ''}"><span class="bd-bild">${rutaBild(flik, s)}${k.klar ? '' : LAS}</span><span class="bd-namn">${s.namn}</span></button>`; }).join('');
+  r.className = 'bd-rutor bd-' + flik;
+  r.innerHTML = F.lista.map(ruta).join(''); r.scrollTop = y;
   const re = r.querySelector('img[data-rekord]'); if (re) sakfoto('rekord').then(f => { re.src = f.bild.toDataURL(); }).catch(() => { re.src = sakBild('rekord'); });
   visad = null; markera();
 }
@@ -182,7 +188,10 @@ function markera() {
   const F = FLIKAR.find(f => f.id === flik), i = $('.bd-info');
   $('.bd-rutor').querySelectorAll('button').forEach(b => { const v = vald(flik, b.dataset.id); b.classList.toggle('vald', v); b.setAttribute('aria-pressed', v); b.classList.toggle('visad', visad === b.dataset.id); });
   const s = visad && F.lista.find(x => x.id === visad), k = s && krav(flik, s);
-  if (k && !k.klar) i.innerHTML = `<b>${s.namn}</b><span>${k.text}${k.mal ? ` <em>${k.nu} av ${k.mal}</em>` : ''}</span>${k.mal ? `<i class="bd-stapel"><i style="width:${Math.round(k.nu / k.mal * 100)}%"></i></i>` : ''}`;
+  const stapel = (nu, mal) => `<i class="bd-stapel"><i style="width:${Math.min(100, Math.floor(nu / mal * 100))}%"></i></i>`, n = x => x.toLocaleString('sv-SE');
+  if (k && k.salu && pengar() >= k.pris) i.innerHTML = `<b>${s.namn}</b><button class="knapp guld liten bd-kop"><span>Köp för ${kr(k.pris)}</span></button>`;
+  else if (k && k.salu) i.innerHTML = `<b>${s.namn}</b><span>${k.text}, <em>du har ${kr(pengar())}</em></span>${stapel(pengar(), k.pris)}`;
+  else if (k && !k.klar) i.innerHTML = `<b>${s.namn}</b><span>${k.text}${k.mal ? ` <em>${n(k.nu)} av ${n(k.mal)}</em>` : ''}</span>${k.mal ? stapel(k.nu, k.mal) : ''}`;
   else {
     const namn = F.lista.filter(x => vald(flik, x.id)).map(x => x.namn), rubrik = { farg: 'Båtens färg', monster: 'Mönster på sidan', flagga: 'Flagga i aktern', trofe: 'Troféer på båten', pryl: 'Prylar på båten' }[flik], antal = { trofe: PLATSER, pryl: PRYLAR.length }[flik];
     i.innerHTML = `<b>${rubrik}</b><span>${antal ? `${namn.length} av ${antal}` : namn[0]}</span>`;
@@ -207,11 +216,17 @@ function valj(id) {
   }
   markera();
 }
+function kopSak() {                         // köpt: den sätts på båten direkt
+  const id = visad, knapp = $('.bd-kop'); if (!id || !kop(flik, id)) return;
+  const [x, y] = window.SPEL.centrum(knapp); try { window.SPEL.LJ.kop(); } catch (e) {} window.SPEL.burst(x, y, 14, { form: 'mynt', fart: 7, upp: 5, st: 8, liv: 50 });
+  ritaFlik(true); valj(id);
+}
 let turordning = [0, 1, 2];
 const slump = l => l[Math.floor(Math.random() * l.length)];
 function slumpa() {                         // en hel design på en gång, bara av sånt man har låst upp
   const har = (typ, l) => l.filter(s => krav(typ, s).klar), blanda = l => l.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1].id), t = blanda(har('trofe', TROFEER)).slice(0, PLATSER);
-  stil = { farg: slump(har('farg', FARGER).filter(f => f.id !== stil.farg)).id, monster: slump(har('monster', MONSTER)).id, flagga: slump(har('flagga', FLAGGOR).slice(1)).id, trofeer: Array.from({ length: PLATSER }, (_, i) => t[i] || null), prylar: blanda(har('pryl', PRYLAR)).slice(0, 2 + Math.floor(Math.random() * 3)) };
+  const annan = (typ, l, nu) => (slump(har(typ, l).filter(x => x.id !== nu)) || { id: nu }).id;      // helst en annan än den man har
+  stil = { farg: annan('farg', FARGER, stil.farg), monster: slump(har('monster', MONSTER)).id, flagga: (slump(har('flagga', FLAGGOR).slice(1)) || FLAGGOR[0]).id, trofeer: Array.from({ length: PLATSER }, (_, i) => t[i] || null), prylar: blanda(har('pryl', PRYLAR)).slice(0, 2 + Math.floor(Math.random() * 3)) };
   turordning = [0, 1, 2]; kvallMal = 0; mala(); ordna(); till('start', 1.4); if (flik === 'monster') ritaFlik(); else { visad = null; markera(); }
 }
 
@@ -232,11 +247,11 @@ function styrning(el) {
 // ---------- öppna och stänga ----------
 function bygg() {
   skal = document.createElement('div'); skal.className = 'bd'; skal.setAttribute('role', 'dialog'); skal.setAttribute('aria-label', 'Båtens utseende');
-  skal.innerHTML = `<div class="bd-scen"><canvas aria-label="Din båt i 3D. Dra för att vrida den."></canvas><button class="bd-slump"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y="5" width="30" height="30" rx="8" fill="none" stroke="currentColor" stroke-width="3.4"/><g fill="currentColor"><circle cx="13.5" cy="13.5" r="3"/><circle cx="26.5" cy="13.5" r="3"/><circle cx="20" cy="20" r="3"/><circle cx="13.5" cy="26.5" r="3"/><circle cx="26.5" cy="26.5" r="3"/></g></svg><span>Slumpa</span></button></div>
+  skal.innerHTML = `<div class="bd-scen"><canvas aria-label="Din båt i 3D. Dra för att vrida den."></canvas><button class="bd-slump"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y="5" width="30" height="30" rx="8" fill="none" stroke="currentColor" stroke-width="3.4"/><g fill="currentColor"><circle cx="13.5" cy="13.5" r="3"/><circle cx="26.5" cy="13.5" r="3"/><circle cx="20" cy="20" r="3"/><circle cx="13.5" cy="26.5" r="3"/><circle cx="26.5" cy="26.5" r="3"/></g></svg><span>Slumpa</span></button><div class="bd-samlat"></div></div>
     <div class="bd-panel"><div class="bd-flikar">${FLIKAR.map(f => `<button data-f="${f.id}">${f.ikon}<span>${f.namn}</span></button>`).join('')}</div><div class="bd-info" aria-live="polite"></div><div class="bd-rutor"></div><button class="knapp gron bd-klar"><span>Klar</span></button></div>`;
   document.body.appendChild(skal);
   $('.bd-flikar').onclick = e => { const b = e.target.closest('[data-f]'); if (!b || b.dataset.f === flik) return; flik = b.dataset.f; kvallMal = 0; ritaFlik(); till(flik); };
-  $('.bd-rutor').onclick = e => { const b = e.target.closest('[data-id]'); if (b) valj(b.dataset.id); };
+  $('.bd-rutor').onclick = e => { const b = e.target.closest('[data-id]'); if (b) valj(b.dataset.id); }; $('.bd-info').onclick = e => { if (e.target.closest('.bd-kop')) kopSak(); };
   $('.bd-klar').onclick = stang; $('.bd-slump').onclick = slumpa; styrning($('canvas'));
 }
 async function oppna(o) {

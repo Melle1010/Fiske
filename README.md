@@ -45,7 +45,7 @@ Den sista i varje grupp är nästan omöjlig att få (1 på 25 000 fiskar med st
 
 ## Båtens utseende
 
-I Butik, under Båtar, designar man sin båt i 3D med färger, mönster, flaggor, troféer och prylar (`prototyp/batstil.js`). Det kostar inget och gör inte båten bättre. Allt om det står i `batdesign/LASMIG.md`. Test: `node test/batstil.js`.
+I Butik, under Båtar, designar man sin båt i 3D med färger, mönster, flaggor, troféer och prylar (`prototyp/batstil.js`). De 58 sakerna låses upp genom att spela, och några köps. Inget gör båten bättre. Allt om det står i `batdesign/LASMIG.md`. Test: `node test/batstil.js`.
 
 ## Pokaler för hela samlingar
 

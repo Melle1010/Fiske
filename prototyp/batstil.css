@@ -6,6 +6,8 @@
 .bd.redo .bd-scen canvas{opacity:1}
 .bd-scen canvas:active{cursor:grabbing}
 .bd-slump{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;width:76px;height:76px;border:none;border-radius:24px;background:#fff;color:#7a3fb0;box-shadow:0 4px 0 var(--kant);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:15px;font-weight:900;cursor:pointer}
+.bd-slump[hidden]{display:none}
+.bd-samlat{position:absolute;top:max(14px,env(safe-area-inset-top));left:max(14px,env(safe-area-inset-left));padding:7px 14px;border-radius:18px;background:rgba(255,255,255,.86);color:var(--ink);font-size:16px;font-weight:800;pointer-events:none}
 .bd-slump svg{width:34px;height:34px}
 .bd-slump:active{transform:translateY(4px);box-shadow:none}
 .bd-slump:active svg{transform:rotate(40deg)}
@@ -17,7 +19,7 @@
 .bd-flikar button.vald{background:var(--bla);color:#fff}
 .bd-info{position:relative;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 12px;padding:10px 8px 8px;min-height:44px;font-size:17px;color:var(--ink2);line-height:1.25}
 .bd-info b{font-size:20px;font-weight:900;color:var(--ink)}
-.bd-info em{font-style:normal;color:var(--ink)}
+.bd-info em{font-style:normal;color:var(--ink);white-space:nowrap}
 .bd-stapel{flex:0 0 100%;height:9px;margin-top:6px;border-radius:9px;background:#fff;overflow:hidden}
 .bd-stapel i{display:block;height:100%;border-radius:9px;background:var(--gron)}
 .bd-rutor{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:min-content;gap:9px;padding:2px 3px 12px;scrollbar-width:none}
@@ -40,11 +42,15 @@ i.bd-farg.metall{background:linear-gradient(125deg,rgba(255,255,255,.95) 8%,tran
 i.bd-farg.yta1{background:radial-gradient(circle at 34% 28%,#fff,transparent 42%),conic-gradient(from 40deg,#ffd9ec,#d8e6ff,#d6fff0,#fff6d2,#ffd9ec)}
 i.bd-farg.yta2{background:radial-gradient(circle at 34% 26%,rgba(255,255,255,.6),transparent 34%),linear-gradient(130deg,#0b2a4a 8%,#12c78a 38%,#0c5a70 55%,#7a35d0 80%,#0b1c4a)}
 .bd-rutor .last{background:#eef2f6;color:var(--ink2);box-shadow:0 3px 0 #d5dde6}
-.bd-rutor .last .bd-bild>:not(.bd-las){filter:grayscale(1);opacity:.5}
+.bd-rutor .last .bd-bild>:not(.bd-las){filter:saturate(.7);opacity:.55}
+.bd-farg .last .bd-bild>:not(.bd-las){filter:none;opacity:.8}
 .bd-rutor .last.visad{border-color:#8fa0b4}
 .bd-rutor .ny .bd-bild::before{content:"Ny";position:absolute;left:0;top:-2px;z-index:1;padding:1px 9px;border-radius:12px;background:#c9302c;color:#fff;font-size:14px;font-weight:900}
 .bd-las{position:absolute;right:2px;bottom:-3px;width:27px;height:27px;border-radius:50%;background:#4a5d78;color:#fff;display:flex;align-items:center;justify-content:center}
 .bd-las svg{width:16px;height:16px}
+.bd-rutor .last .bd-bild>.bd-pris{position:absolute;right:50%;bottom:-3px;transform:translateX(50%);padding:1px 9px;border-radius:12px;background:#4a5d78;color:#fff;font-size:14px;line-height:1.4;font-weight:900;white-space:nowrap;filter:none;opacity:1}
+.bd-rutor .last .bd-bild>.bd-pris.rad{background:#ffd34d;color:#5a3a00}
+.knapp.bd-kop{min-height:46px;padding-left:18px;padding-right:18px}
 .bd-klar{flex:none;min-height:62px;font-size:26px;margin-top:4px}
 
 /* större skärmar, stående: fler rutor i bredd */
@@ -82,4 +88,7 @@ i.bd-farg.yta2{background:radial-gradient(circle at 34% 26%,rgba(255,255,255,.6)
 @media (prefers-reduced-motion:reduce){.bd,.bd *{animation:none}}
 
 /* smala rutor: namnen ska få plats */
-@media (max-width:350px),(orientation:landscape) and (max-width:860px){.bd-rutor button{font-size:13.5px;padding-left:1px;padding-right:1px}}
+@media (max-width:350px),(orientation:landscape) and (max-width:860px){.bd-rutor button{font-size:13.5px;padding-left:1px;padding-right:1px}.bd-rutor .last .bd-bild>.bd-pris{font-size:12.5px;padding:1px 5px}}
+.sak-knapp [data-utseende].nytt{overflow:visible}
+.sak-knapp [data-utseende].nytt span{position:static}
+.sak-knapp [data-utseende].nytt span::after{content:"Ny";position:absolute;right:-5px;top:-9px;padding:2px 10px;border-radius:13px;background:#c9302c;color:#fff;font-size:15px;font-weight:900;line-height:1.3}

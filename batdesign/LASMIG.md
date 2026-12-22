@@ -2,17 +2,18 @@
 
 I Butik, under Båtar, får båten man använder knappen **Ändra utseende**. Den öppnar en helskärm med båten i 3D och fem flikar. `batdesign.mp4` är filmen från förslaget, och `bilder/` har skärmbilder. Själva spelet ligger i `prototyp/`.
 
-| Flik | Vad man väljer |
-| --- | --- |
-| Färg | 16 färger. Silver, Guld, Pärlemor och Norrsken låses upp av ovanliga fiskar. |
-| Mönster | 9 stycken, bland annat Vågor, Lågor och Hajgap. |
-| Flagga | 11 val, från Sverige till Pirat och Guldflagga. |
-| Troféer | Pokaler från sjöarna, bossarna, hajkäften och ens tyngsta fisk. Tre får plats. |
-| Prylar | 8 stycken, till exempel livboj, blomlåda, fiskmås och ljusslinga. Alla får plats samtidigt. |
+| Flik | Antal | Vad man väljer |
+| --- | --- | --- |
+| Färg | 16 | Från Ljusblå och Vit till Guld, Pärlemor och Norrsken. |
+| Mönster | 9 | Bland annat Vågor, Lågor och Hajgap. |
+| Flagga | 11 | Från Sverige till Pirat och Guldflagga. |
+| Troféer | 17 | Pokalerna man har fått för alla arter i en sjö, bossarna, tre hajkäftar, två sagofiskar och ens tyngsta fisk. Tre får plats. |
+| Prylar | 8 | Till exempel lykta, blomlåda, fiskmås och ljusslinga. Alla får plats samtidigt. |
 
-- Allt är bara utseende. Inget kostar pengar och inget gör båten bättre eller sämre. Köper man en ny båt följer utseendet med.
+- Allt utom den vanliga båten låses upp (Melvin 2026-12-22): 58 saker, genom fångster, vissa arter och varianter, level, nätter, hajar, bossar, sagofiskar, områden, sjöarnas pokaler och köp. Några kommer i början, och resten är något att samla på när allt annat är klart. Kraven står i listorna i `batstil.js` (`krav`).
+- Allt är bara utseende. Inget gör båten bättre eller sämre. Silver och Guld (2 och 5 miljoner) går att köpa först när alla spön, beten och båtar är köpta, så att ingen lägger pengar på färg som skulle ha räckt till ett bättre spö. Guldhajen tar ungefär en tiondel av pengarna varje gång, så dyrare än så går det knappt att spara ihop till. Köper man en ny båt följer utseendet med.
 - Man vrider båten genom att dra med fingret. **Slumpa** ger en slumpad båt av det man har låst upp. Tar man en fjärde trofé byts den äldsta ut.
-- En låst sak visar vad som krävs och hur långt man har kommit. Det man har låst upp en gång har man alltid kvar.
+- En låst sak visar vad som krävs och hur långt man har kommit, eller priset. Det man har låst upp en gång har man alltid kvar. Uppe till vänster står hur många man har. Knappen i butiken får en röd lapp när det finns något nytt.
 - Utseendet syns i butiken, på kartan och i 3D-vyn när man fiskar, och andra spelare ser det. Lyktan och ljusslingan lyser på natten (`DYGN.morker` i `prototyp/dygn.js`).
 
 ## Filerna i `prototyp/`
@@ -25,11 +26,15 @@ I Butik, under Båtar, får båten man använder knappen **Ändra utseende**. De
 | `pov3d.js` | Färgen och mönstret på båtens sida (`batMat`, `sidTex`), sakerna (`byggSaker`) och ljuset från lyktorna (`lys`). |
 | `img/batstil/` | Båtarnas ytor (görs om med `python3 batdesign/verktyg/rita_ytor.py`), bilderna av sakerna och bottarnas färdiga båtar. |
 
-I det sparade spelet: `S.batstil` (utseendet), `S.batUpp` (upplåsta saker, 0 = ny) och `S.batMott` (hajen och bossarna man har mött). Alla får saknas.
+I det sparade spelet: `S.batstil` (utseendet), `S.batUpp` (upplåsta saker, 0 = ny) och `S.batMott` (hajar man har mött, bossar man har fångat och fiskar på natten). Resten räknas ur det som redan sparas, så den som har spelat länge får sina saker direkt. Alla får saknas.
+
+## Hur lång tid tar det?
+
+`BATSAK=180 node balans/simulera.js 12` låter tolv simulerade spelare spela i 180 timmar och skriver ut när varje sak låses upp. Senast (2026-12-22): 10 saker efter en timme, 23 efter fem, 38 efter tjugo, 43 när allt annat i spelet är köpt (ungefär 29 timmar), 50 efter femtio och 55 efter hundra. Ändra kraven i listorna och kör igen.
 
 ## Lägga till en färg, flagga, trofé eller pryl
 
-1. Lägg den i listan i `batstil.js`, och bygg den i `batsaker.js` om det är en sak.
+1. Lägg den i listan i `batstil.js` med ett `krav`, och bygg den i `batsaker.js` om det är en sak. En ny sorts krav behöver en rad i `MATT` och en i `TEXT`.
 2. `node test/sparfiler.js --lagg-till`. Ta aldrig bort eller byt namn på ett id.
 3. Är det en flagga, trofé eller pryl: `node prototyp/verktyg/rita_batsaker.js`. Används en ny del ur `THREE`: `sh prototyp/verktyg/bygg_tre.sh`.
 4. `python3 dashboard/bygg.py` och publicera dashboarden, så att den kan ge saken och skriva ut namnet.
@@ -39,4 +44,4 @@ Ser en båt eller sak annorlunda ut än förut: höj numret i `LAGER` i `batstil
 
 ## Bottarna
 
-Bottarnas utseenden står i `server/src/bottstil.js`. Bilderna är ritade i förväg (`img/batstil/fardiga/`), så att telefonerna slipper göra det. Efter en ändring där: `node prototyp/verktyg/rita_bottbatar.js`, lägg ut spelet och sedan servern.
+Bottarnas utseenden står i `server/src/bottstil.js`. Bilderna är ritade i förväg (`img/batstil/fardiga/`), så att telefonerna slipper göra det. De har bara saker som en spelare hade hunnit få med samma båt (`TIM`). Efter en ändring där: `node prototyp/verktyg/rita_bottbatar.js`, lägg ut spelet och sedan servern.

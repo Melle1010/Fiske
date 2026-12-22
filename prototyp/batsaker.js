@@ -107,17 +107,17 @@ async function pokal(id) {
   const grov = fin < 1, o = window.Samlingar.SJOAR.find(x => x.id === id), im = await lasBild(o.fisk.img); if (document.fonts) await document.fonts.load('900 40px Nunito').catch(() => {});
   const g = window.Pokal3D.bygg({ namn: o.namn, farg: o.farg, bild: im, grov }), ut = grupp(g); g.scale.setScalar(.122); g.traverse(o => { o.castShadow = !!o.isMesh; }); return ut;
 }
-async function staty(src, langd, metall, boj, text, tjock = .62) {
-  const f = fiskkropp(await lasBild(src), langd, tjock, boj, metall), g = new THREE.Group(), trad = std(metall.farg, metall.matt, 1, { emissive: linj(metall.sken || 0) });
+async function staty(src, langd, metall, boj, text, tjock = .62, levande = false) {      // levande = fisken har sina egna färger, och bara vågorna är av metall
+  const f = fiskkropp(await lasBild(src), langd, tjock, boj, levande ? null : metall), g = new THREE.Group(), trad = std(metall.farg, metall.matt, 1, { emissive: linj(metall.sken || 0) });
   f.rotation.z = .34; f.position.y = .31; g.add(f, M(svarv([[0, 0], [.13, 0], [.13, .014], [.12, .022], [.112, .066], [.1, .076], [0, .076]], 56), SOCKEL()));
   // vågor under fisken som håller upp den
   for (let k = 0; k < 3; k++) { const a = k * 2.1 + .4; g.add(M(slang([V(Math.cos(a) * .085, .07, Math.sin(a) * .085), V(Math.cos(a + .5) * .07, .13, Math.sin(a + .5) * .07), V(Math.cos(a + 1.1) * .03, .2, Math.sin(a + 1.1) * .03), V(.0, .275, 0)], .011), trad)); }
   const p = plat(.13, .034, text); p.position.set(0, .042, .121); p.rotation.x = -.12; g.add(p); return g;
 }
-function hajkaft() {                        // hajens käkar, uppspända på en träsköld
-  const g = new THREE.Group(), ben = std(0xe6dabd, .55), tand = lack(0xffffff, { roughness: .18 }), t = new THREE.Group(), R = [.2, .17];
+function hajkaft(ben = std(0xe6dabd, .55), tra = 0x5a2f1b, namn = 'HAJEN') {      // hajens käkar, uppspända på en träsköld
+  const g = new THREE.Group(), tand = lack(0xffffff, { roughness: .18 }), t = new THREE.Group(), R = [.2, .17];
   const skold = new THREE.Shape(); skold.moveTo(0, -.245); skold.bezierCurveTo(-.17, -.2, -.25, -.06, -.245, .19); skold.quadraticCurveTo(-.12, .2, 0, .245); skold.quadraticCurveTo(.12, .2, .245, .19); skold.bezierCurveTo(.25, -.06, .17, -.2, 0, -.245);
-  t.add(M(new THREE.ExtrudeGeometry(skold, { depth: .016, bevelSize: .012, bevelThickness: .01, bevelSegments: 4, curveSegments: 24 }), lack(0x5a2f1b, { roughness: .4 }), 0, 0, -.05));
+  t.add(M(new THREE.ExtrudeGeometry(skold, { depth: .016, bevelSize: .012, bevelThickness: .01, bevelSegments: 4, curveSegments: 24 }), lack(tra, { roughness: .4 }), 0, 0, -.05));
   // två bågar som möts i mungiporna: överkäken bred och hög, underkäken smalare och framskjuten
   const bage = upp => Array.from({ length: 17 }, (_, i) => { const a = Math.PI * i / 16, c = Math.cos(a), s = Math.sin(a); return V(c * lerp(R[0], R[upp > 0 ? 0 : 1], s), .005 + upp * s ** .8 * (upp > 0 ? .155 : .165), s * (upp > 0 ? .02 : .055)); });
   for (const upp of [1, -1]) {
@@ -128,7 +128,7 @@ function hajkaft() {                        // hajens käkar, uppspända på en 
     }
   }
   for (const s of [-1, 1]) t.add(M(klot(.034), ben, s * R[0], .005, 0));
-  t.position.y = .3; t.rotation.x = -.16; g.add(t, M(rundLada(.3, .05, .16, .015), SOCKEL(), 0, .025, -.01)); const p = plat(.15, .034, 'HAJEN'); p.position.set(0, .026, .073); g.add(p);
+  t.position.y = .3; t.rotation.x = -.16; g.add(t, M(rundLada(.3, .05, .16, .015), SOCKEL(), 0, .025, -.01)); const p = plat(namn.length > 6 ? .19 : .15, .034, namn); p.position.set(0, .026, .073); g.add(p);
   return g;
 }
 async function rekord(src, namn) {          // den tyngsta fisken man har fångat, på en trätavla
@@ -210,12 +210,15 @@ function hav() {                            // håven, ligger över en toft
 
 // ---------- alla saker och var de sitter ----------
 const BILD = 'img/';
+const GULD = { farg: 0xffc963, matt: .25, sken: 0x4a2600 };
 const BYGG = {
-  gadda: () => staty(BILD + 'boss/gadda.webp', .74, { farg: 0xffc963, matt: .25, sken: 0x4a2600 }, .85, 'STORGÄDDAN'), mal: () => staty(BILD + 'boss/mal.webp', .68, { farg: 0xf0f2f4, matt: .3 }, .8, 'JÄTTEMALEN', .85), stor: () => staty(BILD + 'boss/stor.webp', .76, { farg: 0xc6ced8, matt: .24 }, .8, 'URSTÖREN', .8),
-  haj: hajkaft, rekord(art) { const SP = window.SPEL.SP, f = SP[art] || SP.gadda; return rekord(f.img, f.namn.toUpperCase()); },
+  gadda: () => staty(BILD + 'boss/gadda.webp', .74, GULD, .85, 'STORGÄDDAN'), mal: () => staty(BILD + 'boss/mal.webp', .68, { farg: 0xf0f2f4, matt: .3 }, .8, 'JÄTTEMALEN', .85), stor: () => staty(BILD + 'boss/stor.webp', .76, { farg: 0xc6ced8, matt: .24 }, .8, 'URSTÖREN', .8),
+  haj: () => hajkaft(), svartkaft: () => hajkaft(std(0x2b3038, .3, .75), 0x15171c, 'MÖRKA HAJEN'), guldkaft: () => hajkaft(std(0xffc75a, .24, 1, { emissive: linj(0x3a1e00) }), 0x5c1420, 'GULDHAJEN'),
+  drake: () => staty(BILD + 'saga/drakgaddan-stor.webp', .8, GULD, .7, 'DRAKGÄDDAN', .6, true), kung: () => staty(BILD + 'saga/sjokungen-stor.webp', .76, GULD, .6, 'SJÖKUNGEN', .6, true),
+  rekord(art) { const SP = window.SPEL.SP, f = SP[art] || SP.gadda; return rekord(f.img, f.namn.toUpperCase()); },
   lykta, slinga: (art, bat) => slinga(bat), livboj, mas, blommor, fika, ankare, hav,
 };
-const TROFE = /^(pokal-|gadda$|mal$|stor$|haj$|rekord$)/;
+const arTrofe = id => window.BATSTIL.TROFEER.some(t => t.id === id);
 // id som i listorna i batstil.js, men flaggorna heter flagga-<id>. art = fisken på rekordtavlan
 async function byggSak(id, art, bat) {
   const g = id.startsWith('flagga-') ? flagga(id.slice(7)) : id.startsWith('pokal-') ? await pokal(id.slice(6)) : await BYGG[id](art, bat);
@@ -225,7 +228,7 @@ async function byggSak(id, art, bat) {
 function stallSak(g, id, bat, plats = 0) {
   const s = (x, y, z, r = 0, rx = 0) => { g.position.set(x, y, z); g.rotation.set(rx, r, 0, 'YXZ'); };
   if (id.startsWith('flagga-')) { const p = bat.kant(.905, 3.5); s(p.x, p.y, p.z); g.rotation.z = .1; return; }
-  if (TROFE.test(id)) {
+  if (arTrofe(id)) {
     const [x, z, r] = [[bat.dack ? 1.52 : 1.07, 0, .5], [-1.68, .43, .25], [-1.68, -.43, .25]][plats]; s(x, bat.yta(x, z) + .002, z, r); g.scale.multiplyScalar(plats ? 1.2 : 1.35); return;
   }
   const k = t => bat.kant(t, 3.4);
@@ -340,4 +343,4 @@ function prov() {
   g.visible = false; return g;
 }
 
-window.BATSAKER = { byggSak, stallSak, klocka, TROFE, iSpelet, iSpeletGles, prov };
+window.BATSAKER = { byggSak, stallSak, klocka, arTrofe, iSpelet, iSpeletGles, prov };

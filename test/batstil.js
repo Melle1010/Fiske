@@ -31,18 +31,29 @@ const spel = (o = {}) => ({ pengar: 41250, hink: [], idx: {}, kombo: {}, ljud: f
     await s.context().close();
   }
   // ---------- vyn i butiken ----------
-  const t = await oppna(spel({ idx: { karp: { antal: 3, tyngst: 12.4, bast: 300, forst: 1, storlek: { stor: 1 }, look: { guldig: 1 }, orig: { vild: 1 }, bastF: null } } })), { s, steg, tills } = t;
+  const t = await oppna(spel({ batUpp: { 'farg-rod': 1 }, idx: { karp: { antal: 3, tyngst: 32.4, bast: 300, forst: 1, storlek: { stor: 1 }, look: { guldig: 1 }, orig: { vild: 1 }, bastF: null } } })), { s, steg, tills } = t;
   await s.click('#flikar [data-v=butik]'); await s.click('#butikFlikar [data-f=bat]'); await s.click('[data-utseende]'); await tills(() => BATVY.redo, 'vyn'); await steg(30);
   assert(!await s.evaluate(() => Uppdatering.lugnt && Uppdatering.lugnt()), 'spelet laddar inte om medan vyn är öppen');
-  await s.click('.bd-rutor [data-id=rod]'); await s.click('.bd-rutor [data-id=guld]');      // guld är upplåst, eftersom en guldig fisk är fångad
-  await s.click('.bd-flikar [data-f=flagga]'); await steg(10); await s.click('.bd-rutor [data-id=sverige]'); await s.click('.bd-rutor [data-id=pirat]'); await steg(10);      // pirat är låst: inget händer med båten
-  await s.click('.bd-flikar [data-f=trofe]'); await steg(10); await s.click('.bd-rutor [data-id=rekord]'); await steg(40); await s.click('.bd-klar');
+  assert.match(await s.textContent('.bd-samlat'), /^2 av 58 upplåsta$/); assert(!await s.isVisible('.bd-slump'), 'inget att slumpa än');      // rod (sparad) och rekord (32 kg)
+  // köp: en som man har råd med, en som är för dyr och en som är till för den som har köpt allt annat
+  await s.click('.bd-rutor [data-id=rod]'); await s.click('.bd-rutor [data-id=vit]'); await s.click('.bd-kop'); await steg(5); assert.deepStrictEqual(await s.evaluate(() => [SPEL.S.pengar, SPEL.S.batUpp['farg-vit'], BATSTIL.kop('farg', 'vit'), SPEL.S.pengar]), [40750, 1, false, 40750], 'köpt en gång, och bara en gång');
+  assert(await s.evaluate(() => document.querySelector('.bd-rutor [data-id=vit]').classList.contains('vald')), 'det man köper sätts på båten');
+  await s.click('.bd-rutor [data-id=svart]'); await steg(2); assert.match((await s.textContent('.bd-info')).replace(/\s/g, ' '), /Kostar 60 000 kr, du har 40 750 kr/); assert(!await s.$('.bd-kop'));
+  assert.deepStrictEqual(await s.evaluate(() => { SPEL.S.pengar = 9e6; const ut = [BATSTIL.kop('farg', 'guld')]; SPEL.S.pengar = 40750; return [...ut, SPEL.S.pengar]; }), [false, 40750], 'guld går inte att köpa förrän allt annat är köpt');
+  await s.click('.bd-rutor [data-id=gron]'); await steg(2); assert.match(await s.textContent('.bd-info'), /Fånga 15 gäddor 0 av 15/); assert.strictEqual(await s.evaluate(() => SPEL.S.batUpp['farg-gron']), undefined);
+  await s.click('.bd-flikar [data-f=trofe]'); await steg(10); await s.click('.bd-rutor [data-id=pokal-hemsjon]'); await s.click('.bd-rutor [data-id=rekord]'); await steg(40); await s.click('.bd-klar');      // sjöns pokal är låst: inget händer med båten
   await tills(() => BATSTIL.min() && BATSTIL.min().kod === BATSTIL.kod, 'bilden av båten');
   const sparat = await s.evaluate(() => JSON.parse(localStorage.getItem('fiske-prototyp-v1')));
-  assert.deepStrictEqual(sparat.batstil, { farg: 'guld', monster: 'inget', flagga: 'sverige', trofeer: ['rekord', null, null], prylar: [] }); assert('farg-guld' in sparat.batUpp && !('flagga-pirat' in sparat.batUpp)); assert.strictEqual(sparat.pengar, 41250, 'det kostar inget');
+  assert.deepStrictEqual(sparat.batstil, { farg: 'vit', monster: 'inget', flagga: 'ingen', trofeer: ['rekord', null, null], prylar: [] }); assert.strictEqual(sparat.pengar, 40750);
   assert(await s.evaluate(() => document.querySelector('.sak-bat[src^=blob]')), 'butiken visar den egna båten');
+  // alla krav har en text och går att räkna, och fångster, nätter, hajar, sjöar och sagofiskar räknas
+  assert.deepStrictEqual(await s.evaluate(() => Object.entries(BATSTIL.LISTOR).flatMap(([typ, l]) => l.filter(x => x.krav).map(x => [typ + '-' + x.id, BATSTIL.krav(typ, x)])).filter(([, k]) => !k.klar && (!k.text || /undefined|NaN/.test(JSON.stringify(k)) || !k.pris && !(k.nu >= 0))).map(x => x[0])), []);
+  await s.evaluate(() => { window.__k = (typ, id) => { const k = BATSTIL.krav(typ, BATSTIL.LISTOR[typ].find(x => x.id === id)); return k.klar || k.nu; }; DYGN.prova = 12; registrera(skapaFisk('gadda', 'normal', 'vanlig', 'vanlig')); DYGN.prova = 23; registrera(skapaFisk('gadda', 'normal', 'vanlig', 'vanlig')); });
+  assert.deepStrictEqual(await s.evaluate(() => [__k('farg', 'gron'), __k('pryl', 'lykta'), __k('flagga', 'sverige')]), [2, 1, true], 'två gäddor, en av dem på natten, och fem fiskar i allt'); assert(await s.evaluate(() => BATSTIL.nagotNytt()));
+  await s.evaluate(() => { for (const x of Samlingar.SJOAR[0].arter) SPEL.S.idx[x.id] = { antal: 1, tyngst: 1, bast: 1, forst: 1, storlek: {}, look: { glodande: 1 }, orig: {}, bastF: null }; Samlingar.kolla(); BATSTIL.kolla(); });
+  assert.deepStrictEqual(await s.evaluate(() => [__k('trofe', 'pokal-' + Samlingar.SJOAR[0].id), __k('monster', 'lagor') > 5]), [true, true], 'alla arter i en sjö ger pokalen');
   // hajen och gåvor från dashboarden låser upp
-  await s.evaluate(() => BATSTIL.mott('haj')); assert.strictEqual(await s.evaluate(() => SPEL.S.batUpp['flagga-pirat']), 0, 'ny, inte sedd än');
+  await s.evaluate(() => { BATSTIL.mott('haj'); for (let i = 0; i < 5; i++) BATSTIL.mott('haj', 'mork'); }); assert.deepStrictEqual(await s.evaluate(() => [SPEL.S.batUpp['trofe-haj'], SPEL.S.batUpp['flagga-pirat'], __k('monster', 'hajgap'), __k('trofe', 'svartkaft')]), [0, 0, 6, 5], 'nya, inte sedda än');
   await s.evaluate(() => BATSTIL.lasUpp('*')); assert(await s.evaluate(() => Object.entries(BATSTIL.LISTOR).every(([typ, l]) => l.every(x => BATSTIL.krav(typ, x).klar))));
   // ---------- 3D-vyn med det egna utseendet, dag och natt ----------
   await s.click('#flikar [data-v=bat]'); await andra(s); await s.evaluate(() => { DYGN.prova = 0; }); await tills(() => POV3D.lage().varm === 3 && [...Online.andra.values()].every(o => !o.stil || o.utseende), '3D-vyn'); await fiska(t);

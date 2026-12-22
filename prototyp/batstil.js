@@ -1,7 +1,7 @@
 // ================= BÅTENS UTSEENDE: vad man kan välja, vad som är valt och bilderna av båtarna =================
 // Spelaren kan ändra färg, mönster, flagga, troféer och prylar på sin båt (Butik, Båtar, "Ändra utseende"). Allt är ren dekoration: inget här
-// ändrar fart, tur, pengar eller något annat, och inget kostar pengar. Man låser upp saker genom att spela, och det man har låst upp kan
-// aldrig försvinna. Utseendet följer med när man köper en ny båt.
+// ändrar fart, tur eller något annat. Allt utom den vanliga båten låses upp (Melvin 2026-12-22): några saker kommer i början, och resten är något
+// att samla på långt efter att allt annat i spelet är klart. Det man har låst upp kan aldrig försvinna. Utseendet följer med till nästa båt.
 //
 //   batstil.js    den här filen: listorna, det sparade, och bilderna av båtarna ovanifrån till kartan och butiken (även andra spelares)
 //   batvy.js      vyn där man väljer. Den ritar också bilderna        batscen.js  vattnet, himlen och ljuset i vyn
@@ -9,87 +9,89 @@
 //
 // I det sparade spelet (allt får saknas): S.batstil = { farg, monster, flagga, trofeer: [id|null x 3], prylar: [id] }
 //   S.batUpp = { 'flagga-pirat': 1 | 0 }   det man har låst upp. 0 = nytt, man har inte öppnat vyn sedan dess
-//   S.batMott = { haj: 1, storgadda: 1 }   hajen och bossarna man har mött
+//   S.batMott = { haj: 3, mork: 1, guldhaj: 2, storgadda: 1, natt: 40 }   så många gånger man har mött hajarna (haj = alla sorter) och fångat bossarna, och
+//                                          fiskar fångade på natten. Det finns inte någon annanstans i det sparade spelet
 // Till servern och de andra spelarna skickas stilen som en kort text, se kod(). Tom text = båten ser ut som vanligt.
 //
-// Lägg till något: en rad i en av listorna här, hur det ser ut i batsaker.js (flaggor, troféer, prylar) eller ritaSida (mönster), kör
-// node test/sparfiler.js --lagg-till och node prototyp/verktyg/rita_batsaker.js, och lägg ut dashboarden igen. Byt aldrig namn på ett id.
+// Lägg till något: se batdesign/LASMIG.md. Byt aldrig namn på ett id.
 //
-// krav (saknas = går att välja från början):
-//   { arter: n }        n olika arter i indexet          { omrade: id }     området är upplåst
-//   { sjo: id }         sjöns pokal (samlingar.js)       { look: id }       har fångat en fisk med det utseendet
-//   { boss: id }        har fångat bossen                { haj: true }      en haj har bitit
+// krav = så låser man upp saken (saknas = finns från början). Vad varje sort räknar står i MATT, och texten i kravtext(). Hur lång tid allt tar räknas
+// ut av BATSAK=300 node balans/simulera.js 12. Kör den när ett krav ändras: listan nedan är ungefär i den ordning som sakerna kommer.
+//   ['kop', kr]     köps för pengar. ['kop', kr, 'allt'] = först när alla spön, beten och båtar är köpta, så att ingen råkar lägga pengar på färg
+//                   som skulle ha räckt till ett bättre spö
 (() => {
 // ---------- listorna ----------
 const FARGER = [
   { id: 'original', namn: 'Original' },
-  { id: 'vit', namn: 'Vit', hex: '#f1f0ea', m: '#1d4e86' },
-  { id: 'himmel', namn: 'Ljusblå', hex: '#58a8dc', m: '#ffffff' },
-  { id: 'marin', namn: 'Marinblå', hex: '#1b3f78', m: '#ffffff' },
-  { id: 'turkos', namn: 'Turkos', hex: '#129a9c', m: '#ffffff' },
-  { id: 'gron', namn: 'Grön', hex: '#26774a', m: '#f6eec9' },
-  { id: 'gul', namn: 'Solgul', hex: '#f4b71c', m: '#17335e' },
-  { id: 'orange', namn: 'Orange', hex: '#e8641c', m: '#ffffff' },
-  { id: 'rod', namn: 'Röd', hex: '#c4202a', m: '#ffffff' },
-  { id: 'rosa', namn: 'Rosa', hex: '#e8659a', m: '#ffffff' },
-  { id: 'lila', namn: 'Lila', hex: '#6d3bb0', m: '#ffe08a' },
-  { id: 'svart', namn: 'Svart', hex: '#1a1d23', m: '#ffcc47' },
-  { id: 'silver', namn: 'Silver', hex: '#e9edf1', m: '#1b3f78', yta: [1, .24, 0], krav: { look: 'silvrig' } },
-  { id: 'guld', namn: 'Guld', hex: '#ffcb62', m: '#7d1420', yta: [1, .22, 0], krav: { look: 'guldig' } },
-  { id: 'parlemor', namn: 'Pärlemor', hex: '#ece6ee', m: '#6d3bb0', yta: [.15, .2, 1], krav: { look: 'diamant' } },
-  { id: 'norrsken', namn: 'Norrsken', hex: '#0f8f7a', m: '#ffffff', yta: [.35, .24, 2], krav: { look: 'norrsken' } },
+  { id: 'himmel', namn: 'Ljusblå', hex: '#58a8dc', m: '#ffffff', krav: ['antal', 20] },
+  { id: 'vit', namn: 'Vit', hex: '#f1f0ea', m: '#1d4e86', krav: ['kop', 500] },
+  { id: 'gron', namn: 'Grön', hex: '#26774a', m: '#f6eec9', krav: ['fisk', 'gadda', 15] },
+  { id: 'orange', namn: 'Orange', hex: '#e8641c', m: '#ffffff', krav: ['level', 20] },
+  { id: 'gul', namn: 'Solgul', hex: '#f4b71c', m: '#17335e', krav: ['kop', 8000] },
+  { id: 'rod', namn: 'Röd', hex: '#c4202a', m: '#ffffff', krav: ['fisk', 'roding', 50] },
+  { id: 'svart', namn: 'Svart', hex: '#1a1d23', m: '#ffcc47', krav: ['kop', 60000] },
+  { id: 'turkos', namn: 'Turkos', hex: '#129a9c', m: '#ffffff', krav: ['fisk', 'blagylta', 20] },
+  { id: 'rosa', namn: 'Rosa', hex: '#e8659a', m: '#ffffff', krav: ['fisk', 'lax', 25] },
+  { id: 'lila', namn: 'Lila', hex: '#6d3bb0', m: '#ffe08a', krav: ['natt', 1500] },
+  { id: 'marin', namn: 'Marinblå', hex: '#1b3f78', m: '#ffffff', krav: ['fisk', 'makrill', 200] },
+  { id: 'silver', namn: 'Silver', hex: '#e9edf1', m: '#1b3f78', yta: [1, .24, 0], krav: ['kop', 2e6, 'allt'] },
+  { id: 'guld', namn: 'Guld', hex: '#ffcb62', m: '#7d1420', yta: [1, .22, 0], krav: ['kop', 5e6, 'allt'] },
+  { id: 'parlemor', namn: 'Pärlemor', hex: '#ece6ee', m: '#6d3bb0', yta: [.15, .2, 1], krav: ['look', 'diamant', 40] },
+  { id: 'norrsken', namn: 'Norrsken', hex: '#0f8f7a', m: '#ffffff', yta: [.35, .24, 2], krav: ['look', 'norrsken', 1] },
 ];
 // mönstrets färg när båten har sin vanliga färg
 const ORIGINAL_M = { traeka: '#f7f1e2', plast: '#1d4e86', alu: '#1b3f78', snabb: '#ffffff', fiskebat: '#f6eec9', lyx: '#f4dca0' };
 
 const MONSTER = [
   { id: 'inget', namn: 'Inget' },
-  { id: 'rand', namn: 'Rand' },
-  { id: 'dubbel', namn: 'Två ränder' },
-  { id: 'vagor', namn: 'Vågor' },
-  { id: 'rutor', namn: 'Rutor' },
-  { id: 'fjall', namn: 'Fiskfjäll', krav: { arter: 25 } },
-  { id: 'blixt', namn: 'Blixt', krav: { arter: 40 } },
-  { id: 'lagor', namn: 'Lågor', krav: { arter: 60 } },
-  { id: 'hajgap', namn: 'Hajgap', krav: { haj: true } },
+  { id: 'dubbel', namn: 'Två ränder', krav: ['level', 10] },
+  { id: 'vagor', namn: 'Vågor', krav: ['antal', 300] },
+  { id: 'rand', namn: 'Rand', krav: ['kop', 1500] },
+  { id: 'rutor', namn: 'Rutor', krav: ['kop', 30000] },
+  { id: 'fjall', namn: 'Fiskfjäll', krav: ['arter', 100] },
+  { id: 'blixt', namn: 'Blixt', krav: ['orig', 'stormfodd', 50] },
+  { id: 'lagor', namn: 'Lågor', krav: ['look', 'glodande', 100] },
+  { id: 'hajgap', namn: 'Hajgap', krav: ['haj', 150] },
 ];
 const FLAGGOR = [
   { id: 'ingen', namn: 'Ingen' },
-  { id: 'sverige', namn: 'Sverige' },
-  { id: 'fiske', namn: 'Fiskeflaggan' },
-  { id: 'skane', namn: 'Skåne' },
-  { id: 'finland', namn: 'Finland' },
-  { id: 'norge', namn: 'Norge' },
-  { id: 'danmark', namn: 'Danmark' },
-  { id: 'mal', namn: 'Målflagga', krav: { arter: 30 } },
-  { id: 'regnbage', namn: 'Regnbåge', krav: { look: 'regnbage' } },
-  { id: 'pirat', namn: 'Pirat', krav: { haj: true } },
-  { id: 'guld', namn: 'Guldflagga', krav: { arter: 100 } },
+  { id: 'sverige', namn: 'Sverige', krav: ['antal', 5] },
+  { id: 'skane', namn: 'Skåne', krav: ['kop', 3000] },
+  { id: 'norge', namn: 'Norge', krav: ['omrade', 'fjallsjon'] },
+  { id: 'finland', namn: 'Finland', krav: ['fisk', 'gos', 25] },
+  { id: 'pirat', namn: 'Pirat', krav: ['mork', 5] },
+  { id: 'mal', namn: 'Målflagga', krav: ['allt'] },
+  { id: 'regnbage', namn: 'Regnbåge', krav: ['look', 'regnbage', 60] },
+  { id: 'fiske', namn: 'Fiskeflaggan', krav: ['antal', 10000] },
+  { id: 'danmark', namn: 'Danmark', krav: ['fisk', 'rodspatta', 100] },
+  { id: 'guld', namn: 'Guldflagga', krav: ['pokaler'] },
 ];
-// Tre får plats: fören och de två hörnen på akterbänken. Pokalerna är spelets egna (samlingar.js, pokal3d.js), en för varje sjö.
+// Tre får plats: fören och de två hörnen på akterbänken. Pokalerna är de man har fått för alla arter i en sjö (samlingar.js, pokal3d.js).
 const SJO = { skogstjarnen: 'Skogstjärnen', hemsjon: 'Hemsjön', storsjon: 'Storsjön', myrtjarnen: 'Myrtjärnen', langsjon: 'Långsjön', fjallsjon: 'Fjällsjön', skargarden: 'Skärgården', havet: 'Havet' };
-const pokal = sjo => ({ id: 'pokal-' + sjo, namn: SJO[sjo] + 's pokal', krav: { sjo } });
+const pokal = sjo => ({ id: 'pokal-' + sjo, namn: SJO[sjo] + 's pokal', krav: ['sjo', sjo] });
 const TROFEER = [
-  { id: 'rekord', namn: 'Din tyngsta fisk', krav: { arter: 1 } },
-  pokal('skogstjarnen'), pokal('hemsjon'),
-  { id: 'gadda', namn: 'Storgäddan', krav: { boss: 'storgadda' } },
-  { id: 'haj', namn: 'Hajkäften', krav: { haj: true } },
-  pokal('storsjon'), pokal('myrtjarnen'),
-  { id: 'mal', namn: 'Jättemalen', krav: { boss: 'jattemal' } },
-  pokal('langsjon'), pokal('fjallsjon'),
-  { id: 'stor', namn: 'Urstören', krav: { boss: 'urstor' } },
-  pokal('skargarden'), pokal('havet'),
+  pokal('skogstjarnen'), pokal('hemsjon'), pokal('storsjon'), pokal('myrtjarnen'),
+  pokal('langsjon'), pokal('fjallsjon'), pokal('skargarden'), pokal('havet'),
+  { id: 'rekord', namn: 'Din tyngsta fisk', krav: ['kg', 25] },
+  { id: 'haj', namn: 'Hajkäften', krav: ['haj', 1] },
+  { id: 'gadda', namn: 'Storgäddan', krav: ['boss', 'storgadda'] },
+  { id: 'mal', namn: 'Jättemalen', krav: ['boss', 'jattemal'] },
+  { id: 'stor', namn: 'Urstören', krav: ['boss', 'urstor'] },
+  { id: 'svartkaft', namn: 'Svarta käften', krav: ['mork', 15] },
+  { id: 'guldkaft', namn: 'Guldkäften', krav: ['guldhaj', 100] },
+  { id: 'drake', namn: 'Drakgäddan', krav: ['saga', 'drakgaddan'] },
+  { id: 'kung', namn: 'Sjökungen', krav: ['saga', 'sjokungen'] },
 ];
 // Varje pryl har en egen plats, så alla får vara med samtidigt.
 const PRYLAR = [
-  { id: 'livboj', namn: 'Livboj' },
-  { id: 'fika', namn: 'Fikakorg' },
-  { id: 'blommor', namn: 'Blomlåda', krav: { omrade: 'skogstjarnen' } },
-  { id: 'lykta', namn: 'Lykta', krav: { omrade: 'storsjon' }, ljus: true },
-  { id: 'hav', namn: 'Håv', krav: { omrade: 'myrtjarnen' } },
-  { id: 'slinga', namn: 'Ljusslinga', krav: { omrade: 'langsjon' }, ljus: true },
-  { id: 'ankare', namn: 'Ankare', krav: { omrade: 'skargarden' } },
-  { id: 'mas', namn: 'Fiskmås', krav: { omrade: 'havet' } },
+  { id: 'blommor', namn: 'Blomlåda', krav: ['omrade', 'skogstjarnen'] },
+  { id: 'lykta', namn: 'Lykta', ljus: true, krav: ['natt', 40] },
+  { id: 'fika', namn: 'Fikakorg', krav: ['antal', 100] },
+  { id: 'livboj', namn: 'Livboj', krav: ['kop', 800] },
+  { id: 'hav', namn: 'Håv', krav: ['arter', 30] },
+  { id: 'mas', namn: 'Fiskmås', krav: ['omrade', 'havet'] },
+  { id: 'slinga', namn: 'Ljusslinga', ljus: true, krav: ['kop', 120000] },
+  { id: 'ankare', namn: 'Ankare', krav: ['vikt', 25000] },
 ];
 const PLATSER = 3;
 
@@ -169,38 +171,68 @@ function ritaSida(x, W, H, farg, monster, original) {
   x.globalAlpha = 1;
 }
 
-const B = window.BATSTIL = { FARGER, MONSTER, FLAGGOR, TROFEER, PRYLAR, PLATSER, ORIGINAL_M, LISTOR, SJO, STANDARD, rena, kod, tolka, malad, ritaSida, oppen: false };
+// ---------- kraven ----------
+// Så långt har man kommit: [nu, mål]. D = spelarens siffror, från det sparade spelet (siffror() nedan) eller den simulerade spelaren (balans/simulera.js).
+const MATT = {
+  antal: (D, n) => [D.antal, n], arter: (D, n) => [D.arter, n], vikt: (D, n) => [D.vikt, n], kg: (D, n) => [D.kg, n], level: (D, n) => [D.level, n],
+  natt: (D, n) => [D.mott('natt'), n], haj: (D, n) => [D.mott('haj'), n], mork: (D, n) => [D.mott('mork'), n], guldhaj: (D, n) => [D.mott('guldhaj'), n], boss: (D, id) => [D.mott(id), 1],
+  fisk: (D, id, n) => [D.fisk(id), n], saga: (D, id) => [D.saga(id), 1],
+  look: (D, id, n) => [D.med('look', id), n], orig: (D, id, n) => [D.med('orig', id), n],      // så många olika arter har man fångat med det utseendet eller ursprunget
+  omrade: (D, id) => [D.omrade(id) ? 1 : 0, 1], sjo: (D, id) => D.sjo(id), pokaler: D => D.pokaler(), allt: D => D.allt(),
+};
+const framsteg = (k, D) => k[0] === 'kop' ? null : MATT[k[0]](D, ...k.slice(1));
+const FISK = { gadda: ['en gädda', 'gäddor'], gos: ['en gös', 'gösar'], roding: ['en röding', 'rödingar'], lax: ['en lax', 'laxar'], blagylta: ['en blågylta', 'blågyltor'], makrill: ['en makrill', 'makrillar'], rodspatta: ['en rödspätta', 'rödspättor'] };
+const LOOK = { glodande: ['en glödande fisk', 'glödande fiskar'], diamant: ['en diamantfisk', 'diamantfiskar'], regnbage: ['en regnbågsfisk', 'regnbågsfiskar'], norrsken: ['en norrskensfisk', 'norrskensfiskar'], stormfodd: ['en stormfödd fisk', 'stormfödda fiskar'] };
+const BOSS = { storgadda: 'Storgäddan', jattemal: 'Jättemalen', urstor: 'Urstören' }, SAGA = { drakgaddan: 'Drakgäddan', sjokungen: 'Sjökungen' };
+const tusen = n => Math.round(n).toLocaleString('sv-SE'), ganger = n => n > 1 ? ` ${tusen(n)} gånger` : '';
+const TEXT = {
+  antal: n => `Fånga ${tusen(n)} fiskar`, arter: n => `Fånga ${n} olika arter`, vikt: n => `Fånga ${tusen(n)} kg fisk`, kg: n => `Fånga en fisk på minst ${n} kg`, level: n => `Nå level ${n}`,
+  natt: n => `Fånga ${n} fiskar på natten`, haj: n => 'Möt en haj' + ganger(n), mork: n => 'Möt den mörka hajen' + ganger(n), guldhaj: n => 'Möt guldhajen' + ganger(n), boss: id => `Fånga ${BOSS[id]}`,
+  fisk: (id, n) => `Fånga ${n > 1 ? n + ' ' + FISK[id][1] : FISK[id][0]}`, saga: id => `Fånga ${SAGA[id]}`,
+  look: (id, n) => `Fånga ${n > 1 ? `${LOOK[id][1]} av ${n} olika arter` : LOOK[id][0]}`, orig: (id, n) => TEXT.look(id, n),
+  omrade: id => `Lås upp ${SJO[id]}`, sjo: id => `Fånga alla arter i ${SJO[id]}`, pokaler: () => 'Få pokalen i varje sjö', allt: () => 'Köp alla spön, beten och båtar',
+  kop: (n, forst) => forst ? 'Går att köpa när du har alla spön, beten och båtar' : `Kostar ${tusen(n)} kr`,
+};
+const kravtext = k => TEXT[k[0]](...k.slice(1));
+
+const B = window.BATSTIL = { FARGER, MONSTER, FLAGGOR, TROFEER, PRYLAR, PLATSER, ORIGINAL_M, LISTOR, SJO, STANDARD, rena, kod, tolka, malad, ritaSida, framsteg, kravtext, oppen: false };
 if (!window.SPEL) return;                   // dashboarden och testerna behöver bara listorna
 
 // ---------- det man har låst upp ----------
 const S = () => window.SPEL.S, arObjekt = x => !!x && typeof x === 'object' && !Array.isArray(x);
-const LOOK = { silvrig: 'en silvrig fisk', guldig: 'en guldig fisk', diamant: 'en diamantfisk', regnbage: 'en regnbågsfisk', norrsken: 'en norrskensfisk' };
-const BOSS = { storgadda: 'Storgäddan', jattemal: 'Jättemalen', urstor: 'Urstören' };
-const OMRADE = { ...SJO };
 const upp = () => arObjekt(S().batUpp) ? S().batUpp : (S().batUpp = {});
 const mott = () => arObjekt(S().batMott) ? S().batMott : (S().batMott = {});
-const arter = () => Object.keys(S().idx || {}).length;
-// { klar, text, nu, mal } för en sak. text = vad man ska göra, nu och mal = hur långt man har kommit
-function krav(typ, sak) {
-  const k = sak.krav; if (!k) return { klar: true };
-  const ut = uppfyllt(k); if (typ + '-' + sak.id in upp()) ut.klar = true;      // det man har fått en gång har man alltid kvar
-  return ut;
+const tal = x => typeof x === 'number' && isFinite(x) ? x : 0;
+function siffror() {
+  const s = S(), idx = Object.values(s.idx || {}), saga = s.saga || {}, summa = l => l.reduce((n, e) => n + tal(e && e.antal), 0), P = window.Samlingar, U = window.UTRUSTNING;
+  return {
+    antal: summa(idx) + summa(Object.values(saga)), arter: idx.length, vikt: tal(s.totKg), kg: Math.max(0, ...idx.concat(Object.values(saga)).map(e => tal(e && e.tyngst))), level: window.PROFIL ? window.PROFIL.level : 1,
+    mott: id => tal(mott()[id]), fisk: id => tal((s.idx[id] || {}).antal), saga: id => tal((saga[id] || {}).antal), med: (typ, id) => idx.filter(e => e && e[typ] && e[typ][id]).length,
+    omrade: id => !!(window.UPPLASNING && window.UPPLASNING.upplast(id)),
+    sjo(id) { const o = P && P.SJOAR.find(x => x.id === id); return !o ? [0, 1] : P.klar(id) ? [o.arter.length, o.arter.length] : [Math.min(P.antal(id), o.arter.length - 1), o.arter.length]; },
+    pokaler: () => P ? [P.SJOAR.filter(o => P.klar(o.id)).length, P.SJOAR.length] : [0, 1],
+    allt() { const alla = [...U.spon, ...U.beten, ...U.batar].map(x => x.id), kvar = [[U.spon, 'spo'], [U.beten, 'bete'], [U.batar, 'bat']].reduce((n, [l, typ]) => n + l.length - 1 - l.indexOf(window.utrustning[typ]()), 0); return [alla.length - kvar, alla.length]; },
+  };
 }
-function uppfyllt(k) {
-  const s = S();
-  if (k.arter) { const n = arter(); return { klar: n >= k.arter, text: k.arter === 1 ? 'Fånga en fisk' : `Fånga ${k.arter} olika arter`, nu: Math.min(n, k.arter), mal: k.arter > 1 ? k.arter : 0 }; }
-  if (k.omrade) return { klar: !!(window.UPPLASNING && window.UPPLASNING.upplast(k.omrade)), text: `Lås upp ${OMRADE[k.omrade]}` };
-  if (k.sjo) { const P = window.Samlingar, o = P && P.SJOAR.find(x => x.id === k.sjo), mal = o ? o.arter.length : 0; return { klar: !!P && P.klar(k.sjo), text: `Fånga alla arter i ${SJO[k.sjo]}`, nu: o ? Math.min(P.antal(k.sjo), mal) : 0, mal }; }
-  if (k.look) return { klar: Object.values(s.idx || {}).some(e => e && e.look && e.look[k.look]), text: `Fånga ${LOOK[k.look]}` };
-  if (k.boss) return { klar: !!mott()[k.boss], text: `Fånga ${BOSS[k.boss]}` };
-  return { klar: !!mott().haj, text: 'Möt en haj' };
+const allt = () => { const [n, m] = siffror().allt(); return n >= m; };
+// { klar, text, nu, mal, pris, salu } för en sak. text = vad man ska göra, nu och mal = hur långt man har kommit. pris = den köps, salu = den går att köpa nu
+function krav(typ, sak, D = siffror()) {
+  const k = sak.krav; if (!k || typ + '-' + sak.id in upp()) return { klar: true };      // det man har fått en gång har man alltid kvar
+  if (k[0] === 'kop') { const salu = !k[2] || allt(); return { klar: false, text: salu ? `Kostar ${tusen(k[1])} kr` : kravtext(k), pris: k[1], salu }; }
+  const [nu, mal] = framsteg(k, D); return { klar: nu >= mal, text: kravtext(k), nu: Math.min(Math.floor(nu), mal), mal: mal > 1 ? mal : 0 };
+}
+// så många saker har man låst upp, av alla som går att låsa upp
+function samlat() { const D = siffror(); let nu = 0, mal = 0; for (const typ in LISTOR) for (const x of LISTOR[typ]) if (x.krav) { mal++; if (krav(typ, x, D).klar) nu++; } return [nu, mal]; }
+function kop(typ, id) {
+  const x = LISTOR[typ].find(x => x.id === id), k = x && krav(typ, x); if (!k || k.klar || !k.salu || S().pengar < k.pris) return false;
+  S().pengar -= k.pris; upp()[typ + '-' + id] = 1; if (window.Dagbok) window.Dagbok.skriv('batsak', typ + '-' + id, k.pris); window.SPEL.spara(); window.SPEL.ritaPengar(); return true;
 }
 // Skriver upp det som är nytt sedan sist. Första gången räknas allt som redan sett, annars vore allt "nytt" för den som har spelat länge.
 function kolla() {
   try {
-    const forsta = !arObjekt(S().batUpp), u = upp(); let nytt = false;
+    const forsta = !arObjekt(S().batUpp), u = upp(), D = siffror(); let nytt = false;
     for (const f of [...(S().hink || []), ...(S().akv || [])]) if (f && f.boss && BOSS[f.boss] && !mott()[f.boss]) { mott()[f.boss] = 1; nytt = true; }      // bossar från innan det här fanns
-    for (const typ in LISTOR) for (const x of LISTOR[typ]) if (x.krav && !(typ + '-' + x.id in u) && uppfyllt(x.krav).klar) { u[typ + '-' + x.id] = forsta ? 1 : 0; nytt = true; if (!forsta && window.Dagbok) window.Dagbok.skriv('batsak', typ + '-' + x.id); }
+    for (const typ in LISTOR) for (const x of LISTOR[typ]) if (x.krav && !(typ + '-' + x.id in u) && krav(typ, x, D).klar) { u[typ + '-' + x.id] = forsta ? 1 : 0; nytt = true; if (!forsta && window.Dagbok) window.Dagbok.skriv('batsak', typ + '-' + x.id); }
     if (nytt || forsta) window.SPEL.spara();
   } catch (e) { console.error(e); }
 }
@@ -208,6 +240,7 @@ function kolla() {
 function lasUpp(id) {
   for (const typ in LISTOR) for (const x of LISTOR[typ]) { const n = typ + '-' + x.id; if (x.krav && (id === '*' || id === n) && !(n in upp())) upp()[n] = 0; }
 }
+const nagotNytt = () => Object.values(upp()).includes(0);      // något som man inte har sett i vyn än
 const arNy = (typ, id) => upp()[typ + '-' + id] === 0;
 // den tyngsta fisken man har fångat, till rekordtavlan
 function rekord() {
@@ -334,7 +367,7 @@ async function oppna() {
   try { await window.BATVY.oppna({ bat, stil: rena(S().batstil), art: rekord(), klar(stil) { B.oppen = false; sedda(); satt(stil); } }); }
   catch (e) { B.oppen = false; console.warn('Vyn kunde inte öppnas', e); }
 }
-Object.assign(B, { krav, kolla, lasUpp, arNy, rekord, mott(id) { if (!mott()[id]) { mott()[id] = 1; window.SPEL.spara(); } kolla(); }, bilden, min, satt, oppna, ritaLjus, stilAv, harLjus, morker, vidBild: f => lyssnare.push(f), filnamn, kodAv: s => kod(s, s.art) });
+Object.assign(B, { krav, kolla, lasUpp, arNy, nagotNytt, rekord, kop, samlat, mott(...id) { for (const x of id) mott()[x] = tal(mott()[x]) + 1; if (id.length) window.SPEL.spara(); kolla(); }, bilden, min, satt, oppna, ritaLjus, stilAv, harLjus, morker, vidBild: f => lyssnare.push(f), filnamn, kodAv: s => kod(s, s.art) });
 Object.defineProperty(B, 'kod', { get: () => egenKod === null ? egenKod = minKod() : egenKod });      // spelarens egen stil som text
 addEventListener('DOMContentLoaded', () => { kolla(); min(); });
 })();

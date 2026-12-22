@@ -269,6 +269,7 @@ I 3D-vyn kan man titta runt i båten genom att vrida telefonen (`prototyp/gyro.j
 Varje spö i butiken har en egen 3D-modell i `prototyp/spomodell.js`: handtag, rulle, klinga, öglor och lina. Samma modell används överallt.
 
 - **3D-vyn:** spöet är en enda form med ett enda material, så det är billigt att rita. Grafikkortet böjer det längs en kurva (`uppdateraSpo` i `prototyp/pov3d.js`), och rullen vevar när man drar. Det byggs lite i taget i bakgrunden när man får ett nytt spö.
+- **När fisken flyger upp:** gubben rycker spöet hårt bakåt över axeln. Det böjs av fiskens tyngd, går förbi lodrätt och stannar bakom axeln tills fisken har landat. Siffrorna som styr rörelsen heter `RYCK` i `prototyp/pov3d.js`.
 - **Butiken och båten:** bilder av modellerna, `prototyp/img/spon/` och `prototyp/img/gubbe/spo/`. Kör `node spon/bilder.cjs` när en modell har ändrats.
 - **Ett nytt spö:** en rad i `SPON` i `prototyp/utrustning.js`, en modell med samma id i `BYGG` i `prototyp/spomodell.js`, och `node spon/bilder.cjs`. `node test/spon.js` kontrollerar att inget saknas.
 - Bambuspöet och glasfiberspöet har ingen rulle, precis som riktiga metspön. Rullen kommer med Kastspö med rulle.

@@ -877,7 +877,7 @@ function uppdateraAndra(t) {
     a.gubbe.geometry = fiskar ? gubbDel.fiskar : gubbDel.sitter;
     a.gubbe.position.x = (ror ? (eka ? -3 : 70 - o.typ.mitt) : o.sida.x) * CMm; a.gubbe.rotation.set(0, -r, ror && eka ? Math.sin(f.rodd * 6.2832) * .14 : 0);
     a.spo.visible = fiskar;
-    if (fiskar) a.spo.rotation.set(0, 0, fas === 'siktar' ? lerp(.5, 2.1, Math.min(1, f.t / .7)) : fas === 'kastar' ? lerp(2.1, .3, Math.min(1, f.t / .45)) : fas === 'drillar' ? .75 + Math.sin(T * 9) * .06 : fas === 'upp' ? 1.2 : .35 + Math.sin(T * .8) * .015);
+    if (fiskar) a.spo.rotation.set(0, 0, fas === 'siktar' ? lerp(.5, 2.1, Math.min(1, f.t / .7)) : fas === 'kastar' ? lerp(2.1, .3, Math.min(1, f.t / .45)) : fas === 'drillar' ? .75 + Math.sin(T * 9) * .06 : fas === 'upp' ? lerp(.75, 2.15, mjuk(Math.min(1, f.t / .45))) : .35 + Math.sin(T * .8) * .015);
     a.aror.forEach((m, i) => {
       m.visible = ror && eka; if (!m.visible) return;
       const s = i ? 1 : -1, v = f.rodd * 6.2832;
@@ -1001,7 +1001,12 @@ function laseStod(mjukt) {      // mjukt: kameran vrider sig dit (nytt kast meda
 // våghöjd vid flötet (enkla dyningar, ungefär som vattnets normalkarta)
 const vag = (x, y, t) => Math.sin(x * .9 + t * 1.6) * .025 + Math.sin(y * 1.3 - t * 1.25) * .02 + Math.sin((x + y) * 2.1 + t * 2.4) * .01;
 
-let spoRest = null;
+let spoRest = null, drillade = [.78, .32, -.1], ryck = 0;      // drillade: spöet i slutet av drillningen, ryck: 0–1, hur långt bakåt över axeln spöet är draget
+// När fisken slits upp ur vattnet rycker gubben spöet hårt bakåt över axeln (Melvin 2026-12-22). Rörelsen är en fjäder: snabb, lite för
+// långt och tillbaka. vinkel: 0 = rakt fram, 1,57 = rakt upp. tyngd: hur hårt spöet böjs som mest, efter topp sekunder. hand och staende
+// (stående skärm): var handen hamnar, [högst så långt åt höger, andel av halva skärmbredden, höjd, avstånd framåt].
+const RYCK = { vinkel: 2.35, sid: .12, fart: 6.3, studs: .6, tyngd: 1.3, topp: .13, hand: [.27, .8, .02, .44], staende: [.27, .86, -.12, .46] };
+const ryckVid = ft => { const { fart, studs } = RYCK, d = Math.sqrt(1 - studs * studs), a = fart * d * ft; return 1 - Math.exp(-studs * fart * ft) * (Math.cos(a) + studs / d * Math.sin(a)); };
 const HAND_S = .245;                        // var på spöet handen håller (meter från knoppen)
 function uppdateraSpo(t, dt, fas, ft, bort, ner) {       // bort: hur långt från kroken man tittar (radianer), ner = 0–1: gubben tappar spöet neråt (hajen)
   // spöet i kroppens koordinater: handtaget nere till höger, toppen ut och upp mot vattnet
@@ -1013,20 +1018,28 @@ function uppdateraSpo(t, dt, fas, ft, bort, ner) {       // bort: hur långt fr�
   if (fas === 'siktar') { const k = mjuk(klamp(ft / .7, 0, 1)); lyft = lerp(.55, 1.9, k); sid = lerp(-.12, .02, k); }
   else if (fas === 'kastar') { const k = mjuk(klamp(ft / .45, 0, 1)); lyft = lerp(1.9, .38, k); sid = lerp(.02, -.15, k); }
   else if (fas === 'vantar' || fas === 'napp') { lyft = .42 + Math.sin(t * .8) * .012; sid = -.15; }
-  else if (fas === 'drillar') { lyft = .78 + Math.sin(t * 6.1) * .05; bojd = .32 + Math.sin(t * 9.3) * .07; sid = -.1 + Math.sin(t * 3.7) * .08; }
-  else if (fas === 'upp') { const k = klamp(ft / 2, 0, 1); lyft = lerp(.8, 1.05, mjuk(Math.min(1, k * 2))); bojd = .25 * (1 - k); }
+  else if (fas === 'drillar') { lyft = .78 + Math.sin(t * 6.1) * .05; bojd = .32 + Math.sin(t * 9.3) * .07; sid = -.1 + Math.sin(t * 3.7) * .08; drillade = [lyft, bojd, sid]; }
+  else if (fas === 'upp') {                 // spöet böjs hårt av fiskens tyngd innan den släpper vattnet, och rätas ut när den flyger
+    [lyft, bojd, sid] = drillade;
+    const k = ft / RYCK.topp; bojd = bojd * Math.exp(-5 * ft) + RYCK.tyngd * k * k * Math.exp(2 - 2 * k);
+  }
   else if (fas === 'boss') ({ lyft, bojd, sid } = window.Boss.spo(t));
+  ryck = fas === 'upp' ? ryckVid(ft) : ryck < .002 ? 0 : ryck * Math.exp(-dt * 3.5);      // efteråt sänks det lugnt igen
   if (fas === 'boss' && window.Boss.strid && window.Boss.strid.saga) spoRest = [lyft - .55, sid + .12];      // en sagofisk hänger i luften och spöet är ur vägen: det lyfts lugnt igen när den är uppe
   else if (spoRest) { const k = Math.exp(-dt * 2.4); spoRest = spoRest.map(x => x * k); lyft += spoRest[0]; sid += spoRest[1]; if (Math.abs(spoRest[0]) < .002) spoRest = null; }
-  const dir = V3(sid, lyft, -1).normalize(), start = grepp.clone().addScaledVector(dir, -.35), L = SM.LANG;
+  // draget bakåt: spöet vrids uppåt och förbi lodrätt, och handen följer med upp till axeln
+  const v0 = Math.atan(lyft), vrid = ryck * (RYCK.vinkel - v0 + (fas === 'upp' ? Math.sin(t * 5.3) * .012 : 0)), m = Math.hypot(1, lyft), [hx, hk, hy, hz] = kamera.aspect < 1 ? RYCK.staende : RYCK.hand;
+  if (ryck) grepp.lerp(V3(Math.min(hx, hk * tw * hz), hy, -hz), ryck);
+  const dir = V3(lerp(sid, RYCK.sid, ryck), m * Math.sin(v0 + vrid), -m * Math.cos(v0 + vrid)).normalize(), start = grepp.clone().addScaledVector(dir, -.35), L = SM.LANG;
   // under last dras toppen ner mot linan. Handtaget står nästan rakt och böjen blir större ju längre ut man kommer
-  bojd *= spoNu.bojning;
-  const ned = V3(0, -bojd * 1.1, -bojd * .2), topp = start.clone().addScaledVector(dir, L).add(ned);
-  const p1 = start.clone().addScaledVector(dir, L / 3), p2 = start.clone().addScaledVector(dir, L / 1.5).addScaledVector(ned, .16);
+  bojd *= spoNu.bojning; const tung = fas === 'upp' ? Math.max(0, bojd - .45) : 0;      // hårdare böjt än när man drillar: böjen går längre ner och toppen kommer närmare
+  const ned = V3(0, -bojd * 1.1, -bojd * .2).applyAxisAngle(V3(1, 0, 0), vrid).addScaledVector(dir, -.45 * tung * tung), topp = start.clone().addScaledVector(dir, L).add(ned);
+  const p1 = start.clone().addScaledVector(dir, L / 3), p2 = start.clone().addScaledVector(dir, L / 1.5).addScaledVector(ned, .16 + .15 * tung);
   [start, p1, p2, topp].forEach((q, i) => SU['u' + 'ABCD'[i]].value.copy(fastIKroppen(q)));
   const UPP = V3(0, 1, 0);
   const kb = sstep(.12, .55, bort);          // så mycket man tittar runt
-  SU.uKap.value = .16; SU.uT.value = t;      // spöets ände bakom handen kapas, annars sticker den ut genom armen
+  if (SU.uUpp) SU.uUpp.value.set(0, 1, 0).applyAxisAngle(V3(1, 0, 0).applyQuaternion(kropp.quaternion), vrid);      // rullen sitter kvar på samma sida av spöet när det går förbi lodrätt
+  SU.uKap.value = lerp(.16, 0, sstep(.55, .95, ryck)); SU.uT.value = t;      // spöets ände bakom handen kapas, annars sticker den ut genom armen. När spöet är draget bakåt syns den, för då pekar den ut mot vattnet
   // rullen vevar in lina medan man drar
   const vevar = fas === 'drillar' ? 8 + Math.sin(t * 2.6) * 4 : fas === 'boss' && window.Boss.strid && window.Boss.strid.lage === 'drar' ? 11 : 0;
   vevFart += (vevar - vevFart) * Math.min(1, dt * 7); SU.uVev.value = (SU.uVev.value + vevFart * dt) % 6.2832;

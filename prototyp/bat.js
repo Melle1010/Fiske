@@ -381,6 +381,9 @@ const BATBILDER = {};
 const batBild = src => src && (BATBILDER[src] || (BATBILDER[src] = bild(src)));
 const TRAEKA = { id: 'traeka', fart: 1, motor: false, bild: 'img/bat.png', ror: 'img/bat-ror.png', lang: 510, mitt: 272 };
 const batNu = () => (window.utrustning && window.utrustning.bat()) || TRAEKA;
+// bilden av en båt: med spelarens eget utseende om den har ett (stil = { bild, ror } från batstil.js), annars båtens vanliga
+const batIm = (b, stil, ror) => ror && b.ror ? stil && stil.ror || batBild(b.ror) : stil && stil.bild || batBild(b.bild);
+const minStil = () => window.BATSTIL ? window.BATSTIL.min() : null;
 
 // ---------------- gubben (se gubbe/rita_gubbe.py, variant C) ----------------
 // Varje bild: [bredd, höjd, mittpunkt x, mittpunkt y] i cm. Gubben tittar åt höger (+x) i bilderna.
@@ -569,7 +572,7 @@ if (knapp) knapp.addEventListener('click', e => {
 });
 // Skuggor: canvasens egen oskärpa (shadowBlur) är mycket dyr på mobiler, så varje bilds suddiga skugga ritas en enda gång till en
 // egen liten bild och återanvänds. Oskärpan följer zoomen, så samma bild passar vid alla zoomnivåer.
-const SKUGGA = new Map();
+const SKUGGA = new WeakMap();
 function skuggbild(im, b, h, oskarpa, alfa) {        // b, h och oskarpa i världsenheter
   let s = SKUGGA.get(im);
   if (!s) {
@@ -709,10 +712,10 @@ function ritaSiluett(t) {
   });
   ctx.restore();
 }
-// Ritar spelarens egen båt, eller en annan spelares båt (online.js): plats = x, y, h, f = vad gubben gör, b = båttyp
-function ritaBat(t, plats = bat, f = fiske, b = batNu(), fiskPos = FISK_POS) {
-  const ror = f.fas === 'ror' && batBild(b.ror);
-  const im = ror && ror.complete && ror.naturalWidth ? ror : batBild(b.bild);
+// Ritar spelarens egen båt, eller en annan spelares båt (online.js): plats = x, y, h, f = vad gubben gör, b = båttyp, stil = båtens utseende (batstil.js)
+function ritaBat(t, plats = bat, f = fiske, b = batNu(), fiskPos = FISK_POS, stil = minStil()) {
+  const ror = f.fas === 'ror' && b.ror && batIm(b, stil, true);
+  const im = ror && ror.complete && ror.naturalWidth ? ror : batIm(b, stil);
   if (!im.complete || !im.naturalWidth) return;
   const BL = b.lang * CM, BH = 200 * CM, BOX = b.mitt * CM;
   ctx.save();
@@ -851,6 +854,7 @@ function ritaOverlay(t) {
   if (fiske.fas === 'kastar' || fiske.fas === 'vantar' || fiske.fas === 'napp' || fiske.fas === 'drillar') ritaLinaOchFlote(t);
   if (fiske.fas === 'upp') ritaSiluett(t);
   if (fiske.fas === 'haj') window.Haj.rita2D(ctx, fiske.t, gubbeTillVarld, t);
+  if (window.BATSTIL) window.BATSTIL.ritaLjus(ctx, t);   // lyktor och ljusslingor på båtarna när det är mörkt
 }
 
 // ---------------- vägen dit båten är på väg: en tunn diskret linje och en punkt vid målet ----------------
@@ -1016,7 +1020,7 @@ function akTill(x, y) {
 }
 // har allt laddats, så att en ny bild av båtvyn blir komplett? (uppdatering.js)
 function klar() {
-  return ritadVid >= 0 && !!(window.UPPLASNING && window.UPPLASNING.sparrar.length) && [...Object.values(KARTBILD), ...Object.values(GBILD), batBild(batNu().bild)].every(i => i.complete);
+  return ritadVid >= 0 && !!(window.UPPLASNING && window.UPPLASNING.sparrar.length) && [...Object.values(KARTBILD), ...Object.values(GBILD), batIm(batNu(), minStil())].every(i => i.complete);
 }
 window.__bat = { get klar() { return klar(); }, ritaBat, flytta, akTill, ritaNu: n => { if (n !== ritadVid) ritaNu(n); }, bakomKort, bat, kam, fiske, kasta, hugg, slutaFiska, avbrytVanta: () => { zoomKvar = 0; }, vantaOm: () => { if (zoomKvar > 0) zoomKvar = ZOOM_VANTA; }, get zoom() { return zoom; }, get zoomKvar() { return zoomKvar; }, fiskPos: FISK_POS, CM, batNu, VE, get kortOppet() { return kortOppet; }, strand, fritt, get bojar() { return bojar; }, get spar() { return spar; }, set spar(v) { spar = v; }, get mal() { return mal; }, get vag() { return vag; }, get kastarSnart() { return kastaSen; }, planera, steg: (dt, t) => uppdatera(dt, t), get hall() { return hall; }, get splash() { return splash.length; }, gl: !!prog };
 // för omraden.js (spärrarna mellan områdena)

@@ -224,11 +224,11 @@ const LAGER = 'fiske-batar-1', I_LAGRET = 240, I_MINNET = 40;      // nytt numme
 const DELAR = ['bild', 'ror', 'skrov'], bilder = new Map(), ko = [], lyssnare = [];
 let jobbar = false;
 const adress = (k, del) => location.origin + '/batstil/' + encodeURIComponent(k) + '/' + del;
-const somBild = async blob => { const i = new Image(); i.src = URL.createObjectURL(blob); await i.decode(); return i; };
-async function urLagret(k) {
+const somBild = async (blob, egen) => { const i = new Image(), url = URL.createObjectURL(blob); i.src = url; await i.decode(); if (!egen) URL.revokeObjectURL(url); return i; };      // bara butiken behöver adressen igen
+async function urLagret(k, egen) {
   try {
     const L = await caches.open(LAGER), ut = {}; let nagot = false;
-    for (const del of DELAR) { const r = await L.match(adress(k, del)); if (r) { ut[del] = await somBild(await r.blob()); nagot = true; } }
+    for (const del of DELAR) { const r = await L.match(adress(k, del)); if (r) { ut[del] = await somBild(await r.blob(), egen); nagot = true; } }
     return nagot && ut.bild ? ut : null;
   } catch (e) { return null; }
 }
@@ -251,11 +251,11 @@ async function arbeta() {
   while (ko.length) {
     ko.sort((a, b) => b.egen - a.egen); const b = ko.shift();
     try {
-      let d = await urLagret(b.k);
+      let d = await urLagret(b.k, b.egen);
       if (!d) {
         const sedan = Date.now(); while (!window.BATVY || (!b.egen && !ledigt(sedan)) || B.oppen) await vantaMs(300);
         const c = await window.BATVY.fota(b.bat, tolka(b.kod), b.egen), blobbar = {}; d = {};
-        for (const del in c) { blobbar[del] = await tillBlob(c[del]); d[del] = await somBild(blobbar[del]); }
+        for (const del in c) { blobbar[del] = await tillBlob(c[del]); d[del] = await somBild(blobbar[del], b.egen); }
         tillLagret(b.k, blobbar);
       }
       Object.assign(b, d, { klar: true }); for (const f of lyssnare) f(b);
@@ -270,7 +270,7 @@ function bilden(bat, text, egen = false) {
   const k = bat + '|' + text + (egen ? '|e' : ''); let b = bilder.get(k);
   if (!b) {
     bilder.set(k, b = { k, bat, kod: text, egen, klar: false }); ko.push(b); arbeta();
-    if (bilder.size > I_MINNET) for (const [n, g] of bilder) if (g.klar && !g.egen && g !== b) { bilder.delete(n); setTimeout(() => DELAR.forEach(del => g[del] && URL.revokeObjectURL(g[del].src)), 6e4); break; }
+    if (bilder.size > I_MINNET) for (const [n, g] of bilder) if (g.klar && !g.egen && g !== b) { bilder.delete(n); break; }
   } else if (!egen && bilder.size > 1) { bilder.delete(k); bilder.set(k, b); }      // den som senast användes ligger sist
   return b.klar ? b : null;
 }

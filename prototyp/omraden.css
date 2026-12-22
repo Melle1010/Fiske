@@ -1,20 +1,27 @@
 /* OMRÅDEN: kortet vid bommen, listan över områden och firandet (omraden.js) */
-.omr-kort{position:absolute;left:50%;transform:translateX(-50%);width:min(460px,calc(100% - 24px));z-index:5;background:#fff;border-radius:28px;padding:16px 18px 20px;box-shadow:0 5px 0 var(--kant),0 14px 40px rgba(20,36,61,.3);animation:omrUpp .35s cubic-bezier(.2,1.3,.4,1)}
-.omr-kort h3,.omr-lista h3{margin:0 0 6px;font-size:28px;font-weight:900;line-height:1.15;color:var(--ink)}
+.omr-kort{position:absolute;left:50%;transform:translateX(-50%);width:min(460px,calc(100% - 24px));z-index:5;background:#fff;border-radius:30px;padding:10px 10px 18px;box-shadow:0 5px 0 var(--kant),0 14px 40px rgba(20,36,61,.3);animation:omrUpp .35s cubic-bezier(.2,1.3,.4,1)}
+.omr-lista h3{margin:0 0 6px;font-size:28px;font-weight:900;line-height:1.15;color:var(--ink)}
 .omr-liten{margin:0 0 2px;font-size:16px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:#b0352c}
 .omr-text{margin:0 0 14px;font-size:19px;line-height:1.35;color:var(--ink2)}
 .omr-tips{margin:2px 0 10px;font-size:18px;line-height:1.35;color:var(--ink);background:#fff6dd;border-radius:16px;padding:10px 14px}
-.omr-krav{display:flex;align-items:center;gap:12px;padding:9px 14px;margin-bottom:8px;border-radius:18px;background:#eef3f8;font-size:19px;color:var(--ink)}
-.omr-krav span{flex:1;line-height:1.25}
-.omr-krav em{font-style:normal;font-weight:900;white-space:nowrap;color:#b0352c}
-.omr-krav.ok{background:#e3f3e7}
-.omr-krav.ok em{color:var(--gron)}
+/* bilden av sjön, och de nya arterna som skuggor */
+.omr-bild{display:flex;flex-direction:column;justify-content:flex-end;min-height:146px;padding:10px 16px 11px;border-radius:22px;background:#2f6f8f center/cover;color:#fff;text-shadow:0 2px 6px rgba(0,20,40,.75);box-shadow:inset 0 -90px 60px -30px rgba(5,30,45,.8)}
+.omr-bild b{font-size:32px;font-weight:900;line-height:1.1}
+.omr-bild span{font-size:18px;line-height:1.25}
+.omr-nya{display:grid;grid-template-columns:repeat(var(--k,4),1fr);gap:8px;margin-top:10px}
+.omr-nya i{display:flex;align-items:center;justify-content:center;height:50px;border-radius:14px;background:linear-gradient(#dff0f3,#b9dfe4);font-style:normal;font-size:20px;font-weight:900;color:#14506a}
+.omr-nya img{max-width:86%;max-height:38px;filter:brightness(0) opacity(.55)}
+.omr-kop{padding:10px 6px 0}
+.omr-kraven{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.omr-krav{flex:1 1 auto;white-space:nowrap;display:flex;align-items:center;gap:9px;padding:8px 12px;border-radius:14px;background:#fbe4e1;font-size:18px;font-weight:900;color:#9c2a22;line-height:1.2}
+.omr-krav.ok{background:#e3f3e7;color:#1c6532}
 .omr-krav i,.omr-lista li i{flex:none;width:28px;height:28px;border-radius:50%;border:3px solid #9aabbd;background:#fff;position:relative}
+.omr-krav i{width:26px;height:26px;border-color:#c9605a}
 .omr-krav.ok i,.omr-lista li.ok i{border-color:var(--gron);background:var(--gron)}
 .omr-krav.ok i::after,.omr-lista li.ok i::after{content:"";position:absolute;left:7px;top:2px;width:7px;height:13px;border:solid #fff;border-width:0 4px 4px 0;transform:rotate(45deg)}
-.omr-kort .knapp{width:100%;margin-top:4px;min-height:62px;font-size:23px}
-.omr-kort h3{font-size:25px;margin-bottom:10px}
-.omr-kort .knapp+.knapp{margin-top:14px}
+.omr-krav.ok i::after{left:6px;top:1px}
+.omr-kort .knapp{width:100%;min-height:62px;font-size:23px;white-space:nowrap}
+.omr-kort .knapp+.knapp,.omr-kort .spar+.knapp{margin-top:14px}
 .omr-kort.borta{opacity:0;transform:translate(-50%,40px);transition:opacity .3s,transform .3s;pointer-events:none}
 @keyframes omrUpp{from{opacity:0;transform:translate(-50%,40px)}to{opacity:1;transform:translate(-50%,0)}}
 
@@ -46,27 +53,41 @@
 @keyframes omrIn{from{opacity:0}}
 @keyframes omrPop{0%{transform:scale(.4);opacity:0}100%{transform:scale(1);opacity:1}}
 @media (prefers-reduced-motion:reduce){.omr-konfetti{display:none}.omr-fest-kort,.omr-kort{animation:none}.omr-kort.borta{transition:none}}
-@media (max-width:440px){.omr-kort h3{font-size:24px}.omr-krav{font-size:17px}.omr-fest-kort h2{font-size:36px}}
-/* låga skärmar: tätare kort, så att hela kortet får plats */
-@media (max-height:700px){
-  .omr-kort{padding:12px 14px 16px}
-  .omr-kort .omr-liten{font-size:13px;letter-spacing:.03em}
-  .omr-kort h3{font-size:21px;margin-bottom:8px}
-  .omr-kort .omr-krav{font-size:16px;padding:6px 12px;gap:10px;margin-bottom:6px}
-  .omr-kort .omr-tips{font-size:16px;padding:7px 12px;margin-bottom:8px}
-  .omr-kort .knapp{min-height:54px;font-size:20px;padding:6px 12px}
-  .omr-kort .knapp+.knapp{margin-top:12px}
+@media (max-width:440px){.omr-fest-kort h2{font-size:36px}}
+@media (max-width:384px){
+  .omr-bild span{font-size:16px}
+  .omr-kraven{gap:6px}
+  .omr-krav,.omr-kop .omr-krav{gap:6px;padding:7px 8px;font-size:16px}
+  .omr-krav i{transform:scale(.85);margin:-2px}
 }
-/* liggande telefon: kraven till vänster, knapparna till höger */
+/* låga skärmar: tätare kort, så att hela kortet får plats */
+@media (max-height:719px){
+  .omr-kort{padding:8px 8px 14px}
+  .omr-bild{min-height:104px;padding:8px 14px 9px}
+  .omr-bild b{font-size:27px}
+  .omr-nya{margin-top:8px}
+  .omr-nya i{height:44px}
+  .omr-nya img{max-height:32px}
+  .omr-kop{padding-top:8px}
+  .omr-kraven{margin-bottom:8px}
+  .omr-krav{padding:6px 10px;font-size:17px}
+  .omr-kort .omr-tips{font-size:17px;padding:7px 12px;margin-bottom:8px;line-height:1.25}
+  .omr-kort .knapp,.omr-kort .spar{min-height:54px;font-size:20px;padding:6px 12px}
+  .omr-kort .knapp+.knapp,.omr-kort .spar+.knapp{margin-top:12px}
+}
+/* liggande telefon: sjön till vänster, kraven och knapparna till höger */
 @media (max-height:500px) and (orientation:landscape){
-  .omr-kort{width:min(720px,calc(100% - 24px));padding:10px 14px 12px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:0 16px;align-items:center}
-  .omr-kort>*{grid-column:1}
-  .omr-kort .omr-krav{margin-bottom:0;padding:5px 12px}
-  .omr-kort .omr-tips,.omr-kort .knapp{grid-column:2;margin:0}
-  .omr-kort .omr-tips{grid-row:3;font-size:15px;line-height:1.2}
-  .omr-kort .knapp{min-height:46px;margin-bottom:6px;font-size:19px}
-  .omr-kort .knapp[data-a=kop]{grid-row:4;margin-top:8px}
-  .omr-kort .knapp[data-a=stang]{grid-row:5;margin-top:6px}
+  .omr-kort{width:min(720px,calc(100% - 24px));display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px;padding:8px 10px 12px 8px}
+  .omr-sjo{display:flex;flex-direction:column}
+  .omr-bild{flex:1;min-height:90px}
+  .omr-kop{align-self:center;padding:2px 0 0}
+  .omr-kraven{flex-wrap:wrap;gap:6px;margin-bottom:6px}
+  .omr-krav{gap:6px;padding:4px 10px 4px 6px;font-size:16px;white-space:nowrap}
+  .omr-krav i{transform:scale(.8);margin:-3px}
+  .omr-kort .omr-tips{font-size:16px;line-height:1.15;padding:5px 10px;margin-bottom:6px}
+  .omr-kort .knapp,.omr-kort .spar{min-height:46px;font-size:min(19px,2.85vw);padding:4px 8px}
+  .omr-kort .knapp+.knapp,.omr-kort .spar+.knapp{margin-top:10px}
+  body:has(.omr-kort) #pengar{visibility:hidden}   /* skulle täcka kraven, och kortet visar själv hur mycket man har sparat */
 }
 
 /* namnet på området man åker in i */

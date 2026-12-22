@@ -26,11 +26,8 @@
 /* ljus text på mörka kort */
 .fangst.ljus h3,.fangst.ljus .fakta b{color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.3)}
 .fangst.ljus .latin,.fangst.ljus .multi{color:rgba(255,255,255,.85)}
-.fangst.ljus .fakta div,.fangst.ljus .raknare div{background:rgba(255,255,255,.14);backdrop-filter:blur(2px)}
-.fangst.ljus .fakta small,.fangst.ljus .raknare small{color:rgba(255,255,255,.8)}
-.fangst.ljus .raknare b{color:#fff}
-.fangst.ljus .raknare .okade{background:rgba(120,255,160,.25)}
-.fangst.ljus .raknare .okade b{color:#c8ffd8}
+.fangst.ljus .fakta div{background:rgba(255,255,255,.14);backdrop-filter:blur(2px)}
+.fangst.ljus .fakta small{color:rgba(255,255,255,.8)}
 .fangst.ljus .fakta .varde b{color:#ffe27a}
 .fangst.n5 .band,.fangst.n6 .band{box-shadow:0 4px 0 rgba(0,0,0,.2)}
 .fangst.n3 .band{background:#7a3fb0}.fangst.n4 .band{background:#d0611b}

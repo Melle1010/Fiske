@@ -54,9 +54,18 @@ body:has(#vy-bat.aktiv) #pengar{position:fixed;top:max(14px,env(safe-area-inset-
 
 /* 3D-VYN FRÅN GUBBENS ÖGON (pov3d.js): ligger ovanpå 2D-vyn när man fiskar, tryck går igenom till 2D-vyn */
 #pov3d{pointer-events:none;visibility:hidden;opacity:0;z-index:2}
-.pov-sluta{position:absolute;width:auto;top:max(16px,env(safe-area-inset-top));left:16px;z-index:7;min-height:0;padding:12px 22px;border-radius:999px;background:rgba(255,255,255,.94);color:var(--ink);font-size:20px;font-weight:800;box-shadow:0 5px 0 var(--kant),0 10px 24px rgba(0,20,40,.2);opacity:0;pointer-events:none;transition:opacity .35s}
+.pov-sluta{position:absolute;width:auto;top:max(16px,env(safe-area-inset-top));left:16px;z-index:7;min-height:0;padding:12px 22px;border:2px solid rgba(255,255,255,.75);border-radius:999px;background:rgba(8,38,58,.36);color:#fff;text-shadow:0 1px 4px rgba(0,20,40,.8);font-size:20px;font-weight:800;opacity:0;pointer-events:none;transition:opacity .35s}
 .pov-sluta.syns{opacity:1;pointer-events:auto}
 .pov-sluta:active{transform:translateY(4px)}
+/* medan man fiskar är vyn fri (pov3d.js sätter klasserna på body): flikarna glider undan, pengarna tonas bort, och Vänta är en liten
+   genomskinlig knapp. Dra upp är stor som vanligt och täcker platsen där Vänta satt. (Inget suddfilter: det kostar för mycket över 3D-vyn.) */
+.flikar{transition:transform .45s cubic-bezier(.4,0,.2,1)}
+body.fritt .flikar{transform:translate(-50%,calc(100% + 40px));pointer-events:none}
+#pengar{transition:transform .15s,opacity .35s}
+body.fritt-pengar #pengar{opacity:0;pointer-events:none}
+body.fritt .bat-kasta.vantar{left:calc(50% - 54px);bottom:calc(max(12px,env(safe-area-inset-bottom)) + 24px);width:108px;height:108px;border:3px solid rgba(255,255,255,.75);background:rgba(8,38,58,.3);color:#fff;text-shadow:0 1px 4px rgba(0,20,40,.8);box-shadow:none;font-size:25px}
+body.fritt .bat-kasta.napp{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 24px)}
+@media (prefers-reduced-motion:reduce){.flikar{transition:none}}
 /* vit kant runt Kasta-knappen (alla tre utseenden) */
 .bat-kasta.kasta{border:4px solid #fff}
 /* ingen blå fokusring eller tryckmarkering på mobilen */
@@ -67,3 +76,18 @@ body:has(#vy-bat.aktiv) #pengar{position:fixed;top:max(14px,env(safe-area-inset-
 .annan-namn small{display:block;font-size:14px;font-weight:800;line-height:1.2;color:#7a3fb0}
 .annan-namn small:empty{display:none}
 .annan-namn.borta{opacity:0}
+
+/* handen som visar en ny spelare hur man gör (hand.js) */
+.visahand{position:fixed;left:0;top:0;z-index:21;width:0;height:0;opacity:0;pointer-events:none;transition:opacity .35s}
+.visahand.syns{opacity:1}
+.visahand:not(.syns) *{animation:none!important}
+.visahand i{position:absolute;left:-60px;top:-60px;width:120px;height:120px;border:5px solid #fff;border-radius:50%;opacity:0;animation:handRing 1.8s ease-out infinite}
+.visahand i+i{animation-delay:.28s}
+.visahand svg{position:absolute;left:-19px;top:-8px;width:96px;height:auto;transform-origin:20% 8%;animation:handTryck 1.8s ease-in-out infinite}
+.visahand.vand svg{left:auto;right:-19px;animation-name:handTryckVand;transform-origin:80% 8%}
+.visahand.lag svg{width:78px}
+.visahand.lag i{left:-45px;top:-45px;width:90px;height:90px}
+@keyframes handTryck{0%,100%{transform:translate(12px,16px)}22%{transform:translate(0,0) scale(.93)}38%{transform:translate(0,0) scale(.93)}62%{transform:translate(12px,16px)}}
+@keyframes handTryckVand{0%,100%{transform:translate(-12px,16px) scaleX(-1)}22%{transform:translate(0,0) scale(-.93,.93)}38%{transform:translate(0,0) scale(-.93,.93)}62%{transform:translate(-12px,16px) scaleX(-1)}}
+@keyframes handRing{0%,18%{transform:scale(.15);opacity:0}24%{opacity:.95}70%,100%{transform:scale(1);opacity:0}}
+@media (prefers-reduced-motion:reduce){.visahand *{animation:none!important}.visahand i{opacity:.7;transform:scale(.5)}.visahand.vand svg{transform:scaleX(-1)}}

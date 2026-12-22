@@ -112,6 +112,6 @@ function visa() {
   el.querySelector('.stang').onclick = stang;
   el.addEventListener('click', e => { if (e.target === el) stang(); });
 }
-document.getElementById('idxStat').addEventListener('click', e => { if (e.target.closest('.profil-kort')) visa(); });
+document.getElementById('idxProfil').addEventListener('click', visa);
 window.PROFIL = { get namn() { return S().profil.namn; }, get level() { return level().l; }, get xp() { return xp(); }, xpFor, stada };
 })();

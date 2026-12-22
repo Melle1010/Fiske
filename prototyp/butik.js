@@ -6,23 +6,20 @@ if (!U || !lista || !flikarna) return;
 const SPEL = () => window.SPEL, BS = window.BATSTIL;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const kr = n => Math.round(n).toLocaleString('sv-SE') + ' kr';
-const prickar = (n, max = 5) => `<span class="prickar" aria-label="${n} av ${max}">${Array.from({ length: max }, (_, i) => `<i class="${i < n ? 'pa' : ''}"></i>`).join('')}</span>`;
-// prickarna räknas från sämsta till bästa saken i butiken, så att det bästa spöet/båten har fem prickar
-const skala = (v, lista, nyckel) => { const vs = lista.map(x => x[nyckel]), lo = Math.min(...vs), hi = Math.max(...vs); return hi > lo ? 1 + Math.round((v - lo) / (hi - lo) * 4) : 1; };
-const nivaStorlek = v => skala(v, U.spon, 'storlek');
-const nivaSallsynt = v => skala(v, U.spon, 'sallsynt');
-const nivaFart = v => skala(v, U.batar, 'fart');
-
 // bilder på sakerna
 function bildFor(typ, s) {
   if (typ === 'bat') { const egen = BS && window.utrustning.bat().id === s.id && BS.min(); return `<img src="${egen ? egen.bild.src : s.bild}" alt="" class="sak-bat">`; }      // båten man har visas som man har gjort den (batstil.js)
   if (typ === 'spo') return `<img src="img/spon/${s.id}.webp" alt="" width="400" height="400" loading="lazy" class="sak-spo">`;   // samma modell som i 3D-vyn (spon/bilder.cjs)
   return `<img src="img/beten/${s.id}.webp" alt="" width="330" height="220" loading="lazy" class="sak-bete">`;      // tas av butik/bilder.cjs
 }
-function effekter(typ, s) {
-  if (typ === 'spo') return `<div class="eff"><span>Större fiskar</span>${prickar(nivaStorlek(s.storlek))}</div><div class="eff"><span>Sällsynta fiskar</span>${prickar(nivaSallsynt(s.sallsynt))}</div>${s.napp < 1 ? `<div class="eff"><span>Snabbare napp</span><b>${Math.round((1 - s.napp) * 100)} %</b></div>` : ''}${s.fler ? `<div class="eff"><span>Fiskar per kast</span><b>upp till ${s.fler.max}</b></div>` : ''}`;
-  if (typ === 'bete') return `<div class="eff"><span>Större fiskar</span>${prickar(skala(s.storlek, U.beten, 'storlek'))}</div><div class="eff"><span>Sällsynta fiskar</span>${prickar(skala(s.sallsynt, U.beten, 'sallsynt'))}</div>${s.napp < 1 ? `<div class="eff"><span>Snabbare napp</span><b>${Math.round((1 - s.napp) * 100)} %</b></div>` : ''}${s.fler ? `<div class="eff"><span>Flera fiskar</span><b>lite oftare</b></div>` : ''}`;
-  return `<div class="eff"><span>Fart</span>${prickar(nivaFart(s.fart))}</div><div class="eff"><span>Stannar snabbt</span>${prickar(skala(s.broms || 1, U.batar, 'broms'))}</div>`;
+// staplarna: det mörkgröna är det man har nu, det ljusa hur mycket bättre det blir. Logaritmisk skala från den sämsta till den bästa
+// saken i butiken, så att varje steg syns ungefär lika mycket (inga siffror: de är dolda, Melvin)
+const EGENSKAPER = { spo: [['Större fiskar', x => x.storlek], ['Sällsynta', x => x.sallsynt], ['Snabbare napp', x => 1 / x.napp]], bat: [['Fart', x => x.fart], ['Stannar snabbt', x => x.broms]] };
+EGENSKAPER.bete = EGENSKAPER.spo;
+function staplar(typ, s, nu) {
+  const rad = ([namn, tal]) => { const b = x => 7 + 93 * Math.log(tal(x)) / Math.log(Math.max(...U[LISTA[typ]].map(tal))), a = b(nu), n = b(s); return `<div class="stapel"><span>${namn}</span><div>${n > a ? `<i class="battre" style="width:${n.toFixed(1)}%"></i>` : ''}<i style="width:${a.toFixed(1)}%"></i></div></div>`; };
+  const fler = !s.fler ? '' : typ === 'spo' ? `<div class="stapel"><span>Fiskar per kast</span><b>upp till ${s.fler.max}</b></div>` : '<div class="stapel"><span>Flera fiskar</span><b>lite oftare</b></div>';
+  return EGENSKAPER[typ].map(rad).join('') + fler + (s === nu ? '' : '<div class="stapel-text"><i></i>Du har nu<i class="battre"></i>Så mycket bättre</div>');
 }
 const LISTA = { spo: 'spon', bete: 'beten', bat: 'batar' };
 let flik = 'spo';
@@ -37,11 +34,14 @@ function sakKort(typ, s) {
     const fore = u.foregaende(typ, s);
     return `<div class="sak last"><div class="sak-bild ${typ}">${bildFor(typ, s)}<span class="las" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="12" rx="3" fill="currentColor"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.6"/></svg></span>${lapp}</div><div class="sak-text"><h4>${esc(s.namn)}</h4><p>Låst. Köp ${esc(fore ? fore.namn : '')} först.</p></div><div class="sak-knapp">${ord}<button class="knapp liten" disabled><span>Låst · ${kr(pris)}</span></button></div></div>`;
   }
-  if (anv) knapp = `<div class="anvands">Används nu</div>${typ === 'bat' && BS ? `<button class="knapp bla liten${BS.nagotNytt() ? ' nytt' : ''}" data-utseende><span>Ändra utseende</span></button>` : ''}`;
+  const utseende = typ === 'bat' && BS && anv ? `<button class="knapp bla liten${BS.nagotNytt() ? ' nytt' : ''}" data-utseende><span>Ändra utseende</span></button>` : '';
+  // det man har blir en smal rad så länge det finns något bättre att köpa, så att nästa sak får platsen
+  if (anv && u.kvar(typ)) return `<div class="sak anv smal"><div class="sak-bild ${typ}">${bildFor(typ, s)}</div><h4>${esc(s.namn)}</h4><div class="anvands">Används nu</div>${utseende}</div>`;
+  if (anv) knapp = `<div class="anvands">Används nu</div>${utseende}`;
   else if (ager) knapp = `<button class="knapp gron liten" data-anvand="${s.id}"><span>Använd</span></button>`;
   else if (pengar >= pris) knapp = `<button class="knapp guld liten" data-kop="${s.id}"><span>Köp för ${kr(pris)}</span></button>`;
-  else knapp = `<button class="knapp liten" disabled><span>${kr(pris)}</span></button><div class="saknas">Du behöver ${kr(pris - pengar)} till</div>`;
-  return `<div class="sak${anv ? ' anv' : ''}"><div class="sak-bild ${typ}">${bildFor(typ, s)}${lapp}</div><div class="sak-text"><h4>${esc(s.namn)}</h4><p>${esc(s.text)}</p>${effekter(typ, s)}</div><div class="sak-knapp">${ord}${knapp}</div></div>`;
+  else knapp = `<div class="spar"><i style="width:${(Math.max(0, pengar) / pris * 100).toFixed(1)}%"></i><b>${Math.floor(pengar).toLocaleString('sv-SE')} av ${kr(pris)}</b></div>`;
+  return `<div class="sak stor${anv ? ' anv' : ''}"><div class="sak-bild ${typ}"><div>${bildFor(typ, s)}</div>${lapp}</div><div class="sak-text"><h4>${esc(s.namn)}</h4><p>${esc(s.text)}</p>${staplar(typ, s, u[typ]())}</div><div class="sak-knapp">${ord}${knapp}</div></div>`;
 }
 const sidor = {}, ritat = {};      // varje flik har sin egen lista, som bara ritas om när något i den har ändrats
 for (const el of lista.children) sidor[el.dataset.f] = el;

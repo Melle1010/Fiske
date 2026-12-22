@@ -349,6 +349,7 @@ function registrera(f, fick) {      // fick = från dashboarden, inte från krok
   const nya = { art: e.antal === 0, storlek: !e.storlek[f.storlek], look: !e.look[f.look], orig: !e.orig[f.orig], kombo: !S.kombo[kNyckel(f)] };
   S.kombo[kNyckel(f)] = 1; if (window.Gavor) window.Gavor.fangst(f);
   e.antal++; e.storlek[f.storlek] = 1; e.look[f.look] = 1; e.orig[f.orig] = 1;
+  if (!nya.art && f.kg > e.tyngst) nya.rekord = e.tyngst;      // den tyngsta av arten hittills: det gamla rekordet visas på fångstkortet
   if (f.kg > e.tyngst) { e.tyngst = f.kg; e.tyngstF = { storlek: f.storlek, look: f.look, orig: f.orig }; }
   S.totKg = (S.totKg || 0) + f.kg;
   if (f.pris > e.bast) { e.bast = f.pris; e.bastF = { sp: f.sp, storlek: f.storlek, look: f.look, orig: f.orig }; }
@@ -365,12 +366,13 @@ function raknaTillBaten(f, fick) {
 }
 function registreraSaga(f, xpMer, xpFore, fick) {    // för sig, så att arterna och kombinationerna är desamma som förut
   const alla = S.saga || (S.saga = {}), ny = !alla[f.sp], e = alla[f.sp] || (alla[f.sp] = { antal: 0, tyngst: 0, bast: 0, forst: Date.now() });
+  const rekord = !ny && f.kg > e.tyngst ? e.tyngst : 0;
   e.antal++; e.tyngst = Math.max(e.tyngst, f.kg); e.bast = Math.max(e.bast, f.pris); S.totKg = (S.totKg || 0) + f.kg;
   if (window.Gavor) window.Gavor.fangst(f);
   if (xpMer) S.profil.bonusXp = (S.profil.bonusXp || 0) + Math.round((window.PROFIL.xp - xpFore) * xpMer);
   spara(); if (window.Dagbok) window.Dagbok.fangst(f, { art: ny });
   raknaTillBaten(f, fick);
-  return { art: ny };
+  return { art: ny, rekord };
 }
 const hittade = e => e ? [[e.storlek, ST], [e.look, UT], [e.orig, UR]].reduce((n, [har, tab]) => n + Object.keys(har).filter(k => !tab[k]?.chans).length, 0) : 0;
 
@@ -478,6 +480,8 @@ function nyArt(f) {
   });
 }
 
+// "Din största gös hittills!". Artnamn med flera ord (svart smörbult) och sagofiskar går inte att böja, där står bara att det är ett rekord
+const rekordText = f => SP[f.sp].saga || SP[f.sp].namn.includes(' ') ? 'Din största hittills!' : `Din största ${esc(SP[f.sp].namn.toLowerCase())} hittills!`;
 async function visaFangst(f, n, nya) {
   const sp = SP[f.sp], bonus = arBonus(f), niv = sp.saga ? { n: 'SAGOFISK!', c: NIVAER[6].c } : bossen(f) ? { n: f.bossNiva > 1 ? `NIVÅ ${f.bossNiva}-BOSS FÅNGAD!` : 'BOSSEN ÄR FÅNGAD!', c: NIVAER[n].c } : bonus ? { n: 'NÄSTAN OMÖJLIG!!!', c: NIVAER[6].c } : NIVAER[n];
   const el = document.createElement('div');
@@ -488,20 +492,14 @@ async function visaFangst(f, n, nya) {
   if (sagans) { el.classList.add('saga-in'); el.style.setProperty('--sagans', sagans[0]); }
   el.innerHTML = (sagans ? '<div class="stralfalt sagans"></div>' : n >= 4 ? `<div class="stralfalt ${n === 6 ? 'regn' : ''}" style="--sf:${n === 5 ? 'rgba(255,215,90,.32)' : 'rgba(255,150,60,.28)'}"></div>` : '') +
     ((n === 5 || n === 6) && !sagans ? `<div class="ljusstrale ${n === 6 ? 'regn' : ''}"></div>` : '') +
-    `<div class="ikonfalt"></div><div class="fangst n${n} ${n >= 3 ? 'ljus' : ''} ${sp.saga ? 'saga' : ''}" role="dialog" aria-label="Fångst">
+    `<div class="ikonfalt"></div><div class="fangst n${n} ${n >= 3 ? 'ljus' : ''} ${sp.saga ? 'saga' : ''} ${nya.rekord ? 'rekordet' : ''}" role="dialog" aria-label="Fångst">
     <div class="band ${bandKlass}" style="--tc:${niv.c}">${niv.n}</div>
     <div class="fv-hallare">${fiskbild(f)}<div class="taggar">${nya.art ? '<span class="tagg ny-art">Ny i indexet!</span>' : ''}${nya.kombo ? '<span class="tagg ny-kombo">Ny kombination!</span>' : ''}</div></div>
     <h3>Du fick ${bossen(f) || sp.saga ? esc(fiskNamn(f)) : 'en ' + esc(sp.namn.toLowerCase())}!</h3>
     <p class="latin">${esc(sp.latin)}${sp.saga ? '' : ' · ' + ART_RAR[sp.r].n.toLowerCase()}</p>
     <div class="chips">${chips(f, { storlek: nya.storlek && !nya.art, look: nya.look && !nya.art, orig: nya.orig && !nya.art })}</div>
     <div class="fakta"><div><small>Vikt</small><b>${vikt(f.kg)}</b></div><div class="varde"><small>Värd</small><b class="vtal ${f.pris >= 1e6 ? 'lang' : ''}">0 kr</b></div></div>
-    <div class="raknare">${sp.saga ? `
-      <div class="${nya.art ? 'okade' : ''}"><small>Sagofiskar</small><b>${Object.keys(S.saga).length} av ${SAGOR.length}</b></div>
-      <div><small>${esc(sp.namn)}: fångade</small><b>${S.saga[f.sp].antal}</b></div>` : `
-      <div class="${nya.art ? 'okade' : ''}"><small>Arter i indexet</small><b>${Object.keys(S.idx).length} av ${ARTER.length}</b></div>
-      <div class="${nya.kombo && !bonus ? 'okade' : ''}"><small>${esc(sp.namn)}: kombinationer</small><b>${kombosFor(f.sp)} av ${KOMBO_ART}</b></div>
-      <div class="${nya.kombo && !bonus ? 'okade' : ''}"><small>Alla kombinationer</small><b>${ordKombos().length.toLocaleString('sv-SE')} av ${KOMBO_ALLA.toLocaleString('sv-SE')}</b></div>`}
-    </div>
+    ${nya.rekord ? `<div class="rekord"><b>${rekordText(f)}</b><span>Förra rekordet: ${vikt(nya.rekord)}</span></div>` : ''}
     <div class="knappar">
       <button class="knapp gron monster-gron" data-a="behall"><span>Behåll</span></button>
       <button class="knapp guld monster-guld" data-a="salj"><span>Sälj</span></button>
@@ -890,11 +888,14 @@ function hinkKort(f) {
   const mall = document.createElement('template');
   mall.innerHTML = `<div class="post ${postKlass(f)}" data-uid="${f.uid}">
       ${fiskbild(f, { mini: true })}
-      <h3>${esc(fiskNamn(f))}</h3>
-      <div class="chips">${chips(f)}</div>
-      <div class="rad"><span>${vikt(f.kg)}</span><strong>${kr(f.pris)}</strong></div>
-      <button class="knapp guld liten monster-guld" data-salj="${f.uid}"><span>Sälj</span></button>
-      <button class="knapp turkos liten" data-akv="${f.uid}"><span>Till akvariet</span></button>
+      <div class="post-text">
+        <div class="rad"><h3>${esc(fiskNamn(f))}</h3><strong>${kr(f.pris)}</strong></div>
+        <div class="chips">${chips(f)}<span class="kg">${vikt(f.kg)}</span></div>
+      </div>
+      <div class="post-knappar">
+        <button class="knapp guld liten monster-guld" data-salj="${f.uid}"><span>Sälj</span></button>
+        <button class="knapp turkos liten" data-akv="${f.uid}"><span>Till akvariet</span></button>
+      </div>
     </div>`;
   return mall.content.firstChild;
 }
@@ -905,12 +906,10 @@ function fullNamn(id, v) {
   const t = [...ord, SP[id].namn].map((w, i) => i ? w.toLowerCase() : w).join(' ');
   return t.charAt(0).toUpperCase() + t.slice(1);
 }
-function ritaIdxStat() {
-  const poster = [...Object.entries(S.idx), ...Object.entries(S.saga || {}).filter(([id]) => SP[id])];
-  const el = $('#idxStat');
-  $('#idxStatRubrik').hidden = !poster.length;
-  const profil = '<button class="profil-kort"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="12" cy="8" r="4.2"/><path d="M4 20.5c1-4.4 4-6.3 8-6.3s7 1.9 8 6.3"/></svg>Profil</button>';   // öppnas av profil.js
-  if (!poster.length) { el.innerHTML = profil; return; }
+const fiskPoster = () => [...Object.entries(S.idx), ...Object.entries(S.saga || {}).filter(([id]) => SP[id])];
+// statistiken har ett eget blad (knappen Statistik i indexet), så att fiskarna kommer först
+function visaStatistik() {
+  const poster = fiskPoster(); if (!poster.length) return;
   let tot = 0, tung = null, dyr = null, mest = null;
   for (const [id, e] of poster) {
     tot += e.antal;
@@ -922,12 +921,25 @@ function ritaIdxStat() {
   for (const k of ordKombos()) { const id = k.slice(0, k.indexOf('|')); kPerArt[id] = (kPerArt[id] || 0) + 1; }
   const guld = Object.values(kPerArt).filter(n => n >= KOMBO_ART).length;
   const ruta = (titel, varde, under = '') => `<div><small>${titel}</small><b>${varde}</b>${under ? `<span>${esc(under)}</span>` : ''}</div>`;
-  el.innerHTML = ruta('Största fisken', vikt(tung[1].tyngst), fullNamn(tung[0], tung[1].tyngstF))
+  const sett = { storlek: new Set(), look: new Set(), orig: new Set() };
+  for (const e of Object.values(S.idx)) for (const typ in sett) Object.keys(e[typ]).forEach(k => sett[typ].add(k));
+  const vc = (x, har) => har ? chip(x) : `<span class="chip av">${x.chans ? '???' : x.n}</span>`;   // bonusvarianterna är hemliga tills man fångat en
+  const varianter = (lista, typ) => lista.filter(x => x.r).map(x => vc(x, sett[typ].has(x.id))).join('');
+  const el = document.createElement('div');
+  el.className = 'skym';
+  el.innerHTML = `<div class="blad stat-blad" role="dialog" aria-label="Statistik">${STANG}
+    <h3>Statistik</h3>
+    <div class="idx-stat">${ruta('Största fisken', vikt(tung[1].tyngst), fullNamn(tung[0], tung[1].tyngstF))
     + ruta('Mest värdefulla', kr(dyr[1].bast), fullNamn(dyr[0], dyr[1].bastF))
     + ruta('Fångade fiskar', tot.toLocaleString('sv-SE'), S.totKg ? 'Totalt ' + vikt(S.totKg) : '')
     + ruta('Mest fångad', esc(SP[mest[0]].namn), mest[1].antal.toLocaleString('sv-SE') + ' st')
     + ruta('Guldiga arter', `${guld} av ${ARTER.length}`, 'Alla kombinationer')
-    + profil;
+    + ruta('Kombinationer', ordKombos().length.toLocaleString('sv-SE'), `av ${KOMBO_ALLA.toLocaleString('sv-SE')}`)}</div>
+    <h4>Varianter du har hittat</h4>
+    <div class="chips">${varianter(STORLEK, 'storlek')}${varianter(UTSEENDE, 'look')}${varianter(URSPRUNG, 'orig')}</div>
+  </div>`;
+  el.addEventListener('click', ev => { if (ev.target === el || ev.target.closest('.stang')) el.remove(); });
+  $('#lager').appendChild(el);
 }
 // byter bara innehållet om det är något nytt, så att bilderna inte laddas om i onödan
 const ritat = new WeakMap(), fyll = (el, html) => { if (ritat.get(el) !== html) { ritat.set(el, html); el.innerHTML = html; } };
@@ -939,19 +951,12 @@ function ritaIndex() {
   $('#idxTal').textContent = `${antal} av ${ARTER.length} arter`;
   $('#idxPct').textContent = Math.round(antal / ARTER.length * 100) + ' %';
   $('#idxBar').style.width = antal / ARTER.length * 100 + '%';
-  const kAnt = ordKombos().length;
-  $('#idxKombo').textContent = `${kAnt.toLocaleString('sv-SE')} av ${KOMBO_ALLA.toLocaleString('sv-SE')} kombinationer`;
-  ritaIdxStat();
-  const sett = { storlek: new Set(), look: new Set(), orig: new Set() };
-  for (const e of Object.values(S.idx)) { Object.keys(e.storlek).forEach(k => sett.storlek.add(k)); Object.keys(e.look).forEach(k => sett.look.add(k)); Object.keys(e.orig).forEach(k => sett.orig.add(k)); }
-  const vc = (x, har) => har ? chip(x) : `<span class="chip av">${x.chans ? '???' : x.n}</span>`;   // bonusvarianterna är hemliga tills man fångat en
-  fyll($('#idxVarianter'), STORLEK.filter(x => x.r).map(x => vc(x, sett.storlek.has(x.id))).join('') + UTSEENDE.filter(x => x.r).map(x => vc(x, sett.look.has(x.id))).join('') + URSPRUNG.filter(x => x.r).map(x => vc(x, sett.orig.has(x.id))).join(''));
+  $('#idxStatistik').hidden = !fiskPoster().length;      // inget att visa innan man har fångat något
   const kPerArt = {};
   for (const k of ordKombos()) { const id = k.slice(0, k.indexOf('|')); kPerArt[id] = (kPerArt[id] || 0) + 1; }
   fyll($('#idxGrid'), ARTER.map(a => {
     const e = S.idx[a.id], h = hittade(e), guldig = e && kPerArt[a.id] >= KOMBO_ART;
     return `<button class="ruta ${e ? '' : 'okand'} ${h === TOTAL_VAR && !guldig ? 'komplett' : ''} ${guldig ? 'guldig' : ''}" data-art="${a.id}">
-      <span class="nr">Nr ${a.nr}</span>
       <span class="bild"><img src="${a.img}" alt="" loading="lazy"></span>
       <span class="namn">${e ? esc(a.namn) : '???'}</span>
       <span class="minibar"><i style="width:${h / TOTAL_VAR * 100}%"></i></span>
@@ -986,6 +991,14 @@ function visaSaga(id) {
   el.addEventListener('click', ev => { if (ev.target === el || ev.target.closest('.stang')) el.remove(); });
   $('#lager').appendChild(el);
 }
+// Var en art som man inte har fångat finns: sjöarna där den lever (karta.js), de öppna först och där den är vanligast överst
+const HUR = { v: 'Vanlig här', o: 'Ovanlig här', s: 'Sällsynt här', m: 'Mycket sällsynt här', l: 'Legendarisk här' };
+function finnsHar(id) {
+  const U = window.UPPLASNING, oppen = o => !U || U.upplast(o.id), tal = o => (oppen(o) ? 0 : 10) + 'vosml'.indexOf(o.arter[id]);
+  const sjoar = (window.OMRADEN || []).filter(o => o.arter[id]).sort((a, b) => tal(a) - tal(b));
+  if (!sjoar.length) return '<p class="sub" style="text-align:center">Du har inte fångat den här arten än.</p>';
+  return `<h4>Här finns den</h4><div class="finns-lista">${sjoar.map(o => `<div class="finns"><img src="img/sjo/${o.id}.webp" alt="" style="background:${o.nyans}"><div><b>${esc(o.namn)}</b><span>${HUR[o.arter[id]]}</span></div>${oppen(o) ? '' : '<em>Låst</em>'}</div>`).join('')}</div>`;
+}
 function visaArt(id) {
   const a = SP[id], e = S.idx[id];
   const el = document.createElement('div');
@@ -1004,7 +1017,7 @@ function visaArt(id) {
       <h3>${e ? esc(a.namn) : '???'}</h3>
       <p class="latin">Nr ${a.nr}${e ? ' · ' + esc(a.latin) : ''}</p>
       <p class="meta">${ART_RAR[a.r].n} · ${esc(a.vatten)} vatten</p>
-      ${e ? fiskbild(vy) : `<div class="fv"><img src="${a.img}" alt="" style="max-width:86%;max-height:86%;filter:brightness(0) opacity(.15)"></div>`}
+      ${e ? fiskbild(vy) : `<div class="fv lag"><img src="${a.img}" alt="" style="max-width:86%;max-height:86%;filter:brightness(0) opacity(.15)"></div>`}
       ${e ? `<div class="stat">
         <div><small>Fångade</small><b>${e.antal}</b></div>
         <div><small>Tyngsta</small><b>${vikt(e.tyngst)}</b></div>
@@ -1016,7 +1029,7 @@ function visaArt(id) {
         ${kombosFor(id) >= KOMBO_ART ? '<div class="klar">Guldig! Du har fångat alla kombinationer.</div>' : h === TOTAL_VAR ? '<div class="klar">Komplett! Du har hittat alla varianter.</div>' : ''}
         <p class="meta" style="margin-top:12px">Tryck på en variant du har hittat för att se hur den ser ut.</p>
         ${sektion('Storlek', STORLEK, 'storlek')}${sektion('Utseende', UTSEENDE, 'look')}${sektion('Ursprung', URSPRUNG, 'orig')}`
-      : '<p class="sub" style="text-align:center">Du har inte fångat den här arten än.</p>'}
+      : finnsHar(id)}
     </div>`;
     el.querySelector('.stang').onclick = () => el.remove();
     el.querySelectorAll('[data-typ]').forEach(b => b.onclick = () => { vy[b.dataset.typ] = b.dataset.id; const sc = el.querySelector('.blad').scrollTop; rita(); el.querySelector('.blad').scrollTop = sc; });
@@ -1060,6 +1073,7 @@ $('#idxFlikar').onclick = e => {
   if (idxFlik === 'trofeer') { ritaTrofeer(); window.PARMFLIKAR.byt($('#idxToppTrofeer'), $('#idxTrofeer')); }
   else window.PARMFLIKAR.byt($('#idxToppFiskar'), $('#idxFiskar'));
 };
+$('#idxStatistik').onclick = visaStatistik;
 $('#idxGrid').onclick = e => { const b = e.target.closest('[data-art]'); if (b) visaArt(b.dataset.art); };
 $('#idxSaga').onclick = e => { const b = e.target.closest('[data-art]'); if (b) visaSaga(b.dataset.art); };
 addEventListener('keydown', e => { if (e.key === 'Escape') { const s = [...document.querySelectorAll('#lager .skym')].pop(); if (s && s.querySelector('.blad')) s.remove(); } });

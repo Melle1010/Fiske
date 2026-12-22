@@ -56,7 +56,7 @@ if (require.main !== module) return;
   await start(); assert.deepStrictEqual((await S()).sagaNu, fro);
   assert.strictEqual(await kasta(), 'drakgaddan'); assert.strictEqual((await hugg()).kraft, 2, 'lika trött som förut');
   assert.strictEqual(await dra(2), 0); let k = await kort();
-  assert.strictEqual(k.band, 'SAGOFISK!'); assert.strictEqual(k.h3, 'Du fick Drakgäddan!'); assert(/1 av 10/.test(k.text), k.text); assert(!/×|undefined|NaN|kombination/i.test(k.text), k.text);
+  assert.strictEqual(k.band, 'SAGOFISK!'); assert.strictEqual(k.h3, 'Du fick Drakgäddan!'); assert(!/×|undefined|NaN|kombination/i.test(k.text), k.text);
   await valj('behall'); let e = await S();
   assert.strictEqual(e.hink[0].sp, 'drakgaddan'); assert(e.hink[0].kg >= 400 && e.hink[0].kg <= 900 && e.hink[0].pris > 0); assert.deepStrictEqual([e.saga.drakgaddan.antal, 'sagaNu' in e], [1, false]);
   assert.deepStrictEqual([e.idx, e.kombo, e.pengar], [fore.idx, fore.kombo, fore.pengar], 'arterna och kombinationerna är desamma');
@@ -113,7 +113,7 @@ if (require.main !== module) return;
   await s.click('.live-blad .knapp'); const hinner = await s.evaluate(async () => { const B = window.__bat, n = window.Boss.nu, vid = () => window.Boss.vid(B.bat.x, B.bat.y); const t = await window.__kor(() => vid() && !B.mal, 400); return { t, avst: Math.hypot(B.bat.x - n.x, B.bat.y - n.y) }; }); assert(hinner.avst < 520, JSON.stringify(hinner));
   const hugget = async () => { assert.strictEqual(await kasta(), null, 'ingen från kroken när man ligger vid bossen'); return hugg(); }; assert.deepStrictEqual(await hugget(), { fas: 'boss', gast: undefined, namn: 'Sjökungen', max: 3, kraft: 3 });
   await s.evaluate(() => window.__kor(null, .3)); assert.deepStrictEqual(await s.evaluate(() => [document.querySelectorAll('.boss-matare.syns i').length, document.querySelector('.boss-matare b').textContent]), [3, 'Sjökungen']);
-  await dra(1); await s.evaluate(() => { window.__bat.slutaFiska(); }); assert.strictEqual((await hugget()).kraft, 2, 'lika trött som förut'); assert.strictEqual(await dra(2), 0); k = await kort(); assert.deepStrictEqual([k.band, k.h3], ['SAGOFISK!', 'Du fick Sjökungen!']); assert(/1 av 10|\d av 10/.test(k.text), k.text);
+  await dra(1); await s.evaluate(() => { window.__bat.slutaFiska(); }); assert.strictEqual((await hugget()).kraft, 2, 'lika trött som förut'); assert.strictEqual(await dra(2), 0); k = await kort(); assert.deepStrictEqual([k.band, k.h3], ['SAGOFISK!', 'Du fick Sjökungen!']);
   await valj('behall'); e = await S(); assert.deepStrictEqual([e.saga.sjokungen.antal, e.hink[0].sp, e.hink[0].boss, e.sagaNu], [1, 'sjokungen', undefined, { id: 'mankarpen', kraft: 2, fro: 'prov' }]);
   await s.evaluate(() => window.__kor(null, 2)); assert.deepStrictEqual(await s.evaluate(() => [!!window.Boss.nu && window.Boss.nu.saga, window.LIVE.aktiva.filter(e => e.typ.boss && e.typ.boss.saga).length]), [false, 0], 'en gång var, och sedan kan den vanliga bossen komma tillbaka'); await start(); assert.strictEqual(await s.evaluate(() => window.LIVE.aktiva.filter(e => e.typ.boss && e.typ.boss.saga).length), 0, 'även efter en omladdning');
 

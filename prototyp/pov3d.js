@@ -536,7 +536,9 @@ const arm = new THREE.Group();
   const arm1 = new THREE.Mesh(skalaUv(new THREE.CapsuleGeometry(.075, .5, 8, 32), 4, 4), jacka); arm1.name = 'arm';
   const arm2 = new THREE.Mesh(arm1.geometry, jacka); arm2.name = 'overarm';
   const n1 = new THREE.Mesh(HAND, HUD); n1.name = 'hand';
-  const mudd = new THREE.Mesh(new THREE.CylinderGeometry(.068, .068, .05, 32), new THREE.MeshLambertMaterial({ color: 0x2a2224 })); mudd.name = 'mudd';
+  // mudden: stickad med ränder runt om, och rundad mot handen (den syns när flikarna är undan)
+  const profil = [[.064, -.034], [.071, -.028], [.066, -.021], [.071, -.014], [.066, -.007], [.071, 0], [.065, .007], [.068, .013], [.062, .021], [.052, .027], [.034, .029]].map(q => new THREE.Vector2(...q));
+  const mudd = new THREE.Mesh(new THREE.LatheGeometry(profil, 40), new THREE.MeshLambertMaterial({ color: 0x5a4648, emissive: 0x130c0d, side: THREE.DoubleSide })); mudd.name = 'mudd';
   arm.add(arm1, arm2, n1, mudd);
 }
 scene.add(arm);
@@ -827,21 +829,25 @@ const LJUS = {
 const blanda = (ut, [d, s, n], sk, mo) => ut.copy(d).lerp(s, sk).lerp(n, mo);
 const SJALVLJUS = [JACKA, ...arm.children.map(o => o.material).filter(m => m !== JACKA)].map(m => [m, m.emissive.clone()]);
 let ljusVid = '';
+const REGNGRA = { uTopp: new THREE.Color(.36, .41, .47), uHor: new THREE.Color(.60, .65, .69), uMoln: new THREE.Color(.62, .66, .70), uMolnS: new THREE.Color(.34, .38, .43) }, grann = new THREE.Color();
+const regnet = window.VADER && window.VADER.bygg3D(THREE, scene);
 function uppdateraLjus() {
   const N = window.DYGN; if (!N) return;
-  const mo = N.morker, sk = N.skymning * (1 - mo * .5), nyckel = N.tid.toFixed(3); if (nyckel === ljusVid) return;
+  const VA = window.VADER, plats = B().bat, regn = VA ? VA.regn : 0, norr = VA ? VA.norrPa(plats.x, plats.y) : 0;
+  const mo = N.morker, sk = N.skymning * (1 - mo * .5), nyckel = N.tid.toFixed(3) + '|' + regn.toFixed(2) + '|' + norr.toFixed(2); if (nyckel === ljusVid) return;
   ljusVid = nyckel;
   const u = himmel.material.uniforms, v = vatten.material.uniforms, natt = N.sol[1] < 0 && N.manljus > 0, styrka = natt ? N.manljus : N.solljus;
   for (const [a, b] of [['uTopp', 'topp'], ['uHor', 'hor'], ['uUnder', 'under'], ['uMoln', 'moln'], ['uMolnS', 'molnS']]) blanda(u[a].value, LJUS[b], sk, mo);
+  if (regn > 0) for (const a in REGNGRA) u[a].value.lerp(grann.copy(REGNGRA[a]).multiplyScalar(1 - .85 * mo), regn);      // grå himmel när det regnar (vader.js)
   scene.fog.color.copy(HORISONT);                         // uHor och vattnets dimma är samma färg som HORISONT
   u.uSol.value.fromArray(N.sol); u.uMane.value.fromArray(N.mane); u.uNatt.value = mo; u.uKant.value = sk;
-  u.uSolF.value.set(1, .93 - .30 * sk, .78 - .50 * sk).multiplyScalar(sstep(-.12, .02, N.sol[1]) * (1 - .45 * sk));
+  u.uSolF.value.set(1, .93 - .30 * sk, .78 - .50 * sk).multiplyScalar(sstep(-.12, .02, N.sol[1]) * (1 - .45 * sk) * (1 - regn));
   SOL.fromArray(natt ? N.mane : N.sol); sol.position.copy(SOL).multiplyScalar(100);
   if (sol.position.y < 18) sol.position.y = 18;           // aldrig helt längs marken, då hade allt blivit randigt
-  blanda(sol.color, LJUS.sol, sk, natt ? 1 : 0); sol.intensity = 1.25 * styrka * (natt ? .5 : 1);
+  blanda(sol.color, LJUS.sol, sk, natt ? 1 : 0); sol.intensity = 1.25 * styrka * (natt ? .5 : 1) * (1 - .8 * regn);
   blanda(himmelsljus.color, LJUS.himmel, sk, mo); blanda(himmelsljus.groundColor, LJUS.mark, sk, mo); himmelsljus.intensity = lerp(1.25, .98, mo) * (1 + .15 * sk);
-  v.uSolV.value.set(1, .95 - .28 * sk, .82 - .42 * sk).multiplyScalar(natt ? 0 : styrka); if (natt) v.uSolV.value.set(.55, .68, .95).multiplyScalar(styrka);
-  natur.ljus(sk, mo, styrka, natt, N.tid);
+  v.uSolV.value.set(1, .95 - .28 * sk, .82 - .42 * sk).multiplyScalar(natt ? 0 : styrka); if (natt) v.uSolV.value.set(.55, .68, .95).multiplyScalar(styrka); v.uSolV.value.multiplyScalar(1 - .9 * regn);
+  natur.ljus(sk, mo, styrka, natt, N.tid, regn, norr);
   for (const [m, bas] of tonade) m.color.setRGB(bas.r * ton[0], bas.g * ton[1], bas.b * ton[2]);
   for (const [m, bas] of SJALVLJUS) m.emissive.setRGB(bas.r * ton[0], bas.g * ton[1], bas.b * ton[2]);
   // flötet lyser svagt av sig självt i mörkret, som ett riktigt nattflöte, så att man alltid ser det
@@ -1023,6 +1029,7 @@ const nyaTrad = () => { const v = natur.vid(); if (v) valjSkog(v.x, v.y, v.kast)
 film = window.Film ? window.Film.bygg(THREE, { R, scene, kamera, natur, vatten, himmel, foto, spegel, terrang: () => terrang, batGrupp, egenKropp, batNr: () => batNr, batar: () => { const m = new Set(); batGrupp.traverse(o => { if (o.isMesh && o.material.uniforms && o.material.uniforms.uEgen) m.add(o.material); }); for (const a of andraMod.values()) m.add(a.mat); return m; }, storlek: () => { if (scen.clientWidth && scen.clientHeight) mat = storlek(); }, nytt: () => { varm = 0; nyaTrad(); }, nyaTrad }) : null;
 cv.addEventListener('webglcontextrestored', () => { natur.glom(); if (film) { film.glom(); film.ladda(); } natur.ladda(R); varm = 0; });      // grafikkortet började om, till exempel när spelet har legat i bakgrunden: hämta bilderna igen, även mitt i 3D-vyn
 
+const fritt = (pa, pengar) => { const c = document.body.classList; c.toggle('fritt', pa); c.toggle('fritt-pengar', pa && !pengar); };
 function uppdatera(t, dt) {
   const b = B(), f = b.fiske, fas = f.fas, kort = b.kortOppet;
   const nyFas = fas !== fasFore;
@@ -1066,6 +1073,8 @@ function uppdatera(t, dt) {
   const slutaTxt = lage !== 'inne' || kort ? '' : fas === 'vantar' || fas === 'napp' || (fas === 'boss' && window.Boss.strid.lage !== 'slut') ? 'Sluta fiska' : fas === 'sitter' && vill ? 'Tillbaka' : '';
   if (slutaTxt && sluta.textContent !== slutaTxt) sluta.textContent = slutaTxt;   // texten står kvar medan knappen tonas bort
   sluta.classList.toggle('syns', !!slutaTxt);
+  // medan man fiskar glider flikarna och pengarna undan (bat.css), så att man ser vattnet. De är tillbaka när fångstkortet kommer. Hajen kan ta pengar, så då syns de
+  fritt(vill && !kort && fas !== 'sitter', fas === 'haj');
   if (alfa <= 0 || !stod || !fotoMitt) return false;
   // gubben vrider sig mjukt om nästa kast går åt andra hållet
   const km = Math.min(1, dt * 2.5);
@@ -1107,6 +1116,7 @@ function uppdatera(t, dt) {
   kamera.updateMatrixWorld();
   himmel.position.copy(kamera.position);
   himmel.material.uniforms.uT.value = t;
+  if (regnet) regnet.steg(t, window.VADER.regn * sstep(.75, 1, p), ton);
   // fotot tonas bort medan kameran dyker (och in igen när den stiger)
   const fa = 1 - sstep(.02, .34, p);
   foto.visible = fa > .002; foto.material.opacity = fa;
@@ -1241,7 +1251,7 @@ function rita() {
   // spegelbilden: hela världen speglad i vattenytan, ritad från samma kamera (halv upplösning)
   const fv = foto.visible;
   vatten.visible = false; gubbe.visible = false; foto.visible = false;
-  const dolda = [spo, spoLina, arm, lina, egenKropp, ...(batSaker ? [batSaker.g] : [])];
+  const dolda = [spo, spoLina, arm, lina, egenKropp, ...(batSaker ? [batSaker.g] : []), ...(regnet ? [regnet.mesh] : [])];
   const synligt = dolda.map(o => o.visible); dolda.forEach(o => { o.visible = false; });
   for (const o of speglas) o.material = o.userData.spegel;
   scene.scale.y = -1;
@@ -1261,7 +1271,7 @@ function slinga(n) {
   requestAnimationFrame(slinga);
   const dt = Math.min(.05, (n - fore) / 1000), irad = ritadVid === fore; fore = n;      // irad: även förra bilden ritades
   const b = B();
-  if (!b || !b.redo || !document.getElementById('vy-bat').classList.contains('aktiv')) { if (lage !== 'av') { alfa = 0; lage = 'av'; p = 0; cv.style.visibility = 'hidden'; POV.aktiv = POV.tacker = false; sluta.classList.remove('syns'); if (window.GYRO) window.GYRO.pa(false); } return; }
+  if (!b || !b.redo || !document.getElementById('vy-bat').classList.contains('aktiv')) { if (lage !== 'av') { alfa = 0; lage = 'av'; p = 0; cv.style.visibility = 'hidden'; POV.aktiv = POV.tacker = false; sluta.classList.remove('syns'); fritt(false); if (window.GYRO) window.GYRO.pa(false); } return; }
   if (uppdatera(n / 1000, dt)) { if (!b.bakomKort(n, ritadVid)) { ritadVid = n; rita(); if (film && film.igang) film.matt(n, irad); } }
   else if (lage === 'av') forbered(b);
 }

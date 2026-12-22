@@ -8,7 +8,6 @@
 .fangst.n6.saga::before{display:none}
 .fangst-skym .fangst.n6.saga{box-shadow:0 8px 0 #090829,0 0 70px rgba(150,130,255,.85)}
 .fangst.saga .band.regn{background:linear-gradient(100deg,#5a45d6,#16a89a 35%,#c86bd6 68%,#5a45d6);background-size:250% 100%}
-.fangst.saga .raknare{grid-template-columns:repeat(2,minmax(0,1fr))}
 
 /* fisken flyger från 3D-vyn in i kortet, och världen bakom tonas ner lugnt */
 #lager .skym.saga-in{background:rgba(9,7,36,.78);-webkit-backdrop-filter:none;backdrop-filter:none;animation:sagain 1s ease-out}

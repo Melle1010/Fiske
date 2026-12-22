@@ -1,18 +1,24 @@
 /* AKVARIUM-fliken (UI-stil Klassisk) */
 .akv-topp .sub{margin:2px 0 0}
-.akv-tank{position:relative;contain:layout paint style;height:340px;border-radius:28px;overflow:hidden;margin-bottom:18px;border:8px solid #fff;box-shadow:0 4px 0 var(--kant),inset 0 0 40px rgba(0,40,80,.35);
-  background:linear-gradient(180deg,#8fd3ea 0%,#3d9cc4 45%,#1f6f9c 100%)}
+/* Tanken: vattnet och sanden längst bak, gräset som vajar, bubblorna, fiskarna, och stenarna och växterna framför dem */
+.akv-tank{position:relative;contain:layout paint style;container-type:inline-size;height:clamp(250px,48vh,480px);border-radius:28px;overflow:hidden;margin-bottom:18px;border:8px solid #fff;box-shadow:0 4px 0 var(--kant);background:#3b86a8}
+.akv-tank::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:20px;box-shadow:inset 0 0 40px rgba(0,40,80,.35);background:linear-gradient(180deg,rgba(255,255,255,.3),transparent 5%)}
 /* ljusstrålarna: lagret är fyra ränder bredare än tanken och flyttas (inget ritas om medan det rör sig) */
-.akv-tank::before{content:"";position:absolute;inset:0 0 0 -365.55px;background:repeating-linear-gradient(100deg,rgba(255,255,255,.10) 0 30px,transparent 30px 90px);will-change:transform;animation:akvljus 9s linear infinite;pointer-events:none}
+.akv-tank::before{content:"";position:absolute;z-index:1;inset:0 0 0 -365.55px;background:repeating-linear-gradient(100deg,rgba(255,255,255,.05) 0 30px,transparent 30px 90px);will-change:transform;animation:akvljus 9s linear infinite;pointer-events:none}
 @keyframes akvljus{to{transform:translateX(365.55px)}}
 .akv-tank.vilar::before,.akv-tank.vilar *{animation-play-state:paused!important}
-.akv-sand{position:absolute;left:0;right:0;bottom:0;height:34px;background:radial-gradient(circle at 20% 30%,#c9a868 0 3px,transparent 4px) 0 0/26px 18px,linear-gradient(180deg,#e9d39a,#c9a868);border-radius:50% 50% 0 0/14px 14px 0 0}
-.akv-sten{position:absolute;bottom:16px;border-radius:50% 50% 40% 40%;background:radial-gradient(circle at 35% 30%,#9aa4ae,#5d6873)}
+/* bilderna är 1060 x 900. De täcker alltid tanken nerifrån, och i en bred tank dras de ut lite på bredden i stället för att klippas av */
+.akv-scen{position:absolute;bottom:0;left:50%;width:max(100%,calc(clamp(250px,48vh,480px)*1.178));height:max(100%,calc(100cqw/1.6));transform:translateX(-50%);pointer-events:none}
+.akv-scen i{position:absolute;inset:0;background:center/100% 100% no-repeat}
+.akv-scen .bak{background-image:url(img/tank/bak.webp)}
+.akv-scen .fram{background-image:url(img/tank/fram.webp)}
+.akv-scen .gras-v{background-image:url(img/tank/gras-v.webp)}
+.akv-scen .gras-h{background-image:url(img/tank/gras-h.webp);animation-duration:7s!important}
+.akv-scen .gras-v,.akv-scen .gras-h{transform-origin:50% 80%;will-change:transform;animation:akvsvaj 5.6s ease-in-out infinite alternate}
+@keyframes akvsvaj{from{transform:skewX(-1.6deg)}to{transform:skewX(1.6deg)}}
 #akvDekor{position:absolute;inset:0;pointer-events:none}
-.akv-vaxt{position:absolute;bottom:20px;width:40px;transform-origin:bottom center;animation:akvsvaj 4s ease-in-out infinite}
-@keyframes akvsvaj{50%{transform:rotate(5deg)}}
-.akv-bubbla{position:absolute;bottom:20px;width:var(--b);height:var(--b);border-radius:50%;border:2px solid rgba(255,255,255,.7);background:rgba(255,255,255,.15);animation:akvbubbla var(--t) linear infinite}
-@keyframes akvbubbla{from{transform:translateY(0);opacity:0}10%{opacity:1}to{transform:translateY(-330px) translateX(10px);opacity:0}}
+.akv-bubbla{position:absolute;bottom:14%;width:var(--b);height:var(--b);border-radius:50%;border:2px solid rgba(255,255,255,.7);background:rgba(255,255,255,.15);animation:akvbubbla var(--t) linear infinite}
+@keyframes akvbubbla{from{transform:translateY(0);opacity:0}10%{opacity:1}90%{opacity:1}to{transform:translateY(-420px) translateX(10px);opacity:0}}
 #akvSim{position:absolute;inset:0}
 /* Fisken flyttas av .akv-fisk och vänds av .akv-kropp (egna lager). Filtren ligger innanför, på sådant som
    aldrig rör sig, så att de ritas en gång i stället för i varje bild. Lägg inte will-change på bilden. */
@@ -24,8 +30,8 @@
 .akv-fisk.visa .akv-namn{opacity:1}
 .akv-plus{position:absolute;white-space:nowrap;transform:translateX(-50%);color:#fff7c2;font-size:22px;font-weight:900;text-shadow:0 2px 0 #8a5d00,0 0 6px rgba(0,0,0,.35);pointer-events:none;animation:akvplus 1.6s ease-out forwards}
 @keyframes akvplus{from{opacity:0;transform:translate(-50%,0)}15%{opacity:1}to{opacity:0;transform:translate(-50%,-60px)}}
-.akv-hamta{position:absolute;left:14px;top:12px;z-index:3;min-width:180px}
-.akv-hamta:disabled{background:rgba(255,255,255,.85);color:var(--ink2);box-shadow:0 5px 0 rgba(0,40,80,.25);font-size:18px}
+.akv-hamta{position:absolute;left:50%;bottom:16px;z-index:3;width:auto;min-width:220px;min-height:58px;padding:4px 20px;font-size:22px;white-space:nowrap;translate:-50%}
+.akv-hamta:disabled{background:rgba(255,255,255,.85);color:var(--ink2);box-shadow:0 5px 0 rgba(0,40,80,.25);font-size:20px}
 .akv-hamta:not(:disabled){animation:akvhamta 1.8s ease-in-out infinite}
 @keyframes akvhamta{50%{transform:scale(1.05)}}
 .akv-bild{height:90px;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#bfe6f3,#7cc0dc);border-radius:18px}
@@ -38,5 +44,5 @@
   .flikar button{flex:1 1 auto;min-width:0;padding:0 4px;font-size:15px}
 }
 @media (max-width:440px){
-  .akv-tank{height:270px;border-width:6px}
+  .akv-tank{border-width:6px}
 }

@@ -1,0 +1,82 @@
+// ================= VÄDRET: regnskurar och norrsken (Melvin 2026-12-22) =================
+// Räknas ut från serverns klocka (dygn.js), så att det regnar samtidigt för alla spelare. Det är bara utseende: fisket ändras inte.
+//   regn       0-1, hur mycket det regnar nu. En skur på dagen i ungefär sju dygn av tio, fyra minuter lång
+//   norr       0-1, hur starkt norrskenet är nu. Ungefär varannan natt. Syns bara i 3D-vyn vid Fjällsjön (se norrVid)
+//   prova      sätt till { regn, norr } för att bestämma vädret i ett test, null = vanligt väder
+//   rita(ctx, t, b)       regnet på kartan (bat.js)
+//   bygg3D(THREE, scene)  regnet i 3D-vyn (pov3d.js). Himlen, ljuset och ringarna på vattnet ligger i natur.js
+(() => {
+const DY = window.DYGN; if (!DY) return;
+const SKUR = 4, INTONING = .7, REGNDAGAR = .7, NORRNATTER = .5;      // minuter, minuter, och andelen av dygnen
+const NORRPLATS = [5900, 3100, 3800, 6200];      // Fjällsjöns mitt på kartan: fullt norrsken inom det första avståndet, inget bortom det andra
+const klamp = (x, a, b) => Math.max(a, Math.min(b, x)), sstep = (a, b, x) => { const t = klamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const slump = (n, k) => { let h = Math.imul(n ^ 0x5bd1e995, 374761393) + Math.imul(k + 1, 668265263) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
+
+// dag = dygnets nummer, m = minuter sedan solen gick upp. Skuren är slut innan det blir mörkt
+function regnVid(dag, m) {
+  if (slump(dag, 1) >= REGNDAGAR) return 0;
+  const start = 1.5 + slump(dag, 2) * (DY.MINUTER - DY.NATTEN - SKUR - 3), x = m - start;
+  return sstep(0, INTONING, x) * (1 - sstep(SKUR - INTONING, SKUR, x)) * (.7 + .3 * slump(dag, 3));
+}
+const norrVid = (dag, m) => slump(dag, 4) >= NORRNATTER ? 0 : DY.morkerVid(DY.tidVid(m * 6e4)) ** 2 * (.75 + .25 * Math.sin(m * 2.1 + dag));
+
+const VARV = DY.MINUTER * 6e4;
+let raknat = 0, regn = 0, norr = 0;
+function rakna() {
+  const nu = Date.now(); if (nu === raknat) return; raknat = nu;
+  const m = DY.minuterTill(DY.tid, DY.SOLUPP), dag = Math.round((nu - m * 6e4) / VARV);      // DYGN rättar telefonens klocka efter servern
+  regn = regnVid(dag, m); norr = norrVid(dag, m);
+}
+
+// ---------------- på kartan ----------------
+let ring = null;
+function rita(ctx, t, b) {
+  const r = V.regn, k = r * klamp(1.6 - b.zoom * .5, 0, 1); if (r < .01) return;      // dropparna försvinner när kameran zoomar in, det gråa ljuset är kvar in i 3D-vyn
+  if (!ring) { ring = document.createElement('canvas'); ring.width = ring.height = 48; const x = ring.getContext('2d'); x.strokeStyle = '#eef6fb'; x.lineWidth = 3; x.beginPath(); x.arc(24, 24, 20, 0, 7); x.stroke(); }
+  const dpr = ctx.canvas.width / b.W, S = b.skala; ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.globalAlpha = r * .24; ctx.fillStyle = '#4a5866'; ctx.fillRect(0, 0, b.W, b.H); if (k < .01) { ctx.restore(); return; }
+  // droppar som slår ner i vattnet: varje plats i ett rutnät som ligger fast i världen får en ny ring då och då
+  const RUTA = 52, x0 = b.kam.x * S - b.W / 2, y0 = b.kam.y * S - b.CY;
+  for (let j = Math.floor(y0 / RUTA); j * RUTA < y0 + b.H; j++) for (let i = Math.floor(x0 / RUTA); i * RUTA < x0 + b.W; i++) {
+    const s = slump(i * 7919 + j, 5), q = t * .9 + s * 9, n = Math.floor(q), p = q - n, px = (i + slump(i * 7919 + j, n * 2 + 6)) * RUTA, py = (j + slump(i * 7919 + j, n * 2 + 7)) * RUTA;
+    if (p > .6 || b.strand(px / S, py / S) < 14) continue;
+    const g = 2 + p * 16; ctx.globalAlpha = k * (1 - p / .6) * .75; ctx.drawImage(ring, px - x0 - g, py - y0 - g * .85, g * 2, g * 1.7);
+  }
+  // själva regnet: korta streck
+  ctx.globalAlpha = k * .34; ctx.strokeStyle = '#eaf3fa'; ctx.lineWidth = 1.1; ctx.lineCap = 'round'; ctx.beginPath();
+  for (let i = 0, n = Math.min(150, b.W * b.H / 4200); i < n; i++) {
+    const s = slump(i, 8), l = 9 + 12 * s, y = (slump(i, 9) + t * (1.5 + s * .7)) % 1 * (b.H + 60) - 30, x = (slump(i, Math.floor(slump(i, 9) + t * (1.5 + s * .7)) + 10)) * (b.W + 30) - y * .10;
+    ctx.moveTo(x, y); ctx.lineTo(x - l * .13, y + l);
+  }
+  ctx.stroke(); ctx.restore();
+}
+
+// ---------------- i 3D-vyn: smala streck runt kameran. Allt räknas i grafikkortet, så det kostar nästan inget ----------------
+function bygg3D(THREE, scene) {
+  const N = 1300, plats = new Float32Array(N * 12), hor = new Float32Array(N * 8), idx = [];
+  for (let i = 0; i < N; i++) {
+    for (let k = 0; k < 4; k++) { plats.set([slump(i, 11), slump(i, 12), slump(i, 13)], (i * 4 + k) * 3); hor.set([k & 1 ? 1 : -1, k >> 1], (i * 4 + k) * 2); }
+    idx.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 2, i * 4 + 1, i * 4 + 3);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(plats, 3)); g.setAttribute('hor', new THREE.BufferAttribute(hor, 2)); g.setIndex(idx);
+  const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, uniforms: { uT: { value: 0 }, uR: { value: 0 }, uF: { value: new THREE.Vector3(1, 1, 1) } },
+    vertexShader: `attribute vec2 hor;uniform float uT,uR;varying float vA;varying vec2 vH;
+void main(){vec3 s=position;float fart=8.5+3.*fract(s.x*37.+s.z*11.);
+ // en låda på 18 x 9 x 18 meter som följer kameran, men dropparna ligger fast i världen
+ vec3 p=vec3(s.x*18.,s.y*9.-uT*fart,s.z*18.);p=mod(p-cameraPosition+vec3(9.,3.,9.),vec3(18.,9.,18.))-vec3(9.,3.,9.)+cameraPosition;
+ vec4 v=viewMatrix*vec4(p,1.);float d=-v.z,l=.26+.20*fract(s.y*53.);vec3 ner=mat3(viewMatrix)*vec3(-.07,-1.,.03);
+ vec2 ut=normalize(vec2(-ner.y,ner.x)+1e-5);v.xyz+=ner*l*hor.y;v.xy+=ut*hor.x*max(.0055,d*.0015);
+ vA=smoothstep(.7,2.2,d)*smoothstep(12.,6.,d)*step(fract(s.x*91.+s.z*17.),uR)*step(0.,p.y);vH=hor;gl_Position=projectionMatrix*v;}`,
+    fragmentShader: `uniform vec3 uF;varying float vA;varying vec2 vH;void main(){float a=vA*(1.-abs(vH.x))*vH.y*.85;if(a<.01)discard;gl_FragColor=vec4(uF,a);}` });
+  const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.renderOrder = 1002; m.visible = false; scene.add(m);
+  return { mesh: m, steg(t, r, ton) { m.visible = r > .01; if (!m.visible) return; mat.uniforms.uT.value = t % 3600; mat.uniforms.uR.value = Math.min(1, r * 1.05); mat.uniforms.uF.value.set(.90 * ton[0], .95 * ton[1], .99 * ton[2]); } };
+}
+
+const V = window.VADER = {
+  prova: null, SKUR, REGNDAGAR, NORRNATTER, regnVid, norrVid, rita, bygg3D,
+  get regn() { rakna(); return V.prova ? V.prova.regn || 0 : regn; },
+  get norr() { rakna(); return V.prova ? V.prova.norr || 0 : norr; },
+  // norrskenet där båten är (x, y på kartan)
+  norrPa: (x, y) => V.norr * (1 - sstep(NORRPLATS[2], NORRPLATS[3], Math.hypot(x - NORRPLATS[0], y - NORRPLATS[1]))),
+};
+})();

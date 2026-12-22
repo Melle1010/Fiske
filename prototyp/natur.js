@@ -145,7 +145,7 @@ void main(){
 
 // ---------------- himlen: färgen från dygnet, molnen är en bild av uträknade moln (natur/moln.c) ----------------
 const HIMMEL_V = `varying vec3 vD;void main(){vD=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=gl_Position.w;}`;
-const HIMMEL_F = `varying vec3 vD;uniform vec3 uSol,uMane,uSolF,uHor,uTopp,uUnder,uMoln,uMolnS,uMolnV;uniform float uT,uNatt,uKant;uniform sampler2D uMolnT;
+const HIMMEL_F = `varying vec3 vD;uniform vec3 uSol,uMane,uSolF,uHor,uTopp,uUnder,uMoln,uMolnS,uMolnV;uniform float uT,uNatt,uKant,uRegn,uNorr;uniform sampler2D uMolnT;
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 void main(){vec3 d=normalize(vD);float y=d.y;
@@ -160,20 +160,29 @@ void main(){vec3 d=normalize(vD);float y=d.y;
   vec2 i=floor(q);float k=h(i);
   if(k>.62){vec2 m=vec2(h(i+7.3),h(i+3.1))*.7+.15;float l=length(fract(q)-m),b=(k-.62)/.38;
    c+=vec3(.86,.92,1.)*uNatt*smoothstep(0.,.12,y)*(.35+.65*b*b)*(.8+.2*sin(uT*(1.+3.*b)+k*90.))*smoothstep(.045+.05*b*b,.0,l)*1.3;}
+  if(uNorr>.01){      // norrsken (vader.js): tre gardiner som böljar, gröna nertill och lila upptill
+   vec3 au=vec3(0.);float az=atan(d.z,d.x);
+   for(int k=0;k<3;k++){float fk=float(k),u=az*(2.1+fk*.7)+fk*1.9,bo=.17+fk*.085+.075*sin(u*1.7+uT*.05)+.10*(n(vec2(u*2.3+uT*.04,fk*5.))-.5),hh=y-bo;
+    float str=(.45+.55*n(vec2(u*13.+uT*.12,fk*3.)))*(.55+.45*n(vec2(u*41.-uT*.2,fk*9.))),tak=smoothstep(.15,.6,n(vec2(u*.9+fk*4.+uT*.015,2.)));
+    vec3 fa=mix(vec3(.16,1.,.52),vec3(.50,.22,.95),smoothstep(.06,.34,hh));fa=mix(fa,vec3(.55,1.,.62),smoothstep(.035,.0,abs(hh-.012))*.6);
+    au+=fa*smoothstep(-.012,.02,hh)*exp(-max(hh,0.)*(5.2+fk*1.5))*str*tak*(1.05-fk*.22);}
+   c+=au*uNatt*uNorr*1.15*smoothstep(.0,.10,y);}
   // månen: en ljus skiva med mörkare fläckar och ett sken runt om
   float o=dot(d,uMane);
   if(o>.6){float w=acos(min(o,1.));c+=vec3(.45,.58,.85)*uNatt*(exp(-w*9.)*.42+exp(-w*2.6)*.10);
    vec3 ma=vec3(.98,.96,.88)*(.80+.24*n(d.xy*38.+d.zz*31.));c=mix(c,ma*MANE,uNatt*smoothstep(.043,.039,w));}}
  if(y>.0){
   float e=pow(asin(min(y,1.))*.63662,.66667),r=atan(d.z,d.x)*.159155+uT*.00006;
-  vec4 m=textureLod(uMolnT,vec2(r,e*.997+.0015),0.);float l=dot(m.gba,uMolnV)*1.6;
+  vec4 m=textureLod(uMolnT,vec2(r,e*.997+.0015),0.);
+  if(uRegn>.0){vec2 q=d.xz/(y+.16);float v=n(q*1.1+3.)*.5+n(q*2.3+9.)*.3+n(q*5.1)*.2;m=mix(m,vec4(.72+.28*smoothstep(.3,.6,v),vec3(smoothstep(.25,.75,v)*.75)),uRegn);}      // regnmoln över hela himlen
+  float l=dot(m.gba,uMolnV)*1.6;
   // långt bort ligger luften framför molnen
   vec3 f=mix(uHor,uMolnS*.72+uMoln*l*.48,smoothstep(.0,.16,y)*.55+.45);f+=uSolF*m.r*(1.-m.r)*pow(s,24.)*1.2;
   c=mix(c,f,m.r*smoothstep(.0,.05,y)*(1.-.08*uNatt));}
  gl_FragColor=vec4(c,1.);}`;
 
 // ---------------- vattnet: spegelbilden av stranden och himlen, krusningar, solglitter och grunt vatten vid stranden ----------------
-const VATTEN = `varying vec3 vW;uniform sampler2D uSpegel,uVag,uDjup;uniform vec2 uRes,uVarld;uniform vec3 uDjupF,uTon,uSolV;uniform vec4 uKust;uniform float uSkatt;
+const VATTEN = `varying vec3 vW;uniform sampler2D uSpegel,uVag,uDjup;uniform vec2 uRes,uVarld;uniform vec3 uDjupF,uTon,uSolV;uniform vec4 uKust;uniform float uSkatt,uRegn;
 #ifdef FILM
 uniform sampler2D uGrus;
 #endif
@@ -187,6 +196,9 @@ void main(){
  g*=.86;g+=(texture2D(uVag,mat2(-.71,.71,-.71,-.71)*p*.83+vec2(uT*.09,-uT*.07)).rg-.5)*.13*smoothstep(16.,1.5,dist);
  float lugn=smoothstep(.35,.65,texture2D(uVag,p*.0047+uT*.0006).b);g*=mix(.42,1.12,lugn);                                        // vinden drar över sjön i stråk
  #endif
+ if(uRegn>.0&&dist<42.)for(int k=0;k<4;k++){      // ringar där regnet slår ner
+  float fk=float(k);vec2 q=mat2(.8,.6,-.6,.8)*p*(2.5+fk*.8)+fk*7.31,i=floor(q);float hh=fract(sin(dot(i,vec2(127.1,311.7)))*43758.5453),tt=fract(uT*.8+hh*7.);if(fract(hh*91.7)>uRegn)continue;
+  vec2 c0=fract(q)-.5-(vec2(fract(hh*17.3),fract(hh*43.7))-.5)*.45;float r=length(c0),R=tt*.42;g+=c0/max(r,.01)*sin((r-R)*58.)*smoothstep(.075,.0,abs(r-R))*(1.-tt)*.30*smoothstep(42.,3.,dist);}
  vec3 n=normalize(vec3(-g.x,1.,-g.y)),v=(uKam-vW)/dist;
  float dj=texture2D(uDjup,p/uVarld).r;                                        // djupet från terrängen (0 = strand, 1 = 4 m eller djupare)
  float nv=max(dot(n,v),0.),fr=.02+.98*pow(1.-nv,5.);
@@ -258,7 +270,7 @@ window.Natur = { bygg3D(THREE, h) {
   const N = { klar: false, filmKlar: false, film: false };
 
   // ---------- gemensamma värden ----------
-  const G = { uSol: { value: h.SOL }, uSolF: { value: V3(1, 1, 1) }, uHimF: { value: V3(1, 1, 1) }, uMarkF: { value: V3(1, 1, 1) }, uDisF: { value: V3(.8, .89, .96) }, uKam: { value: V3() }, uDis: { value: 1 / 520 }, uT: { value: 0 }, uDim: { value: 0 } };
+  const G = { uSol: { value: h.SOL }, uSolF: { value: V3(1, 1, 1) }, uHimF: { value: V3(1, 1, 1) }, uMarkF: { value: V3(1, 1, 1) }, uDisF: { value: V3(.8, .89, .96) }, uKam: { value: V3() }, uDis: { value: 1 / 520 }, uT: { value: 0 }, uDim: { value: 0 }, uRegn: { value: 0 }, uNorr: { value: 0 } };
   const SK = { uSkugga: { value: null }, uSkuggM: { value: new THREE.Matrix4() }, uSkuggPx: { value: 1 / 2048 } };
   const enfarg = (...f) => { const t = new THREE.DataTexture(new Uint8Array(f), 1, 1, THREE.RGBAFormat); t.needsUpdate = true; return t; }, tom = enfarg(128, 128, 128, 255), klarHimmel = enfarg(0, 0, 0, 0);
 
@@ -297,7 +309,7 @@ window.Natur = { bygg3D(THREE, h) {
   const markU = { ...G, ...SK, uMark: { value: tom }, uGras: { value: tom }, uSkog: { value: tom }, uGrus: { value: tom }, uBerg: { value: tom } };
   N.markMat = new THREE.ShaderMaterial({ vertexShader: MARK_V, fragmentShader: MARK_F, uniforms: markU });
   N.markMat.userData.spegel = new THREE.ShaderMaterial({ vertexShader: MARK_V, fragmentShader: MARK_F, uniforms: markU, defines: { SPEGEL: 1 } });      // i spegelbilden: inget under vattenytan
-  N.himmelMat = uniforms => { const m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, defines: { HETT: '3.', MANE: '1.' }, uniforms: { ...uniforms, uMolnT: { value: klarHimmel }, uMolnV: { value: V3(1, 0, 0) } }, vertexShader: HIMMEL_V, fragmentShader: HIMMEL_F }); N.himmel = m; return m; };
+  N.himmelMat = uniforms => { const m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, defines: { HETT: '3.', MANE: '1.' }, uniforms: { ...uniforms, uRegn: G.uRegn, uNorr: G.uNorr, uMolnT: { value: klarHimmel }, uMolnV: { value: V3(1, 0, 0) } }, vertexShader: HIMMEL_V, fragmentShader: HIMMEL_F }); N.himmel = m; return m; };
   N.VATTEN = VATTEN; N.BATKOD = BATKOD; N.BAT = { uKam: G.uKam, uSolF: G.uSolF, uHimF: G.uHimF, uBatSk: { value: tom }, uBatM: { value: new THREE.Matrix4() } }; N.GEMENSAM = GEMENSAM; N.SKUGGA = SKUGGA; N.G = G; N.SK = SK; N.tom = tom;
 
   // ---------- var allt växer ----------
@@ -433,11 +445,15 @@ window.Natur = { bygg3D(THREE, h) {
   const F = (r, g, b) => V3(r, g, b);
   const DAG = { sol: F(2.15, 1.98, 1.66), him: F(.50, .60, .74), mark: F(.20, .22, .13), dis: F(.70, .80, .90) }, SKYM = { sol: F(2.3, 1.02, .42), him: F(.42, .34, .40), mark: F(.14, .10, .09), dis: F(.88, .62, .50) }, NATT = { sol: F(.20, .29, .50), him: F(.050, .080, .165), mark: F(.012, .018, .034), dis: F(.13, .19, .33) };
   const bl = (ut, k, sk, mo) => ut.copy(DAG[k]).lerp(SKYM[k], sk).lerp(NATT[k], mo);
-  // sk = skymning, mo = mörker (0-1), styrka = solens eller månens ljus, natt = det är månen som lyser, tid = klockslag
-  N.ljus = (sk, mo, styrka, natt, tid) => {
+  const RHIM = F(.44, .50, .58), RDIS = F(.50, .56, .62), NHIM = F(.040, .100, .150), NDIS = F(.085, .165, .265), tmpF = V3();      // under regnmolnen, och under norrskenet
+  // sk = skymning, mo = mörker (0-1), styrka = solens eller månens ljus, natt = det är månen som lyser, tid = klockslag, regn och norr = vädret (0-1)
+  N.ljus = (sk, mo, styrka, natt, tid, regn = 0, norr = 0) => {
+    G.uRegn.value = regn; G.uNorr.value = norr;
     bl(G.uSolF.value, 'sol', sk, natt ? 1 : 0).multiplyScalar(styrka); bl(G.uHimF.value, 'him', sk, mo); bl(G.uMarkF.value, 'mark', sk, mo); bl(G.uDisF.value, 'dis', sk, mo);
+    if (regn > 0) { const g = 1 - .8 * mo; G.uSolF.value.multiplyScalar(1 - .9 * regn); G.uHimF.value.lerp(tmpF.copy(RHIM).multiplyScalar(g), regn); G.uDisF.value.lerp(tmpF.copy(RDIS).multiplyScalar(g), regn); }
+    if (norr > 0) { G.uHimF.value.lerp(NHIM, norr * mo); G.uDisF.value.lerp(NDIS, norr * mo); }
     // dimman är tätast strax efter soluppgången
-    G.uDim.value = .0008 + .030 * sstep(4, 5.6, tid) * (1 - sstep(6.4, 9, tid)) + .006 * mo + .004 * sk;
+    G.uDim.value = .0008 + .030 * sstep(4, 5.6, tid) * (1 - sstep(6.4, 9, tid)) + .006 * mo + .004 * sk + .0062 * regn;
     const k = sstep(15, 20, tid), m = 1 - sstep(6, 11, tid); N.himmel.uniforms.uMolnV.value.set(1 - k - m, k, m);
   };
   Object.assign(N, { platt, plattS, markU, bitar, grupp, hamta, hamtaMark, satt });

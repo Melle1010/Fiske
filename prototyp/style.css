@@ -72,9 +72,9 @@ button{font-family:inherit}
 @keyframes in{from{opacity:0;transform:translateY(8px)}}
 
 /* hinken */
-.hink-topp{display:flex;align-items:center;justify-content:space-between;gap:16px}
-.hink-topp .sub{margin:2px 0 0}
-.hink-topp .knapp{width:auto;min-width:170px}
+.hink-topp{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px 16px;margin-bottom:12px}
+.hink-topp .sub{margin:0;font-size:17px}
+.hink-topp .knapp{width:auto;flex:none;min-height:56px;padding:6px 22px;font-size:21px}
 .hink-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:14px}
 .post{overflow:hidden;background:#fff;border-radius:24px;box-shadow:0 4px 0 var(--kant);padding:12px 14px 14px;display:flex;flex-direction:column;gap:8px}
 .post .fv{height:110px}
@@ -88,7 +88,8 @@ button{font-family:inherit}
 
 /* kort utanför skärmen ritas och animeras inte (syns ingen skillnad, men långa listor blir mycket snabbare) */
 .hink-lista .post{content-visibility:auto;contain-intrinsic-size:auto 340px}
-.idx-grid .ruta{content-visibility:auto;contain-intrinsic-size:auto 170px}
+.idx-grid .ruta{content-visibility:auto;contain-intrinsic-size:auto 116px}
+#hinkLista .post{contain-intrinsic-size:auto 130px}
 
 /* chips */
 .chips{display:flex;flex-wrap:wrap;gap:6px}
@@ -136,16 +137,20 @@ button{font-family:inherit}
 .flikbyte>*{grid-area:1/1}
 .flikbyte>.lamnar{height:0;overflow:visible;pointer-events:none}
 @keyframes tona{from{opacity:0}}
-.idx-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
-.ruta{background:#fff;border:none;border-radius:22px;box-shadow:0 4px 0 var(--kant);padding:10px 10px 12px;cursor:pointer;display:flex;flex-direction:column;gap:6px;text-align:left;color:var(--ink);font-family:inherit}
-.ruta .nr{font-size:14px;color:var(--ink2)}
-.ruta .bild{height:62px;display:flex;align-items:center;justify-content:center}
-.ruta .bild img{max-width:100%;max-height:62px}
+/* minst tre fiskar i bredd, fler på platta och dator */
+.idx-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(130px,30%),1fr));gap:10px}
+.idx-knappar{display:flex;gap:12px;margin-top:16px}
+.idx-knappar .knapp{flex:1 1 0;font-size:20px}
+.idx-knappar .knapp[hidden]{display:none}
+.idx-statistik{background:#fff;color:#522a78;box-shadow:0 5px 0 #cdb8e2,inset 0 0 0 3px #d9c7ea}
+.ruta{background:#fff;border:none;border-radius:18px;box-shadow:0 4px 0 var(--kant);padding:8px 8px 10px;cursor:pointer;display:flex;flex-direction:column;gap:4px;text-align:center;color:var(--ink);font-family:inherit}
+.ruta .bild{height:58px;display:flex;align-items:center;justify-content:center;border-radius:12px;background:linear-gradient(#e3f2fb,#c4e2f3)}
+.ruta .bild img{max-width:94%;max-height:50px}
+.ruta.okand .bild{background:#edf1f5}
 .ruta.okand .bild img{filter:brightness(0) opacity(.18)}
-.ruta .namn{font-size:18px;font-weight:900;line-height:1.2;min-height:2.4em}
-.ruta .minibar{margin-top:auto}
+.ruta .namn{flex:1;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:900;line-height:1.1;min-height:1.5em;overflow-wrap:anywhere;hyphens:auto;-webkit-hyphens:auto}
 .ruta.okand .namn{color:#9aabbd}
-.minibar{height:8px;background:#e3ecf5;border-radius:999px;overflow:hidden}
+.minibar{height:7px;background:#e3ecf5;border-radius:999px;overflow:hidden}
 .minibar i{display:block;height:100%;background:var(--gron)}
 .ruta.komplett{box-shadow:0 4px 0 var(--guldK);outline:3px solid var(--guld)}
 
@@ -179,13 +184,13 @@ button{font-family:inherit}
 .band.gul{background:linear-gradient(100deg,#e5a910,#fff1a8 45%,#e5a910 60%);background-size:250% 100%;animation:glans 2s linear infinite;color:var(--ink)}
 @keyframes regnband{to{background-position:200% 0}}
 .fangst .fv{height:230px;margin:14px 10px 0}
-.fangst h3{margin:6px 16px 2px;font-size:32px;font-weight:900}
-.fangst .latin{margin:0;font-size:17px;color:var(--ink2);font-style:italic}
+.fangst h3{margin:6px 14px 2px;font-size:36px;font-weight:900;line-height:1.15}
+.fangst .latin{margin:0 14px;font-size:18px;color:var(--ink2);font-style:italic}
 .fangst .chips{justify-content:center;margin:12px 16px}
-.fakta{display:flex;justify-content:center;gap:12px;margin:6px 16px 14px;flex-wrap:wrap}
-.fakta div{background:#eef3f8;border-radius:18px;padding:8px 18px;min-width:120px}
-.fakta small{display:block;font-size:15px;color:var(--ink2)}
-.fakta b{font-size:28px;font-weight:900}
+.fakta{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 18px}
+.fakta div{background:#eef3f8;border-radius:18px;padding:10px 8px 12px}
+.fakta small{display:block;font-size:19px;color:var(--ink2)}
+.fakta b{font-size:36px;font-weight:900;white-space:nowrap}
 .fakta .varde b{color:#a26c00}
 .multi{font-size:16px;color:var(--ink2);margin:-6px 16px 12px}
 .fangst .knappar{display:flex;gap:14px;padding:0 18px 20px}
@@ -197,13 +202,11 @@ button{font-family:inherit}
 .tagg.ny-art{background:linear-gradient(100deg,#f7d046,#fff3b0 40%,#e5a910 60%,#f7d046);background-size:250% 100%;color:#14243d;animation:tagg .6s .5s cubic-bezier(.2,1.6,.4,1) both,glans 2.4s linear infinite}
 .tagg.ny-kombo{background:#7a3fb0;color:#fff;animation-delay:.7s}
 @keyframes tagg{from{transform:scale(0) rotate(-20deg);opacity:0}to{transform:rotate(-3deg);opacity:1}}
-.raknare{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 16px 16px}
-.raknare div{background:#eef3f8;border-radius:16px;padding:6px 8px}
-.raknare small{display:block;font-size:13px;color:var(--ink2);line-height:1.2}
-.raknare b{font-size:17px;font-weight:900}
-.raknare .okade{background:#e2f3e7;animation:okade 1s .8s both}
-.raknare .okade b{color:#1c6532}
-@keyframes okade{0%{transform:scale(1)}30%{transform:scale(1.1)}60%{transform:scale(.97)}100%{transform:scale(1)}}
+/* den tyngsta av arten hittills */
+.rekord{margin:0 18px 16px;padding:9px 12px 10px;border-radius:18px;background:linear-gradient(100deg,#f7d046,#fff3b0 40%,#e5a910 60%,#f7d046);background-size:250% 100%;color:var(--ink);line-height:1.25;animation:rekord .5s .9s cubic-bezier(.2,1.6,.4,1) both,glans 3.4s linear infinite}
+.rekord b{display:block;font-size:20px;font-weight:900}
+.rekord span{display:block;font-size:17px}
+@keyframes rekord{from{transform:scale(.6);opacity:0}}
 
 /* förväntan */
 .orb{width:120px;height:120px;border-radius:50%;background:radial-gradient(circle,#fff 0,var(--tc) 45%,transparent 70%);animation:orb 1.4s ease-in forwards;filter:blur(1px)}
@@ -244,6 +247,17 @@ button{font-family:inherit}
 .stat b{font-size:22px;font-weight:900}
 .blad h4{margin:16px 0 8px;font-size:21px;font-weight:900;display:flex;justify-content:space-between}
 .blad h4 span{color:var(--ink2);font-size:17px}
+/* sjöarna där en art finns, och hur vanlig den är där */
+.finns-lista{display:grid;gap:10px}
+.finns{display:flex;align-items:center;gap:14px;background:#eef3f8;border-radius:20px;padding:8px 14px 8px 8px}
+.finns img{flex:none;width:92px;height:62px;border-radius:14px;object-fit:cover}
+.finns div{flex:1}
+.finns b{display:block;font-size:21px;font-weight:900;line-height:1.2}
+.finns span{display:block;font-size:17px;color:var(--ink2);line-height:1.25}
+.finns em{flex:none;font-style:normal;font-size:16px;color:var(--ink2);background:#dbe4ee;border-radius:999px;padding:5px 12px}
+.blad .fv.lag{height:140px}
+.stat-blad h3{color:#3d1d5c;margin-bottom:14px}
+.stat-blad .stang{border-color:#522a78;color:#522a78;box-shadow:0 4px 0 #bfa3da}
 .klar{background:linear-gradient(100deg,#e5a910,#fff1a8 45%,#e5a910 60%);background-size:250% 100%;animation:glans 2.4s linear infinite;border-radius:18px;padding:10px;text-align:center;font-size:20px;font-weight:900;margin-top:12px}
 
 /* galleri */
@@ -376,11 +390,10 @@ button{font-family:inherit}
   .top h1{font-size:30px}
   .pengar{font-size:23px;padding:7px 16px;border-width:3px}
   .flikar button{font-size:17px;min-height:56px}
-  .fangst .fv{height:180px}
-  .fangst h3{font-size:27px}
+  .fangst .fv{height:206px}
+  .fangst .fv-fish{width:96%;height:96%}
+  .fangst h3{font-size:33px}
   .stor-knapp{min-height:86px;font-size:34px}
-  .hink-topp{flex-direction:column;align-items:stretch}
-  .idx-grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
   .monster-guld,.monster-gron{background-size:auto 62%}
   .hink-lista{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   .post{padding:10px 10px 12px;border-radius:20px}
@@ -390,8 +403,6 @@ button{font-family:inherit}
   .post .chip{font-size:13px;padding:3px 8px}
   .stat{grid-template-columns:repeat(2,minmax(0,1fr))}
   .flikar b{right:2px;top:2px}
-  .raknare{margin:0 10px 14px;gap:6px}
-  .raknare b{font-size:15px}
 }
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
@@ -424,8 +435,8 @@ button{font-family:inherit}
 /* guldigt indexkort: alla 660 kombinationer fångade */
 .ruta.guldig{position:relative;overflow:hidden;color:#3d2600;background:linear-gradient(145deg,#fff3b8 0%,#f7cf4d 30%,#e9a91a 58%,#f9d65e 80%,#fff0a6 100%);box-shadow:0 4px 0 #9a6a08,0 0 0 3px #c98d12 inset,0 6px 18px rgba(233,169,26,.45)}
 .ruta.guldig::after{content:"";position:absolute;inset:-40% -60%;background:linear-gradient(105deg,transparent 42%,rgba(255,255,255,.75) 50%,transparent 58%);transform:translateX(-60%);animation:guldglans 3.2s ease-in-out infinite;pointer-events:none}
-.ruta.guldig .nr{color:#6b4500;font-weight:900}
 .ruta.guldig .namn{color:#3d2600;text-shadow:0 1px 0 rgba(255,250,220,.7)}
+.ruta.guldig .bild{background:none}
 .ruta.guldig .bild img{filter:drop-shadow(0 3px 4px rgba(120,80,0,.35))}
 .ruta.guldig .minibar{background:rgba(120,80,0,.25)}
 .ruta.guldig .minibar i{background:linear-gradient(90deg,#fff6c9,#fffdf0,#fff6c9);width:100%!important}
@@ -436,7 +447,7 @@ button{font-family:inherit}
 .blad.guldblad{background:linear-gradient(180deg,#fff6cf 0%,#fff 38%);box-shadow:0 0 0 4px #e9a91a inset,0 30px 80px rgba(0,0,0,.35)}
 @media (prefers-reduced-motion:reduce){.ruta.guldig::after{animation:none;opacity:0}}
 
-/* statistik i fiskeindex-kortet */
+/* statistiken (bladet Statistik i indexet, och i profilen) */
 .idx-stat{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-bottom:4px}
 .idx-stat:empty{display:none}
 .idx-stat div{background:#eef3f8;border-radius:18px;padding:10px 14px;min-width:0;position:relative}
@@ -451,6 +462,6 @@ button{font-family:inherit}
 @media (max-width:370px){.top h1{display:none}.top{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}}
 
 /* värden på en miljon och uppåt ska få plats i rutan på en smal telefon */
-@media (max-width:520px){.fangst .varde b.lang{font-size:21px;white-space:nowrap}}
+@media (max-width:520px){.fangst .varde b.lang{font-size:25px}}
 .toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 22px;border-radius:20px;font-size:19px;z-index:70;animation:toast 2.6s forwards;white-space:nowrap;max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis}
 @keyframes toast{0%{opacity:0;transform:translate(-50%,-20px)}10%,80%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}

@@ -59,7 +59,7 @@ vy.addEventListener('click', e => {
 let sim = [];   // simmande fiskar: { f, el, x, y, vx, vy, mal... }
 function rita() {
   const { esc, vikt, kr, fiskbild, fiskNamn, chips, postKlass } = SPEL(), L = lista(), n = L.length;
-  $('#akvInfo').textContent = `${n} av ${PLATSER} platser · tjänar ${krMin(totalPerMin())} per minut`;
+  $('#akvInfo').textContent = `${n} av ${PLATSER} platser · ${krMin(totalPerMin())} per minut`;
   $('#akvLista').innerHTML = n ? [...L].sort((a, b) => b.pris - a.pris).map(f => `<div class="post ${postKlass(f)}">
       ${fiskbild(f, { mini: true })}
       <h3>${esc(fiskNamn(f))}</h3>
@@ -102,7 +102,7 @@ function byggSim() {
 }
 function nyttMal(s, W, H) {
   s.mx = Math.random() * Math.max(10, W - s.w);
-  s.my = 16 + Math.random() * Math.max(10, H * .72 - s.h);
+  s.my = 16 + Math.random() * Math.max(10, H * .66 - s.h);
   s.fart = 22 + Math.random() * 28;              // px per sekund, lugnt
   s.vila = Math.random() < .3 ? 1 + Math.random() * 2 : 0;
 }
@@ -200,14 +200,12 @@ setInterval(() => {
 document.getElementById('flikar').addEventListener('click', e => {
   const b = e.target.closest('button'); if (b && b.dataset.v === 'akvarium') requestAnimationFrame(rita);
 });
-addEventListener('resize', () => { const W = tank.clientWidth, H = tank.clientHeight; sim.forEach(s => { s.x = Math.min(s.x, W - s.w); s.y = Math.min(s.y, H * .72); nyttMal(s, W, H); }); });
+addEventListener('resize', () => { const W = tank.clientWidth, H = tank.clientHeight; sim.forEach(s => { s.x = Math.min(s.x, W - s.w); s.y = Math.min(s.y, H * .66); nyttMal(s, W, H); }); });
 
-// bubblor och växter (bara utseende)
+// bubblorna (bara utseende). Växterna, stenarna och sanden är bilder, ritade med akvarium/rita_tank.py
 (() => {
   let h = '';
   for (let i = 0; i < 14; i++) h += `<i class="akv-bubbla" style="left:${4 + Math.random() * 92}%;--b:${5 + Math.random() * 9}px;--t:${4 + Math.random() * 5}s;animation-delay:${-Math.random() * 9}s"></i>`;
-  const vaxt = (x, hh, c, d) => `<svg class="akv-vaxt" style="left:${x}%;height:${hh}%;animation-delay:${d}s" viewBox="0 0 40 120" preserveAspectRatio="xMidYMax meet"><path d="M20 120 C10 90 30 70 18 40 C12 25 22 12 20 0" stroke="${c}" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M20 120 C28 95 8 80 26 55" stroke="${c}" stroke-width="6" fill="none" stroke-linecap="round" opacity=".8"/></svg>`;
-  h += vaxt(4, 55, '#2f8a4a', 0) + vaxt(10, 38, '#3fa35a', -1.3) + vaxt(84, 60, '#2f8a4a', -.6) + vaxt(91, 42, '#4fb36a', -2);
   $('#akvDekor').innerHTML = h;
 })();
 

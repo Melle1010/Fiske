@@ -22,6 +22,7 @@ Designen är inte spikad än. Just nu finns en prototyp för att prova fiskarna,
 | `batdesign/` | Båtens utseende: hur det fungerar, vilka filer det är och hur man lägger till något. Film och skärmbilder. Se `batdesign/LASMIG.md`. |
 | `samlingar/` | Film och skärmbilder på pokalerna för hela samlingar. |
 | `pengahog/` | Film och skärmbilder på pengahögen som visar vad en fisk är värd. |
+| `akvarium/` | Programmet som gör bilderna till akvariet (`rita_tank.py`, körs i Blender): väggen bakom, gräset på var sida och stenarna framför, var för sig så att fiskarna simmar mellan dem. Bilderna ligger i `prototyp/img/tank/`. |
 | `butik/` | 3D-modellerna av betena (`beten.js`) och skriptet som tar deras bilder till butiken (`bilder.cjs`), samt skärmbilder. |
 
 ## Prototypen
@@ -29,11 +30,14 @@ Designen är inte spikad än. Just nu finns en prototyp för att prova fiskarna,
 Öppna `prototyp/index.html` i en webbläsare. Prototypen har flikarna:
 
 - **Fiska**: tryck på Kasta och få en fisk.
-- **Butik**: köp spön, beten och båtar. Flikarna är samma pärmflikar som i Index (`.parmflikar` i `style.css`), med bilder i `prototyp/img/flik/` (fliken Beten visar masken). När man byter flik står kortet överst kvar och byter färg, och det som hör till fliken glider i sidled (`prototyp/parmflikar.js`, test: `node test/parmflikar.js`). Ett nytt bete behöver en modell i `butik/beten.js`: kör sedan `node butik/bilder.cjs` och `node test/beten.js`.
-- **Hinken**: behåll eller sälj det du fångat.
-- **Index**: alla 124 arter och vilka varianter du har hittat. Det lila kortet Profil öppnar profilen med namn, level och speltid (`profil.js`), som i spelet bara visas där. Andra spelare ser namn och level om de trycker på ens båt (`online.js`).
+- **Butik**: köp spön, beten och båtar. Flikarna är samma pärmflikar som i Index (`.parmflikar` i `style.css`), med bilder i `prototyp/img/flik/` (fliken Beten visar masken). När man byter flik står kortet överst kvar och byter färg, och det som hör till fliken glider i sidled (`prototyp/parmflikar.js`, test: `node test/parmflikar.js`). Ett nytt bete behöver en modell i `butik/beten.js`: kör sedan `node butik/bilder.cjs` och `node test/beten.js`. Det man använder är en smal rad. Nästa sak har staplar för hur mycket bättre den är (`EGENSKAPER` i `butik.js`), och en mätare för hur mycket man har sparat tills man har råd.
+- **Hinken**: behåll eller sälj det du fångat. En fisk per rad, så att flera syns på en gång.
+- **Index**: alla 124 arter och vilka varianter du har hittat. Det lila kortet Profil öppnar profilen med namn, level och speltid (`profil.js`), som i spelet bara visas där. Andra spelare ser namn och level om de trycker på ens båt (`online.js`). Statistiken ligger bakom en egen knapp bredvid. Trycker man på en fisk som saknas står det i vilka vatten den finns (`finnsHar` i `app.js`), med de öppna sjöarna först. Bilderna på sjöarna är tagna ur kartan: kör `node prototyp/verktyg/rita_sjobilder.js` när en sjö ändras.
 - **Testa**: välj exakt vilken fisk och variant du vill se.
-- **Båt**: sjön sedd uppifrån, tryck på vattnet så åker båten dit.
+- **Båt**: sjön sedd uppifrån, tryck på vattnet så åker båten dit. Vid en låst sjö visar fiskekortet en bild av sjön, fiskarna som man inte har än och vad som krävs (`omraden.js`). I ett helt nytt spel visar en hand var man ska trycka, först på vattnet och sedan på Kasta. Efter första kastet är den borta för alltid (`hand.js`, `S.hand`).
+- **Medan man fiskar** är flikarna och pengarna undan och Vänta är en genomskinlig knapp, så att hela vyn syns (`fritt()` i `pov3d.js`).
+
+`node test/menyer.js` provar fiskekortet på alla skärmar, butiken, Index, handen och den fria vyn.
 
 ## Sällsynthet
 
@@ -152,6 +156,15 @@ Ett dygn i spelet tar 36 minuter (`MINUTER` i `prototyp/dygn.js`): solen är upp
 - Dagen ser ut precis som spelet gjorde innan. Det som ritas i spelet och inte har eget ljus ska gångras med `DYGN.ton` (listan ändras på plats och kan vara en uniform). Sådant som lyser följer `DYGN.morker`, från 0 på dagen till 1 på natten.
 - Prova en tid direkt: skriv `DYGN.prova = 0` (midnatt), `20` (skymning) eller `13` (dag) i webbläsarens konsol, och `null` för vanlig tid igen.
 - `node test/dygn.js` kontrollerar arterna och ljuset. Speltiden utan dygn: `DYGN=0 node balans/simulera.js 15`.
+
+## Väder och liv på sjön
+
+Vädret räknas ut från samma klocka som dag och natt (`prototyp/vader.js`), så alla spelare har samma väder utan att servern skickar något. Det är bara för ögat: fiskarna nappar precis som vanligt.
+
+- **Regn:** en skur på fyra minuter i sju dygn av tio (`REGNDAGAR`), alltid på dagen. Himlen blir grå, det blir ringar på vattnet och droppar i luften, både på kartan och i 3D-vyn.
+- **Norrsken:** varannan natt (`NORRNATTER`), men bara vid Fjällsjön. Det syns på himlen i 3D-vyn och speglas i vattnet.
+- **Prova direkt:** `VADER.prova = { regn: 1 }` eller `{ norr: 1 }` i konsolen (norrsken behöver också `DYGN.prova = 0`), och `null` för vanligt väder igen. Test: `node test/vader.js`.
+- **Livet på kartan** (`prototyp/liv.js`): skuggor av moln, måsar, svanar med ungar och fiskar som hoppar. De är inte i vägen för båten och går inte att trycka på.
 
 ## Pengahögen
 

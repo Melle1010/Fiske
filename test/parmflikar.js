@@ -38,7 +38,7 @@ const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')
     // rullat ner en bit: flikarna är kvar där de var fast den nya sidan är kortare, och det extra utrymmet försvinner när man går till en annan flik
     const y = () => s.evaluate(() => document.querySelector('#butikFlikar').getBoundingClientRect().top); await s.evaluate(() => { document.body.scrollTop = 60; }); const fore = await y();
     await byt(s, 'butikFlikar', ['bat'], 0); assert.strictEqual(await y(), fore, 'sidan hoppar inte'); assert.strictEqual(await s.locator('#butikLista .sak:visible').count(), 1);
-    await s.click('#flikar [data-v=hinken]'); await s.click('#flikar [data-v=butik]'); assert(await s.evaluate(() => document.body.scrollHeight - innerHeight) < 60);
+    await s.click('#flikar [data-v=hinken]'); await s.click('#flikar [data-v=butik]'); assert.strictEqual(await s.evaluate(() => document.getElementById('vy-butik').style.minHeight), '');
   })(), (async () => {
     const s = await oppna('index'); assert.deepStrictEqual(await kvar(s), ['idxToppFiskar', 'idxFiskar']);
     stilla(await byt(s, 'idxFlikar', ['trofeer'], 0), 'Index'); assert.deepStrictEqual(await kvar(s), ['idxToppTrofeer', 'idxTrofeer']); assert.strictEqual(await rorelser(s), 0);

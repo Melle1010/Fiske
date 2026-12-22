@@ -95,11 +95,11 @@
         <p class="sub" id="akvInfo">0 av 8 platser</p>
       </div>
       <div class="akv-tank" id="akvTank" aria-label="Ditt akvarium med fiskar som simmar">
+        <div class="akv-scen"><i class="bak"></i><i class="gras-v"></i><i class="gras-h"></i></div>
         <div id="akvDekor"></div>
-        <i class="akv-sten" style="left:22%;width:60px;height:34px"></i><i class="akv-sten" style="left:64%;width:44px;height:26px"></i>
-        <div class="akv-sand"></div>
-        <button class="knapp guld liten akv-hamta" id="akvHamta" disabled><span>Samlar pengar …</span></button>
         <div id="akvSim"></div>
+        <div class="akv-scen"><i class="fram"></i></div>
+        <button class="knapp guld liten akv-hamta" id="akvHamta" disabled><span>Samlar pengar …</span></button>
       </div>
       <div id="akvLista" class="hink-lista"></div>
     </section>
@@ -116,11 +116,10 @@
         <h2>Fiskeindex</h2>
         <div class="prog-rad"><span id="idxTal">0 av 124 arter</span><span id="idxPct">0 %</span></div>
         <div class="prog"><i id="idxBar"></i></div>
-        <p class="sub" id="idxKombo" style="margin:10px 0 0"></p>
-        <h3 class="smal" id="idxStatRubrik">Statistik</h3>
-        <div id="idxStat" class="idx-stat"></div>
-        <h3 class="smal">Varianter du har hittat</h3>
-        <div id="idxVarianter" class="chips"></div>
+        <div class="idx-knappar">
+          <button class="knapp liten profil-kort" id="idxProfil"><span>Profil</span></button>
+          <button class="knapp liten idx-statistik" id="idxStatistik"><span>Statistik</span></button>
+        </div>
       </div>
       <div class="trof-topp" id="idxToppTrofeer" hidden></div>
       </div>
@@ -150,6 +149,7 @@
 <script src="data.js"></script>
 <script src="karta.js"></script>
 <script src="dygn.js"></script>
+<script src="vader.js"></script>
 <script src="utrustning.js"></script>
 <script src="ljud.js"></script>
 <script src="vibration.js"></script>
@@ -176,8 +176,10 @@
 <script src="bosseffekter.js"></script>
 <script src="sagaeffekter.js"></script>
 <script src="boss.js"></script>
+<script src="liv.js"></script>
 <script src="bat.js"></script>
 <script src="omraden.js"></script>
+<script src="hand.js"></script>
 <script src="live.js"></script>
 <script src="butik.js"></script>
 <script src="akvarium.js"></script>

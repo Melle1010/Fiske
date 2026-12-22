@@ -340,9 +340,11 @@ const KORT_TID = 10;            // sekunder innan kortet försvinner av sig sjä
 let kortVisat = 0, forraT = 0;  // hur länge kortet har synts; tiden står still i andra flikar och när spelet är i bakgrunden
 const avvisad = {};   // spärrar man har stängt kortet för; visas igen när båten har åkt en bit bort
 function flikHojd() { const f = document.getElementById('flikar'), r = f && f.getBoundingClientRect(); return r && r.width > r.height ? Math.max(0, innerHeight - r.top) : 0; }   // 0 i liggande läge, då står flikarna till vänster
-function kravRad(ok, text, status) {
-  return `<div class="omr-krav ${ok ? 'ok' : ''}"><i aria-hidden="true"></i><span>${text}</span><em>${status}</em></div>`;
-}
+const kravRad = (ok, text) => `<div class="omr-krav ${ok ? 'ok' : ''}"><i aria-hidden="true"></i><span>${text}</span></div>`;
+// arterna i sjön (karta.js) som spelaren inte har fångat än, de vanligaste först, och om fisken är värd mer där än i alla sjöar man redan har
+const sjoFor = o => (window.OMRADEN || []).find(x => x.id === o.id) || { arter: {} };
+const nyaArter = o => { const A = sjoFor(o).arter; return Object.keys(A).filter(id => SPEL.SP[id] && !(S().idx || {})[id]).sort((a, b) => 'vosml'.indexOf(A[a]) - 'vosml'.indexOf(A[b])); };
+const vardMer = o => (sjoFor(o).varde || 1) > Math.max(...OMR.filter(upplast).map(x => sjoFor(x).varde || 1));
 function visaKort(s) {
   stangKort();
   const o = s.o, a = antalArter(), p = pengar();
@@ -352,19 +354,23 @@ function visaKort(s) {
   if (!okA) tips = `Fånga ${o.arter - a} ${o.arter - a === 1 ? 'art' : 'arter'} till som du inte har fått förut.`;
   else if (!okB) tips = `Köp en ${batNamn(o.bat)} eller bättre i Butiken.`;
   else if (!okP) tips = `Sälj fisk i Hinken så att du får ${kr(pris(o) - p)} till.`;
-  kort = el(`<div class="omr-kort" role="dialog" aria-label="${esc(vad)}">
-    <p class="omr-liten">${esc(vad)} är stängd</p>
-    <h3>Fiskekort för ${esc(o.namn)}</h3>
-    ${kravRad(okA, `Fånga ${o.arter} olika arter`, `${Math.min(a, o.arter)} av ${o.arter}`)}
-    ${o.bat ? kravRad(okB, `Du behöver ${batNamn(o.bat)} eller bättre`, okB ? 'Klart' : 'Saknas') : ''}
-    ${kravRad(okP, `Fiskekortet kostar ${kr(pris(o))}`, `Du har ${kr(p)}`)}
-    ${tips ? `<p class="omr-tips">${tips}</p>` : ''}
-    <button class="knapp gron" data-a="kop" ${ok ? '' : 'disabled'}><span>Köp fiskekort för ${kr(pris(o))}</span></button>
-    <button class="knapp vit-bla" data-a="stang"><span>Inte nu</span></button>
+  const nya = nyaArter(o), n = nya.length, plats = innerHeight < 720 ? 4 : 8, visa = nya.slice(0, n > plats ? plats - 1 : plats);
+  kort = el(`<div class="omr-kort" role="dialog" aria-label="${esc(vad)} är stängd. Fiskekort för ${esc(o.namn)}">
+    <div class="omr-sjo">
+      <div class="omr-bild" style="background-image:url(img/sjo/${o.id}.webp)"><b>${esc(o.namn)}</b>${n || vardMer(o) ? `<span>${[n ? `${n} ${n === 1 ? 'ny art' : 'nya arter'}` : '', vardMer(o) ? (n ? 'fisken är värd mer' : 'Fisken är värd mer') : ''].filter(Boolean).join(', och ')}</span>` : ''}</div>
+      ${n ? `<div class="omr-nya" style="--k:${Math.min(4, n)}">${visa.map(id => `<i><img src="${SPEL.SP[id].img}" alt=""></i>`).join('')}${n > plats ? `<i>+${n - visa.length}</i>` : ''}</div>` : ''}
+    </div>
+    <div class="omr-kop">
+      <div class="omr-kraven">${kravRad(okA, okA ? `${o.arter} arter` : `${a} av ${o.arter} arter`)}${o.bat ? kravRad(okB, esc(batNamn(o.bat))) : ''}</div>
+      ${tips ? `<p class="omr-tips">${tips}</p>` : ''}
+      ${okP ? `<button class="knapp gron" data-a="kop" ${ok ? '' : 'disabled'}><span>Köp fiskekort ${kr(pris(o))}</span></button>`
+        : `<div class="spar"><i style="width:${(Math.max(0, p) / pris(o) * 100).toFixed(1)}%"></i><b>${Math.floor(p).toLocaleString('sv-SE')} av ${kr(pris(o))}</b></div>`}
+      <button class="knapp vit-bla" data-a="stang"><span>Inte nu</span></button>
+    </div>
   </div>`);
   kort.style.bottom = (flikHojd() + 14) + 'px';
   kort.querySelector('[data-a=stang]').onclick = avvisaKort;
-  kort.querySelector('[data-a=kop]').onclick = () => kop(s);
+  if (okP) kort.querySelector('[data-a=kop]').onclick = () => kop(s);
   scen.appendChild(kort); kortFor = s; kortVisat = 0;
 }
 function stangKort() { if (kort) kort.remove(); kort = null; kortFor = null; }

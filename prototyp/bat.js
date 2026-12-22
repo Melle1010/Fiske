@@ -820,6 +820,7 @@ function ritaOverlay(t) {
   ctx.setTransform(...vy);
   // bojarna och bommarna först, så att nattens hinna (dygn.js) hamnar på dem men inte på det som ska lysa eller synas tydligt
   if (window.Kuster) window.Kuster.rita(ctx, t, false);      // det som rör sig i kustområdena
+  if (window.LIV) window.LIV.under(ctx, t, window.__bat);      // svanar och fiskar som hoppar (liv.js)
   ritaBojar(t);
   if (window.batRita) window.batRita(ctx, t);   // spärrar mellan områdena (omraden.js)
   const natt = window.DYGN && window.DYGN.hinna;
@@ -850,6 +851,8 @@ function ritaOverlay(t) {
   if (fiske.fas === 'kastar' || fiske.fas === 'vantar' || fiske.fas === 'napp' || fiske.fas === 'drillar') ritaLinaOchFlote(t);
   if (fiske.fas === 'upp') ritaSiluett(t);
   if (fiske.fas === 'haj') window.Haj.rita2D(ctx, fiske.t, gubbeTillVarld, t);
+  if (window.LIV) window.LIV.over(ctx, t, window.__bat);      // måsarna och molnens skuggor
+  if (window.VADER) window.VADER.rita(ctx, t, window.__bat);      // regnet
   if (window.BATSTIL) window.BATSTIL.ritaLjus(ctx, t);   // lyktor och ljusslingor på båtarna när det är mörkt
 }
 

@@ -33,8 +33,7 @@ const VS = `attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}`;
 // Snabbhet: shadern räknar bara det som syns i varje pixel (t.ex. ingen sjöbotten på djupt vatten, ingen mark under en trädkrona)
 // och slumptexturerna är packade så att en läsning räcker där det annars behövs fyra. Alla gränser i if-satserna är valda så
 // att det som hoppas över ändå hade blivit noll: bilden är densamma som om allt räknades överallt.
-// Hur land, träd och vass ser ut på håll står i land.js (läggs in vid LAND nedan).
-const LAND = window.LAND || { nr: 0, GLSL: '#define LAND 0' };
+// Land, träd, strand och vass på håll ritas av koden i land.js, som läggs in här nedan (window.LAND).
 const FS = `#ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #else
@@ -56,19 +55,7 @@ vec3 vat(vec2 p){return texture2D(uVat,p/uKS).rgb;}
 vec3 nyans(vec2 p){return texture2D(uNy,p/uKS).rgb;}
 // uC: fyra slumptal per ruta och läsning. rnd4(c,0.) = nr 1-4, rnd4(c,1.) = nr 5-8 osv.
 vec4 rnd4(vec2 c,float k){return texture2D(uC,vec2((mod(c.x,256.)+.5)/2048.+k*.125,(mod(c.y,256.)+.5)/256.));}
-// trädkronor uppifrån: x = täckning, y = ljus, z = höjd
-vec3 trad(vec2 p,float tat,vec3 sun){vec3 b=vec3(0.,0.,-1.);
- vec2 p0=p/46.,c0=floor(p0);
- for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 c=c0+vec2(i,j);
-  vec2 n0=abs(p0-c-.5);if(max(n0.x,n0.y)>1.05)continue;   // trädet i den rutan når aldrig hit
-  vec4 s=rnd4(c,0.);if(s.x>tat*1.15)continue;
-  vec2 m=(c+.15+.7*s.yz)*46.;float r=17.+15.*s.w;
-  vec2 d=(p-m)/r;float L=dot(d,d);if(L>=1.)continue;
-  float h=sqrt(1.-L)*r*(.8+.4*rnd4(c,1.).x);if(h<=b.z)continue;
-  vec3 n=normalize(vec3(d*1.1,sqrt(1.-L)));
-  b=vec3(1.,.42+.75*max(dot(n,sun),0.),h);}
- return b;}
-${LAND.GLSL}
+${window.LAND}
 // kölvattnet räknas bara nära båtens spår (uTrB = rutan runt spåret)
 bool iSpar=false;
 float wake(vec2 p){float w=0.;
@@ -103,60 +90,18 @@ void main(){
  vec2 p=vec2(uCam.x+(fc.x-uCtr.x)/uS,uCam.y-(fc.y-uCtr.y)/uS);
  float edge=sdf(p);
  float swash=0.;
- if(edge>-165.&&edge<60.)swash=(noise(p*.02+vec2(uT*.35,0.))-.5)*6.+(noise(p*.03+uT*.08)-.5)*(LAND>0?7.:16.);   // bara vid stranden
+ if(edge>-165.&&edge<60.)swash=(noise(p*.02+vec2(uT*.35,0.))-.5)*6.+(noise(p*.03+uT*.08)-.5)*7.;   // bara vid stranden
  float e2=edge+swash;
  vec3 sun=normalize(vec3(-.42,-.52,.74));
  vec3 col;
+ // långt ifrån är vassen ett mjukt bälte (land.js). Den räknas först, för där den är tät syns inget vatten
+ float fin=nara();vec4 vl=vec4(0.);
+ if(e2>=0.&&fin<1.&&vat(p).r>.02)vl=vassLangt(p+vec2(sin(uT*1.1+p.y*.01),cos(uT*.9+p.x*.01))*3.);
  if(e2<0.){
-#if LAND>0
   col=landFarg(p,e2);
-#else
-  vec3 T=ter(p);float berg=T.g,myr=T.b;
-  float sno=0.;if(berg>.65)sno=smoothstep(.72,.82,berg+(fbm(p*.01)-.5)*.15);
-  // skog
-  float skog=smoothstep(-40.,-90.,e2);
-  vec3 tr=trad(p,T.r*skog*(1.-sno),sun);
-  if(tr.x>.5){
-   vec3 lov=mix(vec3(.13,.30,.12),vec3(.20,.38,.14),rnd4(floor(p/46.),1.).y);
-   col=lov*tr.y;
-  }else{
-   float n1=fbm(p*.035);
-   float g=smoothstep(-60.,-110.,e2+(n1-.5)*80.);
-   // berghällar (granit) och fjäll, snö högst upp
-   float rk=0.;vec3 rock=vec3(0.);
-   if(berg>.1){
-    float sp=fbm(p*.05+2.);
-    rk=smoothstep(.22,.42,berg+(sp-.5)*.25);
-    if(rk>0.){
-     rock=mix(vec3(.55,.52,.50),vec3(.70,.64,.60),sp)*(.85+.2*noise(p*.4));
-     rock*=1.-.35*smoothstep(.04,0.,abs(fbm(p*.018+5.)-.5))*smoothstep(.2,.45,berg);}}   // sprickor
-   vec3 land=vec3(0.),sand=vec3(0.);
-   if(g>0.){
-    vec3 grass=vec3(0.);
-    if(rk<1.){
-     grass=mix(vec3(.24,.45,.18),vec3(.40,.60,.26),fbm(p*.02+3.))*(.9+.14*noise(p*.2));
-     grass=mix(grass,vec3(.18,.36,.15),smoothstep(.62,.8,fbm(p*.012+7.))*.8);
-     // myr: gulbrun starr med mörka gölar
-     if(myr>.15){
-      vec3 myrc=mix(vec3(.55,.52,.30),vec3(.42,.45,.24),fbm(p*.03+9.))*(.9+.15*noise(p*.25));
-      myrc=mix(myrc,vec3(.16,.17,.12),smoothstep(.66,.7,fbm(p*.02+4.))*.9);
-      grass=mix(grass,myrc,smoothstep(.15,.6,myr));}}
-    land=mix(grass,rock,rk);
-    if(sno>0.)land=mix(land,vec3(.93,.95,.98)*(.92+.08*noise(p*.1)),sno);}
-   if(g<1.){
-    sand=vec3(.87,.79,.62)*(.88+.18*n1)+(noise(p*.7)-.5)*.06;
-    float wet=smoothstep(-55.,0.,e2+ (n1-.5)*20.);
-    sand=mix(sand,sand*vec3(.66,.62,.55),wet);
-    // strand: sand på slätt land, våt sten vid berg
-    sand=mix(sand,rock*.85,rk);}
-   col=mix(sand,land,g);
-   col=mix(col,col*.72,smoothstep(.2,.7,T.r)*skog*.6);
-   float hx=fbm((p+vec2(3,0))*.035)-n1,hy=fbm((p+vec2(0,3))*.035)-n1;
-   vec3 nn=normalize(vec3(-hx*25.,-hy*25.,1.));
-   col*=.78+.38*max(dot(nn,sun),0.);
-  }
-#endif
   if(e2>-6.)col=mix(col,vec3(.97,.98,1.),smoothstep(-6.,0.,e2)*.5*(.5+noise(p*.1+uT*.4)));
+ }else if(fin<=0.&&vl.a>=1.){
+  col=vl.rgb;
  }else{
   vec3 v=normalize(vec3((uCam-p)*uS,1250.));   // blickriktning i skärmpixlar, så att reflexen ser likadan ut vid alla zoomnivåer
   vec3 V=vat(p);
@@ -200,11 +145,10 @@ void main(){
    sf+=smoothstep(40.,24.,e2)*smoothstep(10.,24.,e2)*.35*noise(p*.2-uT*.3);
    col=mix(col,vec3(.97,.99,1.),clamp(sf,0.,1.)*.85);}
   // vass: tuvor av strån (uppifrån) med vatten emellan, vajar lite i vinden
-#if LAND>0
-  float fin=nara();vec3 langt=col;
-  if(fin<1.&&V.r>.02)langt=vassLangt(p+vec2(sin(uT*1.1+p.y*.01),cos(uT*.9+p.x*.01))*3.,col,V.r);
+  // tuvorna och näckrosorna ritas bara på nära håll
+  if(edge<108.)col=strandsten(p,col);
+  vec3 langt=mix(col*(1.-.32*vassSk),vl.rgb,vl.a);
   if(fin>0.){
-#endif
   float va=V.r+(noise(p*.12)-.5)*.25;
   if(va>.03||V.r>.08){   // annars kan det varken bli vass eller näckrosor här
   va+=(fbm(p*.045+1.)-.5)*.6;
@@ -236,10 +180,8 @@ void main(){
      col=mix(col,lc*(.8+.3*sun.z),.95);}
     if(b.w>.85&&L<r*.32){float k=L/(r*.32);col=mix(col,mix(vec3(1.,.96,.6),vec3(1.,.97,.93),smoothstep(.2,.5,k)),.95);}}}
   }
-#if LAND>0
   }
   col=mix(langt,col,fin);
-#endif
  }
  vec2 q=(fc-uRes*.5)/uRes;col*=1.-.35*dot(q,q);
  gl_FragColor=vec4(pow(col,vec3(.98)),1.);
@@ -309,7 +251,7 @@ function mjuktAvstand() {
 // avståndsfältet som textur (16 bitar i två kanaler)
 function laddaAvstand() {
   if (!prog || !D) return;
-  const tex = new Uint8Array(D.length * 4), F = LAND.nr ? mjuktAvstand() : D;
+  const tex = new Uint8Array(D.length * 4), F = mjuktAvstand();
   for (let i = 0, j = 0; i < D.length; i++, j += 4) {
     const k = Math.max(0, Math.min(65535, Math.round(F[i] * 2) + 32768));
     tex[j] = k >> 8; tex[j + 1] = k & 255; tex[j + 3] = 255;

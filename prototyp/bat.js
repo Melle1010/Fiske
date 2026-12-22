@@ -867,14 +867,15 @@ function planera(p) {
 }
 cv.addEventListener('pointerdown', e => {
   e.preventDefault();
-  kastaSen = false;                                // nytt mål: inget kast när båten stannar
   if (hugg()) return;                              // nappar det räcker det att trycka var som helst
-  if (window.POV3D && window.POV3D.aktiv) { window.POV3D.tryck(); return; }  // i 3D-vyn (pov3d.js) åker båten inte när man trycker
+  // trycker man på en annan spelares båt visas namnet (online.js), och den egna båten åker inte dit
+  const [sx, sy] = skarm(e), annan = window.Online && !kortOppet ? window.Online.vid(sx, sy) : null;
+  if (window.POV3D && window.POV3D.aktiv) { if (annan) window.Online.visaNamn(annan); else window.POV3D.tryck(); return; }  // i 3D-vyn (pov3d.js) åker båten inte när man trycker
+  if (!annan) kastaSen = false;                    // nytt mål: inget kast när båten stannar
   cv.setPointerCapture(e.pointerId);
   if (kortOppet || fiske.fas === 'fangst' || fiske.fas === 'upp') return;
-  const [sx, sy] = skarm(e);
-  ner = { sx, sy, x0: sx, y0: sy };
-  clearTimeout(hallTimer); hallTimer = setTimeout(startaHall, HALL_MS);
+  ner = { sx, sy, x0: sx, y0: sy, annan };
+  clearTimeout(hallTimer); if (!annan) hallTimer = setTimeout(startaHall, HALL_MS);
 });
 cv.addEventListener('pointermove', e => {
   if (!ner) return;
@@ -885,6 +886,8 @@ cv.addEventListener('pointermove', e => {
 cv.addEventListener('pointerup', () => {
   clearTimeout(hallTimer);
   if (!ner) return;
+  if (window.Online) window.Online.visaNamn(hall ? null : ner.annan);
+  if (ner.annan && !hall) { ner = null; return; }
   // både efter ett kort tryck och när man hållit inne: båten åker till punkten där fingret släpptes
   hall = null;
   const p = tillVarld(ner.sx, ner.sy);

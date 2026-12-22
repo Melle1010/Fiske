@@ -4,9 +4,11 @@ Servern gör att spelare ser varandras båtar. Den ligger på Melvins Cloudflare
 `wss://fiske-online.fiskespelet.workers.dev/v1`. Själva spelet ligger kvar på GitHub Pages.
 
 - `src/index.js`: hela servern. Alla spelare är i ett enda Durable Object, `varld-1`. Inget sparas.
+- `src/namn.js`: städar namnen som spelarna har valt. Fula ord, telefonnummer och tomma namn blir "Fiskare" för andra spelare.
+  Nya ord läggs till i `DELAR` (stoppas överallt i namnet) eller `ORD` (stoppas bara som eget ord).
 - `../prototyp/online.js`: spelets del. Ansluter tyst 1,5 s efter start. Går det inte fortsätter spelet som single player, och
   nya försök görs efter 3 s, 6 s, 12 s … som mest var femte minut.
-- `test.mjs`: test av servern, se överst i filen.
+- `test.mjs`: test av servern, se överst i filen. `namntest.mjs`: test av namnfiltret, även mot alla namn som spelet kan slumpa.
 
 ## Prova på den egna datorn
 

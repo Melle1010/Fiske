@@ -1,6 +1,6 @@
 // ================= PROFIL =================
-// Öppnas från det lila kortet i Index. Namn, level och speltid syns BARA här (Melvin 2026-12-21):
-// inga nivåpopuper, inget namn eller level någon annanstans i spelet.
+// Öppnas från det lila kortet i Index. Namn, level och speltid syns bara här (Melvin 2026-12-21): inga nivåpopuper.
+// Andra spelare ser namn och level när de trycker på ens båt (online.js, Melvin 2026-12-22).
 // Sparas i S.profil = { namn, tid (spelade sekunder), start (första gången man spelade, ms) }.
 (() => {
 const S = () => window.SPEL.S;
@@ -89,7 +89,7 @@ function visa() {
     visaNamn();
   };
   const andra = () => {
-    topp.innerHTML = `<form><input type="text" maxlength="${MAX_NAMN}" aria-label="Ditt namn" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"><button class="knapp liten profil-byt"><span>Spara</span></button></form>`;
+    topp.innerHTML = `<form><input type="text" maxlength="${MAX_NAMN}" aria-label="Ditt namn" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"><button class="knapp liten profil-byt"><span>Spara</span></button><small>Andra spelare kan se ditt namn</small></form>`;
     const falt = topp.querySelector('input');
     falt.value = p.namn; falt.focus(); falt.select();
     topp.querySelector('form').onsubmit = e => { e.preventDefault(); sparaNamn(); };
@@ -101,4 +101,5 @@ function visa() {
   el.addEventListener('click', e => { if (e.target === el) stang(); });
 }
 document.getElementById('idxStat').addEventListener('click', e => { if (e.target.closest('.profil-kort')) visa(); });
+window.PROFIL = { get namn() { return S().profil.namn; }, get level() { return level().l; } };
 })();

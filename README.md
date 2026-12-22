@@ -20,7 +20,7 @@ Designen är inte spikad än. Just nu finns en prototyp för att prova fiskarna,
 
 - **Fiska**: tryck på Kasta och få en fisk.
 - **Hinken**: behåll eller sälj det du fångat.
-- **Index**: alla 124 arter och vilka varianter du har hittat. Det lila kortet Profil öppnar profilen med namn, level och speltid (`profil.js`), som inte visas någon annanstans.
+- **Index**: alla 124 arter och vilka varianter du har hittat. Det lila kortet Profil öppnar profilen med namn, level och speltid (`profil.js`), som i spelet bara visas där. Andra spelare ser namn och level om de trycker på ens båt (`online.js`).
 - **Testa**: välj exakt vilken fisk och variant du vill se.
 - **Båt**: sjön sedd uppifrån, tryck på vattnet så åker båten dit.
 

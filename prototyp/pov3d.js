@@ -1105,5 +1105,13 @@ requestAnimationFrame(slinga);
 POV.steg = (t, dt) => { fore = t * 1000; if (uppdatera(t, dt)) rita(); };
 POV.lage = () => ({ p, alfa, lage, varm, trianglar: R.info.render.triangles, anrop: R.info.render.calls });
 // tryck på skärmen i 3D-vyn: under de 3 sekunderna efter fångstkortet går man ur 3D-vyn direkt
+// var på skärmen en annan spelares båt syns (online.js), null = utanför bilden
+POV.skarm = o => {
+  const a = andraMod.get(o.id); if (!a || p < .6) return null;
+  tmp.set(a.g.position.x, .55, a.g.position.z); const d = tmp.distanceTo(kamera.position);
+  tmp.project(kamera); if (tmp.z > 1 || Math.abs(tmp.x) > 1.2 || Math.abs(tmp.y) > 1) return null;
+  const h = scen.clientHeight;
+  return { x: (tmp.x + 1) / 2 * scen.clientWidth, y: (1 - tmp.y) / 2 * h, r: h * 1.1 / (2 * d * Math.tan(THREE.MathUtils.degToRad(kamera.fov) / 2)) };
+};
 POV.tryck = () => { const b = B(); if (b && b.fiske.fas === 'sitter' && !b.kortOppet && b.avbrytVanta) b.avbrytVanta(); };
 }

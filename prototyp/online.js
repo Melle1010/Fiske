@@ -2,7 +2,8 @@
 // Visar de andra spelarnas båtar på kartan (och i 3D-vyn, pov3d.js). Man kan inte påverka varandra, bara se varandra.
 // Spelet är alltid single player i grunden: det här ansluter tyst i bakgrunden när spelet har startat. Går servern inte att nå,
 // eller tappas nätet, tonas de andra båtarna bort och inget annat händer. Inga felmeddelanden, och inget sparas.
-// Servern ligger i server/ (Cloudflare). Dit skickas bara båtens plats, riktning, fart och typ, och om gubben fiskar.
+// Servern ligger i server/ (Cloudflare). Dit skickas båtens plats, riktning, fart och typ, om gubben fiskar, och namn och level.
+// Trycker man på en annan båt visas spelarens namn och level en stund ovanför den.
 (() => {
 const SERVER = 'wss://fiske-online.fiskespelet.workers.dev/v1';
 // Bara den riktiga sidan ansluter. Vid test på den egna datorn: index.html?server=ws://localhost:8787/v1
@@ -14,6 +15,7 @@ const FEL = 45;              // så långt fel (världsenheter, båten är 300 l
 const LIV = 4;               // åker man rakt fram länge skickas ändå ett besked så här ofta (s)
 const GISSA = 6;             // en båt som inte hörs av gissas framåt så här länge (s), sedan stannar den
 const TONA = 1.2;            // båtar tonas in och ut (s)
+const SYNS = .75;            // andras båtar är lite genomskinliga på kartan, så att man ser vilken som är ens egen (Melvin 2026-12-22)
 const MELLAN = 300;          // båtar som ligger på samma ställe ritas minst så här långt isär
 const FAS = { siktar: 1, kastar: 1, vantar: 1, napp: 1, drillar: 2, upp: 2 };   // vad gubben gör, som siffra till servern
 
@@ -25,7 +27,7 @@ const TRAEKA = { id: 'traeka', fart: 1, motor: false, bild: 'img/bat.png', ror: 
 const battyp = id => (window.UTRUSTNING && window.UTRUSTNING.hitta('bat', id)) || TRAEKA;   // okänd båt (nyare version av spelet): träekan
 
 // ---------------- anslutningen ----------------
-let ws = null, oppen = false, skickat = null, nasta = 0, vantetid = 3, livT = 0, svarT = 0, doljT = 0;
+let ws = null, oppen = false, skickat = null, presenterad = '', presT = 0, nasta = 0, vantetid = 3, livT = 0, svarT = 0, doljT = 0;
 
 function anslut() {
   clearTimeout(nasta); nasta = 0;
@@ -35,8 +37,8 @@ function anslut() {
   const nog = setTimeout(() => tappad(s), 10000);      // inget svar: försök igen senare
   s.onopen = () => {
     if (ws !== s) return;
-    clearTimeout(nog); oppen = true; skickat = null; svarT = nuS();
-    beratta();
+    clearTimeout(nog); oppen = true; skickat = null; presenterad = ''; svarT = nuS();
+    presentera(); beratta();
   };
   s.onmessage = e => {
     if (ws !== s) return;
@@ -64,6 +66,7 @@ setInterval(() => {
   if (!oppen) return;
   beratta();
   const n = nuS();
+  if (n - presT > 5) presentera();
   if (n - livT > 30) { livT = n; try { ws.send('p'); } catch (e) {} }
   if (n - svarT > 45) tappad(ws);        // servern har slutat svara
 }, TAKT);
@@ -81,6 +84,13 @@ if (adress) {
   });
 }
 
+// namn och level (profil.js) skickas när man ansluter och när de ändras. Servern byter ut fula namn.
+function presentera() {
+  presT = nuS();
+  const P = window.PROFIL; if (!P) return;
+  const m = JSON.stringify([P.namn, P.level]);
+  if (m !== presenterad) try { ws.send(m); presenterad = m; } catch (e) {}
+}
 // ---------------- berätta var den egna båten är ----------------
 // De andra räknar själva båten framåt. Därför behövs ett nytt besked bara när den svänger, bromsar eller gör något annat.
 function beratta() {
@@ -97,11 +107,12 @@ function beratta() {
 // ---------------- de andras båtar ----------------
 function taEmot([allt, batar, bort]) {
   const nu = nuS(), finns = new Set();
-  for (const [id, x, y, h, v, f, typ] of batar) {
+  for (const [id, x, y, h, v, f, typ, namn, level] of batar) {
     finns.add(id);
     let o = andra.get(id);
     if (!o || Math.hypot(o.x - x, o.y - y) > 2500) o = { id, x, y, h, v: 0, dx: 0, dy: 0, alfa: 0, fiske: { fas: 'sitter', t: 0, rodd: Math.random() }, sida: { x: -9, y: 0, r: Math.PI / 2 } };
     Object.assign(o, { mx: x, my: y, mh: h, mv: v, mf: f, nu, typ: battyp(typ), borta: false });
+    if (namn) { o.namn = String(namn); o.level = level; }
     if (f) o.sida.r = Math.sign(f) * Math.PI / 2;
     andra.set(id, o);
   }
@@ -120,6 +131,7 @@ function gubbensFas(o, dt) {
   else byt('sitter');
 }
 function uppdatera(dt) {
+  flyttaSkylt();
   if (!andra.size) return;
   const B = window.__bat, nu = nuS(), lista = [...andra.values()];
   for (const o of lista) {
@@ -182,7 +194,7 @@ function rita(ctx, t) {
   for (const o of andra.values()) {
     const p = o.plats;
     if (!p || Math.abs(p.x - B.kam.x) > mx || Math.abs(p.y - B.kam.y) > my) continue;
-    const a = Math.max(0, o.alfa);
+    const a = Math.max(0, o.alfa) * SYNS;
     const fart = Math.min(1, o.v / 190);
     if (fart > .05) {                               // kölvattnet, längre ju fortare båten åker
       ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.h);
@@ -196,5 +208,44 @@ function rita(ctx, t) {
   ctx.globalAlpha = 1;
 }
 
-window.Online = { andra, uppdatera, rita, taEmot, get oppen() { return oppen; } };
+// ---------------- namn och level när man trycker på en båt ----------------
+const skylt = document.createElement('div');
+skylt.className = 'annan-namn borta'; skylt.setAttribute('aria-live', 'polite');
+const skyltNamn = document.createElement('b'), skyltLevel = document.createElement('small');
+skylt.append(skyltNamn, skyltLevel);
+document.querySelector('.bat-scen').appendChild(skylt);
+let vald = null, valdTill = 0;
+// var på skärmen en båt syns: { x, y, r }, r = ungefär halva båten i pixlar. I 3D-vyn svarar pov3d.js.
+function skarm(o) {
+  const P = window.POV3D, B = window.__bat;
+  if (P && P.aktiv) return P.tacker && P.skarm ? P.skarm(o) : null;
+  return o.plats && { x: B.W / 2 + (o.plats.x - B.kam.x) * B.skala, y: B.CY + (o.plats.y - B.kam.y) * B.skala, r: 110 * B.skala };
+}
+// den andra båten vid en punkt på skärmen, med god marginal för fingret
+function vid(sx, sy) {
+  let bast = null, avst = 1e9;
+  for (const o of andra.values()) {
+    const p = o.borta ? null : skarm(o); if (!p) continue;
+    const d = Math.hypot(p.x - sx, p.y - sy);
+    if (d < Math.max(30, Math.min(110, p.r + 14)) && d < avst) { bast = o; avst = d; }
+  }
+  return bast;
+}
+function visaNamn(o) {
+  if (!o) { vald = null; skylt.classList.add('borta'); return; }
+  vald = o; valdTill = nuS() + 4;
+  skyltNamn.textContent = o.namn || 'Fiskare';
+  skyltLevel.textContent = o.level ? 'Level ' + o.level : '';
+  skylt.classList.remove('borta'); flyttaSkylt();
+}
+function flyttaSkylt() {
+  if (!vald) return;
+  const p = nuS() < valdTill && andra.get(vald.id) === vald && !vald.borta ? skarm(vald) : null;
+  if (!p) { visaNamn(null); return; }
+  const B = window.__bat, b = skylt.offsetWidth / 2 + 10;
+  const y = p.y - p.r - 12;
+  skylt.style.transform = `translate(${Math.round(Math.max(b, Math.min(B.W - b, p.x)))}px,${Math.round(Math.max(skylt.offsetHeight + 12, y))}px) translate(-50%,-100%)`;
+}
+
+window.Online = { andra, uppdatera, vid, visaNamn, rita, taEmot, get oppen() { return oppen; } };
 })();

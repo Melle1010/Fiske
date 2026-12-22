@@ -1,6 +1,6 @@
 // ================= FISKE ONLINE =================
-// Skickar vidare var spelarnas båtar är, så att de ser varandra. Inget sparas och inga namn finns: en båt är bara ett
-// slumpat nummer, en plats, en riktning, en fart, en båttyp och om gubben fiskar. Spelet klarar sig utan servern
+// Skickar vidare var spelarnas båtar är, så att de ser varandra. Inget sparas när man slutar spela. En båt är ett slumpat nummer,
+// en plats, en riktning, en fart, en båttyp, om gubben fiskar och spelarens namn och level. Spelet klarar sig utan servern
 // (prototyp/online.js), så det värsta som kan hända är att de andra båtarna inte syns.
 //
 // Alla spelare är i samma Durable Object ("världen"). Det är billigast: ett objekt som är vaket dygnet runt använder
@@ -8,10 +8,13 @@
 //
 // Meddelanden (JSON):
 //   spelet -> servern  [x, y, h, v, f, bat]    plats, riktning, fart, f = 0 åker/sitter, ±1 fiskar, ±2 drillar (tecknet = sida)
+//                      [namn, level]            när man ansluter och när något av dem ändras
 //   servern -> spelet  [allt, båtar, bort]     allt = 1: listan ersätter allt spelet visste, 0: bara det som ändrats
-//                                              båtar = [id, x, y, h, v, f, bat], bort = id på båtar som försvann
+//                                              båtar = [id, x, y, h, v, f, bat, namn, level], bort = id på båtar som försvann
+//                                              (namn och level följer bara med när de är nya för mottagaren)
 //   "p" -> "o"                                 livstecken, besvaras av Cloudflare utan att väcka objektet
 import { DurableObject } from 'cloudflare:workers';
+import { rentNamn } from './namn.js';
 
 const TILLATNA = ['https://melle1010.github.io'];
 const LOKALT = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
@@ -43,10 +46,10 @@ export class Varld extends DurableObject {
     super(ctx, env);
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('p', 'o'));
     // Objektet somnar när ingen rör sig och tappar då sitt minne; båtarna ligger kvar hos sina anslutningar
-    this.batar = new Map();       // ws -> { id, ip, sedan, x, y, h, v, f, bat, t, andrad, ser, kvot, kvotT }
+    this.batar = new Map();       // ws -> { id, ip, sedan, x, y, h, v, f, bat, t, namn, level, andrad, nyttNamn, ser, kvot, kvotT }
     for (const ws of ctx.getWebSockets()) {
       const a = ws.deserializeAttachment();
-      if (a) this.batar.set(ws, { ...a, andrad: false, ser: null, kvot: TAK, kvotT: 0 });
+      if (a) this.batar.set(ws, { ...a, andrad: false, nyttNamn: false, ser: null, kvot: TAK, kvotT: 0 });
     }
     this.klocka = 0; this.vidT = 0;
   }
@@ -58,12 +61,12 @@ export class Varld extends DurableObject {
     const { 0: klient, 1: ws } = new WebSocketPair();
     this.ctx.acceptWebSocket(ws);
     // båten syns först när spelet har berättat var den är (t = 0 tills dess)
-    const b = { id: crypto.getRandomValues(new Uint32Array(1))[0].toString(36), ip, sedan: Date.now(), x: 0, y: 0, h: 0, v: 0, f: 0, bat: '', t: 0, andrad: false, ser: null, kvot: TAK, kvotT: 0 };
+    const b = { id: crypto.getRandomValues(new Uint32Array(1))[0].toString(36), ip, sedan: Date.now(), x: 0, y: 0, h: 0, v: 0, f: 0, bat: '', t: 0, namn: '', level: 0, andrad: false, nyttNamn: false, ser: null, kvot: TAK, kvotT: 0 };
     this.batar.set(ws, b); this.minns(ws, b);
     return new Response(null, { status: 101, webSocket: klient });
   }
 
-  minns(ws, b) { ws.serializeAttachment({ id: b.id, ip: b.ip, sedan: b.sedan, x: b.x, y: b.y, h: b.h, v: b.v, f: b.f, bat: b.bat, t: b.t }); }
+  minns(ws, b) { ws.serializeAttachment({ id: b.id, ip: b.ip, sedan: b.sedan, x: b.x, y: b.y, h: b.h, v: b.v, f: b.f, bat: b.bat, t: b.t, namn: b.namn, level: b.level }); }
 
   webSocketMessage(ws, text) {
     const b = this.batar.get(ws), nu = Date.now();
@@ -71,6 +74,13 @@ export class Varld extends DurableObject {
     b.kvot = Math.min(TAK, b.kvot + (nu - b.kvotT) / 1000 * PER_SEK); b.kvotT = nu;
     if (--b.kvot < 0) { if (b.kvot < -100) { this.bort(ws); ws.close(1008, 'För mycket'); } return; }
     let m; try { m = typeof text === 'string' && text.length < 200 ? JSON.parse(text) : null; } catch (e) { m = null; }
+    if (Array.isArray(m) && m.length === 2) {
+      const namn = rentNamn(m[0]), level = Number.isFinite(m[1]) ? heltal(m[1], 1, 999) : 1;
+      if (namn === b.namn && level === b.level) return;
+      b.namn = namn; b.level = level; b.nyttNamn = true;
+      this.minns(ws, b); this.snart(TAKT);
+      return;
+    }
     if (!Array.isArray(m) || m.length !== 6 || !m.slice(0, 5).every(Number.isFinite) || typeof m[5] !== 'string' || !/^[a-z0-9_-]{1,16}$/.test(m[5])) return;
     b.x = heltal(m[0], 0, VARLD_B); b.y = heltal(m[1], 0, VARLD_H);
     b.h = Math.round(Math.atan2(Math.sin(m[2]), Math.cos(m[2])) * 100) / 100;
@@ -115,13 +125,14 @@ export class Varld extends DurableObject {
       const ser = new Set(), nytt = [];
       for (const [, b] of nara) {
         ser.add(b.id);
-        if (b.andrad || !forr || !forr.has(b.id)) nytt.push([b.id, b.nx, b.ny, b.h, b.v, b.f, b.bat]);
+        const okand = !forr || !forr.has(b.id) || b.nyttNamn;
+        if (b.andrad || okand) nytt.push([b.id, b.nx, b.ny, b.h, b.v, b.f, b.bat, ...(okand && b.namn ? [b.namn, b.level] : [])]);
       }
       const borta = forr ? [...forr].filter(id => !ser.has(id)) : [];
       jag.ser = ser;
       if (!forr || nytt.length || borta.length) { try { ws.send(JSON.stringify([forr ? 0 : 1, nytt, borta])); } catch (e) {} }
     }
-    for (const [, b] of alla) b.andrad = false;
+    for (const [, b] of alla) b.andrad = b.nyttNamn = false;
     if (farMot && alla.length > 1) this.snart(TAKT_FARD);
   }
 }

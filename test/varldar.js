@@ -5,7 +5,7 @@
 // En fil som börjar med "// PLATSHÅLLARE" är inte klar än och hoppas över, men bara så länge världen har klar: false i varld.js.
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
 const rot = path.join(__dirname, '..', 'prototyp'), las = f => fs.readFileSync(path.join(rot, f), 'utf8'), finns = f => fs.existsSync(path.join(rot, f));
-const FILER = ['arter', 'karta', 'kustdata', 'utrustning', 'batar', 'varianter', 'bossar'], PREFIX = { nordamerika: 'na_', amazonas: 'am_', afrika: 'af_', korallhavet: 'ko_' };
+const FILER = ['arter', 'karta', 'kustdata', 'utrustning', 'spon', 'batar', 'varianter', 'bossar'], PREFIX = { nordamerika: 'na_', amazonas: 'am_', afrika: 'af_', korallhavet: 'ko_' };
 const ANTAL = { nordamerika: { omr: 10, spon: 12, beten: 12, batar: 6 }, amazonas: { omr: 12, spon: 13, beten: 13, batar: 7 }, afrika: { omr: 14, spon: 14, beten: 14, batar: 8 }, korallhavet: { omr: 16, spon: 16, beten: 16, batar: 9 } };
 const val = process.argv[2] || 'allt', bara = process.argv[3];
 

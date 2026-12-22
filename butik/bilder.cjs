@@ -2,15 +2,17 @@
 //   prototyp/img/beten/<id>.webp   alla beten, ur modellerna i beten.js
 //   prototyp/img/flik/spo.webp     spöet på fliken Spön, samma modell som i 3D-vyn (prototyp/spomodell.js)
 // Kör när en modell har ändrats: node butik/bilder.cjs [id ...]   (kräver npm och playwright med chromium)
+// De andra världarnas beten (beten-<värld>.js): node butik/bilder.cjs amazonas [id ...]   → prototyp/img/varldar/amazonas/beten/<id>.webp
 const http = require('http'), fs = require('fs'), os = require('os'), path = require('path'), { execSync } = require('child_process');
 const { chromium } = (() => { try { return require('playwright'); } catch (e) { return require('/opt/node-tools/node_modules/playwright'); } })();
+const VARLD = fs.existsSync(path.join(__dirname, `beten-${process.argv[2]}.js`)) ? process.argv[2] : null, MAPP = VARLD ? `img/varldar/${VARLD}/` : 'img/', valda = process.argv.slice(VARLD ? 3 : 2);
 const ROT = path.join(__dirname, '../prototyp'), SPO = 'kastspo';      // vilket spö som sitter på fliken
 
 // hela three.js behövs för materialen, så den hämtas till en tillfällig mapp (spelets egen tre.js är nerbantad)
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'beten-'));
 fs.writeFileSync(path.join(tmp, 'package.json'), '{}'); execSync('npm install --silent --no-audit --no-fund three@0.170.0 esbuild@0.25', { cwd: tmp, stdio: 'inherit' });
-fs.copyFileSync(path.join(__dirname, 'beten.js'), path.join(tmp, 'beten.js'));
-fs.writeFileSync(path.join(tmp, 'in.js'), `import { MODELLER, THREE } from './beten.js'; import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'; Object.assign(window, { MODELLER, TRE: THREE, RoomEnvironment });`);
+for (const f of ['beten.js', ...VARLD ? ['djur.js', `beten-${VARLD}.js`] : []]) fs.copyFileSync(path.join(__dirname, f), path.join(tmp, f));
+fs.writeFileSync(path.join(tmp, 'in.js'), `import { THREE, nySlump } from './beten.js'; import { MODELLER } from './beten${VARLD ? '-' + VARLD : ''}.js'; import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'; Object.assign(window, { MODELLER, TRE: THREE, RoomEnvironment, nySlump });`);
 execSync('npx esbuild in.js --bundle --format=iife --outfile=ut.js --log-level=error', { cwd: tmp, stdio: 'inherit' });
 
 const server = http.createServer((q, s) => {
@@ -21,7 +23,7 @@ const server = http.createServer((q, s) => {
   await new Promise(r => server.listen(0, r));
   const br = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), sida = await br.newPage();
   sida.on('pageerror', e => console.error(e.message)); await sida.goto(`http://localhost:${server.address().port}/`);
-  const alla = await sida.evaluate(async ([valda, SPO]) => {
+  const alla = await sida.evaluate(async ([valda, SPO, MAPP, VARLD]) => {
     const ut = [], b0 = 1650, h0 = 1100, duk = (b, h) => { const c = document.createElement('canvas'); c.width = b; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; return [c, x]; };
     // hittar det som ritats, och krymper det så att det precis fyller bilden. sken = färgen på ett mjukt sken bakom
     const spara = (fil, cv, B, H, { vand, sken } = {}) => {
@@ -38,12 +40,13 @@ const server = http.createServer((q, s) => {
       const miljo = new T.PMREMGenerator(R).fromScene(new window.RoomEnvironment(), .03).texture;
       for (const id of Object.keys(window.MODELLER)) {
         if (valda.length && !valda.includes(id)) continue;
+        if (VARLD) window.nySlump(11);
         const { g, sken } = window.MODELLER[id](), s = new T.Scene(); s.environment = miljo; s.environmentIntensity = .62; s.add(g);
         for (const [f, i, ...p] of [[0xfff4e0, 2.1, 2.2, 5, 4.5], [0xcfe3ff, .5, -4, -1, 3]]) { const l = new T.DirectionalLight(f, i); l.position.set(...p); s.add(l); }
-        const k = new T.PerspectiveCamera(22, b0 / h0, .1, 60); k.position.set(.5, 2.2, 18.5); k.lookAt(0, 0, 0); R.render(s, k); spara(`img/beten/${id}.webp`, cv, 330, 220, { sken });
+        const k = new T.PerspectiveCamera(22, b0 / h0, .1, 60); k.position.set(.5, 2.2, 18.5); k.lookAt(0, 0, 0); R.render(s, k); spara(`${MAPP}beten/${id}.webp`, cv, 330, 220, { sken });
       }
     }
-    if (!valda.length || valda.includes('spo')) {      // spöet på fliken: korkhandtaget nära och spetsen långt bort
+    if (!VARLD && (!valda.length || valda.includes('spo'))) {      // spöet på fliken: korkhandtaget nära och spetsen långt bort
       const T = await import('/tre.js'), S = window.Spomodell; T.ColorManagement.enabled = false;
       const cv = document.createElement('canvas'), R = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true }); R.outputColorSpace = T.LinearSRGBColorSpace; R.setClearColor(0, 0); R.setSize(b0, h0, false);
       const b = S.bygg(T, SPO), mat = S.material(T), U = mat.uniforms, m = new T.Mesh(b.geo, mat), l = new T.Line(b.lina, S.linjemat(T, mat)), s = new T.Scene(), k = new T.PerspectiveCamera(40, b0 / h0, .02, 20); m.frustumCulled = l.frustumCulled = false; s.add(m, l);
@@ -52,7 +55,7 @@ const server = http.createServer((q, s) => {
       ['uA', 'uB', 'uC', 'uD'].forEach((u, i) => U[u].value.set(0, 0, -1.9 * i / 3)); R.render(s, k); spara('img/flik/spo.webp', cv, 400, 262, { vand: true });
     }
     return ut;
-  }, [process.argv.slice(2), SPO]);
+  }, [valda, SPO, MAPP, VARLD]);
   for (const [fil, url] of alla) { const d = Buffer.from(url.split(',')[1], 'base64'), f = path.join(ROT, fil); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, d); console.log(fil, Math.round(d.length / 1024) + ' kB'); }
   await br.close(); server.close(); fs.rmSync(tmp, { recursive: true });
 })().catch(e => { console.error(e); process.exit(1); });

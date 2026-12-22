@@ -296,10 +296,10 @@ const BYGG = {
 
 // ---------- materialet ----------
 const KURVA = `
-uniform vec3 uA,uB,uC,uD;uniform float uL,uRull,uVev,uKap,uPx,uTjock;uniform vec2 uAxel;
+uniform vec3 uA,uB,uC,uD,uUpp;uniform float uL,uRull,uVev,uKap,uPx,uTjock;uniform vec2 uAxel;
 vec3 kurva(float u,out vec3 T){float w=1.-u;T=normalize(3.*w*w*(uB-uA)+6.*w*u*(uC-uB)+3.*u*u*(uD-uC));return w*w*w*uA+3.*w*w*u*uB+3.*w*u*u*uC+u*u*u*uD;}
 vec2 vrid(vec2 p,float a){float c=cos(a),s=sin(a);return vec2(c*p.x-s*p.y,s*p.x+c*p.y);}
-void ram(float s,out vec3 C,out vec3 X,out vec3 Y,out vec3 T){C=kurva(s/uL,T);X=normalize(cross(T,abs(T.y)>.999?vec3(1.,0.,0.):vec3(0.,1.,0.)));Y=cross(X,T);}`;
+void ram(float s,out vec3 C,out vec3 X,out vec3 Y,out vec3 T){C=kurva(s/uL,T);X=normalize(cross(T,abs(dot(T,uUpp))>.999?vec3(1.,0.,0.):uUpp));Y=cross(X,T);}`;
 const HORN = KURVA + `
 attribute vec3 farg;attribute vec4 mat;attribute float ank;
 varying vec3 vN,vV,vF,vP,vT;varying vec4 vM;
@@ -366,7 +366,7 @@ void main(){
 }`;
 function material(THREE) {
   const v = () => ({ value: new THREE.Vector3() }), t = x => ({ value: x });
-  const uniforms = { uA: v(), uB: v(), uC: v(), uD: v(), uL: t(LANG), uRull: t(0), uVev: t(0), uKap: t(0), uPx: t(0), uTjock: t(1), uAxel: { value: new THREE.Vector2() }, uSol: { value: new THREE.Vector3(-.42, .74, -.52).normalize() }, uT: t(0), uLjus: t(1), uTon: t([1, 1, 1]), uOrto: t(0), uBlick: v() };
+  const uniforms = { uA: v(), uB: v(), uC: v(), uD: v(), uUpp: { value: new THREE.Vector3(0, 1, 0) }, uL: t(LANG), uRull: t(0), uVev: t(0), uKap: t(0), uPx: t(0), uTjock: t(1), uAxel: { value: new THREE.Vector2() }, uSol: { value: new THREE.Vector3(-.42, .74, -.52).normalize() }, uT: t(0), uLjus: t(1), uTon: t([1, 1, 1]), uOrto: t(0), uBlick: v() };
   return new THREE.ShaderMaterial({ uniforms, vertexShader: HORN, fragmentShader: PIXEL, fog: false });
 }
 // linan längs spöet, från rullen genom öglorna till toppen (delar uniforms med spöet)

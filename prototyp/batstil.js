@@ -78,7 +78,7 @@ const TROFEER = [
   { id: 'mal', namn: 'Jättemalen', krav: ['boss', 'jattemal'] },
   { id: 'stor', namn: 'Urstören', krav: ['boss', 'urstor'] },
   { id: 'svartkaft', namn: 'Svarta käften', krav: ['mork', 15] },
-  { id: 'guldkaft', namn: 'Guldkäften', krav: ['guldhaj', 100] },
+  { id: 'guldkaft', namn: 'Guldkäften', krav: ['guldhaj', 50] },
   { id: 'drake', namn: 'Drakgäddan', krav: ['saga', 'drakgaddan'] },
   { id: 'kung', namn: 'Sjökungen', krav: ['saga', 'sjokungen'] },
 ];

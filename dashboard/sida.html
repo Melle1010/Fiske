@@ -283,11 +283,21 @@ const EVENT = [
   ['kortrea', 'Rabatt på fiskekort', 'Nya områden', 20], ['allrea', 'Rabatt på allt', 'Båtar, spön, beten och fiskekort', 20],
   ['Annat'],
   ['merxp', 'Mer xp', 'Leveln går upp fortare', 100], ['medvind', 'Snabbare båt', '', 50],
+  ['Negativa event: fiske'],
+  ['otur', 'Otur', 'Färre sällsynta fiskar och utseenden', 50], ['vanligaarter', 'Bara vanliga arter', 'Ovanliga arter kommer mer sällan', 50], ['sammaarter', 'Samma arter igen', 'Nya arter kommer mer sällan', 50], ['smafisk', 'Mindre fiskar', '', 50],
+  ['graafiskar', 'Grå fiskar', 'Ovanliga utseenden och ursprung kommer mer sällan', 50], ['trogt', 'Långsammare napp', '100 % är dubbelt så lång väntan', 50], ['snabbfisk', 'Fisken släpper fort', 'Kortare tid att trycka när det nappar', 40], ['enfisk', 'Högst en fisk per kast', ''],
+  ['grumligt', 'Inga guld- och diamantplatser', 'De syns inte och går inte att använda'], ['hajvarning', 'Fler hajar', '1000 % är elva gånger så ofta. De tar det de brukar ta', 1000],
+  ['Negativa event: pengar och butik'],
+  ['lagtpris', 'Fisken är mindre värd', 'Fiskar som fångas under tiden', 30], ['akvarietrott', 'Akvariet tjänar mindre', '100 % är ingenting', 50], ['dyrabatar', 'Dyrare båtar', '', 20], ['dyraspon', 'Dyrare spön', '', 20], ['dyrabeten', 'Dyrare beten', '', 20],
+  ['dyrakort', 'Dyrare fiskekort', 'Nya områden', 20], ['alltdyrare', 'Dyrare allt', 'Båtar, spön, beten och fiskekort', 20],
+  ['Negativa event: annat'],
+  ['langsamlevel', 'Mindre xp', 'Leveln går upp långsammare, men aldrig ner', 50], ['motvind', 'Långsammare båt', '', 30],
 ];
 const SORTER = EVENT.filter(e => e.length > 1), eventet = id => SORTER.find(e => e[0] === id) || [id, id, '', 0];
 const eventtext = (id, procent, mer) => { const e = eventet(id); if (mer && mer.boss) return 'Boss: ' + bossen(mer.boss, mer.niva) + (mer.omrade ? `, ${namnet('omr', mer.omrade)}` : ''); return e[1] + (e[3] === undefined ? '' : ` ${tal(procent)} %`); };
 const PAKET = Object.entries({
   Fiskefest: { extratur: 50, napp: 50, flerfisk: 50 }, Rekordjakt: { storfisk: 200, arttur: 100 }, Stjärnnatt: { stjarnfall: 1000, varianter: 200 }, Handelsdag: { allrea: 20, fiskpris: 50 }, 'Hjälp i början': { nyaarter: 200, napp: 50, kortrea: 50, merxp: 100 },
+  Otursdag: { otur: 50, trogt: 50, smafisk: 50 }, Hajattack: { hajvarning: 2000 }, Dyrtid: { alltdyrare: 50, lagtpris: 30 }, Oväder: { motvind: 40, trogt: 100, grumligt: 100 },
 }).map(([namn, e]) => ({ namn, fast: true, event: Object.entries(e).map(([event, procent]) => ({ event, procent, minuter: 60, visa: true })) }));
 const ENHET = [[1, 'min'], [60, 'timmar'], [1440, 'dygn']];
 // Tabellen med alla event: styrka, tid och om spelaren ska se det. kommando(lista) gör om de valda till ett kommando, vidare = de får gälla tills vidare.

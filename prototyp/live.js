@@ -1,101 +1,181 @@
 // ================= LIVEEVENT =================
-// Tidsbegränsade event för alla spelare, t.ex. båtrea i 2 timmar eller 50 % mer tur i 2 timmar.
-// Schemat ligger i live.json bredvid spelet. Starta ett event genom att lägga in en rad där och pusha till main:
-//   { "typ": "batrea",   "start": "2026-12-27T18:00", "timmar": 2, "procent": 20 }
-//   { "typ": "extratur", "start": "2026-12-28T18:00", "timmar": 2, "procent": 50 }
-// start är svensk tid (telefonens klocka). Öppna spel hämtar schemat var femte minut, så lägg in eventet lite i förväg.
-// Nya sorters event läggs till i TYPER. Inget sparas i spelarens sparade spel.
+// Tidsbegränsade event, t.ex. båtrea i 2 timmar eller 50 % mer tur i 2 timmar. De kommer från tre håll, och alla fungerar likadant:
+//   * live.json bredvid spelet: ett schema för alla. Starta ett event genom att lägga in en rad där och pusha till main:
+//       { "typ": "batrea",   "start": "2026-12-27T18:00", "timmar": 2, "procent": 20 }
+//       { "typ": "extratur", "start": "2026-12-28T18:00", "timmar": 2, "procent": 50 }
+//     start är svensk tid (telefonens klocka). Öppna spel hämtar schemat var femte minut, så lägg in eventet lite i förväg.
+//   * servern: det Melvin har startat för alla i sin dashboard (LIVE.franServern, online.js)
+//   * S.egnaEvent: det han har gett just den här spelaren (gavor.js)
+// "visa": false = eventet gäller, men syns inte: ingen ikon, inget kort och inga realappar.
+// Nya sorters event läggs till i TYPER, i EVENT i server/src/register.js och i EVENT i dashboard/sida.html (test/live.js kollar att de är lika).
+// Alla event är till spelarens fördel. Finns det flera av samma sort gäller det bästa.
 (() => {
+const stig = (d, bredd = 5) => `<path d="${d}" fill="none" stroke="#fff" stroke-width="${bredd}" stroke-linecap="round" stroke-linejoin="round"/>`, yta = d => `<path d="${d}" fill="#fff"/>`;
+const fisk = (x, y, s, v = 0) => `<g transform="translate(${x} ${y}) rotate(${v}) scale(${s})"><path d="M-27 0 C-16 -17 9 -17 19 -2 L32 -13 C29 -4 29 4 32 13 L19 2 C9 17 -16 17 -27 0Z" fill="#fff"/><circle cx="-15" cy="-3" r="2.8" fill="var(--lc)"/></g>`;
+const glans = (x, y, s) => yta(`M${x} ${y - s} L${x + s * .24} ${y - s * .24} L${x + s} ${y} L${x + s * .24} ${y + s * .24} L${x} ${y + s} L${x - s * .24} ${y + s * .24} L${x - s} ${y} L${x - s * .24} ${y - s * .24}Z`);
+const FISKA = { knapp: 'Ut och fiska', knappKlass: 'gron', vy: 'bat' }, HANDLA = { klass: 'rea', knapp: 'Till butiken', knappKlass: 'guld', vy: 'butik', marke: p => `−${p} %` }, plus = p => `+${p} %`;
+// ger = det eventet ändrar: LIVE.mer(ger) är 1,5 vid 50 %. Där det används står i filen inom parentes.
+// rea = det som blir billigare: kategorierna i utrustning.js och kort (fiskekorten i omraden.js). hogst = högsta procent (annars 500).
 const TYPER = {
-  batrea: {
-    namn: 'Båtrea', klass: 'rea', rea: 'bat',              // rea = kategori i utrustning.js som blir billigare
-    marke: p => `−${p} %`,
-    text: p => `Alla båtar i butiken är ${p} % billigare.`, knapp: 'Till butiken', knappKlass: 'guld',
-    bild: '<path d="M8 38 H72 L62 56 H20 Z" fill="#fff"/><path d="M24 38 V28 M56 38 V28" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M4 66 q9 -6 18 0 t18 0 t18 0 t18 0" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".75"/>',
-  },
-  extratur: {
-    namn: 'Extra tur', klass: 'tur', tur: true,            // tur = högre chans till sällsynta fiskar och varianter
-    marke: p => `+${p} %`,
-    text: p => `Du har ${p} % mer tur. Då är det lättare att få sällsynta fiskar.`, knapp: 'Ut och fiska', knappKlass: 'gron',
-    bild: '<path d="M41 42 Q44 60 54 70" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><g fill="#fff">' + [0, 90, 180, 270].map(v => `<path transform="rotate(${v} 40 38)" d="M40 37 C22 28 24 10 33 10 C37 10 40 13 40 16 C40 13 43 10 47 10 C56 10 58 28 40 37Z"/>`).join('') + '<circle cx="40" cy="37" r="4"/></g>',
-  },
+  extratur: { namn: 'Extra tur', klass: 'tur', ger: 'tur', ...FISKA, marke: plus,                       // sällsynta fiskar och varianter (app.js)
+    text: p => `Du har ${p} % mer tur. Då är det lättare att få sällsynta fiskar.`,
+    bild: '<path d="M41 42 Q44 60 54 70" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><g fill="#fff">' + [0, 90, 180, 270].map(v => `<path transform="rotate(${v} 40 38)" d="M40 37 C22 28 24 10 33 10 C37 10 40 13 40 16 C40 13 43 10 47 10 C56 10 58 28 40 37Z"/>`).join('') + '<circle cx="40" cy="37" r="4"/></g>' },
+  arttur: { namn: 'Ovanliga arter', klass: 'sjo', ger: 'art', ...FISKA, marke: plus,                    // bara arten (app.js)
+    text: () => 'Det är lättare att få de ovanliga arterna.', bild: fisk(36, 48, 1.05) + glans(60, 20, 13) + glans(40, 14, 7) },
+  nyaarter: { namn: 'Nya arter', klass: 'sjo', ger: 'nyart', hogst: 1000, ...FISKA, marke: plus,         // arter som inte finns i indexet (app.js)
+    text: () => 'Det är lättare att få arter som du inte har fångat än.', bild: fisk(36, 50, 1.05) + stig('M58 10 V32 M47 21 H69', 6) },
+  storfisk: { namn: 'Storfiske', klass: 'sjo', ger: 'storlek', ...FISKA, marke: plus,                    // (app.js)
+    text: () => 'Det är lättare att få riktigt stora fiskar.', bild: fisk(38, 32, 1.3) + fisk(52, 64, .42) + fisk(24, 62, .42) },
+  varianter: { namn: 'Vackra fiskar', klass: 'lila', ger: 'variant', ...FISKA, marke: plus,              // utseende och ursprung (app.js)
+    text: () => 'Det är lättare att få fiskar som ser ovanliga ut.', bild: fisk(38, 42, 1.1) + glans(16, 18, 10) + glans(62, 16, 13) + glans(58, 66, 9) },
+  stjarnfall: { namn: 'Stjärnfall', klass: 'lila', ger: 'bonus', hogst: 10000, ...FISKA, marke: plus,    // de nästan omöjliga varianterna (app.js)
+    text: () => 'Det är lättare att få de allra mest sällsynta fiskarna.', bild: yta('M52 8 L58 22 L73 23 L61 33 L65 48 L52 40 L39 48 L43 33 L31 23 L46 22Z') + stig('M34 46 L10 70 M24 36 L10 50 M46 54 L32 68') },
+  napp: { namn: 'Snabba napp', klass: 'sjo', ger: 'napp', ...FISKA, marke: plus,                         // väntetiden (app.js)
+    text: p => `Fiskarna nappar ${p} % snabbare.`, bild: yta('M46 6 L18 44 H36 L30 74 L62 32 H43Z') },
+  flerfisk: { namn: 'Flera på kroken', klass: 'sjo', ger: 'fler', hogst: 300, ...FISKA, marke: p => p >= 100 ? `+${Math.floor(p / 100)} fisk${p >= 200 ? 'ar' : ''}` : plus(p),      // 100 = alltid en fisk till (app.js)
+    text: p => p >= 100 ? `Du får alltid minst ${['två', 'tre', 'fyra'][Math.floor(p / 100) - 1]} fiskar på varje kast.` : 'Ibland får du en fisk till på samma kast.', bild: fisk(38, 18, .8) + fisk(46, 42, .8) + fisk(34, 65, .8) },
+  guldfiske: { namn: 'Guldvatten', klass: 'guld', ger: 'guld', utan: true, ...FISKA, marke: () => 'Överallt',         // som en guldplats var man än är (platser.js)
+    text: () => 'Hela vattnet är som en guldplats. Fiska var du vill.', bild: glans(36, 40, 26) + glans(63, 18, 12) + glans(62, 62, 10) },
+  diamantfiske: { namn: 'Diamantvatten', klass: 'dia', ger: 'diamant', utan: true, ...FISKA, marke: () => 'Överallt',
+    text: () => 'Hela vattnet är som en diamantplats. Fiska var du vill.', bild: yta('M22 16 H58 L72 34 L40 70 L8 34Z') + '<path d="M8 34 H72 M22 16 L30 34 L40 70 L50 34 L58 16 M30 34 L40 16 L50 34" fill="none" stroke="var(--lc)" stroke-width="3" stroke-linejoin="round"/>' },
+  hajfri: { namn: 'Lugnt vatten', klass: 'sjo', ger: 'hajfri', utan: true, ...FISKA, marke: () => 'Ingen haj',         // (haj.js)
+    text: () => 'Hajen kommer inte alls just nu.', bild: yta('M16 54 C22 30 38 14 58 12 C50 24 50 40 56 54Z') + stig('M6 66 q9 -6 17 0 t17 0 t17 0 t17 0') + '<path d="M12 12 L68 62" stroke="var(--lc)" stroke-width="13"/>' + stig('M14 10 L68 60', 6) },
+  fiskpris: { namn: 'Bra betalt', klass: 'guld', ger: 'pris', ...FISKA, marke: plus,                     // fiskar som fångas under tiden, även när de säljs senare (app.js)
+    text: p => `Fiskarna du fångar nu är värda ${p} % mer.`, bild: '<circle cx="40" cy="40" r="31" fill="#fff"/><circle cx="40" cy="40" r="24" fill="none" stroke="var(--lc)" stroke-width="3"/><path d="M30 28 V52 M43 28 L31 41 L44 52 M50 52 V37 Q51 34 57 35" fill="none" stroke="var(--lc)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>' },
+  akvarium: { namn: 'Akvariet tjänar mer', klass: 'guld', ger: 'akvarium', hogst: 1000, marke: plus, knapp: 'Till akvariet', knappKlass: 'guld', vy: 'akvarium',      // (akvarium.js)
+    text: p => `Fiskarna i akvariet tjänar ${p} % mer.`, bild: stig('M10 16 V62 Q10 68 16 68 H64 Q70 68 70 62 V16') + stig('M10 27 q7.5 -5 15 0 t15 0 t15 0 t15 0', 4) + fisk(40, 48, .72) },
+  batrea: { namn: 'Båtrea', rea: ['bat'], ...HANDLA, text: p => `Alla båtar i butiken är ${p} % billigare.`,
+    bild: '<path d="M8 38 H72 L62 56 H20 Z" fill="#fff"/><path d="M24 38 V28 M56 38 V28" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M4 66 q9 -6 18 0 t18 0 t18 0 t18 0" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".75"/>' },
+  sporea: { namn: 'Spörea', rea: ['spo'], ...HANDLA, text: p => `Alla spön i butiken är ${p} % billigare.`, bild: stig('M8 70 L70 10', 6) + stig('M8 70 L22 56', 11) + stig('M70 10 Q74 34 64 50 v8 a6 6 0 0 1 -12 0', 4) },
+  betesrea: { namn: 'Betesrea', rea: ['bete'], ...HANDLA, text: p => `Alla beten i butiken är ${p} % billigare.`, bild: stig('M48 8 V46 a16 16 0 0 1 -32 0 L26 54', 6) + stig('M60 30 q10 8 2 16 t2 16', 8) },
+  kortrea: { namn: 'Billiga fiskekort', rea: ['kort'], ...HANDLA, knapp: 'Ut på sjön', knappKlass: 'gron', vy: 'bat', text: p => `Fiskekorten till nya områden är ${p} % billigare.`,
+    bild: '<rect x="8" y="16" width="64" height="48" rx="8" fill="#fff"/><path d="M42 30 H62 M42 41 H62 M42 52 H54" stroke="var(--lc)" stroke-width="4" stroke-linecap="round"/><path d="M15 40 C20 32 30 32 34 39 L39 34 V46 L34 41 C30 48 20 48 15 40Z" fill="var(--lc)"/>' },
+  allrea: { namn: 'Rea på allt', rea: ['spo', 'bete', 'bat', 'kort'], ...HANDLA, text: p => `Allt i butiken och alla fiskekort är ${p} % billigare.`,
+    bild: yta('M8 12 H40 L74 46 L46 74 L8 40Z') + '<circle cx="22" cy="26" r="5.5" fill="var(--lc)"/><path d="M37 53 L51 37" stroke="var(--lc)" stroke-width="4.5" stroke-linecap="round"/><circle cx="37" cy="40" r="4.5" fill="var(--lc)"/><circle cx="51" cy="51" r="4.5" fill="var(--lc)"/>' },
+  merxp: { namn: 'Snabbare level', klass: 'lila', ger: 'xp', hogst: 1000, ...FISKA, marke: plus,         // sparas i S.profil.bonusXp (app.js, profil.js)
+    text: p => `Allt du fångar höjer din level ${p} % mer.`, bild: stig('M14 40 L40 16 L66 40 M14 66 L40 42 L66 66', 9) },
+  medvind: { namn: 'Medvind', klass: 'sjo', ger: 'fart', hogst: 100, marke: plus, knapp: 'Ut på sjön', knappKlass: 'gron', vy: 'bat',      // (bat.js)
+    text: p => `Båten åker ${p} % snabbare.`, bild: stig('M8 28 H46 a10 10 0 1 0 -10 -10') + stig('M8 42 H62 a10 10 0 1 1 -10 10') + stig('M8 56 H32 a8 8 0 1 1 -8 8') },
 };
-// gör om live.json till event som spelet förstår; rader med fel hoppas över (test/live.js varnar för dem innan spelet läggs ut)
+for (const id in TYPER) { TYPER[id].id = id; TYPER[id].hogst ||= TYPER[id].rea ? 90 : 500; }
+const TILLSVIDARE = 1e6;                     // timmar
+// gör om raderna till event som spelet förstår; rader med fel hoppas över (test/live.js varnar för dem innan spelet läggs ut)
 function tolka(json) {
   return (json && Array.isArray(json.event) ? json.event : []).map(e => {
-    const start = Date.parse(e.start), timmar = +e.timmar, procent = Math.round(+e.procent), typ = Object.keys(TYPER).includes(e.typ) && TYPER[e.typ];
+    if (!e || typeof e !== 'object') return null;
+    const start = typeof e.start === 'number' ? e.start : Date.parse(e.start), timmar = +e.timmar, procent = Math.round(+e.procent), typ = Object.keys(TYPER).includes(e.typ) && TYPER[e.typ];
     if (!typ || !start || !(timmar > 0) || !(procent > 0) || (typ.rea && procent > 90)) return null;
-    return { id: e.typ + start, typ, start, slut: start + timmar * 3600e3, procent };
+    return { id: typeof e.id === 'string' && /^[a-z0-9]{1,30}$/i.test(e.id) ? e.id : e.typ + start, typ, start, slut: start + timmar * 3600e3, procent: Math.min(procent, typ.hogst), visa: e.visa !== false, vidare: timmar >= TILLSVIDARE };
   }).filter(Boolean);
 }
-let schema = [], egna = [], aktiva = [];     // egna = event som bara den här spelaren har fått (gavor.js)
-const lyssnare = [];
-const bast = kollar => aktiva.filter(e => kollar(e.typ)).reduce((m, e) => Math.max(m, e.procent), 0);   // flera samtidigt: det bästa gäller
-// en rea visas bara om det finns något kvar att köpa
-const nyttigt = e => !e.typ.rea || !window.utrustning || window.utrustning.kvar(e.typ.rea);
+let schema = [], egna = [], server = [], aktiva = [], synliga = [];     // aktiva = alla som gäller nu, synliga = de som visas, ett av varje sort
+const lyssnare = [], alla = () => [...schema, ...egna, ...server];
+const bast = (kollar, lista = aktiva) => lista.filter(e => kollar(e.typ)).reduce((m, e) => Math.max(m, e.procent), 0);   // flera samtidigt: det bästa gäller
+// en rea finns bara om det finns något kvar att köpa
+const kvar = kat => kat === 'kort' ? !!window.UPPLASNING && window.UPPLASNING.lista.some(o => !window.UPPLASNING.upplast(o.id)) : !window.utrustning || window.utrustning.kvar(kat);
+const nyttigt = e => !e.typ.rea || e.typ.rea.some(kvar);
 function uppdatera(nu = Date.now()) {
-  const nya = [...schema, ...egna].filter(e => nu >= e.start && nu < e.slut && nyttigt(e)), id = L => L.map(e => e.id + e.slut + e.procent).join();
+  const nya = alla().filter(e => nu >= e.start && nu < e.slut && nyttigt(e)), id = L => L.map(e => e.id + e.slut + e.procent + e.visa).join();
   const andrat = id(nya) !== id(aktiva);
   aktiva = nya;
-  if (andrat) lyssnare.forEach(fn => { try { fn(); } catch (e) { console.error(e); } });
+  if (!andrat) return;
+  synliga = Object.values(aktiva.filter(e => e.visa).sort((a, b) => a.procent - b.procent || a.slut - b.slut).reduce((m, e) => ({ ...m, [e.typ.id]: e }), {})).sort((a, b) => a.start - b.start);
+  lyssnare.forEach(fn => { try { fn(); } catch (e) { console.error(e); } });
 }
+const NYCKEL = 'fiske-event', minns = typeof localStorage === 'undefined' ? null : localStorage;     // serverns lista ligger kvar till nästa start, skilt från det sparade spelet
 window.LIVE = {
-  tolka, uppdatera, get aktiva() { return aktiva; }, set schema(json) { schema = tolka(json); uppdatera(); }, set egna(lista) { egna = tolka({ event: lista }); uppdatera(); },
-  rea: kategori => bast(t => t.rea === kategori),          // procent billigare just nu (0 = ingen rea)
-  tur: () => 1 + bast(t => t.tur) / 100,                   // turen gånger detta just nu (se rollCatch i app.js)
+  TYPER, tolka, uppdatera, get aktiva() { return aktiva; }, get synliga() { return synliga; }, set schema(json) { schema = tolka(json); uppdatera(); }, set egna(lista) { egna = tolka({ event: lista }); uppdatera(); },
+  // serverns event för alla: [id, typ, procent, visa (1 | 0), börjar om (s), slutar om (s, null = tills vidare)]. Listan ersätter den förra.
+  franServern(lista) {
+    const nu = Date.now(), rader = lista.map(([id, typ, procent, visa, om, slut]) => ({ id, typ, procent, visa: !!visa, start: nu + om * 1000, timmar: slut === null ? TILLSVIDARE : (slut - om) / 3600 }));
+    server = tolka({ event: rader }); uppdatera();
+    try { minns.setItem(NYCKEL, JSON.stringify(rader)); } catch (e) {}
+  },
+  rea: kategori => bast(t => t.rea && t.rea.includes(kategori)),                                // procent billigare just nu (0 = ingen rea)
+  lapp: kategori => bast(t => t.rea && t.rea.includes(kategori), synliga) && LIVE.rea(kategori),   // procent på realappen (0 = ingen lapp, reans pris gäller ändå)
+  mer: vad => 1 + bast(t => t.ger === vad) / 100,
+  har: vad => aktiva.some(e => e.typ.ger === vad), syns: vad => synliga.some(e => e.typ.ger === vad),
+  tur: () => LIVE.mer('tur'),                              // turen gånger detta just nu (se rollCatch i app.js)
+  // samma som mer(), i genomsnitt under en tid som har varit (akvariet medan spelet var stängt)
+  snitt(vad, fran, till) {
+    const L = alla().filter(e => e.typ.ger === vad && e.start < till && e.slut > fran), t = [...new Set([fran, till, ...L.flatMap(e => [e.start, e.slut])])].filter(x => x >= fran && x <= till).sort((a, b) => a - b);
+    let summa = 0; for (let i = 1; i < t.length; i++) summa += (t[i] - t[i - 1]) * L.filter(e => e.start <= t[i - 1] && e.slut >= t[i]).reduce((m, e) => Math.max(m, e.procent), 0);
+    return till > fran ? 1 + summa / (till - fran) / 100 : 1;
+  },
   vidAndring: fn => lyssnare.push(fn),                     // anropas när ett event börjar eller slutar
 };
+const LIVE = window.LIVE;
+try { server = tolka({ event: JSON.parse(minns.getItem(NYCKEL)) }); } catch (e) {}
 if (typeof document === 'undefined') return;
+if (window.SPEL) egna = tolka({ event: window.SPEL.S.egnaEvent });
+uppdatera();
 
 // ---------- visas i spelet: bara en liten rund ikon till vänster om pengarna i båtvyn, och ett kort med tiden och vad eventet
 // innebär när man trycker. Eventen ska inte ta över (Melvin 2026-12-22): ingen list i flikarna och inget märke på flikikonerna.
-// Vid en rea visar butiken lappar på underfliken och på sakerna (butik.js). ----------
+// Är det fler än tre samtidigt (eller fler än som får plats) samlas resten bakom en ikon med "+2", som öppnar en lista. Vid en rea visar butiken lappar på
+// underfliken och på sakerna (butik.js). ----------
+const FLEST = 3, pengar = document.getElementById('pengar');
+let far = FLEST;                                          // så många ikoner som får plats bredvid pengarna
+const plats = () => { const r = pengar.getBoundingClientRect(); return r.width ? Math.max(1, Math.min(FLEST, Math.floor((r.left - 14) / 48))) : far; };
 const svg = e => `<svg viewBox="0 0 80 80" aria-hidden="true">${e.typ.bild}</svg>`;
 const tid = ms => {
   const s = Math.max(1, Math.ceil(ms / 1000)); if (s < 60) return s + ' s';
-  const m = Math.ceil(s / 60), h = Math.floor(m / 60);
+  const m = Math.ceil(s / 60), h = Math.floor(m / 60), d = Math.floor(h / 24);
+  if (d) return d + ' dygn' + (h % 24 ? ` ${h % 24} tim` : '');
   return (h ? h + ' tim' : '') + (h && m % 60 ? ' ' : '') + (m % 60 ? m % 60 + ' min' : '');
 };
+const kvartid = e => e.vidare ? 'Gäller tills vidare' : `<span data-live-slut="${e.slut}"></span> kvar`;
 const ikoner = document.createElement('div'); ikoner.id = 'liveIkoner';   // sitter på pengabrickan, så att den följer med när beloppet blir längre
-document.getElementById('pengar').append(ikoner);
-let oppet = null;                                          // kortet som visas just nu: { el, id }
+pengar.append(ikoner);
+let oppet = null;                                          // kortet som visas just nu: { el, id }, id = null för listan
 
 function ritaTid() {
   document.querySelectorAll('[data-live-slut]').forEach(el => { const t = tid(el.dataset.liveSlut - Date.now()); if (el.textContent !== t) el.textContent = t; });
 }
 function stang() { if (oppet) oppet.el.remove(); oppet = null; }
 function rita() {
-  ikoner.innerHTML = aktiva.map(e => `<button class="live-ikon live-${e.typ.klass}" data-live="${e.id}" aria-label="${e.typ.namn}: ${e.typ.marke(e.procent)}">${svg(e)}</button>`).join('');
-  document.body.classList.toggle('live-turtid', LIVE.tur() > 1);
-  if (oppet && !aktiva.some(e => e.id === oppet.id)) stang();
+  far = plats(); const n = synliga.length > far ? far - 1 : synliga.length;
+  ikoner.innerHTML = (synliga.length > n ? `<button class="live-ikon live-flera" data-live="" aria-label="Alla event just nu">+${synliga.length - n}</button>` : '')
+    + synliga.slice(0, n).map(e => `<button class="live-ikon live-${e.typ.klass}" data-live="${e.id}" aria-label="${e.typ.namn}: ${e.typ.marke(e.procent)}">${svg(e)}</button>`).join('');
+  document.body.classList.toggle('live-turtid', LIVE.syns('tur'));
+  if (oppet && (oppet.id === null ? synliga.length < 2 : !synliga.some(e => e.id === oppet.id))) stang(); else if (oppet && oppet.id === null) visaLista();
+  ritaTid();
+}
+const kryss = '<button class="rund stang" aria-label="Stäng"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
+function oppna(id, innehall, tryck) {
+  stang();
+  const el = document.createElement('div'); el.className = 'skym';
+  el.innerHTML = innehall;
+  el.addEventListener('click', ev => { if (tryck(ev) || ev.target === el || ev.target.closest('.stang')) { if (oppet && oppet.el === el) stang(); } });
+  document.getElementById('lager').appendChild(el);
+  oppet = { el, id };
   ritaTid();
 }
 function visa(e) {
-  stang();
-  const el = document.createElement('div'); el.className = 'skym';
-  el.innerHTML = `<div class="blad live-blad live-${e.typ.klass}" role="dialog" aria-label="${e.typ.namn}">
-    <button class="rund stang" aria-label="Stäng"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  oppna(e.id, `<div class="blad live-blad live-${e.typ.klass}" role="dialog" aria-label="${e.typ.namn}">${kryss}
     <div class="live-topp">${svg(e)}<b>${e.typ.marke(e.procent)}</b></div>
     <h3>${e.typ.namn}!</h3>
-    <p>${e.typ.text(e.procent)}</p>
-    <div class="live-slut"><b><span data-live-slut="${e.slut}"></span> kvar</b></div>
-    <button class="knapp ${e.typ.knappKlass}" data-a="ga"><span>${e.typ.knapp}</span></button></div>`;
-  el.addEventListener('click', ev => {
-    if (ev.target.closest('[data-a=ga]')) {
-      document.querySelector(`#flikar [data-v=${e.typ.rea ? 'butik' : 'bat'}]`).click();
-      if (e.typ.rea) document.querySelector(`#butikFlikar [data-f=${e.typ.rea}]`).click();
-    } else if (ev.target !== el && !ev.target.closest('.stang')) return;
-    stang();
+    <p>${e.typ.text(e.procent).replace(/ %/g, '\u00a0%')}</p>
+    <div class="live-slut"><b>${kvartid(e)}</b></div>
+    <button class="knapp ${e.typ.knappKlass}" data-a="ga"><span>${e.typ.knapp}</span></button></div>`, ev => {
+    if (!ev.target.closest('[data-a=ga]')) return false;
+    document.querySelector(`#flikar [data-v=${e.typ.vy}]`).click();
+    if (e.typ.vy === 'butik') document.querySelector(`#butikFlikar [data-f=${e.typ.rea.find(kvar) || 'bat'}]`).click();
+    return true;
   });
-  document.getElementById('lager').appendChild(el);
-  oppet = { el, id: e.id };
-  ritaTid();
+}
+function visaLista() {
+  oppna(null, `<div class="blad live-lista" role="dialog" aria-label="Just nu">${kryss}<h3>Just nu</h3>${synliga.map(e => `<button class="live-rad live-${e.typ.klass}" data-rad="${e.id}"><i>${svg(e)}</i><span><b>${e.typ.namn}</b><small>${kvartid(e)}</small></span></button>`).join('')}</div>`, ev => {
+    const b = ev.target.closest('[data-rad]'), e = b && synliga.find(x => x.id === b.dataset.rad);
+    if (e) visa(e);
+    return false;
+  });
 }
 ikoner.addEventListener('click', ev => {
-  const b = ev.target.closest('[data-live]'), e = b && aktiva.find(x => x.id === b.dataset.live);
-  if (e) visa(e);
+  const b = ev.target.closest('[data-live]'), e = b && synliga.find(x => x.id === b.dataset.live);
+  if (e) visa(e); else if (b) visaLista();
 });
-LIVE.vidAndring(rita);
+LIVE.vidAndring(rita); rita();
 
 // schemat hämtas vid start, var femte minut och när man kommer tillbaka till spelet. Utan nät gäller det senast hämtade.
 async function hamta() {
@@ -103,5 +183,5 @@ async function hamta() {
 }
 hamta(); setInterval(hamta, 5 * 60e3);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) hamta(); });
-setInterval(() => { uppdatera(); ritaTid(); }, 1000);
+setInterval(() => { uppdatera(); if (synliga.length && far !== plats()) rita(); ritaTid(); }, 1000);
 })();

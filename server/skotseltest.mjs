@@ -101,6 +101,18 @@ v.val.egnaPlatser[0].till = Date.now() - 1; l = await skotsel(v, { gor: 'lage' }
 for (let i = 0; i < 30; i++) l = await skotsel(v, { ...NY, id: 'mnummer' + i }); assert.strictEqual(l.platser.filter(p => p.egen).length, 30, l.fel); assert((await skotsel(v, { ...NY, id: 'mnummer30' })).fel);
 l = await skotsel(v, { gor: 'tabortplats', id: 'mnummer3' }); assert(!l.fel); assert.strictEqual(l.platser.filter(p => p.egen).length, 29);
 
+// liveevent för alla
+v = varld(false); const EV = { gor: 'nyttevent', id: 'eabcdef1', event: [{ event: 'napp', procent: 50, minuter: 60, visa: true }, { event: 'allrea', procent: 20, minuter: 90, visa: false, start: Date.now() + 36e5 }, { event: 'hajfri', procent: 100, minuter: null }] };
+l = await skotsel(v, EV); assert(!l.fel, l.fel); l = await skotsel(v, EV); assert.deepStrictEqual(l.event.map(e => [e.typ, e.procent, e.visa, e.slut === null ? null : Math.round((e.slut - e.start) / 6e4)]), [['napp', 50, true, 60], ['allrea', 20, false, 90], ['hajfri', 100, true, null]], 'samma kommando två gånger ger ett av varje');
+assert(l.event[1].start > Date.now() + 35e5 && l.event[0].start <= Date.now()); const [nappE, reaE, hajE] = l.event;
+l = await skotsel(v, { gor: 'andraevent', id: nappE.id, forlang: 30, visa: false, procent: 80 }); assert.deepStrictEqual([l.event[0].slut - nappE.slut, l.event[0].visa, l.event[0].procent], [18e5, false, 80]);
+for (const k of [{ procent: 501 }, { forlang: 0 }, { id: 'finnsinte' }]) assert((await skotsel(v, { gor: 'andraevent', id: nappE.id, ...k })).fel, JSON.stringify(k)); assert((await skotsel(v, { gor: 'andraevent', id: hajE.id, forlang: 5 })).fel);
+for (const e of [{ event: 'finnsinte' }, { event: 'toString' }, { procent: 0 }, { procent: 501 }, { procent: 1.5 }, { minuter: 0 }, { minuter: 43201 }, { start: 'nu' }, { start: 5 }, { event: 'batrea', procent: 91 }, { event: 'medvind', procent: 101 }]) assert((await skotsel(v, { ...EV, id: 'eabcdef2', event: [{ ...EV.event[0], ...e }] })).fel, JSON.stringify(e));
+assert((await skotsel(v, { ...EV, id: 'eabcdef2', event: [] })).fel); assert.strictEqual(v.val.event.length, 3, 'inget halvt sparas');
+v.val.event[0].slut = Date.now() - 1; l = await skotsel(v, { gor: 'lage' }); assert.strictEqual(l.event.length, 2, 'slut'); l = await skotsel(v, { gor: 'avslutaevent', id: reaE.id }); assert.deepStrictEqual(l.event.map(e => e.typ), ['hajfri']); assert((await skotsel(v, { gor: 'avslutaevent', id: reaE.id })).fel); l = await skotsel(v, { gor: 'avslutaevent', id: '*' }); assert.strictEqual(l.event.length, 0);
+l = await skotsel(v, { gor: 'sparapaket', namn: ' Min  fest ', event: EV.event }); assert(!l.fel, l.fel); assert.deepStrictEqual(l.paket, [{ namn: 'Min fest', event: [{ event: 'napp', procent: 50, minuter: 60, visa: true }, { event: 'allrea', procent: 20, minuter: 90, visa: false }, { event: 'hajfri', procent: 100, minuter: null, visa: true }] }]);
+l = await skotsel(v, { gor: 'sparapaket', namn: 'min fest', event: EV.event.slice(0, 1) }); assert.strictEqual(l.paket.length, 1, 'samma namn skriver över'); for (const k of [{ namn: ' ' }, { event: [] }, { event: [{}] }]) assert((await skotsel(v, { gor: 'sparapaket', namn: 'x', event: EV.event, ...k })).fel); l = await skotsel(v, { gor: 'tabortpaket', namn: 'min fest' }); assert.strictEqual(l.paket.length, 0);
+
 // alla båtar klarar rutterna utan att åka upp på land, även de som bara går att välja i dashboarden
 const { strand } = strandfalt();
 for (const bat of BATTYPER) {

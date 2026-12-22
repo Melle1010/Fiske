@@ -351,6 +351,7 @@ function ljusna() { if (morker) morker.remove(); morker = null; }
 const HANDER = [
   [T.hopp + .15, () => lj('hajHopp')],
   [T.bett, () => {
+    if (bestamd) { bestamd = false; H.nasta = ''; }
     fisk = fisk && AKV().ta(fisk.uid, sort === 'mork');
     stangGap(); lj('hajBett'); if (window.VIBRATION) window.VIBRATION.haj();
   }],
@@ -380,10 +381,18 @@ function visaKort() {
     el.querySelector('button').onclick = () => { el.remove(); klar(); };
   });
 }
-// vilken haj kastet slutar med: 'vit', 'mork' eller '' (en vanlig fisk). nasta = nästa kast blir säkert den hajen, sedan nollas den
-function slump() {
-  const n = this.nasta, r = Math.random(); this.nasta = '';
-  return n ? (n === 'mork' ? 'mork' : 'vit') : r < this.morkChans ? 'mork' : r < this.morkChans + this.chans ? 'vit' : '';
-}
-window.Haj = { chans: CHANS, morkChans: MORK_CHANS, nasta: '', T, slump, borja, steg, visaKort, bygg3D, rita2D, get fisk() { return fisk; } };
+// Vilken haj kastet slutar med: 'vit', 'mork' eller '' (en vanlig fisk).
+// nasta = en haj som är bestämd i förväg, t.ex. från dashboarden (gavor.js). Den går före slumpen och eventet hajfri, men väntar
+// tills det finns en fisk i akvariet som den får ta, och nollas när den har bitit. Sparas i S.nastaHaj, som bara finns när den är satt.
+let bestamd = false;            // är hajen som är här nu den som var bestämd i förväg?
+const H = window.Haj = { chans: CHANS, morkChans: MORK_CHANS, T,
+  get nasta() { const n = window.SPEL ? window.SPEL.S.nastaHaj : ''; return n === 'vit' || n === 'mork' ? n : ''; },
+  set nasta(n) { const S = window.SPEL.S; if (n === 'vit' || n === 'mork') S.nastaHaj = n; else delete S.nastaHaj; window.SPEL.spara(); },
+  slump() {
+    const n = this.nasta, r = Math.random(); bestamd = !!n && !!AKV() && AKV().antal() > (n === 'vit' ? 1 : 0);
+    if (bestamd) return n;
+    if (window.LIVE && window.LIVE.har('hajfri')) return '';
+    return r < this.morkChans ? 'mork' : r < this.morkChans + this.chans ? 'vit' : '';
+  },
+  borja, steg, visaKort, bygg3D, rita2D, get fisk() { return fisk; } };
 })();

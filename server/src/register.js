@@ -10,7 +10,14 @@ import { rentNamn, RESERV } from './namn.js';
 export const GLOM = 180 * 864e5;            // så länge sparas en spelare som inte har varit inne
 const MAX_SPELARE = 5000, NYA_PER_NAT = 15; // nya spelare per nätadress och timme
 const SPARA = 60e3;                         // det senaste skrivs högst så här ofta medan någon spelar (gratisnivån: 100 000 rader per dygn)
-const DAGAR = 30, FANGSTER = 40, GAVOR = 50, FATT = 40, LOGG = 1000, LISTA = 200;
+// Liveeventen i spelet (TYPER i prototyp/live.js, test/live.js kollar att de är lika) och högsta procent för varje
+export const EVENT = {
+  extratur: 500, arttur: 500, nyaarter: 1000, storfisk: 500, varianter: 500, stjarnfall: 10000, napp: 500, flerfisk: 300, guldfiske: 500, diamantfiske: 500, hajfri: 500,
+  fiskpris: 500, akvarium: 1000, batrea: 90, sporea: 90, betesrea: 90, kortrea: 90, allrea: 90, merxp: 1000, medvind: 100,
+};
+// gåvor som äldre versioner av spelet inte förstår: de väntar tills spelet har laddat om (KAN i prototyp/gavor.js)
+const NYARE = { event: 2, avsluta: 2, nasta: 2 };
+const DAGAR = 30, FANGSTER = 40, GAVOR = 50, FATT = 40, LOGG = 1000, LISTA = 200, STATISTIK = 500;
 
 const ord = x => typeof x === 'string' && /^[a-z0-9_-]{1,24}$/.test(x) ? x : '';
 const tal = (x, max = 1e15) => Number.isFinite(x) ? Math.max(0, Math.min(max, x)) : 0;
@@ -66,8 +73,8 @@ export class Register {
     p.kort = {
       level: hel(r.level, 999), xp: hel(r.xp), pengar: hel(r.pengar), tid, start: hel(r.start), fiskar: antal, arter: fiskar.length, spo: ord(r.spo), bete: ord(r.bete), bat: ord(r.bat), omr: lista(r.omr, 20, ord),
       kg: hel(r.kg), kombo: hel(r.kombo), kassa: hel(r.kassa), tjanat: hel(r.tjanat), hinkN: hel(r.hinkN), hinkV: hel(r.hinkV), stoppat: namn === RESERV && r.namn !== RESERV,
-      besok: (forr.besok || 0) + (ny && (!forr.besok || nu - p.senast > 6e5) ? 1 : 0), x: plats[0] || forr.x || 0, y: plats[1] || forr.y || 0,
-      event: lista(r.event, 5, e => e && ord(e.typ) && Number.isFinite(Date.parse(e.start)) ? { typ: ord(e.typ), procent: hel(e.procent, 500), till: Date.parse(e.start) + tal(e.timmar, 1e4) * 36e5 } : null),
+      kan: hel(r.kan, 99), besok: (forr.besok || 0) + (ny && (!forr.besok || nu - p.senast > 6e5) ? 1 : 0), x: plats[0] || forr.x || 0, y: plats[1] || forr.y || 0,
+      event: lista(r.event, 40, e => { const fran = e && ord(e.typ) ? Date.parse(e.start) : NaN; return Number.isFinite(fran) ? { id: ord(e.id) || ord(e.typ) + fran, typ: ord(e.typ), procent: hel(e.procent, 1e4), fran, till: fran + tal(e.timmar, 1e4) * 36e5, visa: e.visa !== false } : null; }),
     };
     const sedda = new Set((p.stor.fangster || []).map(f => f[6]));
     p.stor = {
@@ -78,6 +85,8 @@ export class Register {
     if (ny || nu - p.sparadT > SPARA) this.spara(p, nu);
     return p;
   }
+  // gåvorna som väntar och som spelarens version av spelet förstår
+  attGe(p) { return p.admin.gavor.filter(g => !((NYARE[g.typ] || (g.antal && g.typ === 'fisk' ? 2 : 0)) > (p.kort.kan || 0))); }
   // spelet har tagit emot gåvor
   fatt(nr, ids, nu) {
     const p = this.hamta(nr); if (!p || !Array.isArray(ids)) return;
@@ -91,7 +100,7 @@ export class Register {
   rad(p) {
     const { kort: k, admin: a } = p;
     return { nr: p.nr, namn: p.namn, stoppat: !!k.stoppat, forst: p.forst, senast: p.senast, level: k.level, pengar: k.pengar, tid: k.tid, fiskar: k.fiskar, arter: k.arter, spo: k.spo, bat: k.bat, x: k.x, y: k.y,
-      anteckning: a.anteckning || '', dold: !!a.dold, stangd: a.stangd || 0, vantar: a.gavor.length };
+      anteckning: a.anteckning || '', dold: !!a.dold, stangd: a.stangd || 0, vantar: a.gavor.length, event: (k.event || []).filter(e => e.till > Date.now()) };
   }
   lista(sok, nu) {
     const s = String(sok || '').trim().toLowerCase().slice(0, 40), vad = 'SELECT nr, namn, forst, senast, kort, \'{}\' AS stor, admin FROM spelare ';
@@ -105,12 +114,38 @@ export class Register {
     const { gavor, fatt } = p.admin;
     return { ...p.kort, ...p.stor, ...this.rad(p), gavor, fatt, logg: this.alla('SELECT t, text FROM logg WHERE spelare = ? ORDER BY nr DESC LIMIT 40', nr) };
   }
+  // sammanställningen på sidan Statistik, av dem som har varit inne senast
+  statistik() {
+    const alla = this.alla('SELECT * FROM spelare ORDER BY senast DESC LIMIT ?', STATISTIK).map(r => this.inne.get(r.nr) || this.tolka(r)).filter(p => p.kort.level), vem = p => [p.nr, p.namn];
+    const topp = (fn, extra = () => []) => alla.map(p => [...vem(p), fn(p), ...extra(p)]).filter(r => r[2] > 0).sort((a, b) => b[2] - a[2]).slice(0, 10), storst = (p, i) => (p.stor.idx || []).reduce((m, f) => f[i] > m[i] ? f : m, ['', 0, 0, 0]);
+    const rakna = fn => { const m = {}; for (const p of alla) for (const x of [fn(p)].flat()) if (x) m[x] = (m[x] || 0) + 1; return m; }, dagar = {}, arter = {};
+    for (const p of alla) {
+      for (const [d, tid, fiskar] of p.stor.dagar || []) { const r = dagar[d] ||= [d, 0, 0, 0]; r[1]++; r[2] += tid; r[3] += fiskar; }
+      for (const [id, antal] of p.stor.idx || []) { const r = arter[id] ||= [id, 0, 0]; r[1] += antal; r[2]++; }
+    }
+    return {
+      antal: alla.length, summa: Object.fromEntries(['tid', 'fiskar', 'pengar'].map(k => [k, alla.reduce((a, p) => a + (p.kort[k] || 0), 0)])),
+      topp: { level: topp(p => p.kort.level), pengar: topp(p => p.kort.pengar), fiskar: topp(p => p.kort.fiskar), arter: topp(p => p.kort.arter), tid: topp(p => p.kort.tid), dyrast: topp(p => storst(p, 3)[3], p => [storst(p, 3)[0]]), tyngst: topp(p => storst(p, 2)[2], p => [storst(p, 2)[0]]) },
+      dagar: Object.values(dagar).sort((a, b) => a[0] < b[0] ? 1 : -1).slice(0, 14), arter: Object.values(arter).sort((a, b) => b[1] - a[1]),
+      bat: rakna(p => p.kort.bat), spo: rakna(p => p.kort.spo), bete: rakna(p => p.kort.bete), omr: rakna(p => p.kort.omr || []), level: rakna(p => 'l' + Math.floor(p.kort.level / 10)),
+      fangster: alla.slice(0, 50).flatMap(p => (p.stor.fangster || []).map(f => [...vem(p), f])).sort((a, b) => b[2][6] - a[2][6]).slice(0, 40),
+    };
+  }
   logg() { return this.alla('SELECT t, spelare, text FROM logg ORDER BY nr DESC LIMIT 200'); }
 }
 // hur långt före UTC klockan är i Sverige (ms)
 function zon(t) {
   const d = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Stockholm', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric', hourCycle: 'h23' }).formatToParts(t).map(x => [x.type, +x.value]));
   return Date.UTC(d.year, d.month - 1, d.day, d.hour, d.minute, d.second) - Math.floor(t / 1000) * 1000;
+}
+
+// Kontrollerar ett liveevent från dashboarden: { event (sorten), procent, minuter, visa, start? }. start = när det börjar (ms), annars genast.
+export function event(g, krav, langst = 43200) {
+  krav(g && typeof g.event === 'string' && Object.hasOwn(EVENT, g.event), 'Välj ett event.'); const hogst = EVENT[g.event];
+  krav(Number.isInteger(g.procent) && g.procent >= 1 && g.procent <= hogst, `Skriv en styrka mellan 1 och ${hogst} %.`);
+  krav(Number.isInteger(g.minuter) && g.minuter >= 1 && g.minuter <= langst, 'Skriv en tid mellan 1 minut och 30 dygn.');
+  krav(g.start === undefined || (Number.isFinite(g.start) && g.start > 0 && g.start < 9e15), 'Välj när eventet ska börja.');
+  return { typ: g.event, procent: g.procent, minuter: g.minuter, visa: g.visa !== false, ...(g.start !== undefined && { start: Math.round(g.start) }) };
 }
 
 // Kontrollerar en gåva från dashboarden. fel(villkor, text) kastar felet.
@@ -121,7 +156,12 @@ export function gava(g, krav) {
     case 'pengar': return { typ: 'pengar', antal: n(g.antal, 1, 1e9, 'Skriv ett belopp mellan 1 och 1 000 000 000 kronor.') };
     case 'sak': krav(ord(g.sak), 'Välj en sak.'); return { typ: 'sak', sak: g.sak };
     case 'omrade': krav(ord(g.omrade), 'Välj ett område.'); return { typ: 'omrade', omrade: g.omrade };
-    case 'fisk': krav(ord(g.sp) && ord(g.storlek) && ord(g.look) && ord(g.orig), 'Välj en fisk.'); return { typ: 'fisk', sp: g.sp, storlek: g.storlek, look: g.look, orig: g.orig };
+    case 'fisk': case 'nasta': {
+      krav(ord(g.sp) && ord(g.storlek) && ord(g.look) && ord(g.orig), 'Välj en fisk.'); const antal = g.antal === undefined ? 1 : n(g.antal, 1, 50, 'Skriv ett antal mellan 1 och 50.');
+      return { typ: g.typ, sp: g.sp, storlek: g.storlek, look: g.look, orig: g.orig, ...(antal > 1 && { antal }) };
+    }
+    case 'event': { const { typ, ...e } = event(g, krav); return { typ: 'event', event: typ, ...e }; }
+    case 'avsluta': krav(g.event === '*' || ord(g.event), 'Välj ett event.'); return { typ: 'avsluta', event: g.event };
     case 'tur': case 'rea': return { typ: g.typ, procent: n(g.procent, 1, g.typ === 'rea' ? 90 : 500, g.typ === 'rea' ? 'Skriv en rabatt mellan 1 och 90 %.' : 'Skriv mellan 1 och 500 % extra tur.'), minuter: n(g.minuter, 1, 10080, 'Skriv en tid mellan 1 minut och 7 dygn.') };
     case 'flytta': return { typ: 'flytta', x: n(g.x, 0, 32000, 'Välj en plats på kartan.'), y: n(g.y, 0, 22000, 'Välj en plats på kartan.') };
     case 'omladdning': return { typ: 'omladdning' };

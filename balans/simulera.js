@@ -21,12 +21,13 @@ const HAJ = process.env.HAJ !== undefined ? +process.env.HAJ : 1 / +(/const CHAN
 const MORK = process.env.MORK !== undefined ? +process.env.MORK : HAJ && 1 / +(/const MORK_CHANS = 1 \/ (\d+)/.exec(P('haj.js'))[1]);   // den mörka hajen tar alltid den dyraste. MORK=0 räknar utan den
 const HAJ_TID = 2.7 + 6.9 + 3;   // drillning, hajen och kortet efteråt
 
-// bossarna (boss.js): en per så här många timmars spelande, värd efter leveln (bossFisk i app.js). BOSS=0 räknar utan dem
+// bossarna (boss.js): en per så här många timmars spelande, värd efter leveln och bossens nivå (bossFisk i app.js). BOSS=0 räknar utan dem
 const BOSS = process.env.BOSS !== undefined ? +process.env.BOSS : +(/const AUTO = \{ var: ([\d.]+)/.exec(P('boss.js'))[1]);
 const BV = vm.runInContext(`(()=>{${del(P('app.js'), 'const BOSS_SNITT', '// etiketterna')}; return { BOSS_SNITT, BOSS_TUR }; })()`, ctx);
 const XP = vm.runInContext(`(()=>{${del(P('profil.js'), 'const XP_FISK', 'const omraden')}; return { XP_FISK, XP_ART, XP_KOMBO, XP_OMRADE }; })()`, ctx);
 const niva = S => Math.floor((1 + Math.sqrt(1 + (S.xp + (S.omr.size - 1) * XP.XP_OMRADE) * 4 / 25)) / 2);   // leveln, som i profil.js
-const BOSS_TID = 60 + 45 + 8;    // åka dit, kampen och kortet
+const NIVAER = vm.runInContext('(' + /const NIVAER = (\{.*?\} \})/.exec(P('boss.js'))[1] + ')', ctx), bossNiva = () => Math.random() < 1 / 8 ? NIVAER[3] : NIVAER[Math.random() < .5 ? 1 : 2];      // som autoNiva i boss.js
+const BOSS_TID = n => 60 + 45 * n.ork + 8;    // åka dit, kampen och kortet
 
 // ---------- samma fångstlogik som app.js rollCatch/skapaFisk/niva ----------
 function valj(lista, nyckel, faktor) {
@@ -95,7 +96,7 @@ function spela(utskrift) {
     if (bast.om.id !== S.omHar) { S.t += 60 / S.bat.fart; S.omHar = bast.om.id; }   // åka dit
     if ((platsTid -= 1) <= 0) { plats = slumpPlats(); platsTid = 25; }
     if (BOSS && S.t > ((S.bossar || 0) + .5) * BOSS * 3600) {
-      const pris = BV.BOSS_SNITT(niva(S)) * BV.BOSS_TUR(Math.random); S.bossar = (S.bossar || 0) + 1; S.bossKr = (S.bossKr || 0) + pris; S.t += BOSS_TID * SPILL; S.omHar = '';
+      const n = bossNiva(), pris = BV.BOSS_SNITT(niva(S)) * BV.BOSS_TUR(Math.random) * n.varde; S.bossar = (S.bossar || 0) + 1; S.bossKr = (S.bossKr || 0) + pris; S.t += BOSS_TID(n) * SPILL; S.omHar = '';
       if (S.akv.length < AKV.platser) S.akv.push(pris); else { const min = Math.min(...S.akv); if (pris > 3 * min) { S.akv[S.akv.indexOf(min)] = pris; S.kr += min; } else S.kr += pris; }
       continue;
     }

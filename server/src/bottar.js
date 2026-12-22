@@ -70,7 +70,7 @@ const LUST = .85;                 // chansen att den bryr sig om en plats som de
 const DELAR = { guld: 1, diamant: 2 };       // så många bottar får vara på samma plats, så att de inte samlas i klunga
 const VID_BOSS = 3;                // så många bottar får vara vid bossen samtidigt
 const BOSS_DROJ = 60;             // de märker bossen vid olika tid, som mest så här många minuter efter att den har kommit eller de har loggat in
-const KAMP = [35, 70], FORSOK = [2, 4];         // sekunder den kämpar varje gång, och hur många gånger innan den är uppe
+const KAMP = [35, 70], KAMP_NIVA = { 1: 1, 2: 1.5, 3: 2.2 }, FORSOK = [2, 4];         // sekunder den kämpar varje gång (gånger KAMP_NIVA för bossens nivå), och hur många gånger innan den är uppe
 const VERSION = PLATSER.length + '.' + RUTTER.join().length;   // nya rutter: gamla sparade platser gäller inte längre
 
 // en slumpad punkt inom r från platsen, så att de inte alltid åker och stannar exakt likadant
@@ -195,7 +195,7 @@ export class Bottar {
     const g = platsFor(boss, oppnaVid(b.tim)), dar = this.lista.filter(a => a !== b && a.inne && a.sim.plats && a.sim.plats.id === g.id).map(a => a.sim.plats);
     if (dar.length >= VID_BOSS) return false;                            // den kommer när någon av de andra har åkt
     const v = this.vagTill(b, g), antal = Math.round(mellan(...FORSOK));
-    if (!v || this.t + (v.l / (VMAX * BATAR.find(x => x[0] === batFor(b))[2]) / .75 + antal * (KAMP[1] + 20)) * 1000 > g.slut) return klar();       // hinner den inte bryr den sig inte
+    if (!v || this.t + (v.l / (VMAX * BATAR.find(x => x[0] === batFor(b))[2]) / .75 + antal * (KAMP[1] * KAMP_NIVA[boss.niva] + 20)) * 1000 > g.slut) return klar();       // hinner den inte bryr den sig inte
     if (v.stopp) { this.ivag(b, v.stopp.nod, v.stopp.p, [P[v.stopp.nod].x, P[v.stopp.nod].y], runt(v.stopp.nod, 150)); return true; }
     // en bit från bossen, åt det håll där det är längst till de andra
     let mal = null, bast = -1;
@@ -203,7 +203,7 @@ export class Bottar {
       const a = mellan(-3.1, 3.1), d = mellan(270, 330), m = [g.x + Math.cos(a) * d, g.y + Math.sin(a) * d], fri = Math.min(1e9, ...dar.map(q => Math.hypot(q.mx - m[0], q.my - m[1])));
       if (fri > bast) { bast = fri; mal = m; }
     }
-    this.ivag(b, v.nod, v.p, [g.x, g.y], mal, { id: g.id, antal, mx: mal[0], my: mal[1], boss: true });
+    this.ivag(b, v.nod, v.p, [g.x, g.y], mal, { id: g.id, antal, mx: mal[0], my: mal[1], boss: true, ork: KAMP_NIVA[boss.niva] });
     klar(); return true;
   }
   // Kortaste vägen genom öppna områden till ett ställe som det går att åka rakt till g från: { nod, p, l, stopp } eller null.
@@ -304,7 +304,7 @@ export class Bottar {
         if (!(s.plats && s.kast > 0) && (this.tillBoss(b) || this.tillPlats(b))) return d + 1e-6;
         if (s.kast > 0) { if (Math.random() < .25) s.sida *= -1; s.lage = 'vantar'; s.f = s.sida; s.kvar = 1.25 + mellan(2.5, 7) + mellan(.4, 1.6) * l; }
         else this.nyResa(b);
-      } else if (s.lage === 'vantar') { s.lage = 'drillar'; s.f = 2 * s.sida; s.kvar = s.plats && s.plats.boss ? mellan(...KAMP) : mellan(3.3, 4.8); }
+      } else if (s.lage === 'vantar') { s.lage = 'drillar'; s.f = 2 * s.sida; s.kvar = s.plats && s.plats.boss ? mellan(...KAMP) * (s.plats.ork || 1) : mellan(3.3, 4.8); }
       else { s.lage = 'vila'; s.f = 0; s.kast--; s.kvar = (Math.random() < b.B.paus ? mellan(15, 80) : mellan(2.6, 7)) * l; }
       return d + 1e-6;
     }

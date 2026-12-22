@@ -189,7 +189,7 @@ function framfor(o, look, mini) {
 const fiskFil = f => bossen(f) && f.bossNiva > 1 ? window.Boss.bildFor(bossen(f), f.bossNiva) : SP[f.sp].img;      // en boss på nivå 2 eller 3 har sin egen bild
 function fiskbild(f, opt = {}) {
   const sp = SP[f.sp], st = ST[f.storlek] || ST.normal, bild = fiskFil(f);
-  return `<div class="fv ${opt.mini ? 'mini' : ''} ${bild !== sp.img ? 'fv-boss ' + window.Boss.klass(bossen(f), f.bossNiva) : ''} look-${f.look} orig-${f.orig} storlek-${st.id}" style="--img:url('${bild}');--s:${opt.mini ? Math.min(st.s, 1.05) : st.s}">
+  return `<div class="fv ${opt.mini ? 'mini' : ''} ${bild !== sp.img ? 'fv-boss ' + window.Boss.klass(bossen(f), f.bossNiva) : ''} look-${f.look} orig-${f.orig} storlek-${st.id}" style="--img:url('${bild}');--s:${opt.mini || bild !== sp.img ? Math.min(st.s, 1.05) : st.s}">
     <div class="fv-back">${bakgrund(f.orig, opt.mini)}${st.id === 'galaktisk' ? '<i class="galax"></i>' : ''}</div>
     <div class="fv-fish"><img src="${bild}" alt="${esc(sp.namn)}" draggable="false"><div class="fv-ov"></div><div class="fv-ov2"></div></div>
     <div class="fv-front">${framfor(f.orig, f.look, opt.mini)}</div></div>`;
@@ -434,7 +434,7 @@ function nyArt(f) {
 }
 
 async function visaFangst(f, n, nya) {
-  const sp = SP[f.sp], bonus = arBonus(f), niv = bossen(f) ? { n: f.bossNiva > 1 ? `NIVÅ ${f.bossNiva}-BOSSEN ÄR FÅNGAD!` : 'BOSSEN ÄR FÅNGAD!', c: NIVAER[n].c } : bonus ? { n: 'NÄSTAN OMÖJLIG!!!', c: NIVAER[6].c } : NIVAER[n];
+  const sp = SP[f.sp], bonus = arBonus(f), niv = bossen(f) ? { n: f.bossNiva > 1 ? `NIVÅ ${f.bossNiva}-BOSS FÅNGAD!` : 'BOSSEN ÄR FÅNGAD!', c: NIVAER[n].c } : bonus ? { n: 'NÄSTAN OMÖJLIG!!!', c: NIVAER[6].c } : NIVAER[n];
   const el = document.createElement('div');
   el.className = 'skym fangst-skym' + (n >= 5 ? ' mork' : '');
   LJ.kort();

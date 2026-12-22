@@ -250,7 +250,7 @@ export class Varld extends DurableObject {
   }
 
   // Liveeventen som Melvin har startat för alla: [id, sort, procent, syns (1 | 0), börjar om (s), slutar om (s, null = tills vidare)],
-  // och sist { boss, omrade } om det är en boss.
+  // och sist { boss, niva, omrade } om det är en boss.
   // Spelet räknar själv ut när de börjar och slutar.
   skickaEvent(alla, nu) {
     for (const [ws, b] of alla) {

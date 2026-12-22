@@ -50,6 +50,8 @@
 .fv.fv-boss .fv-fish img,.akv-fisk.akv-boss img{filter:none;opacity:1}
 .fv.fv-boss .fv-ov,.fv.fv-boss .fv-ov2{display:none}
 .fv.fv-boss .fv-fish{filter:none;animation:none}
+.fv.fv-boss :is(.fv-back,.fv-front)>*{display:none}
+.fv.fv-boss .fv-back{background:linear-gradient(#100a1e,var(--bm))}
 .fv.fv-boss::before{content:"";position:absolute;inset:0;z-index:1;border-radius:inherit;background:radial-gradient(ellipse at 50% 52%,var(--bs),transparent 66%);pointer-events:none}
 .fv.fv-boss.boss-n3:not(.mini)::before{animation:bossSken 2.2s ease-in-out infinite}
 @keyframes bossSken{50%{opacity:.55}}

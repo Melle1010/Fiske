@@ -421,24 +421,24 @@ window.Natur = { bygg3D(THREE, h) {
   N.tatast = () => { const m = bitar.reduce((a, b) => b.geometry.instanceCount > a.geometry.instanceCount ? b : a); return -Math.PI / 2 - m.userData.mitt; };
 
   // ---------- ladda ----------
+  let varv = 0;                             // räknar hur många gånger grafikkortet har börjat om
   const LISTA = ['farg', 'tack', 'ljus1', 'ljus2', 'moln', 'molntack'];
   const HOPA = [['bild', 'farg', ['farg', 'tack']], ['a', 'ljus', ['ljus1', 'ljus2']], ['b', 'rak', ['ljus2']], ['moln', 'moln', ['moln', 'molntack'], 1]];      // [namn, hur de slås ihop, bilderna, upprepas]
   // Filerna hämtas samtidigt men packas upp i tur och ordning, och varje bild slängs så fort den är använd. Annars tar minnet slut på vissa telefoner.
   async function hamta(R, namn) {
-    const filer = await Promise.all(LISTA.map(x => hamtaFil(namn + '-' + x))), inne = {}, s = {};
+    const v = varv, kvar = () => { if (v !== varv) throw new Error('grafikkortet började om'); }, filer = await Promise.all(LISTA.map(x => hamtaFil(namn + '-' + x))), inne = {}, s = {};
     for (const [i, [ut, sort, bilder, upprepa]] of HOPA.entries()) {
-      for (const x of bilder) if (!inne[x]) inne[x] = await laggIn(R, filer[LISTA.indexOf(x)]);
-      await andas(); s[ut] = slaIhop(R, sort, inne[bilder[0]], inne[bilder[1]], upprepa);
+      for (const x of bilder) if (!inne[x]) { inne[x] = await laggIn(R, filer[LISTA.indexOf(x)]); kvar(); }
+      await andas(); kvar(); s[ut] = slaIhop(R, sort, inne[bilder[0]], inne[bilder[1]], upprepa);
       for (const x in inne) if (!HOPA.slice(i + 1).some(h => h[2].includes(x))) { inne[x].dispose(); delete inne[x]; }
     }
     return s;
   }
-  async function hamtaMark(R, namn) { const t = await laggIn(R, await hamtaFil(namn)); await andas(); const m = slaIhop(R, 'rak', t, null, 2); t.dispose(); return m; }
+  async function hamtaMark(R, namn) { const v = varv, t = await laggIn(R, await hamtaFil(namn)); await andas(); if (v !== varv) throw new Error('grafikkortet började om'); const m = slaIhop(R, 'rak', t, null, 2); t.dispose(); return m; }
   let laddar = null;
-  let varv = 0;
   N.ladda = R => laddar || (laddar = (v => Promise.all([hamta(R, 'vanlig'), hamtaMark(R, 'mark')]).then(([s, m]) => { if (v !== varv) return; N.vanlig = s; s.mark = m; satt(s); N.klar = true; })
     .catch(e => { console.warn('naturens bilder kunde inte hämtas, provar igen', e.message); setTimeout(() => { if (v === varv) laddar = null; }, 15e3); }))(varv));
-  N.glom = () => { N.klar = false; laddar = null; varv++; };
+  N.glom = () => { N.klar = false; laddar = vid = null; varv++; };
   function satt(s) {
     for (const m of [platt, plattS]) { m.uniforms.uBild.value = s.bild; m.uniforms.uLjusA.value = s.a; m.uniforms.uLjusB.value = s.b; m.uniforms.uPx.value.set(s.bild.image.width, s.bild.image.height); }
     N.himmel.uniforms.uMolnT.value = s.moln; markU.uMark.value = (s.mark || N.vanlig.mark);

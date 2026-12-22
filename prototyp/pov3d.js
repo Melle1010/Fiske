@@ -809,7 +809,7 @@ function storlek() {
   return { w, h };
 }
 let mat = { w: 1, h: 1 };
-new ResizeObserver(() => { mat = storlek(); }).observe(scen);
+new ResizeObserver(() => { if (scen.clientWidth && scen.clientHeight) mat = storlek(); }).observe(scen);      // 0 = en annan flik är framme
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3(), tmp3 = new THREE.Vector3();
@@ -980,6 +980,7 @@ function forbered(b) {
   }
   byggBojar();
   if (spoKoll) { byggSpo(tid); return; }
+  if (film) film.ladda();
   if (!natur.klar) natur.ladda(R);
   else if (film && film.byt()) return;
   const bn = b.batNu(); if (batNyckel(bn) !== batId) { byggBat(bn); return; }
@@ -990,7 +991,7 @@ function forbered(b) {
     while (tid()) if (skogJobb.steg.next().done) { skogJobb = null; break; }
     return;
   }
-  if (!natur.klar) return;                  // grafikprogrammen kan byggas först när bilderna är här
+  if (!natur.klar || (film && film.vantar())) return;      // grafikprogrammen kan byggas först när bilderna är här
   if (!natur.vid()) valjSkog(x, y, 0);
   if (varm > 1) forberedAndra();
   if (varm === 0 && window.BATSAKER && !sakprov) { scene.add(sakprov = window.BATSAKER.prov()); return; }
@@ -1017,9 +1018,10 @@ function osynligBild(x, y, upp, at) {
   kamera.updateMatrixWorld(); natur.blick(kamera); rita();
 }
 
-// det höga grafikläget (film.js), null om telefonen inte klarar det (är för gammal). nytt: vad som syns ska väljas om, och grafikprogrammen byggas om
-film = window.Film ? window.Film.bygg(THREE, { R, scene, kamera, natur, vatten, himmel, foto, spegel, terrang: () => terrang, batGrupp, egenKropp, batNr: () => batNr, batar: () => { const m = new Set(); batGrupp.traverse(o => { if (o.isMesh && o.material.uniforms && o.material.uniforms.uEgen) m.add(o.material); }); for (const a of andraMod.values()) m.add(a.mat); return m; }, storlek: () => { mat = storlek(); }, nytt: () => { varm = 0; if (stodMal) valjSkog(stodMal.x, stodMal.y, stodMal.a); } }) : null;
-cv.addEventListener('webglcontextrestored', () => { natur.glom(); if (film) film.glom(); varm = 0; });      // grafikkortet började om: hämta bilderna igen
+// filmgrafiken (film.js), null om telefonen inte kan rita den alls. nytt: grafikprogrammen ska byggas om. nyaTrad: bilderna på träden är utbytta
+const nyaTrad = () => { const v = natur.vid(); if (v) valjSkog(v.x, v.y, v.kast); };
+film = window.Film ? window.Film.bygg(THREE, { R, scene, kamera, natur, vatten, himmel, foto, spegel, terrang: () => terrang, batGrupp, egenKropp, batNr: () => batNr, batar: () => { const m = new Set(); batGrupp.traverse(o => { if (o.isMesh && o.material.uniforms && o.material.uniforms.uEgen) m.add(o.material); }); for (const a of andraMod.values()) m.add(a.mat); return m; }, storlek: () => { if (scen.clientWidth && scen.clientHeight) mat = storlek(); }, nytt: () => { varm = 0; nyaTrad(); }, nyaTrad }) : null;
+cv.addEventListener('webglcontextrestored', () => { natur.glom(); if (film) { film.glom(); film.ladda(); } natur.ladda(R); varm = 0; });      // grafikkortet började om, till exempel när spelet har legat i bakgrunden: hämta bilderna igen, även mitt i 3D-vyn
 
 function uppdatera(t, dt) {
   const b = B(), f = b.fiske, fas = f.fas, kort = b.kortOppet;
@@ -1244,7 +1246,9 @@ function rita() {
   for (const o of speglas) o.material = o.userData.spegel;
   scene.scale.y = -1;
   const F = film && film.igang ? film : null; if (F) F.fore();
-  R.setRenderTarget(F ? F.spegel : spegel); R.render(scene, kamera); R.setRenderTarget(null);
+  // vattnet får alltid just den spegelbild som ritas här: den byts ut när skärmen ändrar storlek och när grafiken ändras
+  const sb = F ? F.spegel : spegel; vatten.material.uniforms.uSpegel.value = sb.texture;
+  R.setRenderTarget(sb); R.render(scene, kamera); R.setRenderTarget(null);
   scene.scale.y = 1;
   for (const o of speglas) o.material = o.userData.vanlig;
   dolda.forEach((o, i) => { o.visible = synligt[i]; });
@@ -1264,7 +1268,7 @@ function slinga(n) {
 requestAnimationFrame(slinga);
 // för test: stega fram utan requestAnimationFrame
 POV.steg = (t, dt) => { fore = t * 1000; if (uppdatera(t, dt)) rita(); };
-POV.lage = () => ({ p, alfa, lage, varm, natur: natur.klar, film: !!film && film.igang, vaxter: natur.antal || 0, trianglar: R.info.render.triangles, anrop: R.info.render.calls });
+POV.lage = () => ({ p, alfa, lage, varm, natur: natur.klar, film: !!film && film.igang, skarpa: natur.film, vaxter: natur.antal || 0, trianglar: R.info.render.triangles, anrop: R.info.render.calls });
 // var på skärmen en annan spelares båt syns (online.js), null = utanför bilden
 POV.skarm = o => {
   const a = andraMod.get(o.id); if (!a || p < .6) return null;

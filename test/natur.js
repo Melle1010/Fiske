@@ -1,5 +1,5 @@
-// Kontrollerar naturen i 3D-vyn (prototyp/natur.js) och filmgrafiken (prototyp/film.js): att alla bilder finns, att alla telefoner provas och bara de
-// som orkar får filmgrafiken, att bytet sker när 3D-vyn är stängd, och att en telefon som inte orkar alltid kommer tillbaka till vanlig grafik av sig själv.
+// Kontrollerar naturen i 3D-vyn (prototyp/natur.js) och filmgrafiken (prototyp/film.js): att alla bilder finns, att alla telefoner har filmgrafik med
+// så mycket skärpa som de orkar, att bytet sker när 3D-vyn är stängd, och att ett spel som kraschar går att öppna igen. Speglingen i vattnet: test/spegling.js.
 // Kör: node test/natur.js (Playwright, cirka en minut). Bilderna ritas inte, bara allt runt om, så provet säger inget om hur det ser ut.
 const { chromium } = require('playwright'), assert = require('assert'), fs = require('fs'), path = require('path'), http = require('http');
 const rot = path.join(__dirname, '..', 'prototyp'), MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', png: 'image/png', webp: 'image/webp' };
@@ -56,10 +56,10 @@ function klocka() {
     // mitt i fisket: 60 bilder i sekunden är bra. En telefon som sparar batteri och visar 30 har kvar skärpan, för det hjälper inte att sänka den
     const bredd = () => s.evaluate(() => document.getElementById('pov3d').width), full = await bredd(), kor = (n, ms) => s.evaluate(([n, ms]) => { for (let i = 0; i < n && Film.pa; i++) __bild(ms); }, [n, ms]);
     await kor(400, 17); assert.strictEqual(await bredd(), full); await kor(85, 34); assert(await bredd() < full, 'skärpan sänks'); await kor(600, 34); assert.deepStrictEqual([await bredd(), (await lage(s)).pa, (await lage(s)).steg], [full, true, '0'], 'skärpan är tillbaka');
-    // blir telefonen långsam på riktigt sänks skärpan, och till sist blir det vanlig grafik. Det ska gå fort
-    await kor(45, 60); assert.deepStrictEqual([(await lage(s)).steg, await bredd() < full], ['2', true]); await kor(80, 60); const l = await lage(s);
-    assert.deepStrictEqual([l.film, l.pa, l.tung, l.logg.slice(2)], [true, false, true, [[0, 'langsam']]]); assert(await bredd() < full * .85, 'så lätt som det går tills vyn stängs');
-    await s.evaluate(async () => { await __ut(); await __kor(() => !POV3D.lage().film && POV3D.lage().varm === 3, 120); await __in(); }); assert.strictEqual((await lage(s)).film, false);
+    // blir telefonen långsam på riktigt sänks skärpan fort, men det är alltid filmgrafik
+    await kor(45, 60); assert.deepStrictEqual([(await lage(s)).steg, await bredd() < full], ['2', true]); await kor(300, 60); const l = await lage(s);
+    assert.deepStrictEqual([l.film, l.pa, l.tung, l.steg, l.logg.length], [true, true, false, '4', 2]); assert(await bredd() < full * .5);
+    await s.evaluate(async () => { await __ut(); await __kor(() => POV3D.lage().skarpa, 120); Film.satt(false); await __kor(() => !POV3D.lage().film && POV3D.lage().varm === 3, 120); await __in(); }); assert.strictEqual((await lage(s)).film, false);
     await s.evaluate(() => __ut()); const efter = await ytor(); assert(efter <= fore, `grafikminnet töms när läget stängs av: ${fore} bilder före, ${efter} efter`);
   })(), (async () => {                // läget är kvar när man öppnar spelet igen, men inte om spelet kraschade
     const s = await oppna({ 'fiske-film': '1' }); await s.evaluate(() => __redo()); await film(s); await s.evaluate(() => __in()); assert.strictEqual((await lage(s)).lapp, '1');
@@ -69,27 +69,31 @@ function klocka() {
     await s.evaluate(() => document.querySelector('#flikar [data-v=index]').click()); await s.evaluate(() => document.querySelector('.profil-kort').click()); const vald = () => s.evaluate(() => document.querySelector('.profil-grafik [aria-checked=true]').textContent); assert.strictEqual(await vald(), 'Film');
     await s.evaluate(() => document.querySelector('.profil-grafik [data-film=""]').click()); assert.deepStrictEqual([await vald(), (await lage(s)).sparat, (await lage(s)).logg.at(-1)], ['Vanlig', '0', [0]]);
     await start(s); await s.evaluate(async () => { await __redo(); await __kor(null, 3); }); assert.deepStrictEqual([(await lage(s)).film, (await lage(s)).pa], [false, false], 'spelarens val gäller även nästa gång');
-    const k = await oppna({ 'fiske-film-igang': '1' }, null, 8), l = await lage(k); assert.deepStrictEqual([l.pa, l.tung, l.lapp, l.logg], [false, true, null, [[0, 'krasch']]]);
-  })(), ...[[8, true, '0', [1, 'klarar', 0]], [55, true, '2', [1, 'klarar', 2]], [400, false, '', [0, 'prov']]].map(async ([gpu, pa, steg, logg]) => {      // en snabb, en ganska långsam och en för långsam telefon, som ingen har ställt in något på
-    const s = await oppna({}, null, gpu, { deviceScaleFactor: 2.5 }); await s.evaluate(async () => { await __redo(); await __kor(() => Dagbok.ko.some(r => r[1] === 'grafik'), 120); }); const l = await lage(s);
-    assert.deepStrictEqual([l.pa, l.tung, l.steg, l.logg, l.sparat], [pa, !pa, steg, [logg], pa ? null : 'tung'], `${gpu} ms per bild`); await s.evaluate(async () => { await __kor(() => POV3D.lage().varm === 3 && POV3D.lage().film === Film.pa, 120); await __in(); }); assert.strictEqual((await lage(s)).film, pa);
-  }), (async () => {                  // sänkt skärpa prövas om efter en vecka, och telefoner som är för gamla eller sparar surf hämtar aldrig bilderna
+    // kraschar spelet blir det lättare bilder, och kraschar det ändå blir det vanlig grafik
+    const k = await oppna({ 'fiske-film-igang': '1' }, null, 8); await k.evaluate(() => __redo()); await film(k); await k.evaluate(() => __kor(null, 25)); const l = await lage(k); assert.deepStrictEqual([l.film, l.pa, l.tung, l.steg, l.logg], [true, true, false, '2', [[1, 'latt', 'krasch']]]);
+    assert.strictEqual(await k.evaluate(() => POV3D.lage().skarpa), false); await k.evaluate(() => { addEventListener('pagehide', () => localStorage.setItem('fiske-film-igang', '1')); }); await start(k); const m = await lage(k); assert.deepStrictEqual([m.pa, m.tung, m.sparat, m.logg.at(-1)], [false, true, 'krasch', [0, 'krasch']]);
+  })(), ...[[8, 0], [55, 2], [130, 4], [400, 4]].map(async ([gpu, steg]) => {      // snabba och långsamma telefoner, som ingen har ställt in något på
+    const s = await oppna(gpu === 8 ? { 'fiske-film': 'tung' } : {}, null, gpu, { deviceScaleFactor: 2.5 }); await s.evaluate(async () => { await __redo(); await __kor(() => Dagbok.ko.some(r => r[1] === 'grafik'), 120); }); const l = await lage(s);
+    assert.deepStrictEqual([l.film, l.pa, l.tung, l.steg, l.logg, l.sparat], [true, true, false, String(steg), [[1, 'klarar', steg]], null], `${gpu} ms per bild`); await s.evaluate(async () => { await __kor(() => POV3D.lage().skarpa, 120); await __in(); }); assert.strictEqual((await lage(s)).film, true);
+  }), (async () => {                  // sänkt skärpa prövas om efter en vecka, och telefoner med lite minne hämtar aldrig de skarpa träden
     const s = await oppna({ 'fiske-film-steg': '2 ' + (Date.now() - 8 * 864e5) }, null, 8); await s.evaluate(async () => { await __redo(); await __kor(() => Dagbok.ko.some(r => r[1] === 'grafik'), 120); }); assert.strictEqual((await lage(s)).steg, '1');
-    for (const [userAgent, kan] of [['Mozilla/5.0 (iPhone; CPU iPhone OS 16_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148', false], ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1', true]]) {
-      const t = await oppna({}, null, 8, { userAgent }); assert.deepStrictEqual([await t.evaluate(() => Film.kan), (await lage(t)).pa], [kan, kan], userAgent); await t.close();
+    for (const [userAgent, latt] of [['Mozilla/5.0 (iPhone; CPU iPhone OS 16_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148', true], ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1', false]]) {
+      const t = await oppna({}, null, 8, { userAgent }); assert.deepStrictEqual([await t.evaluate(() => Film.latt), (await lage(t)).pa], [latt, true], userAgent); await t.close();
     }
-  })(), (async () => {                // grafikkortet ger upp mitt i, och en telefon som nästan står still
-    const s = await oppna({ 'fiske-film': '1' }); await s.evaluate(async () => { await __redo(); await __kor(() => POV3D.lage().film && POV3D.lage().varm === 3, 120); await __in(); for (let i = 0; i < 9; i++) __bild(900); });
-    assert.deepStrictEqual((await lage(s)).logg.at(-1), [0, 'langsam']); await s.evaluate(async () => { Film.satt(true); await __kor(null, 1); const x = __gl.getExtension('WEBGL_lose_context'); x.loseContext(); await __kor(null, 1); await new Promise(r => setTimeout(r, 50)); x.restoreContext(); await new Promise(r => setTimeout(r, 50)); });
-    assert.strictEqual((await lage(s)).pa, false); await s.evaluate(async () => { await __ut(); await __kor(() => !POV3D.lage().film && POV3D.lage().natur && POV3D.lage().varm === 3, 120); await __in(); });
+  })(), (async () => {                // en telefon som nästan står still, och ett grafikkort som ger upp mitt i
+    const s = await oppna({ 'fiske-film': '1' }); await s.evaluate(async () => { await __redo(); await __kor(() => POV3D.lage().film && POV3D.lage().varm === 3, 120); await __in(); for (let i = 0; i < 9; i++) __bild(900); }); assert.strictEqual((await lage(s)).steg, '4');
+    const ge_upp = () => s.evaluate(async () => { await __ut(); await __kor(() => POV3D.lage().film && POV3D.lage().varm === 3, 120); await __in(); const x = __gl.getExtension('WEBGL_lose_context'); x.loseContext(); await __kor(null, 1); await new Promise(r => setTimeout(r, 50)); x.restoreContext(); await new Promise(r => setTimeout(r, 50)); });
+    await ge_upp(); assert.deepStrictEqual([(await lage(s)).pa, (await lage(s)).logg.at(-1)], [true, [1, 'latt', 'grafik']]); await ge_upp(); assert.deepStrictEqual([(await lage(s)).pa, (await lage(s)).logg.at(-1)], [false, [0, 'grafik']]);
+    await s.evaluate(async () => { await __ut(); await __kor(() => !POV3D.lage().film && POV3D.lage().natur && POV3D.lage().varm === 3, 120); await __in(); });
   })(), (async () => {                // telefonen städar grafikkortet medan spelet ligger i bakgrunden: filmgrafiken kommer tillbaka
     const s = await oppna({}, null, 8); await s.evaluate(() => __redo()); await film(s); await s.evaluate(async () => {
       let dold = true; Object.defineProperty(document, 'hidden', { get: () => dold }); document.dispatchEvent(new Event('visibilitychange')); const x = __gl.getExtension('WEBGL_lose_context'); x.loseContext(); await new Promise(r => setTimeout(r, 50));
-      dold = false; document.dispatchEvent(new Event('visibilitychange')); x.restoreContext(); await new Promise(r => setTimeout(r, 50)); await __kor(() => !POV3D.lage().film, 120);
+      dold = false; document.dispatchEvent(new Event('visibilitychange')); x.restoreContext(); await new Promise(r => setTimeout(r, 50)); await __kor(() => !POV3D.lage().skarpa, 120); await __kor(() => POV3D.lage().skarpa, 120);
     }); await film(s); await s.evaluate(() => __in()); const l = await lage(s); assert.deepStrictEqual([l.film, l.pa, l.tung, l.logg], [true, true, false, [[1, 'klarar', 0]]]);
-  })(), (async () => {                // bilder som inte går att hämta: filmgrafiken väntar, och utan naturens bilder går det ändå att fiska
-    const [s, t] = await Promise.all([oppna({ 'fiske-film': '1' }, '**/img/natur/film-*'), oppna({}, '**/img/natur/*')]);
-    await s.evaluate(async () => { await __redo(); await __in(); }); assert.strictEqual((await lage(s)).film, false); await t.evaluate(async () => { await __kor(null, 5); await __in(); await __ut(); });
+  })(), (async () => {                // bilder som inte går att hämta: filmgrafik med de vanliga träden, vanlig grafik, och utan naturens bilder går det ändå att fiska
+    const [s, m, t] = await Promise.all([oppna({ 'fiske-film': '1' }, '**/img/natur/film-farg*'), oppna({ 'fiske-film': '1' }, '**/img/natur/film-*'), oppna({}, '**/img/natur/*')]);
+    await s.evaluate(async () => { await __redo(); await __kor(null, 30); await __in(); }); assert.deepStrictEqual(await s.evaluate(() => [POV3D.lage().film, POV3D.lage().skarpa]), [true, false]);
+    await m.evaluate(async () => { await __redo(); await __in(); }); assert.strictEqual((await lage(m)).film, false); await t.evaluate(async () => { await __kor(null, 5); await __in(); await __ut(); });
   })()]);
   assert.deepStrictEqual(fel, []); await wb.close(); server.close(); console.log(`Naturen och filmgrafiken: alla prov går igenom (${Math.round(vanligt / 1024)} kB bilder i vanligt läge)`);
 })().catch(e => { console.error(e); process.exit(1); });

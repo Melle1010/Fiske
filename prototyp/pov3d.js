@@ -589,13 +589,53 @@ for (let i = 0; i < 4; i++) {
   const r = new THREE.Mesh(new THREE.RingGeometry(.92, 1, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false }));
   r.renderOrder = 1; tona(r.material); scene.add(r); ringar.push(r);
 }
-// stänk
-const STANK = 320;
-const stank = { p: new Float32Array(STANK * 3), v: new Float32Array(STANK * 3), liv: new Float32Array(STANK), i: 0 };
-const stankG = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(stank.p, 3));
+// ---------- vattendropparna ----------
+// Varje droppe får sin plats, fart och tid när den föds, och sedan räknar grafikkortet ut hela banan, var den landar och ringen den gör i vattnet.
+// Dropparna är klara som vatten: himlen syns upp och ner i dem, kanten är ljus och solen (eller månen) ger en glimt. Ju fortare de far, desto längre är de.
+const DROPPAR = 1024, droppar = (() => {
+  const g = new THREE.InstancedBufferGeometry(), F = n => new THREE.InstancedBufferAttribute(new Float32Array(DROPPAR * n), n);
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0]), 3)); g.setIndex([0, 1, 2, 2, 1, 3]);
+  const plats = F(4), fart = F(4), slut = F(2);         // plats och radie, fart och födelsetid, hur länge den flyger och hur mycket dimma den är (0 = droppe)
+  g.setAttribute('aP', plats); g.setAttribute('aV', fart); g.setAttribute('aL', slut);
+  const uniforms = { uT: { value: 0 }, uTon: { value: ton }, uSolV: vatten.material.uniforms.uSolV, uSol: { value: SOL } };
+  const mat = (vertexShader, fragmentShader) => new THREE.ShaderMaterial({ uniforms, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, vertexShader: 'attribute vec4 aP,aV;attribute vec2 aL;uniform float uT;varying vec2 vQ;varying float vA;' + vertexShader, fragmentShader: 'uniform vec3 uTon,uSolV,uSol;varying vec2 vQ;varying float vA;' + fragmentShader });
+  const M = m => { const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.visible = false; scene.add(o); return o; };
+  const flyger = M(mat(`varying float vK,vD;varying vec2 vR;
+void main(){float s=uT-aV.w,dim=aL.y;
+ vec3 v=aV.xyz,p=aP.xyz;if(dim>0.){float b=exp(-5.*s);p+=v*(1.-b)*.2;p.y-=.5*s*s;v*=b;}else{p+=v*s;p.y-=4.9*s*s;v.y-=9.8*s;}
+ vec4 m=modelViewMatrix*vec4(p,1.);vec3 f=mat3(modelViewMatrix)*v;float d=max(-m.z,.01);
+ vec2 r=f.xy+m.xy/d*f.z;float l=length(r);r=l>.001?r/l:vec2(0.,1.);
+ float a=aP.w*(dim>0.?1.+s*5.:1.+.16*sin(s*34.+aP.w*900.)),lang=dim>0.?a:a+min(l*.0085,a*5.);
+ vA=step(0.,s)*step(s,aL.x)*smoothstep(.35,.9,d);if(dim>0.)vA*=dim*(1.-s/aL.x)*smoothstep(0.,.06,s);
+ vQ=position.xy;vK=lang/a;vR=r;vD=dim;m.xy+=(vec2(r.y,-r.x)*position.x*a+r*position.y*lang)*step(.001,vA);gl_Position=projectionMatrix*m;}`,
+  `varying float vK,vD;varying vec2 vR;
+void main(){
+ if(vD>0.){float a=1.-dot(vQ,vQ);if(a<=0.)discard;gl_FragColor=vec4(vec3(.93,.97,1.)*uTon,a*a*vA);return;}
+ float y=vQ.y*vK,e=y-clamp(y,1.-vK,vK-1.),x=vQ.x/mix(1.,mix(.5,1.,smoothstep(-1.,.6,vQ.y)),min(1.,vK-1.));      // smalare bakåt när den far fort
+ float r=length(vec2(x,e)),kant=fwidth(r);if(r>1.)discard;
+ float z=sqrt(max(0.,1.-r*r)),ljus=pow(1.-z,2.);vec2 q=vec2(vR.y,-vR.x)*x+vR*e;vec3 n=vec3(q,z);
+ float klar=smoothstep(.22,.06,kant);               // nära kameran ser man rakt igenom dem, på håll är de mest vita
+ vec3 c=mix(mix(vec3(.50,.62,.67),vec3(.32,.44,.48),klar),vec3(.92,.97,1.),clamp(smoothstep(.6-.3*klar,-.5-.3*klar,n.y)+ljus*(.25+.45*klar),0.,1.))*uTon;
+ float glimt=pow(max(dot(n,normalize((viewMatrix*vec4(uSol,0.)).xyz+vec3(0.,0.,1.))),0.),26.);
+ gl_FragColor=vec4(c+uSolV*glimt*1.5,vA*min(1.,.66-.30*klar+(.35+.25*klar)*ljus+.25*klar*smoothstep(.1,-.8,n.y)+glimt)*smoothstep(1.,1.-max(kant*1.5,.05),r));}`));
+  const ringen = M(mat(`void main(){float s=uT-aV.w-aL.x,k=s/.75,d=aL.y>0.||k<0.||k>1.||aP.w<.011?0.:1.;vQ=position.xy;vA=d*(1.-k)*(1.-k);
+ vec3 p=vec3(aP.x+aV.x*aL.x,.012,aP.z+aV.z*aL.x);p.xz+=position.xy*d*aP.w*(1.5+11.*sqrt(max(k,0.)));gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
+  `void main(){float r=length(vQ),a=smoothstep(.62,.80,r)*smoothstep(1.,.86,r)+.5*smoothstep(.22,.38,r)*smoothstep(.55,.42,r);if(a<.01)discard;gl_FragColor=vec4(vec3(.88,.95,1.)*uTon,a*vA*.65);}`));
+  flyger.renderOrder = 2; ringen.renderOrder = 1;
+  let nasta = 0, sist = -1;                             // sist: då är den sista ringen borta
+  return {
+    ny(x, y, z, vx, vy, vz, r) {          // en droppe med radien r (meter)
+      const i = nasta++ % DROPPAR, T = (vy + Math.sqrt(vy * vy + 19.6 * Math.max(0, y))) / 9.8;
+      plats.setXYZW(i, x, y, z, r); fart.setXYZW(i, vx, vy, vz, uniforms.uT.value); slut.setXY(i, T, 0); sist = Math.max(sist, uniforms.uT.value + T + .8); nytt();
+    },
+    dimma(x, y, z, vx, vy, vz, r, tid, tat) { const i = nasta++ % DROPPAR; plats.setXYZW(i, x, y, z, r); fart.setXYZW(i, vx, vy, vz, uniforms.uT.value); slut.setXY(i, tid, tat); sist = Math.max(sist, uniforms.uT.value + tid); nytt(); },
+    steg(dt) { if (!flyger.visible) return; if (uniforms.uT.value > sist) { flyger.visible = ringen.visible = false; uniforms.uT.value = 0; sist = -1; plats.array.fill(0); plats.needsUpdate = true; } else uniforms.uT.value += dt; },
+  };
+  function nytt() { plats.needsUpdate = fart.needsUpdate = slut.needsUpdate = flyger.visible = ringen.visible = true; }
+})();
+// de flesta dropparna är små, några få är stora
+const dropp = (min, max) => min + (max - min) * Math.random() ** 2.4;
 const prick = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'); const g = x.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.5, 'rgba(255,255,255,.8)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 32, 32); return new THREE.CanvasTexture(c); })();
-const stankP = new THREE.Points(stankG, new THREE.PointsMaterial({ size: .07, map: prick, transparent: true, depthWrite: false, color: 0xf4fbff }));
-tona(stankP.material); stankP.frustumCulled = false; stankP.visible = false; scene.add(speglad(stankP));
 // den vita hajen (haj.js) byggs i forbered(), eller när den behövs om det inte är gjort än
 let hajen = null;
 const byggHaj = () => hajen || (hajen = window.Haj ? window.Haj.bygg3D(THREE, { scene, kamera, speglad, plaska, prick, SOL, OGA, tona }) : null);
@@ -603,11 +643,7 @@ const byggHaj = () => hajen || (hajen = window.Haj ? window.Haj.bygg3D(THREE, { 
 let bossen = null;
 const byggBoss = () => bossen || (bossen = window.Boss.bygg3D(THREE, { scene, kamera, speglad, plaska, prick, SOL, OGA, tona }));
 function plaska(x, y, z, n, kraft) {
-  for (let k = 0; k < n; k++) {
-    const i = stank.i++ % STANK, a = Math.random() * 6.28, r = Math.random() * kraft;
-    stank.p.set([x, y, z], i * 3); stank.v.set([Math.cos(a) * r, kraft * (1.2 + Math.random() * 1.6), Math.sin(a) * r], i * 3);
-    stank.liv[i] = 1; stankP.visible = true;
-  }
+  for (let k = 0; k < n; k++) { const a = Math.random() * 6.28, r = Math.random() * kraft; droppar.ny(x, y, z, Math.cos(a) * r, kraft * (1.2 + Math.random() * 1.6), Math.sin(a) * r, dropp(.009, .03) * (.85 + kraft * .2)); }
 }
 
 // fisken som dras upp: en siluett i sällsynthetens färg (samma som i 2D-vyn)
@@ -638,6 +674,30 @@ function fiskBana(ut, u, T, mal) {
   return ut.set(uppFran.x + (mal.x - uppFran.x) * k / T, u < 0 ? vy * k : vy * u - 4 * h * u * u / (T * T), uppFran.z + (mal.z - uppFran.z) * k / T);
 }
 const gomFiskar = () => { FISKAR.forEach(m => { m.visible = false; m.userData.ute = false; }); uppFran = null; };
+// fisken bryter ytan: en krona av vatten slår ut åt sidorna, en del följer med fisken upp, och det dimmar lite. mot = fiskens fart i sidled, stor = 1 för den första fisken
+function brytYtan(x, z, mot, stor) {
+  const P = Math.random, slag = (n, ut0, ut1, upp0, upp1, r0, r1, bred, med) => {
+    for (let k = 0; k < n * stor; k++) { const a = P() * 6.28, c = Math.cos(a), s = Math.sin(a), q = P(), ut = lerp(ut0, ut1, q); droppar.ny(x + c * bred, 0, z + s * bred, c * ut + mot.x * med, lerp(upp0, upp1, P()) * (1.15 - q * .4), s * ut + mot.z * med, dropp(r0, r1)); }
+  };
+  slag(96, .5, 1.6, 1.5, 4.3, .012, .042, .12, .12);     // kronan
+  slag(46, .05, .4, 2.4, 5.4, .011, .036, .05, .45);     // det som följer med fisken
+  slag(70, .2, 2, 1, 4.6, .005, .010, .10, .2);          // fint stänk
+  for (let k = 0; k < 16 * stor; k++) { const a = P() * 6.28, r = P(); droppar.dimma(x + Math.cos(a) * r * .15, .03, z + Math.sin(a) * r * .15, Math.cos(a) * r * 2, .6 + P() * 3.4, Math.sin(a) * r * 2, .035 + P() * .04, .35 + P() * .3, .20); }
+}
+// Vattnet rinner av fisken: dropparna lossnar från kanten, mest från stjärten och längst ner, och har samma fart som den biten av fisken. Därför slungas de iväg
+// i bågar när den sprattlar och följer med den framåt, i stället för att falla rakt ner
+const fiskKant = fiskForm[0].getPoints(10), STJART = [[-.5, .22], [-.5, -.22]], forrM = new THREE.Matrix4(), kantA = new THREE.Vector3(), kantB = new THREE.Vector3();
+function rinner(m, fore, dt, antal) {
+  for (let n = Math.floor(antal + Math.random()); n > 0; n--) {
+    let q = STJART[n & 1]; const stjart = Math.random() < .55;
+    if (!stjart) { let lagst = 1e9; for (let k = 0; k < 2; k++) { const { x, y } = fiskKant[Math.random() * fiskKant.length | 0]; kantA.set(x, y, 0).applyMatrix4(m.matrix); if (kantA.y < lagst) { lagst = kantA.y; q = [x, y]; } } }
+    kantA.set(...q, 0).applyMatrix4(m.matrix); kantB.set(...q, 0).applyMatrix4(fore);
+    const r = dropp(.006, .022), med = (stjart ? .86 : .62 + r * 10) / dt, s = () => (Math.random() - .5) * (stjart ? .22 : .5);
+    const vx = (kantA.x - kantB.x) * med + s(), vy = (kantA.y - kantB.y) * med + s(), vz = (kantA.z - kantB.z) * med + s();
+    kantA.lerp(kantB, Math.random());      // var som helst längs vägen sedan förra bilden, annars kommer de i klumpar
+    if (kantA.y > 0) droppar.ny(kantA.x, kantA.y, kantA.z, vx, vy, vz, r);
+  }
+}
 
 // bojarna vid barriären ute till havs
 const bojG = new THREE.SphereGeometry(.45, 16, 10);
@@ -1188,15 +1248,16 @@ function uppdatera(t, dt) {
       m.visible = u > -RYCK.slapp;
       if (!m.visible) return;
       fiskBana(m.position, Math.min(u, T), T, mal).add(tmp.set(sida * (1 - q * .4), 0, 0).applyQuaternion(kamera.quaternion));
-      const { x, y, z } = m.position;
+      const { x, z } = m.position;
+      const ny = u >= 0 && !m.userData.ute; if (!ny) forrM.copy(m.matrix);
       if (u < 0) { if (Math.random() < dt * 60) plaska(x, 0, z, 3, 1.2); }
-      else if (!m.userData.ute) { m.userData.ute = true; plaska(x, 0, z, j ? 24 : 70, j ? 1.5 : 2); }
-      if (u > 0 && Math.random() < dt * 90 * (1 - q) ** 2) plaska(x, y, z, 2, .25);      // vattnet rinner av den
+      else if (ny) { m.userData.ute = true; brytYtan(x, z, tmp.copy(mal).sub(uppFran).divideScalar(T), j ? .3 : 1); }
       // munnen först, dit linan drar: nosen rakt upp ur vattnet, och sedan rätar den ut sig och sprattlar
       m.quaternion.copy(kamera.quaternion);
       m.rotateZ(lerp(1.3, .2, mjuk(klamp(q * 1.5, 0, 1))) + Math.sin(t * 19 + j) * .3 * sstep(0, .12, q) * (1 - q * .6));
       m.scale.setScalar(.55 * (j ? .85 : 1) * (1 + Math.sin(q * Math.PI) * .25)); m.scale.x *= Math.cos(Math.sin(t * 12.5 + j * 2) * .75 * sstep(0, .12, q) * (1 - q));      // den vrider sig fram och tillbaka
-      m.renderOrder = 10 - j;
+      m.renderOrder = 10 - j; m.updateMatrix();
+      if (u > 0 && !ny && dt > 0) rinner(m, forrM, dt, dt * (j ? 120 : 330) * (1 - q) ** 1.8);
       if (n === 6) { const c = new THREE.Color().setHSL((t * .66 + j * .2) % 1, .95, .58); m.material.color.copy(c); g.material.color.copy(c); g.visible = true; }
       else { m.material.color.set(SIL_FARG[n]); g.material.color.set(SIL_FARG[n]); g.visible = n >= 3; }
       if (!j) mun = V3(.5, 0, 0).multiplyScalar(m.scale.x).applyQuaternion(m.quaternion).add(m.position);
@@ -1204,7 +1265,7 @@ function uppdatera(t, dt) {
     // ringarna där den bröt ytan
     ringar.forEach((r, i) => {
       const q = (fasT - RYCK.slapp) / 1.1 - i * .13; r.visible = q > 0 && q < 1; if (!r.visible) return;
-      r.position.set(uppFran.x, .01, uppFran.z); r.scale.setScalar(.2 + q * 2.4); r.material.opacity = (1 - q) * .7;
+      r.position.set(uppFran.x, .01, uppFran.z); r.scale.setScalar(.2 + q * 2.4); r.material.opacity = (1 - q) * .42;
     });
   } else if (!kort && uppFran) gomFiskar();
 
@@ -1224,17 +1285,7 @@ function uppdatera(t, dt) {
     lina.geometry.attributes.position.needsUpdate = true;
   }
 
-  // stänk
-  let lever = false;
-  if (stankP.visible) for (let i = 0; i < STANK; i++) {
-    if (stank.liv[i] <= 0) { stank.p[i * 3 + 1] = -99; continue; }
-    lever = true;
-    stank.liv[i] -= dt * 1.4;
-    stank.v[i * 3 + 1] -= 9.8 * dt;
-    for (let c = 0; c < 3; c++) stank.p[i * 3 + c] += stank.v[i * 3 + c] * dt;
-    if (stank.p[i * 3 + 1] < -.05) stank.liv[i] = 0;
-  }
-  if (lever) stankG.attributes.position.needsUpdate = true; else stankP.visible = false;
+  droppar.steg(dt);
   vatten.position.set(Math.round(kamera.position.x / 100) * 100, 0, Math.round(kamera.position.z / 100) * 100);
   const u = vatten.material.uniforms;
   const pl = b.fiske.plats || {}, K = window.Kuster, skatt = K && pl.ring && K.SKATTER[pl.niva], kf = skatt || K && pl.kust && K.SORTER[pl.kust.sort], nl = kf && window.DYGN ? kf.ljus * window.DYGN.morker : 0;      // vattnet får guldplatsens eller kustområdets färg

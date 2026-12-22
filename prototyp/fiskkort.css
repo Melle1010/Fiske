@@ -78,8 +78,9 @@
 /* Medan man rullar står kortens effekter still (klassen sätts i akvarium.js) och fortsätter direkt där de var när man stannar. */
 .hink-lista.rullar *,.hink-lista.rullar *::before,.hink-lista.rullar *::after,.hink-lista.rullar .post{animation-play-state:paused!important}
 
-/* Hinken: en rad per fisk, så att man ser fyra i taget på en telefon. Bilden till vänster, namnet och priset bredvid, knapparna under. */
-#hinkLista{grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:15px}
+/* Hinken: en rad per fisk, så att man ser flera i taget på en telefon (tre hela och nästan hela den fjärde). Bilden till vänster, namnet och priset bredvid, knapparna under. */
+/* Kortets kant och skugga ligger utanför kortet (4 px åt varje håll och 11 px nedåt), så av radernas 21 px syns 6 och av kolumnernas 14 px syns 6. */
+#hinkLista{grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:21px 14px}
 #hinkLista .post{display:grid;grid-template-columns:clamp(96px,34%,150px) minmax(0,1fr);gap:6px 12px;padding:6px 9px 11px;align-content:start}
 #hinkLista .post .fv{height:auto;min-height:58px}
 #hinkLista .post-text{align-self:center;display:grid;gap:3px}

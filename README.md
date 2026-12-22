@@ -17,6 +17,7 @@ Designen är inte spikad än. Just nu finns en prototyp för att prova fiskarna,
 | `live/` | Skärmbilder på hur liveeventen ser ut. |
 | `prishopp/` | Rörlig bild på hur priset hoppar uppåt på fångstkortet. |
 | `boss/` | Film och skärmbilder på bossarna. |
+| `droppar/` | Film och bild på vattendropparna när fisken dras upp, före och efter. |
 | `haj/` | Film och skärmbilder på vita hajen, tagna innan den dyraste fisken blev skyddad. |
 | `natur/` | Träden, vassen, marken och molnen i 3D-vyn och på kartan: programmen som gör bilderna, samt film och skärmbilder. Se `natur/LASMIG.md`. |
 | `batdesign/` | Båtens utseende: hur det fungerar, vilka filer det är och hur man lägger till något. Film och skärmbilder. Se `batdesign/LASMIG.md`. |
@@ -296,12 +297,12 @@ Så ser 3D-vyn ut för alla (`prototyp/film.js`). Samma värld och samma spel so
 1. Första gången ritas några osynliga bilder medan båten ligger still, och telefonen tar tid på dem. Tar en bild mer än 24 ms sänks skärpan, i högst fyra steg.
 2. Medan man fiskar mäts varje bild, för en telefon kan bli varm. Under 34 bilder i sekunden sänks skärpan ett steg till. Speglingar, skuggor och ljus är kvar i alla steg.
 3. Telefoner som säger att de har 2 GB minne eller mindre, iPhone med iOS 16 eller äldre och den som har slagit på sparläge för surf har kvar de vanliga träden och slipper hämta de skarpa.
-4. Kraschar sidan, eller ger grafikkortet upp medan man fiskar, används de vanliga träden och lägre skärpa nästa gång. Händer det ändå igen blir det vanlig grafik, annars skulle spelet inte gå att öppna på den telefonen.
+4. Kraschar sidan, eller ger grafikkortet upp medan man fiskar, används de vanliga träden och lägre skärpa nästa gång. Händer det ändå igen blir det vanlig grafik i 30 dagar, annars skulle spelet inte gå att öppna på den telefonen. Sedan prövas filmgrafiken igen, med lägst skärpa.
 
 - Svaret sparas i webbläsaren (inte i det sparade spelet), så telefonen provas inte vid varje start. En sänkt skärpa prövas om efter en vecka.
-- I Profil går det att byta mellan Film och Vanlig. Den som väljer Vanlig har kvar det. Reglaget syns bara om telefonen kan ha filmgrafik.
-- Loggen i dashboarden visar vilken skärpa varje telefon fick, och när någon byter.
-- En dator utan grafikkort (som testerna) har vanlig grafik om man inte väljer något annat.
+- Spelaren kan inte välja grafik. Den som hade valt Vanlig medan det gick (22 december 2026) har fått filmgrafik igen.
+- Loggen i dashboarden visar vilken skärpa varje telefon fick, och om spelet kraschade.
+- En dator utan grafikkort (som testerna) har vanlig grafik. Med `Film.satt(true)` i konsolen visas filmgrafiken även där.
 - Speglingen i vattnet är en egen bild som görs om när skärmen ändrar storlek (helskärm, flikbyte, vriden telefon). Därför talar `rita()` i `pov3d.js` om för vattnet vilken bild som gäller varje gång det ritas. Flytta inte det därifrån, då blir vattnet enfärgat efter första storleksändringen.
 - `node test/natur.js` provar gränserna, bytena och att alla bilder finns. `node test/spegling.js` ritar vattnet på riktigt och kontrollerar att det alltid har speglingar, i båda lägena (båda behöver Playwright).
 
@@ -322,6 +323,7 @@ Varje spö i butiken har en egen 3D-modell i `prototyp/spomodell.js`: handtag, r
 
 - **3D-vyn:** spöet är en enda form med ett enda material, så det är billigt att rita. Grafikkortet böjer det längs en kurva (`uppdateraSpo` i `prototyp/pov3d.js`), och rullen vevar när man drar. Det byggs lite i taget i bakgrunden när man får ett nytt spö.
 - **När fisken flyger upp:** gubben rycker spöet hårt bakåt över axeln, och linan drar fisken ur vattnet i samma ögonblick. Sedan flyger den fritt i en kastbåge fram till spelaren, med nosen först och vattnet rinnande av sig. Siffrorna för spöet heter `RYCK` och fiskens bana `fiskBana` i `prototyp/pov3d.js`, och hur länge den flyger `UPP_TID` i `prototyp/bat.js`.
+- **Vattendropparna:** när fisken bryter ytan slår vattnet upp i en krona, och sedan slungas droppar av kanten på siluetten när den sprattlar (`brytYtan` och `rinner` i `prototyp/pov3d.js`). Dropparna är genomskinliga, olika stora, får sitt ljus av solen eller månen och gör små ringar där de landar. Grafikkortet räknar ut hela banan från platsen, farten och tiden då droppen föddes (`droppar`), så telefonen behöver inte flytta dem varje bild. Allt annat som stänker i 3D-vyn, som flötet, hajarna och bossarna, använder samma droppar genom `plaska`.
 - **Butiken och båten:** bilder av modellerna, `prototyp/img/spon/` och `prototyp/img/gubbe/spo/`. Kör `node spon/bilder.cjs` när en modell har ändrats.
 - **Ett nytt spö:** en rad i `SPON` i `prototyp/utrustning.js`, en modell med samma id i `BYGG` i `prototyp/spomodell.js`, och `node spon/bilder.cjs`. `node test/spon.js` kontrollerar att inget saknas.
 - Bambuspöet och glasfiberspöet har ingen rulle, precis som riktiga metspön. Rullen kommer med Kastspö med rulle.

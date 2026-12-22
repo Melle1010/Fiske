@@ -41,6 +41,7 @@ assert.strictEqual(Object.keys(treor).length, 365); assert(Object.values(treor).
   // den går före den vanliga bossen, syns i listan över dem som kommer, och är inte inlagd av någon
   let t = T0; while (!(autoSaga(t) && auto(t))) t += 36e5; const r = framme_(t, [], []), k = kommande(t, 4); assert.deepStrictEqual(r.map(b => [b.boss, b.niva, b.lagd]), [[autoSaga(t).boss, 0, false], [auto(t).boss, auto(t).niva, false]]);
   assert.strictEqual(k.length, 6); assert(k.every((b, i) => b.slut > t && (!i || b.start >= k[i - 1].start))); assert.deepStrictEqual(k.filter(b => !b.niva).map(b => b.slut - b.start), [6e5, 6e5]);
+  assert.deepStrictEqual(framme_(t, [{ id: 'e1', typ: 'boss', boss: 'urstor', start: t - 1, slut: null }, { id: 'e2', typ: 'boss', boss: 'trollmalen', start: t - 1, slut: null }]).map(b => [b.boss, b.lagd]), [['trollmalen', true], [autoSaga(t).boss, false], ['urstor', true], [auto(t).boss, false]], 'sagofiskarna går före alla');
   // inlagd utan område: samma slumpade sjö i spelet och på servern, olika för olika event
   const sjo = new Set(); for (let i = 0; i < 60; i++) { const id = 'esaga' + i, b = framme_(t, [{ id, typ: 'boss', boss: 'mankarpen', start: t - 1, slut: null }])[0]; assert.deepStrictEqual([b.boss, b.niva, b.omrade, b.lagd], ['mankarpen', 0, Boss.slumpOmrade(id), true]); const p = Boss.platsFor(id, b.omrade); assert.deepStrictEqual([b.x, b.y], [p.x, p.y]); sjo.add(b.omrade); } assert.strictEqual(sjo.size, 8); }
 console.log(`Spelet och servern är överens. Bossen har varit på ${stallen.size} olika ställen på ett år.`);

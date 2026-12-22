@@ -23,7 +23,7 @@ const sparad = window.SPEL && window.SPEL.S.batPlats;
 const bat = sparad ? { x: sparad.x, y: sparad.y, h: sparad.h, v: 0 } : { x: START.x, y: START.y, h: -Math.PI / 2, v: 0 };
 const kam = { x: bat.x, y: bat.y };
 let mal = null, hall = null;
-let vag = [], fast = 0;   // vag: punkterna båten åker via till målet (se vag.js), fast: hur länge båten inte kommit närmare
+let vag = null;   // kurvan båten åker längs till målet (se kurva i vag.js), vag.i och vag.pa: hur långt den kommit
 let spar = [], sparT = 0, splash = [];
 let S = 1, S0 = 1, W = 0, H = 0, DPR = 1, GDPR = 1, CY = 0;
 let zoom = 1;   // kameran zoomar in mot båten när man fiskar, så att gubben, flötet och fisken syns
@@ -421,7 +421,7 @@ function nappVantan() {
 // trycker man på Kasta medan båten åker stannar båten där den är, och sedan kastar gubben
 let kastaSen = false;
 function stannaOchKasta() {
-  mal = null; vag = []; hall = null; ner = null; kastaSen = true;   // ner = null: ett finger som hålls inne startar inte båten igen när det släpps
+  mal = null; vag = null; hall = null; ner = null; kastaSen = true;   // ner = null: ett finger som hålls inne startar inte båten igen när det släpps
 }
 function kasta() {
   if (fiske.fas !== 'sitter' || kortOppet || mal || hall || bat.v > 8) return;
@@ -690,7 +690,6 @@ function ritaBat(t, plats = bat, f = fiske, b = batNu(), fiskPos = FISK_POS) {
 
 // ---------------- rörelse ----------------
 const vinkel = a => { while (a > Math.PI) a -= 6.2832; while (a < -Math.PI) a += 6.2832; return a; };
-const innanfor = (x, y) => utOm(x, y, KANT);
 const tillVarld = (sx, sy) => ({ x: kam.x + (sx - W / 2) / S, y: kam.y + (sy - CY) / S });
 function styrMot(px, py, dt, full) {
   const dx = px - bat.x, dy = py - bat.y, d = Math.hypot(dx, dy);
@@ -698,26 +697,37 @@ function styrMot(px, py, dt, full) {
   bat.h += Math.max(-SVANG * dt, Math.min(SVANG * dt, diff));
   return (full ? VMAX : Math.min(VMAX, d * 1.5 + 12)) * Math.max(.18, Math.cos(diff));
 }
+// plats, riktning och högsta fart en bit d in på kurvan
+function paVagen(d) {
+  const w = vag; while (w.i < w.n - 2 && w.s[w.i + 1] <= d) w.i++;
+  const i = w.i, f = Math.max(0, Math.min(1, (d - w.s[i]) / (w.s[i + 1] - w.s[i] || 1)));
+  return [w.x[i] + (w.x[i + 1] - w.x[i]) * f, w.y[i] + (w.y[i + 1] - w.y[i]) * f, w.h[i] + vinkel(w.h[i + 1] - w.h[i]) * f, w.v[i] + (w.v[i + 1] - w.v[i]) * f];
+}
 function uppdatera(dt, t) {
   let vMal = 0;
   if (hall) { const p = tillVarld(hall.sx, hall.sy); if (Math.hypot(p.x - bat.x, p.y - bat.y) > 24) vMal = styrMot(p.x, p.y, dt, true); }
   else if (mal) {
-    // åk via vägens punkter; byt till nästa punkt när båten är nära
-    while (vag.length > 1 && Math.hypot(vag[0].x - bat.x, vag[0].y - bat.y) < 90) vag.shift();
-    const p = vag[0] || mal, d = Math.hypot(p.x - bat.x, p.y - bat.y);
-    if (vag.length <= 1 && d < 7) { mal = null; vag = []; }
+    // har båten flyttats av något annat (t.ex. en spärr som stängdes) räknas vägen ut igen
+    if (!vag || Math.hypot(vag.nx - bat.x, vag.ny - bat.y) > 2) planera(mal);
+    const kvar = vag.langd - vag.pa;
+    if (kvar < 7) { mal = null; vag = null; }
     else {
-      vMal = styrMot(p.x, p.y, dt, vag.length > 1);
-      // fastnat (t.ex. mot en udde)? räkna ut vägen igen
-      if (d < (p.d || Infinity) - 1) { p.d = d; fast = 0; } else if ((fast += dt) > 1.5) { fast = 0; planera(mal); }
+      const [, , h, v] = paVagen(vag.pa), diff = vinkel(h - bat.h);
+      bat.h += Math.max(-SVANG * dt, Math.min(SVANG * dt, diff));
+      vMal = Math.min(VMAX, v, kvar * 1.5 + 12) * Math.max(.05, Math.cos(diff));
     }
   }
   // bättre båtar bromsar snabbare (utrustning.js broms), och trycker man Kasta medan båten åker bromsar den extra hårt
   const broms = 2.6 * (batNu().broms || 1) * (kastaSen ? 1.8 : 1);
   bat.v += (vMal - bat.v) * Math.min(1, dt * (vMal > bat.v ? 1.8 : broms));
   let nx = bat.x + Math.cos(bat.h) * bat.v * dt, ny = bat.y + Math.sin(bat.h) * bat.v * dt;
-  if (fritt(nx, ny) < KANT) {   // glid längs stranden / barriären
-    const p = utOm(nx, ny, KANT); nx = p.x; ny = p.y;
+  if (mal) {                    // båten följer kurvan exakt, så den kan aldrig fastna eller hamna bredvid linjen
+    vag.pa = Math.min(vag.langd, vag.pa + bat.v * dt);
+    [nx, ny] = paVagen(vag.pa); vag.nx = nx; vag.ny = ny;
+  } else if (fritt(nx, ny) < KANT) {   // glid längs stranden / barriären (ligger båten redan för nära skjuts den ut mjukt)
+    const p = utOm(nx, ny, Math.min(KANT, Math.max(0, fritt(bat.x, bat.y)) + 60 * dt));
+    const l = Math.hypot(p.x - bat.x, p.y - bat.y), k = Math.min(1, (bat.v + 120) * dt / (l || 1));   // aldrig ett hopp
+    nx = bat.x + (p.x - bat.x) * k; ny = bat.y + (p.y - bat.y) * k;
     bat.v = Math.min(bat.v, Math.hypot(nx - bat.x, ny - bat.y) / Math.max(dt, 1e-4));
   }
   bat.x = nx; bat.y = ny;
@@ -757,7 +767,7 @@ function kollaPlats() {
   if (p === undefined) return;       // rutnätet är inte klart än
   platsKollad = true;
   if (!p) return;
-  bat.x = kam.x = p.x; bat.y = kam.y = p.y; bat.v = 0; mal = null; vag = []; spar = [];
+  bat.x = kam.x = p.x; bat.y = kam.y = p.y; bat.v = 0; mal = null; vag = null; spar = [];
 }
 
 function ritaOverlay(t) {
@@ -791,23 +801,15 @@ function ritaOverlay(t) {
 // ---------------- vägen dit båten är på väg: en tunn diskret linje och en punkt vid målet ----------------
 let vagT = 0;   // när spelaren tryckte (vägen tonas in)
 function ritaVag(t) {
-  if (!mal || !vag.length) return;
-  const slut = vag[vag.length - 1], px = 1 / S;   // px = en skärmpixel i världsenheter, så att linjen är lika tunn på alla skärmar
-  let kvar = Math.hypot(vag[0].x - bat.x, vag[0].y - bat.y);
-  for (let i = 1; i < vag.length; i++) kvar += Math.hypot(vag[i].x - vag[i - 1].x, vag[i].y - vag[i - 1].y);
+  if (!mal || !vag) return;
+  const n = vag.n - 1, slut = { x: vag.x[n], y: vag.y[n] }, px = 1 / S;   // px = en skärmpixel i världsenheter, så att linjen är lika tunn på alla skärmar
+  const kvar = vag.langd - vag.pa;
   const ton = Math.max(0, Math.min(1, (t - vagT) / .3)) * Math.max(0, Math.min(1, (kvar - 60) / 200));   // tonas ut när båten är framme
   if (!ton) return;
   ctx.save();
   ctx.strokeStyle = '#fff'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  ctx.beginPath(); ctx.moveTo(slut.x, slut.y);
-  for (let i = vag.length - 2; i >= 0; i--) {     // svängarna rundas ungefär som båten svänger
-    const p = vag[i], a = vag[i + 1], b = i ? vag[i - 1] : bat;
-    const la = Math.hypot(a.x - p.x, a.y - p.y) || 1, lb = Math.hypot(b.x - p.x, b.y - p.y) || 1;
-    const ra = Math.min(110, la / 2) / la, rb = Math.min(110, lb / 2) / lb;
-    ctx.lineTo(p.x + (a.x - p.x) * ra, p.y + (a.y - p.y) * ra);
-    ctx.quadraticCurveTo(p.x, p.y, p.x + (b.x - p.x) * rb, p.y + (b.y - p.y) * rb);
-  }
-  ctx.lineTo(bat.x, bat.y);
+  ctx.beginPath(); ctx.moveTo(bat.x, bat.y);
+  for (let i = vag.i + 1; i <= n; i++) ctx.lineTo(vag.x[i], vag.y[i]);
   ctx.globalAlpha = .5 * ton; ctx.lineWidth = 2 * px; ctx.stroke();
   ctx.globalAlpha = .9 * ton; ctx.fillStyle = '#fff';
   ctx.beginPath(); ctx.arc(slut.x, slut.y, 4.5 * px, 0, 6.3); ctx.fill();
@@ -857,13 +859,22 @@ new ResizeObserver(() => { redo = storlek(); }).observe(cv);
 // ---------------- tryck och håll ----------------
 const skarm = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
 let ner = null, hallTimer = 0;
-const startaHall = () => { if (ner) { hall = { sx: ner.sx, sy: ner.sy }; mal = null; vag = []; } };
+const startaHall = () => { if (ner) { hall = { sx: ner.sx, sy: ner.sy }; mal = null; vag = null; } };
+// reserv om webbläsaren har en äldre vag.js utan mjuka kurvor: raka linjer mellan punkterna
+function rakVag(_, start, pts) {
+  const p = [start, ...pts], n = p.length, w = { n, x: p.map(q => q.x), y: p.map(q => q.y), h: [], s: [0], v: p.map(() => 1e9) };
+  for (let i = 1; i < n; i++) { w.s[i] = w.s[i - 1] + Math.hypot(w.x[i] - w.x[i - 1], w.y[i] - w.y[i - 1]); w.h[i - 1] = w.h[i] = Math.atan2(w.y[i] - w.y[i - 1], w.x[i] - w.x[i - 1]); }
+  w.langd = w.s[n - 1]; return w;
+}
 // räkna ut vägen till p runt öar och uddar (vag.js). Spärrar och land är det som fritt() räknar som hinder.
 function planera(p) {
   const v = window.Vagsok && D ? window.Vagsok.hitta(fritt, KW * VE, KH * VE, bat, p, KANT) : null;
-  if (v && v.length) { vag = v; mal = v[v.length - 1]; }
-  else { mal = innanfor(p.x, p.y); vag = [mal]; }
-  fast = 0;
+  if (!v || !v.length) { mal = null; vag = null; return; }   // redan framme, eller inget vatten att åka på
+  const pts = v;
+  // större och snabbare båtar tar ut svängarna mer
+  vag = (window.Vagsok.kurva || rakVag)(fritt, bat, pts, KANT, { radie: 120 + VMAX * .2, mjuk: 260 + VMAX * .25 });
+  vag.i = 0; vag.pa = 0; vag.nx = bat.x; vag.ny = bat.y;
+  mal = pts[pts.length - 1];
 }
 // Andra spelares båtar (online.js) får aldrig stoppa den egna båten: saknas funktionen (webbläsaren kan ha en äldre online.js
 // sparad precis efter en uppdatering) eller går något fel där, åker båten som vanligt.

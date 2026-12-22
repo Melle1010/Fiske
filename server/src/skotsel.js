@@ -236,7 +236,8 @@ function gor(v, k, nu) {
 }
 
 const eventtext = (e, minuter) => (e.boss ? 'bossen ' + (BOSSAR.find(b => b.id === e.boss) || { namn: e.boss }).namn + (e.omrade ? ` (${e.omrade})` : '') : `${e.typ} ${e.procent} %`) + (minuter === undefined ? '' : minuter === null ? ' tills vidare' : ` i ${minuter} min`);
-const gavotext = g => ({ event: () => 'liveevent: ' + eventtext({ ...g, typ: g.event }, g.minuter) + (g.visa ? '' : ', dolt'), avsluta: () => 'slut på liveevent', nasta: () => 'nästa fångst: ' + g.sp, pengar: () => g.antal.toLocaleString('sv-SE') + ' kr', sak: () => 'utrustning: ' + g.sak, omrade: () => 'område: ' + g.omrade, fisk: () => 'en fisk: ' + g.sp, tur: () => `${g.procent} % extra tur i ${g.minuter} min`,
+const gavotext = g => ({ event: () => 'liveevent: ' + eventtext({ ...g, typ: g.event }, g.minuter) + (g.visa ? '' : ', dolt'), avsluta: () => 'slut på liveevent', nasta: () => 'nästa fångst: ' + g.sp, haj: () => ({ vit: 'vit haj på nästa kast', mork: 'mörk haj på nästa kast', ingen: 'ingen haj på nästa kast' })[g.haj], lamna: () => 'tillbaka det som togs',
+  ta: () => ({ pengar: () => g.antal === undefined ? 'alla pengar' : g.antal.toLocaleString('sv-SE') + ' kr', sak: () => 'utrustning: ' + g.sak, omrade: () => 'område: ' + g.omrade, hink: () => g.fisk ? 'en fisk i hinken: ' + g.fisk[0] : 'allt i hinken', akv: () => g.fisk ? 'en fisk i akvariet: ' + g.fisk[0] : 'allt i akvariet' })[g.vad](), pengar: () => g.antal.toLocaleString('sv-SE') + ' kr', sak: () => 'utrustning: ' + g.sak, omrade: () => 'område: ' + g.omrade, fisk: () => 'en fisk: ' + g.sp, tur: () => `${g.procent} % extra tur i ${g.minuter} min`,
   rea: () => `${g.procent} % rabatt på båtar i ${g.minuter} min`, flytta: () => 'flyttad båt', namn: () => 'nytt namn', omladdning: () => 'en omladdning av spelet' })[g.typ]();
 // Kommandona för en eller flera spelare i registret. Ger false om kommandot är ett annat.
 function spelarna(v, k, nu) {
@@ -248,9 +249,10 @@ function spelarna(v, k, nu) {
     krav(typeof k.id === 'string' && /^g[a-z0-9]{6,16}$/.test(k.id), 'Fel id.');
     krav(k.gavor === undefined || (Array.isArray(k.gavor) && k.gavor.length && k.gavor.length <= 30), 'Kryssa i minst ett event.');
     const lista = (k.gavor || [k.gava]).map((g, i) => ({ id: k.id + (i ? 'x' + i : ''), t: nu, ...gava(g, krav) })), g = lista[0], alla = nr.map(n => R.hamta(n)).filter(Boolean); krav(alla.length, 'Spelaren finns inte längre.');
+    krav(!lista.some(x => x.typ === 'ta') || (nr.length === 1 && lista.every(x => x.typ === 'ta')), 'Det går bara att ta bort från en spelare i taget.');
     krav(alla.every(p => p.admin.gavor.length + lista.length <= MAX_GAVOR), `En spelare har redan ${MAX_GAVOR} gåvor som väntar.`);
     if (g.typ === 'omladdning') krav(alla.every(p => [...v.batar.values()].some(b => b.nr === p.nr)), 'Spelaren är inte inne. Den senaste versionen kommer ändå nästa gång spelet öppnas.');
-    for (const p of alla) { if ([...p.admin.gavor, ...p.admin.fatt].some(x => x.id === k.id)) continue; p.admin.gavor.push(...lista); klar(p, 'Gav ' + lista.map(gavotext).join(', ')); }
+    for (const p of alla) { if ([...p.admin.gavor, ...p.admin.fatt].some(x => x.id === k.id)) continue; p.admin.gavor.push(...lista); klar(p, (g.typ === 'ta' ? 'Tog bort ' : 'Gav ') + lista.map(gavotext).join(', ')); }
     return true;
   }
   const p = R.hamta(k.nr); krav(p, 'Spelaren finns inte längre.');

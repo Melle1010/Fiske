@@ -8,7 +8,9 @@ Utseendet ska vara enkelt, gammaldags och tråkigt (Melvin 2026-12-22): vit bakg
 - **Spelare:** en lista över alla som har spelat, även de som inte är inne, med sökning. Varje spelare har en egen sida med pengar, level,
   utrustning, områden, speltid, fångster, hinken, akvariet, arter och dagar. Därifrån går det att ge saker, byta namn, dölja namnet,
   flytta båten, ladda om spelet (vid nästa lugna läge, `prototyp/uppdatering.js`), koppla bort, skriva en anteckning och ta bort spelaren ur registret. Det går också att ge något till flera på en gång.
-  Det går aldrig att ta bort något ur ett sparat spel. Spelaren hamnar i listan första gången hen spelar med en version av spelet från
+  Det går också att ta bort pengar, utrustning, områden och fiskar (Melvin 2026-12-22), från en spelare i taget och alltid efter en fråga.
+  Spelet minns vad som togs, så att Ge tillbaka lämnar tillbaka exakt det. Level, arter och startutrustningen går inte att ta bort.
+  En haj kan bestämmas till nästa kast, och det märks inte för spelaren. Spelaren hamnar i listan första gången hen spelar med en version av spelet från
   den 22 december 2026 eller senare.
 - **Bottar:** alla inställningar per bott, logga in och ut, flytta, slå av, lägga till, ta bort och ta tillbaka, och några som gäller alla.
 - **Platser:** alla guld- och diamantplatser på kartan just nu, och egna som man lägger ut och tar bort själv.

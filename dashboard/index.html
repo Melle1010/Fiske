@@ -53,6 +53,7 @@ summary{cursor:pointer;font-weight:bold;margin:20px 0 6px}
 .bat.tyst b{display:none}.bat.tyst:hover b,.bat.tyst:focus-visible b{display:block}.bat:hover{z-index:5}
 .bat b:empty{display:none}
 .bat.guld,.bat.diamant,.prick{width:14px;height:14px;margin:-7px;border:2px solid #000;background:#fc0;border-radius:50%;z-index:0}.bat.diamant,.prick.diamant{background:#6fe6ff;border-radius:0;width:12px;height:12px;margin:-6px;transform:rotate(45deg)}
+.prick.spelare,.prick.bott{background:#d00000;border-radius:0;width:12px;height:12px}.prick.bott{background:#fff}
 .prick{display:inline-block;margin:0 6px 0 2px!important;vertical-align:-2px}
 .rull button.k{padding:4px 8px}
 .evt td{vertical-align:middle}.evt input[type=number]{width:5.5em}.evt small{display:block;color:#444;font-size:12px}.evt td:nth-child(n+3){white-space:nowrap}.evt .grupp th{background:#eee}.evt td:first-child{width:34px}
@@ -188,7 +189,7 @@ async function gor(k, klar) {
 const gorknapp = (text, k, klar, efter) => knapp(text, async e => { const b = e.currentTarget, kommando = typeof k === 'function' ? k() : k; if (!kommando) return; b.disabled = true; const ok = await gor(kommando, typeof klar === 'function' ? klar() : klar); b.disabled = false; if (ok && efter) efter(); });
 // samma, men frågar först
 function saker(text, fraga, k, klar, efter) {
-  const plats = el('span'), visa = () => plats.replaceChildren(knapp(text, () => { const nej = knapp('Nej', visa); plats.replaceChildren(fraga + ' ', gorknapp('Ja', k, klar, () => { visa(); if (efter) efter(); }), ' ', nej); nej.focus(); }));
+  const plats = el('span'), visa = () => plats.replaceChildren(knapp(text, () => { const nej = knapp('Nej', visa); plats.replaceChildren((typeof fraga === 'function' ? fraga() : fraga).trim() + ' ', gorknapp('Ja', k, klar, () => { visa(); if (efter) efter(); }), ' ', nej); nej.focus(); }));
   visa(); return plats;
 }
 
@@ -312,7 +313,9 @@ function eventval(p, kommando, klar, vidare) {
 }
 
 // ---------------- gåvor ----------------
-const gavotext = g => ({ pengar: () => kr(g.antal), sak: () => ['spo', 'bete', 'bat'].map(t => (SPEL[t].find(x => x[0] === g.sak) || [])[1]).find(Boolean) || g.sak, omrade: () => 'Området ' + namnet('omr', g.omrade), fisk: () => (g.antal ? g.antal + ' st ' : '') + fisknamn([g.sp, g.storlek, g.look, g.orig]), nasta: () => (g.antal ? `Nästa ${g.antal} fångster: ` : 'Nästa fångst: ') + fisknamn([g.sp, g.storlek, g.look, g.orig]),
+const HAJ = { vit: 'Vit haj', mork: 'Mörk haj' };
+const tatext = g => ({ pengar: () => g.antal === undefined ? 'alla pengar' : kr(g.antal), sak: () => gavotext({ typ: 'sak', sak: g.sak }), omrade: () => 'området ' + namnet('omr', g.omrade), hink: () => g.fisk ? fisknamn(g.fisk) + ' i hinken' : 'allt i hinken', akv: () => g.fisk ? fisknamn(g.fisk) + ' i akvariet' : 'allt i akvariet' })[g.vad]();
+const gavotext = g => ({ ta: () => 'Bort: ' + tatext(g), lamna: () => 'Tillbaka det som togs bort', haj: () => g.haj === 'ingen' ? 'Ingen haj på nästa kast' : HAJ[g.haj] + ' på nästa kast', pengar: () => kr(g.antal), sak: () => ['spo', 'bete', 'bat'].map(t => (SPEL[t].find(x => x[0] === g.sak) || [])[1]).find(Boolean) || g.sak, omrade: () => 'Området ' + namnet('omr', g.omrade), fisk: () => (g.antal ? g.antal + ' st ' : '') + fisknamn([g.sp, g.storlek, g.look, g.orig]), nasta: () => (g.antal ? `Nästa ${g.antal} fångster: ` : 'Nästa fångst: ') + fisknamn([g.sp, g.storlek, g.look, g.orig]),
   event: () => `${eventtext(g.event, g.procent, g)}, ${g.start ? nar(g.start) + ', ' : ''}${mintext(g.minuter)}${g.visa ? '' : ', dolt'}`, avsluta: () => g.event === '*' ? 'Avsluta alla event' : 'Avsluta ett event',
   tur: () => `Extra tur ${g.procent} %, ${lang(g.minuter * 60)}`, rea: () => `Båtrabatt ${g.procent} %, ${lang(g.minuter * 60)}`, flytta: () => 'Båten flyttas till ' + (omrade(g.x, g.y) || 'kartan'), namn: () => 'Nytt namn: ' + g.namn, omladdning: () => 'Omladdning av spelet' })[g.typ]();
 // formulären för att ge något. vilka() ger spelarnas nr, till() deras namn, har() det spelaren redan har (null när det är flera)
@@ -327,8 +330,9 @@ function gavor(p, vilka, till, har) {
     rad('Fisk', p + 'Art', val(p + 'Art', SPEL.arter), val(p + 'St', SPEL.storlek.map(o => o[0] === 'normal' ? ['normal', 'Normal storlek'] : o), { 'aria-label': 'Storlek' }), val(p + 'Lo', SPEL.look.map(o => o[0] === 'vanlig' ? ['vanlig', 'Vanligt utseende'] : o), { 'aria-label': 'Utseende' }), val(p + 'Or', SPEL.orig.map(o => o[0] === 'vanlig' ? ['vanlig', 'Vanligt ursprung'] : o), { 'aria-label': 'Ursprung' }), nummer(p + 'Ant', 1, { class: 'kort', min: 1, max: 50, 'aria-label': 'Antal' }), 'st', knapp('Slumpa', slumpa),
       ge('Ge', () => ({ typ: $(p + 'Hur').value, sp: $(p + 'Art').value, storlek: $(p + 'St').value, look: $(p + 'Lo').value, orig: $(p + 'Or').value, antal: las(p + 'Ant') }))),
     rad('Fisken kommer', p + 'Hur', val(p + 'Hur', [['fisk', 'Direkt i hinken'], ['nasta', 'På kroken nästa gång spelaren fiskar']])),
+    rad('Haj på nästa kast', p + 'Haj', val(p + 'Haj', [['vit', 'Vit haj, tar en slumpad fisk ur akvariet men aldrig den dyraste'], ['mork', 'Mörk haj, tar den dyraste fisken i akvariet']]), ge('Lägg ut', () => ({ typ: 'haj', haj: $(p + 'Haj').value })), ge('Ta bort hajen', () => ({ typ: 'haj', haj: 'ingen' }))),
     rad('Allt på en gång', null, saker('Bästa båten, spöet och betet', 'Det går inte att ta tillbaka. Säker?', () => skicka({ gavor: ['bat', 'spo', 'bete'].map(t => ({ typ: 'sak', sak: sista(t) })) }), klar), saker('Alla områden', 'Det går inte att ta tillbaka. Säker?', () => skicka({ gavor: SPEL.omr.slice(1).map(o => ({ typ: 'omrade', omrade: o[0] })) }), klar)),
-    el('p', { class: 'gra' }, 'Det går bara att ge saker, inte att ta bort dem. Spelaren får ingen ruta i spelet, sakerna bara finns där. En fisk räknas som fångad.'));
+    el('p', { class: 'gra' }, 'Spelaren får ingen ruta i spelet, sakerna bara finns där. En fisk räknas som fångad. Hajen syns inte för spelaren förrän den hugger, och väntar tills det finns en fisk den kan ta.'));
   f.querySelector('#' + p + 'St').value = 'normal';
   return { el: el('div', {}, f, el('fieldset', {}, el('legend', {}, 'Ge liveevent'), ev.el)), titel: t => f.firstChild.replaceChildren(t), forst: b => f.insertBefore(b, f.children[1]), rita() {
     ev.rita(); const h = har(), s = JSON.stringify(h && [h.spo, h.bete, h.bat, h.omr]); if (s === sagt) return; sagt = s;
@@ -337,6 +341,18 @@ function gavor(p, vilka, till, har) {
     sak.replaceChildren(...grupper.map(([t, l]) => el('optgroup', { label: t }, l.map(([id, n, pris]) => el('option', { value: id }, `${n} (${kr(pris)})`))))); sakB.disabled = !grupper.length; if (!grupper.length) sak.append(el('option', {}, 'Har redan det bästa'));
     const kvar = SPEL.omr.slice(1).filter(o => !h || !h.omr.includes(o[0])); omr.replaceChildren(...kvar.map(([id, n]) => el('option', { value: id }, n))); omrB.disabled = !kvar.length; if (!kvar.length) omr.append(el('option', {}, 'Alla är öppna'));
     [sak, omr].forEach((e, i) => { if (v[i] && [...e.options].some(o => o.value === v[i])) e.value = v[i]; });
+  } };
+}
+
+// rutorna över kartorna: vad som ska synas. Det man har kryssat i ligger kvar tills sidan stängs.
+const kartvalen = {};
+function kartval(p, forst, andrat) {
+  const v = kartvalen[p] ||= { ...forst }, antal = {}, ruta = (typ, text, klass) => el('label', {}, el('input', { type: 'checkbox', id: p + 'Visa' + typ, checked: v[typ], onchange: e => { v[typ] = e.target.checked; andrat(); } }), ' ', el('span', { class: 'prick ' + klass }), text + ' ', antal[typ] = el('span', { class: 'gra' }));
+  const TEXT = { spelare: ['Spelare', 'spelare'], bottar: ['Bottar', 'bott'], guld: ['Guldplatser', 'guld'], diamant: ['Diamantplatser', 'diamant'] };
+  return { el: el('div', { class: 'rad' }, el('span', {}, 'Visa på kartan:'), ...Object.keys(forst).map(typ => ruta(typ, ...TEXT[typ]))), las() {
+    const allt = { spelare: lage.spelare.map(s => ({ id: 's' + s.id, typ: 'spelare', href: '#' + (s.nr ? 'spelare-' + s.nr : 'gammal-' + s.id), namn: s.namn || 'Fiskare', x: s.x, y: s.y })), bottar: lage.bottar.filter(b => b.inne).map(b => ({ id: b.id, typ: 'bott', href: '#bott-' + b.id, namn: b.namn, x: b.x, y: b.y })), ...Object.fromEntries(['guld', 'diamant'].map(t => [t, lage.platser.filter(q => q.typ === t).map(platsPaKarta)])) };
+    for (const typ in antal) antal[typ].textContent = `(${allt[typ].length})`;
+    return Object.keys(allt).filter(typ => v[typ]).flatMap(typ => allt[typ]);
   } };
 }
 
@@ -381,8 +397,20 @@ const VYER = {
     const nr = +id; if (!spelaren || spelaren.nr !== nr) spelaren = undefined;      // null = servern har svarat att den inte finns
     const rubrik = el('h2', {}, 'Spelare nr ' + nr), saknas = el('p', { hidden: true }, 'Spelaren finns inte i registret.'), allt = el('div', { hidden: true }), u = uppgifter(), u2 = uppgifter(), namn = () => spelaren.namn;
     const g = gavor('g', () => [nr], namn, () => spelaren);
+    // ta bort saker: alltid med en fråga först, och det går att ge tillbaka
+    const taKnapp = (text, gava) => gorknapp(text, () => ({ gor: 'ge', nr: [nr], id: slumpid('g'), gava: typeof gava === 'function' ? gava() : gava }), () => 'Skickat till ' + namn() + '. Det händer när spelaren är inne och inte fiskar.');
+    const taBort = (text, fraga, gava) => saker(text, () => (typeof fraga === 'function' ? fraga() : fraga) + ' Säker?', () => ({ gor: 'ge', nr: [nr], id: slumpid('g'), gava: { typ: 'ta', ...(typeof gava === 'function' ? gava() : gava) } }), () => 'Skickat till ' + namn() + '. Det händer när spelaren är inne och inte fiskar.');
+    const tSak = el('select', { id: 'tSak' }), tOmr = el('select', { id: 'tOmr' }), tSakB = el('span', {}, taBort('Ta bort', () => tSak.selectedOptions[0].text + ' tas bort. Spelaren får det näst bästa hen äger.', () => ({ vad: 'sak', sak: tSak.value }))), tOmrB = el('span', {}, taBort('Lås', () => tOmr.selectedOptions[0].text + ' och områdena bakom låses.', () => ({ vad: 'omrade', omrade: tOmr.value }))); let taSagt = '';
+    const taDel = el('fieldset', {}, el('legend', {}, 'Ta bort'),
+      rad('Pengar', 'tKr', nummer('tKr', 1000, { min: 1 }), 'kr', taBort('Ta bort', () => kr(las('tKr')) + ' tas bort.', () => ({ vad: 'pengar', antal: las('tKr') })), taBort('Ta alla pengar', 'Alla pengar tas bort.', { vad: 'pengar' })),
+      rad('Utrustning', 'tSak', tSak, tSakB), rad('Område', 'tOmr', tOmr, tOmrB),
+      rad('Fiskar', null, taBort('Töm hinken', 'Alla fiskar i hinken tas bort.', { vad: 'hink' }), taBort('Töm akvariet', 'Alla fiskar i akvariet tas bort.', { vad: 'akv' })),
+      el('p', { class: 'gra' }, 'En enda fisk tas bort i listorna Hinken och Akvariet längre ner. Ångrar du dig finns Ge tillbaka i listan över det som har kommit fram. Level, arter och startutrustningen går inte att ta bort.'));
+    const taRita = d => { const s = [d.bat, d.spo, d.bete, ...d.omr].join(); if (s === taSagt) return; taSagt = s;
+      const saker = ['bat', 'spo', 'bete'].filter(t => SPEL[t].findIndex(x => x[0] === d[t]) > 0).map(t => el('option', { value: d[t] }, namnet(t, d[t]))), omr = SPEL.omr.slice(1).filter(o => d.omr.includes(o[0])).map(([id, n]) => el('option', { value: id }, n));
+      tSak.replaceChildren(...(saker.length ? saker : [el('option', {}, 'Har bara startutrustningen')])); tOmr.replaceChildren(...(omr.length ? omr : [el('option', {}, 'Har bara det första området')])); tSakB.hidden = !saker.length; tOmrB.hidden = !omr.length; };
     const pagar = tabell([['Liveevent just nu', d => eventtext(d.typ, d.procent, d)], ['Visas', d => d.visa ? 'Ja' : 'Nej'], ['Börjar', d => d.fran > Date.now() ? nar(d.fran) : 'Pågår', { bred: 1 }], ['Slutar', d => d.till === null ? 'Tills vidare' : nar(d.till)], ['', d => d.alla ? el('a', { href: '#event' }, 'Gäller alla') : gorknapp('Avsluta', { gor: 'ge', nr: [nr], id: slumpid('g'), gava: { typ: 'avsluta', event: d.id } }, 'Eventet avslutas när spelaren är inne och inte fiskar.')]], { nyckel: d => d.id, tom: '' });
-    const vantar = tabell([['Väntar på att komma fram', gavotext], ['Skickad', d => nar(d.t)], ['', d => gorknapp('Ta tillbaka', { gor: 'angragava', nr, id: d.id }, 'Tillbakatagen.')]], { nyckel: d => d.id, tom: '' }), framme = tabell([['Har kommit fram', gavotext], ['Skickad', d => nar(d.t), { bred: 1 }], ['Kom fram', d => nar(d.fram)]], { nyckel: d => d.id, tom: '' });
+    const vantar = tabell([['Väntar på att komma fram', gavotext], ['Skickad', d => nar(d.t)], ['', d => gorknapp('Ångra', { gor: 'angragava', nr, id: d.id }, 'Ångrat.')]], { nyckel: d => d.id, tom: '' }), framme = tabell([['Har kommit fram', gavotext], ['Skickad', d => nar(d.t), { bred: 1 }], ['Kom fram', d => nar(d.fram)], ['', d => d.typ === 'ta' && [...spelaren.fatt, ...spelaren.gavor].every(x => x.av !== d.id) ? taKnapp('Ge tillbaka', { typ: 'lamna', av: d.id }) : '']], { nyckel: d => d.id, tom: '' });
     const f = flyttkarta('gFlytta', p => p && ({ gor: 'ge', nr: [nr], id: slumpid('g'), gava: { typ: 'flytta', ...p } }), () => 'Båten flyttas när spelaren är inne och inte fiskar.');
     const nyttNamn = el('input', { type: 'text', id: 'sNamn', maxLength: 16, autocomplete: 'off' }), ant = el('textarea', { id: 'sAnt', rows: 3, maxLength: 300 }), dolj = el('span'), stang = el('span');
     const tid = val('sTid', [[60, '1 timme'], [1440, '1 dygn'], [10080, '1 vecka'], [43200, '30 dagar'], ['', 'Tills vidare']]);
@@ -396,9 +424,9 @@ const VYER = {
     const del = (titel, tab, oppen) => el('details', { open: oppen }, el('summary', {}, titel), tab.el);
     const fisk = [['Fisk', fisknamn, { sort: fisknamn }], ['Vikt', d => vikt(d[4]), { tal: 1, sort: d => d[4] }], ['Värde', d => kr(d[5]), { tal: 1, sort: d => d[5] }]];
     const fangster = tabell([...fisk, ['När', d => nar(d[6]), { sort: d => d[6] }]], { nyckel: d => d[6] + d[0], tom: 'Inga fångster sedan registret började.', sort: [3, -1] }), dagar = tabell([['Dag', d => d[0], { sort: d => d[0] }], ['Speltid', d => lang(d[1]), { tal: 1, sort: d => d[1] }], ['Fiskar', d => tal(d[2]), { tal: 1, sort: d => d[2] }], ['Level', d => d[3], { tal: 1, sort: d => d[3] }]], { nyckel: d => d[0], sort: [0, -1] });
-    const hink = tabell(fisk, { tom: 'Hinken är tom.', sort: [2, -1] }), akv = tabell(fisk, { tom: 'Akvariet är tomt.', sort: [2, -1] }), idx = tabell([['Art', d => namnet('arter', d[0]), { sort: d => namnet('arter', d[0]) }], ['Antal', d => tal(d[1]), { tal: 1, sort: d => d[1] }], ['Tyngst', d => vikt(d[2]), { tal: 1, sort: d => d[2] }], ['Bästa värde', d => kr(d[3]), { tal: 1, sort: d => d[3] }], ['Först fångad', d => datum(d[4]), { bred: 1, sort: d => d[4] }]], { nyckel: d => d[0], tom: 'Inga arter än.', sort: [1, -1] });
+    const taFisk = vad => ['', d => taBort('Ta bort', '', { vad, fisk: d })], hink = tabell([...fisk, taFisk('hink')], { nyckel: d => d.join(), tom: 'Hinken är tom.', sort: [2, -1] }), akv = tabell([...fisk, taFisk('akv')], { nyckel: d => d.join(), tom: 'Akvariet är tomt.', sort: [2, -1] }), idx = tabell([['Art', d => namnet('arter', d[0]), { sort: d => namnet('arter', d[0]) }], ['Antal', d => tal(d[1]), { tal: 1, sort: d => d[1] }], ['Tyngst', d => vikt(d[2]), { tal: 1, sort: d => d[2] }], ['Bästa värde', d => kr(d[3]), { tal: 1, sort: d => d[3] }], ['Först fångad', d => datum(d[4]), { bred: 1, sort: d => d[4] }]], { nyckel: d => d[0], tom: 'Inga arter än.', sort: [1, -1] });
     const logg = tabell([['Tid', d => nar(d.t)], ['Händelse', d => d.text]], { nyckel: d => d.t + d.text });
-    allt.append(el('div', { class: 'tva' }, u.el, u2.el), pagar.el, g.el, vantar.el, framme.el, el('div', { class: 'tva' }, hantera, el('fieldset', {}, el('legend', {}, 'Båten'), f.el)),
+    allt.append(el('div', { class: 'tva' }, u.el, u2.el), pagar.el, g.el, taDel, vantar.el, framme.el, el('div', { class: 'tva' }, hantera, el('fieldset', {}, el('legend', {}, 'Båten'), f.el)),
       el('div', { class: 'tva' }, del('Senaste fångsterna', fangster, true), del('Dag för dag', dagar, true)), el('div', { class: 'tva' }, del('Hinken', hink), del('Akvariet', akv)), del('Alla arter', idx), del('Händelser', logg));
     ut.append(el('p', {}, el('a', { href: '#spelare' }, '« Alla spelare')), rubrik, saknas, allt);
     let sagt = '', forst = true;
@@ -410,8 +438,8 @@ const VYER = {
       u.rita({ Läge: stangd ? 'Bortkopplad ' + (d.stangd > 4e15 ? 'tills vidare' : 'till ' + nar(d.stangd)) : s ? `Inne i ${lang(s.inne)}. ${syssla(s)}` : 'Utloggad. Senast inne ' + nar(d.senast), Namn: d.namn + (d.stoppat ? ' (namnet hen valde stoppades av filtret)' : s && s.dold || d.dold ? ' (visas som Fiskare för andra)' : ''),
         Level: `${d.level} (${tal(d.xp)} xp, ${tal(xpFor(d.level + 1) - d.xp)} till nästa)`, Pengar: kr(d.pengar), Båt: namnet('bat', d.bat), Spö: namnet('spo', d.spo), Bete: namnet('bete', d.bete), 'Öppna områden': d.omr.map(o => namnet('omr', o)).join(', '), Plats: omrade(x, y) });
       const ev = [...d.event.filter(e => e.till > +da), ...lage.event.map(e => ({ ...e, fran: e.start, till: e.slut, alla: true }))]; pagar.rita(ev); pagar.el.hidden = !ev.length;
-      u2.rita({ Speltid: lang(d.tid), 'Började spela': datum(d.start), 'I registret sedan': datum(d.forst), Besök: tal(d.besok), 'Fångade fiskar': `${tal(d.fiskar)} (${vikt(d.kg)})`, Arter: `${d.arter} av ${SPEL.arter.length}`, Kombinationer: tal(d.kombo), Hinken: `${fiskar(d.hinkN)}, värde ${kr(d.hinkV)}` + (d.hinkN > d.hink.length ? `. Listan visar de ${d.hink.length} dyraste` : ''), Akvariet: `${fiskar(d.akv.length)}, ${kr(d.kassa)} att hämta`, 'Tjänat på akvariet': kr(d.tjanat), Anteckning: d.anteckning });
-      g.rita(); vantar.rita(d.gavor.map(x => x)); vantar.el.hidden = !d.gavor.length; framme.rita([...d.fatt].reverse().slice(0, 10)); framme.el.hidden = !d.fatt.length;
+      u2.rita({ Speltid: lang(d.tid), 'Började spela': datum(d.start), 'I registret sedan': datum(d.forst), Besök: tal(d.besok), 'Fångade fiskar': `${tal(d.fiskar)} (${vikt(d.kg)})`, Arter: `${d.arter} av ${SPEL.arter.length}`, 'Nästa kast': HAJ[d.haj] || '', Kombinationer: tal(d.kombo), Hinken: `${fiskar(d.hinkN)}, värde ${kr(d.hinkV)}` + (d.hinkN > d.hink.length ? `. Listan visar de ${d.hink.length} dyraste` : ''), Akvariet: `${fiskar(d.akv.length)}, ${kr(d.kassa)} att hämta`, 'Tjänat på akvariet': kr(d.tjanat), Anteckning: d.anteckning });
+      g.rita(); taRita(d); vantar.rita(d.gavor.map(x => x)); vantar.el.hidden = !d.gavor.length; framme.rita([...d.fatt].reverse().slice(0, 10)); framme.el.hidden = !d.fatt.length;
       f.rita(x || y ? [{ id: 'jag', typ: 'spelare', namn: d.namn || 'Fiskare', x, y }] : []);
       const n = [d.dold, stangd].join(); if (n !== sagt) { sagt = n;
         dolj.replaceChildren(d.dold ? 'Visas som Fiskare. ' : 'Visas som vanligt. ', d.dold ? gorknapp('Visa namnet', { gor: 'doljspelare', nr, pa: false }, 'Namnet visas igen.') : gorknapp('Dölj namnet', { gor: 'doljspelare', nr, pa: true }, 'Namnet är dolt.'));
@@ -489,30 +517,27 @@ const VYER = {
   nybott(ut) { return VYER.bott(ut, null); },
 
   karta(ut) {
-    const k = karta(), text = el('p'); ut.append(el('h2', {}, 'Karta'), text, k.el);
-    return { rita() {
-      const b = lage.bottar.filter(b => b.inne); text.textContent = `Röd ruta: riktig spelare (${lage.spelare.length}). Vit ruta: bott (${b.length}). Gul rund: guldplats. Ljusblå: diamantplats. Tryck på något för att öppna sidan.`;
-      k.rita([...lage.spelare.map(s => ({ id: 's' + s.id, typ: 'spelare', href: '#' + (s.nr ? 'spelare-' + s.nr : 'gammal-' + s.id), namn: s.namn || 'Fiskare', x: s.x, y: s.y })), ...b.map(b => ({ id: b.id, typ: 'bott', href: '#bott-' + b.id, namn: b.namn, x: b.x, y: b.y })), ...lage.platser.map(platsPaKarta)]);
-    } };
+    const k = karta(), text = el('p'), v = kartval('k', { spelare: true, bottar: true, guld: true, diamant: true }, () => vy.rita()); ut.append(el('h2', {}, 'Karta'), text, v.el, k.el);
+    const vy = { rita() { text.textContent = 'Tryck på något på kartan för att öppna sidan.'; k.rita(v.las()); } }; return vy;
   },
 
   // guld- och diamantplatserna, och att lägga ut egna
   platser(ut) {
     const summa = el('p'), text = el('span', { class: 'gra' }), typ = val('pTyp', [['guld', 'Guldplats'], ['diamant', 'Diamantplats']]); let vald = null;
-    const b = gorknapp('Lägg ut', () => ({ gor: 'nyplats', id: slumpid('m'), typ: typ.value, ...vald, antal: las('pAntal'), minuter: las('pMin') }), () => platsnamn({ typ: typ.value }) + 'en är utlagd.', () => valj(null)), k = karta({ valj: p => valj(p) });
+    const b = gorknapp('Lägg ut', () => ({ gor: 'nyplats', id: slumpid('m'), typ: typ.value, ...vald, antal: las('pAntal'), minuter: las('pMin') }), () => platsnamn({ typ: typ.value }) + 'en är utlagd.', () => valj(null)), k = karta({ valj: p => valj(p) }), v = kartval('p', { guld: true, diamant: true, spelare: false, bottar: false }, () => vy.rita());
     const valj = p => { vald = p; b.disabled = !p; if (!p) k.rensa(); text.textContent = !p ? 'Tryck på kartan där den ska ligga.' : 'Vald plats: ' + (omrade(p.x, p.y) || 'land') + '. Den hamnar på närmaste öppna vatten.'; }; valj(null);
     const t = tabell([
       ['Sort', d => el('span', { style: 'white-space:nowrap' }, el('span', { class: 'prick ' + d.typ }), d.typ === 'guld' ? 'Guld' : 'Diamant'), { sort: d => d.typ }], ['Område', d => omrade(d.x, d.y), { sort: d => omrade(d.x, d.y) }], ['Antal', d => d.antal, { tal: 1, sort: d => d.antal }],
       ['Kvar', d => lang((d.till - lage.nu) / 1000).replace('mindre än', '<'), { tal: 1, sort: d => d.till }], ['Egen', d => d.egen ? gorknapp('Ta bort', { gor: 'tabortplats', id: d.id }, platsnamn(d) + 'en är borttagen.') : '', { sort: d => d.egen ? 0 : 1 }],
     ], { nyckel: d => d.id, klass: d => d.egen && 'inne', tom: 'Inga platser just nu.', sort: [4, 1] });
-    ut.append(el('h2', {}, 'Guld- och diamantplatser'), summa, k.el, el('fieldset', {}, el('legend', {}, 'Lägg ut en egen'),
+    ut.append(el('h2', {}, 'Guld- och diamantplatser'), summa, v.el, k.el, el('fieldset', {}, el('legend', {}, 'Lägg ut en egen'),
       rad('Sort', 'pTyp', typ), rad('Fångster', 'pAntal', nummer('pAntal', 5, { class: 'kort', min: 1, max: 50 }), 'för varje spelare'), rad('Ligger kvar i', 'pMin', nummer('pMin', 60, { min: 1, max: 10080 }), 'minuter'), el('div', { class: 'rad' }, b, text),
       el('p', { class: 'gra' }, 'Alla som har öppnat området ser platsen. När en spelare har tagit sina fångster försvinner den för den spelaren.')), t.el);
-    return { rita() {
+    const vy = { rita() {
       const n = typ => lage.platser.filter(p => p.typ === typ).length; const egna = lage.platser.filter(p => p.egen).length;
       summa.textContent = `${n('guld')} guldplatser och ${n('diamant')} diamantplatser finns just nu. ${egna === 1 ? '1 av dem är din egen' : (egna || 'Inga') + ' av dem är dina egna'}. Antal är hur många fångster varje spelare kan få där.`;
-      k.rita(lage.platser.map(platsPaKarta)); t.rita(lage.platser);
-    } };
+      k.rita(v.las()); t.rita(lage.platser);
+    } }; return vy;
   },
 
   // liveevent för alla spelare

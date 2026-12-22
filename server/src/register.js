@@ -4,7 +4,7 @@
 // ens i dashboarden: där heter spelarna nr 1, 2, 3 … IP-adressen sparas inte här. Den som inte har spelat på ett halvår tas bort.
 // Integritetspolicyn (prototyp/integritetspolicy.html) säger vad som sparas: ändra den om det blir mer.
 //
-// Gåvor ({ id, typ, … }) väntar här tills spelet har svarat att de har kommit fram. De kan bara ge, aldrig ta bort något.
+// Gåvor ({ id, typ, … }) väntar här tills spelet har svarat att de har kommit fram. Se gava() för vad som går.
 import { rentNamn, RESERV } from './namn.js';
 import { BOSSAR, STALLEN } from './bossdata.js';
 
@@ -17,7 +17,7 @@ export const EVENT = {
   fiskpris: 500, akvarium: 1000, batrea: 90, sporea: 90, betesrea: 90, kortrea: 90, allrea: 90, merxp: 1000, medvind: 100, boss: 500,
 };
 // gåvor som äldre versioner av spelet inte förstår: de väntar tills spelet har laddat om (KAN i prototyp/gavor.js)
-const NYARE = { event: 2, avsluta: 2, nasta: 2 };
+const NYARE = { event: 2, avsluta: 2, nasta: 2, haj: 3, ta: 3, lamna: 3 };
 const DAGAR = 30, FANGSTER = 40, GAVOR = 50, FATT = 40, LOGG = 1000, LISTA = 200, STATISTIK = 500;
 
 const ord = x => typeof x === 'string' && /^[a-z0-9_-]{1,24}$/.test(x) ? x : '';
@@ -74,7 +74,7 @@ export class Register {
     p.kort = {
       level: hel(r.level, 999), xp: hel(r.xp), pengar: hel(r.pengar), tid, start: hel(r.start), fiskar: antal, arter: fiskar.length, spo: ord(r.spo), bete: ord(r.bete), bat: ord(r.bat), omr: lista(r.omr, 20, ord),
       kg: hel(r.kg), kombo: hel(r.kombo), kassa: hel(r.kassa), tjanat: hel(r.tjanat), hinkN: hel(r.hinkN), hinkV: hel(r.hinkV), stoppat: namn === RESERV && r.namn !== RESERV,
-      kan: hel(r.kan, 99), besok: (forr.besok || 0) + (ny && (!forr.besok || nu - p.senast > 6e5) ? 1 : 0), x: plats[0] || forr.x || 0, y: plats[1] || forr.y || 0,
+      kan: hel(r.kan, 99), haj: ord(r.haj), besok: (forr.besok || 0) + (ny && (!forr.besok || nu - p.senast > 6e5) ? 1 : 0), x: plats[0] || forr.x || 0, y: plats[1] || forr.y || 0,
       event: lista(r.event, 40, e => { const fran = e && ord(e.typ) ? Date.parse(e.start) : NaN; return Number.isFinite(fran) ? { id: ord(e.id) || ord(e.typ) + fran, typ: ord(e.typ), procent: hel(e.procent, 1e4), fran, till: fran + tal(e.timmar, 1e4) * 36e5, visa: e.visa !== false, ...bossdel(e) } : null; }),
     };
     const sedda = new Set((p.stor.fangster || []).map(f => f[6]));
@@ -165,6 +165,17 @@ export function gava(g, krav) {
       return { typ: g.typ, sp: g.sp, storlek: g.storlek, look: g.look, orig: g.orig, ...(antal > 1 && { antal }) };
     }
     case 'event': { const { typ, ...e } = event(g, krav); return { typ: 'event', event: typ, ...e }; }
+    case 'haj': krav(['vit', 'mork', 'ingen'].includes(g.haj), 'Välj en haj.'); return { typ: 'haj', haj: g.haj };      // nästa kast blir en haj (prototyp/haj.js). ingen = ångra
+    // tar bort något från spelaren. Utan antal eller fisk = allt. Spelet minns vad som togs, så att lamna kan ge tillbaka exakt det.
+    case 'ta': {
+      const ut = { typ: 'ta', vad: g.vad };
+      if (g.vad === 'pengar') { if (g.antal !== undefined) ut.antal = n(g.antal, 1, 1e15, 'Skriv hur många kronor som ska tas bort.'); }
+      else if (g.vad === 'sak') { krav(ord(g.sak), 'Välj en sak.'); ut.sak = g.sak; }
+      else if (g.vad === 'omrade') { krav(ord(g.omrade), 'Välj ett område.'); ut.omrade = g.omrade; }
+      else { krav(g.vad === 'hink' || g.vad === 'akv', 'Välj vad du vill ta bort.'); const f = g.fisk; if (f !== undefined) { krav(Array.isArray(f) && f.length === 6 && f.slice(0, 4).every(ord) && f.slice(4).every(Number.isFinite), 'Välj en fisk.'); ut.fisk = f; } }
+      return ut;
+    }
+    case 'lamna': krav(ord(g.av), 'Välj vad du vill ge tillbaka.'); return { typ: 'lamna', av: g.av };
     case 'avsluta': krav(g.event === '*' || ord(g.event), 'Välj ett event.'); return { typ: 'avsluta', event: g.event };
     case 'tur': case 'rea': return { typ: g.typ, procent: n(g.procent, 1, g.typ === 'rea' ? 90 : 500, g.typ === 'rea' ? 'Skriv en rabatt mellan 1 och 90 %.' : 'Skriv mellan 1 och 500 % extra tur.'), minuter: n(g.minuter, 1, 10080, 'Skriv en tid mellan 1 minut och 7 dygn.') };
     case 'flytta': return { typ: 'flytta', x: n(g.x, 0, 32000, 'Välj en plats på kartan.'), y: n(g.y, 0, 22000, 'Välj en plats på kartan.') };

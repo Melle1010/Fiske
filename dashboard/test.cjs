@@ -51,7 +51,7 @@ const spelare = (namn, level, plats, rapport) => new Promise(ok => {
   await tryck('Pengar', 'Ge'); await svar('Markera minst en');
   await rad('Farfar Bo').locator('input').check(); await rad('Lugngös88').locator('input').check(); await text('2 markerade'); await s.fill('#mKr', '500'); await tryck('Pengar', 'Ge'); await svar('Skickat till 2 spelare');
   await rad('Farfar Bo').locator('a').click(); await text('Väntar på att komma fram'); assert.match(await s.locator('table', { hasText: 'Väntar på' }).last().innerText(), /500 kr/);
-  await s.getByRole('button', { name: 'Ta tillbaka' }).first().click(); await svar('Tillbakatagen'); await vanta(100); await bild(s, 'utloggad');
+  await s.getByRole('button', { name: 'Ångra' }).first().click(); await svar('Ångrat'); await vanta(100); await bild(s, 'utloggad');
 
   // ---------- en spelare ----------
   await ga('spelare'); await rad('Gammelgäddan').locator('a').click(); await s.waitForSelector('h2:has-text("Gammelgäddan")'); await text('Senaste fångsterna');
@@ -75,6 +75,13 @@ const spelare = (namn, level, plats, rapport) => new Promise(ok => {
   // event som pågår hos spelaren syns och går att avsluta
   eva.rapport.event = [{ id: eva.gavor[4].id, typ: 'extratur', start: new Date().toISOString(), timmar: 1, procent: 75 }]; eva.ws.send(JSON.stringify({ jag: { ...eva.rapport, tid: 22400 } })); await text('Liveevent just nu'); await bild(s, 'spelaren-event', { fullPage: true });
   await s.locator('table', { hasText: 'Liveevent just nu' }).last().getByRole('button', { name: 'Avsluta' }).click(); await svar('Eventet avslutas'); for (let i = 0; i < 30 && eva.gavor.length < 14; i++) await vanta(200); assert.deepStrictEqual([eva.gavor[13].typ, eva.gavor[13].event], ['avsluta', eva.gavor[4].id]);
+  // ta bort saker: frågar alltid först, och går att ge tillbaka. Hajen på nästa kast.
+  const ja = () => s.getByRole('button', { name: 'Ja', exact: true }).click(), fram = async n => { for (let i = 0; i < 40 && eva.gavor.length < n; i++) await vanta(200); assert.strictEqual(eva.gavor.length, n); return eva.gavor.at(-1); }, utanId = ({ id, t, ...g }) => g;
+  await s.fill('#tKr', '700'); await tryck('Pengar', 'Ta bort'); await text('700 kr tas bort. Säker?'); await vanta(1200); assert.strictEqual(eva.gavor.length, 14, 'inget händer före Ja'); await ja(); await svar('Skickat till'); assert.deepStrictEqual(utanId(await fram(15)), { typ: 'ta', vad: 'pengar', antal: 700 }); await text('Bort: 700 kr');
+  await s.locator('tr', { hasText: 'Bort: 700 kr' }).getByRole('button', { name: 'Ge tillbaka' }).click(); await svar('Skickat till'); assert.deepStrictEqual(utanId(await fram(16)), { typ: 'lamna', av: eva.gavor[14].id }); await text('Tillbaka det som togs bort'); assert.strictEqual(await s.getByRole('button', { name: 'Ge tillbaka' }).count(), 0);
+  await s.locator('#tSak').locator('xpath=..').getByRole('button').click(); await ja(); await svar('Skickat till'); { const g = await fram(17); assert.deepStrictEqual([g.vad, g.sak], ['sak', eva.rapport.bat]); }
+  await s.locator('summary', { hasText: 'Hinken' }).click(); await s.locator('details', { hasText: 'Hinken' }).locator('tbody tr').first().getByRole('button').click(); await ja(); await svar('Skickat till'); { const g = await fram(18); assert.strictEqual(g.vad, 'hink'); assert(eva.rapport.hink.some(f => f.join() === g.fisk.join())); }
+  await s.selectOption('#gHaj', 'mork'); await tryck('Haj på nästa kast', 'Lägg ut'); await svar('Skickat till'); assert.deepStrictEqual(utanId(await fram(19)), { typ: 'haj', haj: 'mork' }); await bild(s, 'spelaren-ta', { fullPage: true });
   await ga('spelare'); await rad('Farfar Bo').locator('a').click(); await text('Går bara när spelaren är inne'); assert(await faltrad('Ladda om spelet').getByRole('button').isDisabled());
   // anteckning, dölj, koppla bort, släpp in
   await ga('spelare'); await rad('Elak Kalle').locator('a').click(); await s.waitForSelector('h2:has-text("Elak Kalle")'); await s.fill('#sAnt', '<b>Håll koll'); await tryck('Anteckning', 'Spara anteckning'); await svar('sparad'); assert.strictEqual(await uppg('Anteckning'), '<b>Håll koll');
@@ -124,6 +131,9 @@ const spelare = (namn, level, plats, rapport) => new Promise(ok => {
   await ga('karta'); await s.waitForSelector('.bat.spelare'); await vanta(400); await bild(s, 'karta'); assert.strictEqual(await s.locator('.bat.spelare').count(), 2); assert.strictEqual(await s.locator('.bat.bott').count(), 10); await s.locator('.bat.spelare').first().click({ force: true }); await s.waitForSelector('h2:has-text("Spelare nr")');
   // guld- och diamantplatserna: egna hamnar på vattnet, kommer fram till spelarna och går att ta bort
   await ga('karta'); await s.waitForSelector('.bat.guld'); assert(await s.locator('.bat.guld').count() > 5); await ga('platser'); await text('Inga av dem är dina egna'); const antalP = await s.locator('#vy table:not(.evt) tbody tr').count(); assert.strictEqual(await s.locator('.kan .guld, .kan .diamant').count(), antalP); assert(await s.getByRole('button', { name: 'Lägg ut' }).isDisabled());
+  // rutorna för vad som syns på kartan
+  assert.strictEqual(await s.locator('.kan .spelare').count(), 0); await s.check('#pVisaspelare'); assert.strictEqual(await s.locator('.kan .spelare').count(), 2); await bild(s, 'platser-spelare'); await s.uncheck('#pVisaguld'); assert.strictEqual(await s.locator('.kan .guld').count(), 0); await s.check('#pVisaguld');
+  await ga('karta'); await s.uncheck('#kVisabottar'); assert.strictEqual(await s.locator('.bat.bott').count(), 0); await s.check('#kVisabottar'); await ga('platser'); assert(await s.isChecked('#pVisaspelare')); await s.uncheck('#pVisaspelare');
   eva.platser.clear(); await s.selectOption('#pTyp', 'diamant'); await s.fill('#pAntal', '7'); await s.fill('#pMin', '90'); await s.locator('.kan').click({ position: { x: 225, y: 490 } }); await text('Vald plats: Hemsjön'); await bild(s, 'platser', { fullPage: true });
   await s.getByRole('button', { name: 'Lägg ut' }).click(); await svar('Diamantplatsen är utlagd'); await text('1 av dem är din egen'); assert.match(await rad('Ta bort').innerText(), /Diamant\s+Hemsjön\s+7\s+1 h (29|30) min/); await bild(s, 'platser-egen', { fullPage: true });
   for (let i = 0; i < 20 && !eva.platser.size; i++) await vanta(100); { const p = [...eva.platser.values()].find(p => p[0][0] === 'm'); assert(eva.platser.size > 5 && p && p[1] === 'diamant' && p[4] === 7 && p[5] > 5300, 'spelarna får den nya platsen'); }

@@ -519,5 +519,12 @@ function ge(id) {
   }
   SPEL.spara();
 }
-window.UPPLASNING = { lista: OMR, ge, upplast: id => { const o = OMR.find(x => x.id === id || x.namn === id); return o ? upplast(o) : false; }, get sparrar() { return sparrar; }, skyltMal, byggOm: byggSparrar, visaKort: id => { const s = sparrar.find(x => x.o.id === id); if (s) visaKort(s); } };
+// Låser ett område igen (gavor.js), och områdena bakom det. Ger tillbaka vilka som låstes. Bommen fälls när kartan ritas (batRita),
+// och ligger båten där hamnar den i Hemsjön (lastOm).
+function lasIgen(id) {
+  const bakom = o => o && (o.id === id || bakom(OMR.find(x => x.id === o.fran))), bort = OMR.filter(o => o.arter && S().omraden && S().omraden[o.id] && bakom(o)).map(o => o.id);
+  for (const x of bort) delete S().omraden[x];
+  return bort;
+}
+window.UPPLASNING = { lista: OMR, ge, lasIgen, upplast: id => { const o = OMR.find(x => x.id === id || x.namn === id); return o ? upplast(o) : false; }, get sparrar() { return sparrar; }, skyltMal, byggOm: byggSparrar, visaKort: id => { const s = sparrar.find(x => x.o.id === id); if (s) visaKort(s); } };
 })();

@@ -243,7 +243,13 @@ function valjModif(lista, faktor, tur) {
   if (bonus && Math.random() < bonus.chans * Math.sqrt(Math.max(1, tur)) * (window.LIVE ? window.LIVE.mer('bonus') : 1)) return bonus;
   return valjVar(ordinarie(lista), 'p', faktor);
 }
-// plats (valfri): fiskeplatsens nivå från platser.js, { tur, storlek, napp }
+// Kustområden (kuster.js): med chansen andel får fisken områdets egenskap (nu = det som lottades som vanligt), men bara om den är finare.
+// Området kan alltså aldrig göra en fisk sämre.
+function lyft(kust, grupp, lista, nu, faktor) {
+  if (!kust || kust.grupp !== grupp || Math.random() >= kust.andel) return nu;
+  const ny = valjVar(lista.filter(x => kust.ger.includes(x.id)), 'p', faktor); return ny.m > nu.m ? ny : nu;
+}
+// plats (valfri): fiskeplatsens nivå från platser.js, { tur, storlek, napp, kust }
 function rollCatch(omrade, spo, bete, plats) {
   const om = omrade && typeof omrade === 'object' ? omrade : OMRADEN[omrade];
   const sp = hamta(SPON, spo, 'start'), bt = hamta(BETEN, bete, 'mask'), pl = plats || {};
@@ -262,10 +268,12 @@ function rollCatch(omrade, spo, bete, plats) {
   if (!kandidater.length) kandidater = ARTER.map(a => ({ id: a.id, p: ART_RAR[a.r].w, r: a.r === 'v' ? 'vanlig' : 'x' }));
   const art = valjVar(kandidater, 'p', x => sallsynt(x) * (ovanlig(x) ? ev('art') : 1) * (S.idx[x.id] ? 1 : ev('nyart')));
   const stor = (sp.storlek || 1) * (bt.storlek || 1) * (pl.storlek || 1) * ev('storlek'), variant = x => sallsynt(x) * (ovanlig(x) ? ev('variant') : 1);
-  const st = valjModif(STORLEK, x => sallsynt(x) * (x.m > 1 ? stor : x.m < 1 ? 1 / stor : 1), tur);
-  const ut = valjModif(UTSEENDE, variant, tur);
+  const storre = x => sallsynt(x) * (x.m > 1 ? stor : x.m < 1 ? 1 / stor : 1), st = lyft(pl.kust, 'storlek', STORLEK, valjModif(STORLEK, storre, tur), storre);
+  const ut = lyft(pl.kust, 'look', UTSEENDE, valjModif(UTSEENDE, variant, tur), variant);
   let ur = valjModif(URSPRUNG, variant, tur);
-  if (ur.id === 'kunglig' && S.idx[art.id]?.orig?.kunglig) ur = UR.vanlig; // en kunglig per art
+  const harKunglig = S.idx[art.id]?.orig?.kunglig;
+  if (ur.id === 'kunglig' && harKunglig) ur = UR.vanlig; // en kunglig per art
+  const lyftUr = lyft(pl.kust, 'orig', URSPRUNG, ur, variant); if (lyftUr.id !== 'kunglig' || !harKunglig) ur = lyftUr;
   const f = kommande || skapaFisk(art.id, st.id, ut.id, ur.id);
   if (om && om.varde && om.varde !== 1) f.pris = Math.max(1, Math.round(f.pris * om.varde));   // fiskar längre bort är värda mer (karta.js varde)
   if (ev('pris') > 1) f.pris = Math.round(f.pris * ev('pris'));

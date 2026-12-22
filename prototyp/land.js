@@ -4,6 +4,23 @@
 // (buskar, stenar, blommor). Lägger du till något: gör det minst 15-20 världsenheter stort.
 // Koden är en del av shadern i bat.js och använder dess hjälpfunktioner (sdf, noise, fbm, ter, vat, rnd4).
 // Allt här är bara utseende. Krockar, vägar och sparade spel bryr sig bara om kartans bilder.
+// Vassen ligger för sig, eftersom kustområdena (kustfarg.js) också behöver veta var den är.
+window.VASS = `// vassen långt ifrån: ett mjukt sammanhängande bälte (på nära håll ritas tuvor av strån i bat.js).
+// Ger färg och täckning, och vassens skugga på vattnet i vassSk
+#define VC 74.
+float vassSk=0.;
+vec4 vassLangt(vec2 p){
+ vec2 p0=p/VC,c0=floor(p0);float t=0.,sk=0.;
+ for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 c=c0+vec2(i,j);
+  vec4 a=rnd4(c,3.);vec2 m=(c+.15+.7*a.yz)*VC;float r=VC*(.64+.26*a.w);
+  vec2 d=(p-m)/r;float L=dot(d,d),Ls=length(d+SOLXY*.4);if(min(L,Ls)>=1.)continue;
+  if(a.x*.85>=smoothstep(.10,.38,vat(m).r))continue;
+  sk=max(sk,smoothstep(1.,.5,Ls));if(L<1.)t+=(1.-L)*(1.-L);}   // ruggarna smälter ihop
+ vassSk=sk;
+ float tack=clamp((t-.10)*VC*.5*uS+.5,0.,1.);if(tack<=0.)return vec4(0.);
+ float ljus=noise(p*.03)*.5+noise(p*.011+3.)*.5;
+ return vec4(mix(VASS1,VASS2,smoothstep(.25,.75,ljus))*(.80+.22*smoothstep(.1,.9,t)),tack);}
+`;
 window.LAND = `
 const vec2 SOLXY=vec2(-.63,-.78);      // åt det håll solen står, på kartan
 const vec3 GRAS1=vec3(.36,.55,.24),GRAS2=vec3(.48,.65,.30),BOTTEN=vec3(.17,.31,.14);
@@ -97,22 +114,7 @@ vec3 strandsten(vec2 p,vec3 col){
   col=mix(col,vec3(.93,.97,.99),.5*smoothstep(1.45,1.1,L)*smoothstep(.8,1.,L)*(.6+.6*noise(p*.06+uT*.4)));
   col=mix(col,st.rgb*.92,st.a);}
  return col;}
-// vassen långt ifrån: ett mjukt sammanhängande bälte (på nära håll ritas tuvor av strån i bat.js).
-// Ger färg och täckning, och vassens skugga på vattnet i vassSk
-#define VC 74.
-float vassSk=0.;
-vec4 vassLangt(vec2 p){
- vec2 p0=p/VC,c0=floor(p0);float t=0.,sk=0.;
- for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 c=c0+vec2(i,j);
-  vec4 a=rnd4(c,3.);vec2 m=(c+.15+.7*a.yz)*VC;float r=VC*(.64+.26*a.w);
-  vec2 d=(p-m)/r;float L=dot(d,d),Ls=length(d+SOLXY*.4);if(min(L,Ls)>=1.)continue;
-  if(a.x*.85>=smoothstep(.10,.38,vat(m).r))continue;
-  sk=max(sk,smoothstep(1.,.5,Ls));if(L<1.)t+=(1.-L)*(1.-L);}   // ruggarna smälter ihop
- vassSk=sk;
- float tack=clamp((t-.10)*VC*.5*uS+.5,0.,1.);if(tack<=0.)return vec4(0.);
- float ljus=noise(p*.03)*.5+noise(p*.011+3.)*.5;
- return vec4(mix(VASS1,VASS2,smoothstep(.25,.75,ljus))*(.80+.22*smoothstep(.1,.9,t)),tack);}
-// marken, stranden och allt som växer där. e = avståndet till vattnet (negativt på land)
+${window.VASS}// marken, stranden och allt som växer där. e = avståndet till vattnet (negativt på land)
 vec3 landFarg(vec2 p,float e){
  vec4 tr=skog(p);if(tr.a>=1.)return tr.rgb;                    // under en krona behövs ingen mark
  vec3 T=ter(p);

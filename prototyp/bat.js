@@ -198,7 +198,7 @@ void main(){
  gl_FragColor=vec4(pow(col,vec3(.98)),1.);
 }`;
 const gl = gl0.getContext('webgl', { antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance' });
-let prog = null, U = {};
+let prog = null, U = {}, hela = null;      // hela = triangeln som täcker skärmen: { buf, a }
 const KARTBILD = {};          // bilderna till shadern, sparas så att de kan läggas in igen om telefonen kastar ut grafikminnet
 function startaGL() {
   prog = null;
@@ -210,7 +210,8 @@ function startaGL() {
   prog = pr; gl.useProgram(prog);
   const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  const a = gl.getAttribLocation(prog, 'a'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
+  const a = gl.getAttribLocation(prog, 'a'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0); hela = { buf: b, a };
+  if (window.Kuster) window.Kuster.glom();
   for (const n of ['uRes', 'uCtr', 'uCam', 'uKS', 'uS', 'uT', 'uTr', 'uTrN', 'uTrB', 'uBoat', 'uN', 'uC', 'uD', 'uTer', 'uVat', 'uNy']) U[n] = gl.getUniformLocation(prog, n);
   // 256×256 slumptal till bruset (upprepas, interpoleras i shadern för full precision)
   const N = 256, M = N - 1, r = new Uint8Array(N * N);
@@ -368,6 +369,10 @@ function ritaVatten(t) {
   if (i) { gl.uniform4fv(U.uTr, trData); gl.uniform4f(U.uTrB, x0 - 250, y0 - 250, x1 + 250, y1 + 250); }
   gl.uniform4f(U.uBoat, bat.x, bat.y, bat.h, Math.min(1, bat.v / VMAX));
   gl.drawArrays(gl.TRIANGLES, 0, 3);
+  // kustområdena läggs ovanpå vattnet med egna små program (kuster.js, kustfarg.js). Sedan ställs allt tillbaka till nästa bild
+  if (window.Kuster && D && window.Kuster.ritaVatten(gl, { res: [gl0.width, gl0.height], ctr: [W / 2 * GDPR, (H - CY) * GDPR], cam: [kam.x, kam.y], s: S * GDPR, t, varld: [KW * VE, KH * VE] })) {
+    gl.useProgram(prog); gl.bindBuffer(gl.ARRAY_BUFFER, hela.buf); gl.enableVertexAttribArray(hela.a); gl.vertexAttribPointer(hela.a, 2, gl.FLOAT, false, 0, 0);
+  }
 }
 
 // ---------------- båten: färdigrenderad bild, träekan (se bat/rita_varianter.py A) ----------------
@@ -425,7 +430,7 @@ const NAPP_TID = 3.5;          // så länge man hinner trycka när det nappar (
 const knapp = document.getElementById('batKasta'), knappTxt = knapp && knapp.querySelector('span');
 const API = () => window.Fiske;
 let kortOppet = false;
-// fiskeplatsen där båten ligger (platser.js): vanlig, guld eller diamant. Syns som ringar på vattnet och på Kasta-knappen
+// fiskeplatsen där båten ligger (platser.js): vanlig, guld, diamant eller ett kustområde (kuster.js). Syns som ringar på vattnet och på Kasta-knappen
 // eller en boss som har kommit på besök (boss.js)
 const platsHar = () => window.Boss && window.Boss.vid(bat.x, bat.y) || (window.Platser ? window.Platser.vid(bat.x, bat.y) : null);
 function nappVantan() {
@@ -446,7 +451,7 @@ function kasta() {
   const forr = FISK_POS.r;
   if (!vatten(forr) && !vatten(-forr)) { FISK_POS.r = forr; nekaKast(); return; }
   fiske.plats = platsHar();          // platsen gäller hela kastet
-  fiske.kast = { plats: fiske.plats && fiske.plats.boss ? 'boss' : fiske.plats && fiske.plats.tur > 1 ? fiske.plats.ring ? fiske.plats.niva : 'event' : '', vantade: 0, tryckte: 0 };      // till dagboken
+  fiske.kast = { plats: fiske.plats && fiske.plats.boss ? 'boss' : fiske.plats && fiske.plats.tur > 1 ? fiske.plats.ring ? fiske.plats.niva : 'event' : fiske.plats && fiske.plats.kust ? fiske.plats.kust.sort : '', vantade: 0, tryckte: 0 };      // till dagboken
   byt('siktar', .7);
 }
 function hugg() {               // spelaren trycker när det nappar
@@ -468,6 +473,7 @@ function hugg() {               // spelaren trycker när det nappar
       .map(x => ({ f: x, n: F.niva(x) })).sort((a, b) => a.n - b.n || a.f.pris - b.f.pris);   // bästa fisken sist
     fiske.fangst = fiske.fangster[fiske.fangster.length - 1].f;
     if (window.Platser && window.Platser.fangat) window.Platser.fangat(fiske.plats);   // guld-/diamantplatsen räcker till 2–7 fångster
+    if (window.Kuster) window.Kuster.fangat(fiske.plats);                              // och kustområdet till 3–6
     fiske.fisk = F.SP[fiske.fangst.sp];
   } else { const ar = window.ARTER || []; fiske.fangst = null; fiske.fangster = null; fiske.fisk = ar[Math.floor(Math.random() * ar.length)]; }
   const n = fiske.haj ? 3 : F && fiske.fangst ? F.niva(fiske.fangst) : 0;
@@ -551,7 +557,7 @@ function ritaKnapp() {
   // Kasta-knappen byter utseende för att platsen blev bättre/sämre: ett lågt, diskret ljud för den nya looken
   if (lage === 'kasta' && knappLage.startsWith('kasta')) { const F = API(); if (F && F.LJ && F.LJ.plats) F.LJ.plats(niva); if (niva !== 'vanlig' && window.VIBRATION) window.VIBRATION.plats(niva); }
   knappLage = lage + niva;
-  knapp.className = 'knapp bat-kasta ' + lage + (lage === 'kasta' ? ' plats-' + niva : '');
+  knapp.className = 'knapp bat-kasta ' + lage + (lage === 'kasta' ? ' plats-' + niva + (pl && pl.kust && niva === pl.kust.sort ? ' plats-kust' : '') : '');
   if (lage === 'napp') knappTxt.innerHTML = FISKIKON;   // "Dra upp!" visas som en fisk
   else knappTxt.textContent = { dold: '', kasta: 'Kasta', vantar: 'Vänta' }[lage];
   knapp.setAttribute('aria-label', { dold: '', kasta: 'Kasta', vantar: 'Vänta', napp: 'Dra upp' }[lage]);
@@ -842,6 +848,7 @@ function ritaOverlay(t) {
   ctx.globalAlpha = 1;
   ritaVag(t);
   ritaBojar(t);
+  if (window.Kuster) window.Kuster.rita(ctx, t);   // det som rör sig i kustområdena
   if (window.Platser && window.Platser.rita) window.Platser.rita(ctx, t);   // guld- och diamantplatser på vattnet
   if (window.Boss) window.Boss.rita(ctx, t);     // en boss: skuggan i vattnet (boss.js)
   if (window.batRita) window.batRita(ctx, t);   // spärrar mellan områdena (omraden.js)
@@ -994,7 +1001,7 @@ function slinga(n) {
   varAktiv = aktiv;
   if (aktiv) {
     if (!redo) redo = storlek();
-    if (redo && D) { const t = n / 1000; if (window.Vagsok) window.Vagsok.forbered(fritt, KW * VE, KH * VE, KANT, 3); VMAX = Math.min(1200, VMAX0 * batNu().fart * (window.LIVE ? window.LIVE.mer('fart') : 1)); kollaPlats(); uppdatera(dt, t); minnsPlats(); if (window.Platser && window.Platser.uppdatera) window.Platser.uppdatera(dt, window.__bat); if (window.Boss) window.Boss.uppdatera(dt); uppdateraFiske(dt, t); if (window.Online) window.Online.uppdatera(dt);
+    if (redo && D) { const t = n / 1000; if (window.Vagsok) window.Vagsok.forbered(fritt, KW * VE, KH * VE, KANT, 3); VMAX = Math.min(1200, VMAX0 * batNu().fart * (window.LIVE ? window.LIVE.mer('fart') : 1)); kollaPlats(); uppdatera(dt, t); minnsPlats(); if (window.Platser && window.Platser.uppdatera) window.Platser.uppdatera(dt, window.__bat); if (window.Kuster) window.Kuster.uppdatera(dt, window.__bat); if (window.Boss) window.Boss.uppdatera(dt); uppdateraFiske(dt, t); if (window.Online) window.Online.uppdatera(dt);
       // 3D-vyn från gubbens ögon (pov3d.js) täcker hela skärmen medan man fiskar: då behöver 2D-vyn inte ritas
       if (!(window.POV3D && window.POV3D.tacker) && !bakomKort(n, ritadVid)) ritaNu(n); }
   }

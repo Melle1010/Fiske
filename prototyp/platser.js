@@ -8,6 +8,7 @@
 // Alla spelare ser samma platser: servern (server/src/platser.js) bestämmer var de är på hela kartan, och online.js ger dem hit
 // med Platser.delade(). Fångsterna räknas för varje spelare för sig, så en plats som någon annan har fiskat upp finns kvar för dig.
 // Hörs inget från servern gör spelet egna platser nära båten i stället, lika många och utan att det märks.
+// Kustområdena (kuster.js) är en egen sorts platser längs stränderna. vid() lägger ihop dem med guld och diamant.
 // bat.js anropar Platser.uppdatera(dt, båt) varje bild, Platser.rita(ctx, t) i båtvyn och Platser.fangat(plats) vid fångst.
 (() => {
 const NIVAER = {
@@ -84,8 +85,14 @@ function uppdatera(dt, B) {
     if (q.borta) { q.borta += dt / 1.2; if (q.borta >= 1) ringar.splice(i, 1); }
   }
 }
-// platsen där båten ligger: den bästa ringen båten är inne i, annars vanligt vatten
+// platsen där båten ligger. Ligger den i ett kustområde (kuster.js) gäller det också (fältet kust). På guld och diamant har Kasta-knappen
+// ändå guld- eller diamantplatsens utseende
 function vid(x, y) {
+  const p = ring(x, y), k = !Platser.tvinga && window.Kuster ? window.Kuster.vid(x, y) : null;
+  return k ? { ...p, kust: k.kust, ...(p.niva === 'vanlig' && { niva: k.niva, namn: k.namn }) } : p;
+}
+// den bästa ringen båten är inne i, annars vanligt vatten
+function ring(x, y) {
   if (Platser.tvinga) return NIVAER[Platser.tvinga] || NIVAER.vanlig;
   let bast = null;
   for (const q of ringar) if (!q.borta && Math.hypot(q.x - x, q.y - y) < (q.nar || RADIE) && (!bast || q.typ === 'diamant')) bast = q;

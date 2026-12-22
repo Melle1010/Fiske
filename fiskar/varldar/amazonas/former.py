@@ -325,7 +325,7 @@ class Rit(Builder):
         if m.get('lapp'): s += f'<path d="{d}" fill="none" stroke="{m["lapp"]}" stroke-width="{w*4:.1f}" stroke-linecap="round" filter="url(#b1)" opacity=".85"/>'
         s += f'<path d="{d}" fill="none" stroke="rgba(25,16,5,.72)" stroke-width="{w}" stroke-linecap="round"/><path d="{d}" fill="none" stroke="rgba(255,248,220,.45)" stroke-width="{w*1.5:.1f}" stroke-linecap="round" filter="url(#b1)" transform="translate(-3 {w*2.2:.1f})"/>'
         s += f'<path d="M {ex+2:.1f} {ey-l*.12:.1f} q {-l*.12:.1f} {l*.14:.1f} {-l*.02:.1f} {l*.3:.1f}" fill="none" stroke="rgba(25,18,5,.3)" stroke-width="2.4" stroke-linecap="round"/>'      # överkäksbenet
-        if m.get('nas', True): t = self.p['oga'][0] * .5; s += f'<ellipse cx="{F.x(t):.1f}" cy="{F.y(t, -.5):.1f}" rx="4.6" ry="3.2" fill="rgba(20,16,5,.6)"/>'
+        if m.get('nas', True): t = (self.p.get('oga') or self.p['blick'])[0] * .5; s += f'<ellipse cx="{F.x(t):.1f}" cy="{F.y(t, -.5):.1f}" rx="4.6" ry="3.2" fill="rgba(20,16,5,.6)"/>'
         return s
 
     def ogat(self, t, v, q, iris=GULD, pupill=.55, ring=None):
@@ -350,8 +350,9 @@ class Rit(Builder):
         if p.get('oga'):
             e = p['oga']; e2 = p.get('oga2'); og = (self.ogat(*e2) if e2 else '') + self.ogat(*e)
         for q in p.get('tommar', []): t, v, a, l, boj, w, c = q; fram += self.tom(F.x(t), F.y(t, v), a, l, boj, w, c)
-        s = bak + s + self.beak() + fram + ex('fram') + og + ex('sist')
-        return defs0, s
+        return self.ihop(defs0, bak, s + self.beak(), fram + ex('fram') + og + ex('sist'))
+
+    def ihop(self, defs0, bak, kropp, fram): return defs0, bak + kropp + fram
 
     def svg(self, bredd=1200, luft=26):
         defs0, s = self.bygg(); pts = self.F.bbox_pts + self.extra_pts; x0, x1, y0, y1 = min(q[0] for q in pts) - luft, max(q[0] for q in pts) + luft, min(q[1] for q in pts) - luft, max(q[1] for q in pts) + luft

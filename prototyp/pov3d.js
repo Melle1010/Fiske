@@ -331,7 +331,7 @@ const vatten = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000, 40, 40).rotate
   uniforms: {
     uT: { value: 0 }, uSpegel: { value: spegel.texture }, uNorm: { value: vagKarta() }, uDjup: { value: null }, uVarld: { value: new THREE.Vector2(1, 1) },
     uRes: { value: new THREE.Vector2(1, 1) }, uKam: { value: new THREE.Vector3() }, uSol: { value: SOL },
-    uDjupF: { value: new THREE.Color(.10, .30, .42) }, uKust: { value: new THREE.Vector4() }, uFog: { value: HORISONT }, uFogN: { value: 120 }, uFogF: { value: 760 },
+    uDjupF: { value: new THREE.Color(.10, .30, .42) }, uKust: { value: [0, 0, 0, 0] }, uFog: { value: HORISONT }, uFogN: { value: 120 }, uFogF: { value: 760 },
   },
   vertexShader: `varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
   fragmentShader: `varying vec3 vW;uniform float uT,uFogN,uFogF;uniform sampler2D uSpegel,uNorm,uDjup;uniform vec2 uRes,uVarld;uniform vec3 uKam,uSol,uDjupF,uFog;uniform vec4 uKust;
@@ -993,6 +993,7 @@ function forbered(b) {
   }
   if (varm > 1) forberedAndra();
   if (varm === 0 && window.Haj && !hajen) { byggHaj(); return; }
+  if (varm === 0 && window.Boss && !bossen) { byggBoss(); return; }      // även utan event: en sagofisk kan nappa när som helst (saga.js)
   if (varm !== 1 && window.Boss && window.Boss.nu && (!bossen || bossen.nytt())) { byggBoss(); varm = 0; return; }   // eventet kan ha börjat efter det andra
   if (varm === 0) {                         // grafikkortets program byggs i förväg (annars hackar det vid första kastet)
     varm = 1;
@@ -1084,7 +1085,10 @@ function uppdatera(t, dt) {
   if (window.Boss && window.Boss.nu) {       // bossen: skuggan i vattnet, och under kampen hela fisken
     bossLage = byggBoss().uppdatera(dt, t, stod);
     if (bossLage) rull += bossLage.gunga * .12 * Math.sin(t * 6);
-  } else if (bossen) bossen.gom();
+  } else {
+    if (bossen) bossen.gom();
+    if (f.gast) byggBoss().ladda(f.gast, 1);   // en sagofisk är på väg till kroken: bygg den medan man väntar
+  }
   kamera.updateMatrixWorld();
   himmel.position.copy(kamera.position);
   himmel.material.uniforms.uT.value = t;
@@ -1200,7 +1204,7 @@ function uppdatera(t, dt) {
   vatten.position.set(Math.round(kamera.position.x / 100) * 100, 0, Math.round(kamera.position.z / 100) * 100);
   const u = vatten.material.uniforms; u.uT.value = t; u.uKam.value.copy(kamera.position);
   const kust = window.Kuster && b.fiske.plats && b.fiske.plats.kust, kf = kust && window.Kuster.SORTER[kust.sort].farg;      // vattnet får kustområdets färg
-  if (kf) u.uKust.value.set(...kf, u.uKust.value.w); u.uKust.value.w += ((kf ? .85 : 0) - u.uKust.value.w) * Math.min(1, dt * 3);
+  if (kf) for (let i = 0; i < 3; i++) u.uKust.value[i] = kf[i]; u.uKust.value[3] += ((kf ? .85 : 0) - u.uKust.value[3]) * Math.min(1, dt * 3);
   // dimman på avstånd minskar när man är högt upp (annars blir allt grått ovanifrån)
   const dimma = Math.max(1, hNu / 8);
   scene.fog.near = 120 * dimma; scene.fog.far = 760 * dimma; u.uFogN.value = scene.fog.near; u.uFogF.value = scene.fog.far;

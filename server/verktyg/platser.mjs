@@ -1,11 +1,11 @@
 // Delar in vattnet i zoner för guld- och diamantplatserna och väljer var i varje zon de kan dyka upp. Skriver src/platsdata.js.
 // Kör när kartan har ändrats: node verktyg/platser.mjs   och sedan node verktyg/platsvagar.mjs och node platstest.mjs
 import fs from 'node:fs';
-import { strandfalt, omradesfalt, OMR } from './karta.mjs';
+import { strandfalt, omradesfalt, nabart, OMR } from './karta.mjs';
 const { bredd, hojd, fritt } = strandfalt(), omrade = omradesfalt();
 
-// Antal zoner i varje område. En zon har högst en guldplats och en diamantplats åt gången. Talen är valda så att man hittar
-// lika många som när varje spelare hade sina egna platser, i alla områden (node platstest.mjs visar det).
+// Antal zoner i varje område. En zon har högst en guldplats och en diamantplats åt gången. Hur ofta de dyker upp i varje område
+// finjusteras med TAKT i src/platser.js, så att man hittar lika många i alla områden (node platstest.mjs visar det).
 //            Hemsjön, Skogstj., Storsjön, Myrtj., Långsjön, Fjällsjön, Skärgården, Havet
 const ZONER = [2, 2, 4, 2, 3, 2, 2, 5];
 const OPPET = 420;                                 // hela skenet (radie 300) ligger i öppet vatten
@@ -13,28 +13,13 @@ const ISAR = 900;                                  // platser i olika zoner är 
 const PER_ZON = 24;                                // så många ställen att välja mellan i varje zon
 const R = 50, GB = bredd / R, GH = hojd / R;      // rutnätet som söks igenom
 
-// Går det att åka dit från starten i Hemsjön, bara genom områden som måste vara öppna? (fran i prototyp/omraden.js)
-const FRAN = [0, 0, 0, 2, 2, 4, 2, 6];
-function nabart(o) {
-  const ok = new Set([o]); for (let k = o; k; k = FRAN[k]) ok.add(FRAN[k]);
-  const nar = new Uint8Array(GB * GH), ko = [Math.floor(15600 / R) * GB + Math.floor(7000 / R)]; nar[ko[0]] = 1;
-  while (ko.length) {
-    const i = ko.pop(), x = i % GB, y = (i / GB) | 0;
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      const a = x + dx, b = y + dy, j = b * GB + a; if (a < 0 || b < 0 || a >= GB || b >= GH || nar[j]) continue;
-      const wx = (a + .5) * R, wy = (b + .5) * R; if (fritt(wx, wy) < 60 || !ok.has(omrade(wx, wy))) continue;
-      nar[j] = 1; ko.push(j);
-    }
-  }
-  return nar;
-}
 let fro = 11; const slump = () => { fro = (fro * 48271) % 2147483647; return fro / 2147483647; };
 const avst = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const runt = (x, y, r) => [0, 1, 2, 3, 4, 5, 6, 7].map(k => omrade(x + Math.cos(k * .785) * r, y + Math.sin(k * .785) * r));
 
 const mitt = [], kand = [];                        // zonernas mitt [x, y, område] och ställena i dem
 OMR.forEach((namn, o) => {
-  const nar = nabart(o), p = [];
+  const nar = nabart(o, fritt, omrade, R), p = [];
   for (let i = 0; i < nar.length; i++) {
     if (!nar[i]) continue;
     if (i % GB % 2 || ((i / GB) | 0) % 2) continue;             // var hundrade enhet räcker
@@ -73,6 +58,8 @@ fs.writeFileSync(new URL('../src/platsdata.js', import.meta.url), `// Skapad av 
 export const ZONER = [
 ${zoner.map(z => `  '${z}',`).join('\n')}
 ];
+// zonernas områden, i samma ordning som OMR i verktyg/karta.mjs
+export const OMRADE = [${mitt.map(m => m[2]).join(', ')}];
 // Allt vatten som är öppet nog för en plats, för Melvins egna platser (narmasteVatten i platser.js)
 export const VATTEN = { bredd: ${GB / 2}, langder: '${langder.join(' ')}' };
 `);

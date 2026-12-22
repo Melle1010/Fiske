@@ -1,0 +1,133 @@
+// ================= SAMLINGAR: en pokal för varje sjö =================
+// Har man fångat alla arter som finns i en sjö får man sjöns pokal, och fiskarna man fångar där är värda lite mer för alltid.
+// En art räknas var man än fångade den, så gamla sparade spel får sina pokaler direkt (utan firande, de står i Index).
+// Syns på så få ställen som möjligt: valet Sjöar i Index, en rad när man får en ny art, firandet när en sjö blir klar
+// och en liten pokal bredvid sjöns namn när man åker in i den.
+// Sparas i S.pokaler = { områdesid: när (ms) }. En pokal man har fått försvinner aldrig, inte ens om sjön får fler arter senare.
+(() => {
+const BONUS = .05;              // så mycket mer är fiskarna värda i en sjö som är klar
+const POKAL = {                 // fisken på pokalen och färgen på bandet (pokal3d.js). Ny sjö: lägg till den här och kör verktyg/rita_pokaler.js
+  hemsjon: ['abborre', '#1c58a0'], skogstjarnen: ['ruda', '#1f6f3d'], storsjon: ['gos', '#2a36b8'], myrtjarnen: ['sutare', '#54260b'],
+  langsjon: ['harr', '#0c8584'], fjallsjon: ['roding', '#2ba6cf'], skargarden: ['gadda', '#55806c'], havet: ['tonfisk', '#10206e'],
+};
+const { SP, esc } = window.SPEL, S = () => window.SPEL.S, $ = s => document.querySelector(s);
+const SJOAR = window.OMRADEN.filter(o => POKAL[o.id]).map(o => ({ id: o.id, namn: o.namn, nyans: o.nyans, arter: [...o.lista].sort((a, b) => b.vikt - a.vikt).map(x => x.art), fisk: SP[POKAL[o.id][0]], farg: POKAL[o.id][1], bild: `img/pokal/${o.id}.webp` }));
+const sjo = id => SJOAR.find(o => o.id === id);
+const har = a => !!S().idx[a.id];
+const antal = o => o.arter.filter(har).length;
+const klar = id => !!(S().pokaler && S().pokaler[id]);
+const oppen = o => !window.UPPLASNING || window.UPPLASNING.upplast(o.id);
+const procent = Math.round(BONUS * 100) + '\u00a0%';
+
+// ---------- nya pokaler ----------
+const ko = [];                  // sjöar som ska firas efter fångstkortet
+function kolla(tyst) {
+  for (const o of SJOAR) if (!klar(o.id) && antal(o) >= o.arter.length) {
+    (S().pokaler = S().pokaler || {})[o.id] = Date.now(); if (!tyst) ko.push(o);
+    if (window.Dagbok) window.Dagbok.skriv('pokal', o.id);
+  }
+}
+kolla(true);
+async function fira() { while (ko.length) await fest(ko.shift()); }
+
+// ---------- färger ----------
+const bland = (hex, mot, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - k) + parseInt(mot.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
+const farger = o => `--sj1:${bland(o.nyans, o.farg, .7)};--sj2:${bland(o.nyans, '#000000', .1)};--sjk:${bland(o.nyans, '#000000', .45)}`;
+// Bägaren blir guld nerifrån och upp medan samlingen växer (skuggan bakom, guldet framför, klippt). Fisken överst är kvar som skugga tills den sista arten är fångad
+const pokalbild = o => { const k = klar(o.id) ? 1 : antal(o) / o.arter.length; return `<span class="pokal"><img src="${o.bild}" alt="" draggable="false">${k ? `<img src="${o.bild}" alt="" draggable="false" style="clip-path:inset(${k < 1 ? 92 - 48 * k : -3}% 0 0)">` : ''}</span>`; };
+const las = '<svg class="sjo-las" viewBox="0 0 24 24" aria-label="Låst"><path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="2.6"/><rect x="4.5" y="10.5" width="15" height="11" rx="3" fill="currentColor"/></svg>';
+
+// ---------- Sjöar i Index ----------
+function kort() {
+  return SJOAR.map(o => {
+    const n = antal(o), k = klar(o.id), kvar = o.arter.filter(a => !har(a));
+    const under = k ? `<span class="sjo-text">Fisken är värd ${procent} mer</span>` : kvar.length <= 3 ? `<span class="sjo-kvar"><b>Bara ${kvar.length} kvar</b>${kvar.map(a => `<img src="${a.img}" alt="">`).join('')}</span>` : '';
+    return `<button class="sjo ${k ? 'full' : ''} ${oppen(o) ? '' : 'last'}" data-sjo="${o.id}" style="${farger(o)}">${pokalbild(o)}
+      <span class="sjo-info"><b class="sjo-namn">${esc(o.namn)}${oppen(o) ? '' : las}</b><span class="sjo-tal">${k ? `Alla ${o.arter.length} arter fångade` : `${n} av ${o.arter.length} arter`}</span>
+      <span class="minibar"><i style="width:${k ? 100 : n / o.arter.length * 100}%"></i></span>${under}</span></button>`;
+  }).join('');
+}
+function oppna(id) {
+  const o = sjo(id), n = antal(o), k = klar(id), el = document.createElement('div');
+  el.className = 'skym';
+  el.innerHTML = `<div class="blad sjo-blad ${k ? 'full' : ''}" role="dialog" aria-label="${esc(o.namn)}" style="${farger(o)}">
+    <button class="rund stang" aria-label="Stäng"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    ${pokalbild(o)}<h3>${esc(o.namn)}</h3>
+    <div class="prog-rad"><span>${n} av ${o.arter.length} arter</span><span>${Math.floor(n / o.arter.length * 100)} %</span></div><div class="prog"><i style="width:${n / o.arter.length * 100}%"></i></div>
+    <p class="sjo-lofte">${k ? `Fiskarna du fångar här är värda ${procent} mer, för alltid.` : `Fånga alla så får du pokalen, och fiskarna här blir värda ${procent} mer.`}</p>
+    <div class="sjo-arter">${o.arter.map(a => `<button data-art="${a.id}" class="${har(a) ? '' : 'okand'} ${har(a) && /[^ ]{11}/.test(a.namn) ? 'lang' : ''}"><img src="${a.img}" alt=""><span>${har(a) ? esc(a.namn) : '???'}</span></button>`).join('')}</div></div>`;
+  el.addEventListener('click', e => { const a = e.target.closest('[data-art]'); if (a) window.SPEL.visaArt(a.dataset.art); else if (e.target === el || e.target.closest('.stang')) el.remove(); });
+  $('#lager').appendChild(el);
+}
+$('#idxGrid').addEventListener('click', e => { const b = e.target.closest('[data-sjo]'); if (b) oppna(b.dataset.sjo); });
+
+// raden på "NY ART!": hur långt man har kommit i sjön där fisken fångades
+function rad(f) {
+  const o = sjo(f.omrade) || SJOAR.find(o => o.arter.some(a => a.id === f.sp)); if (!o || !o.arter.some(a => a.id === f.sp)) return '';
+  return `<p class="saml-rad"><img src="${o.bild}" alt=""><b>${antal(o)}</b> av ${o.arter.length} i ${esc(o.namn)}</p>`;
+}
+// sjöns namn när man åker in i den (omraden.js)
+function skylt(el, id) { const k = klar(id); el.classList.toggle('pokal-namn', k); if (k) el.style.setProperty('--pokal', `url(${sjo(id).bild})`); }
+
+// ---------- firandet ----------
+// Sjöns alla fiskar simmar in i en virvel, det blixtrar till och pokalen stiger upp i mitten. Fiskarna fortsätter att simma runt den.
+const T = { fram: 2.3, snurr: 2.6 };      // sekunder: när pokalen kommer, och hur länge den snurrar innan den stannar med skylten framåt
+const MAX_FISK = 26;
+const slump = (a, b) => a + Math.random() * (b - a), klamp = (x, a, b) => Math.max(a, Math.min(b, x));
+function fest(o) {
+  return new Promise(async res => {
+    const { LJ, burst } = window.SPEL, lugn = matchMedia('(prefers-reduced-motion: reduce)').matches, el = document.createElement('div');
+    el.className = 'skym mork saml-fest'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', o.namn + ' är klar'); el.style.cssText = farger(o);
+    el.innerHTML = `<div class="saml-scen"><div class="saml-sken"></div><div class="stralar"></div><canvas></canvas></div>
+      <div class="saml-info"><div class="stampel">${esc(o.namn)}</div><h3>Alla ${o.arter.length} arter fångade!</h3><p>Fiskarna du fångar här är nu <br>värda ${procent} mer, för alltid.</p><button class="knapp gron"><span>Härligt!</span></button></div>`;
+    $('#lager').appendChild(el);
+    const scen = el.querySelector('.saml-scen'), cv = el.querySelector('canvas'), st = el.querySelector('.stampel');
+    const plats = el.querySelector('.saml-info').clientWidth; if (st.scrollWidth > plats) st.style.fontSize = Math.floor(parseFloat(getComputedStyle(st).fontSize) * plats / st.scrollWidth) + 'px';      // Skogstjärnen
+    // 3D-pokalen laddas medan fiskarna simmar in. Går det inte visas bilden i stället
+    let P = null; const laddar = window.Pokal3D ? window.Pokal3D.visa(cv, { namn: o.namn, farg: o.farg, bild: o.fisk.img }) : Promise.resolve(null);
+    laddar.then(p => { P = p; if (!p) { const i = new Image(); i.src = o.bild; i.alt = ''; cv.replaceWith(i); } else if (!el.isConnected) p.stoppa(); });
+
+    const visas = o.arter.length <= MAX_FISK ? o.arter : [...o.arter].sort(() => Math.random() - .5).slice(0, MAX_FISK);
+    const fiskar = visas.map((a, i) => {
+      const im = new Image(); im.src = a.img; im.alt = ''; im.className = 'saml-fisk'; scen.appendChild(im);
+      return { im, v: i / visas.length * Math.PI * 2 + slump(-.12, .12), y: ((i * .618) % 1) * 1.7 - 1, r: slump(.84, 1.08), sen: slump(0, .5), g: slump(0, 6) };
+    });
+    let start = performance.now(), hopp = 0, framme = false, slut = false;
+    const fram = () => {
+      framme = true; el.classList.add('fram'); LJ.niva(5); LJ.fyrverkeri();
+      document.getElementById('blixt').animate([{ opacity: .9 }, { opacity: 0 }], { duration: 550, easing: 'ease-out' });
+      const r = scen.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+      burst(x, y, 90, { farger: ['#f7c948', '#fff1a8', '#ffffff', o.farg], fart: 15, upp: 4, liv: 120 }); burst(x, y, 34, { farger: ['#fff7c2'], form: 'stjarna', fart: 10, g: .04, st: 10, liv: 90 });
+    };
+    if (lugn) hopp = T.fram + T.snurr; else LJ.forvantan(T.fram);
+    const steg = () => {
+      if (slut) return;
+      const t = (performance.now() - start) / 1000 + hopp, B = scen.clientWidth, H = scen.clientHeight, br = Math.min(B, 620) * (B > 500 ? .15 : .21) * (visas.length > 18 ? .82 : 1), nu = lugn ? T.fram : t;
+      // virveln: fort i början, sedan lugnt. fart = varv per sekund runt pokalen, integrerat till en vinkel
+      const vinkel = .32 * nu + 3.4 * (1 - Math.exp(-nu * 1.05)), in_ = klamp(nu / T.fram, 0, 1), rx = Math.min(B * .5 - br * .42, 330) * (1 + 1.5 * (1 - in_) ** 2) * (framme ? 1 : 1 - .42 * klamp((in_ - .72) / .28, 0, 1) ** 2);
+      // medan de simmar in är fiskarna större och mitt på skärmen, sedan ger de plats åt pokalen
+      const l = lugn ? 1 : klamp((nu - T.fram + .15) / .9, 0, 1), ner = (1 - l * l * (3 - 2 * l)), stor = 1 + .75 * ner, mitt = ner * Math.max(0, el.clientHeight / 2 - scen.offsetTop - H / 2);
+      for (const f of fiskar) {
+        const v = f.v + vinkel, z = Math.sin(v), k = .74 + .26 * z, vand = -z, sx = Math.sign(vand || 1) * Math.max(.16, Math.min(1, Math.abs(vand) * 1.6));
+        const x = Math.cos(v) * rx * f.r, y = f.y * H * (.36 + .1 * ner) + z * H * .06 + mitt + Math.sin(nu * 1.6 + f.g) * 5;
+        f.im.style.width = br + 'px'; f.im.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%) scale(${sx * k * stor},${k * stor})`;
+        f.im.style.zIndex = z > 0 ? 3 : 1; f.im.style.opacity = klamp((nu - f.sen) / .5, 0, 1) * (z > 0 ? 1 : .55 + .45 * (z + 1));
+      }
+      if (t >= T.fram && !framme && (P || t > T.fram + 1.5 || !cv.isConnected)) { hopp -= t - T.fram; fram(); }      // väntar in 3D-pokalen om telefonen är långsam
+      if (framme && P) {
+        const p = klamp((t - T.fram) / T.snurr, 0, 1), kvar = (1 - p) ** 3, vagg = klamp((t - T.fram - T.snurr) / 2, 0, 1);
+        P.rita(t, lugn ? 0 : -kvar * Math.PI * 7 + Math.sin((t - T.fram - T.snurr) * .7) * .5 * vagg, lugn ? 0 : 1.3 * Math.exp(-(t - T.fram) * 2.6));
+      }
+      if (!(lugn && framme && P)) requestAnimationFrame(steg);
+    };
+    requestAnimationFrame(steg);
+    const klart = () => { if (slut) return; slut = true; el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'forwards' }).finished.then(() => { el.remove(); if (P) P.stoppa(); res(); }); };
+    el.addEventListener('click', e => {
+      if (e.target.closest('button')) { if (framme) klart(); }
+      else if (!framme) hopp += Math.max(0, T.fram - (performance.now() - start) / 1000 - hopp);      // ett tryck hoppar över virveln
+    });
+  });
+}
+
+window.Samlingar = { SJOAR, bonus: id => klar(id) ? 1 + BONUS : 1, klar, antal: id => antal(sjo(id)), kolla: () => kolla(), fira, fest: id => fest(sjo(id)), kort, oppna, rad, skylt };
+})();

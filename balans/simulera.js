@@ -31,6 +31,10 @@ const niva = S => Math.floor((1 + Math.sqrt(1 + (S.xp + (S.omr.size - 1) * XP.XP
 const NIVAER = vm.runInContext('(' + /const NIVAER = (\{.*?\} \})/.exec(P('boss.js'))[1] + ')', ctx), bossNiva = () => Math.random() < 1 / 8 ? NIVAER[3] : NIVAER[Math.random() < .5 ? 1 : 2];      // som autoNiva i boss.js
 const BOSS_TID = n => 60 + 45 * n.ork + 8;    // åka dit, kampen och kortet
 
+// sagofiskarna (saga.js): kommer i stället för en vanlig fisk, värda efter leveln. SAGA=0 räknar utan dem
+vm.runInContext(P('saga.js'), ctx);
+const SAGOR = ctx.window.Saga, SAGA = process.env.SAGA !== undefined ? +process.env.SAGA : SAGOR.CHANS, SAGA_TID = 26 + 8;    // tre drag och kortet
+
 // det slumpade eventet varannan timme (AUTO i live.js), räknat i speltid. EVENT=0 räknar utan. Medvind och Snabbare level räknas inte
 const EVENT = process.env.EVENT === '0' ? null : vm.runInNewContext('(' + /const AUTO = (\{[\s\S]*?\} \});/.exec(P('live.js'))[1] + ')');
 function handelse(S) {
@@ -42,6 +46,9 @@ function handelse(S) {
 const medEvent = (pl, e) => { const p = e.diamantfiske ? PL.diamant : e.guldfiske && pl === PL.vanlig ? PL.guld : pl, x = v => 1 + (v || 0);
   return { ...p, tur: p.tur * x(e.extratur), storlek: p.storlek * x(e.storfisk), napp: p.napp * x(e.napp), art: x(e.arttur), nyart: x(e.nyaarter), variant: x(e.varianter), bonus: x(e.stjarnfall), pris: x(e.fiskpris) }; };
 const rea = (e, kat) => 1 - (e.allrea || e[kat] || 0);
+
+// pokalerna (samlingar.js): så mycket mer är fiskarna värda i en sjö där alla arter är fångade. POKAL=0 räknar utan dem
+const POKAL = process.env.POKAL !== undefined ? +process.env.POKAL : +(/const BONUS = ([\d.]+)/.exec(P('samlingar.js'))[1]);
 
 // ---------- samma fångstlogik som app.js rollCatch/skapaFisk/niva ----------
 function valj(lista, nyckel, faktor) {
@@ -66,7 +73,7 @@ function fanga(om, spo, bete, plats, arter) {
 }
 const antalFiskar = (spo, bete) => { let n = 1; const f = spo.fler; if (!f) return 1; while (n < f.max && Math.random() < f.chans + (bete.fler || 0)) n++; return n; };
 // andel av kasten på guld- och diamantplatser (platser.js): en vanlig spelare åker till ringarna när de dyker upp. node server/platstest.mjs mäter den
-const ANDEL = { guld: +(process.env.GULD || .09), diamant: +(process.env.DIAMANT || .024) };
+const ANDEL = { guld: +(process.env.GULD || .086), diamant: +(process.env.DIAMANT || .023) };
 const slumpPlats = () => { const r = Math.random(); return r < ANDEL.diamant ? PL.diamant : r < ANDEL.diamant + ANDEL.guld ? PL.guld : PL.vanlig; };
 // sekunder för ett kast: sikta + kasta + vänta + reagera + drill + siluett + kort(en per fisk)
 const KORT = [2.6, 2.8, 3.2, 3.6, 5.2, 6.2, 7.5];
@@ -85,7 +92,7 @@ function ev(om, spo, bete) {
 const ARTER_I = om => om.lista.map(x => x.id);
 
 function spela(utskrift) {
-  const S = { kr: 0, t: 0, arter: new Set(), kombon: new Set(), xp: 0, spo: U.SPON[0], bat: U.BATAR[0], evStart: Math.random() * 2, beten: new Set(['mask']), omr: new Set(['hemsjon']), akv: [], logg: [] };
+  const S = { kr: 0, t: 0, arter: new Set(), kombon: new Set(), xp: 0, spo: U.SPON[0], bat: U.BATAR[0], evStart: Math.random() * 2, beten: new Set(['mask']), omr: new Set(['hemsjon']), akv: [], logg: [], pokaler: {} };
   const OMRK = id => K.OMRADEN.find(o => o.id === id);
   const SPILL = 1.15;   // en vanlig spelare är inte perfekt: menyer, åka runt, titta på index
   let plats = slumpPlats(), platsTid = 0, kast = 0;
@@ -115,6 +122,11 @@ function spela(utskrift) {
       if (S.akv.length < AKV.platser) S.akv.push(pris); else { const min = Math.min(...S.akv); if (pris > 3 * min) { S.akv[S.akv.indexOf(min)] = pris; S.kr += min; } else S.kr += pris; }
       continue;
     }
+    if (Math.random() < SAGA) {
+      const pris = BV.BOSS_SNITT(niva(S)) * SAGOR.VARDE * (.7 + .6 * Math.random()); S.sagor = (S.sagor || 0) + 1; S.sagaKr = (S.sagaKr || 0) + pris; S.xp += XP.XP_FISK.l + (S.sagor <= SAGOR.FISKAR.length ? XP.XP_ART : 0); S.t += (2.5 + Math.random() * 4.5 + 2.2 + SAGA_TID) * SPILL;
+      if (S.akv.length < AKV.platser) S.akv.push(pris); else { const min = Math.min(...S.akv); if (pris > 3 * min) { S.akv[S.akv.indexOf(min)] = pris; S.kr += min; } else S.kr += pris; }
+      continue;
+    }
     const lott = hand.hajfri ? 1 : Math.random();
     if (lott < MORK) {
       S.morka = (S.morka || 0) + 1; S.t += (2.5 + Math.random() * 4.5 + 2.2 + HAJ_TID) * SPILL;
@@ -135,6 +147,7 @@ function spela(utskrift) {
       continue;
     }
     const har = medEvent(plats, hand), antal = antalFiskar(S.spo, bast.b), fiskar = Array.from({ length: hand.flerfisk ? Math.max(antal, Math.min(5, antal + hand.flerfisk)) : antal }, () => fanga(bast.om, S.spo, bast.b, har, S.arter));
+    if (S.pokaler[bast.om.id]) for (const f of fiskar) f.pris = Math.round(f.pris * (1 + POKAL));
     const dt = kastTid(S.spo, har, fiskar, bast.b) * SPILL; S.t += dt; kast++;
     for (const f of fiskar) {
       if (!S.arter.has(f.sp)) S.xp += XP.XP_ART; if (!S.kombon.has(f.kombo)) S.xp += XP.XP_KOMBO; S.xp += XP.XP_FISK[SP[f.sp].r]; S.kombon.add(f.kombo);
@@ -144,6 +157,7 @@ function spela(utskrift) {
       else { const min = Math.min(...S.akv); if (f.pris > min * 1.0 && f.pris > 3 * min) { S.akv[S.akv.indexOf(min)] = f.pris; S.kr += min; } else S.kr += f.pris; }
       S.salj = (S.salj || 0) + f.pris;
     }
+    for (const o of K.OMRADEN) if (!S.pokaler[o.id] && o.lista.every(x => S.arter.has(x.id))) S.pokaler[o.id] = S.t / 3600;
     const ak = S.akv.reduce((a, b) => a + b, 0) * AKV.ranta * dt / 60 * (1 + (hand.akvarium || 0)); S.kr += ak; S.akvTot = (S.akvTot || 0) + ak;
   }
   S.kast = kast;
@@ -157,7 +171,9 @@ console.log('Spelare som fick en nästan omöjlig variant:', res.filter(r => r.b
 const r = res[N >> 1];
 if (HAJ) console.log('Vita hajar per spelare:', (res.reduce((s, x) => s + (x.hajar || 0), 0) / N).toFixed(0), ' fiskar för', Math.round(res.reduce((s, x) => s + (x.hajKr || 0), 0) / N), 'kr togs ur akvariet i snitt');
 if (BOSS) console.log('Bossar per spelare:', (res.reduce((s, x) => s + (x.bossar || 0), 0) / N).toFixed(1), ' värda', Math.round(res.reduce((s, x) => s + (x.bossKr || 0), 0) / N), 'kr i snitt');
+if (SAGA) console.log('Sagofiskar per spelare:', (res.reduce((s, x) => s + (x.sagor || 0), 0) / N).toFixed(1), ' värda', Math.round(res.reduce((s, x) => s + (x.sagaKr || 0), 0) / N), 'kr i snitt');
 if (MORK) console.log('Mörka hajar per spelare:', (res.reduce((s, x) => s + (x.morka || 0), 0) / N).toFixed(1), ' fiskar för', Math.round(res.reduce((s, x) => s + (x.morkKr || 0), 0) / N), 'kr togs i snitt');
+console.log('Pokaler när allt är köpt (andel av spelarna):', K.OMRADEN.map(o => { const t = res.map(x => x.pokaler[o.id]).filter(Boolean).sort((a, b) => a - b); return `${o.namn} ${Math.round(t.length / N * 100)} %${t.length ? ` (efter ${t[t.length >> 1].toFixed(1)} h)` : ''}`; }).join(', '));
 if (GULDHAJ) console.log('Guldhajar per spelare:', (res.reduce((s, x) => s + (x.guldhajar || 0), 0) / N).toFixed(0), ' som tog', Math.round(res.reduce((s, x) => s + (x.guldKr || 0), 0) / N), 'kr i snitt');
 console.log('Kast:', r.kast, ' arter:', r.arter.size, ' fångat för', Math.round(r.salj), 'kr, akvariet gav', Math.round(r.akvTot), 'kr');
 for (const [h, namn] of r.logg) console.log(h.toFixed(2).padStart(6), 'h ', namn);

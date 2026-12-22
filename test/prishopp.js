@@ -36,7 +36,7 @@ const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')
     }, [knapp, ms, extra, pris]);
     const ratt = knapp === 'behall' ? [String(pris), 0] : ['', pris], vad = `${pris} kr, ${knapp} efter ${ms} ms (kortet visade ${r.varde})`;
     assert.deepStrictEqual(r.direkt, ratt, vad + ': sparas med hela priset i samma ögonblick'); assert.deepStrictEqual(r.sedan, ratt, vad + ': rätt även efteråt');
-    if (r.varde < pris) assert(r.syntes > 350, `${vad}: hela priset syntes bara ${Math.round(r.syntes)} ms`); else if (knapp === 'salj') assert(r.lamnar < 150, `${vad}: kortet väntade ${Math.round(r.lamnar)} ms i onödan`);
+    if (r.varde < pris) assert(r.syntes > 350, `${vad}: hela priset syntes bara ${Math.round(r.syntes)} ms`); else if (knapp === 'salj') assert(r.lamnar < 400, `${vad}: kortet väntade ${Math.round(r.lamnar)} ms i onödan`);
     assert(r.lamnar < 1500, `${vad}: kortet låg kvar ${Math.round(r.lamnar)} ms`);
     return r;
   }

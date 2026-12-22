@@ -57,7 +57,7 @@ I Butik, under Båtar, designar man sin båt i 3D med färger, mönster, flaggor
 
 ## Pokaler för hela samlingar
 
-Har man fångat alla arter som finns i en sjö får man sjöns pokal, och fiskarna man fångar där är värda 5 % mer för alltid (`BONUS` i `prototyp/samlingar.js`).
+Har man fångat alla arter som finns i en sjö får man sjöns pokal, och varje pokal gör alla fiskar man fångar värda 5 % mer, för alltid och i alla sjöar (`BONUS` i `prototyp/samlingar.js`). Procenten läggs ihop, så alla åtta pokaler ger 40 %. Det gäller även bossar och sagofiskar, men inte fiskar man redan har fångat.
 
 - En art räknas var man än fångade den. Gamla sparade spel får därför sina pokaler direkt, utan firande.
 - Det syns bara på fyra ställen: fliken **Troféer** i Index, en rad när man får en ny art, firandet när sjön blir klar, och sjöns namn i guld när man åker in i den.

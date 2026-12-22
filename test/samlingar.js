@@ -1,5 +1,5 @@
 // Kontrollerar pokalerna för hela samlingar (prototyp/samlingar.js): att gamla sparade spel får sina pokaler utan firande, att den sista arten
-// ger pokalen och firandet, att fiskarna sedan är värda mer bara i den sjön, och att en pokal aldrig försvinner. Kör: node test/samlingar.js (Playwright, cirka 15 s).
+// ger pokalen och firandet, att alla fiskar sedan är värda mer i alla sjöar (även bossar och sagofiskar), att pokalerna läggs ihop, och att en pokal aldrig försvinner. Kör: node test/samlingar.js (Playwright, cirka 15 s).
 const { chromium } = require('playwright'), assert = require('assert'), fs = require('fs'), path = require('path'), http = require('http');
 const rot = path.join(__dirname, '..', 'prototyp'), MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', png: 'image/png', webp: 'image/webp' };
 const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')[0].slice(1) || 'index.html'; try { d = fs.readFileSync(path.join(rot, fil)); } catch (e) { s.writeHead(404); s.end(); return; } s.writeHead(200, { 'content-type': MIME[fil.split('.').pop()] || 'application/octet-stream' }); s.end(d); });
@@ -33,7 +33,7 @@ const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')
     await s.evaluate(() => document.querySelector('.saml-fest').click());      // hoppar över virveln
     await s.waitForSelector('.saml-fest.fram', { state: 'attached', timeout: 15000 }); await s.evaluate(() => document.querySelector('.saml-fest .knapp').click());
     await s.waitForFunction(() => window.__klar, null, { timeout: 5000 }); assert.strictEqual(await s.evaluate(() => document.querySelectorAll('#lager > *').length), 0);
-    assert.strictEqual(await snittpris(s, 'hemsjon'), Math.round(fore * 1.05), 'fem procent mer'); assert.strictEqual(await snittpris(s, 'havet'), fore, 'bara i den sjön');
+    assert.strictEqual(await snittpris(s, 'hemsjon'), Math.round(fore * 1.05), 'fem procent mer'); assert.strictEqual(await snittpris(s, 'havet'), Math.round(fore * 1.05), 'i alla sjöar');
     const sparat = await s.evaluate(() => JSON.parse(localStorage.getItem('fiske-prototyp-v1'))); assert(sparat.pokaler.hemsjon > 0); assert.strictEqual(sparat.pengar, 777); assert.strictEqual(sparat.hink.length, 1);
     assert.deepStrictEqual(await s.evaluate(() => Dagbok.ko.filter(r => r[1] === 'pokal').map(r => r[2])), [['hemsjon']], 'pokalen skrivs i loggen, en gång');
     await s.reload(); await s.waitForFunction(() => window.Samlingar); assert.strictEqual(await s.evaluate(() => Samlingar.klar('hemsjon') && !document.querySelector('.saml-fest')), true);
@@ -47,7 +47,21 @@ const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')
     await s.evaluate(() => { Samlingar.fest('havet'); }); await s.waitForSelector('.saml-fest.fram', { timeout: 15000 });
   })(), (async () => {                // en pokal är för alltid, även om en art skulle saknas, och trasig data stoppar inget
     const s = await oppna(HEM.slice(0, 5), { pokaler: { hemsjon: 1000 } }); assert.strictEqual(await s.evaluate(() => Samlingar.klar('hemsjon')), true);
-    const t = await oppna(HEM.slice(0, 5), { pokaler: 'x' }); assert.strictEqual(await t.evaluate(() => Samlingar.klar('hemsjon')), false);
+    const t = await oppna(HEM.slice(0, 5), { pokaler: 'x' }); assert.strictEqual(await t.evaluate(() => Samlingar.klar('hemsjon') || Samlingar.bonus() !== 1), false);
+    // pokalerna läggs ihop, och gäller även utan område, för bossar och för sagofiskar. Fiskar man redan har ändras inte
+    const v = await s.evaluate(() => {
+      const S = SPEL.S, alla = Object.fromEntries(Samlingar.SJOAR.map(o => [o.id, 1])), R = Math.random, ut = {}; S.hink = [{ uid: 1, sp: 'karp', storlek: 'normal', look: 'vanlig', orig: 'vanlig', kg: 9, pris: 100, t: 1 }];
+      for (const [n, p] of [['inga', {}], ['tva', { hemsjon: 1, havet: 1 }], ['alla', alla]]) {
+        S.pokaler = p; Math.random = () => .4; const vanlig = Fiske.rollCatch(null, 'legend', 'mask').pris; Math.random = R;
+        ut[n] = { bonus: Samlingar.bonus(), vanlig, boss: Fiske.bossFisk(Boss.BOSSAR.storgadda, 'prov', 2).pris, saga: Fiske.sagoFisk(Saga.FISKAR[0], 'prov').pris, hink: S.hink[0].pris, text: Samlingar.topp().match(/class="sub">(.*?)</)[1].replace(/\u00a0/g, ' ') };
+      }
+      return ut;
+    });
+    for (const [n, x] of [['tva', 1.1], ['alla', 1.4]]) {
+      assert(Math.abs(v[n].bonus - x) < 1e-9); assert.strictEqual(v[n].vanlig, Math.round(v.inga.vanlig * x)); assert.strictEqual(v[n].hink, 100);
+      for (const k of ['boss', 'saga']) assert(Math.abs(v[n][k] - v.inga[k] * x) <= 12, `${k}: ${v.inga[k]} blev ${v[n][k]}`);
+    }
+    assert.match(v.inga.text, /alla fiskar du fångar blir värda 5 % mer/); assert.match(v.tva.text, /är värda 10 % mer. Varje ny pokal ger 5 % till/); assert.match(v.alla.text, /alla troféer! Alla fiskar du fångar är värda 40 % mer/);
   })()]);
   assert.deepStrictEqual(fel, []); await wb.close(); server.close(); console.log('Samlingarna: alla prov går igenom');
 })().catch(e => { console.error(e); process.exit(1); });

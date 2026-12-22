@@ -15,7 +15,8 @@ kvar på GitHub Pages.
 - `../prototyp/online.js`: spelets del. Ansluter tyst 1,5 s efter start. Går det inte fortsätter spelet som single player, och
   nya försök görs efter 3 s, 6 s, 12 s … som mest var femte minut.
 - `test.mjs`: test av servern, se överst i filen. `namntest.mjs`: test av namnfiltret, även mot alla namn som spelet kan slumpa.
-  `botttest.mjs`: kör bottarna i många timmar och kollar att de håller sig på vattnet och i öppna områden (behöver ingen server).
+  `botttest.mjs`: kör bottarna i många timmar, i början, mitten och slutet av spelet, och kollar att de håller sig på vattnet och i öppna
+  områden och att alla klarar hela spelet (behöver ingen server).
   `platstest.mjs`: guld- och diamantplatserna, och att de är lika sällsynta som förut (behöver ingen server).
   `bosstest.mjs`: att servern och spelet alltid menar samma boss på samma ställe (behöver ingen server).
 
@@ -35,11 +36,16 @@ loggar in där den var sist. De byts en i taget. De har olika favoritsjöar, tem
   inget från spelarna. Vägarna dit står i `src/platsvagar.js`, skapad av `verktyg/platsvagar.mjs`.
 - Är en boss framme åker de dit på samma sätt, högst tre åt gången (`VID_BOSS`). De märker den vid olika tid (`BOSS_DROJ`), kämpar 2 till 4 gånger
   i ungefär en minut (`FORSOK`, `KAMP`) och åker sedan vidare. Varje bott fångar samma boss högst en gång. En bott som inte har öppnat området hittar bossen i Hemsjön, precis som en spelare.
+  Tre av bossens ställen i Skärgården och Havet når de inte, och då struntar de i den.
 - Level, båt och öppna områden följer av hur många timmar en bott har "spelat". `start` i `BOTTAR` är timmarna från början och
-  `takt` hur snabbt den kommer framåt. `tak` är så långt den kommer som mest, och alla tak ligger under Fjällsjön. Höj `OMGANG` om
-  alla ska börja om från `start`. Siffrorna för vad man hinner på en timme kommer från `balans/simulera.js`.
+  `takt` hur snabbt den kommer framåt jämfört med en vanlig spelare. Det finns inget tak (Melvin 2026-12-22): efter ungefär 29 timmar
+  (`KLART`) har den klarat hela spelet, och leveln fortsätter uppåt efter det. Med 3 timmar per dygn tar det två till fyra veckor.
+  Vill man stoppa en bott går det i dashboarden. Höj `OMGANG` om alla ska börja om från `start`. Siffrorna för vad man hinner på en
+  timme (`XP`, `BATAR`, `OPPNA`) kommer från `balans/simulera.js`. Ändra dem inte så att en bott tappar level eller båt.
+- En bott håller till i samma område i 8 till 30 minuter (`HEMMA`) och väljer sedan ett nytt (`valjHem`): helst en favoritsjö eller det
+  område som den låste upp senast, och hellre ett där det inte redan är många bottar. Är det långt bort åker den hela vägen dit.
 - När ingen har varit inne på minst 15 minuter räknas pass på 20 minuter fram för tiden som gått, cirka 3 timmar per dygn.
-- Är någon alltid inne går det långsammare framåt efter 3 timmar, annars hade alla nått sina tak efter några dagar.
+- Är någon alltid inne går det långsammare framåt efter 3 timmar, annars hade alla klarat spelet på ett par dygn.
 - Timmarna sparas i objektets lagring (nyckeln `bottar`) var femte minut och när den sista spelaren går.
 - Namnrutan i spelet visar inte att det är en bott. `VISA_BOTT = true` visar "Bott" före leveln.
 - Har kartan ändrats: `node verktyg/rutter.mjs` (ungefär två minuter), `node verktyg/platser.mjs`, `node verktyg/platsvagar.mjs`,

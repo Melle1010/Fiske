@@ -201,39 +201,122 @@ function ritaBojlinje(ctx, s, t) {
   }
   ctx.globalAlpha = 1;
 }
-// var skylten med områdets namn ska stå (i världen)
-function skyltPunkt(s) {
-  if (!s.o.boj) return { x: s.mx, y: s.my };
-  let bast = null;
-  for (const b of s.boj) if (!bast || Math.abs(b.y - B.bat.y) < Math.abs(bast.y - B.bat.y)) bast = b;
-  return bast ? { x: bast.x, y: bast.y } : { x: s.mx, y: B.bat.y };
+// ---------------- skyltarna med områdets namn ----------------
+// En liten träskylt som står på land bredvid bommen, så att båten aldrig åker över den. Hänglåset är stängt tills man har allt
+// som krävs för fiskekortet, då blir det grönt och öppet. Trycker man på skylten visas fiskekortet.
+const SKYLT_H = 28, SKYLT_RAND = 14, STOLPE = 10;   // brädans höjd, luft runt den i bilden (lås och skugga) och stolparna under, i px på en vanlig telefon
+const SKYLT_TEXT = '900 16px Nunito, system-ui, sans-serif';
+const BOJ_SKYLT = 3000;     // ute till havs är bojlinjen lång: flera skyltar med minst så långt emellan (världsenheter)
+let skyltar = [];           // skärmrutor för skyltarna (för tryck)
+let skyltBilder = {};       // färdigritade skyltar, så att träet och texten bara ritas en gång
+let bredder = {};           // textens bredd mäts en gång per namn (och igen när typsnittet har laddats)
+if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => { bredder = {}; skyltBilder = {}; });
+const matt = document.createElement('canvas').getContext('2d');
+function skyltBredd(o) {
+  if (!(o.id in bredder)) { matt.font = SKYLT_TEXT; bredder[o.id] = Math.ceil(matt.measureText(o.namn).width) + 34; }
+  return bredder[o.id];
 }
-let skyltar = [];   // skärmrutor för skyltarna (för tryck)
-// textens bredd mäts en gång per text (och igen när typsnittet har laddats)
-let bredder = {};
-if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => { bredder = {}; });
-function textBredd(ctx, font, text) {
-  const k = font + text;
-  if (!(k in bredder)) { ctx.font = font; bredder[k] = ctx.measureText(text).width; }
-  return bredder[k];
+function ritaLas(c, x, y, oppet) {
+  c.fillStyle = 'rgba(20,12,4,.35)'; c.beginPath(); c.arc(x + 1, y + 2, 11, 0, 6.3); c.fill();
+  c.fillStyle = oppet ? '#2a8f48' : '#fff6e2'; c.beginPath(); c.arc(x, y, 11, 0, 6.3); c.fill();
+  c.strokeStyle = oppet ? '#fff' : '#5a3a1e'; c.lineWidth = 1.6; c.stroke();
+  const f = oppet ? '#fff' : '#5a3a1e';
+  c.strokeStyle = f; c.lineWidth = 2; c.lineCap = 'round';
+  c.beginPath();
+  if (oppet) { c.moveTo(x - 3, y - .5); c.lineTo(x - 3, y - 3.5); c.arc(x, y - 3.5, 3, Math.PI, -.35); }   // bygeln har släppt på ena sidan
+  else { c.moveTo(x - 3, y - .5); c.lineTo(x - 3, y - 2.5); c.arc(x, y - 2.5, 3, Math.PI, 0); c.lineTo(x + 3, y - .5); }
+  c.stroke();
+  c.fillStyle = f; c.beginPath(); c.roundRect(x - 5, y - 1, 10, 7.5, 2); c.fill();
+}
+function skyltBild(o, ok, skala) {
+  const nyckel = o.id + ok + skala.toFixed(2);
+  if (skyltBilder[nyckel]) return skyltBilder[nyckel];
+  const w = skyltBredd(o), h = SKYLT_H, R = SKYLT_RAND, duk = document.createElement('canvas'), c = duk.getContext('2d');
+  duk.width = Math.ceil((w + 2 * R) * skala); duk.height = Math.ceil((h + 2 * R) * skala);
+  c.scale(skala, skala); c.translate(R, R);
+  const stolpe = x => {
+    c.fillStyle = 'rgba(10,20,10,.28)'; c.beginPath(); c.ellipse(x + 5, h + STOLPE - 1, 8, 3, 0, 0, 6.3); c.fill();
+    const g = c.createLinearGradient(x - 3.5, 0, x + 3.5, 0); g.addColorStop(0, '#9a7048'); g.addColorStop(1, '#4a2f18');
+    c.fillStyle = g; c.beginPath(); c.roundRect(x - 3.5, h - 6, 7, STOLPE + 6, 2); c.fill();
+  };
+  stolpe(w * .24); stolpe(w * .76);
+  c.fillStyle = 'rgba(10,20,10,.3)'; c.beginPath(); c.roundRect(2, 4, w, h, 7); c.fill();
+  const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#8f5f36'); g.addColorStop(.5, '#7a4d2a'); g.addColorStop(1, '#623b1e');
+  c.fillStyle = g; c.beginPath(); c.roundRect(0, 0, w, h, 7); c.fill();
+  c.save(); c.clip();
+  let slump = 7 + nr(o) * 13; const r = () => (slump = slump * 16807 % 2147483647) / 2147483647;
+  for (let i = 0; i < 9; i++) {      // ådring
+    const y = (i + .3 + r() * .5) * h / 9, x = r() * w * .5, l = w * (.3 + r() * .6), b = (r() - .5) * 5;
+    c.strokeStyle = r() < .6 ? 'rgba(50,28,10,.32)' : 'rgba(235,190,130,.22)'; c.lineWidth = .7 + r() * .7;
+    c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + l / 2, y + b, x + l, y); c.stroke();
+  }
+  c.fillStyle = 'rgba(255,232,190,.45)'; c.fillRect(0, 0, w, 1.4);
+  c.fillStyle = 'rgba(40,20,6,.45)'; c.fillRect(0, h - 2.2, w, 2.2);
+  c.restore();
+  c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = SKYLT_TEXT;
+  c.fillStyle = 'rgba(40,20,6,.8)'; c.fillText(o.namn, w / 2 + 3, h / 2 + 2.2);
+  c.fillStyle = '#fff6e2'; c.fillText(o.namn, w / 2 + 3, h / 2 + 1);
+  ritaLas(c, 2, h / 2, ok);
+  return (skyltBilder[nyckel] = duk);
+}
+// Var skylten ska stå: så nära bommens ände det går där hela skylten är på land. Går inte det får den stå i det låsta området,
+// dit båten ändå inte kommer. (hw, hh) är halva skylten i världsenheter.
+function hittaPlats(s, x0, y0, hw, hh) {
+  const till = nr(s.o), M = 45;         // luft mellan skylten och vattnet
+  // båten kommer från andra sidan bommen, så där är skärmens mitt
+  const sida = window.omradeVid(s.mx + s.nx * 300, s.my + s.ny * 300).namn === s.o.namn ? -1 : 1, mitt = s.mx + s.nx * 350 * sida;
+  let bast = null;
+  for (let iy = -8; iy <= 8; iy++) for (let ix = -8; ix <= 8; ix++) {
+    const x = x0 + ix / 8 * (hw + 420), y = y0 + iy / 8 * (hh + 620);
+    const dx = Math.max(0, Math.abs(x - x0) - hw), dy = Math.max(0, Math.abs(y - y0) - hh), d = Math.hypot(dx, dy);
+    if (d < 70) continue;               // täck inte bommens påle eller bojen
+    let vatten = 0, ok = true;
+    for (let j = -1; j <= 1 && ok; j++) for (let i = -3; i <= 3; i++) {
+      const px = x + i / 3 * (hw + M), py = y + j * (hh + M);
+      if (B.strand(px, py) < 0) continue;
+      const g = omrGrid[Math.max(0, Math.min(GH - 1, py / C | 0)) * GW + Math.max(0, Math.min(GW - 1, px / C | 0))];
+      if (g !== till) { ok = false; break; }
+      vatten++;
+    }
+    if (!ok) continue;
+    // nära bommens ände, helst helt på land och inte så långt ut åt sidan att den hamnar utanför en stående telefon
+    const pris = d + Math.hypot(x - x0, y - y0) * .25 + vatten * 200 + Math.max(0, Math.abs(x - mitt) + hw - 1000) * .7;
+    if (!bast || pris < bast.pris) bast = { x, y, pris };
+  }
+  return bast;
+}
+// skyltarnas platser räknas ut en gång per storlek (bara när skärmen byter storlek)
+function skyltPlatser(s, hw, hh) {
+  const nyckel = Math.round(hw) + 'x' + Math.round(hh);
+  if (s.skyltNyckel === nyckel) return s.skyltPlatser;
+  s.skyltNyckel = nyckel;
+  if (!s.o.boj) {
+    const p = [[s.ax, s.ay], [s.bx, s.by]].map(([x, y]) => hittaPlats(s, x, y, hw, hh)).filter(Boolean).sort((a, b) => a.pris - b.pris)[0];
+    return (s.skyltPlatser = [p || { x: s.mx, y: s.my }]);
+  }
+  // bojlinjen: helst på skären, och minst BOJ_SKYLT emellan
+  const ut = [], alla = s.boj.map(b => hittaPlats(s, b.x, b.y, hw, hh)).filter(p => p && p.y > 900 && p.y < GH * C - 900).sort((a, b) => a.pris - b.pris);
+  for (const p of alla) if (!ut.some(q => Math.abs(q.y - p.y) < BOJ_SKYLT)) ut.push(p);
+  return (s.skyltPlatser = ut);
 }
 function ritaSkylt(ctx, s) {
-  const p = skyltPunkt(s), dpr = Math.min(2, devicePixelRatio || 1);
-  const sx = B.W / 2 + (p.x - B.kam.x) * B.skala, sy = B.CY + (p.y - B.kam.y) * B.skala - 52;
-  if (sx < -200 || sy < -100 || sx > B.W + 200 || sy > B.H + 100) return;
+  const syns = 1 - (B.zoom - 1) / 1.2;           // tonas bort när kameran zoomar in för att fiska
+  if (syns <= 0) return;
+  const S0 = B.skala / B.zoom, k = Math.max(.92, Math.min(1.5, S0 / .117)), v = k / S0;   // v = världsenheter per px i skylten
+  const w = skyltBredd(s.o), h = SKYLT_H, dpr = Math.min(2, devicePixelRatio || 1);
   const ok = antalArter() >= s.o.arter && pengar() >= s.o.kr && batOk(s.o);
-  ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const t1 = s.o.namn, t2 = ok ? 'Tryck för att låsa upp' : 'Låst område';
-  const w1 = textBredd(ctx, '900 21px Nunito, system-ui, sans-serif', t1), w2 = textBredd(ctx, '800 15px Nunito, system-ui, sans-serif', t2);
-  const w = Math.max(w1, w2) + 34, h = 58, x = sx - w / 2, y = sy - h / 2;
-  ctx.fillStyle = 'rgba(20,36,61,.22)'; ctx.beginPath(); ctx.roundRect(x, y + 4, w, h, 18); ctx.fill();
-  ctx.fillStyle = ok ? '#2a8f48' : '#fff'; ctx.beginPath(); ctx.roundRect(x, y, w, h, 18); ctx.fill();
-  ctx.beginPath(); ctx.moveTo(sx - 9, y + h - 1); ctx.lineTo(sx, y + h + 10); ctx.lineTo(sx + 9, y + h - 1); ctx.fill();
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillStyle = ok ? '#fff' : '#14243d'; ctx.font = '900 21px Nunito, system-ui, sans-serif'; ctx.fillText(t1, sx, y + 21);
-  ctx.fillStyle = ok ? 'rgba(255,255,255,.9)' : '#4a5d78'; ctx.font = '800 15px Nunito, system-ui, sans-serif'; ctx.fillText(t2, sx, y + 42);
-  ctx.restore();
-  skyltar.push({ s, x, y, w, h: h + 10 });
+  let bild = null;
+  for (const p of skyltPlatser(s, (w / 2 + 9) * v, (h / 2 + 5) * v)) {
+    const sx = B.W / 2 + (p.x - B.kam.x) * B.skala, sy = B.CY + (p.y - B.kam.y) * B.skala;
+    if (sx < -150 || sy < -60 || sx > B.W + 150 || sy > B.H + 60) continue;
+    bild = bild || skyltBild(s.o, ok, k * dpr);
+    const R = SKYLT_RAND, x = p.x - (w / 2 - 4) * v, y = p.y - (h / 2 + 4) * v;   // brädans övre vänstra hörn
+    ctx.globalAlpha = Math.min(1, syns);
+    ctx.drawImage(bild, x - R * v, y - R * v, (w + 2 * R) * v, (h + 2 * R) * v);
+    ctx.globalAlpha = 1;
+    const tw = (w + 24) * k, th = Math.max(52, (h + 16) * k);      // lite större tryckyta än skylten
+    skyltar.push({ s, p, x: sx - tw / 2, y: sy - th / 2, w: tw, h: th });
+  }
 }
 window.batRita = (ctx, t) => {
   if (!sparrar.length) { starta(); return; }
@@ -251,7 +334,7 @@ window.batRita = (ctx, t) => {
 
 // ---------------- kortet vid spärren ----------------
 const el = (html) => { const d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; };
-let kort = null, kortFor = null;
+let kort = null, kortFor = null, kortTryckt = null;   // kortTryckt = spärren vars skylt man tryckte på senast
 const KORT_TID = 10;            // sekunder innan kortet försvinner av sig själv (Melvin 2026-12-22)
 let kortVisat = 0, forraT = 0;  // hur länge kortet har synts; tiden står still i andra flikar och när spelet är i bakgrunden
 const avvisad = {};   // spärrar man har stängt kortet för; visas igen när båten har åkt en bit bort
@@ -313,21 +396,28 @@ function kollaNarhet(t) {
     if (s.oppen) continue;
     const d = avstand(s);
     if (d > 950) delete avvisad[s.o.id];
-    if (d < NARA && !avvisad[s.o.id] && kortFor !== s) visaKort(s);
+    if (d < NARA && !avvisad[s.o.id] && kortFor !== s) { kortTryckt = null; visaKort(s); }
   }
-  if (kortFor && avstand(kortFor) > 900) stangKort();
+  if (kortFor && kortFor !== kortTryckt && avstand(kortFor) > 900) stangKort();   // (tryckte man på skylten på håll får kortet vara kvar)
   // håll kortets siffror aktuella (pengar och arter kan ändras medan det är öppet)
   if (kortFor) { const k = antalArter() + '|' + pengar(); if (k !== senast) { senast = k; const s = kortFor; visaKort(s); } }
   if (kortFor && (kortVisat += dt) >= KORT_TID) avvisaKort();
 }
-// tryck på en skylt öppnar kortet
+// tryck på en skylt öppnar kortet, och båten åker till bommen (bat.js frågar via skyltMal, för skylten står på land)
+const skyltVid = (x, y) => skyltar.find(k => x > k.x && x < k.x + k.w && y > k.y && y < k.y + k.h);
+function skyltMal(x, y) {
+  const t = skyltVid(x, y);
+  if (!t) return null;
+  if (!t.s.o.boj) return { x: t.s.mx, y: t.s.my };
+  return t.s.boj.reduce((a, b) => Math.hypot(b.x - t.p.x, b.y - t.p.y) < Math.hypot(a.x - t.p.x, a.y - t.p.y) ? b : a);
+}
 let ner = null;
 cv.addEventListener('pointerdown', e => { ner = { x: e.clientX, y: e.clientY }; });
 cv.addEventListener('pointerup', e => {
   if (!ner || Math.hypot(e.clientX - ner.x, e.clientY - ner.y) > 14) return;
   const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-  const t = skyltar.find(k => x > k.x && x < k.x + k.w && y > k.y && y < k.y + k.h);
-  if (t) { delete avvisad[t.s.o.id]; visaKort(t.s); }
+  const t = skyltVid(x, y);
+  if (t) { delete avvisad[t.s.o.id]; kortTryckt = t.s; visaKort(t.s); }
 });
 
 // ---------------- köpa fiskekort och fira ----------------
@@ -418,5 +508,5 @@ setInterval(() => {
   clearTimeout(namnTimer); namnTimer = setTimeout(gomNamn, 3500);
 }, 400);
 
-window.UPPLASNING = { lista: OMR, upplast: id => { const o = OMR.find(x => x.id === id || x.namn === id); return o ? upplast(o) : false; }, get sparrar() { return sparrar; }, byggOm: byggSparrar, visaKort: id => { const s = sparrar.find(x => x.o.id === id); if (s) visaKort(s); } };
+window.UPPLASNING = { lista: OMR, upplast: id => { const o = OMR.find(x => x.id === id || x.namn === id); return o ? upplast(o) : false; }, get sparrar() { return sparrar; }, skyltMal, byggOm: byggSparrar, visaKort: id => { const s = sparrar.find(x => x.o.id === id); if (s) visaKort(s); } };
 })();

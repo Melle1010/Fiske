@@ -918,8 +918,9 @@ cv.addEventListener('pointerup', () => {
   andrasBat('visaNamn', hall ? null : ner.annan);
   if (ner.annan && !hall) { ner = null; return; }
   // både efter ett kort tryck och när man hållit inne: båten åker till punkten där fingret släpptes
+  // (ett kort tryck på skylten vid en bom går till bommen, se omraden.js)
+  const U = window.UPPLASNING, p = !hall && U && U.skyltMal && U.skyltMal(ner.sx, ner.sy) || tillVarld(ner.sx, ner.sy);
   hall = null;
-  const p = tillVarld(ner.sx, ner.sy);
   if (strand(p.x, p.y) > 0) splash.push({ x: p.x, y: p.y, t: 0, a: Math.random() * 6.28 });
   planera(p); vagT = performance.now() / 1000;
   ner = null;

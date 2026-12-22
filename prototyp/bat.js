@@ -377,7 +377,7 @@ function ritaVatten(t) {
   if (i) { gl.uniform4fv(U.uTr, trData); gl.uniform4f(U.uTrB, x0 - 250, y0 - 250, x1 + 250, y1 + 250); }
   gl.uniform4f(U.uBoat, bat.x, bat.y, bat.h, Math.min(1, bat.v / VMAX));
   gl.drawArrays(gl.TRIANGLES, 0, 3);
-  // kustområdena läggs ovanpå vattnet med egna små program (kuster.js, kustfarg.js). Sedan ställs allt tillbaka till nästa bild
+  // kustområdena och guld- och diamantplatserna läggs ovanpå vattnet med egna små program (kuster.js, kustfarg.js). Sedan ställs allt tillbaka till nästa bild
   if (window.Kuster && D && window.Kuster.ritaVatten(gl, { res: [gl0.width, gl0.height], ctr: [W / 2 * GDPR, (H - CY) * GDPR], cam: [kam.x, kam.y], s: S * GDPR, t, varld: [KW * VE, KH * VE], bat: [bat.x, bat.y], natt: m, ton: N ? N.ton : [1, 1, 1], lyft: N ? N.lyft : [0, 0, 0] })) {
     gl.useProgram(prog); gl.bindBuffer(gl.ARRAY_BUFFER, hela.buf); gl.enableVertexAttribArray(hela.a); gl.vertexAttribPointer(hela.a, 2, gl.FLOAT, false, 0, 0);
   }
@@ -460,7 +460,7 @@ const NAPP_TID = 3.5;          // så länge man hinner trycka när det nappar (
 const knapp = document.getElementById('batKasta'), knappTxt = knapp && knapp.querySelector('span');
 const API = () => window.Fiske;
 let kortOppet = false;
-// fiskeplatsen där båten ligger (platser.js): vanlig, guld, diamant eller ett kustområde (kuster.js). Syns som ringar på vattnet och på Kasta-knappen
+// fiskeplatsen där båten ligger (platser.js): vanlig, guld, diamant eller ett kustområde (kuster.js). Syns på Kasta-knappen
 // eller en boss som har kommit på besök (boss.js)
 const platsHar = () => window.Boss && window.Boss.vid(bat.x, bat.y) || (window.Platser ? window.Platser.vid(bat.x, bat.y) : null);
 function nappVantan() {
@@ -895,7 +895,7 @@ function ritaOverlay(t) {
     ctx.fillStyle = `rgba(${natt.slice(0, 3).map(v => Math.round(Math.max(0, v) * 255))},${(natt[3] * .75).toFixed(3)})`; ctx.fillRect(0, 0, cv.width, cv.height);
     ctx.globalCompositeOperation = 'source-over'; ctx.setTransform(...vy);
   }
-  if (window.Kuster) window.Kuster.rita(ctx, t, true);       // kustområden som lyser av sig själva
+  if (window.Kuster) window.Kuster.rita(ctx, t, true);       // guld- och diamantplatserna, och kustområden som lyser av sig själva
   for (const q of splash) {
     const p = q.t / .6;
     ctx.globalAlpha = (1 - p) * .75; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6;
@@ -911,7 +911,6 @@ function ritaOverlay(t) {
   }
   ctx.globalAlpha = 1;
   ritaVag(t);
-  if (window.Platser && window.Platser.rita) window.Platser.rita(ctx, t);   // guld- och diamantplatser på vattnet
   if (window.Boss) window.Boss.rita(ctx, t);     // en boss: skuggan i vattnet (boss.js)
   if (window.Online) window.Online.rita(ctx, t);   // andra spelares båtar (online.js)
   ritaBat(t);

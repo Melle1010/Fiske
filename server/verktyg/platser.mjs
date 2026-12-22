@@ -1,65 +1,54 @@
-// Delar in vattnet i zoner för guld- och diamantplatserna och väljer var i varje zon de kan dyka upp. Skriver src/platsdata.js.
-// Kör när kartan har ändrats: node verktyg/platser.mjs   och sedan node verktyg/platsvagar.mjs och node platstest.mjs
+// Delar in stränderna i zoner för guld- och diamantplatserna. Skriver src/platsdata.js.
+// Sträckorna de kan ligga på står i GULDDATA i ../prototyp/kustdata.js, skapad av kuster.mjs. Kör efter kuster.mjs när kartan har ändrats:
+// node verktyg/platser.mjs   och sedan node verktyg/platsvagar.mjs och node platstest.mjs
 import fs from 'node:fs';
-import { strandfalt, omradesfalt, nabart, OMR } from './karta.mjs';
-const { bredd, hojd, fritt } = strandfalt(), omrade = omradesfalt();
+import vm from 'node:vm';
+import { strandfalt, omradesfalt, nabart, OMR, KANT } from './karta.mjs';
+const { bredd, fritt } = strandfalt(), omrade = omradesfalt();
+const c = { window: {}, performance: { now: () => 0 } }; vm.createContext(c); for (const f of ['kustdata.js', 'kuster.js']) vm.runInContext(fs.readFileSync(new URL('../../prototyp/' + f, import.meta.url), 'utf8'), c);
+const K = c.window.Kuster, { KUSTDATA, GULDDATA } = c.window;
 
 // Antal zoner i varje område. En zon har högst en guldplats och en diamantplats åt gången. Hur ofta de dyker upp i varje område
 // finjusteras med TAKT i src/platser.js, så att man hittar lika många i alla områden (node platstest.mjs visar det).
 //            Hemsjön, Skogstj., Storsjön, Myrtj., Långsjön, Fjällsjön, Skärgården, Havet
-const ZONER = [2, 2, 4, 2, 3, 2, 2, 5];
-const OPPET = 420;                                 // hela skenet (radie 300) ligger i öppet vatten
-const ISAR = 900;                                  // platser i olika zoner är minst så här långt från varandra
-const PER_ZON = 24;                                // så många ställen att välja mellan i varje zon
-const R = 50, GB = bredd / R, GH = hojd / R;      // rutnätet som söks igenom
+const ZONER = [2, 2, 4, 2, 3, 2, 2, 2];
+const BREDVID = 140;                               // så långt från mitten lägger sig en bott, åt endera hållet längs stranden (tillPlats i src/bottar.js)
 
 let fro = 11; const slump = () => { fro = (fro * 48271) % 2147483647; return fro / 2147483647; };
-const avst = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
-const runt = (x, y, r) => [0, 1, 2, 3, 4, 5, 6, 7].map(k => omrade(x + Math.cos(k * .785) * r, y + Math.sin(k * .785) * r));
+const avst = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const kust = OMR.flatMap(o => KUSTDATA[o].map((_, str) => ({ o, str, S: K.stracka(o, str) })));
 
-const mitt = [], kand = [];                        // zonernas mitt [x, y, område] och ställena i dem
+const zoner = [], omr = [];
 OMR.forEach((namn, o) => {
-  const nar = nabart(o, fritt, omrade, R), p = [];
-  for (let i = 0; i < nar.length; i++) {
-    if (!nar[i]) continue;
-    if (i % GB % 2 || ((i / GB) | 0) % 2) continue;             // var hundrade enhet räcker
-    const x = (i % GB) * R, y = ((i / GB) | 0) * R;
-    if (omrade(x, y) === o && fritt(x, y) >= OPPET && runt(x, y, OPPET).every(q => q === o)) p.push([x, y]);
+  const nar = nabart(o, fritt, omrade), alla = GULDDATA[namn].map((_, str) => {
+    // mitten: ute i vattnet där en båt får plats, med rum på båda sidor längs stranden
+    const S = K.stracka(namn, str, true); let bast = null;
+    for (let d = 200; d <= 440; d += 10) for (let ds = -120; ds <= 120; ds += 40) {
+      const [x, y, v] = K.punkt(S, S.mitt + ds, d), rum = Math.min(...[-1, -.5, 0, .5, 1].map(k => fritt(x + Math.cos(v) * k * BREDVID, y + Math.sin(v) * k * BREDVID))); if (!nar[Math.floor(y / 50) * bredd / 50 + Math.floor(x / 50)]) continue;
+      const bra = Math.min(rum, KANT + 60) - Math.abs(d - 280) * .2 - Math.abs(ds) * .1; if (!bast || bra > bast.bra) bast = { bra, rum, x: Math.round(x), y: Math.round(y), v: Math.round(v * 100) / 100 };
+    }
+    if (!bast) throw new Error(`${namn} ${str}: båten kommer inte dit`);
+    return { ...bast, str, S, kust: kust.filter(k => K.krockar(S, k.S)) };
+  }).filter(q => !zoner.flat().some(a => K.krockar(a.S, q.S)));       // inte heller in i en strand i sjön intill
+  // k-means: ungefär lika stora zoner av stränder som ligger nära varandra. Den bästa av många försök, räknat på hur många stränder som blir över
+  let bast = null;
+  for (let forsok = 0; forsok < 400; forsok++) {
+    let m = [...alla].map(q => [slump(), q]).sort((a, b) => a[0] - b[0]).slice(0, ZONER[o]).map(q => q[1]), z;
+    for (let v = 0; v < 15; v++) { z = m.map(() => []); for (const q of alla) z[m.reduce((b, a, i) => avst(a, q) < avst(m[b], q) ? i : b, 0)].push(q); m = z.map((l, i) => l.length ? { x: l.reduce((s, q) => s + q.x, 0) / l.length, y: l.reduce((s, q) => s + q.y, 0) / l.length } : m[i]); }
+    // stränder i olika zoner får inte gå in i varandra: ta bort den som krockar mest tills ingen gör det
+    for (;;) { const k = z.flatMap((l, i) => l.map(q => ({ q, i, n: z.flat().filter(a => !l.includes(a) && K.krockar(a.S, q.S)).length }))).sort((a, b) => b.n - a.n || z[b.i].length - z[a.i].length)[0]; if (!k || !k.n) break; z[k.i] = z[k.i].filter(a => a !== k.q); }
+    const minst = Math.min(...z.map(l => l.length)), bra = z.flat().length + minst * 2; if (!bast || bra > bast.bra) bast = { bra, z };
   }
-  // k-means: jämnstora zoner
-  let c = []; const n = ZONER[o];
-  while (c.length < n) { let b = null, bd = -1; for (let k = 0; k < 60; k++) { const q = p[Math.floor(slump() * p.length)], d = c.length ? Math.min(...c.map(a => avst(a, q))) : 1; if (d > bd) { bd = d; b = q; } } c.push(b); }
-  for (let v = 0; v < 40; v++) {
-    const s = c.map(() => [0, 0, 0]);
-    for (const q of p) { let b = 0; c.forEach((a, i) => { if (avst(a, q) < avst(c[b], q)) b = i; }); s[b][0] += q[0]; s[b][1] += q[1]; s[b][2]++; }
-    c = s.map((a, i) => a[2] ? [a[0] / a[2], a[1] / a[2]] : c[i]);
-  }
-  for (const a of c) mitt.push([Math.round(a[0]), Math.round(a[1]), o]);
-  kand.push(p);
+  for (const l of bast.z) { zoner.push(l.sort((a, b) => a.str - b.str)); omr.push(o); }
+  console.log(namn.padEnd(13), 'zoner med', bast.z.map(l => l.length).join(', '), 'stränder av', alla.length, ' minst till land', Math.round(Math.min(...alla.map(q => q.rum))));
 });
-const zoner = mitt.map((m, z) => {
-  // ställen som hör till zonen, med ett mellanrum till grannzonerna (även i andra områden)
-  const egna = kand[m[2]].filter(q => mitt.every((a, i) => i === z || avst(a, q) - avst(m, q) > (a[2] === m[2] ? ISAR : 0)));
-  // utspridda: varje nytt ställe är det av några slumpade som ligger längst från de andra
-  const val = [];
-  while (val.length < Math.min(PER_ZON, egna.length)) {
-    let b = null, bd = -1;
-    for (let k = 0; k < 25; k++) { const q = egna[Math.floor(slump() * egna.length)], d = val.length ? Math.min(...val.map(a => avst(a, q))) : 1; if (d > bd) { bd = d; b = q; } }
-    if (bd <= 0) break; val.push(b);
-  }
-  console.log(OMR[m[2]].padEnd(13), 'zon', String(z).padStart(2), 'mitt', m[0], m[1], ' ställen', val.length, 'av', egna.length);
-  return val.map(q => q.map(v => v / 50).join(',')).join(' ');
-});
-// allt öppet vatten i ett rutnät med 100 enheter mellan punkterna: växelvis så många som inte går och så många som går, i bas 36
-const vatten = new Uint8Array(GB / 2 * GH / 2), langder = []; for (const [x, y] of kand.flat()) vatten[y / 100 * GB / 2 + x / 100] = 1;
-for (let i = 0, v = 0; i < vatten.length; v ^= 1) { const fran = i; while (i < vatten.length && vatten[i] === v) i++; langder.push((i - fran).toString(36)); }
-fs.writeFileSync(new URL('../src/platsdata.js', import.meta.url), `// Skapad av verktyg/platser.mjs, ändra inte för hand. En rad per zon: ställen där guld- och diamantplatser kan dyka upp (x,y i femtiotal
-// världsenheter).
+const rad = (q, _, z) => [q.str, q.x, q.y, q.v, q.kust.map(k => OMR.indexOf(k.o) + '.' + k.str).join('/'), z.filter(a => a !== q && K.krockar(a.S, q.S)).map(a => a.str).join('/')].join();
+fs.writeFileSync(new URL('../src/platsdata.js', import.meta.url), `// Skapad av verktyg/platser.mjs, ändra inte för hand. En rad per zon: stränderna där guld- och diamantplatser kan dyka upp. För varje strand:
+// numret i GULDDATA (../prototyp/kustdata.js), mitten x,y ute i vattnet, åt vilket håll stranden går, kustområdenas stränder (område.nummer) som
+// ligger på samma ställe, och de andra stränderna i zonen som går in i den här.
 export const ZONER = [
-${zoner.map(z => `  '${z}',`).join('\n')}
+${zoner.map(z => `  '${z.map(rad).join(' ')}',`).join('\n')}
 ];
 // zonernas områden, i samma ordning som OMR i verktyg/karta.mjs
-export const OMRADE = [${mitt.map(m => m[2]).join(', ')}];
-// Allt vatten som är öppet nog för en plats, för Melvins egna platser (narmasteVatten i platser.js)
-export const VATTEN = { bredd: ${GB / 2}, langder: '${langder.join(' ')}' };
+export const OMRADE = [${omr.join(', ')}];
 `);

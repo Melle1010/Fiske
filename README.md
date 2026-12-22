@@ -100,10 +100,19 @@ Då och då växer det fram ett område längs en strand där en viss sorts fisk
 - Var och när de kommer räknas ut ur klockan, så alla spelare ser samma och ingen server behövs. Varje sjö har en eller två platser (`SAMTIDIGT`), och på varje kommer det ett nytt område ungefär var artonde minut (`PASS`) som ligger kvar i 6 till 9 minuter. Det försvinner aldrig medan båten ligger där.
 - Ett område räcker till 3–6 fångster för varje spelare (`FANGSTER`) och drar ihop sig mot båten för varje. Det som är uppfiskat minns i `localStorage` under `fiske-kuster`, inte i det sparade spelet.
 - På natten (`dygn.js`) mörknar områdena som allt annat, men sorterna med `lyser: true` i `SORTER` (till exempel mareld, runor och månen) syns nästan lika starkt som på dagen: [så ser alla ut på natten](kuster/pa-natten.jpg).
-- Guld- och diamantplatserna är som förut. Ligger båten i båda samtidigt gäller båda, och knappen visar guld eller diamant.
+- Guld- och diamantplatserna (nedan) går före: där en sådan ligger kommer inget kustområde. Växer den fram där båten redan ligger i ett område gäller båda, och knappen visar guld eller diamant.
 - Ungefär 6,5 % av kasten hamnar i ett kustområde, nästan lika många som på guld (7,4 %) (`node server/kusttest.mjs`). Speltiden med och utan: `node balans/simulera.js 100` och `KUST=0 node balans/simulera.js 100`.
 - Melvin ser dem i dashboarden och kan lägga ut egna där.
 - Prova: skriv `Kuster.prova('frusen')` i webbläsarens konsol, så läggs ett på den närmaste stranden. Namnen på sorterna står i `SORTER`.
+
+### Guld- och diamantplatserna
+
+Guld och diamant ligger också längs stränderna och följer kusten, men är de finaste ställena på kartan: en guldplats är flytande guld med mynt och guldfiskar, och en diamantplats är slipat, gnistrande vatten med diamanter. Stranden bredvid lyser, mest på natten.
+
+- En plats räcker till 2–7 fångster. Man ser hur många som är kvar: ett mynt eller en diamant i vattnet för varje fångst, och få fångster är en liten, blek plats medan många är en stor, färgstark. Den drar ihop sig mot båten för varje fångst.
+- Servern bestämmer var de är, så att alla ser samma, se `server/LASMIG.md`. Hörs inget från servern gör spelet egna i närheten, lika ofta (`prototyp/platser.js`).
+- Stränderna de kan ligga på är fler och kortare än kustområdenas (`GULDDATA` i `prototyp/kustdata.js`). Formen ritas av samma kod som kustområdena: `SORT.guld` och `SORT.diamant` i `prototyp/kustfarg.js`, och mynten, diamanterna och fiskarna i `RITA` i `prototyp/kuster.js`. I 3D-vyn får vattnet runt båten samma färg och glittrar.
+- Prova: `Platser.prova('diamant', 7)` i webbläsarens konsol lägger en på den närmaste stranden, med så många fångster man vill.
 - Vattnet ritas av `prototyp/kustfarg.js`, ett litet shaderprogram per sort som bara körs där området syns. Det som simmar, snöar och blixtrar ovanpå ritas i `kuster.js`, knapparna i `kuster.css`.
 - Ny sort: en rad i `SORTER`, `SORT` (`kustfarg.js`), `RITA` (`kuster.js`) och `kuster.css`, och kör sedan `node server/verktyg/kuster.mjs` och `python3 dashboard/bygg.py`. Ändrad karta: samma verktyg. Test: `node test/kuster.js` och `node server/kusttest.mjs`.
 

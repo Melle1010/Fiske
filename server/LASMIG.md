@@ -66,8 +66,10 @@ spelare, så att gratisnivåns 100 000 rader per dag räcker. Spelaren känns ig
 Det som sparas står i `../prototyp/integritetspolicy.html`. **Börjar spelet skicka mer måste den ändras samtidigt.**
 
 **Gåvor** (pengar, utrustning, områden, fiskar, nästa fångst, liveevent, nytt namn, flyttad båt, och en omladdning av spelet) väntar på servern tills spelet har svarat
-`{ fatt: [id] }`. Spelet minns id:na i sparningen (`S.fatt`), så inget kommer fram två gånger. Det går bara att ge, aldrig att ta bort
-något ur ett sparat spel: `gava()` stoppar allt annat, och spelet tar inte emot det heller.
+`{ fatt: [id] }`. Spelet minns id:na i sparningen (`S.fatt`), så inget kommer fram två gånger.
+
+**Ta bort** går samma väg, med gåvan `ta` (pengar, utrustning, områden, fiskar), en spelare i taget. Spelet sparar det som togs i `S.tagna`, och `lamna`
+ger tillbaka exakt det. Inget annat går att ta bort: `gava()` stoppar resten, och spelet tar inte emot det heller. `haj` bestämmer nästa kast (`Haj.nasta`).
 
 Spelet talar om vad det klarar (`kan` i `{ jag }`, `KAN` i `../prototyp/gavor.js`). En gåva som den versionen inte förstår, se `NYARE` i `src/register.js`,
 ligger kvar tills spelaren har laddat om till en nyare. Kommer det en ny sorts gåva: höj `KAN` och lägg till sorten i `NYARE`.

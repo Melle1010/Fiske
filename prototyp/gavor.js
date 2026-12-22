@@ -55,7 +55,7 @@ function ta(g) {
   const s = S(), t = { id: g.id };
   if (g.vad === 'pengar') { t.pengar = Math.min(s.pengar, g.antal === undefined ? Infinity : heltal(g.antal, 1e15)); s.pengar -= t.pengar; }
   else if (g.vad === 'sak') { if (window.utrustning.taBort(g.sak)) t.sak = g.sak; }
-  else if (g.vad === 'omrade') { t.omraden = window.UPPLASNING.lasIgen(g.omrade); inlast = t.omraden.length > 0; }
+  else if (g.vad === 'omrade') t.omraden = window.UPPLASNING.lasIgen(g.omrade);
   else if (g.vad === 'hink' || g.vad === 'akv') {
     const L = s[g.vad] || [], i = g.fisk ? L.findIndex(f => kort(f).join() === String(g.fisk)) : -1;
     t[g.vad] = g.fisk ? L.filter((f, j) => j === i) : L; s[g.vad] = L.filter(f => !t[g.vad].includes(f));
@@ -69,7 +69,7 @@ function lamna(g) {
   if (t.pengar) s.pengar += t.pengar;
   if (t.sak && !window.utrustning.ager(t.sak)) { s.utr.ager.push(t.sak); window.utrustning.meddela(); }
   for (const o of t.omraden || []) window.UPPLASNING.ge(o);
-  if (t.omraden && t.omraden.length) { oppnat = Date.now(); inlast = false; }
+  if (t.omraden && t.omraden.length) oppnat = Date.now();
   const plats = Math.max(0, window.Akvarium.PLATSER - (s.akv || []).length), akv = t.akv || [];      // fiskar som inte får plats i akvariet hamnar i hinken
   if (akv.length) s.akv = [...(s.akv || []), ...akv.slice(0, plats)];
   s.hink.unshift(...(t.hink || []), ...akv.slice(plats)); rita();
@@ -85,7 +85,7 @@ const GOR = {
   omrade: g => { window.UPPLASNING.ge(g.omrade); oppnat = Date.now(); },
   fisk: g => { for (let i = 0; i < Math.max(1, heltal(g.antal, 50)); i++) SPEL.geFisk(g); },
   nasta: g => { S().nasta = [...(S().nasta || []), ...Array(Math.max(1, heltal(g.antal, 50))).fill({ sp: g.sp, storlek: g.storlek, look: g.look, orig: g.orig })].slice(-50); },      // blir nästa fångst på kroken (app.js rollCatch)
-  haj: g => { if (g.haj === 'ingen') delete S().nastaHaj; else S().nastaHaj = g.haj; },      // nästa kast blir en haj (haj.js)
+  haj: g => { window.Haj.nasta = g.haj; },      // nästa kast blir en haj (haj.js). 'ingen' = ångra. Inget syns förrän den kommer.
   ta, lamna,
   event: g => event(g.event, g),
   avsluta: g => { S().egnaEvent = levande(S().egnaEvent).filter(e => g.event !== '*' && (e.id || e.typ + Date.parse(e.start)) !== g.event); window.LIVE.egna = S().egnaEvent; },
@@ -95,7 +95,7 @@ const GOR = {
   omladdning: () => { if (window.Uppdatering) window.Uppdatering.bedd(); },              // laddar om spelet vid nästa lugna läge (uppdatering.js)
   namn: g => { const n = window.PROFIL.stada(g.namn || ''); if (n) S().profil.namn = n; },
 };
-let ko = [], inlast = false, oppnat = 0;                 // oppnat: när ett område senast öppnades. Bommen ska hinna upp innan båten flyttas dit.
+let ko = [], oppnat = 0;                 // oppnat: när ett område senast öppnades. Bommen ska hinna upp innan båten flyttas dit.
 function taEmot(lista) {
   for (const g of lista) {
     if (!g || typeof g.id !== 'string' || ko.some(x => x.id === g.id)) continue;
@@ -104,8 +104,6 @@ function taEmot(lista) {
 }
 const lugnt = () => { const B = window.__bat; return !document.hidden && !window.Fiske.upptagen && !document.querySelector('#lager .skym') && (!B || (!B.kortOppet && ['sitter', 'ror'].includes(B.fiske.fas))); };
 setInterval(() => {
-  // ett område låstes: ligger båten kvar där flyttas den till närmaste vatten som går att nå, så att ingen blir instängd
-  if (inlast && lugnt() && window.__bat && window.__bat.friaBaten() !== false) inlast = false;
   if (!ko.length || !lugnt()) return;
   for (const g of [...ko]) {
     const s = S(), innan = s.fatt || [];

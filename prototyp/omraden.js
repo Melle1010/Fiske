@@ -519,7 +519,8 @@ function ge(id) {
   }
   SPEL.spara();
 }
-// Låser ett område igen (gavor.js), och områdena bakom det. Ger tillbaka vilka som låstes. Bommen fälls när kartan ritas (batRita).
+// Låser ett område igen (gavor.js), och områdena bakom det. Ger tillbaka vilka som låstes. Bommen fälls när kartan ritas (batRita),
+// och ligger båten där hamnar den i Hemsjön (lastOm).
 function lasIgen(id) {
   const bakom = o => o && (o.id === id || bakom(OMR.find(x => x.id === o.fran))), bort = OMR.filter(o => o.arter && S().omraden && S().omraden[o.id] && bakom(o)).map(o => o.id);
   for (const x of bort) delete S().omraden[x];

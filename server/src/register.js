@@ -4,7 +4,7 @@
 // ens i dashboarden: där heter spelarna nr 1, 2, 3 … IP-adressen sparas inte här. Den som inte har spelat på ett halvår tas bort.
 // Integritetspolicyn (prototyp/integritetspolicy.html) säger vad som sparas: ändra den om det blir mer.
 //
-// Gåvor ({ id, typ, … }) väntar här tills spelet har svarat att de har kommit fram. De kan bara ge, aldrig ta bort något.
+// Gåvor ({ id, typ, … }) väntar här tills spelet har svarat att de har kommit fram. Se gava() för vad som går.
 import { rentNamn, RESERV } from './namn.js';
 
 export const GLOM = 180 * 864e5;            // så länge sparas en spelare som inte har varit inne

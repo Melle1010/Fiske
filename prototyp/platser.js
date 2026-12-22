@@ -19,10 +19,10 @@ const NIVAER = {
 const RADIE = 300;          // så nära mitten (världsenheter, båten är 200 lång) räknas båten alltid som på platsen, även när skenet är litet
 const TYPER = {
   // max samtidigt, väntan innan en ny egen plats dyker upp (s), hur länge den ligger kvar om ingen fiskar där (s), vila (s, se fangat()).
-  // Hälften så ofta som förut (Melvin 2026-12-22). Servern har sina egna tider i server/src/platser.js, och node server/platstest.mjs
+  // Hälften så ofta som från början, och sedan 10 % mer sällan (Melvin 2026-12-22). Servern har sina egna tider i server/src/platser.js, och node server/platstest.mjs
   // visar att det blir lika ofta med och utan server.
-  guld:    { max: 1, vanta: [300, 660], liv: [300, 480], vila: [180, 400] },
-  diamant: { max: 1, vanta: [1400, 2700], liv: [200, 300], vila: [1000, 2000] },
+  guld:    { max: 1, vanta: [390, 780], liv: [300, 480], vila: [180, 400] },
+  diamant: { max: 1, vanta: [1750, 3200], liv: [200, 300], vila: [1000, 2000] },
 };
 const FANGSTER = [2, 7];    // så många fångster räcker en plats till (Melvin 2026-12-22, servern har samma i server/src/platser.js)
 const NARA = [1000, 3800];  // nya platser dyker upp så här långt från båten (de flesta syns direkt på skärmen)
@@ -73,7 +73,7 @@ function uppdatera(dt, B) {
   if (delat && nu - hordes > TYST) { delat = false; for (const typ in nasta) nasta[typ] = slump(...TYPER[typ].vanta); }
   if (!delat) for (const typ of Object.keys(TYPER)) {
     const n = ringar.filter(q => q.typ === typ && !q.borta && Math.hypot(q.x - B.bat.x, q.y - B.bat.y) < BORT).length;
-    if (n < TYPER[typ].max && (nasta[typ] -= dt) <= 0) { skapa(typ, B); nasta[typ] = slump(...TYPER[typ].vanta); }
+    if (n < TYPER[typ].max && (nasta[typ] -= dt) <= 0) nasta[typ] = skapa(typ, B) ? slump(...TYPER[typ].vanta) : 3;   // trångt här: försöker snart igen
   }
   for (let i = ringar.length - 1; i >= 0; i--) {
     const q = ringar[i]; q.t += dt;

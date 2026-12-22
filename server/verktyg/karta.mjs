@@ -60,3 +60,21 @@ export function omradesfalt() {
   const { w, h, px } = las('omraden.png');
   return (x, y) => px[Math.max(0, Math.min(h - 1, Math.floor(y / 40))) * w + Math.max(0, Math.min(w - 1, Math.floor(x / 40)))] / 30 - 1;
 }
+
+// Rutnät (rutor på R enheter) över vattnet i och på vägen till område o som går att åka till från starten i Hemsjön, bara genom
+// områden som måste vara öppna. FRAN: området man kommer från (fran i prototyp/omraden.js)
+export const FRAN = [0, 0, 0, 2, 2, 4, 2, 6];
+export const oppnaFor = o => { const ok = new Set([0, o]); for (let k = o; k; k = FRAN[k]) ok.add(FRAN[k]); return ok; };
+export function nabart(o, fritt, omrade, R = 50) {
+  const { w, h } = las('karta.png'), GB = w * VE / R, GH = h * VE / R, ok = oppnaFor(o);
+  const nar = new Uint8Array(GB * GH), ko = [Math.floor(15600 / R) * GB + Math.floor(7000 / R)]; nar[ko[0]] = 1;
+  while (ko.length) {
+    const i = ko.pop(), x = i % GB, y = (i / GB) | 0;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const a = x + dx, b = y + dy, j = b * GB + a; if (a < 0 || b < 0 || a >= GB || b >= GH || nar[j]) continue;
+      const wx = (a + .5) * R, wy = (b + .5) * R; if (fritt(wx, wy) < 60 || !ok.has(omrade(wx, wy))) continue;
+      nar[j] = 1; ko.push(j);
+    }
+  }
+  return nar;
+}

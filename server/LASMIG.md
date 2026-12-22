@@ -58,9 +58,10 @@ zonen räknas ut ur klockan, så inget sparas och platserna är desamma efter en
 
 - Fångsterna (2–7 per plats, `FANGSTER`) räknas i spelet för varje spelare, i `../prototyp/platser.js`. Ingen kan fiska upp en plats för någon annan.
   Skenets storlek och färg visar hur många som är kvar för spelaren, så två spelare kan se samma plats olika stor.
-- Guld och diamant ska vara lika sällsynta för en spelare som när alla hade egna platser. Den som åker runt och letar hittar fler nu,
-  därför räcker en plats till bara en fångst om man nyss har fiskat upp en likadan. Ungefär 9 % av kasten är på guld och 2,4 % på diamant,
-  hälften så ofta som före den 22 december 2026.
+- Man ska stöta på guld och diamant ungefär lika ofta i alla sjöar, och lika ofta med som utan server. `TAKT` i `src/platser.js` styr hur ofta
+  platserna dyker upp i varje område. Skärgården har mest, för där finns få öppna ställen. Den som åker runt och letar hittar fler,
+  därför räcker en plats till bara en fångst om man nyss har fiskat upp en likadan. Ungefär 8,6 % av kasten är på guld och 2,3 % på
+  diamant, och en ny guldplats dyker upp på skärmen ungefär var elfte minut.
 - Hör spelet inget om platser på fem minuter gör det egna platser nära båten.
 - Ändras perioderna, zonerna eller kartan: `node verktyg/platser.mjs` och `node verktyg/platsvagar.mjs`, sedan `node platstest.mjs`, som jämför förr och nu i alla områden
   med spelets riktiga kod, och lägg ut servern.

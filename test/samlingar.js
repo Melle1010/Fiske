@@ -35,12 +35,13 @@ const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')
     await s.waitForFunction(() => window.__klar, null, { timeout: 5000 }); assert.strictEqual(await s.evaluate(() => document.querySelectorAll('#lager > *').length), 0);
     assert.strictEqual(await snittpris(s, 'hemsjon'), Math.round(fore * 1.05), 'fem procent mer'); assert.strictEqual(await snittpris(s, 'havet'), fore, 'bara i den sjön');
     const sparat = await s.evaluate(() => JSON.parse(localStorage.getItem('fiske-prototyp-v1'))); assert(sparat.pokaler.hemsjon > 0); assert.strictEqual(sparat.pengar, 777); assert.strictEqual(sparat.hink.length, 1);
+    assert.deepStrictEqual(await s.evaluate(() => Dagbok.ko.filter(r => r[1] === 'pokal').map(r => r[2])), [['hemsjon']], 'pokalen skrivs i loggen, en gång');
     await s.reload(); await s.waitForFunction(() => window.Samlingar); assert.strictEqual(await s.evaluate(() => Samlingar.klar('hemsjon') && !document.querySelector('.saml-fest')), true);
   })(), (async () => {                // ett gammalt spel som redan har alla: pokalen finns direkt, inget firande. Index visar den
     const s = await oppna(HEM, {}, { reducedMotion: 'reduce' }); assert.strictEqual(await s.evaluate(() => Samlingar.klar('hemsjon') && !document.querySelector('.saml-fest')), true);
     await s.click('#flikar [data-v=index]'); await s.click('#idxFilter [data-f=sjoar]'); assert.strictEqual(await s.locator('.sjo').count(), 8); assert.strictEqual(await s.locator('.sjo.full').count(), 1);
     await s.click('[data-sjo=hemsjon]'); assert.strictEqual(await s.locator('.sjo-arter .okand').count(), 0); await s.click('.sjo-arter [data-art=karp]'); await s.waitForSelector('.blad:not(.sjo-blad)'); await s.keyboard.press('Escape'); await s.keyboard.press('Escape');
-    assert.strictEqual(await s.locator('#lager > *').count(), 0); await s.click('#idxFilter [data-f=alla]'); assert.strictEqual(await s.locator('.ruta').count(), 124);
+    assert.strictEqual(await s.locator('#lager > *').count(), 0); await s.click('#idxFilter [data-f=alla]'); assert.strictEqual(await s.locator('#idxGrid .ruta').count(), 124);
     // mindre rörelse i telefonens inställningar: pokalen kommer direkt
     await s.evaluate(() => { Samlingar.fest('havet'); }); await s.waitForSelector('.saml-fest.fram', { timeout: 15000 });
   })(), (async () => {                // en pokal är för alltid, även om en art skulle saknas, och trasig data stoppar inget

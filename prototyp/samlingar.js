@@ -22,7 +22,10 @@ const procent = Math.round(BONUS * 100) + '\u00a0%';
 // ---------- nya pokaler ----------
 const ko = [];                  // sjöar som ska firas efter fångstkortet
 function kolla(tyst) {
-  for (const o of SJOAR) if (!klar(o.id) && antal(o) >= o.arter.length) { (S().pokaler = S().pokaler || {})[o.id] = Date.now(); if (!tyst) ko.push(o); }
+  for (const o of SJOAR) if (!klar(o.id) && antal(o) >= o.arter.length) {
+    (S().pokaler = S().pokaler || {})[o.id] = Date.now(); if (!tyst) ko.push(o);
+    if (window.Dagbok) window.Dagbok.skriv('pokal', o.id);
+  }
 }
 kolla(true);
 async function fira() { while (ko.length) await fest(ko.shift()); }

@@ -76,15 +76,43 @@ function avvisa() { if (!kort) return; const k = kort; vid.avvisad = true; kort 
 
 // ---------------- på kartan ----------------
 const skepp = new Image(), brygga = new Image(); if (V.flera) { skepp.src = 'img/resa/skepp.webp'; brygga.src = 'img/resa/brygga.webp'; }
+// bildens form i en enda färg, en gång för alla: suddig till skuggan, skarp till hinnan som gör skeppet mörkare på natten (som båtarna i bat.js). k = bildpunkter per världsenhet
+function form(im, b, h, k, sudd) {
+  const c = document.createElement('canvas'), m = sudd * 2, x = c.getContext('2d'); c.width = Math.ceil((b + 2 * m) * k); c.height = Math.ceil((h + 2 * m) * k); x.imageSmoothingQuality = 'high';
+  if (sudd) { x.shadowColor = 'rgba(0,18,35,.42)'; x.shadowBlur = sudd * k; x.shadowOffsetX = c.width + 10; x.drawImage(im, m * k - c.width - 10, m * k, b * k, h * k); } else x.drawImage(im, 0, 0, c.width, c.height);
+  return { c, x, m, farg: '' };
+}
+const former = new Map();
+function ritaSak(ctx, im, px, py, v, x, b, h, hojd) {      // hojd = hur långt bort skuggan faller
+  let f = former.get(im); if (!f) former.set(im, f = { skugga: form(im, b, h, .6, hojd * .42), hinna: form(im, b, h, 1, 0) });
+  const rita = (c, dx, dy, m = 0) => { ctx.save(); ctx.translate(px + dx, py + dy); ctx.rotate(v); ctx.drawImage(c, x - m, -h / 2 - m, b + 2 * m, h + 2 * m); ctx.restore(); };
+  rita(f.skugga.c, hojd * .62, hojd * .78, f.skugga.m); rita(im, 0, 0);
+  const N = window.DYGN && window.DYGN.hinna, a = N ? N[3] * .8 : 0; if (a < .01) return;
+  const farg = N.slice(0, 3).map(q => Math.round(Math.max(0, q) * 40) * 6).join(), H = f.hinna; if (H.farg !== farg) { H.farg = farg; H.x.globalCompositeOperation = 'source-in'; H.x.fillStyle = `rgb(${farg})`; H.x.fillRect(0, 0, H.c.width, H.c.height); }
+  ctx.globalAlpha = a; rita(H.c, 0, 0); ctx.globalAlpha = 1;
+}
+// en mjuk prick: röken ur skorstenen, och skenet från lyktorna på natten
+const prick = farg => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, `rgba(${farg},1)`); g.addColorStop(.45, `rgba(${farg},.45)`); g.addColorStop(1, `rgba(${farg},0)`); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return c; };
+let rok = null, sken = null;
+const LYKTOR = [[105, 57, 95], [260, -57, 95]], SKEPPSLJUS = [[251, 0, 80], [-90, 0, 105], [-90, -40, 60], [-90, 40, 60]];      // [x, y, storlek] på bryggan och på skeppet (skylightet över salongen)
+const RORLIG = !matchMedia('(prefers-reduced-motion: reduce)').matches;
 let forra = 0, start = true;
 function rita(ctx, t) {
   if (!V.flera) return;
   const dt = Math.min(.5, Math.max(0, t - forra)), mx = B.W / 2 / B.skala + 900, my = B.H / B.skala + 900; forra = t;
   for (const b of BRYGGOR) {
     if (Math.abs(b.sx - B.kam.x) < mx && Math.abs(b.sy - B.kam.y) < my) {
-      const g = Math.sin(t * .9) * 5;
-      if (brygga.naturalWidth) { ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.v); ctx.drawImage(brygga, -70, -BRED / 2, UT + 70, BRED); ctx.restore(); }
-      if (skepp.naturalWidth) { ctx.save(); ctx.translate(b.sx + Math.cos(b.v) * g, b.sy + Math.sin(b.v) * g); ctx.rotate(b.sv); ctx.drawImage(skepp, -SKEPP.langd / 2, -SKEPP.bredd / 2, SKEPP.langd, SKEPP.bredd); ctx.restore(); }
+      const g = Math.sin(t * .9) * 5, x = b.sx + Math.cos(b.v) * g, y = b.sy + Math.sin(b.v) * g, v = b.sv + Math.sin(t * .37) * .004, c = Math.cos(v), s = Math.sin(v);
+      if (brygga.naturalWidth) ritaSak(ctx, brygga, b.x, b.y, b.v, -70, UT + 70, BRED, 20);
+      if (skepp.naturalWidth) ritaSak(ctx, skepp, x, y, v, -SKEPP.langd / 2, SKEPP.langd, SKEPP.bredd, 46);
+      // en lätt rök som driver iväg med vinden
+      rok = rok || prick('236,240,244'); const rx = x + c * 59, ry = y + s * 59, T = RORLIG ? t : 3;
+      for (let i = 0; i < 12; i++) { const k = (T / 8 + i / 12) % 1, r = 22 + 66 * k, fx = k * 210 + Math.sin(i * 2.4 + T * .5) * 16 * k, fy = -k * 250 + Math.cos(i * 1.7 + T * .4) * 14 * k; ctx.globalAlpha = .8 * Math.min(1, k * 9) * (1 - k) ** 1.4; ctx.drawImage(rok, rx + fx - r, ry + fy - r, r * 2, r * 2); }
+      const m = window.BATSTIL ? window.BATSTIL.morker() : 0; if (m > .02) {
+        sken = sken || prick('255,196,106'); ctx.globalCompositeOperation = 'lighter'; const lys = (X, Y, r, i) => { ctx.globalAlpha = m * (.5 + .03 * Math.sin(t * 7 + i * 2)); ctx.drawImage(sken, X - r, Y - r, r * 2, r * 2); };
+        LYKTOR.forEach(([p, q, r], i) => lys(b.x + Math.cos(b.v) * p - Math.sin(b.v) * q, b.y + Math.sin(b.v) * p + Math.cos(b.v) * q, r, i)); SKEPPSLJUS.forEach(([p, q, r], i) => lys(x + c * p - s * q, y + s * p + c * q, r, i + 3)); ctx.globalCompositeOperation = 'source-over';
+      }
+      ctx.globalAlpha = 1;
     }
     const d = Math.hypot(b.sx - B.bat.x, b.sy - B.bat.y);
     if (start && d < BORTA) b.avvisad = true;                    // man har just kommit hit med skeppet, eller startat spelet här

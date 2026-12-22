@@ -874,6 +874,27 @@ function uppdateraAndra(t) {
 // medan man åker båt: läs in båtarna som finns i närheten, så att de är klara när man kastar
 function forberedAndra() { if (window.Online) for (const o of window.Online.andra.values()) if (!andraTyp.has(o.typ.bild)) { batTyp(o.typ); return; } }
 
+// ---------- skeppet och bryggan till de andra världarna (resa.js) ----------
+// Byggs första gången man är i närheten av en brygga, av samma modell som bilderna på kartan (varldar/skepp.js). Finns bara när det finns fler världar än Norden.
+let resan = null;
+function byggResan() {
+  const V = window.VARLD, RE = window.RESA, b = B(); if (resan || !V || !V.flera || !RE || !RE.BRYGGOR.some(q => Math.hypot(q.sx - b.bat.x, q.sy - b.bat.y) < 9000)) return;
+  resan = { par: [] };
+  import('./varldar/skepp.js' + new URL(import.meta.url).search).then(async S => {
+    const vila = () => new Promise(r => setTimeout(r, 0)), mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, color: new THREE.Color(1.32, 1.3, 1.27) }), glas = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, emissive: 0 }), former = {};
+    for (const namn of ['brygga', 'skepp']) { await vila(); const g = S[namn]({ fin: .3 }), lyser = m => !!m.userData.lyser || !!m.userData.ljus; await vila(); former[namn] = [S.enkel(g, m => !lyser(m)), S.enkel(g, lyser)]; g.traverse(o => { if (o.isMesh) o.geometry.dispose(); }); }
+    for (const q of RE.BRYGGOR) {
+      const G = namn => { const g = new THREE.Group(); former[namn].forEach((f, i) => g.add(speglad(new THREE.Mesh(f, i ? glas : mat)))); scene.add(g); return g; }, br = G('brygga'), sk = G('skepp');
+      br.position.set(q.x * U, 0, q.y * U); br.rotation.y = -q.v; sk.position.set(q.sx * U, 0, q.sy * U); resan.par.push({ q, br, sk });
+    }
+    resan.glas = glas;
+  }).catch(() => { resan = null; });
+}
+function uppdateraResan(t) {
+  if (!resan) return; const k = morker(), x = kamera.position.x, z = kamera.position.z; if (resan.glas) resan.glas.emissive.setRGB(k, k * .72, k * .36);      // det lyser i fönstren på natten
+  for (const { q, br, sk } of resan.par) { br.visible = sk.visible = Math.hypot(sk.position.x - x, sk.position.z - z) < 420; sk.position.y = Math.sin(t * .9) * .05; sk.rotation.set(Math.sin(t * .7) * .008, -q.sv, Math.sin(t * .55 + 1) * .004); }
+}
+
 // ---------- läge ----------
 const POV = { aktiv: false, tacker: false };
 window.POV3D = POV;
@@ -1087,7 +1108,7 @@ function forbered(b) {
   }
   if (!natur.klar || (film && film.vantar())) return;      // grafikprogrammen kan byggas först när bilderna är här
   if (!natur.vid()) valjSkog(x, y, 0);
-  if (varm > 1) forberedAndra();
+  if (varm > 1) { forberedAndra(); byggResan(); }
   if (varm === 0 && window.BATSAKER && !sakprov) { scene.add(sakprov = window.BATSAKER.prov()); return; }
   if (varm === 0 && window.Haj && !hajen) { byggHaj(); return; }
   if (varm === 0 && window.Boss && !bossen) { byggBoss(); return; }      // även utan event: en sagofisk kan nappa när som helst (saga.js)
@@ -1219,6 +1240,7 @@ function uppdatera(t, dt) {
     for (const o of batGrupp.children) if (o.isMesh) lys(o.material, st, k, batGrupp.userData.front);
   }
   uppdateraAndra(t);                         // andra spelares båtar
+  uppdateraResan(t);
   // gubben ovanifrån syns bara högt upp
   const gk = fas === 'napp' || fas === 'upp' ? 'vantar' : fas === 'boss' ? 'drillar' : GUBBE[fas] ? fas : 'sitter';
   stallGubbe(gk);

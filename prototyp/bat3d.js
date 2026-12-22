@@ -218,8 +218,8 @@ function motor(m, detalj, fin = 1) {
   g.add(huv, rand, ror([cm(m.x - 10), y - .02, .02], [cm(m.x + 40), y + .03, .1], .021, .019, svart), ror([cm(m.x + 26), y + .017, .085], [cm(m.x + 41), y + .032, .103], .027, .026, new THREE.MeshStandardMaterial({ color: linj(0x101113), roughness: .85 })));
   return g;
 }
-function rundLada(l, h, b, r) {      // låda med rundade kanter
-  const N = 5, g = new THREE.BoxGeometry(l, h, b, N * 2, N * 2, N * 2), p = g.attributes.position.array, n = g.attributes.normal.array, L = [l, h, b].map(v => v / 2);
+function rundLada(l, h, b, r, N = 5) {      // låda med rundade kanter. N = hur runda (bara i de andra världarna: färre när man fiskar)
+  const g = new THREE.BoxGeometry(l, h, b, N * 2, N * 2, N * 2), p = g.attributes.position.array, n = g.attributes.normal.array, L = [l, h, b].map(v => v / 2);
   r = Math.min(r, ...L);
   for (let i = 0; i < p.length; i += 3) {
     const q = [0, 1, 2].map(k => { const u = p[i + k] / L[k], v = Math.sign(u) * Math.min(1, Math.abs(u)); return v * L[k]; });

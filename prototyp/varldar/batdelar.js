@@ -5,7 +5,7 @@
 // Laddas bara när man är i en annan värld än Norden.
 import * as THREE from '../tre.js';
 
-const { ror: stangen, rundLada, linj } = window.BAT3D;
+const { ror: stangen, rundLada: rund, linj } = window.BAT3D;
 const lerp = (a, b, k) => a + (b - a) * k, klamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const hash = (i, j = 0) => { const v = Math.sin(i * 127.1 + j * 311.7 + 3.7) * 43758.5453; return v - Math.floor(v); };
 const nypa = hex => typeof hex === 'string' ? parseInt(hex.slice(1), 16) : hex;
@@ -21,6 +21,11 @@ const MONSTER = {     // ljusa bilder, färgen kommer från materialet
     x.fillStyle = '#e9e0d4'; x.fillRect(0, 0, w, h);
     for (let i = 0; i < 230; i++) { const y = hash(i) * h, a = 2 + 5 * hash(i, 1); x.strokeStyle = `rgba(${hash(i, 2) > .6 ? '255,250,240' : '92,62,36'},${.08 + .22 * hash(i, 3)})`; x.lineWidth = .6 + 1.8 * hash(i, 4) ** 2; for (const o of [0, -h, h]) { x.beginPath(); for (let u = 0; u <= w; u += 32) x.lineTo(u, y + o + a * Math.sin(u / w * 2 * Math.PI * (1 + i % 2) + i)); x.stroke(); } }
   }),
+  plank: () => bild('plank', 1024, 512, (x, w, h) => {      // däcksplankor längs med, 4 m x 1 m, åtta plankor i bredd
+    const b = h / 8; for (let i = 0; i < 8; i++) { const f = hash(i, 7) * .5 + .5; x.fillStyle = `rgb(${205 + 40 * f | 0},${196 + 38 * f | 0},${180 + 36 * f | 0})`; x.fillRect(0, i * b, w, b);
+      for (let k = 0; k < 26; k++) { const y = i * b + 3 + hash(i, k) * (b - 6); x.strokeStyle = `rgba(${hash(k, i) > .6 ? '255,250,238' : '96,68,42'},${.06 + .16 * hash(i + 9, k)})`; x.lineWidth = .8 + 1.6 * hash(k, i + 3); x.beginPath(); for (let u = 0; u <= w; u += 64) x.lineTo(u, y + 1.6 * Math.sin(u / w * 6.283 * (1 + k % 3) + k)); x.stroke(); } }
+    x.fillStyle = 'rgba(48,34,24,.85)'; for (let i = 0; i < 8; i++) { x.fillRect(0, i * b - 1.6, w, 3.2); x.fillRect(((i * 3) % 8) / 8 * w, i * b, 3, b); } x.fillRect(0, h - 1.6, w, 1.6);
+  }),
   bambu: () => bild('bambu', 256, 512, (x, w, h) => {      // v = längs röret, en led var 40:e cm (0,8 m på höjden)
     x.fillStyle = '#f2ead2'; x.fillRect(0, 0, w, h); for (let i = 0; i < 120; i++) { x.fillStyle = `rgba(${hash(i) > .5 ? '255,255,240' : '120,96,40'},${.05 + .12 * hash(i, 1)})`; x.fillRect(hash(i, 2) * w, 0, 1 + 5 * hash(i, 3), h); }
     for (const y of [h * .25, h * .75]) { const g = x.createLinearGradient(0, y - 26, 0, y + 26); g.addColorStop(0, 'rgba(120,90,40,0)'); g.addColorStop(.42, 'rgba(110,80,36,.35)'); g.addColorStop(.47, 'rgba(255,250,225,.9)'); g.addColorStop(.53, 'rgba(255,250,225,.9)'); g.addColorStop(.56, 'rgba(70,48,20,.85)'); g.addColorStop(.62, 'rgba(110,80,36,.25)'); g.addColorStop(1, 'rgba(120,90,40,0)'); x.fillStyle = g; x.fillRect(0, y - 26, w, 52); }
@@ -35,11 +40,11 @@ const MONSTER = {     // ljusa bilder, färgen kommer från materialet
   rost: () => bild('rost', 512, 512, (x, w, h) => { x.fillStyle = '#efe6e0'; x.fillRect(0, 0, w, h); for (let i = 0; i < 260; i++) { const a = hash(i) * w, b = hash(i, 1) * h, r = 4 + 46 * hash(i, 2) ** 3; for (const o of [0, w, -w]) for (const q of [0, h, -h]) { const g = x.createRadialGradient(a + o, b + q, 0, a + o, b + q, r); g.addColorStop(0, `rgba(116,58,24,${.35 + .4 * hash(i, 3)})`); g.addColorStop(.6, `rgba(130,70,34,${.2 * hash(i, 4)})`); g.addColorStop(1, 'rgba(130,70,34,0)'); x.fillStyle = g; x.fillRect(a + o - r, b + q - r, 2 * r, 2 * r); } } }),
   korg: () => bild('korg', 256, 256, (x, w, h) => { for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) { const u = (i + j) % 2, g = u ? x.createLinearGradient(i * 16, 0, i * 16 + 16, 0) : x.createLinearGradient(0, j * 16, 0, j * 16 + 16); g.addColorStop(0, '#8d7752'); g.addColorStop(.5, '#f4e8cc'); g.addColorStop(1, '#8d7752'); x.fillStyle = g; x.fillRect(i * 16, j * 16, 16, 16); } }),
 };
-const SKALA = { tra: [1, 2], duk: [2.5, 2.5], rep: [12, 12], plat: [1, 1], rost: [.8, .8], korg: [4, 4], palm: [1, 1], bambu: [1, 1.25] };      // upprepningar per meter
+const SKALA = { tra: [1, 2], plank: [.25, 1], duk: [2.5, 2.5], rep: [12, 12], plat: [1, 1], rost: [.8, .8], korg: [4, 4], palm: [1, 1], bambu: [1, 1.25] };      // upprepningar per meter
 
 // o: bat = måtten (matt() i bat3d.js), sort = bygg i batar.js, motor = bat3d.js utombordare, fin, malbar, stil = { hex, yta }: spelarens färg när den inte dras ut som i vyn
 export function verkstad({ fin = 1, malbar = null, stil = null, bat = null, sort = {}, motor = null }) {
-  const g = new THREE.Group(), mats = new Map(), vantar = [], sidor = n => Math.max(6, Math.round(n * fin));
+  const g = new THREE.Group(), mats = new Map(), vantar = [], sidor = n => Math.max(6, Math.round(n * fin)), rundLada = (l, h, b, r) => fin < .5 ? new THREE.BoxGeometry(l, h, b) : rund(l, h, b, r, fin < 1 ? 2 : 5);
   const V = (x, h, z) => new THREE.Vector3(x / 100, h / 100 - .1, z / 100);
   let mal = g;                              // gruppen som delarna hamnar i (se grupp)
   // material: mat('lack', färg). Samma sort och färg ger samma material, så att allt kan ritas på en gång när man fiskar
@@ -50,11 +55,11 @@ export function verkstad({ fin = 1, malbar = null, stil = null, bat = null, sort
     ruta: c => new THREE.MeshPhysicalMaterial({ color: c, roughness: .06, metalness: .1, clearcoat: 1, clearcoatRoughness: .03 }),
     glas: c => new THREE.MeshPhysicalMaterial({ color: c, roughness: .05, transparent: true, opacity: .3, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }),
     lampa: c => { const m = new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: .5, roughness: .3 }); m.userData.ljus = [.5, 5]; return m; },
-    tra: c => med('tra', c, .62), bambu: c => med('bambu', c, .5), duk: c => med('duk', c, .9, { side: THREE.DoubleSide }), rep: c => med('rep', c, .92), plat: c => med('plat', c, .42, { metalness: .8 }), rost: c => med('rost', c, .8), korg: c => med('korg', c, .85),
+    tra: c => med('tra', c, .62), plank: c => med('plank', c, .6), bambu: c => med('bambu', c, .5), duk: c => med('duk', c, .9, { side: THREE.DoubleSide }), rep: c => med('rep', c, .92), plat: c => med('plat', c, .42, { metalness: .8 }), rost: c => med('rost', c, .8), korg: c => med('korg', c, .85),
     palm: c => med('palm', c, .9, { side: THREE.DoubleSide, alphaTest: .45 }),
   };
   const med = (m, color, roughness, mer = {}) => new THREE.MeshStandardMaterial({ color, roughness, map: MONSTER[m](), ...mer });
-  const GRUND = { krom: 0xe2e7eb, metall: 0xaeb4ba, guld: 0xffc963, jarn: 0x3a3f46, ruta: 0x18242e, glas: 0xeaf6ff, bambu: 0xc9a95c, palm: 0xb99a5a, rep: 0xd8c79c, duk: 0xf2efe6, plat: 0xb4bac0, tra: 0xb07c4a };
+  const GRUND = { krom: 0xe2e7eb, metall: 0xaeb4ba, guld: 0xffc963, jarn: 0x3a3f46, ruta: 0x18242e, glas: 0xeaf6ff, bambu: 0xc9a95c, palm: 0xb99a5a, rep: 0xd8c79c, duk: 0xf2efe6, plat: 0xb4bac0, tra: 0xb07c4a, plank: 0xd0a474 };
   // 'farg' = spelarens färg, och hex är färgen båten har från början
   function mat(namn, hex = GRUND[namn] ?? 0xffffff) {
     if (namn.isMaterial) return namn; const k = namn + hex; let m = mats.get(k); if (m) return m;
@@ -88,12 +93,42 @@ export function verkstad({ fin = 1, malbar = null, stil = null, bat = null, sort
     klot: (x, h, z, r, m, sx = 1, sy = 1, sz = 1) => { const o = M(new THREE.SphereGeometry(r / 100, sidor(24), sidor(16)).scale(sx, sy, sz), m); o.position.copy(V(x, h, z)); return o; },
     svarv: (x, h, z, p, m, n = 40) => { const o = M(new THREE.LatheGeometry(p.map(([r, y]) => new THREE.Vector2(r / 100, y / 100)), sidor(n)), m, 'y'); o.position.copy(V(x, h, z)); return o; },
     skiva: (x, h, z, r, tjock, m, axel = 'y', r2) => { const q = new THREE.CylinderGeometry((r2 ?? r) / 100, r / 100, tjock / 100, sidor(28)); if (axel === 'x') q.rotateZ(-Math.PI / 2); if (axel === 'z') q.rotateX(Math.PI / 2); const o = M(q, m); o.position.copy(V(x, h, z)); return o; },
-    ring: (x, h, z, R, r, m, axel = 'y', bage = 2 * Math.PI) => { const q = new THREE.TorusGeometry(R / 100, r / 100, sidor(10), sidor(40), bage); if (axel === 'y') q.rotateX(Math.PI / 2); if (axel === 'x') q.rotateY(Math.PI / 2); const o = M(q, m); o.position.copy(V(x, h, z)); return o; },
+    ring: (x, h, z, R, r, m, axel = 'y', bage = 2 * Math.PI) => { const q = new THREE.TorusGeometry(R / 100, r / 100, fin < .5 ? 4 : sidor(10), fin < .5 ? 10 : sidor(40), bage); if (axel === 'y') q.rotateX(Math.PI / 2); if (axel === 'x') q.rotateY(Math.PI / 2); const o = M(q, m); o.position.copy(V(x, h, z)); return o; },
     // en platta med valfri form: punkter [x, z] sedda uppifrån, h = överkanten
-    platta: (pkt, h, tjock, m, r = .8, langs = 'x') => { const s = new THREE.Shape(); pkt.forEach(([x, z], i) => i ? s.lineTo(x / 100, -z / 100) : s.moveTo(x / 100, -z / 100)); const b = Math.min(r, tjock / 2.2) / 100; const q = new THREE.ExtrudeGeometry(s, { depth: tjock / 100 - 2 * b, bevelEnabled: b > 0, bevelSize: b, bevelThickness: b, bevelSegments: 2, curveSegments: 12 }).rotateX(-Math.PI / 2).translate(0, -tjock / 100 + b, 0); const o = M(q, m, langs); o.position.y = h / 100 - .1; return o; },
+    platta: (pkt, h, tjock, m, r = .8, langs = 'x') => { const s = new THREE.Shape(); pkt.forEach(([x, z], i) => i ? s.lineTo(x / 100, -z / 100) : s.moveTo(x / 100, -z / 100)); const b = Math.min(r, tjock / 2.2) / 100; const q = new THREE.ExtrudeGeometry(s, { depth: tjock / 100 - 2 * b, bevelEnabled: b > 0, bevelSize: b, bevelThickness: b, bevelSegments: fin < .5 ? 1 : 2, curveSegments: 12 }).rotateX(-Math.PI / 2).translate(0, -tjock / 100 + b, 0); const o = M(q, m, langs); o.position.y = h / 100 - .1; return o; },
     // en skiva som står upp: punkter [x, h] från sidan, mellan z0 och z1
-    vagg: (pkt, z0, z1, m, r = .6, langs = 'x') => { const s = new THREE.Shape(); pkt.forEach(([x, h], i) => i ? s.lineTo(x / 100, h / 100 - .1) : s.moveTo(x / 100, h / 100 - .1)); const t = (z1 - z0) / 100, b = Math.min(r / 100, t / 2.2); const q = new THREE.ExtrudeGeometry(s, { depth: t - 2 * b, bevelEnabled: b > 0, bevelSize: b, bevelThickness: b, bevelSegments: 2, curveSegments: 12 }).translate(0, 0, z0 / 100 + b); return M(q, m, langs); },
+    vagg: (pkt, z0, z1, m, r = .6, langs = 'x') => { const s = new THREE.Shape(); pkt.forEach(([x, h], i) => i ? s.lineTo(x / 100, h / 100 - .1) : s.moveTo(x / 100, h / 100 - .1)); const t = (z1 - z0) / 100, b = Math.min(r / 100, t / 2.2); const q = new THREE.ExtrudeGeometry(s, { depth: t - 2 * b, bevelEnabled: b > 0, bevelSize: b, bevelThickness: b, bevelSegments: fin < .5 ? 1 : 2, curveSegments: 12 }).translate(0, 0, z0 / 100 + b); return M(q, m, langs); },
     motor: (o, z = 0) => { const q = motor(o, mat('farg', sort.farg ?? 0x8a4a2c), fin); q.position.z = z / 100; q.position.y = (o.lyft || 0) / 100; mal.add(q); return q; },
+    // ---------- sammansatta delar ----------
+    // hörnen på en rektangel med rundade hörn, till platta(). r = [bak, fram] eller samma i alla hörn
+    rundad(x0, x1, z0, z1, r = 10, n = 6) { const [a, b] = Array.isArray(r) ? r : [r, r], ut = []; for (const [cx, cz, rr, v] of [[x1 - b, z1 - b, b, 0], [x0 + a, z1 - a, a, 1], [x0 + a, z0 + a, a, 2], [x1 - b, z0 + b, b, 3]]) for (let i = 0; i <= (rr ? n : 0); i++) { const w = (v + (rr ? i / n : 0)) * Math.PI / 2; ut.push([cx + rr * Math.cos(w), cz + rr * Math.sin(w)]); } return ut; },
+    // räcke längs punkterna [x, z]: stolpar från h0 till h1 och ledstänger. h0 och h1 kan vara tal eller funktioner av x
+    racke(pkt, h0, h1, m, { r = 1.6, mellan = 70, rader = 2, topp = m, rt = r * 1.25 } = {}) {
+      const f0 = typeof h0 === 'function' ? h0 : () => h0, f1 = typeof h1 === 'function' ? h1 : () => h1, h = (x, k) => lerp(f0(x), f1(x), k); let rest = 0;
+      for (let i = 0; i < pkt.length - 1; i++) {
+        const [a, b] = [pkt[i], pkt[i + 1]], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        for (let k = 1; k <= rader; k++) D.ror([a[0], h(a[0], k / rader), a[1]], [b[0], h(b[0], k / rader), b[1]], k === rader ? rt : r * .7, undefined, k === rader ? topp : m, 7);
+        for (; rest <= L; rest += mellan) { const x = lerp(a[0], b[0], rest / L), z = lerp(a[1], b[1], rest / L); D.ror([x, h(x, 0), z], [x, h(x, 1), z], r, undefined, m, 7); } rest -= L;
+      }
+      const s = pkt[pkt.length - 1]; D.ror([s[0], h(s[0], 0), s[1]], [s[0], h(s[0], 1), s[1]], r, undefined, m, 7);
+    },
+    // en rad fönster på väggen mellan a och b ([x, z]): karm och glas som sticker ut lite
+    fonster(a, b, h0, h1, n, { ram = mat('tra', 0x8a4a22), glas = mat('ruta'), mellan = 12, karm = 4, ut = 1.6, r = 1.2 } = {}) {
+      const L = Math.hypot(b[0] - a[0], b[1] - a[1]), v = -Math.atan2(b[1] - a[1], b[0] - a[0]), w = (L - mellan * (n + 1)) / n;
+      for (let i = 0; i < n; i++) { const k = (mellan + w / 2 + i * (w + mellan)) / L, x = lerp(a[0], b[0], k), z = lerp(a[1], b[1], k);
+        for (const [d, m2, u] of [[karm, ram, ut], [0, glas, ut + .5]]) { const o = M(rundLada((w + d * 2) / 100, (h1 - h0 + d * 2) / 100, u * 2 / 100, r / 100), m2); o.position.copy(V(x, (h0 + h1) / 2, z)); o.rotation.y = v; } }
+    },
+    // rund ventil i skrovet
+    ventil(x, h, z, r, ringen = mat('guld'), glas = mat('ruta')) { const s = Math.sign(z) || 1; D.ring(x, h, z, r, r * .2, ringen, 'z'); D.skiva(x, h, z - s * .3, r, 1.4, glas, 'z'); },
+    // luftintag: ett böjt rör med tratt, öppningen åt håll v
+    luftror(x, h, z, r, hojd, m, inne = mat('malat', 0xb5362c), v = 0) {
+      D.grupp(() => { D.slang([[0, 0, 0], [0, hojd * .55, 0], [r * .15, hojd * .82, 0], [r * .95, hojd, 0], [r * 1.5, hojd, 0]], r * .62, m, 26); D.ring(r * 1.5, hojd, 0, r, r * .1, m, 'x'); const q = natet(D.sidor(24), 6, (u, k) => { const a = u * 6.2832, R = lerp(r * .6, r, k * k); return [r * (.9 + .6 * k), hojd + Math.sin(a) * R, Math.cos(a) * R]; }); M(q, m); D.skiva(r * 1.32, hojd, 0, r * .9, .6, inne, 'x'); D.skiva(0, 1.5, 0, r * .8, 3, m); }, { x, h: h, z, r: v });
+    },
+    // livbåt på två stöttor, med presenning
+    livbat(x, h, z, L, B, m, duk) {
+      const b = u => B / 2 * Math.max(0, 1 - Math.abs(u) ** 2.4) ** .7, ut = natet(28, 10, (a, k) => { const u = a * 2 - 1, v = (k * 2 - 1) * Math.PI / 2, w = Math.abs(u) ** 2.4; return [x + u * L / 2 * (1 - .06 * Math.cos(v)), h + B * .42 * (1 - Math.cos(v) * (1 - .55 * w)) + B * .12 * w, z + b(u) * Math.sin(v)]; });
+      M(ut, m).material.side = THREE.DoubleSide; M(natet(24, 8, (a, k) => { const u = a * 2 - 1, v = k * 2 - 1; return [x + u * L / 2 * .985, h + B * .42 + B * .12 * Math.abs(u) ** 2.4 + 1 + B * .11 * (1 - v * v) * (1 - u * u), z - b(u) * v * 1.03]; }), duk); for (const s of [-1, 1]) D.lada(x + s * L * .25 - 3, x + s * L * .25 + 3, h - B * .3, h + B * .18, z - B * .3, z + B * .3, mat('tra', 0x8a5a34), 1);
+    },
     // ---------- paddlar, åror och stakar: ligger i båten, och är borta ur bilden medan gubben paddlar (namnet aror) ----------
     aror(f) { return D.grupp(f, { namn: 'aror' }); },
     paddel(a, b, m = mat('tra', 0xc08a50), blad = [13, 46]) {      // från greppet a till bladets spets b
@@ -106,10 +141,10 @@ export function verkstad({ fin = 1, malbar = null, stil = null, bat = null, sort
   return D;
 }
 // Allt i en grupp som en enda form med färg i varje punkt, till andra spelares båtar i 3D-vyn (de ses alltid på håll)
-export function enkel(rot) {
+export function enkel(rot, vilka = () => true) {
   const P = [], N = [], C = [], v = new THREE.Vector3(), n3 = new THREE.Matrix3(); rot.updateMatrixWorld(true);
   rot.traverse(o => {
-    if (!o.isMesh || o.name === 'aror') return; const m = o.material; if (m.blending === THREE.AdditiveBlending) return;
+    if (!o.isMesh || o.name === 'aror') return; const m = o.material; if (m.blending === THREE.AdditiveBlending || !vilka(m)) return;
     const h = m.userData.hex ?? 0x888888, q = m.userData.bild ? .86 : 1, f = [h >> 16 & 255, h >> 8 & 255, h & 255].map(x => x / 255 * q), { position: p, normal: q2 } = o.geometry.attributes, ix = o.geometry.index, n = ix ? ix.count : p.count; n3.getNormalMatrix(o.matrixWorld);
     for (let i = 0; i < n; i++) { const j = ix ? ix.getX(i) : i; v.fromBufferAttribute(p, j).applyMatrix4(o.matrixWorld); P.push(v.x, v.y, v.z); v.fromBufferAttribute(q2, j).applyMatrix3(n3).normalize(); N.push(v.x, v.y, v.z); C.push(...f); }
   });

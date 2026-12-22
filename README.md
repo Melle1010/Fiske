@@ -51,6 +51,18 @@ Varje fisk kan få upp till tre sorters modifieringar, som multiplicerar priset:
 
 Den sista i varje grupp är nästan omöjlig att få (1 på 25 000 fiskar med startutrustningen, som bäst ungefär 1 på 3 000). De är en bonus: de visas som ??? i indexet tills man fångat en och räknas inte in i kombinationerna eller det som krävs för ett guldigt artkort.
 
+### Från början till slut (balansen)
+
+I ett nytt spel är nästan alla fiskar vanliga, och varje bättre spö och bete gör det sällsynta vanligare. Med det bästa spöet och betet är chanserna precis de som står i tabellerna i `app.js`. Allt finns i `prototyp/sallsynt.js`.
+
+- **Kurvan**: `BORJAN` säger hur mycket ovanligare varje sort är med startutrustningen. Med Bambuspöet är ungefär var 30:e fisk "Sällsynt fångst!" eller finare, med Haspelspöet var 10:e, med Havsspöet var fjärde och med Legendspöet fyra av fem. Kurvan räknas ut från spönas och betenas egna tal, så en värld med andra spön får samma kurva. Arterna och kustområdena följer med, men mindre.
+- **Guld- och diamantplatser** gångrar turen som förut och är därför värda mest i början.
+- **Otur**: efter 30 fiskar i rad utan något sällsynt ökar turen lite för varje fisk (`OTUR`, `S.otur`). Det syns inte i spelet.
+- **Gamla sparade spel har kvar sina gamla chanser.** Bara nya spel har `S.balans = 2`. Saknas fältet och något är fångat räknas spelet som gammalt. Ta aldrig bort den regeln: en spelare med Havsspöet skulle tjäna drygt 60 % mindre.
+- **Priserna** i `utrustning.js` och `omraden.js` är satta så att allt är köpt efter ungefär 28 timmar i ett nytt spel. De får sänkas men inte höjas, så att det aldrig blir dyrare för dem som redan spelar.
+- Simulera: `node balans/simulera.js 40` (nytt spel) och `GAMMAL=1 node balans/simulera.js 40` (gammalt sparat spel). `OTUR=0` räknar utan hjälpen vid otur, `BORJAN='{"sallsynt":0.1}'` provar andra tal och `FIL=namn.json` sparar allt som spelarna fångade och köpte.
+- Test: `node test/sallsynt.js`. Det provar också att spelet och simuleringen räknar lika. Film och bild: `balans/`.
+
 ## Båtens utseende
 
 I Butik, under Båtar, designar man sin båt i 3D med färger, mönster, flaggor, troféer och prylar (`prototyp/batstil.js`). De 64 sakerna låses upp genom att spela, och några köps. Inget gör båten bättre. Allt om det står i `batdesign/LASMIG.md`. Test: `node test/batstil.js`.

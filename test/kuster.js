@@ -24,7 +24,7 @@ for (const namn of ['STORLEK', 'UTSEENDE', 'URSPRUNG']) for (const x of require(
 
   { // fångsten: området ger sin egenskap ibland, och fisken blir aldrig sämre än den som lottades
     const r = await s.evaluate(m => {
-      const S = Fiske.S, idx = S.idx, ut = {}, N = 1500, mer = LIVE.mer; S.idx = {}; delete S.nasta; LIVE.mer = () => 1;      // utan liveevent, för de ändrar chanserna
+      const S = Fiske.S, idx = S.idx, ut = {}, N = 1500, mer = LIVE.mer; S.idx = {}; delete S.nasta; LIVE.mer = () => 1; const balans = S.balans; delete S.balans;      // utan liveevent, för de ändrar chanserna, och med chanserna som i tabellen (sallsynt.js)
       const kasta = kust => Fiske.rollCatch('storsjon', 'start', 'mask', { niva: 'x', tur: 1, storlek: 1, napp: 1, kust });
       const falt = { storlek: 'storlek', look: 'look', orig: 'orig' };
       for (const [id, x] of Object.entries(Kuster.SORTER)) {
@@ -36,7 +36,7 @@ for (const namn of ['STORLEK', 'UTSEENDE', 'URSPRUNG']) for (const x of require(
       // en kunglig per art: har man den får man det som lottades
       const arter = {}; for (const a of ARTER) arter[a.id] = { antal: 1, tyngst: 1, bast: 1, forst: 1, storlek: {}, look: {}, orig: { kunglig: 1 } }; S.idx = arter;
       let kungliga = 0; for (let i = 0; i < 1000; i++) if (kasta({ grupp: 'orig', ger: ['kunglig'], andel: 1 }).orig === 'kunglig') kungliga++;
-      S.idx = idx; LIVE.mer = mer; return { ut, samst, kungliga };
+      S.idx = idx; S.balans = balans; LIVE.mer = mer; return { ut, samst, kungliga };
     }, M);
     for (const [id, x] of Object.entries(r.ut)) assert(x.har > x.vanligt && Math.abs(x.har - x.vantat) < .07, `${id} ${JSON.stringify(x)}`);
     for (const [id, [lagst, egen]] of Object.entries(r.samst)) assert(lagst >= egen, `${id}: ${lagst} är sämre än ${egen}`);

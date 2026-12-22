@@ -24,7 +24,7 @@ const fel = [];
     async kort() {
       for (const [w, h] of [[390, 844], [360, 640], [568, 260], [667, 330], [844, 390], [1180, 820]]) {
         const s = await oppna(SPAR, w, h);
-        for (const id of ['myrtjarnen', 'skargarden']) for (const pengar of [7480, 2e6]) {
+        for (const id of ['myrtjarnen', 'skargarden']) for (const pengar of [4980, 2e6]) {
           await s.evaluate(([id, pengar]) => { SPEL.S.pengar = pengar; const q = UPPLASNING.sparrar.find(q => q.o.id === id), b = __bat; b.bat.x = b.kam.x = q.mx; b.bat.y = b.kam.y = q.my; b.bat.v = 0; }, [id, pengar]);
           await s.waitForFunction(([id, rik]) => { const k = document.querySelector('.omr-kort:not(.borta)'); return k && k.querySelector('.omr-bild').style.backgroundImage.includes(id) && !!k.querySelector('.spar') !== rik; }, [id, pengar > 1e6]);
           const m = await s.evaluate(async () => { const k = document.querySelector('.omr-kort:not(.borta)'); await Promise.all(k.getAnimations().map(a => a.finished)); const r = k.getBoundingClientRect(), f = document.getElementById('flikar').getBoundingClientRect(); return { inne: r.top >= 0 && r.left >= 0 && r.right <= innerWidth && r.bottom <= (f.width > f.height ? f.top : innerHeight), ut: [...k.querySelectorAll('*')].filter(e => { const q = e.getBoundingClientRect(); return q.right > r.right + 1 || q.bottom > r.bottom + 1 || e.matches('.omr-krav,.knapp,.spar') && e.scrollWidth > e.clientWidth + 1; }).map(e => e.className || e.tagName), plats: [r.top, r.bottom, f.top, innerHeight].map(Math.round), nya: k.querySelectorAll('.omr-nya i').length }; });
@@ -38,7 +38,7 @@ const fel = [];
       const s = await oppna(SPAR); await s.click('#flikar [data-v=butik]'); await s.waitForTimeout(300);
       const las = f => s.evaluate(f => { const L = document.querySelector(`#butikLista [data-f=${f}]`), n = L.querySelector('.sak.stor'); return { smal: !!L.querySelector('.sak.anv.smal'), spar: (n.querySelector('.spar b') || {}).textContent, kop: !!n.querySelector('[data-kop]'), staplar: [...n.querySelectorAll('.stapel>div')].map(d => [...d.children].map(i => parseFloat(i.style.width))) }; }, f);
       for (const f of ['spo', 'bete', 'bat']) { const m = await las(f); assert(m.smal, f); assert(m.staplar.length >= 2 && m.staplar.every(([b, n]) => b > n + 1 && b <= 100 && n >= 5), f + JSON.stringify(m.staplar)); }
-      assert.strictEqual((await las('spo')).kop, true); await s.evaluate(() => { SPEL.S.pengar = 1000; }); await s.click('#flikar [data-v=bat]'); await s.click('#flikar [data-v=butik]'); const m = await las('spo'); assert(!m.kop && /^1.000 av 1.500 kr$/.test(m.spar), m.spar);
+      assert.strictEqual((await las('spo')).kop, true); await s.evaluate(() => { SPEL.S.pengar = 500; }); await s.click('#flikar [data-v=bat]'); await s.click('#flikar [data-v=butik]'); const m = await las('spo'); assert(!m.kop && /^500 av 1.000 kr$/.test(m.spar), m.spar);
       await s.evaluate(() => { SPEL.S.pengar = 5000; }); await s.click('#flikar [data-v=bat]'); await s.click('#flikar [data-v=butik]'); await s.click('#butikLista [data-f=spo] [data-kop]'); assert.strictEqual(await s.evaluate(() => utrustning.spo().id), 'kastspo');
     },
     // Index: tre fiskar i bredd, statistiken i ett eget blad, och var en fisk som saknas finns

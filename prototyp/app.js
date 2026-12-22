@@ -78,6 +78,7 @@ const NIVAER = [
 // Läses och skrivs av sparning.js, som ser till att gamla sparade spel fungerar efter uppdateringar.
 const kandFisk = f => !!(SP[f.sp] && ST[f.storlek] && UT[f.look] && UR[f.orig]);
 let S = SPARNING.ladda({ pengar: 0, hink: [], idx: {}, kombo: {}, tur: false, uid: 1 }, kandFisk);
+if (window.Sallsynt) window.Sallsynt.start(S);   // nya spel har den nya balansen, gamla sparade spel behåller sina chanser (sallsynt.js)
 S.tur = false;   // turläget fanns bara i den borttagna Testa-fliken; stäng av det i gamla sparade spel
 const spara = () => SPARNING.spara(S);
 const dagbok = (sort, ...data) => { if (window.Dagbok) window.Dagbok.skriv(sort, ...data.map(x => x && x.sp ? window.Dagbok.fisk(x) : x)); };      // det som händer skrivs ner (dagbok.js)
@@ -250,36 +251,38 @@ function valjModif(lista, faktor, tur) {
 }
 // Kustområden (kuster.js): med chansen andel får fisken områdets egenskap (nu = det som lottades som vanligt), men bara om den är finare.
 // Området kan alltså aldrig göra en fisk sämre.
-function lyft(kust, grupp, lista, nu, faktor) {
-  if (!kust || kust.grupp !== grupp || Math.random() >= kust.andel) return nu;
-  const ny = valjVar(lista.filter(x => kust.ger.includes(x.id)), 'p', faktor); return ny.m > nu.m ? ny : nu;
+function lyft(kust, grupp, lista, nu, faktor, chans = () => 1) {
+  if (!kust || kust.grupp !== grupp) return nu;
+  const kan = lista.filter(x => kust.ger.includes(x.id)); if (Math.random() >= kust.andel * Math.sqrt(chans(kan[0].r))) return nu;      // också ovanligare i början, men inte lika mycket
+  const ny = valjVar(kan, 'p', faktor); return ny.m > nu.m ? ny : nu;
 }
 // plats (valfri): fiskeplatsens nivå från platser.js, { tur, storlek, napp, kust }
 function rollCatch(omrade, spo, bete, plats) {
   const om = omrade && typeof omrade === 'object' ? omrade : OMRADEN[omrade];
   const sp = hamta(SPON, spo, 'start'), bt = hamta(BETEN, bete, 'mask'), pl = plats || {};
-  const tur = (S.tur ? 20 : 1) * (sp.tur || 1) * (bt.tur || 1) * (pl.tur || 1) * (window.LIVE ? window.LIVE.tur() : 1);   // LIVE = liveevent med extra tur
-  const ev = vad => window.LIVE ? window.LIVE.mer(vad) : 1, ovanlig = x => x.r && x.r !== 'vanlig', sallsynt = x => ovanlig(x) ? tur : 1;      // ev = övriga liveevent
+  const utr = (sp.tur || 1) * (bt.tur || 1), Sa = window.Sallsynt, chans = Sa ? Sa.chans(utr, Sa.gammal(S)) : () => 1;      // i början är det fina mycket ovanligare (sallsynt.js)
+  const tur = (S.tur ? 20 : 1) * utr * (pl.tur || 1) * (window.LIVE ? window.LIVE.tur() : 1) * (Sa ? Sa.otur(S.otur) : 1);   // LIVE = liveevent med extra tur
+  const ev = vad => window.LIVE ? window.LIVE.mer(vad) : 1, ovanlig = x => x.r && x.r !== 'vanlig', sallsynt = x => ovanlig(x) ? tur * chans(x.r) : 1;      // ev = övriga liveevent
   // art: områdets arter (eller alla), viktat efter artens sällsynthet, områdets vikt och betet
   const bv = id => bt.arter && bt.arter[id] || 1;
   const dygn = window.DYGN && om && om.lista && om.lista.length ? window.DYGN.vikt(om.lista) : () => 1;      // olika fiskar är vanliga olika tider på dygnet (dygn.js)
   let kandidater;
   if (om && om.lista) kandidater = om.lista.filter(x => x.art && SP[x.art.id])   // från kartan: [{ art, r, vikt }] med chansen just där
-    .map(x => ({ id: x.art.id, p: x.vikt * bv(x.art.id) * dygn(x.art.id), r: x.r === 'v' ? 'vanlig' : 'x' }));
+    .map(x => ({ id: x.art.id, p: x.vikt * bv(x.art.id) * dygn(x.art.id), r: x.r === 'v' ? 'vanlig' : x.r }));
   else {
     const pool = om && om.arter ? Object.keys(om.arter).filter(id => SP[id]) : ARTER.map(a => a.id);
-    kandidater = pool.map(id => ({ id, p: ART_RAR[SP[id].r].w * (om && om.arter ? om.arter[id] : 1) * bv(id), r: SP[id].r === 'v' ? 'vanlig' : 'x' }));
+    kandidater = pool.map(id => ({ id, p: ART_RAR[SP[id].r].w * (om && om.arter ? om.arter[id] : 1) * bv(id), r: SP[id].r === 'v' ? 'vanlig' : SP[id].r }));
   }
   const vald = S.nasta && S.nasta[0] && !SP[S.nasta[0].sp]?.saga && S.nasta.shift(), kommande = vald && kandFisk(vald) ? skapaFisk(vald.sp, vald.storlek, vald.look, vald.orig) : null;      // Melvin har bestämt nästa fångst (gavor.js)
-  if (!kandidater.length) kandidater = ARTER.map(a => ({ id: a.id, p: ART_RAR[a.r].w, r: a.r === 'v' ? 'vanlig' : 'x' }));
+  if (!kandidater.length) kandidater = ARTER.map(a => ({ id: a.id, p: ART_RAR[a.r].w, r: a.r === 'v' ? 'vanlig' : a.r }));
   const art = valjVar(kandidater, 'p', x => sallsynt(x) * (ovanlig(x) ? ev('art') : 1) * (S.idx[x.id] ? 1 : ev('nyart')));
   const stor = (sp.storlek || 1) * (bt.storlek || 1) * (pl.storlek || 1) * ev('storlek'), variant = x => sallsynt(x) * (ovanlig(x) ? ev('variant') : 1);
-  const storre = x => sallsynt(x) * (x.m > 1 ? stor : x.m < 1 ? 1 / stor : 1), st = lyft(pl.kust, 'storlek', STORLEK, valjModif(STORLEK, storre, tur), storre);
-  const ut = lyft(pl.kust, 'look', UTSEENDE, valjModif(UTSEENDE, variant, tur), variant);
+  const storre = x => sallsynt(x) * (x.m > 1 ? stor : x.m < 1 ? 1 / stor : 1), st = lyft(pl.kust, 'storlek', STORLEK, valjModif(STORLEK, storre, tur), storre, chans);
+  const ut = lyft(pl.kust, 'look', UTSEENDE, valjModif(UTSEENDE, variant, tur), variant, chans);
   let ur = valjModif(URSPRUNG, x => variant(x) * (window.DYGN ? window.DYGN.ursprung(x.id) : 1), tur);
   const harKunglig = S.idx[art.id]?.orig?.kunglig;
   if (ur.id === 'kunglig' && harKunglig) ur = UR.vanlig; // en kunglig per art
-  const lyftUr = lyft(pl.kust, 'orig', URSPRUNG, ur, variant); if (lyftUr.id !== 'kunglig' || !harKunglig) ur = lyftUr;
+  const lyftUr = lyft(pl.kust, 'orig', URSPRUNG, ur, variant, chans); if (lyftUr.id !== 'kunglig' || !harKunglig) ur = lyftUr;
   const f = kommande || skapaFisk(art.id, st.id, ut.id, ur.id);
   if (om && om.varde && om.varde !== 1) f.pris = Math.max(1, Math.round(f.pris * om.varde));   // fiskar längre bort är värda mer (karta.js varde)
   if (ev('pris') !== 1) f.pris = Math.max(1, Math.round(f.pris * ev('pris')));
@@ -353,6 +356,7 @@ function registrera(f, fick) {      // fick = från dashboarden, inte från krok
   if (!nya.art && f.kg > e.tyngst) nya.rekord = e.tyngst;      // den tyngsta av arten hittills: det gamla rekordet visas på fångstkortet
   if (f.kg > e.tyngst) { e.tyngst = f.kg; e.tyngstF = { storlek: f.storlek, look: f.look, orig: f.orig }; }
   S.totKg = (S.totKg || 0) + f.kg;
+  if (!fick && !f.boss) S.otur = niva(f) >= 2 ? 0 : (S.otur || 0) + 1;      // så många fiskar i rad utan något sällsynt (sallsynt.js)
   if (f.pris > e.bast) { e.bast = f.pris; e.bastF = { sp: f.sp, storlek: f.storlek, look: f.look, orig: f.orig }; }
   if (nya.art && window.Samlingar) window.Samlingar.kolla();      // var det sjöns sista art? Den firas efter fångstkortet (fanga)
   if (xpMer) S.profil.bonusXp = (S.profil.bonusXp || 0) + Math.round((window.PROFIL.xp - xpFore) * xpMer);

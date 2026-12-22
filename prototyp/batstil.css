@@ -88,7 +88,8 @@ i.bd-farg.yta2{background:radial-gradient(circle at 34% 26%,rgba(255,255,255,.6)
 @media (prefers-reduced-motion:reduce){.bd,.bd *{animation:none}}
 
 /* smala rutor: namnen ska få plats */
-@media (max-width:350px),(orientation:landscape) and (max-width:860px){.bd-rutor button{font-size:13.5px;padding-left:1px;padding-right:1px}.bd-rutor .last .bd-bild>.bd-pris{font-size:12.5px;padding:1px 5px}}
+@media (orientation:landscape) and (max-width:860px){.bd-rutor.bd-farg{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:350px),(orientation:landscape) and (max-width:860px){.bd-flikar{gap:2px}.bd-flikar button{font-size:13px;letter-spacing:-.02em}.bd-rutor button{font-size:13px;letter-spacing:-.01em;padding-left:1px;padding-right:1px}.bd-rutor .last .bd-bild>.bd-pris{font-size:12.5px;padding:1px 5px}}
 .sak [data-utseende].nytt{overflow:visible}
 .sak [data-utseende].nytt span{position:static}
 .sak [data-utseende].nytt span::after{content:"Ny";position:absolute;right:-5px;top:-9px;padding:2px 10px;border-radius:13px;background:#c9302c;color:#fff;font-size:15px;font-weight:900;line-height:1.3}

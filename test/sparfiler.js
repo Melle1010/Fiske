@@ -8,7 +8,8 @@ const las = f => fs.readFileSync(path.join(rot, 'prototyp', f), 'utf8');
 
 const lager = {};
 const localStorage = { getItem: k => k in lager ? lager[k] : null, setItem: (k, v) => { lager[k] = String(v); }, removeItem: k => { delete lager[k]; } };
-const window = {}, ctx = vm.createContext({ window, localStorage, console, addEventListener() {} });
+let omladdningar = 0;
+const window = {}, ctx = vm.createContext({ window, localStorage, console, addEventListener() {}, location: { reload() { omladdningar++; } } });
 for (const f of ['data.js', 'utrustning.js', 'sparning.js', 'saga.js', 'batstil.js']) vm.runInContext(las(f), ctx);
 
 const app = las('app.js'), U = window.UTRUSTNING, P = window.SPARNING;
@@ -101,5 +102,18 @@ for (const k in lager) delete lager[k];
 lager[P.KOPIA] = JSON.stringify(helt); lager[P.NYCKEL] = '{"pengar":12';
 assert.strictEqual(P.ladda(start(), kand).pengar, 12345, 'trasigt spel ersätts av kopian');
 assert.strictEqual(lager[P.TRASIG], '{"pengar":12');
+
+// börja om från noll (dashboarden): bara numret, namnet och de mottagna gåvorna följer med, och det gamla spelet går att ta tillbaka precis som det var
+{ const start0 = () => { vm.runInContext(las('sparning.js'), ctx); const S = window.SPARNING.ladda(start(), kand); return [window.SPARNING, S]; }, plan = x => JSON.parse(JSON.stringify(x));      // som när spelet laddas om
+  for (const k in lager) delete lager[k]; lager[P.NYCKEL] = JSON.stringify(malat); lager['fiske-boss'] = '{"a":1}'; lager['fiske-dagbok'] = '{"ko":[]}';
+  let [N, S] = start0(); assert.strictEqual(N.undanlagt(), null); assert.strictEqual(N.taTillbaka(S), true); assert.strictEqual(omladdningar, 0, 'inget att ta tillbaka'); S.fatt = [...S.fatt, 'gnoll01'];
+  assert.strictEqual(N.borjaOm(S, true), true); assert.deepStrictEqual([omladdningar, N.last], [1, true]); N.spara(S); assert.deepStrictEqual(JSON.parse(lager[P.NYCKEL]), { fatt: ['gabc123', 'gnoll01'], profil: { id: helt.profil.id, namn: helt.profil.namn } }, 'det gamla skrivs aldrig över det nya'); assert(!('fiske-boss' in lager) && 'fiske-dagbok' in lager);
+  [N, S] = start0(); assert.deepStrictEqual(plan(S), { ...start(), fatt: ['gabc123', 'gnoll01'], profil: { id: helt.profil.id, namn: helt.profil.namn } }); assert.strictEqual(JSON.parse(lager[P.KOPIA]).pengar, undefined, 'kopian är också ny'); assert(N.undanlagt().t > 1e12);
+  S.pengar = 7; S.fatt = [...S.fatt, 'gater01']; assert.strictEqual(N.taTillbaka(S), true); [N, S] = start0(); assert.deepStrictEqual(plan(S), { ...malat, fatt: ['gabc123', 'gnoll01', 'gater01'] }, 'allt är tillbaka'); assert.strictEqual(lager['fiske-boss'], '{"a":1}'); assert.strictEqual(JSON.parse(N.undanlagt().delar[P.NYCKEL]).pengar, 7);
+  assert.strictEqual(N.borjaOm(S, false), true); [N, S] = start0(); assert.deepStrictEqual(plan(S.profil), { id: helt.profil.id });
+  // får det inte plats ändras inget
+  const fore = { ...lager }, satt = localStorage.setItem; localStorage.setItem = (k, v) => { if (k === N.FORE) throw new Error('fullt'); satt(k, v); }; assert.strictEqual(N.borjaOm(S, true), false); localStorage.setItem = satt; delete fore[P.KOPIA]; assert.deepStrictEqual({ ...lager }, fore); assert.strictEqual(N.last, false);
+  // ett annat fönster har spelat vidare: då laddas det spelet först
+  lager[P.NYCKEL] = JSON.stringify(helt); const n = omladdningar; assert.strictEqual(N.borjaOm(S, true), false); assert.deepStrictEqual([omladdningar, lager[P.NYCKEL]], [n + 1, JSON.stringify(helt)]); }
 
 console.log('Gamla sparade spel fungerar.', Object.entries(nu).map(([k, v]) => `${k}: ${v.length}`).join(', '));

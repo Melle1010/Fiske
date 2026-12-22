@@ -73,7 +73,7 @@ export class Register {
     p.kort = {
       level: hel(r.level, 999), xp: hel(r.xp), pengar: hel(r.pengar), tid, start: hel(r.start), fiskar: antal, arter: fiskar.length, spo: ord(r.spo), bete: ord(r.bete), bat: ord(r.bat), omr: lista(r.omr, 20, ord),
       kg: hel(r.kg), kombo: hel(r.kombo), kassa: hel(r.kassa), tjanat: hel(r.tjanat), hinkN: hel(r.hinkN), hinkV: hel(r.hinkV), stoppat: namn === RESERV && r.namn !== RESERV,
-      kan: hel(r.kan, 99), haj: ord(r.haj), besok: (forr.besok || 0) + (ny && (!forr.besok || nu - p.senast > 6e5) ? 1 : 0), x: plats[0] || forr.x || 0, y: plats[1] || forr.y || 0,
+      kan: hel(r.kan, 99), haj: ord(r.haj), version: Array.isArray(r.version) && ord(r.version[0]) ? { v: ord(r.version[0]), nr: hel(r.version[1], 1e6), t: hel(r.version[2], 1e11) } : null, besok: (forr.besok || 0) + (ny && (!forr.besok || nu - p.senast > 6e5) ? 1 : 0), x: plats[0] || forr.x || 0, y: plats[1] || forr.y || 0,
       event: lista(r.event, 40, e => { const fran = e && ord(e.typ) ? Date.parse(e.start) : NaN; return Number.isFinite(fran) ? { id: ord(e.id) || ord(e.typ) + fran, typ: ord(e.typ), procent: hel(e.procent, 1e4), fran, till: fran + tal(e.timmar, 1e4) * 36e5, visa: e.visa !== false } : null; }),
     };
     const sedda = new Set((p.stor.fangster || []).map(f => f[6]));
@@ -100,7 +100,7 @@ export class Register {
   rad(p) {
     const { kort: k, admin: a } = p;
     return { nr: p.nr, namn: p.namn, stoppat: !!k.stoppat, forst: p.forst, senast: p.senast, level: k.level, pengar: k.pengar, tid: k.tid, fiskar: k.fiskar, arter: k.arter, spo: k.spo, bat: k.bat, x: k.x, y: k.y,
-      anteckning: a.anteckning || '', dold: !!a.dold, stangd: a.stangd || 0, vantar: a.gavor.length, event: (k.event || []).filter(e => e.till > Date.now()) };
+      anteckning: a.anteckning || '', dold: !!a.dold, stangd: a.stangd || 0, vantar: a.gavor.length, version: k.version || null, event: (k.event || []).filter(e => e.till > Date.now()) };
   }
   lista(sok, nu) {
     const s = String(sok || '').trim().toLowerCase().slice(0, 40), vad = 'SELECT nr, namn, forst, senast, kort, \'{}\' AS stor, admin FROM spelare ';
@@ -128,6 +128,7 @@ export class Register {
       topp: { level: topp(p => p.kort.level), pengar: topp(p => p.kort.pengar), fiskar: topp(p => p.kort.fiskar), arter: topp(p => p.kort.arter), tid: topp(p => p.kort.tid), dyrast: topp(p => storst(p, 3)[3], p => [storst(p, 3)[0]]), tyngst: topp(p => storst(p, 2)[2], p => [storst(p, 2)[0]]) },
       dagar: Object.values(dagar).sort((a, b) => a[0] < b[0] ? 1 : -1).slice(0, 14), arter: Object.values(arter).sort((a, b) => b[1] - a[1]),
       bat: rakna(p => p.kort.bat), spo: rakna(p => p.kort.spo), bete: rakna(p => p.kort.bete), omr: rakna(p => p.kort.omr || []), level: rakna(p => 'l' + Math.floor(p.kort.level / 10)),
+      version: rakna(p => p.kort.version ? p.kort.version.v + ' ' + p.kort.version.nr : '-'),
       fangster: alla.slice(0, 50).flatMap(p => (p.stor.fangster || []).map(f => [...vem(p), f])).sort((a, b) => b[2][6] - a[2][6]).slice(0, 40),
     };
   }

@@ -67,6 +67,7 @@ summary{cursor:pointer;font-weight:bold;margin:20px 0 6px}
 <body>
 <header><h1>Fiske, administration</h1>
 <nav id="meny"><a href="#spelare">Spelare</a><a href="#bottar">Bottar</a><a href="#karta">Karta</a><a href="#platser">Platser</a><a href="#event">Event</a><a href="#statistik">Statistik</a><a href="#logg">Logg</a></nav>
+<p id="app" class="gra"></p>
 <div id="fel" role="alert" hidden><span id="felText"></span><button class="k" id="igen">Försök igen</button></div></header>
 <main id="vy"><p>Hämtar från servern …</p></main>
 <div id="status"><span id="svar" role="status">Klar.</span><span id="tid"></span><label><input type="checkbox" id="live" checked> Uppdatera själv</label></div>
@@ -94,6 +95,10 @@ const tal = n => Math.round(n || 0).toLocaleString('sv-SE'), kr = n => tal(n) + 
 const fiskar = n => tal(n) + (n === 1 ? ' fisk' : ' fiskar');
 const vikt = kg => kg >= 1000 ? (kg / 1000).toLocaleString('sv-SE', { maximumFractionDigits: 1 }) + ' ton' : kg >= 1 ? kg.toLocaleString('sv-SE', { maximumFractionDigits: 1 }) + ' kg' : Math.round(kg * 1000) + ' g';
 const lang = s => s < 60 ? 'mindre än 1 min' : s < 3600 ? Math.floor(s / 60) + ' min' : Math.floor(s / 3600) + ' h ' + Math.floor(s % 3600 / 60) + ' min';
+// spelets version. d = en spelare i registret: { version: { v, nr, t } }, eller null när spelet är från före versionsnumren (22 december 2026)
+const senaste = d => !!(lage.app && d.version && d.version.v === lage.app.v);
+const versionen = d => senaste(d) ? String(lage.app.nr || 'Senaste') : d.version ? `${d.version.nr || '?'} (äldre)` : 'Äldre';
+const apptext = () => { const a = lage.app, har = lage.spelare.filter(senaste).length; return !a ? 'Spelets version gick inte att hämta just nu.' : `Spelet är på version ${a.nr || a.v}${a.t ? ', utlagd ' + nar(a.t * 1000) : ''}.` + (lage.spelare.length ? ` ${har} av ${lage.spelare.length} som är inne har den.` : ''); };
 const nar = t => t ? new Date(t).toLocaleString('sv-SE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
 const datum = t => t ? new Date(t).toLocaleDateString('sv-SE') : '';
 const syssla = b => b.v > 8 ? 'Åker' : Math.abs(b.f) === 2 ? 'Drar upp en fisk' : b.f ? 'Väntar på napp' : 'Ligger still';
@@ -169,7 +174,7 @@ function planera() {                                  // ofta när någon spelar
   if ($('live').checked && !document.hidden) klocka = setTimeout(uppdatera, !$('fel').hidden ? 30000 : lage && lage.spelare.length ? 5000 : 20000);
 }
 function taEmot(l) {
-  lage = l; $('fel').hidden = true; $('tid').textContent = new Date().toLocaleTimeString('sv-SE');
+  lage = l; $('fel').hidden = true; $('tid').textContent = new Date().toLocaleTimeString('sv-SE'); $('app').textContent = apptext();
   if (l.register) { register = l.register; hamtat.register = Date.now(); }
   if (l.logg) { loggen = l.logg; hamtat.logg = Date.now(); }
   if (l.statistik) { statistiken = l.statistik; hamtat.statistik = Date.now(); }
@@ -369,8 +374,8 @@ const VYER = {
       ['Level', d => d.level ?? '', { tal: 1, sort: d => d.level }], ['Pengar', d => d.pengar == null ? '' : kr(d.pengar), { tal: 1, sort: d => d.pengar }],
       ['Båt', d => namnet('bat', d.bat), { bred: 1, sort: d => SPEL.bat.findIndex(b => b[0] === d.bat) }], ['Område', d => omrade(d.x, d.y), { bred: 1, sort: d => omrade(d.x, d.y) }],
       ['Speltid', d => d.tid == null ? '' : lang(d.tid), { tal: 1, bred: 1, sort: d => d.tid }], ['Fiskar', d => d.fiskar == null ? '' : tal(d.fiskar), { tal: 1, bred: 1, sort: d => d.fiskar }], ['Arter', d => d.arter ?? '', { tal: 1, bred: 1, sort: d => d.arter }],
-      ['Event', d => d.event && d.event.length || '', { tal: 1, bred: 1, sort: d => d.event ? d.event.length : 0 }], ['Senast inne', d => d.s ? 'Nu' : nar(d.senast), { bred: 1, sort: d => d.s ? 9e15 : d.senast }], ['Anteckning', d => (d.anteckning || '').slice(0, 40), { bred: 1, sort: d => d.anteckning || '' }],
-    ], { nyckel: d => d.nr || 'g' + d.id, valda: valSpelare, valText: d => d.namn, klass: d => d.s && 'inne', tom: 'Inga spelare hittades.', sort: [11, -1] });
+      ['Event', d => d.event && d.event.length || '', { tal: 1, bred: 1, sort: d => d.event ? d.event.length : 0 }], ['Version', versionen, { bred: 1, sort: d => senaste(d) ? 1e9 : d.version ? d.version.nr : -1 }], ['Senast inne', d => d.s ? 'Nu' : nar(d.senast), { bred: 1, sort: d => d.s ? 9e15 : d.senast }], ['Anteckning', d => (d.anteckning || '').slice(0, 40), { bred: 1, sort: d => d.anteckning || '' }],
+    ], { nyckel: d => d.nr || 'g' + d.id, valda: valSpelare, valText: d => d.namn, klass: d => d.s && 'inne', tom: 'Inga spelare hittades.', sort: [12, -1] });
     const antal = el('b'), g = gavor('m', () => [...valSpelare].filter(n => typeof n === 'number'), () => valSpelare.size + ' spelare', () => null); valSpelare.andrad = () => { antal.textContent = valSpelare.size + ' markerade'; }; valSpelare.andrad();
     g.titel('Ge till markerade spelare'); g.forst(el('p', {}, antal));
     const dolda = el('div'), stangda = el('div');
@@ -438,7 +443,7 @@ const VYER = {
       u.rita({ Läge: stangd ? 'Bortkopplad ' + (d.stangd > 4e15 ? 'tills vidare' : 'till ' + nar(d.stangd)) : s ? `Inne i ${lang(s.inne)}. ${syssla(s)}` : 'Utloggad. Senast inne ' + nar(d.senast), Namn: d.namn + (d.stoppat ? ' (namnet hen valde stoppades av filtret)' : s && s.dold || d.dold ? ' (visas som Fiskare för andra)' : ''),
         Level: `${d.level} (${tal(d.xp)} xp, ${tal(xpFor(d.level + 1) - d.xp)} till nästa)`, Pengar: kr(d.pengar), Båt: namnet('bat', d.bat), Spö: namnet('spo', d.spo), Bete: namnet('bete', d.bete), 'Öppna områden': d.omr.map(o => namnet('omr', o)).join(', '), Plats: omrade(x, y) });
       const ev = [...d.event.filter(e => e.till > +da), ...lage.event.map(e => ({ ...e, fran: e.start, till: e.slut, alla: true }))]; pagar.rita(ev); pagar.el.hidden = !ev.length;
-      u2.rita({ Speltid: lang(d.tid), 'Började spela': datum(d.start), 'I registret sedan': datum(d.forst), Besök: tal(d.besok), 'Fångade fiskar': `${tal(d.fiskar)} (${vikt(d.kg)})`, Arter: `${d.arter} av ${SPEL.arter.length}`, 'Nästa kast': HAJ[d.haj] || '', Kombinationer: tal(d.kombo), Hinken: `${fiskar(d.hinkN)}, värde ${kr(d.hinkV)}` + (d.hinkN > d.hink.length ? `. Listan visar de ${d.hink.length} dyraste` : ''), Akvariet: `${fiskar(d.akv.length)}, ${kr(d.kassa)} att hämta`, 'Tjänat på akvariet': kr(d.tjanat), Anteckning: d.anteckning });
+      u2.rita({ Speltid: lang(d.tid), 'Började spela': datum(d.start), 'I registret sedan': datum(d.forst), Besök: tal(d.besok), 'Fångade fiskar': `${tal(d.fiskar)} (${vikt(d.kg)})`, Arter: `${d.arter} av ${SPEL.arter.length}`, 'Nästa kast': HAJ[d.haj] || '', Version: senaste(d) ? `${versionen(d)}, den senaste` : (d.version ? `${d.version.nr || 'Okänt nummer'}${d.version.t ? ' från ' + nar(d.version.t * 1000) : ''}. ` : 'Äldre än versionsnumren. ') + (s ? 'Laddas om vid nästa lugna stund.' : 'Den senaste hämtas nästa gång spelet öppnas.'), Kombinationer: tal(d.kombo), Hinken: `${fiskar(d.hinkN)}, värde ${kr(d.hinkV)}` + (d.hinkN > d.hink.length ? `. Listan visar de ${d.hink.length} dyraste` : ''), Akvariet: `${fiskar(d.akv.length)}, ${kr(d.kassa)} att hämta`, 'Tjänat på akvariet': kr(d.tjanat), Anteckning: d.anteckning });
       g.rita(); taRita(d); vantar.rita(d.gavor.map(x => x)); vantar.el.hidden = !d.gavor.length; framme.rita([...d.fatt].reverse().slice(0, 10)); framme.el.hidden = !d.fatt.length;
       f.rita(x || y ? [{ id: 'jag', typ: 'spelare', namn: d.namn || 'Fiskare', x, y }] : []);
       const n = [d.dold, stangd].join(); if (n !== sagt) { sagt = n;
@@ -562,7 +567,7 @@ const VYER = {
     const summa = el('p', {}, 'Hämtar …'), spelare = [['Spelare', d => el('a', { href: '#spelare-' + d[0] }, d[1] || 'Nr ' + d[0])]], topp = {}, ruta = el('div', { class: 'spalter' }), TOPP = { level: ['Högst level', tal], pengar: ['Mest pengar', kr], fiskar: ['Flest fiskar', tal], arter: ['Flest arter', tal], tid: ['Längst speltid', lang], dyrast: ['Dyraste fångsten', kr], tyngst: ['Tyngsta fisken', vikt] };
     for (const [k, [titel, form]] of Object.entries(TOPP)) { topp[k] = tabell([['', (d, i) => d.plats, { tal: 1 }], ...spelare, ...(k === 'dyrast' || k === 'tyngst' ? [['Fisk', d => namnet('arter', d[3])]] : []), ['Resultat', d => form(d[2]), { tal: 1 }]], { nyckel: d => d[0], tom: 'Ingen än.' }); ruta.append(el('div', {}, el('h3', {}, titel), topp[k].el)); }
     const stapel = (n, max) => el('span', { style: 'white-space:nowrap' }, n > 0 && el('span', { class: 'stapel', style: `width:${Math.max(1, Math.round(n / max * 110))}px` }), tal(n)), fordelning = (titel, lista) => { const t = tabell([[titel, d => d[1]], ['Spelare', d => stapel(d[2], d[3])]], { nyckel: d => d[0], tom: 'Ingen än.' }); return { el: el('div', {}, el('h3', {}, titel), t.el), rita(s) { const l = lista(s), max = Math.max(...l.map(x => x[2])); t.rita(l.map(x => [...x, max])); } }; };
-    const har = (titel, k) => fordelning(titel, s => SPEL[k].map(x => [x[0], x[1], s[k][x[0]] || 0])), F = [fordelning('Level', s => Object.entries(s.level).map(([k, n]) => [+k.slice(1), `${+k.slice(1) * 10 || 1} till ${+k.slice(1) * 10 + 9}`, n]).sort((a, b) => a[0] - b[0])), har('Båt', 'bat'), har('Spö', 'spo'), har('Bete', 'bete'), har('Öppna områden', 'omr')], ruta2 = el('div', { class: 'spalter' }, F.map(f => f.el));
+    const har = (titel, k) => fordelning(titel, s => SPEL[k].map(x => [x[0], x[1], s[k][x[0]] || 0])), F = [fordelning('Level', s => Object.entries(s.level).map(([k, n]) => [+k.slice(1), `${+k.slice(1) * 10 || 1} till ${+k.slice(1) * 10 + 9}`, n]).sort((a, b) => a[0] - b[0])), har('Båt', 'bat'), har('Spö', 'spo'), har('Bete', 'bete'), har('Öppna områden', 'omr'), fordelning('Version', s => Object.values(Object.entries(s.version).reduce((m, [k, n]) => { const [v, nr] = k.split(' '), d = { version: v === '-' ? null : { v, nr: +nr } }, t = versionen(d); (m[t] ||= [senaste(d) ? 1e9 : +nr || 0, t, 0])[2] += n; return m; }, {})).sort((a, b) => b[0] - a[0]))], ruta2 = el('div', { class: 'spalter' }, F.map(f => f.el));
     const dagar = tabell([['Dag', d => d[0], { sort: d => d[0] }], ['Spelare', d => stapel(d[1], d.max[1]), { sort: d => d[1] }], ['Speltid', d => lang(d[2]), { tal: 1, sort: d => d[2] }], ['Fiskar', d => stapel(d[3], d.max[3]), { sort: d => d[3] }]], { nyckel: d => d[0], sort: [0, -1] });
     const fangster = tabell([...spelare, ['Fisk', d => fisknamn(d[2])], ['Vikt', d => vikt(d[2][4]), { tal: 1, bred: 1, sort: d => d[2][4] }], ['Värde', d => kr(d[2][5]), { tal: 1, sort: d => d[2][5] }], ['När', d => nar(d[2][6]), { sort: d => d[2][6] }]], { nyckel: d => d[0] + '|' + d[2][6] + d[2][0], tom: 'Inga fångster än.', sort: [4, -1] });
     const arter = tabell([['Art', d => namnet('arter', d[0]), { sort: d => namnet('arter', d[0]) }], ['Fångade', d => tal(d[1]), { tal: 1, sort: d => d[1] }], ['Spelare som har den', d => tal(d[2]), { tal: 1, sort: d => d[2] }]], { nyckel: d => d[0], sort: [1, -1] }), ingen = el('p', { class: 'gra' });

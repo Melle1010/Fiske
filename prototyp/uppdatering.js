@@ -9,6 +9,7 @@
 // Dashboarden kan också be om en omladdning (gavor.js). Den väntar på samma lugna lägen.
 (() => {
 const EGEN = new URL(document.currentScript.src).searchParams.get('v');
+const [NR, UTLAGD] = (document.querySelector('meta[name=version]')?.content || '0 0').split(' ').map(Number);      // versionens nummer och när den lades ut (s)
 const KOLLA = 5 * 60e3;          // så ofta kollas om det finns en ny version
 const STILLA = 30e3;             // så länge ska spelet ha varit orört när det syns
 const STILLA_HEL = 180e3;        // i helskärm: längre, för en omladdning avslutar helskärmen (den kommer tillbaka vid nästa tryck, helskarm.js)
@@ -78,7 +79,7 @@ function steg() {
   laddaOm().catch(() => {}).finally(() => { pagar = false; vanta = Date.now() + 10e3; });
 }
 
-window.Uppdatering = { bedd() { bedd = true; }, get version() { return EGEN; } };
+window.Uppdatering = { bedd() { bedd = true; }, get version() { return EGEN; }, get egen() { return EGEN ? [EGEN, NR || 0, UTLAGD || 0] : null; } };
 if (!EGEN) return;
 for (const typ of ['pointerdown', 'pointermove', 'keydown', 'wheel']) addEventListener(typ, () => { rord = Date.now(); }, { capture: true, passive: true });
 document.addEventListener('visibilitychange', () => {

@@ -80,7 +80,7 @@ export class Varld extends DurableObject {
       const a = ws.deserializeAttachment();
       if (a) this.batar.set(ws, { ...a, andrad: false, nyttNamn: false, ser: null, kvot: TAK, kvotT: 0 });
     }
-    this.klocka = 0; this.vidT = 0;
+    this.klocka = 0; this.vidT = 0; this.app = null;      // app: spelets senaste version, se hamtaApp
     this.bottar = null; this.bottarSparade = null; this.sparT = 0;   // bottar: bara medan någon riktig spelare är inne
     this.utanBottar = false;
     this.val = tomt(); this.utanVal = false;      // det som är valt i dashboarden (skotsel.js)
@@ -167,6 +167,15 @@ export class Varld extends DurableObject {
 
   // Anropas av dashboarden (klassen Skotsel), aldrig av spelet
   skotsel(k) { return skotsel(this, k); }
+  // vilken version av spelet som är utlagd just nu, till dashboarden. Går det inte att hämta gäller det senaste svaret.
+  async hamtaApp() {
+    const nu = Date.now(); if (this.app && nu - this.app.hamtad < 30e3) return;
+    this.app = { ...this.app, hamtad: nu };
+    try {
+      const { v, nr, t } = await (await fetch((this.env.VERSION_JSON || 'https://melle1010.github.io/Fiske/version.json') + '?' + nu, { signal: AbortSignal.timeout(2500) })).json();
+      if (typeof v === 'string' && /^[a-z0-9]{1,24}$/.test(v)) this.app = { v, nr: Number.isInteger(nr) ? nr : 0, t: Number.isInteger(t) ? t : 0, hamtad: nu };
+    } catch (e) {}
+  }
   // Tar i bruk det som är ändrat i dashboarden: sparar det, låter bottarna fortsätta där de är och kopplar bort den som är stängd
   async taIBruk({ val, sparade, forst, sist }, stang, nu) {
     await this.ctx.storage.put(sparade ? { skotsel: val, bottar: sparade } : { skotsel: val });

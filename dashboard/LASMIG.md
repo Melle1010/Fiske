@@ -17,6 +17,8 @@ Utseendet ska vara enkelt, gammaldags och tråkigt (Melvin 2026-12-22): vit bakg
 - **Event:** 20 sorters liveevent för alla spelare, med styrka, tid, starttid och en ruta för om spelaren ska se eventet. Färdiga paket och egna sparade.
   Samma lista finns på varje spelares sida och när man ger något till flera.
 - **Statistik:** dag för dag, topplistor, senaste fångster och hur långt spelarna har kommit. Bara riktiga spelare räknas.
+- **Version:** överst står vilken version av spelet som är utlagd, och hur många av dem som är inne som har den. Spelarnas versioner står i listan,
+  på deras sidor och i Statistik. Numret är hur många gånger spelet har lagts ut (`test/version.js`). "Äldre" är spel från före versionsnumren.
 - **Karta** med alla som är inne, och en **logg** över det som är gjort.
 
 ## Så hänger det ihop
@@ -33,5 +35,5 @@ anrop av gratisnivåns 100 000 per dag.
 
 1. Ändra `sida.html` och kör `python3 bygg.py`. Den lägger in kartan och namnen på allt i spelet (`speldata.cjs`) och skriver
    `index.html`. Kör den också om kartan har ändrats eller om det finns nya arter, båtar, spön, beten eller områden.
-2. Testa: `npx wrangler dev --persist-to /tmp/ny-mapp` i `server/` (tom databas varje gång), sedan `node test.cjs /tmp/bilder` här (behöver Playwright).
+2. Testa: `npx wrangler dev --persist-to /tmp/ny-mapp --var VERSION_JSON:http://127.0.0.1:8799/version.json` i `server/` (tom databas varje gång), sedan `node test.cjs /tmp/bilder` här (behöver Playwright).
 3. Publicera `index.html` som en ny version av samma artifact. Kopplingen som sidan får använda är `mcp: Cloudflare, execute`.

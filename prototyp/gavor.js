@@ -25,7 +25,7 @@ function rapport() {
     kg: Math.round(s.totKg || 0), kombo: Object.keys(s.kombo).length, tjanat: Math.round(s.akvTjanat || 0), hinkN: s.hink.length, hinkV: Math.round(s.hink.reduce((a, f) => a + f.pris, 0)),
     hink: [...s.hink].sort((a, b) => b.pris - a.pris).slice(0, 40).map(kort), akv: akv.map(kort),
     idx: Object.entries(s.idx).map(([id, e]) => [id, e.antal, Math.round(e.tyngst * 1000) / 1000, Math.round(e.bast), e.forst || 0]),
-    nya: fangster, event: levande(s.egnaEvent), haj: s.nastaHaj || '', kan: KAN,
+    nya: fangster, event: levande(s.egnaEvent), haj: s.nastaHaj || '', kan: KAN, version: window.Uppdatering ? window.Uppdatering.egen : null,
   };
 }
 let sagt = '', sagtT = -1e9, fatt = [];

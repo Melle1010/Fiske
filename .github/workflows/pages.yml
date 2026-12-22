@@ -30,7 +30,7 @@ jobs:
       # versionsnummer på skript och css, så att webbläsaren aldrig blandar gamla och nya filer precis efter en utläggning
       # (tre.js hoppas över: den hämtas även av pov3d.js, och adresserna måste vara lika)
       # och version.json, så att öppna spel märker att det finns en ny version och laddar om vid ett lugnt läge (uppdatering.js)
-      - run: node test/version.js prototyp "${GITHUB_SHA::10}"
+      - run: node test/version.js prototyp "${GITHUB_SHA::10}" "$GITHUB_RUN_NUMBER"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

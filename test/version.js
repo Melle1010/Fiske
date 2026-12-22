@@ -1,8 +1,9 @@
-// Ger spelet ett versionsnummer. Körs bara vid utläggningen (.github/workflows/pages.yml): node test/version.js <mappen> [commit]
+// Ger spelet ett versionsnummer. Körs bara vid utläggningen (.github/workflows/pages.yml): node test/version.js <mappen> [commit] [nummer]
 // Sätter ?v=<version> på spelets egna skript och css i index.html, och skriver version.json som öppna spel kollar (uppdatering.js).
+// Numret (hur många gånger spelet har lagts ut) och tiden är till för dashboarden, och läggs också i index.html så att spelet kan säga vilket det har.
 // Versionen räknas ut från innehållet i filerna. Ändras bara servern, dokumentation eller live.json är den densamma, och då laddar ingen om i onödan.
-const fs = require('fs'), path = require('path'), [, , mapp, commit = ''] = process.argv;
-if (!mapp || !/^\w*$/.test(commit)) { console.error('Användning: node test/version.js <mappen med spelet> [commit]'); process.exit(1); }
+const fs = require('fs'), path = require('path'), [, , mapp, commit = '', nr = '0'] = process.argv, t = Math.round(Date.now() / 1000);
+if (!mapp || !/^\w*$/.test(commit) || !/^\d+$/.test(nr)) { console.error('Användning: node test/version.js <mappen med spelet> [commit] [nummer]'); process.exit(1); }
 const UTAN = ['live.json', 'integritetspolicy.html', 'version.json', 'verktyg'];      // hämtas för sig, eller hör inte till spelet
 const filer = fs.readdirSync(mapp, { recursive: true }).map(f => f.split(path.sep).join('/')).filter(f => !UTAN.includes(f.split('/')[0]) && fs.statSync(path.join(mapp, f)).isFile()).sort();
 const summa = require('crypto').createHash('sha256');
@@ -11,5 +12,5 @@ const v = summa.digest('hex').slice(0, 10), fil = path.join(mapp, 'index.html');
 let antal = 0;
 const ut = fs.readFileSync(fil, 'utf8').replace(/(<script[^>]* src="|<link rel="stylesheet" href=")([\w-]+\.(?:js|css))"/g, (_, a, namn) => { antal++; return `${a}${namn}?v=${v}"`; });
 if (antal < 10) { console.error('Hittade bara ' + antal + ' filer i ' + fil + ', något är fel'); process.exit(1); }
-fs.writeFileSync(fil, ut); fs.writeFileSync(path.join(mapp, 'version.json'), JSON.stringify({ v, commit }) + '\n');
-console.log(antal + ' filer fick version ' + v);
+fs.writeFileSync(fil, ut.replace('<head>', `<head>\n<meta name="version" content="${nr} ${t}">`)); fs.writeFileSync(path.join(mapp, 'version.json'), JSON.stringify({ v, commit, nr: +nr, t }) + '\n');
+console.log(`${antal} filer fick version ${v} (nummer ${nr})`);

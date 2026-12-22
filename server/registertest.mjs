@@ -53,7 +53,10 @@ assert((await ge({ typ: 'pengar', antal: 5 }, [999])).fel); assert((await ge({ t
   for (const g of [{ vad: 'pengar', antal: null }, { vad: 'pengar', antal: 0 }, { vad: 'pengar', antal: -5 }, { vad: 'pengar', antal: 1.5 }, { vad: 'sak' }, { vad: 'omrade' }, { vad: 'idx' }, {}, { vad: 'hink', fisk: ['<b>', 'stor', 'vanlig', 'vild', 1, 1] }, { vad: 'akv', fisk: null }]) assert((await ge({ typ: 'ta', ...g })).fel, JSON.stringify(g)); assert((await ge({ typ: 'lamna' })).fel);
   for (const g of [{ vad: 'pengar', antal: 5 }, { vad: 'pengar' }, { vad: 'sak', sak: 'plast' }, { vad: 'omrade', omrade: 'storsjon' }, { vad: 'hink', fisk }, { vad: 'akv' }]) { l = await ge({ typ: 'ta', ...g }); assert(!l.fel, l.fel); const { id, t, ...sist } = l.spelaren.gavor.at(-1); assert.deepStrictEqual(sist, { typ: 'ta', ...g }); assert.match(R.detalj(1).logg[0].text, /^Tog bort /); }
   assert((await ge({ typ: 'ta', vad: 'pengar', antal: 5 }, [1, 2])).fel, 'en i taget'); assert(!(await ge({ typ: 'lamna', av: 'gprov123' })).fel);
-  const s = (await skotsel(v, { gor: 'lage', visa: { statistik: true } })).statistik; assert(s.antal > 1 && s.topp.level.length <= 10 && s.topp.level[0][2] >= s.topp.level[1][2] && s.dagar.length && s.arter.length && !JSON.stringify(s).includes(jag(1).id)); }
+  // vilken version av spelet spelaren har. Den som inte berättar det har en äldre.
+  const version = x => { R.rapport({ ...jag(1), version: x }, 'x', [1, 1], nu); return R.rad(R.hamta(1)).version; };
+  for (const x of [undefined, null, 'abc', ['<b>', 1, 1], [1, 2, 3], {}]) assert.strictEqual(version(x), null); assert.deepStrictEqual(version(['abc123', 67, 1797936000]), { v: 'abc123', nr: 67, t: 1797936000 });
+  const s = (await skotsel(v, { gor: 'lage', visa: { statistik: true } })).statistik; assert.strictEqual(s.version['abc123 67'], 1); assert(s.version['-'] > 1); assert(s.antal > 1 && s.topp.level.length <= 10 && s.topp.level[0][2] >= s.topp.level[1][2] && s.dagar.length && s.arter.length && !JSON.stringify(s).includes(jag(1).id)); }
 
 // dölja, koppla bort, släppa in, ta bort ur registret
 await skotsel(v, { gor: 'doljspelare', nr: 1, pa: true }); assert(R.detalj(1).dold); await skotsel(v, { gor: 'doljspelare', nr: 1, pa: false }); assert(!R.detalj(1).dold);

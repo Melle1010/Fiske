@@ -268,6 +268,7 @@ function spelarna(v, k, nu) {
 }
 
 export async function skotsel(v, k) {
+  if (v.hamtaApp) await v.hamtaApp();
   const nu = Date.now(); let fel = null;
   try {
     krav(k && typeof k === 'object', 'Okänt kommando.');
@@ -292,7 +293,7 @@ function lage(v, nu) {
   for (const b of v.batar.values()) {
     if (!b.t) continue;                            // spelet har inte berättat var båten är än
     const [x, y] = gissa(b, Math.min(6, (nu - b.t) / 1000));
-    spelare.push({ id: b.id, nr: b.nr || 0, namn: b.eget || '', dold: visatNamn(val, b.eget, b.dold) !== b.eget, level: b.level, bat: b.bat, x, y, h: b.h, v: b.v, f: b.f, inne: Math.round((nu - b.sedan) / 1000) });
+    spelare.push({ id: b.id, nr: b.nr || 0, namn: b.eget || '', dold: visatNamn(val, b.eget, b.dold) !== b.eget, level: b.level, bat: b.bat, x, y, h: b.h, v: b.v, f: b.f, inne: Math.round((nu - b.sedan) / 1000), version: v.reg && b.nr && v.reg.inne.has(b.nr) ? v.reg.inne.get(b.nr).kort.version || null : null });
   }
   const vaken = !!v.bottar, sparade = v.bottarSparade;
   const bottar = bottlista(val).map(B => {
@@ -304,7 +305,8 @@ function lage(v, nu) {
   });
   const alla = bottlista({ egna: val.egna, bottar: Object.fromEntries(Object.entries(val.bottar).map(([id, e]) => [id, { ...e, borta: false }])) });
   return {
-    nu, vaken, spelare, bottar, inne: val.inne, pass: val.pass, dygn: val.dygn,
+    nu, app: v.app && v.app.v ? { v: v.app.v, nr: v.app.nr, t: v.app.t } : null,      // den senaste versionen av spelet
+    vaken, spelare, bottar, inne: val.inne, pass: val.pass, dygn: val.dygn,
     borttagna: alla.filter(B => val.bottar[B.id] && val.bottar[B.id].borta).map(B => ({ id: B.id, namn: B.namn, level: levelVid(B.start) })),
     event: val.event.filter(e => e.slut === null || e.slut > nu), paket: val.paket,
     platser: platserNu(nu, val.egnaPlatser).finns.map(p => ({ id: p.id, typ: p.typ, x: p.x, y: p.y, antal: p.antal, fran: Math.round(p.fran), till: Math.round(p.till), egen: p.id[0] === 'm' })),

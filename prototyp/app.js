@@ -76,7 +76,7 @@ const NIVAER = [
 // ================= SPARAT LÄGE =================
 // Läses och skrivs av sparning.js, som ser till att gamla sparade spel fungerar efter uppdateringar.
 const kandFisk = f => !!(SP[f.sp] && ST[f.storlek] && UT[f.look] && UR[f.orig]);
-let S = SPARNING.ladda({ pengar: 0, hink: [], idx: {}, kombo: {}, ljud: true, tur: false, uid: 1 }, kandFisk);
+let S = SPARNING.ladda({ pengar: 0, hink: [], idx: {}, kombo: {}, tur: false, uid: 1 }, kandFisk);
 S.tur = false;   // turläget fanns bara i den borttagna Testa-fliken; stäng av det i gamla sparade spel
 const spara = () => SPARNING.spara(S);
 
@@ -768,14 +768,6 @@ $('#idxFilter').onclick = e => {
 };
 $('#idxGrid').onclick = e => { const b = e.target.closest('[data-art]'); if (b) visaArt(b.dataset.art); };
 addEventListener('keydown', e => { if (e.key === 'Escape') { const s = [...document.querySelectorAll('#lager .skym')].pop(); if (s && s.querySelector('.blad')) s.remove(); } });
-
-// ljud
-const ljudIkon = () => $('#ljudKnapp').innerHTML = S.ljud
-  ? '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9a4 4 0 0 1 0 6"/></svg>'
-  : '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>';
-$('#ljudKnapp').onclick = () => { S.ljud = !S.ljud; spara(); ljudIkon(); };
-ljudIkon();
-
 
 // ================= ÖPPET FÖR ANDRA FILER (bat.js m.fl.) =================
 window.Fiske = {

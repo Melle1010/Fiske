@@ -214,3 +214,76 @@ def sjohast(f, **kw):
     ringar = yta(lambda TT, V, dd: trappa(hals, hals + .02, TT) * trappa(.55, .95, np.cos((TT - hals) / (1 - hals) * n * 2 * np.pi)), f[2], .4); skugg = yta(lambda TT, V, dd: trappa(hals, hals + .02, TT) * trappa(.4, .95, -np.cos((TT - hals) / (1 - hals) * n * 2 * np.pi)), f[0], .5); lin3 = [langs(v, .0025, f[0], .35, (hals, .97), 5) for v in (-.45, .1, .55)]
     return bas(dict(L=760, linje=ln, radie=rd, nos=1.0, nose_cap=.5, farg=[(0, f[0]), (.3, f[1]), (.65, f[2]), (1, f[1])], morkkant=.5, glans=.3, lager=[ringar, skugg, *lin3, *kw.pop('mer_lager', [])], rygg=[fena(T(7) - .005, T(8) + .005, [(0, .05), (.3, .1), (.8, .095), (1, .05)], lut=-.05, farg=fk, op=(.85, .5), n=14)], under=[], stjart=None, brost=None, fram=fram,
         oga=(T(3) * .87, -.18, .021, GULD), gall=0, mun=dict(l=.016, lut=.8, w=3), nasa=0), {k: v for k, v in kw.items() if k != 'mer'})
+
+
+def ogonband(w=.026, farg='#0e1014', t=.165, op=1):
+    """det mörka bandet genom ögat som nästan alla fjärilsfiskar har"""
+    return linje([(t + .045, -1.12), (t + .005, -.4), (t, 0), (t + .03, .55), (t + .075, 1.12)], [(0, w * .85), (.4, w), (1, w * 1.05)], farg, op, 5)
+
+
+def kejsar(f1='#3a5a8a', f2='#8ab0d8', h=.27, **kw):
+    """kejsarfiskar: höga, med en tagg på kinden och runda bakfenor"""
+    fg = (f1, f2); tf = kw.pop('kindtagg', '#5ab0e8'); eg = kw.pop('mer', None)
+    def egna(b):
+        F = b.F; x, y = F.pos(.215, .62); q = F.L / 760; return f'<path d="M {x+14*q:.0f} {y-20*q:.0f} Q {x-16*q:.0f} {y-2*q:.0f} {x-46*q:.0f} {y+16*q:.0f} Q {x-6*q:.0f} {y+17*q:.0f} {x+18*q:.0f} {y+8*q:.0f} Z" fill="{tf}" stroke="rgba(12,16,30,.55)" stroke-width="2"/>' + (eg(b) if eg else '')
+    return bas(dict(L=750, nos=.52, topp=[(0, -.01), (.05, h * .34), (.14, h * .7), (.29, h), (.5, h * .97), (.74, h * .64), (.91, .082), (1, .074)], buk=[(0, .05), (.05, h * .4), (.15, h * .72), (.33, h * .97), (.53, h * .92), (.75, h * .6), (.91, .08), (1, .074)],
+        rygg=[fena(.26, .93, [(0, .035), (.12, .065), (.5, .085), (.76, .16), (.89, .15), (1, .04)], lut=(.4, .75), farg=fg, taggar=.5, bagig=.2, monster=True)], under=[fena(.55, .93, [(0, .04), (.2, .085), (.62, .15), (.84, .14), (1, .04)], lut=(.4, .75), farg=fg, taggar=3, monster=True)],
+        stjart=stjart('rund', .2, .14, farg=fg), brost=sidfena(.29, .12, .17, 12, .62, farg=KLAR, op=(.6, .28)), buken=[sidfena(.32, .96, .2, 48, .36, 'spets', farg=fg)], oga=(.13, -.32, .031, GULD), gall=.255, gallstyrka=.7, mun=dict(l=.034, lut=.35, lapp=(f2, .017)), lager=[fjall(.026, .4)], egna=egna), kw)
+
+
+def fanabborre(f1='#e06a20', f2='#ffb070', h=.15, **kw):
+    """små fanabborrar: slanka, med lång klyvd stjärt"""
+    fg = (f1, f2)
+    return bas(dict(L=770, nos=.55, topp=[(0, .005), (.05, h * .5), (.15, h * .85), (.3, h), (.5, h * .93), (.76, h * .56), (.93, .05), (1, .046)], buk=[(0, .035), (.05, h * .5), (.16, h * .8), (.34, h * .95), (.54, h * .86), (.77, h * .52), (.93, .048), (1, .046)],
+        rygg=[fena(.26, .9, [(0, .05), (.1, .085), (.5, .085), (.75, .12), (.92, .1), (1, .03)], lut=(.4, .8), farg=fg, taggar=.55, bagig=.35)], under=[fena(.58, .84, [(0, .06), (.3, .12), (.7, .12), (1, .03)], lut=.7, farg=fg, taggar=2)],
+        stjart=stjart('gaffel', .28, .19, .7, farg=fg, trad=.1), brost=sidfena(.265, .15, .2, 14, .4, 'spets', farg=fg, op=(.7, .3)), buken=[sidfena(.29, .96, .2, 38, .34, 'spets', farg=fg)], oga=(.12, -.22, .034, ('#ffd0f0', '#c86ab0', '#3a1030')), gall=.235, mun=dict(l=.055, lut=.35), lager=[fjall(.026, .5)]), kw)
+
+
+def husar(f1='#b82418', f2='#f08070', h=.165, **kw):
+    """husarfiskar och soldatfiskar: röda nattfiskar med jättestora ögon och hårda fjäll"""
+    fg = (f1, f2)
+    return bas(dict(L=800, nos=.55, topp=[(0, .0), (.05, h * .46), (.15, h * .84), (.31, h), (.5, h * .92), (.72, h * .5), (.88, .036), (1, .036)], buk=[(0, .038), (.05, h * .48), (.16, h * .78), (.34, h * .94), (.54, h * .84), (.73, h * .46), (.88, .034), (1, .036)],
+        rygg=[fena(.28, .62, [(0, .07), (.15, .13), (.5, .115), (.85, .05), (1, .025)], lut=.35, farg=fg, taggar=1.0, n=11, bagig=.45), fena(.64, .8, [(0, .1), (.15, .14), (.55, .085), (1, .03)], lut=.6, farg=fg, op=(.85, .5))], under=[fena(.62, .79, [(0, .09), (.12, .13), (.5, .085), (1, .03)], lut=.65, farg=fg, taggar=3, op=(.9, .5))],
+        stjart=stjart('gaffel', .2, .16, .6, farg=fg), brost=sidfena(.29, .2, .2, 13, .36, 'spets', farg=fg, op=(.65, .3)), buken=[sidfena(.31, .96, .16, 38, .36, 'spets', farg=fg)], oga=(.135, -.22, .05, ('#ffe8e0', '#d84838', '#4a0c08')), gall=.265, mun=dict(l=.085, lut=.4), lager=[fjall(.05, .8)]), kw)
+
+
+def fusiljar(f1='#4a7ab0', f2='#a0c8e8', h=.115, **kw):
+    """fusiljärer: strömlinjeformade blå stimfiskar"""
+    fg = (f1, f2)
+    return bas(dict(L=850, nos=.6, topp=[(0, .005), (.05, h * .48), (.16, h * .82), (.34, h), (.56, h * .88), (.8, h * .46), (.94, .032), (1, .03)], buk=[(0, .026), (.05, h * .5), (.17, h * .82), (.36, h * .97), (.57, h * .84), (.8, h * .44), (.94, .031), (1, .03)],
+        rygg=[fena(.29, .9, [(0, .05), (.1, .075), (.5, .052), (1, .02)], lut=(.4, .6), farg=fg, taggar=.4, bagig=.12, op=(.85, .5))], under=[fena(.6, .88, [(0, .05), (.15, .065), (1, .02)], lut=.5, farg=fg, op=(.85, .5))],
+        stjart=stjart('gaffel', .23, .175, .74, farg=fg), brost=sidfena(.245, .15, .16, 12, .32, 'spets', farg=KLAR, op=(.65, .3)), buken=[sidfena(.3, .96, .11, 36, .36, 'spets', farg=KLAR)], oga=(.105, -.18, .03, SILVER), gall=.215, mun=dict(l=.036, lut=.35), lager=[fjall(.022, .4)], glans=.42), kw)
+
+
+def drak(f=('#7a2a1c', '#c86a4a', '#fff0e0'), **kw):
+    """drakfiskar: långa giftiga ryggtaggar och bröstfenor som solfjädrar. fjader = hur fria strålarna är (0 hel solfjäder, 1 fria spröt)"""
+    fr = kw.pop('fjader', .6); pl = kw.pop('fenl', .5); rl = kw.pop('taggl', .3); bandf = kw.pop('bandf', f[0]); hudf = kw.pop('hudf', f[2]); nb = kw.pop('nb', 6); ns = kw.pop('ns', 11); eg = kw.pop('mer', None)
+    def solfjader(b, x, y, l, a0, a1, n, op=1):
+        L = b.F.L; ut = ''; ra = []
+        def stral(i): a = math.radians(lerp(a0, a1, i / (n - 1))); ll = l * L * (1 - .3 * abs(i / (n - 1) - .42) ** 1.5); q = math.radians(16) * (1 if a1 > a0 else -1); return (x - math.cos(a - q) * ll * .5, y + math.sin(a - q) * ll * .5, x - math.cos(a) * ll, y + math.sin(a) * ll)
+        ra = [stral(i) for i in range(n)]; mitt = [stral(i + .5) for i in range(n - 1)]; b.extra_pts += [(r[2], r[3]) for r in ra]
+        Q = lambda r, u: tuple((1 - u) ** 2 * c + 2 * u * (1 - u) * m + u * u * e for c, m, e in ((x, r[0], r[2]), (y, r[1], r[3])))
+        for i in range(n - 1):      # huden mellan strålarna, med band
+            A, B = ra[i], ra[i + 1]; um = 1 - fr * .72; N = 40
+            for k in range(N):
+                u0, u1 = k / N * um, (k + 1.15) / N * um; z = lambda u: Q(mitt[i], u * (1 - (.06 + .1 * fr) * (u / um) ** 6)); p = [Q(A, u0), Q(A, u1), z(u1), Q(B, u1), Q(B, u0), z(u0)]; m = (k + .5) / N * um * nb; ut += f'<path d="M {P(p)} Z" fill="{bandf if m % 1 < .52 else hudf}" opacity="{(.95 - .3 * k / N) * op:.2f}"/>'
+        ut = f'<g filter="url(#b1)">{ut}</g>'
+        for r in ra:
+            v = [Q(r, u) for u in np.linspace(0, 1, 26)]; h = []
+            for k, (px, py) in enumerate(v): d = v[min(k + 1, 25)]; c = v[max(k - 1, 0)]; dx, dy = d[0] - c[0], d[1] - c[1]; m = math.hypot(dx, dy) or 1; w = L * .0052 * (1 - k / 27) ** .5; h.append((px - dy / m * w, py + dx / m * w, px + dy / m * w, py - dx / m * w))
+            for k in range(25): a, c = h[k], h[k + 1]; m = k / 25 * nb; ut += f'<path d="M {a[0]:.1f} {a[1]:.1f} L {c[0]:.1f} {c[1]:.1f} L {c[2]:.1f} {c[3]:.1f} L {a[2]:.1f} {a[3]:.1f} Z" fill="{bandf if m % 1 < .52 else hudf}" stroke="{bandf if m % 1 < .52 else hudf}" stroke-width=".8"/>'
+        return ut
+    def taggar(b):
+        F = b.F; s = ''; L = F.L
+        for i in range(ns):
+            u = i / (ns - 1); t = .235 + .4 * u; x, y = F.pos(t, -.9); h = rl * L * (.72 + .28 * math.sin(math.pi * (u * .8 + .18))) * (1 - .45 * max(0, u - .7) / .3); a = 78 + u * 34; r = math.radians(a); ex, ey = x + math.cos(r) * h, y - math.sin(r) * h; b.extra_pts.append((ex, ey)); N = 14
+            hx, hy = x - .048 * L, y + 2; s += f'<path d="M {x:.0f} {y:.0f} L {lerp(x, ex, .8):.0f} {lerp(y, ey, .8):.0f} Q {lerp(hx, ex, .42):.0f} {lerp(hy, ey, .42):.0f} {hx:.0f} {hy:.0f} Z" fill="{hudf}" opacity=".55"/>'
+            for k in range(N): u0, u1 = k / N, (k + 1.1) / N; w = L * .011 * (1 - .8 * u0); s += f'<path d="M {lerp(x, ex, u0):.1f} {lerp(y, ey, u0):.1f} L {lerp(x, ex, u1):.1f} {lerp(y, ey, u1):.1f}" stroke="{bandf if (u0 * nb) % 1 < .55 else hudf}" stroke-width="{w:.1f}"/>'
+        return s
+    def bak(b): x, y = b.F.pos(.3, .3); return taggar(b) + f'<g opacity=".78">{solfjader(b, x, y, pl * .92, 8, 66, 9)}</g>'
+    def fram(b):
+        x, y = b.F.pos(.3, .3); s = solfjader(b, x, y, pl, -8, 78, 13); F = b.F; g = lambda t, v, a, l, c: spro(b, *F.pos(t, v), a, l * F.L, 13, c, f[2], 12, .5)
+        return s + g(.115, -.92, 62, .1, f[1]) + g(.03, .5, -62, .05, f[1]) + g(.07, .8, -80, .06, f[1]) + (eg(b) if eg else '')
+    return bas(dict(L=700, nos=.62, topp=[(0, -.01), (.06, .05), (.15, .115), (.28, .165), (.45, .165), (.7, .105), (.9, .062), (1, .056)], buk=[(0, .05), (.05, .075), (.16, .115), (.32, .145), (.52, .135), (.75, .09), (.92, .058), (1, .056)], farg=[(0, f[1]), (.5, mix(f[1], f[2], .5)), (1, f[2])], bak=bak, fram=fram,
+        rygg=[fena(.66, .9, [(0, .09), (.3, .2), (.7, .19), (1, .05)], lut=(.45, .8), farg=(f[1], f[2]), op=(.75, .35), prick=(26, bandf, .007, .011))], under=[fena(.62, .87, [(0, .08), (.3, .19), (.7, .18), (1, .05)], lut=(.45, .8), farg=(f[1], f[2]), op=(.75, .35), prick=(24, bandf, .007, .011))], stjart=stjart('rund', .25, .13, farg=(f[1], f[2]), op=(.75, .35), prick=(26, bandf, .007, .011)),
+        brost=None, buken=[sidfena(.36, .95, .24, 52, .42, farg=(f[1], f[2]), op=(.9, .6), rand=[(.25, .07, bandf), (.5, .06, bandf), (.75, .06, bandf)])], oga=(.135, -.38, .032, ('#ffd8a0', '#c8642a', '#3a1008')), gall=.25, gallstyrka=.5, mun=dict(l=.095, lut=.35, w=3.6), lager=[]), kw)

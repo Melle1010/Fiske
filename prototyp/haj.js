@@ -343,15 +343,16 @@ function steg(fran, till) { for (const [t, gor] of HANDER) if (fran < t && till 
 
 // kortet efteråt: vilken fisk hajen tog. Löser när man trycker på Okej
 function visaKort() {
-  const { fiskbild, chips, esc, SP } = window.SPEL, f = fisk; fisk = null;
+  const { fiskbild, chips, esc, SP, passa } = window.SPEL, f = fisk; fisk = null;
   return new Promise(klar => {
     const el = document.createElement('div');
     el.className = 'skym haj-skym';
-    el.innerHTML = `<div class="haj-kort" role="dialog" aria-label="Vit haj"><img class="haj-bild" src="img/vithaj.webp" alt="" draggable="false">
+    el.innerHTML = `<div class="haj-kort" role="dialog" aria-label="Vit haj"><img class="haj-bild" src="img/vithaj.webp" width="900" height="609" alt="" draggable="false"><div class="haj-text">
       ${f ? `<h3>Hajen tog din ${esc(SP[f.sp].namn.toLowerCase())}!</h3>${fiskbild(f)}<div class="chips">${chips(f)}</div><p>Fisken bodde i ditt akvarium.</p>`
     : '<h3>En vit haj bet dig!</h3><p>' + (AKV() && AKV().antal() ? 'Din dyraste akvariefisk är skyddad, så hajen fick ingen fisk.' : 'Akvariet är tomt, så hajen fick ingen fisk.') + '</p>'}
-      <button class="knapp haj-ok"><span>Okej</span></button></div>`;
+      <button class="knapp haj-ok"><span>Okej</span></button></div></div>`;
     document.getElementById('lager').appendChild(el);
+    passa(el, el.querySelector('.haj-kort'), el.querySelector('.fv') || el.querySelector('.haj-bild'));   // ryms alltid utan att man rullar
     lj('kort');
     el.querySelector('button').onclick = () => { el.remove(); klar(); };
   });

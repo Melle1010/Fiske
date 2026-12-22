@@ -252,7 +252,7 @@ function flyttaSkylt() {
   if (!p) { visaNamn(null); return; }
   const B = window.__bat, b = skylt.offsetWidth / 2 + 10, h = skylt.offsetHeight;
   const y = under ? p.y + p.r + 10 : Math.max(12, p.y - p.r - 10 - h);
-  skylt.style.transform = `translate(${Math.round(Math.max(b, Math.min(B.W - b, p.x)))}px,${Math.round(y)}px) translate(-50%,0)`;
+  skylt.style.transform = `translate(${Math.round(Math.max(b + (B.vkant || 0), Math.min(B.W - b, p.x)))}px,${Math.round(y)}px) translate(-50%,0)`;
 }
 
 window.Online = { andra, uppdatera, vid, visaNamn, rita, taEmot, get oppen() { return oppen; } };

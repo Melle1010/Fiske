@@ -338,7 +338,7 @@ let kort = null, kortFor = null, kortTryckt = null;   // kortTryckt = spärren v
 const KORT_TID = 10;            // sekunder innan kortet försvinner av sig själv (Melvin 2026-12-22)
 let kortVisat = 0, forraT = 0;  // hur länge kortet har synts; tiden står still i andra flikar och när spelet är i bakgrunden
 const avvisad = {};   // spärrar man har stängt kortet för; visas igen när båten har åkt en bit bort
-function flikHojd() { const f = document.getElementById('flikar'); return f ? Math.max(0, innerHeight - f.getBoundingClientRect().top) : 0; }
+function flikHojd() { const f = document.getElementById('flikar'), r = f && f.getBoundingClientRect(); return r && r.width > r.height ? Math.max(0, innerHeight - r.top) : 0; }   // 0 i liggande läge, då står flikarna till vänster
 function kravRad(ok, text, status) {
   return `<div class="omr-krav ${ok ? 'ok' : ''}"><i aria-hidden="true"></i><span>${text}</span><em>${status}</em></div>`;
 }

@@ -19,11 +19,21 @@
 /* kortet: havsblått, med kant, skugga och knapp i samma färg */
 #lager .haj-skym{overflow-y:auto;align-items:safe center}
 .haj-kort{position:relative;width:min(460px,100%);margin:auto;padding:0 18px 20px;border-radius:32px;border:5px solid #8cc4ef;background:radial-gradient(circle at 50% 0,rgba(255,255,255,.22),transparent 55%),linear-gradient(180deg,#2b739e,#123c5e);box-shadow:0 8px 0 #0a2a44,0 30px 80px rgba(0,0,0,.4);color:#fff;text-align:center;animation:pop .5s cubic-bezier(.2,1.4,.4,1)}
-.haj-kort .haj-bild{display:block;width:112%;margin:-34px -6% -6px;filter:drop-shadow(0 10px 12px rgba(0,16,32,.45))}
+.haj-kort .haj-bild{display:block;object-fit:contain;width:112%;height:auto;margin:-34px -6% -6px;filter:drop-shadow(0 10px 12px rgba(0,16,32,.45))}
 .haj-kort h3{margin:0 0 10px;font-size:29px;font-weight:900;line-height:1.15;text-shadow:0 2px 0 rgba(0,0,0,.3)}
 .haj-kort p{margin:10px 0 0;font-size:20px;line-height:1.35;color:#e3f1fc}
 .haj-kort .fv{height:170px;margin:0}
 .haj-kort .chips{justify-content:center;margin:12px 0 0}
 .haj-kort .chips:empty{display:none}
 .haj-ok{width:100%;margin-top:18px;background:#fff;color:#123c5e;box-shadow:0 6px 0 #8cc4ef}
-@media (max-height:560px){.haj-kort{padding-bottom:14px}.haj-kort .haj-bild{width:36%;margin:-8px auto -2px}.haj-kort h3{font-size:24px;margin-bottom:2px}.haj-kort .fv{height:92px}.haj-kort .chips,.haj-kort p{margin-top:4px}.haj-ok{margin-top:10px;min-height:54px}}
+/* liggande telefon: hajen till vänster, texten och knappen till höger */
+@media (orientation:landscape) and (max-height:560px){
+  #lager .haj-skym{padding:10px max(14px,env(safe-area-inset-right)) 16px max(14px,env(safe-area-inset-left))}
+  .haj-kort{width:min(720px,100%);display:flex;gap:14px;align-items:center;padding:14px 18px 16px 0}
+  .haj-text{flex:1;min-width:0}
+  .haj-kort .haj-bild{width:53%;margin:0 0 0 -1%}
+  .haj-kort h3{font-size:25px;margin:0 0 6px}
+  .haj-kort .fv{height:120px}
+  .haj-kort .chips,.haj-kort p{margin-top:6px}
+  .haj-ok{margin-top:12px;min-height:56px}
+}

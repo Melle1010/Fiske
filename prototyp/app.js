@@ -337,6 +337,35 @@ function forvantan(n) {
   });
 }
 
+// Kortet ska alltid rymmas på skärmen så att man aldrig behöver rulla (Melvin 2026-12-22). Räcker inte höjden blir först
+// fiskbilden lägre, och om det inte räcker krymper hela kortet. Ryms det redan ändras ingenting. Görs om när skärmen vrids.
+function passa(el, kort, bild) {
+  const px = (s, k) => parseFloat(s[k]) || 0;
+  const rakna = () => {
+    if (!el.isConnected) { removeEventListener('resize', rakna); return; }
+    for (const k of ['scale', 'width', 'margin', 'flex']) kort.style[k] = '';
+    bild.style.height = ''; el.style.overflow = '';
+    const s = getComputedStyle(el), plats = el.clientHeight - px(s, 'paddingTop') - px(s, 'paddingBottom');
+    if (plats <= 0) return;
+    const over = kort.offsetHeight - plats, bh = bild.offsetHeight;
+    if (over > 0) {
+      bild.style.height = Math.max(bh * .6, bh - over) + 'px';
+      if (kort.offsetHeight >= plats + over) bild.style.height = '';           // två spalter: det är texten som är för hög, inte bilden
+    }
+    if (kort.offsetHeight > plats) {
+      if (!('scale' in kort.style)) return;                                    // mycket gammal webbläsare: då går det att rulla i stället
+      // störst möjliga skala där allt ryms. Kortet ritas bredare i samma mån, så att det blir lika brett på skärmen som annars
+      const b = kort.offsetWidth; let k = plats / kort.offsetHeight, max = 1;
+      kort.style.flex = 'none';
+      for (let i = 0; i < 6; i++) { const m = (k + max) / 2; kort.style.width = b / m + 'px'; if (kort.offsetHeight * m <= plats) k = m; else max = m; }
+      kort.style.width = b / k + 'px'; kort.style.scale = k;
+      kort.style.margin = `${-kort.offsetHeight * (1 - k) / 2}px ${-b / k * (1 - k) / 2}px`;
+    }
+    el.style.overflow = 'hidden';
+  };
+  rakna(); addEventListener('resize', rakna);
+}
+
 function nyArt(f) {
   return new Promise(async res => {
     const sp = SP[f.sp];
@@ -355,6 +384,7 @@ function nyArt(f) {
         <p><b class="idxtal">${antal - 1}</b> av ${ARTER.length} arter</p>
       </div></div>`;
     $('#lager').appendChild(el);
+    passa(el, el.querySelector('.nyart'), el.querySelector('.nybild'));
     ton(220, 0, 0.6, 'triangle', 0.1); ton(330, 0.15, 0.6, 'triangle', 0.08);
     await vanta(1100);
     el.querySelector('.nyart').classList.add('avslojd');
@@ -400,6 +430,7 @@ async function visaFangst(f, n, nya) {
     </div></div>`;
   $('#lager').appendChild(el);
   const kort = el.querySelector('.fangst');
+  passa(el, kort, el.querySelector('.fv'));
   await inkomst(n, kort, el, f);
   if (n >= 2) ikoner(n, f, kort, el.querySelector('.ikonfalt'));
   firaNiva(n, el.querySelector('.fv'));
@@ -427,7 +458,9 @@ async function visaFangst(f, n, nya) {
       S.hink.unshift(f); spara();
       const flik = document.querySelector('[data-v=hinken]');
       const r1 = kort.getBoundingClientRect(), r2 = flik.getBoundingClientRect();
-      kort.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${r2.left + r2.width / 2 - (r1.left + r1.width / 2)}px,${r2.top - (r1.top + r1.height / 2)}px) scale(.1)`, opacity: 0.3 }], { duration: 450, easing: 'ease-in', fill: 'forwards' })
+      // fram till fliken: överkanten när flikarna ligger längst ner, mitten när de står till vänster. / k = kortet kan vara krympt (passa)
+      const k = parseFloat(kort.style.scale) || 1, fy = r2.top + (innerWidth > innerHeight ? r2.height / 2 : 0);
+      kort.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${(r2.left + r2.width / 2 - (r1.left + r1.width / 2)) / k}px,${(fy - (r1.top + r1.height / 2)) / k}px) scale(.1)`, opacity: 0.3 }], { duration: 450, easing: 'ease-in', fill: 'forwards' })
         .finished.then(() => { el.remove(); flik.classList.remove('studs'); void flik.offsetWidth; flik.classList.add('studs'); ritaAllt(); res(); });
     };
     el.querySelector('[data-a=salj]').onclick = e => {
@@ -782,7 +815,7 @@ window.Fiske = {
   get S() { return S; }, spara, ritaAllt, LJ,
 };
 // för andra filer (utrustning.js, butik.js, omraden.js m.fl.): sparat läge, pengar och små hjälpfunktioner
-window.SPEL = { get S() { return S; }, spara, saljEffekt, fiskbild, chips, postKlass, ritaPengar, ritaHink, ritaAllt, toast, kr, vikt, esc, SP, LJ, burst, centrum };
+window.SPEL = { get S() { return S; }, spara, saljEffekt, fiskbild, chips, postKlass, ritaPengar, ritaHink, ritaAllt, toast, kr, vikt, esc, SP, LJ, burst, centrum, passa };
 
 ritaAllt();
 }

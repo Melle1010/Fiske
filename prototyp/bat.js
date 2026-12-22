@@ -1,5 +1,5 @@
 // ================= BÅT v4: helskärm, realistiskt vatten (WebGL), kamera följer båten, stor världskarta =================
-// Kort tryck = liten splash + båten åker dit. Håll inne = båten åker åt det hållet.
+// Kort tryck = liten splash + båten åker dit. Håll inne = båten åker åt det hållet, och till punkten där man släpper.
 (() => {
 const gl0 = document.getElementById('batGL');
 const cv = document.getElementById('batCanvas');
@@ -421,7 +421,7 @@ function nappVantan() {
 // trycker man på Kasta medan båten åker stannar båten där den är, och sedan kastar gubben
 let kastaSen = false;
 function stannaOchKasta() {
-  mal = null; vag = []; hall = null; kastaSen = true;
+  mal = null; vag = []; hall = null; ner = null; kastaSen = true;   // ner = null: ett finger som hålls inne startar inte båten igen när det släpps
 }
 function kasta() {
   if (fiske.fas !== 'sitter' || kortOppet || mal || hall || bat.v > 8) return;
@@ -885,12 +885,11 @@ cv.addEventListener('pointermove', e => {
 cv.addEventListener('pointerup', () => {
   clearTimeout(hallTimer);
   if (!ner) return;
-  if (hall) { hall = null; mal = null; vag = []; }
-  else {
-    const p = tillVarld(ner.sx, ner.sy);
-    if (strand(p.x, p.y) > 0) splash.push({ x: p.x, y: p.y, t: 0, a: Math.random() * 6.28 });
-    planera(p); vagT = performance.now() / 1000;
-  }
+  // både efter ett kort tryck och när man hållit inne: båten åker till punkten där fingret släpptes
+  hall = null;
+  const p = tillVarld(ner.sx, ner.sy);
+  if (strand(p.x, p.y) > 0) splash.push({ x: p.x, y: p.y, t: 0, a: Math.random() * 6.28 });
+  planera(p); vagT = performance.now() / 1000;
   ner = null;
 });
 cv.addEventListener('pointercancel', () => { clearTimeout(hallTimer); ner = null; hall = null; });

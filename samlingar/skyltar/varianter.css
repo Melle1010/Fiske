@@ -1,0 +1,16 @@
+/* Fyra förslag på sjöns namn när man har pokalen. Den valda ersätter raden .omr-namn.pokal-namn i prototyp/samlingar.css.
+   Allt som inte står här är som på den vanliga skylten (.omr-namn i prototyp/omraden.css). --pokal är bilden på sjöns pokal. */
+
+/* 1. Guldtext: den vanliga skylten med namnet i guld */
+.omr-namn.pokal-namn.v1{color:#ffd75e}
+
+/* 2. Guldikon: den vanliga skylten med en enkel pokal i guld före namnet */
+.omr-namn.pokal-namn.v2{padding-left:60px}
+.omr-namn.pokal-namn.v2::before{content:"";position:absolute;left:23px;top:50%;width:28px;height:28px;translate:0 -50%;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23ffd75e'%3E%3Cpath d='M6 2h12v2h4v3a5 5 0 0 1-4.6 5A6 6 0 0 1 13.2 15.6V18H16a1 1 0 0 1 1 1v3H7v-3a1 1 0 0 1 1-1h2.8v-2.4A6 6 0 0 1 6.6 12 5 5 0 0 1 2 7V4h4zm0 4H4v1a3 3 0 0 0 2 2.8zm12 0v3.8A3 3 0 0 0 20 7V6z'/%3E%3C/svg%3E") 50%/contain no-repeat}
+
+/* 3. Pokalen ovanpå: den vanliga skylten med sjöns egen pokal stående på kanten. Skylten flyttas ner så att pokalen inte krockar med pengarna */
+.omr-namn.pokal-namn.v3{margin-top:54px}
+.omr-namn.pokal-namn.v3::before{content:"";position:absolute;left:50%;bottom:calc(100% - 9px);width:70px;height:78px;translate:-50% 0;background:var(--pokal) 50% 100%/contain no-repeat;filter:drop-shadow(0 3px 4px rgba(8,18,34,.5))}
+
+/* 4. Guldskylt: samma guld, vita kant och mörka ram som pengabrickan */
+.omr-namn.pokal-namn.v4{padding:7px 24px;background:linear-gradient(#ffd75e,#f2b630);color:#0b1626;border:3px solid #fff;box-shadow:0 0 0 3px #14243d;text-shadow:0 1px 0 rgba(255,255,255,.45)}

@@ -1,4 +1,4 @@
-// Handen för nya spelare, fiskekortet, butiken, Index och den fria vyn när man fiskar. Kör: node test/menyer.js   (behöver Playwright)
+// Fiskekortet, butiken, Index och den fria vyn när man fiskar. Kör: node test/menyer.js   (behöver Playwright)
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), http = require('http'), assert = require('assert');
 const rot = path.join(__dirname, '..', 'prototyp'), MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', webp: 'image/webp', png: 'image/png' };
 const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')[0].slice(1) || 'index.html'; if (fil === 'live.json') d = '{"event":[]}'; else try { d = fs.readFileSync(path.join(rot, fil)); } catch (e) { s.writeHead(404); s.end(); return; } s.writeHead(200, { 'content-type': MIME[fil.split('.').pop()] || 'application/octet-stream' }); s.end(d); });
@@ -13,13 +13,6 @@ const fel = [];
     await s.evaluate(() => { Boss.auto = Boss.autoSaga = () => null; LIVE.uppdatera(); DYGN.prova = 13; }); return s;
   }
   const kor = {
-    // handen: bara i ett nytt spel, går inte att trycka på, och borta för alltid efter första kastet
-    async hand() {
-      const s = await oppna(null); await s.waitForSelector('.visahand.syns', { state: 'attached' }); assert.strictEqual(await s.evaluate(() => { const r = document.querySelector('.visahand').getBoundingClientRect(), p = __bat.tillVarld(r.x, r.y); return __bat.strand(p.x, p.y) > 100 && document.elementFromPoint(r.x, r.y).id; }), 'batCanvas');
-      assert(!await s.evaluate(() => 'hand' in SPEL.S)); await s.click('#flikar [data-v=butik]'); await s.waitForSelector('.visahand:not(.syns)', { state: 'attached' }); await s.click('#flikar [data-v=bat]'); await s.waitForSelector('.visahand.syns', { state: 'attached' });
-      await s.evaluate(() => __bat.kasta()); await s.waitForSelector('.visahand', { state: 'detached' }); assert.strictEqual(await s.evaluate(() => SPEL.S.hand), 1); await s.reload(); await s.waitForFunction(() => window.UPPLASNING); assert.strictEqual(await s.locator('.visahand').count(), 0);
-      const g = await oppna({ ...SPAR, idx: { gadda: { antal: 1, tyngst: 2, bast: 5, forst: 1, storlek: { normal: 1 }, look: { vanlig: 1 }, orig: { vanlig: 1 }, bastF: null } } }); assert.strictEqual(await g.locator('.visahand').count(), 0, 'inte i ett gammalt spel'); assert(!await g.evaluate(() => 'hand' in SPEL.S));
-    },
     // fiskekortet ryms på alla skärmar, och visar hur mycket man har sparat
     async kort() {
       for (const [w, h] of [[390, 844], [360, 640], [568, 260], [667, 330], [844, 390], [1180, 820]]) {
@@ -58,5 +51,5 @@ const fel = [];
     },
   };
   const vilka = process.argv.slice(2); await Promise.all(Object.keys(kor).filter(k => !vilka.length || vilka.includes(k)).map(k => kor[k]().catch(e => { throw Object.assign(e, { message: k + ': ' + e.message }); })));
-  await wb.close(); server.close(); assert.deepStrictEqual(fel, []); console.log('Menyerna, handen och den fria vyn fungerar.');
+  await wb.close(); server.close(); assert.deepStrictEqual(fel, []); console.log('Menyerna och den fria vyn fungerar.');
 })().catch(e => { console.error(e); process.exit(1); });

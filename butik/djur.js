@@ -6,6 +6,7 @@ const PI2 = Math.PI * 2, grupp = (...b) => { const g = new THREE.Group(); if (b.
 const lack = (f, o = {}) => M({ color: f, roughness: .24, clearcoat: 1, clearcoatRoughness: .08, ...o }), matt = (f, o = {}) => M({ color: f, roughness: .55, clearcoat: .25, ...o });
 const sken = (f, e = f, i = .5) => M({ color: f, emissive: e, emissiveIntensity: i, roughness: .16, clearcoat: 1, clearcoatRoughness: .05 });
 const guld = M({ color: 0xffc94a, metalness: 1, roughness: .22 }), silver = M({ color: 0xe6edf2, metalness: 1, roughness: .16 }), koppar = M({ color: 0xe08a55, metalness: 1, roughness: .24 }), svartlack = lack(0x0b0c10, { roughness: .1 });
+for (const m of [guld, silver, koppar, svartlack]) m.side = THREE.DoubleSide;      // svep() sätter det på allt den får. Här från början, så att en bild blir likadan vilka andra som än tas samtidigt
 const boll = (x, y, z, r, m, sx = 1, sy = 1, sz = 1, seg = 28) => { const s = nat(new THREE.SphereGeometry(r, seg, Math.round(seg * .7)), m); s.position.set(x, y, z); s.scale.set(sx, sy, sz); return s; };
 const lod = (x, b, h, stopp) => { const l = x.createLinearGradient(0, 0, 0, h); stopp.forEach(([o, f]) => l.addColorStop(o, f)); x.fillStyle = l; x.fillRect(0, 0, b, h); };      // färgerna uppifrån och ner: rygg till buk
 const bula = (rita, b = 1024, h = 512) => duk(b, h, (x, w, q) => { x.fillStyle = '#fff'; x.fillRect(0, 0, w, q); rita(x, w, q); });

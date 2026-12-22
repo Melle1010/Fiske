@@ -16,7 +16,7 @@ const OMR = vm.runInContext(`(()=>{${del(P('omraden.js'), 'const OMR = [', 'cons
 const PL = vm.runInContext(`(()=>{${del(P('platser.js'), 'const NIVAER', 'const RADIE')}; return NIVAER; })()`, ctx);
 const AKV = { platser: +(/const PLATSER = (\d+)/.exec(P('akvarium.js'))[1]), ranta: process.env.RANTA ? +process.env.RANTA : +(/const RANTA = ([\d.]+)/.exec(P('akvarium.js'))[1]) };
 
-// vita hajen (haj.js): så ofta kommer den i stället för en fisk och tar en slumpmässig akvariefisk. HAJ=0 räknar utan den
+// vita hajen (haj.js): så ofta kommer den i stället för en fisk och tar en slumpmässig akvariefisk, men aldrig den dyraste. HAJ=0 räknar utan den
 const HAJ = process.env.HAJ !== undefined ? +process.env.HAJ : 1 / +(/const CHANS = 1 \/ (\d+)/.exec(P('haj.js'))[1]);
 const HAJ_TID = 2.7 + 6.9 + 3;   // drillning, hajen och kortet efteråt
 
@@ -88,7 +88,10 @@ function spela(utskrift) {
     if ((platsTid -= 1) <= 0) { plats = slumpPlats(); platsTid = 25; }
     if (Math.random() < HAJ) {
       S.hajar = (S.hajar || 0) + 1; S.t += (2.5 + Math.random() * 4.5 + 2.2 + HAJ_TID) * SPILL;
-      if (S.akv.length) { const [f] = S.akv.splice(Math.random() * S.akv.length | 0, 1); S.hajKr = (S.hajKr || 0) + f; S.hajMax = Math.max(S.hajMax || 0, f); }
+      if (S.akv.length > 1) {
+        const dyrast = S.akv.indexOf(Math.max(...S.akv)); let i = Math.random() * (S.akv.length - 1) | 0; if (i >= dyrast) i++;
+        const [f] = S.akv.splice(i, 1); S.hajKr = (S.hajKr || 0) + f; S.hajMax = Math.max(S.hajMax || 0, f);
+      }
       continue;
     }
     const fiskar = Array.from({ length: antalFiskar(S.spo, bast.b) }, () => fanga(bast.om, S.spo, bast.b, plats));

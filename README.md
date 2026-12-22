@@ -38,7 +38,7 @@ Den sista i varje grupp är nästan omöjlig att få (1 på 25 000 fiskar med st
 
 ## Vita hajen
 
-1 kast av 100 (`CHANS` i `prototyp/haj.js`) slutar med en vit haj i stället för en fisk. Fenan cirklar runt båten, hajen hoppar upp och biter mot kameran, och simmar iväg med en slumpmässig fisk från akvariet. Är akvariet tomt händer inget mer än skrämseln.
+1 kast av 100 (`CHANS` i `prototyp/haj.js`) slutar med en vit haj i stället för en fisk. Fenan cirklar runt båten, hajen hoppar upp och biter mot kameran, och simmar iväg med en slumpmässig fisk från akvariet. Den dyraste fisken är alltid skyddad. Är akvariet tomt, eller finns bara en fisk där, händer inget mer än skrämseln.
 
 - Fisken försvinner i själva bettet, och då sparas spelet. Pengarna den redan har tjänat, indexet och hinken är orörda, och inget nytt läggs till i sparade spel.
 - Kastet räknas inte av från en guld- eller diamantplats.

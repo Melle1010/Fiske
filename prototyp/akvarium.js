@@ -34,10 +34,12 @@ function tillHinken(uid) {
   S.hink.unshift(f); SPEL().spara();
   SPEL().ritaHink(); rita();
 }
-// den vita hajen (haj.js) väljer en av fiskarna och tar den. Pengarna som fisken redan har tjänat är kvar
-const slumpad = () => { const L = lista(); return L[(Math.random() * L.length) | 0] || null; };
+// den vita hajen (haj.js) väljer en av fiskarna och tar den. Den dyraste är alltid skyddad (Melvin), så har man bara en fisk
+// får hajen ingen. Pengarna som fisken redan har tjänat är kvar
+const tagbara = () => { const L = lista(), dyrast = L.reduce((a, f) => (a && a.pris >= f.pris ? a : f), null); return L.filter(f => f !== dyrast); };
+const slumpad = () => { const L = tagbara(); return L[(Math.random() * L.length) | 0] || null; };
 function ta(uid) {
-  const f = lista().find(x => x.uid === uid) || slumpad(); if (!f) return null;   // har fisken hunnit flyttas till hinken tar hajen en annan
+  const f = tagbara().find(x => x.uid === uid) || slumpad(); if (!f) return null;   // har fisken hunnit flyttas till hinken, eller blivit den dyraste, tar hajen en annan
   raknaTid();
   SPEL().S.akv = lista().filter(x => x !== f); SPEL().spara();
   rita();
@@ -213,6 +215,6 @@ addEventListener('scroll', e => {
   rullT = setTimeout(() => { rullT = 0; listor.forEach(l => l.classList.remove('rullar')); }, 140);
 }, { capture: true, passive: true });
 
-window.Akvarium = { rita, slumpad, ta, PLATSER, RANTA };
+window.Akvarium = { rita, slumpad, ta, antal: () => lista().length, PLATSER, RANTA };
 rita();
 })();

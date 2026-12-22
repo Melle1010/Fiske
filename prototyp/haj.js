@@ -1,6 +1,7 @@
 // ================= VITA HAJEN =================
 // 1 kast av 100 slutar med att en vit haj kommer i stället för en fisk: fenan cirklar runt båten, hajen dyker, hoppar upp och
-// biter mot kameran, och simmar iväg med en slumpmässig fisk från akvariet. Är akvariet tomt händer inget mer än skrämseln.
+// biter mot kameran, och simmar iväg med en slumpmässig fisk från akvariet. Den dyraste fisken är alltid skyddad.
+// Är akvariet tomt, eller finns bara den dyraste där, händer inget mer än skrämseln.
 // Lekfullt och utan blod. Inget nytt sparas: fisken försvinner bara ur S.akv (akvarium.js), och indexet påverkas inte.
 //   bat.js     lottar i hugg(), räknar tiden (fiske.fas 'haj', fiske.t) och visar kortet efteråt
 //   pov3d.js   ritar hajen i 3D-vyn med bygg3D() (saknas 3D-vyn ritar rita2D() en skugga i vattnet uppifrån)
@@ -348,7 +349,7 @@ function visaKort() {
     el.className = 'skym haj-skym';
     el.innerHTML = `<div class="haj-kort" role="dialog" aria-label="Vit haj"><img class="haj-bild" src="img/vithaj.webp" alt="" draggable="false">
       ${f ? `<h3>Hajen tog din ${esc(SP[f.sp].namn.toLowerCase())}!</h3>${fiskbild(f)}<div class="chips">${chips(f)}</div><p>Fisken bodde i ditt akvarium.</p>`
-    : '<h3>En vit haj bet dig!</h3><p>Akvariet är tomt, så hajen fick ingen fisk.</p>'}
+    : '<h3>En vit haj bet dig!</h3><p>' + (AKV() && AKV().antal() ? 'Din dyraste akvariefisk är skyddad, så hajen fick ingen fisk.' : 'Akvariet är tomt, så hajen fick ingen fisk.') + '</p>'}
       <button class="knapp haj-ok"><span>Okej</span></button></div>`;
     document.getElementById('lager').appendChild(el);
     lj('kort');

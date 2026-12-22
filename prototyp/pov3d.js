@@ -528,12 +528,14 @@ function byggSpo(tid) {                     // tid: bygg bara så länge den är
 }
 const JACKA = new THREE.MeshLambertMaterial({ map: rutigTex(), emissive: 0x1c0605 });
 const skalaUv = (g, u, v) => { const a = g.attributes.uv.array; for (let i = 0; i < a.length; i += 2) { a[i] *= u; a[i + 1] *= v; } return g; };
+// båda händerna är enkla bollar utan fingrar, med flit (Melvin 2026-12-22)
+const HAND = new THREE.SphereGeometry(.045, 40, 28).scale(1.05, .9, 1.3), HUD = new THREE.MeshLambertMaterial({ color: 0xf0b890, emissive: 0x3a2014 });
 const arm = new THREE.Group();
 {
-  const jacka = JACKA, hud = new THREE.MeshLambertMaterial({ color: 0xf0b890, emissive: 0x3a2014 });
+  const jacka = JACKA;
   const arm1 = new THREE.Mesh(skalaUv(new THREE.CapsuleGeometry(.075, .5, 8, 32), 4, 4), jacka); arm1.name = 'arm';
   const arm2 = new THREE.Mesh(arm1.geometry, jacka); arm2.name = 'overarm';
-  const n1 = new THREE.Mesh(new THREE.SphereGeometry(.045, 40, 28).scale(1.05, .9, 1.3), hud); n1.name = 'hand';      // en enkel boll, med flit (Melvin 2026-12-22)
+  const n1 = new THREE.Mesh(HAND, HUD); n1.name = 'hand';
   const mudd = new THREE.Mesh(new THREE.CylinderGeometry(.068, .068, .05, 32), new THREE.MeshLambertMaterial({ color: 0x2a2224 })); mudd.name = 'mudd';
   arm.add(arm1, arm2, n1, mudd);
 }
@@ -546,7 +548,7 @@ const egenKropp = new THREE.Group(); egenKropp.visible = false; scene.add(egenKr
   const ror = (a, b, r0, r1, m) => {        // rör med rundade ändar från a till b
     const A = new THREE.Vector3(...a), d = new THREE.Vector3(...b).sub(A), L = d.length(), q = new THREE.Quaternion().setFromUnitVectors(UPP, d.normalize());
     const g = new THREE.CylinderGeometry(r1, r0, L, 22, 1, true).translate(0, L / 2, 0);
-    for (const k of [skalaUv(g, Math.round(6.28 * r0 / m), L / m), boll(r0, 0, 0, 0, m), boll(r1, 0, L, 0, m)]) (m === RUTA_M ? JA : BY).push(k.applyQuaternion(q).translate(...a));
+    for (const k of [skalaUv(g, Math.round(6.28 * r0 / m), L / m), boll(r0, 0, 0, 0, m), boll(r1 * .985, 0, L, 0, m)]) (m === RUTA_M ? JA : BY).push(k.applyQuaternion(q).translate(...a));
   };
   const boll = (r, x, y, z, m, sx = 1, sy = 1, sz = 1) => { const g = new THREE.SphereGeometry(r, 22, 14).scale(sx, sy, sz).translate(x, y, z); return m ? skalaUv(g, Math.round(6.28 * r / m), 3.14 * r / m) : g; };
   ror([-.15, .42, 0], [-.14, .8, 0], .165, .15, RUTA_M); JA.push(boll(.15, -.14, .83, 0, RUTA_M, .85, .55, 1.6));
@@ -555,14 +557,12 @@ const egenKropp = new THREE.Group(); egenKropp.visible = false; scene.add(egenKr
     UTAN.push([boll(.07, .4, .15, s * .3, 0, 1.75, .7, .8), [.13, .12, .13]]);
   }
   ror([-.14, .83, -.22], [-.03, .62, -.34], .07, .066, RUTA_M); ror([-.03, .62, -.34], [.22, .575, -.26], .066, .054, RUTA_M);
-  const HUD = [.94, .72, .56];
-  UTAN.push([boll(.042, .285, .565, -.245, 0, 1.35, .7, 1.05), HUD], [boll(.013, .3, .565, -.196, 0, 2.4, .9, .95), HUD]);
-  for (let k = 0; k < 4; k++) UTAN.push([boll(.0125, .355 - .006 * Math.abs(k - 1.6), .551, -.279 + k * .0225, 0, 3, .95, .92), HUD]);
+  const hand = new THREE.Mesh(HAND, HUD); hand.position.set(.275, .582, -.242); hand.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(.25, -.02, .08).normalize());
   const ihop = lista => {                   // en geometri per tyg, med bildens koordinater kvar
     const g = slaIhop(lista, []), uv = []; for (const d of lista) uv.push(...d.toNonIndexed().attributes.uv.array);
     g.deleteAttribute('color'); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); return g;
   };
-  egenKropp.add(new THREE.Mesh(ihop(JA), JACKA), new THREE.Mesh(ihop(BY), new THREE.MeshLambertMaterial({ map: byxTex() })), new THREE.Mesh(slaIhop(UTAN.map(d => d[0]), UTAN.map(d => d[1])), tradMat));
+  egenKropp.add(new THREE.Mesh(ihop(JA), JACKA), new THREE.Mesh(ihop(BY), new THREE.MeshLambertMaterial({ map: byxTex() })), new THREE.Mesh(slaIhop(UTAN.map(d => d[0]), UTAN.map(d => d[1])), tradMat), hand);
 }
 const lina = new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(40 * 3), 3)), new THREE.LineBasicMaterial({ color: 0xf1f0e6, transparent: true, opacity: .85 }));
 lina.frustumCulled = false; tona(lina.material); scene.add(lina);

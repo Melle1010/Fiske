@@ -203,8 +203,8 @@
     // fisken flyger upp ur vattnet: stort plask, sus uppåt, droppar som regnar ner
     upp: kor(n => {
       n = n || 0;
-      plaskP(0, 0.75 + Math.min(0.25, n * 0.05));
-      sus(0.05, 0.7, 300, 1400, 2200, 0.13);
+      plaskP(0.12, 0.75 + Math.min(0.25, n * 0.05));      // när den bryter ytan (RYCK.slapp i pov3d.js)
+      sus(0.1, 0.7, 300, 1400, 2200, 0.13);
       for (let i = 0; i < 14; i++) bubbla(r(0.3, 1.4), r(700, 2200), r(0.015, 0.04));
       brusP(0.25, 1.1, { typ: 'highpass', f1: 4500, f2: 6000, q: 0.4, vol: 0.03, a: 0.2 });   // vatten som rinner av
     }),

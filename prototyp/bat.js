@@ -714,7 +714,7 @@ function ritaLinaOchFlote(t) {
   ctx.restore();
 }
 // ---------------- fisken dras upp: en siluett av en vanlig fisk i sällsynthetens färg ----------------
-const UPP_TID = 2;
+const UPP_TID = 1.6;                 // så länge flyger den, så att farten blir som i ett riktigt kast (pov3d.js)
 // samma färger som nivåerna på fångstkortet: vanlig, ovanlig, sällsynt, mycket sällsynt, episk, legendarisk, jackpott (regnbåge)
 const SIL_FARG = ['#8a96a6', '#2fb35a', '#2a7fd4', '#8a4fd6', '#f07a1e', '#f5c21b', null];
 function fiskForm(L) {             // enkel fisksiluett, huvudet åt +x, längd L

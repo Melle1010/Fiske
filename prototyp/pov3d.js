@@ -742,7 +742,13 @@ const FISKAR = Array.from({ length: 6 }, () => {
   m.visible = false; scene.add(speglad(m)); speglad(g);
   return m;
 });
-let uppFran = null;
+let uppFran = null, fiskNu = null;           // uppFran: där fisken bryter ytan, fiskNu: där den drog i linan sist
+// Fiskens bana: den slits upp ur vattnet och flyger sedan fritt i en kastbåge fram till mal. u = sekunder sedan den lämnade ytan
+// (negativt: den dras upp genom vattnet och får fart), T = så länge flyger den.
+function fiskBana(ut, u, T, mal) {
+  const h = 1.55, vy = (mal.y + 4 * h) / T, k = u < 0 ? u + u * u / (2 * RYCK.slapp) : u;
+  return ut.set(uppFran.x + (mal.x - uppFran.x) * k / T, u < 0 ? vy * k : vy * u - 4 * h * u * u / (T * T), uppFran.z + (mal.z - uppFran.z) * k / T);
+}
 const gomFiskar = () => { FISKAR.forEach(m => { m.visible = false; m.userData.ute = false; }); uppFran = null; };
 
 // bojarna vid barriären ute till havs
@@ -1006,9 +1012,10 @@ const vag = (x, y, t) => Math.sin(x * .9 + t * 1.6) * .025 + Math.sin(y * 1.3 - 
 
 let spoRest = null, drillade = [.78, .32, -.1], ryck = 0;      // drillade: spöet i slutet av drillningen, ryck: 0–1, hur långt bakåt över axeln spöet är draget
 // När fisken slits upp ur vattnet rycker gubben spöet hårt bakåt över axeln (Melvin 2026-12-22). Rörelsen är en fjäder: snabb, lite för
-// långt och tillbaka. vinkel: 0 = rakt fram, 1,57 = rakt upp. tyngd: hur hårt spöet böjs som mest, efter topp sekunder. hand och staende
+// långt och tillbaka. vinkel: 0 = rakt fram, 1,57 = rakt upp. tyngd: hur mycket mer spöet böjs av fisken, som mest efter topp sekunder. Med
+// större tyngd dras toppen neråt innan spöet far upp, och det ska den inte (Melvin). slapp: då lämnar fisken vattnet. hand och staende
 // (stående skärm): var handen hamnar, [högst så långt åt höger, andel av halva skärmbredden, höjd, avstånd framåt].
-const RYCK = { vinkel: 2.35, sid: .12, fart: 6.3, studs: .6, tyngd: 1.3, topp: .13, hand: [.27, .8, .02, .44], staende: [.27, .86, -.12, .46] };
+const RYCK = { vinkel: 2.35, sid: .12, fart: 7, studs: .6, tyngd: .65, topp: .2, slapp: .15, hand: [.27, .8, .02, .44], staende: [.27, .86, -.12, .46] };
 const ryckVid = ft => { const { fart, studs } = RYCK, d = Math.sqrt(1 - studs * studs), a = fart * d * ft; return 1 - Math.exp(-studs * fart * ft) * (Math.cos(a) + studs / d * Math.sin(a)); };
 const HAND_S = .245;                        // var på spöet handen håller (meter från knoppen)
 function uppdateraSpo(t, dt, fas, ft, bort, ner) {       // bort: hur långt från kroken man tittar (radianer), ner = 0–1: gubben tappar spöet neråt (hajen)
@@ -1024,10 +1031,10 @@ function uppdateraSpo(t, dt, fas, ft, bort, ner) {       // bort: hur långt fr�
   else if (fas === 'drillar') { lyft = .78 + Math.sin(t * 6.1) * .05; bojd = .32 + Math.sin(t * 9.3) * .07; sid = -.1 + Math.sin(t * 3.7) * .08; drillade = [lyft, bojd, sid]; }
   else if (fas === 'upp') {                 // spöet böjs hårt av fiskens tyngd innan den släpper vattnet, och rätas ut när den flyger
     [lyft, bojd, sid] = drillade;
-    const k = ft / RYCK.topp; bojd = bojd * Math.exp(-5 * ft) + RYCK.tyngd * k * k * Math.exp(2 - 2 * k);
+    const k = ft / RYCK.topp; bojd = bojd * Math.exp(-6 * ft) + RYCK.tyngd * k * k * Math.exp(2 - 2 * k);
   }
   else if (fas === 'boss') ({ lyft, bojd, sid } = window.Boss.spo(t));
-  ryck = fas === 'upp' ? ryckVid(ft) : ryck < .002 ? 0 : ryck * Math.exp(-dt * 3.5);      // efteråt sänks det lugnt igen
+  ryck = fas === 'upp' ? ryckVid(ft) * (1 - .14 * mjuk(klamp(ft - .6, 0, 1))) : ryck < .002 ? 0 : ryck * Math.exp(-dt * 3.5);      // efteråt sänks det lugnt igen
   if (fas === 'boss' && window.Boss.strid && window.Boss.strid.saga) spoRest = [lyft - .55, sid + .12];      // en sagofisk hänger i luften och spöet är ur vägen: det lyfts lugnt igen när den är uppe
   else if (spoRest) { const k = Math.exp(-dt * 2.4); spoRest = spoRest.map(x => x * k); lyft += spoRest[0]; sid += spoRest[1]; if (Math.abs(spoRest[0]) < .002) spoRest = null; }
   // draget bakåt: spöet vrids uppåt och förbi lodrätt, och handen följer med upp till axeln
@@ -1042,6 +1049,7 @@ function uppdateraSpo(t, dt, fas, ft, bort, ner) {       // bort: hur långt fr�
   const UPP = V3(0, 1, 0);
   const kb = sstep(.12, .55, bort);          // så mycket man tittar runt
   if (SU.uUpp) SU.uUpp.value.set(0, 1, 0).applyAxisAngle(V3(1, 0, 0).applyQuaternion(kropp.quaternion), vrid);      // rullen sitter kvar på samma sida av spöet när det går förbi lodrätt
+  SU.uRull.value = spoNu.rull * (1 - 2.6 * ryck);      // en haspelrulle vrids undan utåt, annars hänger den framför fisken
   SU.uKap.value = lerp(.16, 0, sstep(.55, .95, ryck)); SU.uT.value = t;      // spöets ände bakom handen kapas, annars sticker den ut genom armen. När spöet är draget bakåt syns den, för då pekar den ut mot vattnet
   // rullen vevar in lina medan man drar
   const vevar = fas === 'drillar' ? 8 + Math.sin(t * 2.6) * 4 : fas === 'boss' && window.Boss.strid && window.Boss.strid.lage === 'drar' ? 11 : 0;
@@ -1239,7 +1247,7 @@ function uppdatera(t, dt) {
       x += Math.sin(t * 2.3) * 1.1 + Math.sin(t * 5.1) * .25; z += Math.cos(t * 1.7) * .9; dopp = 1.6;
       if (Math.random() < dt * 18) plaska(x, 0, z, 3, 1.1 + Math.random());
     }
-    fp = V3(x, vag(x, z, t) - dopp * .09, z);
+    fp = V3(x, vag(x, z, t) - dopp * .09, z); fiskNu = fp;
     if (fas === 'napp' && Math.random() < dt * 6 * dopp) plaska(x, 0, z, 2, .6);
   } else if (bossLage) fp = bossLage.mun;    // linan sitter i bossens mun
   if (fas !== 'kastar' && fas !== 'vantar' && fas !== 'napp' && fas !== 'drillar') sanktFlote = 0;
@@ -1254,10 +1262,44 @@ function uppdatera(t, dt) {
     r.scale.setScalar(.08 + q * (fas === 'drillar' ? 1.6 : .8));
     r.material.opacity = (1 - q) * (fas === 'vantar' ? .35 : .7);
   });
+  // fisken slits upp ur vattnet av rycket och flyger mot kameran
+  let mun = null;
+  if (fas === 'upp') {
+    const alla = f.fangster && f.fangster.length > 1 ? f.fangster.slice().reverse() : [{ n: f.niva || 0 }], mal = lokalt(V3(0, -.05, -1.6));
+    // alla hinner upp innan fångstkortet kommer (f.langd, UPP_TID i bat.js)
+    const N = Math.min(alla.length, FISKAR.length), glapp = N > 1 ? Math.min(.16, .42 / (N - 1)) : 0;
+    if (!uppFran) uppFran = fiskNu && Math.hypot(fiskNu.x - fx, fiskNu.z - fz) < 3 ? fiskNu.clone() : V3(fx, 0, fz);      // den kommer upp där den var under drillningen
+    alla.slice(0, N).forEach((fx0, j) => {
+      const m = FISKAR[j], g = m.userData.glod, n = klamp(fx0.n || 0, 0, 6);
+      // fisk nummer j sitter en bit längre ner på linan: den kommer upp lite efter den förra, lite åt sidan, och alla är framme samtidigt
+      const u = fasT - RYCK.slapp - j * glapp, T = f.langd - RYCK.slapp - j * glapp, q = klamp(u / T, 0, 1), sida = j ? (j % 2 ? 1 : -1) * (.25 + .08 * j) : 0;
+      m.visible = u > -RYCK.slapp;
+      if (!m.visible) return;
+      fiskBana(m.position, Math.min(u, T), T, mal).add(tmp.set(sida * (1 - q * .4), 0, 0).applyQuaternion(kamera.quaternion));
+      const { x, y, z } = m.position;
+      if (u < 0) { if (Math.random() < dt * 60) plaska(x, 0, z, 3, 1.2); }
+      else if (!m.userData.ute) { m.userData.ute = true; plaska(x, 0, z, j ? 24 : 70, j ? 1.5 : 2); }
+      if (u > 0 && Math.random() < dt * 90 * (1 - q) ** 2) plaska(x, y, z, 2, .25);      // vattnet rinner av den
+      // munnen först, dit linan drar: nosen rakt upp ur vattnet, och sedan rätar den ut sig och sprattlar
+      m.quaternion.copy(kamera.quaternion);
+      m.rotateZ(lerp(1.3, .2, mjuk(klamp(q * 1.5, 0, 1))) + Math.sin(t * 19 + j) * .3 * sstep(0, .12, q) * (1 - q * .6));
+      m.scale.setScalar(.55 * (j ? .85 : 1) * (1 + Math.sin(q * Math.PI) * .25)); m.scale.x *= Math.cos(Math.sin(t * 12.5 + j * 2) * .75 * sstep(0, .12, q) * (1 - q));      // den vrider sig fram och tillbaka
+      m.renderOrder = 10 - j;
+      if (n === 6) { const c = new THREE.Color().setHSL((t * .66 + j * .2) % 1, .95, .58); m.material.color.copy(c); g.material.color.copy(c); g.visible = true; }
+      else { m.material.color.set(SIL_FARG[n]); g.material.color.set(SIL_FARG[n]); g.visible = n >= 3; }
+      if (!j) mun = V3(.5, 0, 0).multiplyScalar(m.scale.x).applyQuaternion(m.quaternion).add(m.position);
+    });
+    // ringarna där den bröt ytan
+    ringar.forEach((r, i) => {
+      const q = (fasT - RYCK.slapp) / 1.1 - i * .13; r.visible = q > 0 && q < 1; if (!r.visible) return;
+      r.position.set(uppFran.x, .01, uppFran.z); r.scale.setScalar(.2 + q * 2.4); r.material.opacity = (1 - q) * .7;
+    });
+  } else if (!kort && uppFran) gomFiskar();
+
   // linan: från spötoppen till flötet (eller fisken), slak när man väntar, sträckt när man drillar
   const lp = lina.geometry.attributes.position.array;
-  let slut = fp;
-  lina.visible = !!slut && nere && fas !== 'upp';   // ingen lina till fisken när den dras upp (som i 2D-vyn)
+  const slut = fp || mun, linSyns = fas === 'upp' ? 1 - sstep(RYCK.slapp, RYCK.slapp + .12, fasT) : 1;      // linan drar upp fisken ur vattnet, men sedan flyger den utan lina (som i 2D-vyn)
+  lina.visible = !!slut && nere && linSyns > 0; lina.material.opacity = .85 * linSyns;
   if (lina.visible) {
     const slak = fas === 'drillar' || fas === 'upp' || fas === 'boss' ? .02 : fas === 'kastar' ? .1 : .5;
     const slack = slak * Math.min(1, topp.distanceTo(slut) / 6);
@@ -1269,36 +1311,6 @@ function uppdatera(t, dt) {
     }
     lina.geometry.attributes.position.needsUpdate = true;
   }
-
-  // fisken dras upp och flyger mot kameran
-  if (fas === 'upp') {
-    const alla = f.fangster && f.fangster.length > 1 ? f.fangster.slice().reverse() : [{ n: f.niva || 0 }];
-    if (!uppFran) {
-      uppFran = fp ? fp.clone() : V3(fx, 0, fz);
-      plaska(uppFran.x, 0, uppFran.z, 40, 1.6);
-    }
-    const mal = lokalt(V3(0, -.05, -1.6));
-    // alla hinner upp innan fångstkortet kommer (bat.js: 2 s)
-    const N = Math.min(alla.length, FISKAR.length), glapp = N > 1 ? Math.min(.3, .9 / (N - 1)) : 0, D = 2 - glapp * (N - 1);
-    alla.slice(0, FISKAR.length).forEach((fx0, j) => {
-      const m = FISKAR[j], g = m.userData.glod, n = klamp(fx0.n || 0, 0, 6);
-      // fisk nummer j kommer en stund efter den förra, på samma bana, lite åt sidan
-      const q = klamp((fasT - j * glapp) / D, 0, 1), e = mjuk(q);
-      m.visible = fasT >= j * glapp;
-      if (!m.visible) return;
-      if (!m.userData.ute) { m.userData.ute = true; if (j) plaska(uppFran.x, 0, uppFran.z, 18, 1.2); }
-      const sida = j ? (j % 2 ? 1 : -1) * (.25 + .08 * j) : 0;
-      m.position.set(lerp(uppFran.x, mal.x, e), lerp(0, mal.y, e) + Math.sin(q * Math.PI) * 1.1, lerp(uppFran.z, mal.z, e));
-      m.position.add(tmp.set(sida * (1 - e * .4), 0, 0).applyQuaternion(kamera.quaternion));
-      m.quaternion.copy(kamera.quaternion);
-      m.rotateZ(Math.sin(t * 18 + j) * .35 * (1 - q * .6) + .3);
-      m.scale.setScalar(.55 * (j ? .85 : 1) * (1 + Math.sin(q * Math.PI) * .25));
-      m.renderOrder = 10 - j;
-      if (n === 6) { const c = new THREE.Color().setHSL((t * .66 + j * .2) % 1, .95, .58); m.material.color.copy(c); g.material.color.copy(c); g.visible = true; }
-      else { m.material.color.set(SIL_FARG[n]); g.material.color.set(SIL_FARG[n]); g.visible = n >= 3; }
-      if (Math.random() < dt * 25 * (1 - q)) plaska(m.position.x, m.position.y, m.position.z, 1, .2);
-    });
-  } else if (!kort && uppFran) gomFiskar();
 
   // stänk
   let lever = false;

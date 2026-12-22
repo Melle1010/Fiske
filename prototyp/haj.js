@@ -186,6 +186,24 @@ void main(){
  c+=(vec3(1.,.97,.9)*(pow(s,48.)*.55+pow(s,9.)*.09)+vec3(.75,.86,.96)*(f*.28+pow(max(R.y,0.),6.)*.05))*blank*skugga;   // blöt och blank
  gl_FragColor=vec4(c,1.);}`;
 
+// vitt skum som kastas upp av en stor kropp (större och mjukare än dropparna i pov3d.js). Används även av bossarna (boss.js)
+function vittSkum(THREE, h) {
+  const N = 130, vp = new Float32Array(N * 3).fill(-99), vv = new Float32Array(N * 3), vg = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(vp, 3));
+  const vitt = new THREE.Points(vg, new THREE.PointsMaterial({ size: .34, map: h.prick, color: 0xf6fbff, transparent: true, opacity: .62, depthWrite: false }));
+  vitt.frustumCulled = false; vitt.visible = false; h.scene.add(vitt);
+  let vi = 0;
+  function kasta(x, z, n, bred, upp) {
+    for (let k = 0; k < n; k++) { const i = (vi++ % N) * 3, a = Math.random() * 6.28, r = Math.sqrt(Math.random()); vp[i] = x + Math.cos(a) * r * .7; vp[i + 1] = 0; vp[i + 2] = z + Math.sin(a) * r * .7; vv[i] = Math.cos(a) * r * bred; vv[i + 1] = upp * (.35 + Math.random() * .75) * (1.15 - r * .5); vv[i + 2] = Math.sin(a) * r * bred; }
+    vitt.visible = true;
+  }
+  function flyg(dt) {
+    let lever = false;
+    for (let i = 0; i < N * 3; i += 3) { if (vp[i + 1] < -1) continue; vv[i + 1] -= 9.8 * dt; for (let c = 0; c < 3; c++) vp[i + c] += vv[i + c] * dt; if (vp[i + 1] < -.2) vp[i + 1] = -99; else lever = true; }
+    vg.attributes.position.needsUpdate = true; vitt.visible = lever;
+  }
+  return { vitt, kasta, flyg, gomSkum: () => { vp.fill(-99); vitt.visible = false; } };
+}
+
 // ---------------- hajen i 3D-vyn (anropas av pov3d.js) ----------------
 // h = { scene, kamera, speglad, plaska, prick, SOL, OGA } från pov3d.js. Ger { uppdatera, gom }.
 function bygg3D(THREE, h) {
@@ -200,20 +218,7 @@ function bygg3D(THREE, h) {
   // skuggan under ytan och skummet efter fenan
   const platt = (farg, ordning) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: h.prick, color: farg, transparent: true, depthWrite: false })); m.renderOrder = ordning; m.visible = false; h.scene.add(m); return m; };
   const skugga = platt(0x04121f, 1), skum = [0, 1, 2, 3, 4, 5].map(() => platt(0xffffff, 2));
-  // vitt skum som kastas upp av kroppen (större och mjukare än dropparna i pov3d.js)
-  const N = 130, vp = new Float32Array(N * 3).fill(-99), vv = new Float32Array(N * 3), vg = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(vp, 3));
-  const vitt = new THREE.Points(vg, new THREE.PointsMaterial({ size: .34, map: h.prick, color: 0xf6fbff, transparent: true, opacity: .62, depthWrite: false }));
-  vitt.frustumCulled = false; vitt.visible = false; h.scene.add(vitt);
-  let vi = 0;
-  function kasta(x, z, n, bred, upp) {
-    for (let k = 0; k < n; k++) { const i = (vi++ % N) * 3, a = Math.random() * 6.28, r = Math.sqrt(Math.random()); vp[i] = x + Math.cos(a) * r * .7; vp[i + 1] = 0; vp[i + 2] = z + Math.sin(a) * r * .7; vv[i] = Math.cos(a) * r * bred; vv[i + 1] = upp * (.35 + Math.random() * .75) * (1.15 - r * .5); vv[i + 2] = Math.sin(a) * r * bred; }
-    vitt.visible = true;
-  }
-  function flyg(dt) {
-    let lever = false;
-    for (let i = 0; i < N * 3; i += 3) { if (vp[i + 1] < -1) continue; vv[i + 1] -= 9.8 * dt; for (let c = 0; c < 3; c++) vp[i + c] += vv[i + c] * dt; if (vp[i + 1] < -.2) vp[i + 1] = -99; else lever = true; }
-    vg.attributes.position.needsUpdate = true; vitt.visible = lever;
-  }
+  const { vitt, kasta, flyg, gomSkum } = vittSkum(THREE, h);
   // fiskens utseende: samma bild, men tonad (över 1 = ljusare)
   const TON = { guldig: [1.9, 1.25, .4], mork: [.45, .45, .5], albino: [1.7, 1.7, 1.65], silvrig: [1.25, 1.35, 1.5], glodande: [1, 1.7, 1.4], kristall: [1.1, 1.5, 1.8], diamant: [1.4, 1.7, 1.9] };
   const ladda = new THREE.TextureLoader(), MUN = [1.78, -.13], fore = { x: 0, z: 0 };
@@ -250,7 +255,7 @@ function bygg3D(THREE, h) {
     return { f: mf + (MUN[0] * c - MUN[1] * s), s: 0, y: my - (MUN[0] * s + MUN[1] * c), r: Math.PI, l, ...o };
   }
 
-  function gom() { if (haj.visible || mera) { haj.visible = byte_.visible = skugga.visible = vitt.visible = false; vp.fill(-99); skum.forEach(m => { m.visible = false; }); mera = plums = 0; } }
+  function gom() { if (haj.visible || mera) { haj.visible = byte_.visible = skugga.visible = false; gomSkum(); skum.forEach(m => { m.visible = false; }); mera = plums = 0; } }
   // t = sekunder in i fasen, stod = där gubben sitter { x, y, a }, fisk = fisken hajen tar (eller null), sp = dess art
   function uppdatera(t, dt, klocka, stod, fisk, sp) {
     const K = h.kamera, oga = h.OGA, p = lage(t, oga), ca = Math.cos(stod.a), sa = Math.sin(stod.a);
@@ -357,5 +362,5 @@ function visaKort() {
     el.querySelector('button').onclick = () => { el.remove(); klar(); };
   });
 }
-window.Haj = { chans: CHANS, T, slump() { return Math.random() < this.chans; }, borja, steg, visaKort, bygg3D, rita2D, get fisk() { return fisk; } };
+window.Haj = { chans: CHANS, T, slump() { return Math.random() < this.chans; }, borja, steg, visaKort, bygg3D, rita2D, vittSkum, get fisk() { return fisk; } };
 })();

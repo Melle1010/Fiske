@@ -14,6 +14,7 @@ Designen är inte spikad än. Just nu finns en prototyp för att prova fiskarna,
 | `dashboard/` | Melvins privata sida för att se och hantera spelare och bottar. Se `dashboard/LASMIG.md`. |
 | `fiskdesign/` | De allra första fiskdesignerna. |
 | `live/` | Skärmbilder på hur liveeventen ser ut. |
+| `boss/` | Film och skärmbilder på bossarna. |
 | `haj/` | Film och skärmbilder på vita hajen, tagna innan den dyraste fisken blev skyddad. |
 
 ## Prototypen
@@ -47,13 +48,14 @@ Den sista i varje grupp är nästan omöjlig att få (1 på 25 000 fiskar med st
 
 ## Liveevent
 
-Ett liveevent gäller för alla spelare under en bestämd tid, t.ex. båtrea eller extra tur i 2 timmar. Starta ett genom att lägga in en rad i `prototyp/live.json` och pusha till `main`:
+Ett liveevent gäller för alla spelare under en bestämd tid, t.ex. båtrea, extra tur eller en boss i 2 timmar. Starta ett genom att lägga in en rad i `prototyp/live.json` och pusha till `main`:
 
 ```json
 {
   "event": [
     { "typ": "batrea", "start": "2026-12-27T18:00", "timmar": 2, "procent": 20 },
-    { "typ": "extratur", "start": "2026-12-28T18:00", "timmar": 2, "procent": 50 }
+    { "typ": "extratur", "start": "2026-12-28T18:00", "timmar": 2, "procent": 50 },
+    { "typ": "boss", "start": "2026-12-29T18:00", "timmar": 2, "boss": "storgadda" }
   ]
 }
 ```
@@ -63,6 +65,22 @@ Ett liveevent gäller för alla spelare under en bestämd tid, t.ex. båtrea ell
 - Eventet börjar och slutar av sig självt. Gamla rader gör ingen skada, men kan tas bort.
 - `node test/live.js` kontrollerar schemat och körs innan spelet läggs ut, så ett skrivfel stoppas i stället för att eventet tyst uteblir.
 - Nya sorters event läggs till i `TYPER` i `prototyp/live.js`. Inget om eventen sparas i spelarnas sparade spel.
+
+### Bossar
+
+En boss är en jättefisk som simmar på ett ställe på kartan så länge eventet varar. Alla spelare ser den på samma plats, men var och en fångar sin egen, en gång per event.
+
+| `boss` | Fisk | Område |
+| --- | --- | --- |
+| `storgadda` | Storgäddan, en guldig jättegädda | Hemsjön |
+| `jattemal` | Jättemalen, en vit jättemal | Storsjön |
+| `urstor` | Urstören, en silvrig jättestör | Långsjön |
+
+- Lägg till `"omrade": "havet"` på raden för att flytta bossen (id:n står i `test/sparade-id.json`). Har en spelare inte låst upp området ligger bossen i Hemsjön för den spelaren, så att alla kan vara med.
+- Kampen: vänta när bossen rusar, tryck när den är trött och knappen blir en fisk. Det går inte att förlora. Trycker man inte i tid orkar bossen en stund till, och slutar man mitt i är den lika trött när man kommer tillbaka.
+- Antal drag: 7 med bambuspöet, 4 med Legendspöet. Belöningen är en astronomisk fisk värd 15 % av nästa spö i butiken (minst 300 kr), alltså ungefär lika mycket fiske för alla.
+- Prova direkt i webbläsarens konsol: `LIVE.egna = [{ typ: 'boss', boss: 'storgadda', start: new Date().toISOString(), timmar: 2 }]`. Fånga den igen: `localStorage.removeItem('fiske-boss')` och ladda om.
+- Ny boss: en rad i `BOSSAR` i `prototyp/boss.js` och en bild i `prototyp/img/boss/`. 3D-kroppen byggs av bilden. Fisken i det sparade spelet är en vanlig art med vanliga varianter, så gamla sparade spel påverkas inte.
 
 ## Stil
 

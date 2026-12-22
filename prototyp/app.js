@@ -278,6 +278,17 @@ function antalFiskar(spo, bete) {
 }
 // hur länge man väntar på napp (sekunder)
 const vantetid = (spo, bete, plats) => (2.5 + Math.random() * 4.5) / ((hamta(SPON, spo, 'start').napp || 1) * (hamta(BETEN, bete, 'mask').napp || 1) * ((plats && plats.napp) || 1));
+// en boss som man har fångat (boss.js): en vanlig fisk av bossens art, så stor den kan bli. Värd ungefär lika mycket fiske för alla:
+// 15 % av nästa spö i butiken, som är det spelaren sparar till just då
+function bossFisk(b) {
+  const f = skapaFisk(b.art, b.storlek, b.look, b.orig), L = window.UTRUSTNING.spon, nasta = L[L.indexOf(window.utrustning.spo()) + 1] || L[L.length - 1];
+  f.kg = SP[b.art].max * ST[b.storlek].m * (.9 + Math.random() * .2);
+  f.pris = Math.max(300, Math.round(nasta.pris * .15 / 10) * 10);
+  f.boss = b.id;
+  return f;
+}
+const bossen = f => f.boss && window.Boss && window.Boss.BOSSAR[f.boss] || null;
+const fiskNamn = f => (bossen(f) || SP[f.sp]).namn;      // bossens eget namn, annars artens
 function slumpaFisk() { const u = window.Fiske ? window.Fiske.utrustning() : S; return rollCatch(null, u.spo, u.bete); }
 function niva(f) {
   const m = (ST[f.storlek].m > 1 ? ST[f.storlek].m : 1) * UT[f.look].m * UR[f.orig].m;
@@ -313,7 +324,7 @@ async function fanga(f) {
   try {
     const n = niva(f);
     const nya = registrera(f);
-    if (n >= 4) await forvantan(n);
+    if (n >= 4 && !f.boss) await forvantan(n);             // efter en boss vet man redan vad som kommer
     if (nya.art) await nyArt(f);
     await visaFangst(f, n, nya);
   } finally { upptagen = false; ritaAllt(); }
@@ -405,7 +416,7 @@ function nyArt(f) {
 }
 
 async function visaFangst(f, n, nya) {
-  const sp = SP[f.sp], bonus = arBonus(f), niv = bonus ? { n: 'NÄSTAN OMÖJLIG!!!', c: NIVAER[6].c } : NIVAER[n];
+  const sp = SP[f.sp], bonus = arBonus(f), niv = bossen(f) ? { n: 'BOSSEN ÄR FÅNGAD!', c: NIVAER[n].c } : bonus ? { n: 'NÄSTAN OMÖJLIG!!!', c: NIVAER[6].c } : NIVAER[n];
   const el = document.createElement('div');
   el.className = 'skym fangst-skym' + (n >= 5 ? ' mork' : '');
   LJ.kort();
@@ -415,7 +426,7 @@ async function visaFangst(f, n, nya) {
     `<div class="ikonfalt"></div><div class="fangst n${n} ${n >= 3 ? 'ljus' : ''}" role="dialog" aria-label="Fångst">
     <div class="band ${bandKlass}" style="--tc:${niv.c}">${niv.n}</div>
     <div class="fv-hallare">${fiskbild(f)}<div class="taggar">${nya.art ? '<span class="tagg ny-art">Ny i indexet!</span>' : ''}${nya.kombo ? '<span class="tagg ny-kombo">Ny kombination!</span>' : ''}</div></div>
-    <h3>Du fick en ${esc(sp.namn.toLowerCase())}!</h3>
+    <h3>Du fick ${bossen(f) ? esc(fiskNamn(f)) : 'en ' + esc(sp.namn.toLowerCase())}!</h3>
     <p class="latin">${esc(sp.latin)} · ${ART_RAR[sp.r].n.toLowerCase()}</p>
     <div class="chips">${chips(f, { storlek: nya.storlek && !nya.art, look: nya.look && !nya.art, orig: nya.orig && !nya.art })}</div>
     <div class="fakta"><div><small>Vikt</small><b>${vikt(f.kg)}</b></div><div class="varde"><small>Värd</small><b class="vtal ${f.pris >= 1e6 ? 'lang' : ''}">0 kr</b></div></div>
@@ -660,7 +671,7 @@ function hinkKort(f) {
   const mall = document.createElement('template');
   mall.innerHTML = `<div class="post ${postKlass(f)}" data-uid="${f.uid}">
       ${fiskbild(f, { mini: true })}
-      <h3>${esc(SP[f.sp].namn)}</h3>
+      <h3>${esc(fiskNamn(f))}</h3>
       <div class="chips">${chips(f)}</div>
       <div class="rad"><span>${vikt(f.kg)}</span><strong>${kr(f.pris)}</strong></div>
       <button class="knapp guld liten monster-guld" data-salj="${f.uid}"><span>Sälj</span></button>
@@ -804,7 +815,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape') { const s = [...docum
 
 // ================= ÖPPET FÖR ANDRA FILER (bat.js m.fl.) =================
 window.Fiske = {
-  rollCatch, vantetid, antalFiskar, OMRADEN, SPON, BETEN,
+  rollCatch, bossFisk, vantetid, antalFiskar, OMRADEN, SPON, BETEN,
   // området där båten är: från kartan (karta.js) om den finns, annars null = alla arter
   omradeVid: (x, y) => { if (!window.arterVid) return null; const o = window.omradeVid ? window.omradeVid(x, y) || {} : {}; return { id: o.id || null, varde: o.varde || 1, lista: window.arterVid(x, y) }; },
   // spö och bete köps i Butik-fliken (utrustning.js, butik.js); utan den: S.spo / S.bete
@@ -820,7 +831,7 @@ function geFisk({ sp, storlek, look, orig }) {
   if (!kandFisk({ sp, storlek, look, orig })) return false;
   const f = skapaFisk(sp, storlek, look, orig); S.hink.unshift(f); registrera(f); ritaAllt(); return true;
 }
-window.SPEL = { get S() { return S; }, spara, geFisk, saljEffekt, fiskbild, chips, postKlass, ritaPengar, ritaHink, ritaAllt, toast, kr, vikt, esc, SP, LJ, burst, centrum, passa };
+window.SPEL = { get S() { return S; }, spara, geFisk, saljEffekt, fiskbild, fiskNamn, chips, postKlass, ritaPengar, ritaHink, ritaAllt, toast, kr, vikt, esc, SP, LJ, burst, centrum, passa };
 
 ritaAllt();
 }

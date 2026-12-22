@@ -55,11 +55,11 @@ vy.addEventListener('click', e => {
 // ---------- rita listan ----------
 let sim = [];   // simmande fiskar: { f, el, x, y, vx, vy, mal... }
 function rita() {
-  const { esc, SP, vikt, kr, fiskbild, chips, postKlass } = SPEL(), L = lista(), n = L.length;
+  const { esc, vikt, kr, fiskbild, fiskNamn, chips, postKlass } = SPEL(), L = lista(), n = L.length;
   $('#akvInfo').textContent = `${n} av ${PLATSER} platser · tjänar ${krMin(totalPerMin())} per minut`;
   $('#akvLista').innerHTML = n ? [...L].sort((a, b) => b.pris - a.pris).map(f => `<div class="post ${postKlass(f)}">
       ${fiskbild(f, { mini: true })}
-      <h3>${esc(SP[f.sp].namn)}</h3>
+      <h3>${esc(fiskNamn(f))}</h3>
       <div class="chips">${chips(f)}</div>
       <div class="rad"><span>${vikt(f.kg)}</span><strong>${kr(f.pris)}</strong></div>
       <div class="akv-ger">Ger ${krMin(perMin(f))} per minut</div>
@@ -86,7 +86,7 @@ function byggSim() {
       const w = bredd(f), sp = SPEL().SP[f.sp];
       el.className = `akv-fisk look-${f.look}`;
       el.style.width = w + 'px';
-      el.innerHTML = `<div class="akv-kropp"><div class="akv-skugga"><img src="${sp.img}" alt="" draggable="false"></div></div><span class="akv-namn">${SPEL().esc(sp.namn)}</span>`;
+      el.innerHTML = `<div class="akv-kropp"><div class="akv-skugga"><img src="${sp.img}" alt="" draggable="false"></div></div><span class="akv-namn">${SPEL().esc(SPEL().fiskNamn(f))}</span>`;
       el.addEventListener('click', () => { el.classList.add('visa'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('visa'), 2200); });
       simLager.appendChild(el);
       s = { f, el, kropp: el.firstChild, w, h: w / (sp.ar || 2.5), x: Math.random() * (W - w), y: 20 + Math.random() * (H * .6), vx: 0, vy: 0, dir: 1, fas: Math.random() * 6 };

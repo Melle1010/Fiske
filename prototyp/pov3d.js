@@ -658,6 +658,9 @@ stankP.frustumCulled = false; stankP.visible = false; scene.add(speglad(stankP))
 // den vita hajen (haj.js) byggs i forbered(), eller när den behövs om det inte är gjort än
 let hajen = null;
 const byggHaj = () => hajen || (hajen = window.Haj ? window.Haj.bygg3D(THREE, { scene, kamera, speglad, plaska, prick, SOL, OGA }) : null);
+// bossen (boss.js), byggs på samma sätt när ett boss-event är igång
+let bossen = null;
+const byggBoss = () => bossen || (bossen = window.Boss.bygg3D(THREE, { scene, kamera, speglad, plaska, prick, SOL, OGA }));
 function plaska(x, y, z, n, kraft) {
   for (let k = 0; k < n; k++) {
     const i = stank.i++ % STANK, a = Math.random() * 6.28, r = Math.random() * kraft;
@@ -836,7 +839,7 @@ let lage = 'av', foreLage = 'av', p = 0, alfa = 0, zoomT = 0, fore = 0, fasFore 
 let stod = null;                            // där gubben sitter och åt vilket håll han tittar, låst under hela kastet
 let floteMal = null, sanktFlote = 0;
 const vinkel = a => { while (a > Math.PI) a -= 6.2832; while (a < -Math.PI) a += 6.2832; return a; };
-const FISKE = { siktar: 1, kastar: 1, vantar: 1, napp: 1, drillar: 1, upp: 1, haj: 1 };
+const FISKE = { siktar: 1, kastar: 1, vantar: 1, napp: 1, drillar: 1, upp: 1, haj: 1, boss: 1 };
 
 function storlek() {
   const w = scen.clientWidth, h = scen.clientHeight;
@@ -918,6 +921,7 @@ function uppdateraSpo(t, f, fas, ft, bort, ner) {       // bort: hur långt frå
   else if (fas === 'vantar' || fas === 'napp') { lyft = .42 + Math.sin(t * .8) * .012; sid = -.15; }
   else if (fas === 'drillar') { lyft = .78 + Math.sin(t * 6.1) * .05; bojd = .32 + Math.sin(t * 9.3) * .07; sid = -.1 + Math.sin(t * 3.7) * .08; }
   else if (fas === 'upp') { const k = klamp(ft / 2, 0, 1); lyft = lerp(.8, 1.05, mjuk(Math.min(1, k * 2))); bojd = .25 * (1 - k); }
+  else if (fas === 'boss') ({ lyft, bojd, sid } = window.Boss.spo(t));
   const dir = V3(sid, lyft, -1).normalize();
   const L = 2.5;
   const topp0 = grepp.clone().addScaledVector(dir, L);
@@ -985,6 +989,7 @@ function forbered(b) {
   }
   if (varm > 1) forberedAndra();
   if (varm === 0 && window.Haj && !hajen) { byggHaj(); return; }
+  if (varm !== 1 && window.Boss && window.Boss.nu && !bossen) { byggBoss(); varm = 0; return; }   // eventet kan ha börjat efter det andra
   if (varm === 0) {                         // grafikkortets program byggs i förväg (annars hackar det vid första kastet)
     varm = 1;
     for (const o of speglas) o.material = o.userData.spegel;
@@ -1025,10 +1030,10 @@ function uppdatera(t, dt) {
   if (!vill && (lage === 'dyk' || lage === 'inne')) lage = 'upp';
   if (vill && lage === 'upp') lage = 'dyk';
   // titta runt genom att vrida telefonen (gyro.js)
-  const G = window.GYRO, titta = lage === 'inne' && !kort && fas !== 'haj';
+  const G = window.GYRO, titta = lage === 'inne' && !kort && fas !== 'haj' && fas !== 'boss';
   if (G) {
     G.pa(titta);
-    if (kort || fas === 'haj' || (nyFas && (fas === 'siktar' || fas === 'drillar'))) G.hem();   // när man kastar, drar upp fisken eller hajen kommer ser man mot kroken
+    if (kort || fas === 'haj' || fas === 'boss' || (nyFas && (fas === 'siktar' || fas === 'drillar'))) G.hem();   // när man kastar, drar upp fisken eller hajen kommer ser man mot kroken
     if (lage !== 'upp' && G.steg(dt) && titta && b.vantaOm) b.vantaOm();       // vrider man tydligt börjar tiden före utzoomningen om
   }
   if (lage === 'dyk') { p = Math.min(1, p + dt / 1.25); if (p >= 1) lage = 'inne'; }
@@ -1042,7 +1047,7 @@ function uppdatera(t, dt) {
   POV.tacker = lage === 'dyk' || lage === 'inne';
   cv.style.opacity = alfa;
   cv.style.visibility = alfa > 0 ? 'visible' : 'hidden';
-  const slutaTxt = lage !== 'inne' || kort ? '' : fas === 'vantar' || fas === 'napp' ? 'Sluta fiska' : fas === 'sitter' && vill ? 'Tillbaka' : '';
+  const slutaTxt = lage !== 'inne' || kort ? '' : fas === 'vantar' || fas === 'napp' || (fas === 'boss' && window.Boss.strid.lage !== 'slut') ? 'Sluta fiska' : fas === 'sitter' && vill ? 'Tillbaka' : '';
   if (slutaTxt && sluta.textContent !== slutaTxt) sluta.textContent = slutaTxt;   // texten står kvar medan knappen tonas bort
   sluta.classList.toggle('syns', !!slutaTxt);
   if (alfa <= 0 || !stod || !fotoMitt) return false;
@@ -1052,7 +1057,7 @@ function uppdatera(t, dt) {
 
   // ---------- kameran ----------
   const bat = b.bat, k = mjuk(p);
-  let hajLage = null;
+  let hajLage = null, bossLage = null;
   const gung = Math.sin(t * 1.9) * .018; let rull = Math.sin(t * 1.3) * .025 + Math.sin(t * 2.7) * .01, hiv = Math.sin(t * 2.3) * .035;
   const k2 = sstep(.25, 1, p);              // vridningen kommer lite efter dyket
   // p = 0: rakt ovanför mitten av 2D-vyn, på höjden där fotot fyller skärmen (exakt samma bild som 2D-vyn)
@@ -1072,6 +1077,10 @@ function uppdatera(t, dt) {
     const H = window.Haj.fisk; hajLage = hajen.uppdatera(f.t, dt, t, stod, H, H && window.Fiske.SP[H.sp]);
     rull += hajLage.gunga * .16 * Math.sin(t * 7);
   } else if (hajen) hajen.gom();
+  if (window.Boss && window.Boss.nu) {       // bossen: skuggan i vattnet, och under kampen hela fisken
+    bossLage = byggBoss().uppdatera(dt, t, stod);
+    if (bossLage) rull += bossLage.gunga * .12 * Math.sin(t * 6);
+  } else if (bossen) bossen.gom();
   kamera.updateMatrixWorld();
   himmel.position.copy(kamera.position);
   himmel.material.uniforms.uT.value = t;
@@ -1085,7 +1094,7 @@ function uppdatera(t, dt) {
   batGrupp.rotateX(rull * .9 * k2);
   uppdateraAndra(t);                         // andra spelares båtar
   // gubben ovanifrån syns bara högt upp
-  const gk = fas === 'napp' || fas === 'upp' ? 'vantar' : GUBBE[fas] ? fas : 'sitter';
+  const gk = fas === 'napp' || fas === 'upp' ? 'vantar' : fas === 'boss' ? 'drillar' : GUBBE[fas] ? fas : 'sitter';
   stallGubbe(gk);
   gubbe.position.set(stod.x + Math.cos(stod.a) * .2, .75, stod.y + Math.sin(stod.a) * .2); gubbe.rotation.set(0, -stod.a, 0);
   gubbe.material.opacity = 1 - sstep(.25, .5, p); gubbe.visible = gubbe.material.opacity > .01;
@@ -1114,9 +1123,9 @@ function uppdatera(t, dt) {
     }
     fp = V3(x, vag(x, z, t) - dopp * .09, z);
     if (fas === 'napp' && Math.random() < dt * 6 * dopp) plaska(x, 0, z, 2, .6);
-  }
+  } else if (bossLage) fp = bossLage.mun;    // linan sitter i bossens mun
   if (fas !== 'kastar' && fas !== 'vantar' && fas !== 'napp' && fas !== 'drillar') sanktFlote = 0;
-  flote.visible = !!fp && fas !== 'drillar' && p > .7;
+  flote.visible = !!fp && fas !== 'drillar' && fas !== 'boss' && p > .7;
   if (fp) { flote.position.copy(fp); flote.rotation.set(Math.sin(t * 1.7) * .12 + dopp * .2, 0, Math.cos(t * 1.3) * .12); }
   // ringar runt flötet
   ringar.forEach((r, i) => {
@@ -1132,7 +1141,7 @@ function uppdatera(t, dt) {
   let slut = fp;
   lina.visible = !!slut && nere && fas !== 'upp';   // ingen lina till fisken när den dras upp (som i 2D-vyn)
   if (lina.visible) {
-    const slak = fas === 'drillar' || fas === 'upp' ? .02 : fas === 'kastar' ? .1 : .5;
+    const slak = fas === 'drillar' || fas === 'upp' || fas === 'boss' ? .02 : fas === 'kastar' ? .1 : .5;
     const slack = slak * Math.min(1, topp.distanceTo(slut) / 6);
     for (let i = 0; i < 40; i++) {
       const u = i / 39;

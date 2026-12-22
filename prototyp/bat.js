@@ -425,7 +425,8 @@ const knapp = document.getElementById('batKasta'), knappTxt = knapp && knapp.que
 const API = () => window.Fiske;
 let kortOppet = false;
 // fiskeplatsen där båten ligger (platser.js): vanlig, guld eller diamant. Syns som ringar på vattnet och på Kasta-knappen
-const platsHar = () => window.Platser ? window.Platser.vid(bat.x, bat.y) : null;
+// eller en boss som har kommit på besök (boss.js)
+const platsHar = () => window.Boss && window.Boss.vid(bat.x, bat.y) || (window.Platser ? window.Platser.vid(bat.x, bat.y) : null);
 function nappVantan() {
   const F = API(), u = F ? F.utrustning() : {};
   return F ? F.vantetid(u.spo, u.bete, fiske.plats) : slump(2.5, 7);
@@ -447,8 +448,14 @@ function kasta() {
   byt('siktar', .7);
 }
 function hugg() {               // spelaren trycker när det nappar
+  if (fiske.fas === 'boss') { window.Boss.tryck(); return true; }   // i kampen mot en boss drar man när den är trött (boss.js)
   if (fiske.fas !== 'napp') return false;
   const F = API();
+  if (F && fiske.plats && fiske.plats.boss) {
+    fiske.fangst = null; fiske.fangster = null; fiske.fisk = null; fiske.flote = null; fiske.haj = false; byt('boss');
+    if (F.LJ) F.LJ.hugg();
+    window.Boss.borja(); return true;
+  }
   fiske.haj = !!(F && window.Haj && window.Haj.slump());   // 1 gång av 100 är det en vit haj (haj.js). Den räknas inte av från guld-/diamantplatsen
   if (fiske.haj) { fiske.fangst = null; fiske.fangster = null; }
   else if (F) {
@@ -478,8 +485,9 @@ async function visaKort() {
     else if (lista) for (const x of lista) await F.visaFangst(x.f);   // ett fångstkort per fisk, den finaste sist
     else if (F && fiske.fangst) await F.visaFangst(fiske.fangst);
     else await new Promise(r => setTimeout(r, 1500));
+    if (fiske.boss) window.Boss.tagen();                              // först nu, så att bossen är kvar om spelet stängs innan man har valt
   }
-  finally { kortOppet = false; fiske.fisk = null; fiske.fangst = null; fiske.fangster = null; fiske.haj = false; byt('sitter'); zoomKvar = ZOOM_VANTA; }
+  finally { kortOppet = false; fiske.fisk = null; fiske.fangst = null; fiske.fangster = null; fiske.haj = fiske.boss = false; byt('sitter'); zoomKvar = ZOOM_VANTA; }
 }
 const FISKE_ZOOM = 8;      // (båten är 50 % större, så lite mindre inzoomning än förr)
 const ZOOM_VANTA = 7;      // sekunder kameran ligger kvar efter fångstkortet (knappen Tillbaka i 3D-vyn hoppar över väntan)
@@ -492,7 +500,7 @@ function uppdateraFiske(dt, t) {
   const zMal = kortOppet || zoomKvar > 0 || (f.fas !== 'ror' && f.fas !== 'sitter') || (window.POV3D && window.POV3D.aktiv) ? FISKE_ZOOM : 1;
   zoom *= Math.pow(zMal / zoom, Math.min(1, dt * (zMal > zoom ? 3.6 : 2.2)));   // inzoomningen när man kastar går rappt
   S = S0 * zoom;
-  const ror = (mal || hall || bat.v > 8) && !kortOppet && f.fas !== 'fangst' && f.fas !== 'upp' && f.fas !== 'haj';
+  const ror = (mal || hall || bat.v > 8) && !kortOppet && f.fas !== 'fangst' && f.fas !== 'upp' && f.fas !== 'haj' && f.fas !== 'boss';
   if (ror) {
     if (f.fas !== 'ror') { byt('ror'); f.flote = null; f.fisk = null; f.fangst = null; }
     f.rodd += dt * (.55 + 1.1 * Math.min(1, bat.v / VMAX));
@@ -509,6 +517,10 @@ function uppdateraFiske(dt, t) {
       byt('vantar', nappVantan()); f.flote.t0 = t; const F = API(); if (F && F.LJ && F.LJ.slapp) F.LJ.slapp(); } break;
     case 'upp': if (f.t > f.langd) { f.upp = null; byt('sitter'); const F = API(); if (F && F.LJ && F.LJ.landar) F.LJ.landar(); visaKort(); } break;
     case 'haj': window.Haj.steg(tFore, f.t); if (f.t > f.langd) { byt('sitter'); visaKort(); } break;
+    case 'boss': if (window.Boss.steg(dt)) {   // bossen är uppe: ett vanligt fångstkort
+      const F = API(), x = F.bossFisk(window.Boss.nu.boss);
+      f.fangst = x; f.fangster = [{ f: x, n: F.niva(x) }]; f.boss = true; byt('sitter'); visaKort();
+    } break;
     case 'drillar':
       if (f.t > f.langd && f.haj) {     // linan går av, och en fena dyker upp ute i vattnet
         f.flote = null; byt('haj', window.Haj.T.slut); window.Haj.borja();
@@ -529,7 +541,8 @@ const FISKIKON = '<svg class="fiskikon" viewBox="0 0 120 80" aria-hidden="true">
 function ritaKnapp() {
   if (!knapp) return;
   const f = fiske.fas;
-  const lage = kortOppet || f === 'fangst' || f === 'drillar' || f === 'upp' || f === 'haj' ? 'dold' : f === 'ror' || f === 'sitter' ? 'kasta' : f === 'napp' ? 'napp' : 'vantar';
+  const boss = f === 'boss' ? window.Boss.strid.lage : '';
+  const lage = kortOppet || f === 'fangst' || f === 'drillar' || f === 'upp' || f === 'haj' || boss === 'slut' ? 'dold' : f === 'ror' || f === 'sitter' ? 'kasta' : f === 'napp' || boss === 'trott' ? 'napp' : 'vantar';
   const pl = lage === 'kasta' ? platsHar() : null;
   const niva = pl ? pl.niva : 'vanlig';
   if (lage + niva === knappLage) return;
@@ -549,7 +562,7 @@ function nekaKast() {
 }
 if (knapp) knapp.addEventListener('click', e => {
   e.preventDefault(); knapp.blur();               // ingen kvarhängande fokusring
-  if (fiske.fas === 'ror') stannaOchKasta(); else if (fiske.fas === 'sitter') kasta(); else if (fiske.fas === 'napp') hugg();
+  if (fiske.fas === 'ror') stannaOchKasta(); else if (fiske.fas === 'sitter') kasta(); else if (fiske.fas === 'napp' || fiske.fas === 'boss') hugg();
 });
 // Skuggor: canvasens egen oskärpa (shadowBlur) är mycket dyr på mobiler, så varje bilds suddiga skugga ritas en enda gång till en
 // egen liten bild och återanvänds. Oskärpan följer zoomen, så samma bild passar vid alla zoomnivåer.
@@ -585,6 +598,7 @@ function ritaGubbe(t, f, bn, fiskPos) {
   if (k === 'ror') k = motor ? 'sitter' : ['ror0', 'ror', 'ror2', 'ror'][Math.floor((f.rodd % 1) * 4)];
   if (k === 'napp') k = 'vantar';
   if (k === 'haj') k = 'sitter';
+  if (k === 'boss') k = 'drillar';
   if (k === 'upp') k = 'siktar';                    // fisken dras upp: gubben svingar spöet bakåt över sig
   if (k === 'drillar') ctx.translate(Math.sin(t * 23) * .5, Math.sin(t * 17) * .4);   // det rycker i spöet
   const im = GBILD[k], m = GUBBE[k];
@@ -827,6 +841,7 @@ function ritaOverlay(t) {
   ritaVag(t);
   ritaBojar(t);
   if (window.Platser && window.Platser.rita) window.Platser.rita(ctx, t);   // guld- och diamantplatser på vattnet
+  if (window.Boss) window.Boss.rita(ctx, t);     // en boss: skuggan i vattnet (boss.js)
   if (window.batRita) window.batRita(ctx, t);   // spärrar mellan områdena (omraden.js)
   if (window.Online) window.Online.rita(ctx, t);   // andra spelares båtar (online.js)
   ritaBat(t);
@@ -977,7 +992,7 @@ function slinga(n) {
   varAktiv = aktiv;
   if (aktiv) {
     if (!redo) redo = storlek();
-    if (redo && D) { const t = n / 1000; if (window.Vagsok) window.Vagsok.forbered(fritt, KW * VE, KH * VE, KANT, 3); VMAX = VMAX0 * batNu().fart; kollaPlats(); uppdatera(dt, t); minnsPlats(); if (window.Platser && window.Platser.uppdatera) window.Platser.uppdatera(dt, window.__bat); uppdateraFiske(dt, t); if (window.Online) window.Online.uppdatera(dt);
+    if (redo && D) { const t = n / 1000; if (window.Vagsok) window.Vagsok.forbered(fritt, KW * VE, KH * VE, KANT, 3); VMAX = VMAX0 * batNu().fart; kollaPlats(); uppdatera(dt, t); minnsPlats(); if (window.Platser && window.Platser.uppdatera) window.Platser.uppdatera(dt, window.__bat); if (window.Boss) window.Boss.uppdatera(dt); uppdateraFiske(dt, t); if (window.Online) window.Online.uppdatera(dt);
       // 3D-vyn från gubbens ögon (pov3d.js) täcker hela skärmen medan man fiskar: då behöver 2D-vyn inte ritas
       if (!(window.POV3D && window.POV3D.tacker) && !bakomKort(n, ritadVid)) ritaNu(n); }
   }
@@ -986,10 +1001,16 @@ requestAnimationFrame(slinga);
 // sluta fiska (knappen i 3D-vyn): flötet tas upp och gubben sätter sig
 function slutaFiska() {
   const f = fiske.fas;
-  if (f !== 'siktar' && f !== 'kastar' && f !== 'vantar' && f !== 'napp') return;
+  if (f !== 'siktar' && f !== 'kastar' && f !== 'vantar' && f !== 'napp' && f !== 'boss') return;
+  if (f === 'boss') { if (window.Boss.strid.lage === 'slut') return; window.Boss.avsluta(false); }   // inte när bossen redan är på väg upp
   fiske.flote = null; byt('sitter');
 }
-window.__bat = { ritaBat, flytta, ritaNu: n => { if (n !== ritadVid) ritaNu(n); }, bakomKort, bat, kam, fiske, kasta, hugg, slutaFiska, avbrytVanta: () => { zoomKvar = 0; }, vantaOm: () => { if (zoomKvar > 0) zoomKvar = ZOOM_VANTA; }, get zoom() { return zoom; }, get zoomKvar() { return zoomKvar; }, fiskPos: FISK_POS, CM, batNu, VE, get kortOppet() { return kortOppet; }, strand, fritt, get bojar() { return bojar; }, get spar() { return spar; }, set spar(v) { spar = v; }, get mal() { return mal; }, get vag() { return vag; }, planera, steg: (dt, t) => uppdatera(dt, t), get hall() { return hall; }, get splash() { return splash.length; }, gl: !!prog };
+// båten åker till (x, y), som när man trycker där (knappen Åk dit på en boss kort, boss.js)
+function akTill(x, y) {
+  if (kortOppet || (fiske.fas !== 'sitter' && fiske.fas !== 'ror')) return;
+  hall = null; ner = null; kastaSen = false; planera({ x, y }); vagT = performance.now() / 1000;
+}
+window.__bat = { ritaBat, flytta, akTill, ritaNu: n => { if (n !== ritadVid) ritaNu(n); }, bakomKort, bat, kam, fiske, kasta, hugg, slutaFiska, avbrytVanta: () => { zoomKvar = 0; }, vantaOm: () => { if (zoomKvar > 0) zoomKvar = ZOOM_VANTA; }, get zoom() { return zoom; }, get zoomKvar() { return zoomKvar; }, fiskPos: FISK_POS, CM, batNu, VE, get kortOppet() { return kortOppet; }, strand, fritt, get bojar() { return bojar; }, get spar() { return spar; }, set spar(v) { spar = v; }, get mal() { return mal; }, get vag() { return vag; }, planera, steg: (dt, t) => uppdatera(dt, t), get hall() { return hall; }, get splash() { return splash.length; }, gl: !!prog };
 // för omraden.js (spärrarna mellan områdena)
 Object.defineProperties(window.__bat, { skala: { get: () => S }, W: { get: () => W }, H: { get: () => H }, CY: { get: () => CY }, vkant: { get: () => VK }, redo: { get: () => !!D }, varld: { get: () => [KW * VE, KH * VE] }, tillVarld: { value: tillVarld } });
 })();

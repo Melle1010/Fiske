@@ -397,7 +397,7 @@ function steg(fran, till) {
 // kortet efteråt: vad hajen tog. Löser när man trycker på Okej
 function visaKort() {
   const { fiskbild, chips, esc, SP, passa, kr } = window.SPEL, f = fisk, p = tog, mork = sort === 'mork', guld = sort === 'guld'; fisk = tog = null; ljusna();
-  const rubrik = p ? 'Guldhajen tog' : f ? `${mork ? 'Den mörka hajen' : 'Hajen'} tog din ${esc(SP[f.sp].namn.toLowerCase())}!` : guld ? 'Guldhajen bet dig!' : mork ? 'Den mörka hajen bet dig!' : 'En vit haj bet dig!';
+  const rubrik = p ? 'Guldhajen tog' : f ? `${mork ? 'Den mörka hajen' : 'Hajen'} tog ${SP[f.sp].saga ? esc(SP[f.sp].namn) : 'din ' + esc(SP[f.sp].namn.toLowerCase())}!` : guld ? 'Guldhajen bet dig!' : mork ? 'Den mörka hajen bet dig!' : 'En vit haj bet dig!';
   const text = p ? `Det var ${Math.round(p.del * 100)} % av dina pengar.<br>Du har ${kr(p.kvar)} kvar.` : guld ? 'Du har så lite pengar att hajen inte tog något.' : f ? (mork ? 'Det var din dyraste akvariefisk.' : 'Fisken bodde i ditt akvarium.')
     : !mork && AKV() && AKV().antal() ? 'Din dyraste akvariefisk är skyddad, så hajen fick ingen fisk.' : 'Akvariet är tomt, så hajen fick ingen fisk.';
   return new Promise(klar => {

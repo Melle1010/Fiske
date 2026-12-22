@@ -48,7 +48,7 @@ Starta en webbserver i repots rot (`python3 -m http.server`) och öppna `http://
 3. `ovanifran()` i `design.js` ger båten sedd rakt uppifrån i samma format som spelets båtbilder. Den bilden kan användas på kartan och i butiken.
 4. För att andra spelare ska se båten måste servern skicka vidare stilen. Den är ungefär 200 tecken.
 5. I 3D-vyn när man fiskar syns inte utseendet än. Det kräver ändringar i `pov3d.js`.
-6. Sjöarnas pokaler ska bli samma som i förslaget om hela samlingar (PR 15).
+6. Sjöarnas pokaler ska bytas till spelets egna (`prototyp/pokal3d.js`), som kom in i spelet efter att det här förslaget ritades.
 
 ## Känt just nu
 

@@ -3,12 +3,16 @@
 // kvar även om servern startar om. Vattnet är indelat i zoner (platsdata.js), ungefär en skärm stora. I varje zon dyker det upp en
 // guldplats per GULD.period och en diamantplats per DIAMANT.period, vid en slumpad tid och på ett slumpat ställe i zonen.
 // Hur många som är inne spelar ingen roll. Hur många fångster en plats räcker till räknar spelet för varje spelare
-// (prototyp/platser.js), så ingen kan fiska upp en plats för någon annan. Perioderna och antalet zoner är valda så att en spelare får
+// (prototyp/platser.js), så ingen kan fiska upp en plats för någon annan. Perioderna, TAKT och antalet zoner är valda så att en spelare får
 // fiska på guld och diamant lika ofta som när spelet gör egna platser utan server. Ändras något här: kör node platstest.mjs, som jämför dem.
-import { ZONER, VATTEN } from './platsdata.js';
+import { ZONER, OMRADE, VATTEN } from './platsdata.js';
 
-export const GULD = { typ: 'guld', nr: 1, period: 1080, liv: [300, 420] };         // sekunder. Hälften så ofta som först (Melvin 2026-12-22)
+export const GULD = { typ: 'guld', nr: 1, period: 1080, liv: [300, 420] };         // sekunder, delat med TAKT för området
 export const DIAMANT = { typ: 'diamant', nr: 2, period: 3600, liv: [200, 300] };
+// Så många gånger oftare platserna dyker upp i varje område, så att man stöter på guld och diamant ungefär lika ofta var man än fiskar
+// (Melvin 2026-12-22). Trånga vatten med få öppna ställen, som Skärgården, behöver mer. Samma ordning som OMR i verktyg/karta.mjs.
+//            Hemsjön, Skogstj., Storsjön, Myrtj., Långsjön, Fjällsjön, Skärgården, Havet
+const TAKT = [.9, .82, .76, .83, .94, .82, 1.22, .85];
 const FANGSTER = [2, 7];          // så många fångster räcker en plats till, samma som i prototyp/platser.js (Melvin 2026-12-22)
 const ISAR = 900;                 // en guldplats hamnar minst så här långt från zonens diamantplats, om det finns rum
 
@@ -19,10 +23,11 @@ function slump(zon, nr, omg, k) {
   for (let i = 0; i < 2; i++) { h = Math.imul(h ^ h >>> 15, 0x2c1b3c6d); h = Math.imul(h ^ h >>> 12, 0x297a2d39); h ^= h >>> 15; }
   return (h >>> 0) / 4294967296;
 }
+const perioden = (T, zon) => T.period / TAKT[OMRADE[zon]];
 // omgång omg för en zon: { id, typ, x, y, antal, fran, till } (fran och till i ms)
 function plats(T, zon, omg) {
-  const s = k => slump(zon, T.nr, omg, k), liv = T.liv[0] + s(0) * (T.liv[1] - T.liv[0]);
-  const fran = (omg + slump(zon, T.nr, 0, 9)) * T.period + s(1) * (T.period - liv);   // zonerna är inte i takt med varandra
+  const s = k => slump(zon, T.nr, omg, k), period = perioden(T, zon), liv = T.liv[0] + s(0) * (T.liv[1] - T.liv[0]);
+  const fran = (omg + slump(zon, T.nr, 0, 9)) * period + s(1) * (period - liv);   // zonerna är inte i takt med varandra
   let val = Z[zon];
   if (T === GULD) {
     for (const d of runt(DIAMANT, zon, fran, fran + liv)) {
@@ -34,8 +39,8 @@ function plats(T, zon, omg) {
 }
 // zonens platser av en typ som finns någon gång mellan a och b (sekunder)
 function runt(T, zon, a, b) {
-  const f = slump(zon, T.nr, 0, 9), ut = [];
-  for (let o = Math.floor(a / T.period - f); o <= Math.floor(b / T.period - f); o++) { const p = plats(T, zon, o); if (p.fran < b * 1000 && p.till > a * 1000) ut.push(p); }
+  const f = slump(zon, T.nr, 0, 9), period = perioden(T, zon), ut = [];
+  for (let o = Math.floor(a / period - f); o <= Math.floor(b / period - f); o++) { const p = plats(T, zon, o); if (p.fran < b * 1000 && p.till > a * 1000) ut.push(p); }
   return ut;
 }
 

@@ -23,6 +23,12 @@ function reparera(s, kand) {
     for (const k of ['antal', 'tyngst', 'bast']) e[k] = tal(e[k], 0);
     for (const k of ['storlek', 'look', 'orig']) if (!arObjekt(e[k])) e[k] = {};
   }
+  // sagofiskarna (saga.js): de fångade, och den man slogs mot när spelet stängdes
+  if (s.saga !== undefined) {
+    if (!arObjekt(s.saga)) s.saga = {};
+    for (const [id, e] of Object.entries(s.saga)) if (arObjekt(e)) for (const k of ['antal', 'tyngst', 'bast', 'forst']) e[k] = tal(e[k], 0); else delete s.saga[id];
+  }
+  if (s.sagaNu !== undefined && !(arObjekt(s.sagaNu) && typeof s.sagaNu.id === 'string')) delete s.sagaNu;
   const undan = [], in_ = lista => (Array.isArray(lista) ? lista : []).filter(f => {
     if (!arObjekt(f)) return false;
     f.storlek = f.storlek || 'normal'; f.look = f.look || 'vanlig'; f.orig = f.orig || 'vanlig';
@@ -40,6 +46,7 @@ function reparera(s, kand) {
   s.uid = nasta;
   if (s.akvKassa !== undefined) s.akvKassa = Math.max(0, tal(s.akvKassa, 0));
   if (s.totKg !== undefined) s.totKg = tal(s.totKg, 0);
+  if (s.pokaler !== undefined && !arObjekt(s.pokaler)) delete s.pokaler;   // samlingar.js räknar ut dem igen från indexet
   // båtens plats (bat.js): saknas eller är trasig den börjar båten i Hemsjön
   if (s.batPlats !== undefined) {
     const p = s.batPlats;

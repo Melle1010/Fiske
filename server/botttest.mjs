@@ -17,7 +17,7 @@ const DYGN = 864e5; let nu = 1.8e12, B;
 const spelat = (B, a, b) => (b - a) / B.takt;
 // bottarnas utseenden är giltiga, olika varandra, och bilderna av dem är ritade (prototyp/verktyg/rita_bottbatar.js)
 { const alla = allaStilar(), ritade = JSON.parse(readFileSync(new URL('../prototyp/img/batstil/fardiga/lista.json', import.meta.url))); assert(alla.every(([, kod]) => kod && STIL.test(kod))); assert.strictEqual(Object.keys(ritade).length, alla.length, 'kör rita_bottbatar.js');
-  assert.strictEqual(bottstil('bott1', 'lyx'), ''); assert.strictEqual(bottstil('bott11', 'traeka').split('/')[0], 'gul', 'guld är inte upplåst än'); assert.strictEqual(typeof bottstil('egen123', 'alu'), 'string'); }
+  assert.strictEqual(bottstil('bott1', 'lyx'), ''); assert.strictEqual(bottstil('bott11', 'plast').split('/')[0], 'gron', 'solgul är inte upplåst än'); assert.strictEqual(typeof bottstil('egen123', 'alu'), 'string'); }
 for (const s of process.argv[3] ? [process.argv[3]] : ['bara', '12', '30']) prova(+s || 0);
 sagofiskar();
 

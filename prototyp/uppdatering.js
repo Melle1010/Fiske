@@ -39,12 +39,12 @@ try { resa = JSON.parse(sessionStorage.getItem(RESA)); sessionStorage.removeItem
   resa = null; if (bild) { bild.classList.add('borta'); setTimeout(() => bild.remove(), 300); }
 })();
 
-// Händer det inget i spelet som en omladdning skulle avbryta? På en guld- eller diamantplats väntar vi: platsen finns bara kvar så länge
+// Händer det inget i spelet som en omladdning skulle avbryta? På en guld- eller diamantplats, eller i ett kustområde, väntar vi: platsen finns bara kvar så länge
 // båten ligger där. Och vid en boss (boss.js), som annars glömmer hur trött den är.
 function lugnt() {
-  const B = window.__bat, P = window.POV3D;
+  const B = window.__bat, P = window.POV3D, pl = B && B.redo ? window.Platser.vid(B.bat.x, B.bat.y) : {};
   return !!B && B.redo && !window.Fiske.upptagen && !(window.BATSTIL && window.BATSTIL.oppen) && !document.querySelector('#lager > *, .omr-kort, .omr-fest') && !B.kortOppet && ['sitter', 'ror'].includes(B.fiske.fas) && !B.kastarSnart
-    && !(B.zoomKvar > 0) && B.zoom < 1.05 && !(P && P.aktiv) && !B.hall && !window.Platser.vid(B.bat.x, B.bat.y).ring && !(window.Boss && window.Boss.vid(B.bat.x, B.bat.y));
+    && !(B.zoomKvar > 0) && B.zoom < 1.05 && !(P && P.aktiv) && !B.hall && !(pl.ring || pl.kust) && !(window.Boss && window.Boss.vid(B.bat.x, B.bat.y));
 }
 function ratt() {
   const nu = Date.now();

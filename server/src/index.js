@@ -23,6 +23,8 @@
 //                                              (namn och resten följer bara med när de är nya för mottagaren, bott = 1 för bottarna. Saknas stil är båten vanlig)
 //                      {platser, allt, klocka} guld- och diamantplatserna: [id, typ, x, y, antal, sekunder kvar]. allt = 1: hela kartan (när man
 //                                              ansluter), 0: de som just dök upp. Spelet tar själv bort dem när tiden är slut.
+//                      {kuster: […]}            kustområdena som Melvin har lagt ut: [id, sort, sjö, sträcka, antal, sekunder kvar], när man ansluter och när
+//                                              något har ändrats. De andra räknar spelet ut själv (prototyp/kuster.js).
 //                      {event: […]}             liveeventen för alla (eventFor nedan), när man ansluter och när något har ändrats
 //                      {gava: [{id, typ, …}]}   gåvor från dashboarden (register.js)
 //                      {dagbok: t}              raderna till och med tiden t är sparade
@@ -188,6 +190,7 @@ export class Varld extends DurableObject {
     // egna guld- eller diamantplatser har lagts ut eller tagits bort: alla får hela listan igen
     if (JSON.stringify(val.egnaPlatser) !== JSON.stringify(this.val.egnaPlatser)) { this.platser = null; for (const b of this.batar.values()) b.platsT = 0; }
     if (JSON.stringify(val.event) !== JSON.stringify(this.val.event)) for (const b of this.batar.values()) b.eventT = 0;
+    if (JSON.stringify(val.egnaKuster) !== JSON.stringify(this.val.egnaKuster)) for (const b of this.batar.values()) b.kustT = 0;
     this.val = val; if (sparade) this.bottarSparade = sparade;
     if (this.bottar) this.bottar = new Bottar(structuredClone(sparade), nu, val, forst, sist);
     await this.stallKlockan();
@@ -280,6 +283,14 @@ export class Varld extends DurableObject {
     }
   }
 
+  // Kustområdena som Melvin har lagt ut: hela listan, också när den är tom, så att ett som är borttaget försvinner
+  skickaKuster(alla, nu) {
+    for (const [ws, b] of alla) {
+      if (b.kustT) continue; b.kustT = nu;
+      try { ws.send(JSON.stringify({ kuster: this.val.egnaKuster.filter(x => x.till > nu).map(x => [x.id, x.sort, x.o, x.str, x.antal, Math.round((x.till - nu) / 1000)]) })); } catch (e) {}
+    }
+  }
+
   // Berättar för varje spelare vad som har ändrats bland de närmaste båtarna
   skicka() {
     const nu = Date.now(), alla = [];
@@ -317,7 +328,7 @@ export class Varld extends DurableObject {
     }
     for (const [, b] of alla) b.andrad = b.nyttNamn = false;
     for (const b of bottar) b.andrad = b.nyttNamn = false;
-    this.skickaPlatser(alla, nu); this.skickaEvent(alla, nu);
+    this.skickaPlatser(alla, nu); this.skickaEvent(alla, nu); this.skickaKuster(alla, nu);
     if (bottar.length) this.snart(nagonNara ? TAKT : TAKT_BOTTAR);
     if (farMot && alla.length > 1) this.snart(TAKT_FARD);
   }

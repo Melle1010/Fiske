@@ -11,6 +11,7 @@ Designen är inte spikad än. Just nu finns en prototyp för att prova fiskarna,
 | `prototyp/` | Den spelbara prototypen (HTML, CSS och JavaScript, inga byggsteg). |
 | `fiskar/` | 124 svenska fiskarter som `png` och `svg`, `fiskar.json` med namn och fakta, en översiktsbild, stilmallen (abborren) och verktygen som ritar fiskarna. Se `fiskar/LASMIG.md`. |
 | `server/` | Servern (Cloudflare) som gör att spelare ser varandras båtar och samma guld- och diamantplatser. Se `server/LASMIG.md`. |
+| `kuster/` | Skärmbilder av kustområdena, se nedan. |
 | `dashboard/` | Melvins privata sida för att se och hantera spelare och bottar. Se `dashboard/LASMIG.md`. |
 | `fiskdesign/` | De allra första fiskdesignerna. |
 | `live/` | Skärmbilder på hur liveeventen ser ut. |
@@ -68,6 +69,44 @@ Priset på fångstkortet räknas upp i hopp, och varje hopp är större än det 
 - Behåll och Sälj går att trycka på hela tiden. Fisken sparas eller betalas i samma ögonblick med hela sitt pris (`f.pris`), aldrig med talet som står på kortet just då. Räknas priset fortfarande upp rusar det till hela summan och står stilla drygt en halv sekund innan kortet försvinner, så att man ser vad man fick.
 - `node test/prishopp.js` trycker på båda knapparna vid olika tidpunkter och kontrollerar priset (behöver Playwright).
 
+## Kustområden
+
+Då och då växer det fram ett område längs en strand där en viss sorts fisk är vanligare. Formen följer stranden och rör sig hela tiden, och utseendet visar vad som finns där. Ingenting står i text. Kasta-knappen och vattnet i 3D-vyn får områdets färger.
+
+![Alla 18 sorter](kuster/alla-18.jpg)
+
+| Område | Vanligare där | Så ser det ut |
+|---|---|---|
+| Jättehålan | Stor, Gigantisk, Kolossal, Astronomisk | en djup, mörk håla med väldiga fiskar |
+| Tångskogen | Vild | grön tång som vajar, fiskar som hoppar |
+| Bläckviken | Mörk | svart bläck som sprider sig |
+| Vita viken | Albino | mjölkvitt vatten med vita fiskar med röda ögon |
+| Silverstimmet | Silvrig | silverfjäll som blänker |
+| Prickviken | Fläckig | gult vatten med bruna prickar |
+| Glitterviken | Glittrig | rosa vatten med stjärnor |
+| Djupet | Djuphavs | svart djup med lyktfiskar och bubblor |
+| Kristallkusten | Kristall | kristaller som växer ut från stranden |
+| Isviken | Frusen | isflak och snö |
+| Mareldsviken | Glödande | lysande strimmor |
+| Spökdimman | Spöklik | dimma som väller in över land |
+| Regnbågsviken | Regnbåge | regnbågsband |
+| Runviken | Uråldrig | stenar med glödande runor |
+| Månviken | Månfisk | en måne som speglas i natten |
+| Stormviken | Stormfödd | regn, vågor och blixtar |
+| Trollvirveln | Mytisk | lila virvlar med stjärnor |
+| Kungsviken | Kunglig | röd sammet med guld och kronor |
+
+- Fisken lottas precis som vanligt. Sedan får den ibland områdets egenskap (`andel` i `SORTER`, `prototyp/kuster.js`), men bara om den är finare än den som lottades. Ett område kan alltså aldrig göra en fisk sämre. Ju finare egenskap, desto ovanligare område och desto lägre andel.
+- Var och när de kommer räknas ut ur klockan, så alla spelare ser samma och ingen server behövs. Varje sjö har en eller två platser (`SAMTIDIGT`), och på varje kommer det ett nytt område ungefär var artonde minut (`PASS`) som ligger kvar i 6 till 9 minuter. Det försvinner aldrig medan båten ligger där.
+- Ett område räcker till 3–6 fångster för varje spelare (`FANGSTER`) och drar ihop sig mot båten för varje. Det som är uppfiskat minns i `localStorage` under `fiske-kuster`, inte i det sparade spelet.
+- På natten (`dygn.js`) mörknar områdena som allt annat, men sorterna med `lyser: true` i `SORTER` (till exempel mareld, runor och månen) syns nästan lika starkt som på dagen: [så ser alla ut på natten](kuster/pa-natten.jpg).
+- Guld- och diamantplatserna är som förut. Ligger båten i båda samtidigt gäller båda, och knappen visar guld eller diamant.
+- Ungefär 6,5 % av kasten hamnar i ett kustområde, nästan lika många som på guld (7,4 %) (`node server/kusttest.mjs`). Speltiden med och utan: `node balans/simulera.js 100` och `KUST=0 node balans/simulera.js 100`.
+- Melvin ser dem i dashboarden och kan lägga ut egna där.
+- Prova: skriv `Kuster.prova('frusen')` i webbläsarens konsol, så läggs ett på den närmaste stranden. Namnen på sorterna står i `SORTER`.
+- Vattnet ritas av `prototyp/kustfarg.js`, ett litet shaderprogram per sort som bara körs där området syns. Det som simmar, snöar och blixtrar ovanpå ritas i `kuster.js`, knapparna i `kuster.css`.
+- Ny sort: en rad i `SORTER`, `SORT` (`kustfarg.js`), `RITA` (`kuster.js`) och `kuster.css`, och kör sedan `node server/verktyg/kuster.mjs` och `python3 dashboard/bygg.py`. Ändrad karta: samma verktyg. Test: `node test/kuster.js` och `node server/kusttest.mjs`.
+
 ## Hajarna
 
 1 kast av 200 (`CHANS` i `prototyp/haj.js`) slutar med en vit haj i stället för en fisk. Fenan cirklar runt båten, hajen hoppar upp och biter mot kameran, och simmar iväg med en slumpmässig fisk från akvariet. Den dyraste fisken är alltid skyddad. Är akvariet tomt, eller finns bara en fisk där, händer inget mer än skrämseln.
@@ -95,7 +134,7 @@ Tio stora fantasifiskar som bara går att få när man fiskar: Drakgäddan, Enh�
 
 ## Dag och natt
 
-Ett dygn i spelet tar en timme (`MINUTER` i `prototyp/dygn.js`): solen är uppe i 40 minuter och nere i 20 (`NATTEN`). Den går ner tio minuter över varje hel timme och upp halv. Tiden följer serverns klocka, som kommer med guld- och diamantplatserna när man ansluter och sedan minst varannan minut (`DYGN.synka`). Därför har alla spelare samma dag och natt, även den som har en telefon som går fel. Spelet minns hur fel telefonen går. Går servern inte att nå används det, och annars telefonens egen klocka.
+Ett dygn i spelet tar 36 minuter (`MINUTER` i `prototyp/dygn.js`): solen är uppe i 24 minuter och nere i 12 (`NATTEN`). Tiden följer serverns klocka, som kommer med guld- och diamantplatserna när man ansluter och sedan minst varannan minut (`DYGN.synka`). Därför har alla spelare samma dag och natt, även den som har en telefon som går fel. Spelet minns hur fel telefonen går. Går servern inte att nå används det, och annars telefonens egen klocka.
 
 - Inget i spelet säger vad klockan är. Det syns bara på ljuset på kartan och i 3D-vyn, och på vilka fiskar som nappar. Dashboarden visar klockan i spelet, och loggen när på dygnet varje fisk fångades.
 - Varje art hör till natten, dagen eller skymningen (`TIDER`). Mitt i sin tid är den upp till ungefär dubbelt så vanlig som annars, och andra tider ovanligare, men den går alltid att få. Räknat över ett helt dygn är varje art precis lika vanlig som utan dygn, så balansen är oförändrad. En ny art ska skrivas in i `TIDER`.
@@ -194,7 +233,7 @@ Varje boss finns i tre nivåer (`NIVAER` i `prototyp/boss.js`, `"niva": 1`, `2` 
 
 Öppna spel laddar om sig själva när en ny version har lagts ut (`prototyp/uppdatering.js`), utan ruta eller text.
 
-- Spelet kollar var 30:e sekund om det finns en ny version, och laddar om i nästa lugna läge: ute med båten (även medan den åker) när ingen har tryckt på 2 sekunder, i bakgrunden när man har gått till en annan app, eller precis när man kommer tillbaka. Aldrig när man fiskar, håller ett finger på skärmen, har ett kort öppet eller ligger på en guld- eller diamantplats eller vid en boss.
+- Spelet kollar var 30:e sekund om det finns en ny version, och laddar om i nästa lugna läge: ute med båten (även medan den åker) när ingen har tryckt på 2 sekunder, i bakgrunden när man har gått till en annan app, eller precis när man kommer tillbaka. Aldrig när man fiskar, håller ett finger på skärmen, har ett kort öppet eller ligger på en guld- eller diamantplats, i ett kustområde eller vid en boss.
 - Allt sparas först, och spelet startar i samma flik med båten där den låg. Var båten på väg någonstans fortsätter den dit. En bild av båtvyn visas tills spelet har startat, så att skärmen inte blinkar. Utan nät händer inget.
 - Versionen räknas ut från innehållet i `prototyp/` vid utläggningen (`test/version.js`) och skrivs i `version.json`. En ändring i bara servern, dokumentationen eller `live.json` laddar inte om någon.
 - Den som har spelet öppet sedan innan detta fanns (22 december 2026) måste stänga och öppna det en gång.

@@ -9,8 +9,8 @@
 //
 // I det sparade spelet (allt får saknas): S.batstil = { farg, monster, flagga, trofeer: [id|null x 3], prylar: [id] }
 //   S.batUpp = { 'flagga-pirat': 1 | 0 }   det man har låst upp. 0 = nytt, man har inte öppnat vyn sedan dess
-//   S.batMott = { haj: 3, mork: 1, guldhaj: 2, storgadda: 1, natt: 40 }   så många gånger man har mött hajarna (haj = alla sorter) och fångat bossarna, och
-//                                          fiskar fångade på natten. Det finns inte någon annanstans i det sparade spelet
+//   S.batMott = { haj: 3, mork: 1, guldhaj: 2, storgadda: 1, natt: 40, 'kust-jatte': 2 }   så många gånger man har mött hajarna (haj = alla sorter) och fångat bossarna, och
+//                                          fiskar fångade på natten, och gånger man har fångat något i varje sorts kustområde. Det finns inte någon annanstans i det sparade spelet
 // Till servern och de andra spelarna skickas stilen som en kort text, se kod(). Tom text = båten ser ut som vanligt.
 //
 // Lägg till något: se batdesign/LASMIG.md. Byt aldrig namn på ett id.
@@ -27,15 +27,15 @@ const FARGER = [
   { id: 'vit', namn: 'Vit', hex: '#f1f0ea', m: '#1d4e86', krav: ['kop', 500] },
   { id: 'gron', namn: 'Grön', hex: '#26774a', m: '#f6eec9', krav: ['fisk', 'gadda', 15] },
   { id: 'orange', namn: 'Orange', hex: '#e8641c', m: '#ffffff', krav: ['level', 20] },
+  { id: 'turkos', namn: 'Turkos', hex: '#129a9c', m: '#ffffff', krav: ['kust', 8] },
   { id: 'gul', namn: 'Solgul', hex: '#f4b71c', m: '#17335e', krav: ['kop', 8000] },
   { id: 'rod', namn: 'Röd', hex: '#c4202a', m: '#ffffff', krav: ['fisk', 'roding', 50] },
   { id: 'svart', namn: 'Svart', hex: '#1a1d23', m: '#ffcc47', krav: ['kop', 60000] },
-  { id: 'turkos', namn: 'Turkos', hex: '#129a9c', m: '#ffffff', krav: ['fisk', 'blagylta', 20] },
   { id: 'rosa', namn: 'Rosa', hex: '#e8659a', m: '#ffffff', krav: ['fisk', 'lax', 25] },
   { id: 'lila', namn: 'Lila', hex: '#6d3bb0', m: '#ffe08a', krav: ['natt', 1500] },
-  { id: 'marin', namn: 'Marinblå', hex: '#1b3f78', m: '#ffffff', krav: ['fisk', 'makrill', 200] },
   { id: 'silver', namn: 'Silver', hex: '#e9edf1', m: '#1b3f78', yta: [1, .24, 0], krav: ['kop', 2e6, 'allt'] },
   { id: 'guld', namn: 'Guld', hex: '#ffcb62', m: '#7d1420', yta: [1, .22, 0], krav: ['kop', 5e6, 'allt'] },
+  { id: 'marin', namn: 'Marinblå', hex: '#1b3f78', m: '#ffffff', krav: ['kust', 18] },
   { id: 'parlemor', namn: 'Pärlemor', hex: '#ece6ee', m: '#6d3bb0', yta: [.15, .2, 1], krav: ['look', 'diamant', 40] },
   { id: 'norrsken', namn: 'Norrsken', hex: '#0f8f7a', m: '#ffffff', yta: [.35, .24, 2], krav: ['look', 'norrsken', 1] },
 ];
@@ -176,18 +176,19 @@ function ritaSida(x, W, H, farg, monster, original) {
 const MATT = {
   antal: (D, n) => [D.antal, n], arter: (D, n) => [D.arter, n], vikt: (D, n) => [D.vikt, n], kg: (D, n) => [D.kg, n], level: (D, n) => [D.level, n],
   natt: (D, n) => [D.mott('natt'), n], haj: (D, n) => [D.mott('haj'), n], mork: (D, n) => [D.mott('mork'), n], guldhaj: (D, n) => [D.mott('guldhaj'), n], boss: (D, id) => [D.mott(id), 1],
+  kust: (D, n) => [D.kuster, n],      // så många av kustområdenas sorter (kuster.js) har man fångat något i
   fisk: (D, id, n) => [D.fisk(id), n], saga: (D, id) => [D.saga(id), 1],
   look: (D, id, n) => [D.med('look', id), n], orig: (D, id, n) => [D.med('orig', id), n],      // så många olika arter har man fångat med det utseendet eller ursprunget
   omrade: (D, id) => [D.omrade(id) ? 1 : 0, 1], sjo: (D, id) => D.sjo(id), pokaler: D => D.pokaler(), allt: D => D.allt(),
 };
 const framsteg = (k, D) => k[0] === 'kop' ? null : MATT[k[0]](D, ...k.slice(1));
-const FISK = { gadda: ['en gädda', 'gäddor'], gos: ['en gös', 'gösar'], roding: ['en röding', 'rödingar'], lax: ['en lax', 'laxar'], blagylta: ['en blågylta', 'blågyltor'], makrill: ['en makrill', 'makrillar'], rodspatta: ['en rödspätta', 'rödspättor'] };
+const FISK = { gadda: ['en gädda', 'gäddor'], gos: ['en gös', 'gösar'], roding: ['en röding', 'rödingar'], lax: ['en lax', 'laxar'], rodspatta: ['en rödspätta', 'rödspättor'] };
 const LOOK = { glodande: ['en glödande fisk', 'glödande fiskar'], diamant: ['en diamantfisk', 'diamantfiskar'], regnbage: ['en regnbågsfisk', 'regnbågsfiskar'], norrsken: ['en norrskensfisk', 'norrskensfiskar'], stormfodd: ['en stormfödd fisk', 'stormfödda fiskar'] };
 const BOSS = { storgadda: 'Storgäddan', jattemal: 'Jättemalen', urstor: 'Urstören' }, SAGA = { drakgaddan: 'Drakgäddan', sjokungen: 'Sjökungen' };
 const tusen = n => Math.round(n).toLocaleString('sv-SE'), ganger = n => n > 1 ? ` ${tusen(n)} gånger` : '';
 const TEXT = {
   antal: n => `Fånga ${tusen(n)} fiskar`, arter: n => `Fånga ${n} olika arter`, vikt: n => `Fånga ${tusen(n)} kg fisk`, kg: n => `Fånga en fisk på minst ${n} kg`, level: n => `Nå level ${n}`,
-  natt: n => `Fånga ${n} fiskar på natten`, haj: n => 'Möt en haj' + ganger(n), mork: n => 'Möt den mörka hajen' + ganger(n), guldhaj: n => 'Möt guldhajen' + ganger(n), boss: id => `Fånga ${BOSS[id]}`,
+  natt: n => `Fånga ${n} fiskar på natten`, haj: n => 'Möt en haj' + ganger(n), mork: n => 'Möt den mörka hajen' + ganger(n), guldhaj: n => 'Möt guldhajen' + ganger(n), boss: id => `Fånga ${BOSS[id]}`, kust: n => `Fiska i ${n} olika färgade områden vid stranden`,
   fisk: (id, n) => `Fånga ${n > 1 ? n + ' ' + FISK[id][1] : FISK[id][0]}`, saga: id => `Fånga ${SAGA[id]}`,
   look: (id, n) => `Fånga ${n > 1 ? `${LOOK[id][1]} av ${n} olika arter` : LOOK[id][0]}`, orig: (id, n) => TEXT.look(id, n),
   omrade: id => `Lås upp ${SJO[id]}`, sjo: id => `Fånga alla arter i ${SJO[id]}`, pokaler: () => 'Få pokalen i varje sjö', allt: () => 'Köp alla spön, beten och båtar',
@@ -207,7 +208,7 @@ function siffror() {
   const s = S(), idx = Object.values(s.idx || {}), saga = s.saga || {}, summa = l => l.reduce((n, e) => n + tal(e && e.antal), 0), P = window.Samlingar, U = window.UTRUSTNING;
   return {
     antal: summa(idx) + summa(Object.values(saga)), arter: idx.length, vikt: tal(s.totKg), kg: Math.max(0, ...idx.concat(Object.values(saga)).map(e => tal(e && e.tyngst))), level: window.PROFIL ? window.PROFIL.level : 1,
-    mott: id => tal(mott()[id]), fisk: id => tal((s.idx[id] || {}).antal), saga: id => tal((saga[id] || {}).antal), med: (typ, id) => idx.filter(e => e && e[typ] && e[typ][id]).length,
+    mott: id => tal(mott()[id]), kuster: Object.keys(mott()).filter(k => k.startsWith('kust-')).length, fisk: id => tal((s.idx[id] || {}).antal), saga: id => tal((saga[id] || {}).antal), med: (typ, id) => idx.filter(e => e && e[typ] && e[typ][id]).length,
     omrade: id => !!(window.UPPLASNING && window.UPPLASNING.upplast(id)),
     sjo(id) { const o = P && P.SJOAR.find(x => x.id === id); return !o ? [0, 1] : P.klar(id) ? [o.arter.length, o.arter.length] : [Math.min(P.antal(id), o.arter.length - 1), o.arter.length]; },
     pokaler: () => P ? [P.SJOAR.filter(o => P.klar(o.id)).length, P.SJOAR.length] : [0, 1],

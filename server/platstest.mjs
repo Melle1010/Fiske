@@ -62,9 +62,9 @@ console.log('Andel av kasten på    guld: egna  delade  diamant: egna  delade   
 [...matt, alla].forEach((m, o) => console.log((OMR[o] || 'Alla områden').padEnd(26), pr(m[0][0]), pr(m[1][0]), '        ', pr(m[0][1]), pr(m[1][1]), '                          ', m[0][2].toFixed(1).padStart(5), m[1][2].toFixed(1).padStart(6)));
 if (process.env.MATT) process.exit();                    // bara siffrorna
 assert(Math.abs(alla[1][0] / alla[0][0] - 1) < .2, 'guld är lika sällsynt som med egna platser'); assert(Math.abs(alla[1][1] / alla[0][1] - 1) < .25, 'diamant är lika sällsynt');
-// ungefär lika ofta i alla sjöar, och 10 % mer sällan än förut (Melvin 2026-12-22: 9,5 % guld och 2,5 % diamant blev 8,6 och 2,3)
+// ungefär lika ofta i alla sjöar, och 15 % mer sällan än förut (Melvin 2026-12-22: 8,6 % guld och 2,3 % diamant blev 7,4 och 2,0)
 matt.forEach((m, o) => { for (const [i, t] of [[0, .2], [1, .35], [2, .2]]) assert(Math.abs(m[1][i] / alla[1][i] - 1) < t, `${OMR[o]} har lika många som de andra`); });
-assert(Math.abs(alla[1][0] / .086 - 1) < .12, 'andelen guld'); assert(Math.abs(alla[1][1] / .023 - 1) < .2, 'andelen diamant');
+assert(Math.abs(alla[1][0] / .074 - 1) < .12, 'andelen guld'); assert(Math.abs(alla[1][1] / .02 - 1) < .2, 'andelen diamant');
 // ---------- två spelare på samma plats, och omstart ----------
 klocka = start; const B = { redo: true, bat: { x: 0, y: 0 }, fritt }, lista = [['g1-1', 'guld', 7000, 15000, 3, 300], ['g2-1', 'guld', 9000, 15000, 4, 300]], minne = {};
 const a = nyttSpel(minne), b = nyttSpel(); for (const P of [a, b]) { P.delade(lista, 1); P.uppdatera(.05, B); }

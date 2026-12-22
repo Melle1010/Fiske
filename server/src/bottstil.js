@@ -21,7 +21,7 @@ const VILL = {
 // efter ungefär så här många timmar har en spelare låst upp saken (BATSAK=180 node balans/simulera.js 12), och när båtarna köps (BATAR i bottar.js).
 // Med den första båten räknas det som har hunnit låsas upp en bit in
 const TIM = {
-  farg: { himmel: .1, vit: .8, gron: .9, orange: 2, gul: 5.1, rod: 8.5, svart: 13.7, turkos: 15.8, rosa: 16.2, lila: 17.3 }, monster: { dubbel: .4, vagor: 1.3, rand: 1.9, rutor: 11, fjall: 19.5 },
+  farg: { himmel: .1, vit: .8, gron: .9, orange: 2, turkos: 4.1, gul: 5.1, rod: 8.5, svart: 13.7, rosa: 16.2, lila: 17.3 }, monster: { dubbel: .4, vagor: 1.3, rand: 1.9, rutor: 11, fjall: 19.5 },
   flagga: { sverige: .1, skane: 3, norge: 7.5, finland: 12, pirat: 25 },
   trofe: { haj: .3, rekord: .7, gadda: 6, stor: 5, 'pokal-hemsjon': 2.4, 'pokal-storsjon': 2.8, 'pokal-myrtjarnen': 2.4 }, pryl: { blommor: .2, lykta: .4, fika: .5, livboj: .9, hav: 1.8, mas: 19, slinga: 19.6, ankare: 23.8 },
 };

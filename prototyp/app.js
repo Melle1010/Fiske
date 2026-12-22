@@ -436,6 +436,7 @@ async function visaFangst(f, n, nya) {
   $('#lager').appendChild(el);
   const kort = el.querySelector('.fangst');
   passa(el, kort, el.querySelector('.fv'));
+  if (window.Varde) window.Varde.folj(el, f.pris);   // extra animation efter vad fisken är värd (varde.js)
   await inkomst(n, kort, el, f);
   if (n >= 2) ikoner(n, f, kort, el.querySelector('.ikonfalt'));
   firaNiva(n, el.querySelector('.fv'));

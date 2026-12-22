@@ -209,6 +209,14 @@
       const n = stor ? 9 : 5;
       for (let i = 0; i < n; i++) metall(0.16 + r(0, 0.4), r(2400, 3400), 0.025, 0.22);
     }),
+    // pengahögen runt fångstkortet (varde.js), nivå 1–5: mynt som rasar, fler och längre ju mer fisken är värd, och en ljus klang ovanpå
+    skatt: kor(n => {
+      const antal = [0, 4, 9, 15, 22, 30][n], tid = [0, .25, .5, .8, 1.2, 1.7][n];
+      for (let i = 0; i < antal; i++) metall(tid * Math.pow(i / antal, 1.3) + r(0, .05), r(2100, 3500), .045 * (1 - i / antal * .5), .28, [1, 1.47, 2.56]);
+      if (n >= 3) brusP(0, tid + .3, { typ: 'bandpass', f1: 3800, fm: 5200, f2: 3000, q: .8, vol: .03 + n * .008, a: .06 });       // skramlet från hela högen
+      if (n >= 4) { tonP(0, 120, 48, .5, 'sine', .28, .005); brusP(0, .35, { typ: 'lowpass', f1: 420, f2: 120, q: .8, vol: .22, a: .004 }); }   // dunsen när den landar
+      [784, 988, 1175, 1568, 1976, 2349].slice(0, n + 1).forEach((f, i) => not(.05 + i * .07, f, i === n ? 1.1 : .4, .06 + n * .01));
+    }),
     // köp i butiken
     kop: kor(() => {
       for (let i = 0; i < 4; i++) metall(r(0, 0.18), r(2400, 3200), 0.035, 0.25);

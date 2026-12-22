@@ -36,6 +36,24 @@ Varje fisk kan få upp till tre sorters modifieringar, som multiplicerar priset:
 
 Den sista i varje grupp är nästan omöjlig att få (1 på 25 000 fiskar med startutrustningen, som bäst ungefär 1 på 3 000). De är en bonus: de visas som ??? i indexet tills man fångat en och räknas inte in i kombinationerna eller det som krävs för ett guldigt artkort.
 
+## Pengahögen
+
+Färgerna, strålarna och konfettin på fångstkortet visar hur sällsynt fisken är. Ovanpå det kommer en extra animation som bara beror på vad fisken är värd (`prototyp/varde.js`): mynt sprutar ur prisrutan och samlas i en hög bakom kortet.
+
+| Värde | Det som händer |
+| --- | --- |
+| under 100 kr | inget extra |
+| 100 kr | några mynt lägger sig längst ner |
+| 500 kr | en hög under kortet |
+| 2 000 kr | större hög med guldtackor, mynt ovanpå kortet och en prisruta i guld |
+| 10 000 kr | högen når upp längs sidorna och har ädelstenar i sig |
+| 50 000 kr | hela skärmen runt kortet fylls av guld |
+
+- Gränserna är `GRANS` högst upp i `varde.js`. Högen växer steglöst mellan dem, så en dyrare fisk ger alltid minst lika hög hög.
+- Högen följer talet som står i prisrutan (`.vtal`) medan det räknas upp, och finalen kommer när talet når priset. Knapparna går att trycka på hela tiden.
+- Inget sparas, och priserna är desamma som förut.
+- `node test/varde.js` provar gränserna, knapparna, vridning av skärmen och att inget blir kvar (behöver Playwright).
+
 ## Hajarna
 
 1 kast av 200 (`CHANS` i `prototyp/haj.js`) slutar med en vit haj i stället för en fisk. Fenan cirklar runt båten, hajen hoppar upp och biter mot kameran, och simmar iväg med en slumpmässig fisk från akvariet. Den dyraste fisken är alltid skyddad. Är akvariet tomt, eller finns bara en fisk där, händer inget mer än skrämseln.

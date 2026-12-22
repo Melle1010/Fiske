@@ -1,0 +1,22 @@
+/* PENGAHÖGEN (varde.js): extra animation efter vad fisken är värd. Ligger bakom kortet men framför strålarna. */
+.vd-lager{position:fixed;inset:0;z-index:1;pointer-events:none;overflow:hidden}
+.vd-hog{position:absolute;left:0;right:0;will-change:transform}
+.vd-hog canvas,.vd-regn{position:absolute;left:0;top:0;display:block}
+.vd-regn{width:100%;height:100%}
+/* guldskenet som stiger upp ur högen */
+.vd-sken{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse 90% 62% at 50% 104%,rgba(255,214,92,.85),rgba(255,176,32,.35) 48%,transparent 75%);transition:opacity .5s}
+.vd-klar.vd-n3 .vd-sken{opacity:.55}
+.vd-klar.vd-n4 .vd-sken{opacity:.85}
+.vd-klar.vd-n5 .vd-sken{opacity:1;background:radial-gradient(ellipse 120% 105% at 50% 100%,rgba(255,220,110,.95),rgba(255,180,40,.6) 55%,rgba(255,170,30,.25))}
+.vd-glim{position:absolute;width:var(--b);height:var(--b);margin:calc(var(--b)/-2);background:#fffef0;clip-path:polygon(50% 0,58% 42%,100% 50%,58% 58%,50% 100%,42% 58%,0 50%,42% 42%);animation:vd-glim 2.4s ease-in-out infinite}
+@keyframes vd-glim{0%,62%,100%{transform:scale(0) rotate(0)}80%{transform:scale(1) rotate(60deg)}}
+
+/* prisrutan: ett sken sveper förbi, och från 2 000 kr blir den guld */
+.fangst-skym .fangst .fakta .varde.vd-pris{position:relative}
+.vd-pris::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.85) 50%,transparent 65%) no-repeat 180% 0/220% 100%;animation:vd-svep .8s ease-out}
+.vd-p3::after,.vd-p4::after,.vd-p5::after{animation:vd-svep 2.6s ease-in-out infinite}
+@keyframes vd-svep{0%{background-position:180% 0}60%,100%{background-position:-80% 0}}
+.fangst-skym .fangst .fakta .varde.vd-p3,.fangst-skym .fangst .fakta .varde.vd-p4,.fangst-skym .fangst .fakta .varde.vd-p5{background:linear-gradient(180deg,#fff0a6,#f7c948 55%,#eeb22a);box-shadow:inset 0 0 0 3px #fff6cf,0 0 0 3px #b9851a,0 0 22px rgba(255,200,60,.75)}
+.fangst-skym .fangst .fakta .varde.vd-p3 b.vtal,.fangst-skym .fangst .fakta .varde.vd-p4 b.vtal,.fangst-skym .fangst .fakta .varde.vd-p5 b.vtal{color:#5a3700;text-shadow:0 1px 0 rgba(255,255,255,.55)}
+.fangst-skym .fangst .fakta .varde.vd-p3 small,.fangst-skym .fangst .fakta .varde.vd-p4 small,.fangst-skym .fangst .fakta .varde.vd-p5 small{color:#6e4703}
+@media (prefers-reduced-motion:reduce){.vd-glim,.vd-pris::after{animation:none!important}.vd-glim{transform:scale(.8)}.vd-pris::after{display:none}}

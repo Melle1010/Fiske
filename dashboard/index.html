@@ -53,6 +53,7 @@ summary{cursor:pointer;font-weight:bold;margin:20px 0 6px}
 .bat.tyst b{display:none}.bat.tyst:hover b,.bat.tyst:focus-visible b{display:block}.bat:hover{z-index:5}
 .bat b:empty{display:none}
 .bat.guld,.bat.diamant,.prick{width:14px;height:14px;margin:-7px;border:2px solid #000;background:#fc0;border-radius:50%;z-index:0}.bat.diamant,.prick.diamant{background:#6fe6ff;border-radius:0;width:12px;height:12px;margin:-6px;transform:rotate(45deg)}
+.prick.spelare,.prick.bott{background:#d00000;border-radius:0;width:12px;height:12px}.prick.bott{background:#fff}
 .prick{display:inline-block;margin:0 6px 0 2px!important;vertical-align:-2px}
 .rull button.k{padding:4px 8px}
 .evt td{vertical-align:middle}.evt input[type=number]{width:5.5em}.evt small{display:block;color:#444;font-size:12px}.evt td:nth-child(n+3){white-space:nowrap}.evt .grupp th{background:#eee}.evt td:first-child{width:34px}
@@ -338,6 +339,18 @@ function gavor(p, vilka, till, har) {
   } };
 }
 
+// rutorna över kartorna: vad som ska synas. Det man har kryssat i ligger kvar tills sidan stängs.
+const kartvalen = {};
+function kartval(p, forst, andrat) {
+  const v = kartvalen[p] ||= { ...forst }, antal = {}, ruta = (typ, text, klass) => el('label', {}, el('input', { type: 'checkbox', id: p + 'Visa' + typ, checked: v[typ], onchange: e => { v[typ] = e.target.checked; andrat(); } }), ' ', el('span', { class: 'prick ' + klass }), text + ' ', antal[typ] = el('span', { class: 'gra' }));
+  const TEXT = { spelare: ['Spelare', 'spelare'], bottar: ['Bottar', 'bott'], guld: ['Guldplatser', 'guld'], diamant: ['Diamantplatser', 'diamant'] };
+  return { el: el('div', { class: 'rad' }, el('span', {}, 'Visa på kartan:'), ...Object.keys(forst).map(typ => ruta(typ, ...TEXT[typ]))), las() {
+    const allt = { spelare: lage.spelare.map(s => ({ id: 's' + s.id, typ: 'spelare', href: '#' + (s.nr ? 'spelare-' + s.nr : 'gammal-' + s.id), namn: s.namn || 'Fiskare', x: s.x, y: s.y })), bottar: lage.bottar.filter(b => b.inne).map(b => ({ id: b.id, typ: 'bott', href: '#bott-' + b.id, namn: b.namn, x: b.x, y: b.y })), ...Object.fromEntries(['guld', 'diamant'].map(t => [t, lage.platser.filter(q => q.typ === t).map(platsPaKarta)])) };
+    for (const typ in antal) antal[typ].textContent = `(${allt[typ].length})`;
+    return Object.keys(allt).filter(typ => v[typ]).flatMap(typ => allt[typ]);
+  } };
+}
+
 // ---------------- vyerna ----------------
 // Varje vy bygger sina element en gång och ger { rita }, som fyller i det nya när läget hämtas. Formulären rörs inte då.
 const valSpelare = Object.assign(new Set(), { andrad() {} }), valBottar = Object.assign(new Set(), { andrad() {} });
@@ -487,30 +500,27 @@ const VYER = {
   nybott(ut) { return VYER.bott(ut, null); },
 
   karta(ut) {
-    const k = karta(), text = el('p'); ut.append(el('h2', {}, 'Karta'), text, k.el);
-    return { rita() {
-      const b = lage.bottar.filter(b => b.inne); text.textContent = `Röd ruta: riktig spelare (${lage.spelare.length}). Vit ruta: bott (${b.length}). Gul rund: guldplats. Ljusblå: diamantplats. Tryck på något för att öppna sidan.`;
-      k.rita([...lage.spelare.map(s => ({ id: 's' + s.id, typ: 'spelare', href: '#' + (s.nr ? 'spelare-' + s.nr : 'gammal-' + s.id), namn: s.namn || 'Fiskare', x: s.x, y: s.y })), ...b.map(b => ({ id: b.id, typ: 'bott', href: '#bott-' + b.id, namn: b.namn, x: b.x, y: b.y })), ...lage.platser.map(platsPaKarta)]);
-    } };
+    const k = karta(), text = el('p'), v = kartval('k', { spelare: true, bottar: true, guld: true, diamant: true }, () => vy.rita()); ut.append(el('h2', {}, 'Karta'), text, v.el, k.el);
+    const vy = { rita() { text.textContent = 'Tryck på något på kartan för att öppna sidan.'; k.rita(v.las()); } }; return vy;
   },
 
   // guld- och diamantplatserna, och att lägga ut egna
   platser(ut) {
     const summa = el('p'), text = el('span', { class: 'gra' }), typ = val('pTyp', [['guld', 'Guldplats'], ['diamant', 'Diamantplats']]); let vald = null;
-    const b = gorknapp('Lägg ut', () => ({ gor: 'nyplats', id: slumpid('m'), typ: typ.value, ...vald, antal: las('pAntal'), minuter: las('pMin') }), () => platsnamn({ typ: typ.value }) + 'en är utlagd.', () => valj(null)), k = karta({ valj: p => valj(p) });
+    const b = gorknapp('Lägg ut', () => ({ gor: 'nyplats', id: slumpid('m'), typ: typ.value, ...vald, antal: las('pAntal'), minuter: las('pMin') }), () => platsnamn({ typ: typ.value }) + 'en är utlagd.', () => valj(null)), k = karta({ valj: p => valj(p) }), v = kartval('p', { guld: true, diamant: true, spelare: false, bottar: false }, () => vy.rita());
     const valj = p => { vald = p; b.disabled = !p; if (!p) k.rensa(); text.textContent = !p ? 'Tryck på kartan där den ska ligga.' : 'Vald plats: ' + (omrade(p.x, p.y) || 'land') + '. Den hamnar på närmaste öppna vatten.'; }; valj(null);
     const t = tabell([
       ['Sort', d => el('span', { style: 'white-space:nowrap' }, el('span', { class: 'prick ' + d.typ }), d.typ === 'guld' ? 'Guld' : 'Diamant'), { sort: d => d.typ }], ['Område', d => omrade(d.x, d.y), { sort: d => omrade(d.x, d.y) }], ['Antal', d => d.antal, { tal: 1, sort: d => d.antal }],
       ['Kvar', d => lang((d.till - lage.nu) / 1000).replace('mindre än', '<'), { tal: 1, sort: d => d.till }], ['Egen', d => d.egen ? gorknapp('Ta bort', { gor: 'tabortplats', id: d.id }, platsnamn(d) + 'en är borttagen.') : '', { sort: d => d.egen ? 0 : 1 }],
     ], { nyckel: d => d.id, klass: d => d.egen && 'inne', tom: 'Inga platser just nu.', sort: [4, 1] });
-    ut.append(el('h2', {}, 'Guld- och diamantplatser'), summa, k.el, el('fieldset', {}, el('legend', {}, 'Lägg ut en egen'),
+    ut.append(el('h2', {}, 'Guld- och diamantplatser'), summa, v.el, k.el, el('fieldset', {}, el('legend', {}, 'Lägg ut en egen'),
       rad('Sort', 'pTyp', typ), rad('Fångster', 'pAntal', nummer('pAntal', 5, { class: 'kort', min: 1, max: 50 }), 'för varje spelare'), rad('Ligger kvar i', 'pMin', nummer('pMin', 60, { min: 1, max: 10080 }), 'minuter'), el('div', { class: 'rad' }, b, text),
       el('p', { class: 'gra' }, 'Alla som har öppnat området ser platsen. När en spelare har tagit sina fångster försvinner den för den spelaren.')), t.el);
-    return { rita() {
+    const vy = { rita() {
       const n = typ => lage.platser.filter(p => p.typ === typ).length; const egna = lage.platser.filter(p => p.egen).length;
       summa.textContent = `${n('guld')} guldplatser och ${n('diamant')} diamantplatser finns just nu. ${egna === 1 ? '1 av dem är din egen' : (egna || 'Inga') + ' av dem är dina egna'}. Antal är hur många fångster varje spelare kan få där.`;
-      k.rita(lage.platser.map(platsPaKarta)); t.rita(lage.platser);
-    } };
+      k.rita(v.las()); t.rita(lage.platser);
+    } }; return vy;
   },
 
   // liveevent för alla spelare

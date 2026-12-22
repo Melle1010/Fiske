@@ -45,7 +45,7 @@
 import { rentNamn, RESERV } from './namn.js';
 import { bottlista, levelVid, timVid, xpVid, oppnaVid, Bottar, BATTYPER, INNE, PASSTID, DYGN, KLART, LEVEL_MAX, OMRADEN } from './bottar.js';
 import { gava, event, bossdel, EVENT, MAX_GAVOR } from './register.js';
-import { kommande } from './bossar.js';
+import { framme, kommande } from './bossar.js';
 import { BOSSAR } from './bossdata.js';
 import { platserNu, narmasteVatten } from './platser.js';
 import { kusterNu, kustmitt, narmasteKust, kustnamn } from './kuster.js';
@@ -253,7 +253,7 @@ function gor(v, k, nu) {
 }
 
 const eventtext = (e, minuter) => (e.boss ? 'bossen ' + (BOSSAR.find(b => b.id === e.boss) || { namn: e.boss }).namn + (e.niva ? ` nivå ${e.niva}` : '') + (e.omrade ? ` (${e.omrade})` : '') : `${e.typ} ${e.procent} %`) + (minuter === undefined ? '' : minuter === null ? ' tills vidare' : ` i ${minuter} min`);
-const gavotext = g => ({ ater: () => `${g.fisk[0]} (${g.fisk[5]} kr) i ${g.till === 'akv' ? 'akvariet' : 'hinken'}`, satt: () => 'exakt ' + g.antal.toLocaleString('sv-SE') + ' kr', xp: () => g.level ? 'level ' + g.level : g.antal + ' xp', rensa: () => 'inga bestämda fångster', event: () => 'liveevent: ' + eventtext({ ...g, typ: g.event }, g.minuter) + (g.visa ? '' : ', dolt'), avsluta: () => 'slut på liveevent', nasta: () => 'nästa fångst: ' + g.sp, haj: () => ({ vit: 'vit haj på nästa kast', mork: 'mörk haj på nästa kast', guld: 'guldhaj på nästa kast', ingen: 'ingen haj på nästa kast' })[g.haj], lamna: () => 'tillbaka det som togs',
+const gavotext = g => ({ ater: () => `${g.fisk[0]} (${g.fisk[5]} kr) i ${g.till === 'akv' ? 'akvariet' : 'hinken'}`, satt: () => 'exakt ' + g.antal.toLocaleString('sv-SE') + ' kr', xp: () => g.level ? 'level ' + g.level : g.antal + ' xp', rensa: () => 'inga bestämda fångster', event: () => 'liveevent: ' + eventtext({ ...g, typ: g.event }, g.minuter) + (g.visa ? '' : ', dolt'), avsluta: () => 'slut på liveevent', nasta: () => 'nästa fångst: ' + g.sp, haj: () => ({ vit: 'vit haj på nästa kast', mork: 'mörk haj på nästa kast', guld: 'guldhaj på nästa kast', ingen: 'ingen haj på nästa kast' })[g.haj], saga: () => ({ ingen: 'inga sagofiskar på kroken', alla: 'alla sagofiskar på kroken', slump: 'slumpad sagofisk på kroken' }[g.saga] || 'sagofisk på kroken: ' + g.saga) + (g.antal ? ` (${g.antal} st)` : ''), lamna: () => 'tillbaka det som togs',
   ta: () => ({ pengar: () => g.antal === undefined ? 'alla pengar' : g.antal.toLocaleString('sv-SE') + ' kr', sak: () => 'utrustning: ' + g.sak, omrade: () => 'område: ' + g.omrade, hink: () => g.fisk ? 'en fisk i hinken: ' + g.fisk[0] : 'allt i hinken', akv: () => g.fisk ? 'en fisk i akvariet: ' + g.fisk[0] : 'allt i akvariet' })[g.vad](), pengar: () => g.antal.toLocaleString('sv-SE') + ' kr', sak: () => 'utrustning: ' + g.sak, omrade: () => 'område: ' + g.omrade, fisk: () => 'en fisk: ' + g.sp, tur: () => `${g.procent} % extra tur i ${g.minuter} min`,
   rea: () => `${g.procent} % rabatt på båtar i ${g.minuter} min`, flytta: () => 'flyttad båt', namn: () => 'nytt namn', omladdning: () => 'en omladdning av spelet' })[g.typ]();
 // Kommandona för en eller flera spelare i registret. Ger false om kommandot är ett annat.
@@ -332,6 +332,7 @@ function lage(v, nu) {
     vaken, spelare, bottar, inne: val.inne, pass: val.pass, dygn: val.dygn,
     borttagna: alla.filter(B => val.bottar[B.id] && val.bottar[B.id].borta).map(B => ({ id: B.id, namn: B.namn, level: levelVid(B.start) })),
     event: val.event.filter(e => e.slut === null || e.slut > nu), paket: val.paket, bossar: kommande(nu, 4),
+    framme: framme(nu, val.event, v.reg ? [...v.reg.inne.values()].flatMap(p => (p.kort.event || []).filter(e => e.typ === 'boss' && e.boss && e.fran <= nu).map(e => ({ ...e, nr: p.nr, namn: p.namn }))) : []),
     platser: platserNu(nu, val.egnaPlatser).finns.map(p => ({ id: p.id, typ: p.typ, x: p.x, y: p.y, antal: p.antal, fran: Math.round(p.fran), till: Math.round(p.till), egen: p.id[0] === 'm' })),
     kuster: kusterNu(nu, val.egnaKuster).map(p => { const [x, y] = kustmitt(p); return { id: p.id, sort: p.sort, x, y, antal: p.antal, fran: Math.round(p.fran), till: Math.round(p.till), egen: p.id[0] === 'm' }; }),
     dolda: val.dolda, stangda: val.stangda.filter(s => s.till > nu).map(({ id, namn, till }) => ({ id, namn, till })),

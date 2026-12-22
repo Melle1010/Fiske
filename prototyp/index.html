@@ -103,6 +103,11 @@
 
     <!-- INDEX -->
     <section id="vy-index" class="vy">
+      <div class="idx-flikar" id="idxFlikar" role="tablist">
+        <button data-f="fiskar" class="vald" role="tab" aria-selected="true" aria-controls="idxFiskar"><img src="img/01_abborre.webp" alt=""><span>Fiskar</span></button>
+        <button data-f="trofeer" role="tab" aria-selected="false" aria-controls="idxTrofeer"><img src="img/pokal/hemsjon.webp" alt=""><span>Troféer</span></button>
+      </div>
+      <div id="idxFiskar" role="tabpanel">
       <div class="kort index-topp">
         <h2>Fiskeindex</h2>
         <div class="prog-rad"><span id="idxTal">0 av 124 arter</span><span id="idxPct">0 %</span></div>
@@ -113,14 +118,10 @@
         <h3 class="smal">Varianter du har hittat</h3>
         <div id="idxVarianter" class="chips"></div>
       </div>
-      <div class="seg" id="idxFilter">
-        <button data-f="alla" class="vald">Alla</button>
-        <button data-f="fangade">Fångade</button>
-        <button data-f="saknas">Saknas</button>
-        <button data-f="sjoar">Sjöar</button>
-      </div>
       <div id="idxGrid" class="idx-grid"></div>
       <div id="idxSaga"></div>
+      </div>
+      <div id="idxTrofeer" role="tabpanel" hidden></div>
     </section>
 
   </main>

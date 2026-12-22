@@ -46,12 +46,17 @@ window.BOSSPLATSER = {
 ${OMR.map((n, o) => `  ${n}: '${ord(platser[o])}',`).join('\n')}
 };
 `);
-const { BOSSAR, AUTO } = bossarna();
+const { BOSSAR, AUTO, SAGA, SAGOR } = bossarna();
 fs.writeFileSync(new URL('../src/bossdata.js', import.meta.url), `// Skapad av verktyg/bossar.mjs, ändra inte för hand. Bossarna och tiderna i ../prototyp/boss.js: id, namn och områdena där den kan dyka upp.
 export const BOSSAR = [
 ${Object.values(BOSSAR).map(b => `  { id: '${b.id}', namn: '${b.namn}', omraden: ${JSON.stringify([b.omrade, ...b.fler]).replace(/"/g, "'").replace(/,/g, ', ')} },`).join('\n')}
 ];
 export const AUTO = { var: ${AUTO.var}, timmar: ${AUTO.timmar} };
+// Sagofiskarna (../prototyp/saga.js) kan också vara boss: chansen varje hel timme, och hur länge den är kvar
+export const SAGOR = [
+${SAGOR.map(f => `  { id: '${f.id}', namn: '${f.namn}' },`).join('\n')}
+];
+export const SAGA = { chans: ${SAGA.chans}, minuter: ${SAGA.minuter} };
 // Ställena i varje område: x,y i hundratal världsenheter, och efter kolonet numren på bottarnas fiskeställen (rutter.js) som det går att åka
 // rakt från, det närmaste först
 export const STALLEN = {

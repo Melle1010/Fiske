@@ -399,12 +399,31 @@ const GUBBE = {
 };
 const GBILD = {};
 for (const k in GUBBE) GBILD[k] = bild('img/gubbe/' + k + '.webp');
+// spöet är en egen bild som ligger mellan gubben och hans händer (<läge>-over.webp), så att det syns vilket spö man har. Bilderna tas av
+// samma modell som i 3D-vyn (spon/bilder.cjs) och laddas när de behövs. Andra spelares spön vet vi inte, de får ett vanligt haspelspö.
+const HANDER = {}, SPOBILD = {}, MED_SPO = ['siktar', 'kastar', 'vantar', 'drillar'];
+for (const k of MED_SPO) HANDER[k] = bild('img/gubbe/' + k + '-over.webp');
+const spoBild = (id, k) => SPOBILD[id + k] || (SPOBILD[id + k] = bild('img/gubbe/spo/' + id + '-' + k + '.webp'));
+const mittSpo = () => window.utrustning ? window.utrustning.spo().id : 'bambu';
+const spoBilder = () => MED_SPO.map(k => spoBild(mittSpo(), k));
+spoBilder(); if (window.utrustning) window.utrustning.vidAndring(spoBilder);      // laddas direkt, så att de finns när man kastar
+const finns = im => im.complete && im.naturalWidth;
+// gubben med spö och händer i en enda bild, till 3D-vyns dyk (pov3d.js). null = inte laddad än
+let ihopsatt = {};
+function gubbBild(k) {
+  const g = GBILD[k]; if (!finns(g)) return null; if (!HANDER[k]) return g;
+  const id = mittSpo(), s = spoBild(id, k), o = HANDER[k]; if (!finns(s) || !finns(o)) return null;
+  if (ihopsatt[k] && ihopsatt[k].id === id) return ihopsatt[k].c;
+  const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = s.naturalWidth; c.height = s.naturalHeight; x.imageSmoothingQuality = 'high';
+  for (const im of [g, s, o]) x.drawImage(im, 0, 0, c.width, c.height);
+  ihopsatt[k] = { id, c }; return c;
+}
 const STAR = { siktar: 1, kastar: 1, drillar: 1, fangst: 1 };
 // var gubben sitter i båten (cm från båtens mitt) och åt vilket håll han tittar
 const ROD_POS = { x: -3, y: 0, r: Math.PI };       // ror: tittar mot aktern, årtullarna hamnar vid båtens årtullar
 const motorPos = b => ({ x: 70 - b.mitt, y: 0, r: 0 });   // motorbåt: sitter vid motorn i aktern och tittar framåt
 const FISK_POS = { x: -9, y: 0, r: Math.PI / 2 };  // fiskar: sitter på mittoften och tittar åt styrbord (eller babord, se kasta())
-const TOPP = { siktar: [-160, 82], kastar: [228, 26], vantar: [234, 44], drillar: [215, 118] };   // spötoppen i gubbens cm (drillar: slutet på linan som redan finns i bilden)
+const TOPP = { siktar: [-160, 82], kastar: [228, 26], vantar: [234, 44], drillar: [168, 70] };   // spötoppen i gubbens cm
 const FLOTE = [300, 58];                            // där flötet landar (gubbens cm)
 
 const fiske = { fas: 'ror', t: 0, langd: 0, rodd: 0, flote: null, fisk: null, fiskBild: null, fangst: null, gast: null };      // gast = sagofisken som nappar på det här kastet (saga.js)
@@ -529,7 +548,7 @@ function uppdateraFiske(dt, t) {
     case 'upp': if (f.t > f.langd) { f.upp = null; byt('sitter'); const F = API(); if (F && F.LJ && F.LJ.landar) F.LJ.landar(); visaKort(); } break;
     case 'haj': window.Haj.steg(tFore, f.t); if (f.t > f.langd) { byt('sitter'); visaKort(); } break;
     case 'boss': if (window.Boss.steg(dt)) {   // bossen är uppe: ett vanligt fångstkort
-      const F = API(), b = window.Boss.nu, x = b.gast ? F.sagoFisk(b.boss) : F.bossFisk(b.boss, b.id, b.niva);
+      const F = API(), b = window.Boss.nu, x = b.saga ? F.sagoFisk(b.boss, !b.gast && b.id) : F.bossFisk(b.boss, b.id, b.niva);
       f.fangst = x; f.fangster = [{ f: x, n: F.niva(x) }]; f.boss = true; byt('sitter'); visaKort();
     } break;
     case 'drillar':
@@ -601,15 +620,18 @@ function hinna(im, b, h, farg) {
   if (s.nyckel !== nyckel) { s.nyckel = nyckel; s.x.globalCompositeOperation = 'source-in'; s.x.fillStyle = `rgb(${nyckel})`; s.x.fillRect(0, 0, s.c.width, s.c.height); }
   return s.c;
 }
+function ritaTonad(im, x, y, b, h, egen) {
+  ctx.drawImage(im, x, y, b, h);
+  const N = window.DYGN, f = N && N.hinna, a = f ? f[3] * (egen ? .5 : .8) : 0;      // ljusare än vattnet runt om, mest den egna båten, så att de är lätta att se
+  if (a > .01) { const g = ctx.globalAlpha; ctx.globalAlpha = g * a; ctx.drawImage(hinna(im, b, h, f), x, y, b, h); ctx.globalAlpha = g; }
+}
 // ritar im med skugga. so = skuggans längd; riktningen är densamma på skärmen oavsett hur bilden är vriden
 function ritaMedSkugga(im, x, y, b, h, oskarpa, alfa, so, egen) {
   const s = skuggbild(im, b, h, oskarpa, alfa), m = ctx.getTransform(), k = S * DPR;
   ctx.setTransform(m.a, m.b, m.c, m.d, m.e + so * .62 * k, m.f + so * .78 * k);
   ctx.drawImage(s.c, x - s.m, y - s.m, s.c.width / 2, s.c.height / 2);
   ctx.setTransform(m);
-  ctx.drawImage(im, x, y, b, h);
-  const N = window.DYGN, f = N && N.hinna, a = f ? f[3] * (egen ? .5 : .8) : 0;      // ljusare än vattnet runt om, mest den egna båten, så att de är lätta att se
-  if (a > .01) { const g = ctx.globalAlpha; ctx.globalAlpha = g * a; ctx.drawImage(hinna(im, b, h, f), x, y, b, h); ctx.globalAlpha = g; }
+  ritaTonad(im, x, y, b, h, egen);
 }
 function ritaGubbe(t, f, bn, fiskPos, egen) {
   const motor = bn.motor, g = f.fas === 'ror' ? (motor ? motorPos(bn) : ROD_POS) : fiskPos;
@@ -624,7 +646,13 @@ function ritaGubbe(t, f, bn, fiskPos, egen) {
   if (k === 'upp') k = 'siktar';                    // fisken dras upp: gubben svingar spöet bakåt över sig
   if (k === 'drillar') ctx.translate(Math.sin(t * 23) * .5, Math.sin(t * 17) * .4);   // det rycker i spöet
   const im = GBILD[k], m = GUBBE[k];
-  if (im.complete && im.naturalWidth) ritaMedSkugga(im, -m[2] * CM, -m[3] * CM, m[0] * CM, m[1] * CM, 6, .4, so, egen);
+  const R = [-m[2] * CM, -m[3] * CM, m[0] * CM, m[1] * CM];
+  if (finns(im)) ritaMedSkugga(im, ...R, 6, .4, so, egen);
+  if (HANDER[k]) {
+    const s = spoBild(f === fiske ? mittSpo() : 'haspel', k);
+    if (finns(s)) ritaMedSkugga(s, ...R, 6, .4, so, egen);
+    if (finns(HANDER[k])) ritaTonad(HANDER[k], ...R, egen);
+  }
   ctx.restore();
 }
 function ritaLinaOchFlote(t) {
@@ -1043,9 +1071,9 @@ function akTill(x, y) {
 }
 // har allt laddats, så att en ny bild av båtvyn blir komplett? (uppdatering.js)
 function klar() {
-  return ritadVid >= 0 && !!(window.UPPLASNING && window.UPPLASNING.sparrar.length) && [...Object.values(KARTBILD), ...Object.values(GBILD), batBild(batNu().bild)].every(i => i.complete);
+  return ritadVid >= 0 && !!(window.UPPLASNING && window.UPPLASNING.sparrar.length) && [...Object.values(KARTBILD), ...Object.values(GBILD), ...Object.values(HANDER), ...spoBilder(), batBild(batNu().bild)].every(i => i.complete);
 }
-window.__bat = { get klar() { return klar(); }, ritaBat, flytta, akTill, ritaNu: n => { if (n !== ritadVid) ritaNu(n); }, bakomKort, bat, kam, fiske, kasta, hugg, slutaFiska, avbrytVanta: () => { zoomKvar = 0; }, vantaOm: () => { if (zoomKvar > 0) zoomKvar = ZOOM_VANTA; }, get zoom() { return zoom; }, get zoomKvar() { return zoomKvar; }, fiskPos: FISK_POS, CM, batNu, VE, get kortOppet() { return kortOppet; }, strand, fritt, get bojar() { return bojar; }, get spar() { return spar; }, set spar(v) { spar = v; }, get mal() { return mal; }, get vag() { return vag; }, get kastarSnart() { return kastaSen; }, planera, steg: (dt, t) => uppdatera(dt, t), get hall() { return hall; }, get splash() { return splash.length; }, gl: !!prog };
+window.__bat = { get klar() { return klar(); }, ritaBat, gubbBild, flytta, akTill, ritaNu: n => { if (n !== ritadVid) ritaNu(n); }, bakomKort, bat, kam, fiske, kasta, hugg, slutaFiska, avbrytVanta: () => { zoomKvar = 0; }, vantaOm: () => { if (zoomKvar > 0) zoomKvar = ZOOM_VANTA; }, get zoom() { return zoom; }, get zoomKvar() { return zoomKvar; }, fiskPos: FISK_POS, CM, batNu, VE, get kortOppet() { return kortOppet; }, strand, fritt, get bojar() { return bojar; }, get spar() { return spar; }, set spar(v) { spar = v; }, get mal() { return mal; }, get vag() { return vag; }, get kastarSnart() { return kastaSen; }, planera, steg: (dt, t) => uppdatera(dt, t), get hall() { return hall; }, get splash() { return splash.length; }, gl: !!prog };
 // för omraden.js (spärrarna mellan områdena)
 Object.defineProperties(window.__bat, { skala: { get: () => S }, W: { get: () => W }, H: { get: () => H }, CY: { get: () => CY }, vkant: { get: () => VK }, redo: { get: () => !!D }, varld: { get: () => [KW * VE, KH * VE] }, tillVarld: { value: tillVarld } });
 })();

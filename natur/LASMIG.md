@@ -1,6 +1,6 @@
-# Naturen i 3D-vyn
+# Naturen i 3D-vyn och på kartan
 
-Här görs bilderna i `prototyp/img/natur/`. Spelet behöver inget härifrån, bara bilderna och `prototyp/naturatlas.js`.
+Här görs bilderna i `prototyp/img/natur/`. Spelet behöver inget härifrån, bara bilderna, `prototyp/naturatlas.js` och `prototyp/kartatlas.js`.
 
 Träden växer fram ur regler i `trad.py` (stam, grenar, kvistar, blad och barr), och fotograferas i Blender (Cycles) av `rita_natur.py`. Varje sak
 fotograferas från sidan med solen från vänster, höger, ovanifrån, framifrån och bakifrån, och en gång med bara himlens ljus. Alla sex sparas var för
@@ -18,11 +18,19 @@ sig i samma fil. I spelet blandas de efter var solen står, så att samma bild f
     gcc -O3 -march=native -fopenmp moln.c -o moln -lm && ./moln 4096 1024 moln.raw && python himmel.py moln.raw 4096 1024
     python vagor.py                         vattnets vågor
 
+## Kartans bilder
+
+Kartan (båtvyn) har egna bilder av samma träd, fotograferade rakt uppifrån. Marken går att lägga kant i kant.
+
+    python uppifran.py ut                   alla träd, buskar, vass och stenar uppifrån
+    python uppifran_atlas.py ut             sätter ihop dem till karta-farg, -ljus1, -ljus2 och -tack, och skriver prototyp/kartatlas.js
+    python kartmark.py                      marken: gräs, berg, stenstrand och bergets lutning
+
 ## Ett nytt träd eller en ny växt
 
 1. Skriv en rad i `SAKER` i `rita_natur.py` (namn, höjd, bredd, och funktionen som bygger den) och rita den.
 2. Kör `atlas.py` för båda lägena.
-3. Bestäm var den växer i `kandidater` i `prototyp/natur.js`.
-4. `node test/natur.js`.
+3. Bestäm var den växer i `kandidater` i `prototyp/natur.js`. Är det ett träd: i `prototyp/vaxter.js`, för de är desamma på kartan, och fotografera det uppifrån också.
+4. `node test/natur.js` och `node test/karta.js`.
 
 Bilderna i vanligt läge får tillsammans vara högst 1,7 MB (provet säger till), för de hämtas av alla.

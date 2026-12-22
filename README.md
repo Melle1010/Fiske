@@ -13,6 +13,7 @@ Designen är inte spikad än. Just nu finns en prototyp för att prova fiskarna,
 | `server/` | Servern (Cloudflare) som gör att spelare ser varandras båtar och samma guld- och diamantplatser. Se `server/LASMIG.md`. |
 | `fiskdesign/` | De allra första fiskdesignerna. |
 | `live/` | Skärmbilder på hur liveeventen ser ut. |
+| `haj/` | Film och skärmbilder på vita hajen. |
 
 ## Prototypen
 

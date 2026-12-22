@@ -255,9 +255,10 @@ function rollCatch(omrade, spo, bete, plats) {
   const ev = vad => window.LIVE ? window.LIVE.mer(vad) : 1, ovanlig = x => x.r && x.r !== 'vanlig', sallsynt = x => ovanlig(x) ? tur : 1;      // ev = övriga liveevent
   // art: områdets arter (eller alla), viktat efter artens sällsynthet, områdets vikt och betet
   const bv = id => bt.arter && bt.arter[id] || 1;
+  const dygn = window.DYGN && om && om.lista && om.lista.length ? window.DYGN.vikt(om.lista) : () => 1;      // olika fiskar är vanliga olika tider på dygnet (dygn.js)
   let kandidater;
   if (om && om.lista) kandidater = om.lista.filter(x => x.art && SP[x.art.id])   // från kartan: [{ art, r, vikt }] med chansen just där
-    .map(x => ({ id: x.art.id, p: x.vikt * bv(x.art.id), r: x.r === 'v' ? 'vanlig' : 'x' }));
+    .map(x => ({ id: x.art.id, p: x.vikt * bv(x.art.id) * dygn(x.art.id), r: x.r === 'v' ? 'vanlig' : 'x' }));
   else {
     const pool = om && om.arter ? Object.keys(om.arter).filter(id => SP[id]) : ARTER.map(a => a.id);
     kandidater = pool.map(id => ({ id, p: ART_RAR[SP[id].r].w * (om && om.arter ? om.arter[id] : 1) * bv(id), r: SP[id].r === 'v' ? 'vanlig' : 'x' }));
@@ -268,7 +269,7 @@ function rollCatch(omrade, spo, bete, plats) {
   const stor = (sp.storlek || 1) * (bt.storlek || 1) * (pl.storlek || 1) * ev('storlek'), variant = x => sallsynt(x) * (ovanlig(x) ? ev('variant') : 1);
   const st = valjModif(STORLEK, x => sallsynt(x) * (x.m > 1 ? stor : x.m < 1 ? 1 / stor : 1), tur);
   const ut = valjModif(UTSEENDE, variant, tur);
-  let ur = valjModif(URSPRUNG, variant, tur);
+  let ur = valjModif(URSPRUNG, x => variant(x) * (window.DYGN ? window.DYGN.ursprung(x.id) : 1), tur);
   if (ur.id === 'kunglig' && S.idx[art.id]?.orig?.kunglig) ur = UR.vanlig; // en kunglig per art
   const f = kommande || skapaFisk(art.id, st.id, ut.id, ur.id);
   if (om && om.varde && om.varde !== 1) f.pris = Math.max(1, Math.round(f.pris * om.varde));   // fiskar längre bort är värda mer (karta.js varde)

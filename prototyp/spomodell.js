@@ -316,7 +316,7 @@ void main(){
   gl_Position=projectionMatrix*viewMatrix*vec4(W,1.);
 }`;
 const PIXEL = `
-varying vec3 vN,vV,vF,vP,vT;varying vec4 vM;uniform vec3 uSol,uBlick;uniform float uT,uLjus,uOrto;
+varying vec3 vN,vV,vF,vP,vT;varying vec4 vM;uniform vec3 uSol,uBlick,uTon;uniform float uT,uLjus,uOrto;
 float h2(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*p.y*7.);}
 float br(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
 float syns(float x){return 1.-smoothstep(.25,.7,fwidth(x));}                  // mönster som blir mindre än ett par pixlar tonas ut
@@ -360,18 +360,19 @@ void main(){
   vec3 dif=f*(mix(vec3(.30,.29,.24),vec3(.60,.66,.74),N.y*.5+.5)+vec3(.62,.58,.50)*nl);
   float sk=mix(6.,420.,b*b*b);vec3 blank=vec3(1.,.97,.9)*pow(max(dot(N,H),0.),sk)*mix(.03,1.9,b*b)*step(.001,nl);
   vec3 om=omgivning(r,b);om=mix(om,vec3(dot(om,vec3(.3,.5,.2)))*vec3(1.06,1.,.93),metall*.72);vec3 F0=mix(vec3(.045),f,metall),F=F0+(1.-F0)*fr*b;
-  vec3 c=dif*(1.-metall*.94)+om*F*mix(.35,1.12,b)*(metall>.5?1.:.9)+blank*mix(vec3(1.),f*1.15,metall)+f*sjalv;
+  vec3 c=dif*(1.-metall*.94)+om*F*mix(.35,1.12,b)*(metall>.5?1.:.9)+blank*mix(vec3(1.),f*1.15,metall);
+  c=c*mix(uTon,vec3(1.),.12)+f*sjalv;                  // tiden på dygnet, och det som lyser av sig självt
   gl_FragColor=vec4(c*uLjus,1.);
 }`;
 function material(THREE) {
   const v = () => ({ value: new THREE.Vector3() }), t = x => ({ value: x });
-  const uniforms = { uA: v(), uB: v(), uC: v(), uD: v(), uL: t(LANG), uRull: t(0), uVev: t(0), uKap: t(0), uPx: t(0), uTjock: t(1), uAxel: { value: new THREE.Vector2() }, uSol: { value: new THREE.Vector3(-.42, .74, -.52).normalize() }, uT: t(0), uLjus: t(1), uOrto: t(0), uBlick: v() };
+  const uniforms = { uA: v(), uB: v(), uC: v(), uD: v(), uL: t(LANG), uRull: t(0), uVev: t(0), uKap: t(0), uPx: t(0), uTjock: t(1), uAxel: { value: new THREE.Vector2() }, uSol: { value: new THREE.Vector3(-.42, .74, -.52).normalize() }, uT: t(0), uLjus: t(1), uTon: t([1, 1, 1]), uOrto: t(0), uBlick: v() };
   return new THREE.ShaderMaterial({ uniforms, vertexShader: HORN, fragmentShader: PIXEL, fog: false });
 }
 // linan längs spöet, från rullen genom öglorna till toppen (delar uniforms med spöet)
 const linjemat = (THREE, m) => new THREE.ShaderMaterial({ uniforms: m.uniforms, transparent: true, fog: false,
   vertexShader: KURVA + `attribute float ank;void main(){vec3 C,X,Y,T;ram(max(ank,uKap),C,X,Y,T);vec2 p=vrid(position.xy,uRull);gl_Position=projectionMatrix*viewMatrix*vec4(C+X*p.x+Y*p.y+T*position.z,1.);}`,
-  fragmentShader: 'void main(){gl_FragColor=vec4(.95,.95,.90,.8);}' });
+  fragmentShader: 'uniform vec3 uTon;void main(){gl_FragColor=vec4(vec3(.95,.95,.90)*uTon,.8);}' });
 
 // bygger spöet med ett visst id, lite i taget (byggSteg) eller på en gång (bygg). Okänt id ger bambuspöet.
 function* byggSteg(THREE, id) {

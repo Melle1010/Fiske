@@ -46,6 +46,12 @@
   .sak.smal .sak-bild{grid-row:1/3}
   .sak.smal .anvands{justify-self:start;padding:3px 13px 4px}
 }
+/* spöna och betena i de andra världarna har längre namn: där ligger lappen under namnet på alla telefoner */
+@media (max-width:480px){
+  html:not([data-varld=norden]) .sak.smal{grid-template-columns:76px 1fr;gap:3px 12px}
+  html:not([data-varld=norden]) .sak.smal .sak-bild{grid-row:1/3}
+  html:not([data-varld=norden]) .sak.smal .anvands{justify-self:start;padding:3px 13px 4px}
+}
 /* nästa sak att köpa: stor bild, staplar och en mätare som fylls när man sparar */
 .sak.stor{grid-template-columns:1fr;gap:10px;padding:12px 14px 16px}
 .sak.stor .sak-bild{position:relative;width:100%;height:auto;background:none;border-radius:20px}

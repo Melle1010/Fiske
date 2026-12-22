@@ -25,7 +25,8 @@ Varje fil anropar `VARLD.lagg('<id>', { ... })`. De laddas i den här ordningen,
 | `arter.js` | `arter: [{ nr, id, namn, latin, vatten, img, ar, min, max, r }]` (data.js). `saga: [tio sagofiskar]` med `img` och `bild` (saga.js). `fiskar: { områdets id: { artens id: 'v' } }` (arter i karta.js). `tider: { natt, skymning, dag }`, varje art precis en gång (dygn.js) |
 | `karta.js` | `omraden: [{ nr, id, namn, vatten, beskrivning, nyans, varde, kuster, passage: [x, y], lasUpp: { fran, arter, kr, bat, boj } }]` (karta.js och omraden.js). `start: { x, y, h }`. `bryggor: [{ x, y, v }, { x, y, v, sista: true }]` (resa.js) |
 | `kustdata.js` | `kustdata`, `gulddata`, `bossplatser` (kustdata.js, bossplatser.js). Skapas av verktyg |
-| `utrustning.js` | `spon`, `beten` (utrustning.js) |
+| `utrustning.js` | `spon`, `beten` (utrustning.js). En rad per sak, så att ett skript kan byta talen |
+| `spon.js` | `spomodeller(D) → { na_spo1(F) { ... }, ... }`, spönas 3D-modeller (spomodell.js). Se Spön och beten nedan |
 | `batar.js` | `batar` (utrustning.js) |
 | `varianter.js` | `varianter: { storlek, look, orig }` med namn och stil för de varianter som är annorlunda här (app.js), `kuster` (kuster.js) |
 | `bossar.js` | `bossar` (boss.js), `pokaler: { område: [artens id, färg] }` (samlingar.js), `vader: { regndagar, skur }` (vader.js) |
@@ -41,6 +42,15 @@ Bilderna ligger i `prototyp/img/varldar/<id>/` (`VARLD.bild('karta.png')`): `kar
 - Egenskaper och priser för spön, beten och båtar står i `stege.json` (räknas av `stege.mjs` ur Nordens). Balansen provas med `balans/simulera.js`.
 - Samma regler som resten av spelet: aldrig ×-värden eller siffror för egenskaper, inga informationstexter som poppar upp, inga byar, inga hoppande fiskar på kartan, och inget köp eller val får göra spelaren sämre.
 - `node test/varldar.js data <id>` kontrollerar innehållet på några sekunder. En fil som börjar med `// PLATSHÅLLARE` hoppas över så länge världen har `klar: false`.
+
+## Spön och beten
+
+- **Spönas modeller** ligger i `spon.js` i världens mapp, så bara den värld man är i laddas. När `spomodell.js` körs hämtar den `spomodeller` och ger den alla delar (`D`): handtag, rullar, öglor, blad (`F.blad`), krokiga rör (`F.ror`) och så vidare. Världens egna mönster på ytorna skrivs i GLSL med `D.monster({ namn: 'kod' })`. De hamnar bara i den världens material, så Nordens är oförändrat.
+- **Ett spö** är en form och ett material, och får ha högst 16 000 trianglar (Nordens har upp till 15 300). Inga å, ä eller ö i namn på variabler, bara i texter och kommentarer.
+- **Betenas modeller** ligger utanför spelet, i `butik/beten-<id>.js`. Delarna de byggs av (fiskar, insekter, skaldjur, wobblers, skeddrag, jiggar) finns i `butik/djur.js`.
+- **Bilderna** tas med `node spon/bilder.cjs <id>` och `node butik/bilder.cjs <id>`, eller bara några: `node spon/bilder.cjs amazonas am_spo3`. Utan värld är det Norden.
+- **Talen** kommer ur `stege.json`. Har den ändrats: `node varldar/satt-priser.mjs` (alla världar) eller `node varldar/satt-priser.mjs afrika`. Namn, färger och texter rörs inte.
+- `node test/spon.js` och `node test/beten.js` kontrollerar alla världar, eller en: `node test/spon.js afrika`.
 
 ## Områdena
 

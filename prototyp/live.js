@@ -57,7 +57,7 @@ const TYPER = {
     text: p => `Allt du fångar höjer din level ${p} % mer.`, bild: stig('M14 40 L40 16 L66 40 M14 66 L40 42 L66 66', 9) },
   medvind: { namn: 'Medvind', klass: 'sjo', ger: 'fart', hogst: 100, marke: plus, knapp: 'Ut på sjön', knappKlass: 'gron', vy: 'bat',      // (bat.js)
     text: p => `Båten åker ${p} % snabbare.`, bild: stig('M8 28 H46 a10 10 0 1 0 -10 -10') + stig('M8 42 H62 a10 10 0 1 1 -10 10') + stig('M8 56 H32 a8 8 0 1 1 -8 8') },
-  // en jättefisk på kartan. Raden har också boss (vilken) och ibland omrade (var), och namn, text och bild kommer från den bossen (typ i boss.js)
+  // en jättefisk på kartan. Raden har också boss (vilken), niva (1–3) och ibland omrade (var), och namn, text och bild kommer från den bossen (typ i boss.js)
   boss: { namn: 'Boss', klass: 'boss', utan: true, knapp: 'Åk dit', knappKlass: 'boss-knapp', vy: 'bat', av: e => window.Boss ? window.Boss.typ(e) : null },
 };
 for (const id in TYPER) { TYPER[id].id = id; TYPER[id].hogst ||= TYPER[id].rea ? 90 : 500; }
@@ -93,7 +93,7 @@ function uppdatera(nu = Date.now()) {
 const NYCKEL = 'fiske-event', minns = typeof localStorage === 'undefined' ? null : localStorage;     // serverns lista ligger kvar till nästa start, skilt från det sparade spelet
 window.LIVE = {
   TYPER, tolka, uppdatera, get aktiva() { return aktiva; }, get synliga() { return synliga; }, set schema(json) { schema = tolka(json); uppdatera(); }, set egna(lista) { egna = tolka({ event: lista }); uppdatera(); },
-  // serverns event för alla: [id, typ, procent, visa (1 | 0), börjar om (s), slutar om (s, null = tills vidare), { boss, omrade } för en boss].
+  // serverns event för alla: [id, typ, procent, visa (1 | 0), börjar om (s), slutar om (s, null = tills vidare), { boss, niva, omrade } för en boss].
   // Listan ersätter den förra.
   franServern(lista) {
     const nu = Date.now(), rader = lista.map(([id, typ, procent, visa, om, slut, mer]) => ({ ...mer, id, typ, procent, visa: !!visa, start: nu + om * 1000, timmar: slut === null ? TILLSVIDARE : (slut - om) / 3600 }));

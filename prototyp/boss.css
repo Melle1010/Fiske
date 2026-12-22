@@ -1,10 +1,22 @@
 /* BOSSAR (boss.js): eventets färger, Kasta-knappen vid bossen och mätaren med bossens ork */
-.live-boss{--lc:#4a2470;--lk:#2c1247;--lm:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 90 60'%3E%3Cg fill='none' stroke='%23fff' stroke-opacity='.2' stroke-width='3.5' stroke-linecap='round'%3E%3Cpath d='M8 20 q8 -7 16 0 t16 0 t16 0'/%3E%3Cpath d='M26 42 q8 -7 16 0 t16 0 t16 0'/%3E%3Ccircle cx='74' cy='16' r='5'/%3E%3Ccircle cx='12' cy='46' r='3.5'/%3E%3C/g%3E%3C/svg%3E")}
+/* f = färgen, m = mörk kant, l = ljus, s = skenet, r = ringen, k = knappen, o = orken. Nivå 1 är lila. Nivå 2 och 3 har elementets färger: klassen sitter på eventet, båtvyn och fångstkortet */
+:root{--bf:#4a2470;--bm:#2c1247;--bl:#7440a8;--bs:rgba(120,60,200,.75);--br:rgba(190,150,255,.75);--bk:linear-gradient(160deg,#7440a8,#37165c);--bo:linear-gradient(#8a55c4,#5b2a8c)}
+.boss-eld,.boss-is,.boss-blixt{--bk:linear-gradient(160deg,var(--bl),var(--bf) 55%,var(--bm));--bo:linear-gradient(var(--bl),var(--bf))}
+.boss-eld{--bf:#c23a08;--bm:#76200a;--bl:#f58a1f;--bs:rgba(255,120,30,.85);--br:rgba(255,190,90,.85)}
+.boss-is{--bf:#1673b8;--bm:#0d4674;--bl:#5cc4f0;--bs:rgba(90,200,255,.85);--br:rgba(190,240,255,.9)}
+.boss-blixt{--bf:#4a35b8;--bm:#271a72;--bl:#8f78ff;--bs:rgba(140,110,255,.9);--br:rgba(214,200,255,.9)}
+.live-boss{--lc:var(--bf);--lk:var(--bm);--lm:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 90 60'%3E%3Cg fill='none' stroke='%23fff' stroke-opacity='.2' stroke-width='3.5' stroke-linecap='round'%3E%3Cpath d='M8 20 q8 -7 16 0 t16 0 t16 0'/%3E%3Cpath d='M26 42 q8 -7 16 0 t16 0 t16 0'/%3E%3Ccircle cx='74' cy='16' r='5'/%3E%3Ccircle cx='12' cy='46' r='3.5'/%3E%3C/g%3E%3C/svg%3E")}
 .live-boss .live-topp span{display:flex;justify-content:center;width:min(92%,380px);max-height:88%;filter:drop-shadow(0 10px 10px rgba(12,2,28,.55))}
-@media (min-height:561px){.live-boss .live-topp span{margin-top:34px}}      /* under krysset */
+@media (min-height:561px){.live-boss .live-topp span{margin-top:34px}.live-boss:is(.boss-n2,.boss-n3) .live-topp span{margin-top:22px}}      /* under krysset */
 .live-boss .live-topp img{display:block;max-width:100%;max-height:100%;object-fit:contain}
 .live-blad.live-boss p{text-wrap:balance}
-.boss-knapp{background:#4a2470;color:#fff;box-shadow:0 6px 0 #2c1247}
+.boss-knapp{background:var(--bf);color:#fff;box-shadow:0 6px 0 var(--bm)}
+.live-blad .live-topp{position:relative}
+.live-blad.live-boss .live-topp .live-niva{position:absolute;left:14px;top:14px;padding:5px 14px 6px;border-radius:999px;background:#fff;color:var(--bm);font-size:20px;line-height:1.1}
+/* nivå 2 och 3: mörkare bakgrund med ett sken bakom bossen, så att den lyser. Bilderna har redan sina egna färger */
+.live-boss.boss-n2 .live-topp,.live-boss.boss-n3 .live-topp{background:radial-gradient(ellipse at 50% 56%,var(--bs),transparent 62%),linear-gradient(#100a1e,var(--bm))}
+.live-boss.boss-n3 .live-topp span,.live-boss.boss-n2 .live-topp span{width:min(98%,410px);max-height:100%;filter:none}
+.live-ikon.boss-n3{box-shadow:0 0 0 2px var(--bl),0 0 12px 2px var(--bs)}
 /* liggande telefon: texten till vänster och bossen till höger, så att allt syns utan att man rullar */
 @media (max-height:560px) and (min-width:560px){
   .live-blad.live-boss{display:grid;grid-template-columns:1fr 46%;column-gap:18px;width:min(700px,100%);padding:0 0 0 18px}
@@ -14,10 +26,10 @@
 }
 @media (max-height:300px) and (min-width:560px){.live-blad.live-boss p{line-height:1.15}.live-blad.live-boss .live-slut{margin-bottom:6px}.live-blad.live-boss .knapp{margin-bottom:14px}}
 
-/* Kasta-knappen när båten ligger vid bossen: mörklila med vågor */
-.bat-kasta.kasta.plats-boss{background-color:#4a2470;color:#fff;text-shadow:0 2px 0 rgba(20,4,40,.6);box-shadow:0 7px 0 #2c1247,0 0 34px rgba(120,60,200,.75),0 12px 30px rgba(0,20,40,.3);animation:platsStuds 1.2s ease-in-out infinite;
-  background-image:radial-gradient(circle at 30% 24%,rgba(255,255,255,.3),transparent 48%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 150 150'%3E%3Cg fill='none' stroke='%23fff' stroke-opacity='.2' stroke-width='4' stroke-linecap='round'%3E%3Cpath d='M22 38 q9 -8 18 0 t18 0 t18 0 t18 0 t18 0 t18 0'/%3E%3Cpath d='M16 112 q9 -8 18 0 t18 0 t18 0 t18 0 t18 0 t18 0'/%3E%3Cpath d='M44 131 q8 -7 16 0 t16 0 t16 0 t16 0'/%3E%3C/g%3E%3C/svg%3E"),linear-gradient(160deg,#7440a8,#37165c);background-size:100% 100%}
-.bat-kasta.kasta.plats-boss::before{inset:-22px;opacity:1;border:5px solid rgba(190,150,255,.75);animation:bossRing 1.8s ease-out infinite}
+/* Kasta-knappen när båten ligger vid bossen: bossens färg med vågor */
+.bat-kasta.kasta.plats-boss{background-color:var(--bf);color:#fff;text-shadow:0 2px 0 rgba(20,4,40,.6);box-shadow:0 7px 0 var(--bm),0 0 34px var(--bs),0 12px 30px rgba(0,20,40,.3);animation:platsStuds 1.2s ease-in-out infinite;
+  background-image:radial-gradient(circle at 30% 24%,rgba(255,255,255,.3),transparent 48%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 150 150'%3E%3Cg fill='none' stroke='%23fff' stroke-opacity='.2' stroke-width='4' stroke-linecap='round'%3E%3Cpath d='M22 38 q9 -8 18 0 t18 0 t18 0 t18 0 t18 0 t18 0'/%3E%3Cpath d='M16 112 q9 -8 18 0 t18 0 t18 0 t18 0 t18 0 t18 0'/%3E%3Cpath d='M44 131 q8 -7 16 0 t16 0 t16 0 t16 0'/%3E%3C/g%3E%3C/svg%3E"),var(--bk);background-size:100% 100%}
+.bat-kasta.kasta.plats-boss::before{inset:-22px;opacity:1;border:5px solid var(--br);animation:bossRing 1.8s ease-out infinite}
 @keyframes bossRing{0%{transform:scale(.84);opacity:.9}100%{transform:scale(1.12);opacity:0}}
 @media (prefers-reduced-motion:reduce){.bat-kasta.kasta.plats-boss::before{opacity:.6}}
 
@@ -25,9 +37,22 @@
 .boss-matare{position:absolute;left:50%;top:calc(max(14px,env(safe-area-inset-top)) + 66px);z-index:6;width:min(360px,calc(100% - 32px));padding:8px 14px 12px;border-radius:22px;background:rgba(255,255,255,.95);color:var(--ink);box-shadow:0 5px 0 var(--kant),0 10px 24px rgba(0,20,40,.22);text-align:center;transform:translate(-50%,-14px);opacity:0;pointer-events:none;transition:opacity .35s,transform .35s}
 .boss-matare.syns{opacity:1;transform:translate(-50%,0)}
 .boss-matare b{display:block;margin-bottom:6px;font-size:22px;font-weight:900;line-height:1.15}
+.boss-matare small{margin-left:6px;font-size:.78em;font-weight:800;color:var(--ink2);white-space:nowrap}
 .boss-matare div{display:flex;gap:5px}
-.boss-matare i{flex:1;height:20px;border-radius:7px;background:linear-gradient(#8a55c4,#5b2a8c);transition:background-color .3s,opacity .3s}
+.boss-matare i{flex:1;height:20px;border-radius:7px;background:var(--bo);transition:background-color .3s,opacity .3s}
+:is(.boss-n2,.boss-n3) .boss-matare div{gap:4px}
+.boss-n3 .boss-matare div{gap:3px}
+.boss-n3 .boss-matare i{border-radius:5px}
+.boss-n3 .boss-matare{box-shadow:0 5px 0 var(--kant),0 0 26px var(--bs)}
 .boss-matare i.slut{background:#d5dfea}
+
+/* fisken på fångstkortet, i hinken och i akvariet: nivå 2 och 3 har egna bilder som inte ska färgas om */
+.fv.fv-boss .fv-fish img,.akv-fisk.akv-boss img{filter:none;opacity:1}
+.fv.fv-boss .fv-ov,.fv.fv-boss .fv-ov2{display:none}
+.fv.fv-boss .fv-fish{filter:none;animation:none}
+.fv.fv-boss::before{content:"";position:absolute;inset:0;z-index:1;border-radius:inherit;background:radial-gradient(ellipse at 50% 52%,var(--bs),transparent 66%);pointer-events:none}
+.fv.fv-boss.boss-n3:not(.mini)::before{animation:bossSken 2.2s ease-in-out infinite}
+@keyframes bossSken{50%{opacity:.55}}
 /* liggande: mellan Sluta fiska och pengarna */
 @media (orientation:landscape) and (min-width:560px){
   .boss-matare{left:calc(var(--skena) + 190px);right:170px;top:max(12px,env(safe-area-inset-top));width:auto;max-width:420px;margin:0 auto;padding:5px 12px 9px;transform:translateY(-14px)}

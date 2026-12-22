@@ -186,11 +186,12 @@ function framfor(o, look, mini) {
   }
   return h;
 }
+const fiskFil = f => bossen(f) && f.bossNiva > 1 ? window.Boss.bildFor(bossen(f), f.bossNiva) : SP[f.sp].img;      // en boss på nivå 2 eller 3 har sin egen bild
 function fiskbild(f, opt = {}) {
-  const sp = SP[f.sp], st = ST[f.storlek] || ST.normal;
-  return `<div class="fv ${opt.mini ? 'mini' : ''} look-${f.look} orig-${f.orig} storlek-${st.id}" style="--img:url('${sp.img}');--s:${opt.mini ? Math.min(st.s, 1.05) : st.s}">
+  const sp = SP[f.sp], st = ST[f.storlek] || ST.normal, bild = fiskFil(f);
+  return `<div class="fv ${opt.mini ? 'mini' : ''} ${bild !== sp.img ? 'fv-boss ' + window.Boss.klass(bossen(f), f.bossNiva) : ''} look-${f.look} orig-${f.orig} storlek-${st.id}" style="--img:url('${bild}');--s:${opt.mini ? Math.min(st.s, 1.05) : st.s}">
     <div class="fv-back">${bakgrund(f.orig, opt.mini)}${st.id === 'galaktisk' ? '<i class="galax"></i>' : ''}</div>
-    <div class="fv-fish"><img src="${sp.img}" alt="${esc(sp.namn)}" draggable="false"><div class="fv-ov"></div><div class="fv-ov2"></div></div>
+    <div class="fv-fish"><img src="${bild}" alt="${esc(sp.namn)}" draggable="false"><div class="fv-ov"></div><div class="fv-ov2"></div></div>
     <div class="fv-front">${framfor(f.orig, f.look, opt.mini)}</div></div>`;
 }
 const chipKlass = x => x.r === 'legend' || x.r === 'omojlig' ? x.r : '';
@@ -289,9 +290,9 @@ const BOSS_SPRIDNING = .8;                     // 0 = alltid snittet. 0,8 ger h�
 const BOSS_TUR = slump => Math.max(.2, Math.min(6, Math.exp(BOSS_SPRIDNING * Math.sqrt(-2 * Math.log(1 - slump())) * Math.cos(2 * Math.PI * slump()) - BOSS_SPRIDNING ** 2 / 2)));   // 1 i snitt
 // etiketterna följer värdet: finare ju mer den är värd, och de finaste bara när man har tur (talet är den tur som krävs)
 const BOSS_STORLEK = { stor: 0, gigantisk: 0, kolossal: .6, astronomisk: 1.1 }, BOSS_URSPRUNG = { vanlig: 0, vild: 0, djuphavs: 0, frusen: .6, spoklik: .9, uraldrig: 1.5, mytisk: 3 };
-// b = bossen, id = eventet. Slumpen är bestämd av eventet och spelaren, så det går inte att ladda om spelet och få ett nytt värde
-function bossFisk(b, id) {
-  const slump = window.Boss.slump(id + (S.profil && (S.profil.id || S.profil.start))), tur = BOSS_TUR(slump), varde = BOSS_SNITT(window.PROFIL ? window.PROFIL.level : 1) * tur;
+// b = bossen, id = eventet, niva = bossens nivå (NIVAER i boss.js): nivå 2 är värd snittet, nivå 1 lite mindre och nivå 3 dubbelt så mycket. Slumpen är bestämd av eventet och spelaren, så det går inte att ladda om spelet och få ett nytt värde
+function bossFisk(b, id, niva) {
+  const slump = window.Boss.slump(id + (S.profil && (S.profil.id || S.profil.start))), tur = BOSS_TUR(slump) * window.Boss.NIVAER[niva].varde, varde = BOSS_SNITT(window.PROFIL ? window.PROFIL.level : 1) * tur;
   const vanligt = (st, ur) => ART_RAR[SP[b.art].r].p * multi({ storlek: st, look: b.look, orig: ur });      // vad en vanlig fisk med samma etiketter är värd
   let storlek = 'stor', orig = 'vanlig';
   for (const st in BOSS_STORLEK) for (const ur in BOSS_URSPRUNG)
@@ -299,7 +300,7 @@ function bossFisk(b, id) {
   const f = skapaFisk(b.art, storlek, b.look, orig);
   f.kg = SP[b.art].max * ST[storlek].m * (.9 + Math.random() * .2);
   f.pris = Math.round(Math.max(varde, vanligt(storlek, orig) * (.75 + slump() * .5)) * (window.LIVE ? window.LIVE.mer('pris') : 1) / 10) * 10;      // aldrig mindre värd än en vanlig fisk med samma etiketter brukar vara
-  f.boss = b.id;
+  f.boss = b.id; if (niva > 1) f.bossNiva = niva;      // saknas = nivå 1, eller fångad innan det fanns nivåer
   return f;
 }
 const bossen = f => f.boss && window.Boss && window.Boss.BOSSAR[f.boss] || null;
@@ -433,7 +434,7 @@ function nyArt(f) {
 }
 
 async function visaFangst(f, n, nya) {
-  const sp = SP[f.sp], bonus = arBonus(f), niv = bossen(f) ? { n: 'BOSSEN ÄR FÅNGAD!', c: NIVAER[n].c } : bonus ? { n: 'NÄSTAN OMÖJLIG!!!', c: NIVAER[6].c } : NIVAER[n];
+  const sp = SP[f.sp], bonus = arBonus(f), niv = bossen(f) ? { n: f.bossNiva > 1 ? `NIVÅ ${f.bossNiva}-BOSSEN ÄR FÅNGAD!` : 'BOSSEN ÄR FÅNGAD!', c: NIVAER[n].c } : bonus ? { n: 'NÄSTAN OMÖJLIG!!!', c: NIVAER[6].c } : NIVAER[n];
   const el = document.createElement('div');
   el.className = 'skym fangst-skym' + (n >= 5 ? ' mork' : '');
   LJ.kort();
@@ -928,7 +929,7 @@ function geFisk({ sp, storlek, look, orig }) {
   if (!kandFisk({ sp, storlek, look, orig })) return false;
   const f = skapaFisk(sp, storlek, look, orig); S.hink.unshift(f); registrera(f); ritaAllt(); return true;
 }
-window.SPEL = { get S() { return S; }, spara, geFisk, saljEffekt, fiskbild, fiskNamn, chips, postKlass, ritaPengar, ritaHink, ritaAllt, toast, kr, vikt, esc, SP, LJ, burst, centrum, passa };
+window.SPEL = { get S() { return S; }, spara, geFisk, saljEffekt, fiskbild, fiskFil, fiskNamn, chips, postKlass, ritaPengar, ritaHink, ritaAllt, toast, kr, vikt, esc, SP, LJ, burst, centrum, passa };
 
 ritaAllt();
 }

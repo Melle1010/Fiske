@@ -46,7 +46,7 @@ const heltal = (x, max) => Number.isFinite(x) ? Math.min(max, Math.floor(x)) : 0
 // ett eget liveevent. g.start = när det börjar (ms), saknas = nu. Kommer spelaren in senare är bara resten kvar.
 function event(typ, g) {
   const nu = Date.now(), start = Number.isFinite(g.start) ? g.start : nu;
-  const e = { id: g.id, typ, start: new Date(start).toISOString(), timmar: heltal(g.minuter, 525600) / 60, procent: heltal(g.procent, 10000), ...(g.boss && { boss: g.boss }), ...(g.omrade && { omrade: g.omrade }), ...(g.visa === false && { visa: false }) };
+  const e = { id: g.id, typ, start: new Date(start).toISOString(), timmar: heltal(g.minuter, 525600) / 60, procent: heltal(g.procent, 10000), ...(g.boss && { boss: g.boss }), ...(g.niva && { niva: g.niva }), ...(g.omrade && { omrade: g.omrade }), ...(g.visa === false && { visa: false }) };
   if (window.LIVE.tolka({ event: [e] }).length) S().egnaEvent = [...levande(S().egnaEvent), e];
   window.LIVE.egna = S().egnaEvent;
 }

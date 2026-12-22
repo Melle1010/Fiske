@@ -97,6 +97,7 @@
   const ACKORD = [{ bas: 73.42, steg: MOLL, over: [220, 293.66, 349.23] }, { bas: 58.27, steg: DUR, over: [233.08, 293.66, 349.23] },
     { bas: 49, steg: MOLL, over: [196, 293.66, 466.16] }, { bas: 55, steg: [0, 0, 1, 0, 0, 1, 4, 1], over: [220, 277.18, 329.63] }];
   const M = { buss: null, nasta: 0, n: 0, niva: 0 };
+  let aska0 = -9;
   // stråke: två sågtandade toner som skaver lite mot varandra, genom ett filter som tar bort det vassa
   function strakP(vid, f, dur, vol, ljus, a) {
     const g = AC.createGain(), fi = AC.createBiquadFilter(); fi.type = 'lowpass'; fi.frequency.value = ljus; fi.Q.value = .6;
@@ -110,7 +111,8 @@
     o.connect(g).connect(M.buss); o.start(vid); o.stop(vid + .55);
   }
   // Anropas varje bild. niva: 0 = tyst, 1 = väntar på att bossen ska nappa (bara långa stråkar), 2 = kampen. trott = 0 till 1, hur trött bossen är: då blir klangen ljusare
-  function musik(niva, trott) {
+  // bossNiva 3: samma musik med en mörk ton underst och tätare pukor
+  function musik(niva, trott, bossNiva) {
     if (!niva && !M.niva) return;
     const t = AC.currentTime;
     if (!M.buss) { M.buss = AC.createGain(); M.buss.gain.value = 0; M.buss.connect(ut); }
@@ -125,14 +127,23 @@
       if (niva < 2) { if (!i) pukaP(v, .12); continue; }
       const bas = A.bas * 2 ** (A.steg[i] / 12);
       for (const [okt, vol] of [[2, .05], [4, .042]]) strakP(v, bas * okt, TAKT * .92, i % 4 ? vol * .7 : vol, 700 + trott * 600, .02);      // basgången, och samma en oktav upp för små högtalare
-      if (i === 0 || i === 3 || i === 6) pukaP(v, i ? .11 : .18);
+      if (i === 0 || i === 3 || i === 6) pukaP(v, i ? .11 : .18); else if (bossNiva === 3 && i !== 4) pukaP(v, .06);
+      if (bossNiva === 3 && !i) strakP(v, A.bas, TAKT * 7.6, .03, 420, .2);                                               // nivå 3: en mörk ton underst
       if (trott > .5 && i % 2) strakP(v, A.over[(i >> 1) % 3] * 2, TAKT * .8, .012, 1500, .03);                       // sista delen: lite högre toner emellan
     }
   }
 
   const LJUD = {
     ctx,
-    bossMusik: kor((niva, trott) => musik(niva, trott || 0)),
+    bossMusik: kor((niva, trott, bossNiva) => musik(niva, trott || 0, bossNiva || 1)),
+    // bossarna på nivå 2 och 3 (bosseffekter.js): elden flammar till, isen spricker, strömmen slår. s = styrka
+    bossEffekt: kor((sort, s) => {
+      if (sort === 'eld') { brusP(0, .7 * s + .2, { typ: 'bandpass', f1: 260, fm: 900, f2: 200, q: .7, vol: .16 * s, a: .12, mitt: .3 }); for (let i = 0; i < 6; i++) klick(r(.05, .7), r(1800, 3400), .03); }
+      else if (sort === 'is') { for (let i = 0; i < 7; i++) metall(r(0, .32), r(2100, 4600), .016 * s, r(.2, .5), [1, 2.41, 3.9]); brusP(0, .16, { typ: 'highpass', f1: 5200, f2: 2600, q: .6, vol: .07 * s, a: .002 }); }
+      else { for (let i = 0; i < 9; i++) brusP(i * .035 + r(0, .02), .03, { typ: 'bandpass', f1: r(2400, 6500), q: 2.5, vol: .1 * s, a: .001 }); tonP(0, 98, 62, .4, 'sawtooth', .03 * s, .005); }
+    }),
+    // åskan långt borta, högst var sjätte sekund
+    aska: kor(s => { if (AC.currentTime - aska0 < 6) return; aska0 = AC.currentTime; brusP(.25, 2.2, { typ: 'lowpass', f1: 420, fm: 180, f2: 70, q: .6, vol: .2 * s, a: .08, mitt: .3 }); brusP(.9, 1.7, { typ: 'lowpass', f1: 150, f2: 60, q: .6, vol: .16 * s, a: .3 }); }),
     // spöet svischar och linan rusar ut från rullen
     kast: kor(() => {
       sus(0, 0.32, 350, 2600, 700, 0.22);

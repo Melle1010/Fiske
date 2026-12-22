@@ -9,7 +9,7 @@ import * as THREE from './tre.js';   // three.js r188 (MIT), bara de delar som a
 
 const B = () => window.__bat;
 const scen = document.querySelector('.bat-scen');
-if (scen) start();
+if (scen && window.Spomodell) start();      // saknas spöna (webbläsaren kan ha en äldre index.html precis efter en uppdatering) fiskar man i 2D-vyn som vanligt
 
 function start() {
 THREE.ColorManagement.enabled = false;        // färgerna skrivs som de ska synas (samma som 2D-shadern)
@@ -549,18 +549,21 @@ function byggBat(info) {
 // gubben ovanifrån (syns bara i början och slutet av kameraåket, medan man ser båten uppifrån)
 const GUBBE = { siktar: [230, 145, 170, 50], kastar: [280, 110, 45, 50], vantar: [285, 120, 45, 50], drillar: [270, 170, 50, 50], sitter: [120, 90, 45, 45] };
 const gubbTex = {};
-const tl = new THREE.TextureLoader();
-for (const k in GUBBE) { gubbTex[k] = tl.load('img/gubbe/' + k + '.webp'); }
+function gubbTextur(k) {                    // samma bild som i 2D-vyn, med det spö man har (bat.js)
+  const im = B().gubbBild && B().gubbBild(k), g = gubbTex[k]; if (!im || (g && g.image === im)) return g;
+  if (g) g.dispose();
+  const t = gubbTex[k] = new THREE.CanvasTexture(im); t.anisotropy = 4; return t;
+}
 const gubbe = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }));
 gubbe.renderOrder = 2; tona(gubbe.material); scene.add(gubbe);
 let gubbBild = '';
 function stallGubbe(k) {
+  const tex = gubbTextur(k); if (!gubbe.material.map !== !tex) gubbe.material.needsUpdate = true;
+  gubbe.material.map = tex || null;
   if (k === gubbBild) return; gubbBild = k;
   const [w, h, cx, cy] = GUBBE[k];
   gubbe.geometry.dispose();
   gubbe.geometry = new THREE.PlaneGeometry(w / 100, h / 100).rotateX(-Math.PI / 2).translate((w / 2 - cx) / 100, 0, (h / 2 - cy) / 100);
-  if (!gubbe.material.map) gubbe.material.needsUpdate = true;
-  gubbe.material.map = gubbTex[k];
 }
 
 // ---------- spöet och händerna (sitter fast i kameran) ----------
@@ -579,34 +582,23 @@ const byxTex = () => tyg(128, x => {
   x.fillStyle = '#6d5231'; x.fillRect(0, 0, 128, 128);
   for (let i = 0; i < 128; i++) for (let j = 0; j < 128; j += 2) { x.fillStyle = `rgba(${(i + j) % 6 < 3 ? '255,235,200' : '0,0,0'},${.03 + .06 * hash(i, j)})`; x.fillRect(i, j, 1, 2); }
 });
-const hand = new THREE.Group(); scene.add(hand);
-const SPO_N = 24;
-const spoG = new THREE.BufferGeometry();
-const spoPos = new Float32Array((SPO_N + 1) * 7 * 3), spoCol = new Float32Array((SPO_N + 1) * 7 * 3);
-{
-  const idx = [];
-  for (let i = 0; i < SPO_N; i++) for (let k = 0; k < 6; k++) { const a = i * 7 + k, b = a + 7; idx.push(a, b, a + 1, a + 1, b, b + 1); }
-  spoG.setIndex(idx);
-  spoG.setAttribute('position', new THREE.BufferAttribute(spoPos, 3));
-  spoG.setAttribute('color', new THREE.BufferAttribute(spoCol, 3));
-  spoG.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(spoPos.length), 3));   // måste finnas från början (räknas om i uppdateraSpo)
-  for (let i = 0; i <= SPO_N; i++) {
-    const kork = i / SPO_N < .14, c = kork ? [.72, .55, .36] : i % 6 === 0 && i < SPO_N * .8 ? [.85, .8, .7] : [.16, .22, .20];
-    for (let k = 0; k < 7; k++) spoCol.set(c, (i * 7 + k) * 3);
+// spöet man har (spomodell.js). Det byggs om när man får ett nytt, och böjs av grafikkortet längs kurvan från uppdateraSpo
+const SM = window.Spomodell, spoMat = SM.material(THREE), SU = spoMat.uniforms; SU.uSol.value = SOL; SU.uTon.value = ton;      // följer dag och natt (uppdateraLjus)
+const spo = new THREE.Mesh(new THREE.BufferGeometry(), spoMat), spoLina = new THREE.Line(new THREE.BufferGeometry(), SM.linjemat(THREE, spoMat));
+for (const o of [spo, spoLina]) { o.frustumCulled = o.visible = false; scene.add(o); }
+let spoNu = null, spoKoll = true, spoJobb = null, vevFart = 0;
+if (window.utrustning) window.utrustning.vidAndring(() => { spoKoll = true; });
+function byggSpo(tid) {                     // tid: bygg bara så länge den är sann (i bakgrunden, forbered), annars klart på en gång
+  const id = window.utrustning ? window.utrustning.spo().id : 'bambu'; if (spoNu && spoNu.id === id) { spoKoll = false; spoJobb = null; return; }
+  if (!spoJobb || spoJobb.id !== id) spoJobb = { id, steg: SM.byggSteg(THREE, id) };
+  while (!tid || tid()) {
+    const r = spoJobb.steg.next(); if (!r.done) continue;
+    spo.geometry.dispose(); spoLina.geometry.dispose();
+    spoNu = r.value; spo.geometry = spoNu.geo; spoLina.geometry = spoNu.lina; spoKoll = false; spoJobb = null;
+    SU.uRull.value = spoNu.rull; if (spoNu.axel) SU.uAxel.value.set(...spoNu.axel);
+    return;
   }
 }
-const spo = new THREE.Mesh(spoG, new THREE.MeshLambertMaterial({ vertexColors: true }));
-spo.frustumCulled = false; scene.add(spo);
-const rulle = new THREE.Group();
-{
-  const m = new THREE.MeshLambertMaterial({ color: 0x3a3f45 });
-  const sp = new THREE.Mesh(new THREE.CylinderGeometry(.024, .024, .022, 16).rotateZ(Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0xb9bec4 }));
-  sp.position.set(0, -.045, 0);
-  const fot = new THREE.Mesh(new THREE.BoxGeometry(.008, .035, .015).translate(0, -.02, 0), m);
-  const vev = new THREE.Mesh(new THREE.BoxGeometry(.035, .006, .006).translate(.03, -.045, 0), m);
-  rulle.add(sp, fot, vev);
-}
-scene.add(rulle);
 const JACKA = new THREE.MeshLambertMaterial({ map: rutigTex(), emissive: 0x1c0605 });
 const skalaUv = (g, u, v) => { const a = g.attributes.uv.array; for (let i = 0; i < a.length; i += 2) { a[i] *= u; a[i + 1] *= v; } return g; };
 const arm = new THREE.Group();
@@ -614,8 +606,7 @@ const arm = new THREE.Group();
   const jacka = JACKA, hud = new THREE.MeshLambertMaterial({ color: 0xf0b890, emissive: 0x3a2014 });
   const arm1 = new THREE.Mesh(skalaUv(new THREE.CapsuleGeometry(.075, .5, 8, 20), 4, 4), jacka); arm1.name = 'arm';
   const arm2 = new THREE.Mesh(arm1.geometry, jacka); arm2.name = 'overarm';
-  const n1 = new THREE.Mesh(new THREE.SphereGeometry(.045, 14, 10).scale(1.05, .9, 1.3), hud); n1.name = 'hand';
-  
+  const n1 = new THREE.Mesh(new THREE.SphereGeometry(.045, 14, 10).scale(1.05, .9, 1.3), hud); n1.name = 'hand';      // en enkel boll, med flit (Melvin 2026-12-22)
   const mudd = new THREE.Mesh(new THREE.CylinderGeometry(.068, .068, .05, 14), new THREE.MeshLambertMaterial({ color: 0x2a2224 })); mudd.name = 'mudd';
   arm.add(arm1, arm2, n1, mudd);
 }
@@ -750,7 +741,8 @@ const gubbDel = (() => {
   return {
     sitter: bygg([...kropp, ...armar(s => [.38, .5, s * .13], .1)]),
     fiskar: bygg([...kropp, ...armar(s => s > 0 ? [.5, .72, .05] : [.36, .66, .02], .14)]),
-    spo: bygg([[ror([-.2, 0, 0], [.25, 0, 0], .02, .018), [.72, .55, .36]], [ror([.25, 0, 0], [2.7, 0, 0], .014, .006), [.16, .2, .2]]]),
+    spo: bygg([[ror([-.2, 0, 0], [.28, 0, 0], .019, .017), [.76, .58, .38]], [ror([.01, 0, 0], [.14, 0, 0], .021, .021), SVART], [ror([.28, 0, 0], [1.2, 0, 0], .012, .009), [.09, .5, .52]], [ror([1.2, 0, 0], [2.7, 0, 0], .009, .004), [.09, .5, .52]],
+      [ror([.07, -.015, 0], [.06, -.06, 0], .009, .011), SVART], [boll(.034, .05, -.08, 0, 1.25, 1, .8), [.2, .22, .25]], [ror([.08, -.08, 0], [.14, -.08, 0], .029, .027), [.85, .87, .84]], [ror([.05, -.08, 0], [.05, -.08, -.06], .008, .008), GRA]]),
     aror: [ara(-1), ara(1)],
   };
 })();
@@ -874,6 +866,7 @@ function storlek() {
   const bw = Math.max(1, Math.round(w * dpr / 2)), bh = Math.max(1, Math.round(h * dpr / 2));
   spegel.setSize(bw, bh);
   vatten.material.uniforms.uRes.value.set(w * dpr, h * dpr);
+  SU.uPx.value = 1.1 * Math.tan(THREE.MathUtils.degToRad(kamera.fov) / 2) / Math.max(1, h * dpr);      // en halv pixel på en meters håll
   return { w, h };
 }
 let mat = { w: 1, h: 1 };
@@ -965,7 +958,8 @@ function laseStod(mjukt) {      // mjukt: kameran vrider sig dit (nytt kast meda
 // våghöjd vid flötet (enkla dyningar, ungefär som vattnets normalkarta)
 const vag = (x, y, t) => Math.sin(x * .9 + t * 1.6) * .025 + Math.sin(y * 1.3 - t * 1.25) * .02 + Math.sin((x + y) * 2.1 + t * 2.4) * .01;
 
-function uppdateraSpo(t, f, fas, ft, bort, ner) {       // bort: hur långt från kroken man tittar (radianer), ner = 0–1: gubben tappar spöet neråt (hajen)
+const HAND_S = .245;                        // var på spöet handen håller (meter från knoppen)
+function uppdateraSpo(t, dt, fas, ft, bort, ner) {       // bort: hur långt från kroken man tittar (radianer), ner = 0–1: gubben tappar spöet neråt (hajen)
   // spöet i kroppens koordinater: handtaget nere till höger, toppen ut och upp mot vattnet
   // handtaget så långt ut till höger som skärmen tillåter (stående mobil är smal)
   const th = Math.tan(THREE.MathUtils.degToRad(kamera.fov) / 2), tw = th * kamera.aspect;
@@ -978,31 +972,22 @@ function uppdateraSpo(t, f, fas, ft, bort, ner) {       // bort: hur långt frå
   else if (fas === 'drillar') { lyft = .78 + Math.sin(t * 6.1) * .05; bojd = .32 + Math.sin(t * 9.3) * .07; sid = -.1 + Math.sin(t * 3.7) * .08; }
   else if (fas === 'upp') { const k = klamp(ft / 2, 0, 1); lyft = lerp(.8, 1.05, mjuk(Math.min(1, k * 2))); bojd = .25 * (1 - k); }
   else if (fas === 'boss') ({ lyft, bojd, sid } = window.Boss.spo(t));
-  const dir = V3(sid, lyft, -1).normalize();
-  const L = 2.5;
-  const topp0 = grepp.clone().addScaledVector(dir, L);
-  // böj: toppen dras ner mot linan
-  const topp = topp0.clone().add(V3(0, -bojd * 1.1, -bojd * .2));
-  const mitt = grepp.clone().addScaledVector(dir, L * .55).add(V3(0, -bojd * .2, 0));
-  const kb = sstep(.12, .55, bort);          // tittar man runt kortas spöets ände bakom handen, annars sticker den ut genom armen
-  const kurva = new THREE.QuadraticBezierCurve3(grepp.clone().addScaledVector(dir, -.35), mitt, topp);
-  const ax = V3(0, 0, 0), ay = V3(0, 0, 0), tang = V3(0, 0, 0), pt = V3(0, 0, 0), UPP = V3(0, 1, 0);
-  for (let i = 0; i <= SPO_N; i++) {
-    const u = Math.max(i / SPO_N, .056 * kb); kurva.getPoint(u, pt); kurva.getTangent(u, tang);
-    ax.crossVectors(tang, UPP).normalize(); ay.crossVectors(ax, tang).normalize();
-    const r = u < .14 ? .017 : lerp(.011, .0025, (u - .14) / .86);
-    for (let k = 0; k < 7; k++) {
-      const a = k / 6 * 6.2832;
-      tmp2.copy(pt).addScaledVector(ax, Math.cos(a) * r).addScaledVector(ay, Math.sin(a) * r).applyQuaternion(kropp.quaternion).add(kropp.position).toArray(spoPos, (i * 7 + k) * 3);
-    }
-  }
-  spoG.attributes.position.needsUpdate = true; spoG.computeVertexNormals();
-  // rullen under handtaget
-  const rp = kurva.getPoint(.2); kurva.getTangent(.2, tang);
-  rulle.position.copy(fastIKroppen(rp));
-  rulle.quaternion.copy(kropp.quaternion).multiply(new THREE.Quaternion().setFromUnitVectors(V3(1, 0, 0), tang));
+  const dir = V3(sid, lyft, -1).normalize(), start = grepp.clone().addScaledVector(dir, -.35), L = SM.LANG;
+  // under last dras toppen ner mot linan. Handtaget står nästan rakt och böjen blir större ju längre ut man kommer
+  bojd *= spoNu.bojning;
+  const ned = V3(0, -bojd * 1.1, -bojd * .2), topp = start.clone().addScaledVector(dir, L).add(ned);
+  const p1 = start.clone().addScaledVector(dir, L / 3), p2 = start.clone().addScaledVector(dir, L / 1.5).addScaledVector(ned, .16);
+  [start, p1, p2, topp].forEach((q, i) => SU['u' + 'ABCD'[i]].value.copy(fastIKroppen(q)));
+  const UPP = V3(0, 1, 0);
+  const kb = sstep(.12, .55, bort);          // så mycket man tittar runt
+  SU.uKap.value = .16; SU.uT.value = t;      // spöets ände bakom handen kapas, annars sticker den ut genom armen
+  // rullen vevar in lina medan man drar
+  const vevar = fas === 'drillar' ? 8 + Math.sin(t * 2.6) * 4 : fas === 'boss' && window.Boss.strid && window.Boss.strid.lage === 'drar' ? 11 : 0;
+  vevFart += (vevar - vevFart) * Math.min(1, dt * 7); SU.uVev.value = (SU.uVev.value + vevFart * dt) % 6.2832;
   // armen och handen som håller handtaget
-  const hp = kurva.getPoint(.07);
+  const u = HAND_S / L, w = 1 - u;            // punkten på kurvan och åt vilket håll den går där (samma kurva som i spomodell.js)
+  const hp = V3(0, 0, 0).addScaledVector(start, w * w * w).addScaledVector(p1, 3 * w * w * u).addScaledVector(p2, 3 * w * u * u).addScaledVector(topp, u * u * u);
+  const tang = V3(0, 0, 0).addScaledVector(p1.clone().sub(start), w * w).addScaledVector(p2.clone().sub(p1), 2 * w * u).addScaledVector(topp.clone().sub(p2), u * u).normalize();
   // rakt fram syns bara en bit av underarmen; tittar man runt (kb) får armen en armbåge och sitter fast i axeln
   const rak = grepp.clone().add(V3(.26, -.62, .5));
   const axel = rak.clone().lerp(V3(.24, -.3, .12), kb), armbage = rak.clone().lerp(hp, .45).lerp(V3(grepp.x + .22, -.6, -.2), kb), riktn = hp.clone().sub(armbage);
@@ -1035,6 +1020,7 @@ function forbered(b) {
     return;
   }
   byggBojar();
+  if (spoKoll) { byggSpo(tid); return; }
   const bn = b.batNu(); if (bn.bild !== batId) { byggBat(bn); return; }
   if (b.mal || b.hall || b.bat.v > 8) { return; }         // resten väntar tills båten ligger still
   const x = b.bat.x * U, y = b.bat.y * U;
@@ -1048,14 +1034,14 @@ function forbered(b) {
   if (varm === 0 && window.Boss && !bossen) { byggBoss(); return; }      // även utan event: en sagofisk kan nappa när som helst (saga.js)
   if (varm !== 1 && window.Boss && window.Boss.nu && (!bossen || bossen.nytt())) { byggBoss(); varm = 0; return; }   // eventet kan ha börjat efter det andra
   if (varm === 0) {                         // grafikkortets program byggs i förväg (annars hackar det vid första kastet)
-    varm = 1;
+    varm = 1; stallGubbe('sitter');
     for (const o of speglas) o.material = o.userData.spegel;
     const a = R.compileAsync(scene, kamera);
     for (const o of speglas) o.material = o.userData.vanlig;
     Promise.all([a, R.compileAsync(scene, kamera)]).catch(() => {}).then(() => { varm = 2; });
   } else if (varm === 2 && batKlar) {       // en osynlig bild, så att allt ligger klart i grafikminnet
     varm = 3;
-    for (const k in gubbTex) if (gubbTex[k].image) R.initTexture(gubbTex[k]);
+    for (const k of ['siktar', 'kastar', 'sitter']) { const g = gubbTextur(k); if (g) R.initTexture(g); }
     uppdateraLjus(); kamera.position.set(x, OGA, y); kamera.rotation.set(-.4, 0, 0);
     batGrupp.position.set(x, 0, y); himmel.position.copy(kamera.position);
     R.setScissor(0, 0, 8, 8); R.setScissorTest(true);
@@ -1112,6 +1098,7 @@ function uppdatera(t, dt) {
   const km = Math.min(1, dt * 2.5);
   stod.x += (stodMal.x - stod.x) * km; stod.y += (stodMal.y - stod.y) * km; stod.a += vinkel(stodMal.a - stod.a) * km;
 
+  if (spoKoll || !spoNu) byggSpo();
   uppdateraLjus();
 
   // ---------- kameran ----------
@@ -1159,13 +1146,13 @@ function uppdatera(t, dt) {
   const gk = fas === 'napp' || fas === 'upp' ? 'vantar' : fas === 'boss' ? 'drillar' : GUBBE[fas] ? fas : 'sitter';
   stallGubbe(gk);
   gubbe.position.set(stod.x + Math.cos(stod.a) * .2, .75, stod.y + Math.sin(stod.a) * .2); gubbe.rotation.set(0, -stod.a, 0);
-  gubbe.material.opacity = 1 - sstep(.25, .5, p); gubbe.visible = gubbe.material.opacity > .01;
+  gubbe.material.opacity = gubbe.material.map ? 1 - sstep(.25, .5, p) : 0; gubbe.visible = gubbe.material.opacity > .01;
   // spöet, handen och linan syns när man är nere
   const nere = p > .8;
-  spo.visible = rulle.visible = arm.visible = nere;
+  spo.visible = spoLina.visible = arm.visible = nere;
   egenKropp.visible = nere && bort > .1;     // syns aldrig när man tittar mot kroken
   egenKropp.position.set(stod.x, hiv, stod.y); egenKropp.rotation.set(0, -stod.a, 0);
-  const topp = nere ? uppdateraSpo(t, f, fas, fasT, bort, hajLage ? hajLage.spoNer : 0) : tmp3;
+  const topp = nere ? uppdateraSpo(t, dt, fas, fasT, bort, hajLage ? hajLage.spoNer : 0) : tmp3;
 
   // flötet
   let fp = null, dopp = 0;
@@ -1269,7 +1256,7 @@ function rita() {
   // spegelbilden: hela världen speglad i vattenytan, ritad från samma kamera (halv upplösning)
   const fv = foto.visible;
   vatten.visible = false; gubbe.visible = false; foto.visible = false;
-  const dolda = [spo, rulle, arm, lina, egenKropp];
+  const dolda = [spo, spoLina, arm, lina, egenKropp];
   const synligt = dolda.map(o => o.visible); dolda.forEach(o => { o.visible = false; });
   for (const o of speglas) o.material = o.userData.spegel;
   scene.scale.y = -1;

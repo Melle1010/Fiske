@@ -5,6 +5,8 @@
 # Kör: python3 rita_gubbe.py A|B|C STATE [utmapp]
 #   A = Sydväst (gul oljerock), B = Keps och flytväst, C = Mössa och rutig jacka
 #   STATE = sitter, ror, siktar, kastar, vantar, drillar, fangst
+# Med UTAN_SPO=1 ritas gubben utan spö, plus ett lager med det som ska ligga ovanpå spöet (händer och ärmar): gubbe-C-siktar-over.png.
+# Spöet i spelet är en egen bild per spö (img/gubbe/spo/, tas av spon/bilder.cjs) som läggs mellan de två.
 import sys, os, json
 import numpy as np
 from scipy import ndimage as ndi
@@ -213,8 +215,10 @@ def spo(punkter, tjock=(1.3, .45)):
         r1 = tjock[0] + (tjock[1] - tjock[0]) * acc / tot
         lem(punkter[i], punkter[i + 1], r0, r1, SPO, 1.3, 90, .08, tj=3)
 
+UTAN_SPO = bool(os.environ.get('UTAN_SPO')); LINJE = []     # LINJE: punkter längs spöet, för att veta vad som ligger ovanpå det
 def rakt_spo(bak, topp, korklangd=26):
     bx, by, bz = bak; tx, ty, tz = topp
+    if UTAN_SPO: LINJE.extend([bak, topp]); return
     L = np.hypot(tx - bx, ty - by)
     ux, uy, uz = (tx - bx) / L, (ty - by) / L, (tz - bz) / L
     p = lambda s: (bx + ux * s, by + uy * s, bz + uz * s)
@@ -288,14 +292,16 @@ elif STATE == 'drillar':
     fotter_staende(10)
     torso(-8, 84 + U)
     # handtaget mot magen, spöet böjt mot fisken som drar åt sidan
-    lem((0, 12, 120), (26, 16, 140), 1.9, 1.7, KORK, .3, 15, .03, tj=4)
-    klot((12, 19, 128), 3.4, srgb(60, 64, 70), 1.2, 80, .2)
-    klot((12, 19, 131), 1.6, srgb(170, 172, 176), 1.4, 100, .5)
     P0, P1, P2 = np.array([26, 16, 140.]), np.array([120, 26, 200.]), np.array([168, 70, 165.])
     pts = [tuple((1 - t) ** 2 * P0 + 2 * (1 - t) * t * P1 + t * t * P2) for t in np.linspace(0, 1, 14)]
-    spo(pts)
-    lina(pts[-1], (215, 118, 60))
-    arm(-1, (-8, -20, 94 + U), (14, -16, 128), (38, 10, 146))
+    if UTAN_SPO: LINJE = [(0, 12, 120)] + pts
+    else:
+        lem((0, 12, 120), (26, 16, 140), 1.9, 1.7, KORK, .3, 15, .03, tj=4)
+        klot((12, 19, 128), 3.4, srgb(60, 64, 70), 1.2, 80, .2)
+        klot((12, 19, 131), 1.6, srgb(170, 172, 176), 1.4, 100, .5)
+        spo(pts)
+        lina(pts[-1], (215, 118, 60))
+    arm(-1, (-8, -20, 94 + U), (14, -16, 128), (38, 12 if UTAN_SPO else 10, 146))
     arm(1, (-8, 20, 94 + U), (-2, 34, 124), (16, 18, 136))
     huvud(-6, 104 + U)
 elif STATE == 'fangst':
@@ -346,6 +352,14 @@ def spara(rgb_, alfa_, namn_):
     a = np.maximum(arr[..., 3:4], 1)
     arr[..., :3] = np.clip(arr[..., :3] * 255 / a, 0, 255)
     Image.fromarray(arr.astype(np.uint8), 'RGBA').save(os.path.join(UT, namn_))
+if UTAN_SPO and LINJE:
+    # det som ligger högre än spöet, i närheten av det
+    over = np.zeros((H, W), bool)
+    for (ax, ay, az), (bx, by, bz) in zip(LINJE, LINJE[1:]):
+        dx, dy = bx - ax, by - ay
+        t_ = np.clip(((X - ax) * dx + (Y - ay) * dy) / (dx * dx + dy * dy), 0, 1)
+        over |= (np.hypot(X - ax - t_ * dx, Y - ay - t_ * dy) < 11) & (Hg > az + (bz - az) * t_)
+    spara(rgb, over & ALFA, f'gubbe-{VAR}-{STATE}-over.png')
 if FISK_POS is not None and os.environ.get('LAGER'):
     spara(rgb, alfa, f'gubbe-{VAR}-{STATE}-utan-fisk.png')
     spara(rgb, HAND, f'gubbe-{VAR}-{STATE}-hander.png')

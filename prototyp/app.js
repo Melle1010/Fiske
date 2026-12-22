@@ -319,9 +319,10 @@ function bossFisk(b, id, niva) {
   f.boss = b.id; if (niva > 1) f.bossNiva = niva;      // saknas = nivå 1, eller fångad innan det fanns nivåer
   return f;
 }
-// En sagofisk som är uppe (b = raden i saga.js). Den har inga varianter. Vikten och värdet bestämdes när den nappade (S.sagaNu.fro)
-function sagoFisk(b) {
-  const slump = window.Boss.slump('saga' + (S.sagaNu && S.sagaNu.fro)), f = skapaFisk(b.id, 'normal', 'vanlig', 'vanlig');
+// En sagofisk som är uppe (b = raden i saga.js). Den har inga varianter. Vikten och värdet bestämdes när den nappade (S.sagaNu.fro), eller av
+// eventet och spelaren om den var boss på kartan (id = eventet), så att det inte går att ladda om spelet och få ett nytt värde
+function sagoFisk(b, id) {
+  const slump = window.Boss.slump('saga' + (id ? id + (S.profil && (S.profil.id || S.profil.start)) : S.sagaNu && S.sagaNu.fro)), f = skapaFisk(b.id, 'normal', 'vanlig', 'vanlig');
   f.kg = b.min + (b.max - b.min) * slump();
   f.pris = Math.round(BOSS_SNITT(window.PROFIL ? window.PROFIL.level : 1) * window.Saga.VARDE * (.7 + .6 * slump()) * (window.LIVE ? window.LIVE.mer('pris') : 1) / 10) * 10;
   return f;
@@ -517,7 +518,7 @@ async function visaFangst(f, n, nya) {
     // fortfarande upp väntar kortet tills hela priset har visats
     el.querySelector('[data-a=behall]').onclick = async () => {
       if (valt) return; valt = true;
-      if (sp.saga) delete S.sagaNu;            // nu är den fångad på riktigt (saga.js)
+      if (sp.saga) window.Saga.klar();         // nu är den fångad på riktigt
       LJ.behall();
       S.hink.unshift(f); spara(); dagbok('behall', f);
       await visaPris();
@@ -530,7 +531,7 @@ async function visaFangst(f, n, nya) {
     };
     el.querySelector('[data-a=salj]').onclick = async e => {
       if (valt) return; valt = true;
-      if (sp.saga) delete S.sagaNu;
+      if (sp.saga) window.Saga.klar();
       const knapp = e.currentTarget, mynten = betala(f.pris); dagbok('salj', f, 'kort');
       await visaPris();
       mynten(knapp);

@@ -13,6 +13,7 @@
 
 /* prisrutan: ett sken sveper förbi, och från 2 000 kr blir den guld */
 .fangst-skym .fangst .fakta .varde.vd-pris{position:relative}
+.fangst .fakta .vd-pris small{position:relative;z-index:1}      /* skenet sveper bakom texten, så att ordet Värd alltid syns */
 .vd-pris::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.85) 50%,transparent 65%) no-repeat 180% 0/220% 100%;animation:vd-svep .8s ease-out}
 .vd-p3::after,.vd-p4::after,.vd-p5::after{animation:vd-svep 2.6s ease-in-out infinite}
 @keyframes vd-svep{0%{background-position:180% 0}60%,100%{background-position:-80% 0}}

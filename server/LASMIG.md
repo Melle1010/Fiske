@@ -11,11 +11,13 @@ kvar på GitHub Pages.
 - `src/bottar.js`: de femton bottarna, se nedan. `src/rutter.js`: deras fiskeplatser och rutter, skapad av `verktyg/rutter.mjs`.
 - `src/platser.js`: guld- och diamantplatserna, se nedan. `src/platsdata.js`: ställena där de kan dyka upp, skapad av
   `verktyg/platser.mjs`.
+- `src/bossar.js`: bossarna, se nedan. `src/bossdata.js`: ställena och bottarnas vägar dit, skapad av `verktyg/bossar.mjs`.
 - `../prototyp/online.js`: spelets del. Ansluter tyst 1,5 s efter start. Går det inte fortsätter spelet som single player, och
   nya försök görs efter 3 s, 6 s, 12 s … som mest var femte minut.
 - `test.mjs`: test av servern, se överst i filen. `namntest.mjs`: test av namnfiltret, även mot alla namn som spelet kan slumpa.
   `botttest.mjs`: kör bottarna i många timmar och kollar att de håller sig på vattnet och i öppna områden (behöver ingen server).
   `platstest.mjs`: guld- och diamantplatserna, och att de är lika sällsynta som förut (behöver ingen server).
+  `bosstest.mjs`: att servern och spelet alltid menar samma boss på samma ställe (behöver ingen server).
 
 ## Prova på den egna datorn
 
@@ -31,6 +33,8 @@ loggar in där den var sist. De byts en i taget. De har olika favoritsjöar, tem
 
 - Finns det en guld- eller diamantplats i närheten (`SER`) åker de dit och fiskar upp den, oftast en bott per plats (`DELAR`). Det tar
   inget från spelarna. Vägarna dit står i `src/platsvagar.js`, skapad av `verktyg/platsvagar.mjs`.
+- Är en boss framme åker de dit på samma sätt, högst tre åt gången (`VID_BOSS`). De märker den vid olika tid (`BOSS_DROJ`), kämpar 2 till 4 gånger
+  i ungefär en minut (`FORSOK`, `KAMP`) och åker sedan vidare. Varje bott fångar samma boss högst en gång. En bott som inte har öppnat området hittar bossen i Hemsjön, precis som en spelare.
 - Level, båt och öppna områden följer av hur många timmar en bott har "spelat". `start` i `BOTTAR` är timmarna från början och
   `takt` hur snabbt den kommer framåt. `tak` är så långt den kommer som mest, och alla tak ligger under Fjällsjön. Höj `OMGANG` om
   alla ska börja om från `start`. Siffrorna för vad man hinner på en timme kommer från `balans/simulera.js`.
@@ -38,8 +42,8 @@ loggar in där den var sist. De byts en i taget. De har olika favoritsjöar, tem
 - Är någon alltid inne går det långsammare framåt efter 3 timmar, annars hade alla nått sina tak efter några dagar.
 - Timmarna sparas i objektets lagring (nyckeln `bottar`) var femte minut och när den sista spelaren går.
 - Namnrutan i spelet visar inte att det är en bott. `VISA_BOTT = true` visar "Bott" före leveln.
-- Har kartan ändrats: `node verktyg/rutter.mjs` (ungefär två minuter), `node verktyg/platser.mjs`, `node verktyg/platsvagar.mjs`, sedan
-  `node botttest.mjs`, och lägg ut servern.
+- Har kartan ändrats: `node verktyg/rutter.mjs` (ungefär två minuter), `node verktyg/platser.mjs`, `node verktyg/platsvagar.mjs`,
+  `node verktyg/bossar.mjs`, sedan `node botttest.mjs` och `node bosstest.mjs`, och lägg ut servern.
 
 ## Guld- och diamantplatserna
 
@@ -71,11 +75,15 @@ något ur ett sparat spel: `gava()` stoppar allt annat, och spelet tar inte emot
 
 Spelet talar om vad det klarar (`kan` i `{ jag }`, `KAN` i `../prototyp/gavor.js`). En gåva som den versionen inte förstår, se `NYARE` i `src/register.js`,
 ligger kvar tills spelaren har laddat om till en nyare. Kommer det en ny sorts gåva: höj `KAN` och lägg till sorten i `NYARE`.
+En boss till en enda spelare kräver 4 (`attGe`).
 
 **Liveevent för alla** ligger i `val.event` och skickas till alla spel när de ansluter och när något ändras:
-`{ event: [[id, typ, procent, visa 1/0, börjar om (s), slutar om (s) eller null]] }`. Listan ersätter den förra. Tiderna är sekunder från nu, eftersom
+`{ event: [[id, typ, procent, visa 1/0, börjar om (s), slutar om (s) eller null, {boss, omrade}]] }` (det sista bara för bossar). Listan ersätter den förra. Tiderna är sekunder från nu, eftersom
 telefonernas klockor går olika. Sorterna och högsta styrkan står i `EVENT` i `src/register.js` och ska vara desamma som i `../prototyp/live.js`.
 Event för en enda spelare är gåvor (`event` och `avsluta`), och hur det har gått syns i spelarens rapport.
+
+**Bossarna** kommer av sig själva var tredje timme. `auto()` i `src/bossar.js` räknar ut samma tider som `auto()` i `../prototyp/boss.js`, och `platsFor()`
+samma ställe. Servern skickar dem inte till spelen, utan behöver dem för bottarna och för listan i dashboarden. Bossar från dashboarden är vanliga event.
 
 **Egna guld- och diamantplatser** ligger i `val.platser` och skickas tillsammans med de vanliga. De kan bara läggas på vatten.
 

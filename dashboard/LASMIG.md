@@ -12,7 +12,8 @@ Utseendet ska vara enkelt, gammaldags och tråkigt (Melvin 2026-12-22): vit bakg
   den 22 december 2026 eller senare.
 - **Bottar:** alla inställningar per bott, logga in och ut, flytta, slå av, lägga till, ta bort och ta tillbaka, och några som gäller alla.
 - **Platser:** alla guld- och diamantplatser på kartan just nu, och egna som man lägger ut och tar bort själv.
-- **Event:** 20 sorters liveevent för alla spelare, med styrka, tid, starttid och en ruta för om spelaren ska se eventet. Färdiga paket och egna sparade.
+- **Event:** 21 sorters liveevent för alla spelare, med styrka, tid, starttid och en ruta för om spelaren ska se eventet. Färdiga paket och egna sparade.
+  Överst ligger Boss, där man väljer vilken och i vilket område. Längre ner står de fyra bossar som kommer av sig själva härnäst.
   Samma lista finns på varje spelares sida och när man ger något till flera.
 - **Statistik:** dag för dag, topplistor, senaste fångster och hur långt spelarna har kommit. Bara riktiga spelare räknas.
 - **Karta** med alla som är inne, och en **logg** över det som är gjort.
@@ -30,6 +31,6 @@ anrop av gratisnivåns 100 000 per dag.
 ## Ändra sidan
 
 1. Ändra `sida.html` och kör `python3 bygg.py`. Den lägger in kartan och namnen på allt i spelet (`speldata.cjs`) och skriver
-   `index.html`. Kör den också om kartan har ändrats eller om det finns nya arter, båtar, spön, beten eller områden.
+   `index.html`. Kör den också om kartan har ändrats eller om det finns nya arter, båtar, spön, beten, områden eller bossar.
 2. Testa: `npx wrangler dev --persist-to /tmp/ny-mapp` i `server/` (tom databas varje gång), sedan `node test.cjs /tmp/bilder` här (behöver Playwright).
 3. Publicera `index.html` som en ny version av samma artifact. Kopplingen som sidan får använda är `mcp: Cloudflare, execute`.

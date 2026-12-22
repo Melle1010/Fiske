@@ -1,9 +1,9 @@
 // Ritar bottarnas fiskeplatser och rutterna mellan dem, och skriver src/rutter.js.
 // Använder spelets egen vägsökning och mjuka kurvor (prototyp/vag.js), så rutterna går där en riktig båt kan åka.
-// Kör när kartan har ändrats: node verktyg/rutter.mjs   och sedan node botttest.mjs
+// Kör när kartan har ändrats: node verktyg/rutter.mjs   och sedan node botttest.mjs. En annan värld: --varld amazonas (se karta.mjs)
 import fs from 'node:fs';
 import vm from 'node:vm';
-import { strandfalt, omradesfalt, OMR, KANT } from './karta.mjs';
+import { strandfalt, omradesfalt, las, serverfil, OMR, FRAN, START, KANT, HEMMA } from './karta.mjs';
 const { bredd, hojd, fritt } = strandfalt(), omrade = omradesfalt();
 const ctx = { window: { addEventListener() {} }, performance: { now: () => 0 }, console }; vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(new URL('../../prototyp/vag.js', import.meta.url), 'utf8'), ctx);
@@ -14,11 +14,16 @@ const runt = (x, y, r) => [0, 1, 2, 3, 4, 5, 6, 7].map(k => omrade(x + Math.cos(
 // Områden som låses upp senare än de två platserna räknas som land, så att ingen rutt behöver gå genom dem
 const sparrad = OMR.map((_, o) => (x, y) => { const f = fritt(x, y); return f > 0 && runt(x, y, 150).some(q => q > o) ? -20 : f; });
 // platsen ska gå att nå från starten i Hemsjön utan att passera ett område som låses upp senare
-const nas = (x, y, o) => { const v = V.hitta(sparrad[o], bredd, hojd, { x: 7000, y: 15600 }, { x, y }, KANT), m = v && v[v.length - 1]; return !!m && Math.hypot(m.x - x, m.y - y) < 30; };
+const nas = (x, y, o) => { const v = V.hitta(sparrad[o], bredd, hojd, START, { x, y }, KANT), m = v && v[v.length - 1]; return !!m && Math.hypot(m.x - x, m.y - y) < 30; };
 
 let fro = 7; const slump = () => { fro = (fro * 48271) % 2147483647; return fro / 2147483647; };
 //             antal platser, minsta avstånd mellan dem, längst från land
-const VILL = [[12, 800, 700], [5, 600, 520], [16, 900, 900], [5, 600, 520], [10, 800, 700], [8, 800, 700], [14, 1100, 900], [12, 1600, 2500]];
+const VILL = !HEMMA ? ytan() : [[12, 800, 700], [5, 600, 520], [16, 900, 900], [5, 600, 520], [10, 800, 700], [8, 800, 700], [14, 1100, 900], [12, 1600, 2500]];
+// i en annan värld: fler platser ju mer vatten området har, och längre ut från land där det är stort
+function ytan() {
+  const { w, h, px } = las('karta.png'), n = OMR.map(() => 0), VE = bredd / w; for (let y = 1; y < h; y += 4) for (let x = 1; x < w; x += 4) if (px[y * w + x]) n[omrade(x * VE, y * VE)] += 16 * VE * VE / 1e6;
+  return n.map(a => [Math.max(5, Math.min(16, Math.round(1.7 * Math.sqrt(a)))), a < 12 ? 600 : a < 60 ? 800 : a < 130 ? 1100 : 1600, a < 12 ? 520 : a < 60 ? 700 : a < 130 ? 1000 : 2500]);
+}
 const platser = [];                                // [x, y, område]
 VILL.forEach(([antal, isar, langst], o) => {
   const har = [];
@@ -57,7 +62,7 @@ function glesa(p, tol) {
 }
 
 // Rutter prövas inom varje område och till området det låses upp från (fran i prototyp/omraden.js)
-const FRAN = [0, 0, 0, 2, 2, 4, 2, 6], alla = [];
+const alla = [];
 platser.forEach((a, i) => {
   const till = o => platser.map((p, j) => [Math.hypot(p[0] - a[0], p[1] - a[1]), j]).filter(([, j]) => platser[j][2] === o && (o !== a[2] || j > i)).sort((x, y) => x[0] - y[0]);
   for (const [, j] of [...till(a[2]).slice(0, 6), ...(a[2] ? till(FRAN[a[2]]).slice(0, 3) : [])]) { const v = vag(a, platser[j]); if (v) alla.push({ i, j, ...v }); }
@@ -80,5 +85,6 @@ export const RUTTER = [
 ${valda.map(r => `  '${[r.i, r.j, [...r.omr].reduce((s, o) => s | 1 << o, 0)].join()} ${r.pts.slice(1, -1).map(p => t(p[0]) + ',' + t(p[1])).join(' ')}',`).join('\n')}
 ];
 `;
-fs.writeFileSync(new URL('../src/rutter.js', import.meta.url), ut);
+fs.mkdirSync(new URL('.', serverfil('rutter.js')), { recursive: true });
+fs.writeFileSync(serverfil('rutter.js'), ut);
 console.log(platser.length, 'platser,', valda.length, 'rutter,', ut.length, 'tecken, längsta', Math.round(Math.max(...valda.map(r => r.langd))));

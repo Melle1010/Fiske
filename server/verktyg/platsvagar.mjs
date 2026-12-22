@@ -1,10 +1,9 @@
 // Räknar ut hur bottarna tar sig till guld- och diamantplatserna: från vilka av bottarnas fiskeställen (src/rutter.js) det går att
 // åka rakt till varje ställe där en plats kan dyka upp (src/platsdata.js). Skriver src/platsvagar.js.
-// Kör efter rutter.mjs och platser.mjs: node verktyg/platsvagar.mjs   och sedan node botttest.mjs
+// Kör efter rutter.mjs och platser.mjs: node verktyg/platsvagar.mjs   och sedan node botttest.mjs. En annan värld: --varld amazonas (se karta.mjs)
 import fs from 'node:fs';
-import { strandfalt, omradesfalt, OMR, KANT } from './karta.mjs';
-import { PLATSER } from '../src/rutter.js';
-import { ZONER } from '../src/platsdata.js';
+import { strandfalt, omradesfalt, serverfil, OMR, KANT } from './karta.mjs';
+const { PLATSER } = await import(serverfil('rutter.js')), { ZONER } = await import(serverfil('platsdata.js'));
 const { fritt } = strandfalt(), omrade = omradesfalt();
 const LANGST = 3500, FLEST = 5;                    // längsta vägen, och så många vägar som mest till varje ställe
 const nod = PLATSER.split(' ').map(t => { const [x, y, o] = t.split(',').map(Number); return [x * 5, y * 5, o]; });
@@ -26,7 +25,7 @@ const rader = ZONER.map(z => z.split(' ').map(q => {
   return ord.join('/') || '-';
 }).join(' '));
 OMR.forEach((n, o) => console.log(n.padEnd(13), stat[o][0], 'ställen,', stat[o][1], 'som bottarna kan åka till'));
-fs.writeFileSync(new URL('../src/platsvagar.js', import.meta.url), `// Skapad av verktyg/platsvagar.mjs, ändra inte för hand. En rad per zon och ett ord per ställe, i samma ordning som i platsdata.js:
+fs.writeFileSync(serverfil('platsvagar.js'), `// Skapad av verktyg/platsvagar.mjs, ändra inte för hand. En rad per zon och ett ord per ställe, i samma ordning som i platsdata.js:
 // numren på bottarnas fiskeställen (rutter.js) som det går att åka rakt från, det närmaste först. - = inget.
 export const VAGAR = [
 ${rader.map(z => `  '${z}',`).join('\n')}

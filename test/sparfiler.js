@@ -9,7 +9,7 @@ const las = f => fs.readFileSync(path.join(rot, 'prototyp', f), 'utf8');
 const lager = {};
 const localStorage = { getItem: k => k in lager ? lager[k] : null, setItem: (k, v) => { lager[k] = String(v); }, removeItem: k => { delete lager[k]; } };
 const window = {}, ctx = vm.createContext({ window, localStorage, console, addEventListener() {} });
-for (const f of ['data.js', 'utrustning.js', 'sparning.js']) vm.runInContext(las(f), ctx);
+for (const f of ['data.js', 'utrustning.js', 'sparning.js', 'saga.js']) vm.runInContext(las(f), ctx);
 
 const app = las('app.js'), U = window.UTRUSTNING, P = window.SPARNING;
 const idn = (text, namn) => {
@@ -22,13 +22,13 @@ const nu = {
   arter: window.ARTER.map(a => a.id),
   storlek: idn(app, 'STORLEK'), look: idn(app, 'UTSEENDE'), orig: idn(app, 'URSPRUNG'),
   spo: U.spon.map(x => x.id), bete: U.beten.map(x => x.id), bat: U.batar.map(x => x.id),
-  omraden: idn(las('omraden.js'), 'OMR'),
+  omraden: idn(las('omraden.js'), 'OMR'), saga: window.Saga.FISKAR.map(f => f.id),
 };
 
 // 1. Allt som någonsin kan finnas i ett sparat spel ska finnas kvar
 const forr = fs.existsSync(fil) ? JSON.parse(fs.readFileSync(fil, 'utf8')) : {};
 for (const [k, ids] of Object.entries(forr)) {
-  const borta = ids.filter(id => !nu[k].includes(id));
+  const borta = ids.filter(id => !(nu[k] || []).includes(id));
   assert(!borta.length, `Borttaget ur ${k}: ${borta.join(', ')}. Det finns i spelares sparade spel och får inte försvinna.`);
 }
 if (process.argv.includes('--lagg-till')) fs.writeFileSync(fil, JSON.stringify(nu, null, 1) + '\n');
@@ -38,7 +38,7 @@ else for (const k in nu) {
 }
 
 // 2. Sparade spel läses rätt
-const kand = f => nu.arter.includes(f.sp) && nu.storlek.includes(f.storlek) && nu.look.includes(f.look) && nu.orig.includes(f.orig);
+const kand = f => [...nu.arter, ...nu.saga].includes(f.sp) && nu.storlek.includes(f.storlek) && nu.look.includes(f.look) && nu.orig.includes(f.orig);
 const start = () => ({ pengar: 0, hink: [], idx: {}, kombo: {}, ljud: true, tur: false, uid: 1 });
 const ladda = text => { for (const k in lager) delete lager[k]; if (text !== null) lager[P.NYCKEL] = text; return JSON.parse(JSON.stringify(P.ladda(start(), kand))); };
 const fisk = (uid, o) => ({ uid, sp: nu.arter[0], storlek: 'stor', look: 'mork', orig: 'vild', kg: 1.2, pris: 80, t: 1, ...o });
@@ -73,6 +73,12 @@ assert.strictEqual(ladda(JSON.stringify({ ...helt, profil: undefined })).profil,
 for (const trasig of [null, 5, 'x', []]) assert.strictEqual(ladda(JSON.stringify({ ...helt, profil: trasig })).profil, undefined, 'trasig profil: ' + JSON.stringify(trasig));
 assert.deepStrictEqual(ladda(JSON.stringify({ ...helt, profil: { namn: 7, tid: 'x', start: null } })).profil, {});
 assert.deepStrictEqual(ladda(JSON.stringify({ ...helt, profil: { namn: 'Bo', tid: -1, start: 5 } })).profil, { namn: 'Bo', start: 5 });
+
+// sagofiskarna (saga.js): saknas i gamla spel, de fångade och en påbörjad kamp är orörda, och trasigt får inte stoppa spelet
+const sagor = { ...helt, hink: [fisk(1, { sp: nu.saga[0], storlek: 'normal', look: 'vanlig', orig: 'vanlig' })], saga: { [nu.saga[0]]: { antal: 1, tyngst: 500, bast: 9000, forst: 5 } }, sagaNu: { id: nu.saga[1], kraft: 2, fro: 'abc' } };
+assert.deepStrictEqual(ladda(JSON.stringify(sagor)), sagor); assert(!nu.saga.some(id => nu.arter.includes(id)), 'sagofiskarna har egna id');
+for (const trasig of [null, 5, 'x', []]) { s = ladda(JSON.stringify({ ...sagor, saga: trasig, sagaNu: trasig })); assert.deepStrictEqual([s.saga, s.sagaNu, s.pengar], [{}, undefined, 12345], 'trasig saga: ' + JSON.stringify(trasig)); }
+assert.deepStrictEqual(ladda(JSON.stringify({ ...sagor, saga: { [nu.saga[0]]: { antal: 'x' }, [nu.saga[1]]: 3 } })).saga, { [nu.saga[0]]: { antal: 0, tyngst: 0, bast: 0, forst: 0 } });
 
 for (const k in lager) delete lager[k];
 lager[P.KOPIA] = JSON.stringify(helt); lager[P.NYCKEL] = '{"pengar":12';

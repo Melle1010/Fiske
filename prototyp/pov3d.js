@@ -991,6 +991,7 @@ function forbered(b) {
   }
   if (varm > 1) forberedAndra();
   if (varm === 0 && window.Haj && !hajen) { byggHaj(); return; }
+  if (varm === 0 && window.Boss && !bossen) { byggBoss(); return; }      // även utan event: en sagofisk kan nappa när som helst (saga.js)
   if (varm !== 1 && window.Boss && window.Boss.nu && (!bossen || bossen.nytt())) { byggBoss(); varm = 0; return; }   // eventet kan ha börjat efter det andra
   if (varm === 0) {                         // grafikkortets program byggs i förväg (annars hackar det vid första kastet)
     varm = 1;
@@ -1082,7 +1083,10 @@ function uppdatera(t, dt) {
   if (window.Boss && window.Boss.nu) {       // bossen: skuggan i vattnet, och under kampen hela fisken
     bossLage = byggBoss().uppdatera(dt, t, stod);
     if (bossLage) rull += bossLage.gunga * .12 * Math.sin(t * 6);
-  } else if (bossen) bossen.gom();
+  } else {
+    if (bossen) bossen.gom();
+    if (f.gast) byggBoss().ladda(f.gast, 1);   // en sagofisk är på väg till kroken: bygg den medan man väntar
+  }
   kamera.updateMatrixWorld();
   himmel.position.copy(kamera.position);
   himmel.material.uniforms.uT.value = t;

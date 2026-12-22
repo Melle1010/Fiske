@@ -29,6 +29,10 @@ const niva = S => Math.floor((1 + Math.sqrt(1 + (S.xp + (S.omr.size - 1) * XP.XP
 const NIVAER = vm.runInContext('(' + /const NIVAER = (\{.*?\} \})/.exec(P('boss.js'))[1] + ')', ctx), bossNiva = () => Math.random() < 1 / 8 ? NIVAER[3] : NIVAER[Math.random() < .5 ? 1 : 2];      // som autoNiva i boss.js
 const BOSS_TID = n => 60 + 45 * n.ork + 8;    // åka dit, kampen och kortet
 
+// sagofiskarna (saga.js): kommer i stället för en vanlig fisk, värda efter leveln. SAGA=0 räknar utan dem
+vm.runInContext(P('saga.js'), ctx);
+const SAGOR = ctx.window.Saga, SAGA = process.env.SAGA !== undefined ? +process.env.SAGA : SAGOR.CHANS, SAGA_TID = 26 + 8;    // tre drag och kortet
+
 // ---------- samma fångstlogik som app.js rollCatch/skapaFisk/niva ----------
 function valj(lista, nyckel, faktor) {
   const v = lista.map(x => Math.max(0, x[nyckel] * faktor(x))); let r = Math.random() * v.reduce((a, b) => a + b, 0);
@@ -100,6 +104,11 @@ function spela(utskrift) {
       if (S.akv.length < AKV.platser) S.akv.push(pris); else { const min = Math.min(...S.akv); if (pris > 3 * min) { S.akv[S.akv.indexOf(min)] = pris; S.kr += min; } else S.kr += pris; }
       continue;
     }
+    if (Math.random() < SAGA) {
+      const pris = BV.BOSS_SNITT(niva(S)) * SAGOR.VARDE * (.7 + .6 * Math.random()); S.sagor = (S.sagor || 0) + 1; S.sagaKr = (S.sagaKr || 0) + pris; S.xp += XP.XP_FISK.l + (S.sagor <= SAGOR.FISKAR.length ? XP.XP_ART : 0); S.t += (2.5 + Math.random() * 4.5 + 2.2 + SAGA_TID) * SPILL;
+      if (S.akv.length < AKV.platser) S.akv.push(pris); else { const min = Math.min(...S.akv); if (pris > 3 * min) { S.akv[S.akv.indexOf(min)] = pris; S.kr += min; } else S.kr += pris; }
+      continue;
+    }
     const lott = Math.random();
     if (lott < MORK) {
       S.morka = (S.morka || 0) + 1; S.t += (2.5 + Math.random() * 4.5 + 2.2 + HAJ_TID) * SPILL;
@@ -137,6 +146,7 @@ console.log('Spelare som fick en nästan omöjlig variant:', res.filter(r => r.b
 const r = res[N >> 1];
 if (HAJ) console.log('Vita hajar per spelare:', (res.reduce((s, x) => s + (x.hajar || 0), 0) / N).toFixed(0), ' fiskar för', Math.round(res.reduce((s, x) => s + (x.hajKr || 0), 0) / N), 'kr togs ur akvariet i snitt');
 if (BOSS) console.log('Bossar per spelare:', (res.reduce((s, x) => s + (x.bossar || 0), 0) / N).toFixed(1), ' värda', Math.round(res.reduce((s, x) => s + (x.bossKr || 0), 0) / N), 'kr i snitt');
+if (SAGA) console.log('Sagofiskar per spelare:', (res.reduce((s, x) => s + (x.sagor || 0), 0) / N).toFixed(1), ' värda', Math.round(res.reduce((s, x) => s + (x.sagaKr || 0), 0) / N), 'kr i snitt');
 if (MORK) console.log('Mörka hajar per spelare:', (res.reduce((s, x) => s + (x.morka || 0), 0) / N).toFixed(1), ' fiskar för', Math.round(res.reduce((s, x) => s + (x.morkKr || 0), 0) / N), 'kr togs i snitt');
 console.log('Kast:', r.kast, ' arter:', r.arter.size, ' fångat för', Math.round(r.salj), 'kr, akvariet gav', Math.round(r.akvTot), 'kr');
 for (const [h, namn] of r.logg) console.log(h.toFixed(2).padStart(6), 'h ', namn);

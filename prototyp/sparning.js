@@ -23,6 +23,12 @@ function reparera(s, kand) {
     for (const k of ['antal', 'tyngst', 'bast']) e[k] = tal(e[k], 0);
     for (const k of ['storlek', 'look', 'orig']) if (!arObjekt(e[k])) e[k] = {};
   }
+  // sagofiskarna (saga.js): de fångade, och den man slogs mot när spelet stängdes
+  if (s.saga !== undefined) {
+    if (!arObjekt(s.saga)) s.saga = {};
+    for (const [id, e] of Object.entries(s.saga)) if (arObjekt(e)) for (const k of ['antal', 'tyngst', 'bast', 'forst']) e[k] = tal(e[k], 0); else delete s.saga[id];
+  }
+  if (s.sagaNu !== undefined && !(arObjekt(s.sagaNu) && typeof s.sagaNu.id === 'string')) delete s.sagaNu;
   const undan = [], in_ = lista => (Array.isArray(lista) ? lista : []).filter(f => {
     if (!arObjekt(f)) return false;
     f.storlek = f.storlek || 'normal'; f.look = f.look || 'vanlig'; f.orig = f.orig || 'vanlig';

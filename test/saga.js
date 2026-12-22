@@ -1,0 +1,93 @@
+// Kontrollerar sagofiskarna (prototyp/saga.js) i det riktiga spelet: chansen, kampen med tre drag, att en påbörjad kamp aldrig försvinner,
+// att bossen från eventet är orörd efteråt, och att arterna, kombinationerna och det sparade spelet är desamma som förut.
+// Kör: node test/saga.js (behöver Playwright, tar ungefär en minut)
+const { chromium } = require('playwright'), assert = require('assert'), fs = require('fs'), path = require('path'), http = require('http');
+const rot = path.join(__dirname, '..', 'prototyp');
+const MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', png: 'image/png', webp: 'image/webp', webmanifest: 'application/json' };
+let event = [];                                    // det som står i live.json
+const server = http.createServer((q, s) => {
+  const fil = decodeURIComponent(q.url.split('?')[0]).slice(1) || 'index.html';
+  if (fil === 'live.json') { s.writeHead(200, { 'content-type': MIME.json }); s.end(JSON.stringify({ event })); return; }
+  fs.readFile(path.join(rot, fil), (e, d) => { s.writeHead(e || fil === 'sw.js' ? 404 : 200, { 'content-type': MIME[fil.split('.').pop()] || 'application/octet-stream' }); s.end(e ? '' : d); });
+});
+// Klockan går bara när provet säger till (__kor), och 3D-vyn räknas men ritas inte. Då går kampen fort även utan grafikkort.
+function klocka() {
+  let kö = [], T = performance.now(); window.requestAnimationFrame = f => { kö.push(f); return kö.length; };
+  window.__bild = (ms = 33) => { const k = kö; kö = []; T += ms; for (const f of k) f(T); };
+  window.__kor = async (klar, max = 60) => { for (let i = 0; i < max * 30; i++) { if (klar && klar()) return i / 30; window.__bild(); if (i % 15 === 0) await new Promise(r => setTimeout(r)); } if (klar) throw new Error('hände aldrig: ' + klar + ' fas ' + window.__bat.fiske.fas); };
+  const g = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (typ, ...a) { const c = g.call(this, typ, ...a); if (c && /webgl/.test(typ) && !c.__tyst) { c.__tyst = 1; for (const n of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) { const o = c[n]; if (o) c[n] = (...x) => { if (window.__rita) o.apply(c, x); }; } } return c; };
+}
+module.exports = { server, klocka, satt: e => { event = e; } };
+if (require.main !== module) return;
+
+(async () => {
+  await new Promise(r => server.listen(0, r));
+  const br = await chromium.launch({ args: ['--no-proxy-server', '--host-resolver-rules=MAP *.googleapis.com ~NOTFOUND, MAP *.gstatic.com ~NOTFOUND', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const fel = [], c = await br.newContext({ viewport: { width: 390, height: 780 } }), s = await c.newPage(); s.on('pageerror', e => fel.push(e.stack));
+  await s.addInitScript(klocka);
+  const start = async () => { await s.goto(`http://localhost:${server.address().port}/`); await s.waitForFunction(() => { window.__bild(); return window.__bat && window.__bat.redo && window.POV3D && window.Boss && window.LIVE; }, null, { polling: 30, timeout: 60000 }); await s.evaluate(async auto => { if (!auto) { window.Boss.auto = () => null; window.LIVE.uppdatera(); } await window.__kor(() => auto || !window.Boss.nu); await window.__kor(null, 1); }, event.length > 0); };
+  const S = () => s.evaluate(() => JSON.parse(JSON.stringify(window.SPEL.S)));
+  const kasta = () => s.evaluate(async () => { const f = window.__bat.fiske, k = document.getElementById('batKasta'); await window.__kor(() => f.fas === 'sitter'); k.click(); await window.__kor(() => f.fas === 'napp'); return f.gast && f.gast.id; });
+  const dra = antal => s.evaluate(async n => { const f = window.__bat.fiske, k = document.getElementById('batKasta'), B = window.Boss; for (let i = 0; i < n; i++) { await window.__kor(() => B.strid.lage === 'trott' && B.strid.t > .2); k.click(); } return B.nu.kraft; }, antal);
+  const hugg = () => s.evaluate(() => { document.getElementById('batKasta').click(); const b = window.Boss.nu; return { fas: window.__bat.fiske.fas, gast: b.gast, namn: b.boss.namn, max: b.max, kraft: b.kraft }; });
+  const kort = () => s.evaluate(async () => { await window.__kor(() => document.querySelector('.fangst')); const k = document.querySelector('.fangst'); while (!k.querySelector('[data-a=salj]').onclick) await new Promise(r => setTimeout(r, 50)); await window.__kor(null, 1); return { band: k.querySelector('.band').textContent, h3: k.querySelector('h3').textContent, text: k.innerText }; });
+  const valj = a => s.evaluate(async a => { document.querySelector(`.fangst [data-a=${a}]`).click(); const f = window.__bat; await window.__kor(null, .5); await new Promise(r => setTimeout(r, 600)); await window.__kor(() => !f.kortOppet); }, a);
+
+  // 1. Ett gammalt sparat spel är orört: inget nytt fält förrän man har mött en sagofisk
+  await start();
+  await s.evaluate(() => { const L = window.SPEL; L.S.pengar = 777; L.geFisk({ sp: 'gadda', storlek: 'stor', look: 'guldig', orig: 'vild' }); L.spara(); });
+  const fore = await S(); assert(!('saga' in fore) && !('sagaNu' in fore));
+  assert.strictEqual(await s.evaluate(() => window.SPEL.geFisk({ sp: 'drakgaddan', storlek: 'normal', look: 'vanlig', orig: 'vanlig' })), false, 'går bara att få när man fiskar');
+  assert.deepStrictEqual(await S(), fore);
+
+  // 2. Chansen är 1 på 1000 per kast, och de man inte har kommer först
+  const lott = await s.evaluate(() => { const S = window.SPEL.S, G = window.Saga, N = 400000; let n = 0; const alla = new Set(); for (let i = 0; i < N; i++) { const f = G.slump(); if (f) { n++; alla.add(f.id); } }
+    S.saga = Object.fromEntries(G.FISKAR.slice(1).map(f => [f.id, { antal: 1 }])); const sista = new Set(); for (let i = 0; i < N / 4; i++) { const f = G.slump(); if (f) sista.add(f.id); } delete S.saga; return { p: n / N, alla: alla.size, sista: [...sista], forsta: G.FISKAR[0].id }; });
+  assert(Math.abs(lott.p * 1000 - 1) < .25, 'chansen: ' + lott.p); assert.strictEqual(lott.alla, 10); assert.deepStrictEqual(lott.sista, [lott.forsta]);
+
+  // 3. Kampen: tre plupparna, sluta mitt i och ladda om spelet, och fisken är kvar och lika trött
+  await s.evaluate(() => { window.Saga.nasta = 'drakgaddan'; });
+  assert.strictEqual(await kasta(), 'drakgaddan'); assert(!('sagaNu' in await S()), 'inget sparas förrän den har nappat');
+  assert.deepStrictEqual(await hugg(), { fas: 'boss', gast: true, namn: 'Drakgäddan', max: 3, kraft: 3 });
+  await s.evaluate(() => window.__kor(null, .3)); assert.strictEqual(await s.evaluate(() => document.querySelectorAll('.boss-matare.syns i').length), 3); assert.strictEqual(await s.evaluate(() => document.querySelector('.boss-matare b').textContent), 'Drakgäddan');
+  assert.strictEqual(await dra(1), 2); const fro = (await S()).sagaNu; assert.strictEqual(fro.kraft, 2);
+  await s.evaluate(() => { window.__bat.slutaFiska(); }); await s.evaluate(() => window.__kor(null, .3)); assert.strictEqual(await s.evaluate(() => window.Boss.nu && window.Boss.nu.gast || null), null);
+  await start(); assert.deepStrictEqual((await S()).sagaNu, fro);
+  assert.strictEqual(await kasta(), 'drakgaddan'); assert.strictEqual((await hugg()).kraft, 2, 'lika trött som förut');
+  assert.strictEqual(await dra(2), 0); let k = await kort();
+  assert.strictEqual(k.band, 'SAGOFISK!'); assert.strictEqual(k.h3, 'Du fick Drakgäddan!'); assert(/1 av 10/.test(k.text), k.text); assert(!/×|undefined|NaN|kombination/i.test(k.text), k.text);
+  await valj('behall'); let e = await S();
+  assert.strictEqual(e.hink[0].sp, 'drakgaddan'); assert(e.hink[0].kg >= 400 && e.hink[0].kg <= 900 && e.hink[0].pris > 0); assert.deepStrictEqual([e.saga.drakgaddan.antal, 'sagaNu' in e], [1, false]);
+  assert.deepStrictEqual([e.idx, e.kombo, e.pengar], [fore.idx, fore.kombo, fore.pengar], 'arterna och kombinationerna är desamma');
+
+  // 4. Alla tio går att få, och kortet ryms. Den sista säljs
+  const ids = await s.evaluate(() => window.Saga.FISKAR.map(f => f.id));
+  await s.emulateMedia({ reducedMotion: 'reduce' });      // utan animationerna, så att det går fort
+  for (const id of ids.slice(1)) {
+    await s.evaluate(id => { window.Saga.nasta = id; }, id); assert.strictEqual(await kasta(), id); await hugg(); await dra(3); k = await kort(); assert(k.h3.startsWith('Du fick '), k.h3);
+    assert.strictEqual(await s.evaluate(() => { const r = document.querySelector('.fangst').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth; }), true, 'kortet ryms: ' + id);
+    await valj(id === ids[9] ? 'salj' : 'behall');
+  }
+  await s.evaluate(() => window.__kor(null, 2)); e = await S(); assert.strictEqual(Object.keys(e.saga).length, 10); assert.strictEqual(e.hink.length, 10); assert(e.pengar > fore.pengar);
+  assert.deepStrictEqual(e.idx, fore.idx);
+
+  // 5. Indexet, hinken, akvariet och hajen klarar dem, även efter en omladdning
+  await start(); assert.deepStrictEqual((await S()).saga, e.saga); assert.strictEqual((await S()).hink.length, 10); assert(!(await S()).undanlagda);
+  await s.evaluate(() => document.querySelector('#flikar [data-v=index]').click());
+  assert.strictEqual(await s.evaluate(() => document.getElementById('idxTal').textContent), '1 av 124 arter'); assert.strictEqual(await s.evaluate(() => document.querySelectorAll('#idxSaga .ruta:not(.okand)').length), 10);
+  assert.strictEqual(await s.evaluate(() => { document.querySelector('#idxSaga [data-art=storsjoodjuret]').click(); const t = document.querySelector('.blad').innerText; document.querySelector('.blad .stang').click(); return /Storsjöodjuret/.test(t) && !/undefined|NaN/.test(t) && !document.querySelector('.blad'); }), true);
+  await s.evaluate(() => document.querySelector('#flikar [data-v=hinken]').click()); assert.strictEqual(await s.evaluate(() => document.querySelectorAll('#hinkLista .tema-saga').length), 9);
+  await s.evaluate(() => { document.querySelector('#hinkLista .tema-saga [data-akv]').click(); document.querySelector('#flikar [data-v=akvarium]').click(); }); await s.evaluate(() => window.__kor(null, 1));
+  assert.strictEqual((await S()).akv.length, 1); await s.evaluate(() => document.querySelector('#flikar [data-v=bat]').click());
+
+  // 6. Mitt i ett boss-event: bossen står kvar och är orörd när sagofisken är uppe
+  event = [{ typ: 'boss', boss: 'jattemal', niva: 3, omrade: 'hemsjon', start: new Date(Date.now() - 6e4).toISOString(), timmar: 1 }]; await start();
+  await s.evaluate(() => window.__kor(() => window.Boss.nu, 20)); const boss = await s.evaluate(() => { const b = window.Boss.nu; return { id: b.id, namn: b.boss.namn, niva: b.niva, x: b.x, y: b.y }; });
+  await s.evaluate(() => { window.Saga.nasta = 'askhajen'; }); assert.strictEqual(await kasta(), 'askhajen'); assert.strictEqual((await hugg()).namn, 'Åskhajen'); await dra(3); await kort(); await valj('salj');
+  assert.deepStrictEqual(await s.evaluate(() => { const b = window.Boss.nu; return { id: b.id, namn: b.boss.namn, niva: b.niva, x: b.x, y: b.y }; }), boss); assert.strictEqual(await s.evaluate(() => localStorage.getItem('fiske-boss')), null, 'bossen räknas inte som fångad');
+  assert.strictEqual((await S()).saga.askhajen.antal, 2);
+
+  assert.deepStrictEqual(fel, []);
+  console.log('Sagofiskarna fungerar.'); await br.close(); server.close();
+})().catch(e => { console.error(e); process.exit(1); });

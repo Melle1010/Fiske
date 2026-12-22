@@ -21,7 +21,7 @@ const XP_ART = 40, XP_KOMBO = 8, XP_OMRADE = 150;
 const omraden = () => { const U = window.UPPLASNING; return U ? [U.lista.filter(o => U.upplast(o.id)).length, U.lista.length] : [1, 1]; };
 function xp() {
   let x = 0;
-  for (const [id, e] of Object.entries(S().idx)) x += XP_ART + e.antal * (XP_FISK[window.SPEL.SP[id]?.r] || XP_FISK.v);
+  for (const [id, e] of [...Object.entries(S().idx), ...Object.entries(S().saga || {})]) x += XP_ART + e.antal * (XP_FISK[window.SPEL.SP[id]?.r] || XP_FISK.v);
   return x + Object.keys(S().kombo).length * XP_KOMBO + (omraden()[0] - 1) * XP_OMRADE + Math.max(0, Math.round(+(S().profil || {}).bonusXp) || 0);
 }
 const xpFor = l => 25 * l * (l - 1);   // xp som krävs för level l: 0, 50, 150, 300 … (första fisken ger level 2, ett klart spel ungefär level 70)

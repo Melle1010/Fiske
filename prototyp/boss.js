@@ -19,6 +19,7 @@
 // och bilderna på nivå 2 och 3 tas av boss/bilder.cjs.
 //   live.js    eventet, ikonen och kortet          bat.js    anropar uppdatera(), rita(), borja(), steg() och tryck()
 //   pov3d.js   ritar bossen i 3D-vyn med bygg3D()  app.js    bossFisk() och fångstkortet
+// Sagofiskarna (saga.js) lånar kampen: då är nu.gast fisken, och eventets boss väntar i undan tills kortet är stängt.
 (() => {
 const BOSSAR = {
   // langd = meter i 3D-vyn, tjock = kroppens bredd mot höjden. look = utseendet på fisken. Storlek, ursprung och värde slumpas (bossFisk i app.js)
@@ -72,6 +73,7 @@ let tagna = {};
 try { const m = JSON.parse(localStorage.getItem(NYCKEL)); if (m && typeof m === 'object') tagna = m; } catch (e) {}
 function tagen() {                             // fångstkortet är stängt: bossen är fångad
   if (!nu) return;
+  if (nu.gast) { slutGast(); return; }
   for (const id in tagna) if (!(tagna[id] > Date.now())) delete tagna[id];
   tagna[nu.id] = nu.slut + 3600e3;
   try { localStorage.setItem(NYCKEL, JSON.stringify(tagna)); } catch (e) {}
@@ -88,6 +90,7 @@ const sstep = (a, b, x) => { const t = klamp((x - a) / (b - a), 0, 1); return t 
 const vinkel = a => Math.atan2(Math.sin(a), Math.cos(a));
 const B = () => window.__bat;
 let nu = null;                // bossen som finns just nu: { id, slut, boss, niva, x, y, syn (0–1), kraft, max }
+let undan = null;             // eventets boss medan man slåss mot en sagofisk
 const skugga = { x: 0, y: 0, h: 0, v: 0, r: CIRKEL, cx: 0, cy: 0, skala: 1 };   // skuggan i vattnet, i världen
 
 // Samma ställe för alla: slumpen börjar på det som står i raden (fro) och väljer ett av områdets ställen i bossplatser.js. De ligger på
@@ -108,6 +111,7 @@ const fiskar = () => { const f = B().fiske; return !!(f.plats && f.plats.boss &&
 // anropas av bat.js varje bild
 function uppdatera(dt) {
   const b = B(); if (!b || !b.redo || !window.LIVE || !window.UPPLASNING || !window.UPPLASNING.sparrar.length) return;
+  if (nu && nu.gast) { matare(); musik(); farger(''); return; }
   const e = window.LIVE.aktiva.find(x => x.typ.boss);
   if (!nu && e) {
     const p = platsFor(e.typ.fro, bossOmrade(e.typ.boss, e.typ));
@@ -150,7 +154,7 @@ function gubben() {
 }
 // ligger båten vid bossen? Då blir Kasta-knappen bossens (bat.js platsHar). Bossen nappar fort.
 const PLATS = { niva: 'boss', namn: 'Boss', boss: true, tur: 1, storlek: 1, napp: 2.2 };
-const vid = (x, y) => nu && nu.syn > .3 && !tagna[nu.id] && Math.hypot(nu.x - x, nu.y - y) < RADIE ? PLATS : null;
+const vid = (x, y) => nu && !nu.gast && nu.syn > .3 && !tagna[nu.id] && Math.hypot(nu.x - x, nu.y - y) < RADIE ? PLATS : null;
 function akDit() {
   document.querySelector('#flikar [data-v=bat]').click();
   if (nu && B().akTill) B().akTill(nu.x, nu.y);
@@ -166,7 +170,16 @@ const VIB = (n, ...a) => { const V = window.VIBRATION; if (V && V[n]) V[n](...a)
 // bättre spö = färre drag: 7 med bambuspöet, 4 med Legendspöet. Nivå 2 orkar 11 till 6, nivå 3 orkar 15 till 9
 const drag = () => { const L = window.UTRUSTNING.spon; return Math.round((7 - Math.round(L.indexOf(window.utrustning.spo()) / (L.length - 1) * 3)) * NIVAER[nu.niva].ork); };
 
-function borja() {                             // bossen har nappat (bat.js hugg)
+// en sagofisk har nappat: den är där flötet är, och tar bossens plats i allt som ritas och räknas
+function tagGast(b) {
+  const g = gubben(), l = 9.5 * nara() / M, kraft = window.Saga.borja(b); undan = nu;
+  nu = { id: b.id, slut: 0, boss: b, gast: true, niva: 1, x: g.x + Math.cos(g.a) * l, y: g.y + Math.sin(g.a) * l, syn: 1, max: window.Saga.ORK, kraft };
+  Object.assign(skugga, { x: nu.x, y: nu.y, h: g.a + Math.PI / 2, skala: .7 });
+}
+function slutGast() { nu = undan; undan = null; if (nu) Object.assign(skugga, { cx: nu.x, cy: nu.y, r: CIRKEL }); }
+
+function borja(gast) {                         // bossen har nappat (bat.js hugg). gast = en sagofisk i stället (saga.js)
+  if (gast) tagGast(gast);
   if (!nu.max) nu.max = nu.kraft = drag();     // slutar man mitt i är den lika trött nästa gång
   nu.kraft = Math.max(1, nu.kraft);
   const g = gubben(), dx = (skugga.x - g.x) * M, dy = (skugga.y - g.y) * M, c = Math.cos(g.a), s = Math.sin(g.a);
@@ -185,7 +198,7 @@ function byt(lage) {
 // trycket: bossen är trött och dras närmare. Ger false när det inte är dags
 function tryck() {
   const k = strid; if (!k || k.lage !== 'trott' || k.t < .12) return false;
-  nu.kraft--; k.drag++; k.handelser.push('drag'); byt('drar'); return true;
+  nu.kraft--; k.drag++; k.handelser.push('drag'); byt('drar'); if (nu.gast) window.Saga.drag(nu.kraft); return true;
 }
 // anropas av bat.js i fasen 'boss'. Ger true när bossen är uppe
 function steg(dt) {
@@ -240,6 +253,7 @@ function avsluta(uppe) {                       // uppe = bossen är fångad, ann
   strid = null;
   skugga.cx = skugga.x; skugga.cy = skugga.y; skugga.r = 1;
   if (uppe) { nu.uppe = true; LJ('landar'); const b = document.getElementById('blixt'); if (b && b.animate) b.animate([{ opacity: 0 }, { opacity: .95, offset: .2 }, { opacity: 0 }], { duration: 700 }); }
+  else if (nu.gast) slutGast();
 }
 // hur gubben håller spöet i 3D-vyn (pov3d.js uppdateraSpo)
 function spo(t) {
@@ -258,7 +272,7 @@ function matare() {
   if (visar === mVisar) return; mVisar = visar;
   if (!mEl) { mEl = document.createElement('div'); mEl.className = 'boss-matare'; document.querySelector('.bat-scen').appendChild(mEl); }
   mEl.classList.toggle('syns', !!strid); if (!strid) return;
-  mEl.innerHTML = `<b>${nu.boss.namn} <small>Nivå ${nu.niva}</small></b><div>${Array.from({ length: nu.max }, (_, i) => `<i${i < nu.kraft ? '' : ' class="slut"'}></i>`).join('')}</div>`;
+  mEl.innerHTML = `<b>${nu.boss.namn}${nu.gast ? '' : ` <small>Nivå ${nu.niva}</small>`}</b><div>${Array.from({ length: nu.max }, (_, i) => `<i${i < nu.kraft ? '' : ' class="slut"'}></i>`).join('')}</div>`;
 }
 
 // ---------------- skuggan på kartan ----------------
@@ -319,11 +333,11 @@ function rita(ctx, t) {                        // ritas på vattnet i båtvyn, f
   if (Math.abs(nu.x - b.kam.x) > mx || Math.abs(nu.y - b.kam.y) > my) return;
   ctx.save(); ctx.translate(nu.x, nu.y);
   // mörkare vatten där bossen håller till, med några ringar som breder ut sig
-  const g = ctx.createRadialGradient(0, 0, RADIE * .15, 0, 0, RADIE * 1.1), E = nu.niva > 1 && PA_KARTAN[nu.boss.element], tre = nu.niva === 3, V = E ? E.vatten : '30,8,60', D = tre ? 1.5 : 1;
+  const g = ctx.createRadialGradient(0, 0, RADIE * .15, 0, 0, RADIE * 1.1), E = nu.niva > 1 && PA_KARTAN[nu.boss.element], tre = nu.niva === 3, V = E ? E.vatten : '30,8,60', D = tre ? 1.5 : 1, syns = nu.gast ? 0 : nu.syn;      // en sagofisk har ingen egen plats på kartan
   g.addColorStop(0, `rgba(${V},${.42 * D})`); g.addColorStop(.65, `rgba(${V},${.26 * D})`); g.addColorStop(1, `rgba(${V},0)`);
-  ctx.globalAlpha = nu.syn; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, RADIE * 1.1, 0, 6.3); ctx.fill();
+  ctx.globalAlpha = syns; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, RADIE * 1.1, 0, 6.3); ctx.fill();
   ctx.strokeStyle = E ? E.ring : '#fff'; ctx.lineWidth = Math.max(5, 1.2 / b.skala);
-  for (let i = 0; i < 3; i++) { const p = (t * .16 + i / 3) % 1; ctx.globalAlpha = nu.syn * (E ? .55 : .3) * Math.sin(p * Math.PI); ctx.beginPath(); ctx.arc(0, 0, RADIE * (.3 + p * .7), 0, 6.3); ctx.stroke(); }
+  for (let i = 0; i < 3; i++) { const p = (t * .16 + i / 3) % 1; ctx.globalAlpha = syns * (E ? .55 : .3) * Math.sin(p * Math.PI); ctx.beginPath(); ctx.arc(0, 0, RADIE * (.3 + p * .7), 0, 6.3); ctx.stroke(); }
   if (E) ritaElement(ctx, t, tre);
   ctx.restore();
   // skuggan slingrar sig: bilden ritas om i smala skivor, och läggs sedan på vattnet i ett stycke
@@ -511,7 +525,7 @@ function bygg3D(THREE, h) {
     return { mun, gunga: st * .9 + (k.lage === 'drar' ? .3 : 0) };
   }
   nytt();
-  return { uppdatera, gom, nytt, boss, kropp, get effekt() { return effekt; }, get klar() { return !!modell; } };
+  return { uppdatera, gom, nytt, ladda, boss, kropp, get effekt() { return effekt; }, get klar() { return !!modell; } };
 }
 
 window.Boss = { BOSSAR, NIVAER, AUTO, auto, autoNiva, bildFor, klass, platsFor, slump, typ, uppdatera, rita, vid, borja, steg, tryck, tagen, avsluta, ivagen, spo, bygg3D, get nu() { return nu; }, get strid() { return strid; } };

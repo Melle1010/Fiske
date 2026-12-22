@@ -3,6 +3,7 @@
 // och varje ruta har kanske ett träd. Slumpen är alltid densamma för samma ruta.
 //   trad(gx, gy, strand, terrang)  trädet i rutan, eller null: { sort, x, y (meter), sk = storlek, djup = hur långt in i skogen (0-1), r, g, b = nyans }
 //                                  strand(x, y) = meter till stranden (minus på land), terrang(x, y) = [skog, berg, myr] 0-1
+// I de andra världarna växer det andra saker, och marken och vattnet har andra färger. Det står i varldar/<id>/natur.js, som läses längst ner här.
 (() => {
 const STEG = 3.2;
 const lerp = (a, b, k) => a + (b - a) * k, sstep = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -30,5 +31,71 @@ function trad(gx, gy, strand, terrang) {
   const gul = hash(gx, gy + 1), bj = sort[0] === 'b' ? .86 : 1;      // björkarna lite lugnare i färgen
   return { sort, x, y, sk: sk * (sort === 'gran4' ? 1.25 : 1), djup, r: v * lerp(.92, 1.10, gul) * bj, g: v * bj, b: v * lerp(1.04, .9, gul) * (bj < 1 ? 1.12 : 1) };
 }
-window.Vaxter = { STEG, hash, brus, plats, trad };
+
+// ================= DE ANDRA VÄRLDARNA =================
+// En värld har högst fyra miljöer (till exempel regnskog, sumpskog, höga berg och kust), och varje område hör till en av dem. På land gäller det närmaste
+// området. Gränserna suddas till breda, mjuka övergångar: där blandas träden, och markens färger glider över i varandra.
+//   miljoVid(x, y, slump)  miljön i en punkt (meter). Vid en gräns väljer slumpen (0-1), så att den ena blandas ut i den andra
+//   vikterVid(x, y)        hur mycket av varje miljö det är där, och sist hur klart vattnet är (0-1)
+//   val(lista, k, x, y)    en sak ur en lista [[sort, vikt, minsta, största, färgton], ...]. Samma sort växer i dungar, så som i naturen
+const N = window.VARLD && window.VARLD.data.naturatlas && window.VARLD.data.natur || null, MJUK = 8;      // MJUK: miljökartan har en punkt per 8 x 8 i områdeskartan (320 världsenheter)
+let KARTA = null;                                  // { w, h, px: fem tal per punkt }
+const U = .0255, noll = [1, 0, 0, 0, .5];
+function vikterVid(x, y, ut = []) {
+  if (!KARTA) return noll; const { w, h, px } = KARTA, gx = Math.max(0, Math.min(w - 1.001, x / U / 40 / MJUK - .5)), gy = Math.max(0, Math.min(h - 1.001, y / U / 40 / MJUK - .5)), ix = gx | 0, iy = gy | 0, fx = gx - ix, fy = gy - iy, i = (iy * w + ix) * 5, j = i + w * 5;
+  for (let k = 0; k < 5; k++) ut[k] = lerp(lerp(px[i + k], px[i + 5 + k], fx), lerp(px[j + k], px[j + 5 + k], fx), fy);
+  return ut;
+}
+const vikt = [];
+function miljoVid(x, y, slump) {
+  const v = vikterVid(x, y, vikt); let k = slump; for (let i = 0; i < N.miljoer.length; i++) if ((k -= v[i]) < 0) return N.miljoer[i];
+  return N.miljoer[0];
+}
+function val(lista, k, x, y) {
+  if (lista.length === 1) return lista[0];
+  let sum = 0; const v = lista.map((s, i) => { const q = s[1] * (.12 + 1.7 * sstep(.25, .75, brus(x * .045 + i * 17.3, y * .045 + i * 5.1))); sum += q; return q; });
+  k *= sum; for (let i = 0; i < lista.length; i++) if ((k -= v[i]) < 0) return lista[i];
+  return lista[0];
+}
+const TON = [1, 1, 1];
+function tradV(gx, gy, strand, terrang) {
+  const [x, y] = plats(gx, gy), land = -strand(x, y), m = miljoVid(x, y, hash(gx + 61, gy * 3 + 13)); if (land <= 2.2 && !(m.ivatten && land > -(m.ut || 2.6))) return null;
+  const T = terrang(x, y), vat = land <= 2.2, tat = vat ? T[0] * (m.vattentat || .5) : T[0] * (1 - sstep(.7, .8, T[1])) * m.tat + m.glesa * (1 - sstep(.3, .6, T[1]) * .8);
+  if (hash(gx * 3 + 1, gy * 5 + 2) > tat) return null;
+  const a = hash(gx, gy + 31), v = .88 + .22 * hash(gx + 9, gy + 3), djup = sstep(5, 16, land) * sstep(.25, .7, T[0]) * .9;
+  const lista = vat ? m.ivatten : a < sstep(.15, .45, T[1]) && m.berg ? m.berg : a < sstep(.25, .6, T[2]) && m.myr ? m.myr : m.strand && a < 1 - sstep(4, 15, land) ? m.strand : m.glest && a > sstep(.15, .5, T[0]) ? m.glest : m.skog;
+  if (!lista.length) return null; const [sort, , s0, s1, ton = TON] = val(lista, hash(gx + 41, gy + 2), x, y), gul = hash(gx, gy + 1);
+  return { sort, x, y, sk: lerp(s0, s1, hash(gx + 11, gy)), djup, r: v * lerp(.94, 1.08, gul) * ton[0], g: v * ton[1], b: v * lerp(1.04, .92, gul) * ton[2] };
+}
+// Färgerna till shadern i båtvyn (land.js och bat.js). Varje färg finns i alla miljöer, och miljo(p) blandar dem efter vad det är för miljö i punkten p
+const FARGER = ['GRAS1', 'GRAS2', 'TORRT', 'SKOG', 'SAND1', 'SAND2', 'STEN', 'MOSSA1', 'MOSSA2', 'SNO1', 'SNO2', 'MYR1', 'MYR2', 'GOL'], VATTEN = ['GRUNT', 'BOTTEN', 'GENOM', 'DY', 'KORALL1', 'KORALL2'], TAL = ['SANDIG', 'REV'];
+function fargkod() {
+  const f = x => (Math.round(x * 1e4) / 1e4).toFixed(4), M = N.miljoer, varde = (m, n) => n in m.farg ? m.farg[n] : N.farg[n], vek = v => Array.isArray(v) ? `vec3(${v.map(f)})` : f(v);
+  const rad = n => { const a = M.map(m => vek(varde(m, n))); return `${n}=${a.every(x => x === a[0]) ? a[0] : a.map((x, i) => x + '*gM.' + 'xyzw'[i]).join('+')};`; };
+  return `uniform sampler2D uMiljo;vec4 gM;float gKlar;vec3 ${[...FARGER, ...VATTEN]};float ${TAL};
+void miljo(vec2 p){vec4 t=texture2D(uMiljo,p/uKS);gM=vec4(1.-t.r-t.g-t.b,t.rgb);gKlar=t.a;}
+void landMiljo(){${FARGER.map(rad).join('')}${rad('SANDIG')}}
+void vattenMiljo(){${VATTEN.map(rad).join('')}${rad('REV')}}`;
+}
+// miljökartan ur områdeskartan: den görs liten, och suddas i flera steg
+let pixlar = null; const vantar = [];
+function byggKarta(im) {
+  const W = im.naturalWidth, H = im.naturalHeight, c = document.createElement('canvas'), w = Math.ceil(W / MJUK), h = Math.ceil(H / MJUK), x = (c.width = W, c.height = H, c.getContext('2d', { willReadFrequently: true })); x.drawImage(im, 0, 0);
+  const d = x.getImageData(0, 0, W, H).data, id = {}; for (const o of window.VARLD.data.omraden || []) id[o.nr] = N.omraden[o.id];
+  let a = new Float32Array(w * h * 5), b = new Float32Array(a.length);
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const [m, klar, m2 = 0, del = 0] = id[Math.round(d[(Math.min(H - 1, j * MJUK + MJUK / 2) * W + Math.min(W - 1, i * MJUK + MJUK / 2)) * 4] / 15)] || [0, .5], o = (j * w + i) * 5; a[o + m] += 1 - del; a[o + m2] += del; a[o + 4] = klar;
+  }
+  for (let n = 0; n < 6; n++) { const lod = n & 1, st = lod ? w : 1, L = lod ? h : w; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const p = lod ? j : i, o = j * w + i; for (let k = 0; k < 5; k++) { let s = 0; for (let q = -2; q <= 2; q++) s += a[(o + (Math.max(0, Math.min(L - 1, p + q)) - p) * st) * 5 + k]; b[o * 5 + k] = s / 5; } } [a, b] = [b, a]; }
+  KARTA = { w, h, px: a }; pixlar = new Uint8Array(w * h * 4); for (let i = 0; i < w * h; i++) { for (let k = 0; k < 3; k++) pixlar[i * 4 + k] = a[i * 5 + k + 1] * 255 + .5; pixlar[i * 4 + 3] = a[i * 5 + 4] * 255 + .5; }
+}
+if (N) { const im = new Image(); im.onload = () => { byggKarta(im); for (const f of vantar) f(); vantar.length = 0; }; im.src = window.VARLD.bild('omraden.png'); }
+
+window.Vaxter = {
+  STEG, hash, brus, plats, trad: N ? tradV : trad,
+  natur: N, vikterVid, miljoVid, val, fargkod: N ? fargkod() : '',      // natur = null i Norden
+  get redo() { return !N || !!KARTA; },
+  // miljökartan som bild till grafikkortet, när den är klar
+  bild(f) { const g = () => f(pixlar, KARTA.w, KARTA.h); if (KARTA) g(); else vantar.push(g); },
+};
 })();

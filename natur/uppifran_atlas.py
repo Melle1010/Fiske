@@ -1,11 +1,11 @@
-# Sätter ihop bilderna från uppifran.py till båtvyns bilder.  python uppifran_atlas.py <mapp med .exr>
+# Sätter ihop bilderna från uppifran.py till båtvyns bilder.  python uppifran_atlas.py <mapp med .exr> [varld=amazonas]     (efter atlas.py, som gör trädens form från sidan)
 # Blir prototyp/img/natur/karta-farg.webp (färg), -ljus1.webp (sol från vänster, höger, nedanför), -ljus2.webp (ovanför på kartan, rakt över, himlen),
 # -tack.webp (täckning, höjd, och trädets form från sidan till skuggan) och prototyp/kartatlas.js (var varje sak ligger).
 import sys, os, re, json, numpy as np, OpenEXR
 from PIL import Image
 from scipy import ndimage as nd
 from las import las, srgb
-MAPP = sys.argv[1]; HAR = os.path.dirname(os.path.abspath(__file__)); UT = os.path.join(HAR, '../prototyp/img/natur'); S, KANT = 1024, 4
+MAPP = sys.argv[1]; HAR = os.path.dirname(os.path.abspath(__file__)); VARLD = next((a[6:] for a in sys.argv if a.startswith('varld=')), None); UT = os.path.join(HAR, f'../prototyp/img/varldar/{VARLD}/natur' if VARLD else '../prototyp/img/natur'); S, KANT = 1024, 4
 MATT = json.load(open(os.path.join(MAPP, 'matt-uppifran.json')))
 def fyll(c, a):
     """färgen får fortsätta ut i det genomskinliga, annars blir kanterna mörka på håll"""
@@ -15,9 +15,11 @@ def fyll(c, a):
     f = np.repeat(np.repeat(f, 2, 0), 2, 1)[:h, :w]; k = np.clip(a * 6, 0, 1)[..., None]; return c * k + f * (1 - k)
 def mindre(x, n): return np.stack([np.asarray(Image.fromarray(x[..., i].astype(np.float32)).resize((n, n), Image.LANCZOS)) for i in range(x.shape[2])], -1)
 # trädens skuggor på marken är deras form från sidan, som finns i 3D-vyns bilder
-SIDA = json.loads(re.search(r'"vanlig": (\{.*?\n\})', open(os.path.join(HAR, '../prototyp/naturatlas.js')).read(), re.S)[1]); TACK = Image.open(f'{UT}/vanlig-tack.webp').convert('L')
+if VARLD: import varldatlas; SIDA = varldatlas.las(VARLD)['vanlig']
+else: SIDA = json.loads(re.search(r'"vanlig": (\{.*?\n\})', open(os.path.join(HAR, '../prototyp/naturatlas.js')).read(), re.S)[1])
+TACK = Image.open(f'{UT}/vanlig-tack.webp').convert('L')
 def fransidan(n, m):
-    if n not in SIDA or n.startswith(('vass', 'starr')): return np.zeros((m, m), np.float32)
+    if n not in SIDA or n.startswith(('vass', 'starr')) or SIDA[n][5] < .75 and not n.startswith('sten'): return np.zeros((m, m), np.float32)
     w, h = TACK.size; v, ne, ho, up, b = SIDA[n][:5]; im = np.asarray(TACK.crop((round(v * w), round((1 - up) * h), round(ho * w), round((1 - ne) * h))).resize((m, m), Image.LANCZOS), np.float32) / 255
     y = nd.gaussian_filter(np.pad(im, ((6, 0), (6, 6))), 1.6)[6:, 6:-6]; y[:2] = 0; y[:, :2] = y[:, -2:] = 0; return np.clip(y * 1.25, 0, 1)
 delar = {}
@@ -49,7 +51,7 @@ while not (plats := packa(k)): k *= .99
 print('skala', round(k, 3))
 def skarp(q, a, n):
     """grenarna framträder tydligare: ljuset jämförs med hur ljust det är runt om. Annars blir en gran en slät grön boll när den är liten"""
-    k = 2.1 if n.startswith('gran') else .55 if n[:4] in ('bjor', 'al1', 'al2', 'tall') else 0
+    k = 2.1 if n.startswith(('gran', 'douglas')) else .9 if VARLD and delar[n]['H'] > 2.2 else .55 if n[:4] in ('bjor', 'al1', 'al2', 'tall') else 0
     if not k: return q
     m = q.shape[0] / 60; oskarp = lambda x, r: nd.gaussian_filter(x * a, r) / np.maximum(nd.gaussian_filter(a, r), .02); lum = oskarp(q[..., 3:9].mean(-1), m * .35); f = np.clip(lum / np.maximum(oskarp(q[..., 3:9].mean(-1), m * 3.2), 1e-3), .45, 1.9) ** k
     q[..., 3:9] *= f[..., None]; return q
@@ -59,5 +61,8 @@ for n, (x, y, w) in plats.items():
     F[r] = np.clip(srgb(np.clip(q[..., :3], 0, 1)), 0, 1) * 255 + .5; g = np.sqrt(q[..., 3:9]) / 1.3 * 255 + .5; L1[r] = g[..., :3]; L2[r] = g[..., 3:]; T[r] = np.stack([a, np.clip(q[..., 9], 0, 1), np.pad(fransidan(n, m), p)], -1) * 255 + .5
     ys, xs = np.where(d['a'] > .25); mitt = d['a'].shape[0] / 2; kron = float(np.percentile(np.hypot(xs - mitt, ys - mitt), 97)) / mitt * d['sida'] / 2
     lista[n] = [round(v, 5) for v in ((x + KANT) / S, (y + KANT) / S, m / S)] + [round(d['sida'], 3), round(d['H'], 2), round(kron, 2), *(round(v, 2) for v in SIDA.get(n, [0] * 6)[4:6])]
-for namn, b, q in (('farg', F, 86), ('ljus1', L1, 84), ('ljus2', L2, 84), ('tack', T, 84)): Image.fromarray(b).save(f'{UT}/karta-{namn}.webp', quality=q, method=6); print(namn, os.path.getsize(f'{UT}/karta-{namn}.webp') // 1024, 'kB')
+if VARLD: Q = (80, 74, 74, 72)
+else: Q = (86, 84, 84, 84)
+for namn, b, q in zip(('farg', 'ljus1', 'ljus2', 'tack'), (F, L1, L2, T), Q): Image.fromarray(b).save(f'{UT}/karta-{namn}.webp', quality=q, method=6); print(namn, os.path.getsize(f'{UT}/karta-{namn}.webp') // 1024, 'kB')
+if VARLD: varldatlas.skriv(VARLD, 'karta', lista); sys.exit()
 open(os.path.join(HAR, '../prototyp/kartatlas.js'), 'w').write('// Var varje träd, buske, vassrugge och sten ligger i bilderna img/natur/karta-*.webp (sedda rakt uppifrån). Skapas av natur/uppifran_atlas.py, ändra inte för hand.\n// namn: [vänster, uppe, storlek i bilden (0-1), bildens sida i meter, höjd i meter, kronans radie i meter, skuggans bredd och höjd i meter]\nwindow.KARTATLAS = {\n' + ',\n'.join(f'  {n}: {json.dumps(v)}' for n, v in lista.items()) + '\n};\n')

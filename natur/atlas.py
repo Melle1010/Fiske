@@ -1,5 +1,5 @@
 # Sätter ihop bilderna från rita_natur.py till en enda stor bild (atlas) per grafikläge, med spelets lista över var allt ligger.
-# Kör:  python atlas.py <mapp med .exr> <storlek> <namn>      t.ex.  python atlas.py ut 2048 vanlig   och   python atlas.py ut 4096 film
+# Kör:  python atlas.py <mapp med .exr> <storlek> <namn> [varld=amazonas]      t.ex.  python atlas.py ut 2048 vanlig   och   python atlas.py ut 4096 film
 # Blir prototyp/img/natur/<namn>-farg.webp (färg), -tack.webp (täckning), -ljus1.webp (sol från vänster, höger, ovan) och -ljus2.webp
 # (sol framifrån, bakifrån och bara himlen), och en rad i prototyp/naturatlas.js.
 import sys, os, json, re, numpy as np
@@ -7,8 +7,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from las import las, srgb
 from PIL import Image
 from scipy import ndimage as nd
-MAPP, S, NAMN = sys.argv[1], int(sys.argv[2]), sys.argv[3]; HAR = os.path.dirname(os.path.abspath(__file__)); UT = os.path.join(HAR, '../prototyp/img/natur'); os.makedirs(UT, exist_ok=True)
-SAKER = json.load(open(os.path.join(HAR, 'saker.json')))          # höjd och bredd i meter, från rita_natur.py
+MAPP, S, NAMN = sys.argv[1], int(sys.argv[2]), sys.argv[3]; HAR = os.path.dirname(os.path.abspath(__file__)); VARLD = next((a[6:] for a in sys.argv if a.startswith('varld=')), None); UT = os.path.join(HAR, f'../prototyp/img/varldar/{VARLD}/natur' if VARLD else '../prototyp/img/natur'); os.makedirs(UT, exist_ok=True)
+SAKER = json.load(open(os.path.join(MAPP if VARLD else HAR, 'saker.json')))          # höjd och bredd i meter, från rita_natur.py
 KANT = 8 if S > 2048 else 6
 def fyll(c, a):
     """färgen får fortsätta ut i det genomskinliga, annars blir kanterna mörka på håll"""
@@ -65,7 +65,10 @@ for n, d in delar.items():
     L1[yy, xx] = g2[..., [0, 1, 2]] * 255 + .5; L2[yy, xx] = g2[..., [3, 4, 5]] * 255 + .5
     lista[n] = [round(v, 5) for v in ((x + KANT) / S, 1 - (y + KANT + h) / S, (x + KANT + w) / S, 1 - (y + KANT) / S)] + [round(v, 3) for v in (d['b'], d['h'], d['x'])] + [fo]
 q = (80, 72) if S <= 2048 else (82, 70)
+if VARLD: q = (76, 60) if S <= 2048 else (72, 44)          # bara den som är i världen hämtar dem, men de ska gå fort att hämta
 Image.fromarray(F).save(f'{UT}/{NAMN}-farg.webp', quality=q[0], method=6); Image.fromarray(A).save(f'{UT}/{NAMN}-tack.webp', quality=q[1], method=6); Image.fromarray(L1).save(f'{UT}/{NAMN}-ljus1.webp', quality=q[0], method=6); Image.fromarray(L2).save(f'{UT}/{NAMN}-ljus2.webp', quality=q[0], method=6)
+if VARLD:
+    import varldatlas; varldatlas.skriv(VARLD, NAMN, lista); print({f: os.path.getsize(os.path.join(UT, f)) // 1024 for f in sorted(os.listdir(UT))}, 'kB'); sys.exit()
 fil = os.path.join(HAR, '../prototyp/naturatlas.js'); gammal = {}
 if os.path.exists(fil): gammal = json.loads(re.search(r'= (\{.*\});', open(fil).read(), re.S)[1])
 gammal[NAMN] = lista; rader = ',\n'.join(f'"{k}": {{\n' + ',\n'.join(f'  "{n}": {json.dumps(v)}' for n, v in l.items()) + '\n}' for k, l in gammal.items())

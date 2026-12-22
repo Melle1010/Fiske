@@ -1,11 +1,11 @@
 # Fotograferar samma träd, buskar, vass och stenar som i 3D-vyn rakt uppifrån, till båtvyn (kartan). Sätt ihop bilderna med uppifran_atlas.py.
-# Kör:  python uppifran.py <mapp> [prov] [namn ...]
+# Kör:  python uppifran.py <mapp> [prov] [varld=amazonas] [namn ...]     (utan varld= är det Nordens, de andra står i varldar.py)
 # Varje sak får färg, täckning, höjd och sex ljus: solen från vänster, höger, uppifrån, ner- och uppåt på kartan, och bara himlen.
 import sys, os, math, random, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import rita_natur as N, bpy, trad as T
 from mathutils import Vector
-UT = sys.argv[1]; PROV = 'prov' in sys.argv; VALDA = [a for a in sys.argv[2:] if a != 'prov']; os.makedirs(UT, exist_ok=True)
+UT = sys.argv[1]; PROV = 'prov' in sys.argv; VARLD = N.VARLD; VALDA = [a for a in sys.argv[2:] if a != 'prov' and not a.startswith('varld=')]; os.makedirs(UT, exist_ok=True)
 V = math.radians(40)              # så högt står solen i sidoljusen
 c, s = math.cos(V), -math.sin(V)
 # åt vilket håll ljuset går. Kartans uppåt är +y här. H = solen till vänster, V = till höger, F = nedanför, B = ovanför, U = rakt över
@@ -44,8 +44,10 @@ def fota(sc, namn, sida, px):
     f = r.image_settings; f.media_type = 'MULTI_LAYER_IMAGE'; f.file_format = 'OPEN_EXR_MULTILAYER'; f.color_depth = '16'; r.filepath = os.path.join(UT, namn + '.exr'); t = time.time(); bpy.ops.render.render(write_still=True)
     print('KLAR', namn, h, round(time.time() - t, 1), 's', flush=True)
 if __name__ == '__main__':
+    if VARLD: import varldar; SAKER = varldar.UPPIFRAN[VARLD]
     import json; json.dump({n: [b, px] for n, (_, b, px) in SAKER.items()}, open(os.path.join(UT, 'matt-uppifran.json'), 'w'))
     for namn, (bygg, b, px) in SAKER.items():
         if VALDA and namn not in VALDA: continue
-        sc = N.tom(); sc.cycles.samples = 24 if PROV else 96; sc.render.threads_mode = 'FIXED'; sc.render.threads = 1
+        sc = N.tom(); sc.cycles.samples = 24 if PROV else 64 if VARLD else 96
+        if not VARLD: sc.render.threads_mode = 'FIXED'; sc.render.threads = 1
         t = time.time(); bygg(); print('byggd', namn, round(time.time() - t, 1), 's', flush=True); fota(sc, namn, b, px)

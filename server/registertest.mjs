@@ -35,6 +35,7 @@ R.fatt(1, ['gprov123', 'finnsinte'], nu); d = R.detalj(1); assert.strictEqual(d.
 for (const g of [{ typ: 'sak', sak: 'plast' }, { typ: 'omrade', omrade: 'storsjon' }, { typ: 'fisk', sp: 'gadda', storlek: 'stor', look: 'guldig', orig: 'vild' }, { typ: 'tur', procent: 50, minuter: 60 }, { typ: 'rea', procent: 20, minuter: 60 }, { typ: 'flytta', x: 7000, y: 15000 }, { typ: 'namn', namn: 'Nya namnet' }]) { l = await ge(g, [1, 2]); assert(!l.fel, l.fel); }
 assert.strictEqual(l.spelaren.gavor.length, 7); assert.strictEqual(R.detalj(2).gavor.length, 7); l = await skotsel(v, { gor: 'angragava', nr: 1, id: l.spelaren.gavor[0].id, visa: { nr: 1 } }); assert.strictEqual(l.spelaren.gavor.length, 6);
 for (const g of [null, {}, { typ: 'pengar', antal: -5 }, { typ: 'pengar', antal: 1.5 }, { typ: 'pengar', antal: 1e12 }, { typ: 'sak', sak: '<b>' }, { typ: 'rea', procent: 100, minuter: 5 }, { typ: 'tur', procent: 5, minuter: 0 }, { typ: 'flytta', x: -1, y: 5 }, { typ: 'namn', namn: 'Kuk' }, { typ: 'tabort' }]) assert((await ge(g)).fel, JSON.stringify(g));
+assert((await ge({ typ: 'omladdning' })).fel, 'bara den som är inne kan ladda om'); v.batar.set({}, { id: 'x', nr: 1, t: 0 }); l = await ge({ typ: 'omladdning', skrap: 1 }); assert(!l.fel, l.fel); assert.deepStrictEqual(Object.keys(l.spelaren.gavor.at(-1)).sort(), ['id', 't', 'typ']); v.batar.clear();
 assert((await ge({ typ: 'pengar', antal: 5 }, [999])).fel); assert((await ge({ typ: 'pengar', antal: 5 }, [])).fel);
 
 // dölja, koppla bort, släppa in, ta bort ur registret

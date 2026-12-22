@@ -204,7 +204,7 @@ export class Varld extends DurableObject {
     try {
       if (this.utanBottar || (!nagonInne && !this.bottar)) return [];
       if (!this.bottar) { this.bottar = new Bottar(this.bottarSparade, nu, this.val); this.sparT = 0; }
-      const lista = this.bottar.stega(nu);
+      const lista = this.bottar.stega(nu, this.platserna(nu).finns);
       if (!nagonInne || nu - this.sparT > SPARA_BOTTAR) {
         this.sparT = nu; this.bottarSparade = structuredClone(this.bottar.spara());
         this.ctx.storage.put('bottar', this.bottarSparade).catch(e => console.error(e));
@@ -215,17 +215,22 @@ export class Varld extends DurableObject {
     return [];
   }
 
+  // Guld- och diamantplatserna just nu, och när nästa dyker upp. finns kan ha med någon vars tid nyss har gått ut (till).
+  platserna(nu) {
+    if (!this.platser || nu >= this.platser.nasta) this.platser = platserNu(nu);
+    return this.platser;
+  }
   // Berättar om guld- och diamantplatserna: alla på hela kartan för den som är ny, sedan bara de som har dykt upp
   skickaPlatser(alla, nu) {
     if (!alla.length) return;
     try {
-      if (!this.platser || nu >= this.platser.nasta) this.platser = platserNu(nu);
+      const { finns, nasta } = this.platserna(nu);
       for (const [ws, b] of alla) {
-        const nya = this.platser.finns.filter(p => p.till > nu && (!b.platsT || p.fran > b.platsT));
+        const nya = finns.filter(p => p.till > nu && (!b.platsT || p.fran > b.platsT));
         if (!b.platsT || nya.length) { try { ws.send(JSON.stringify({ platser: nya.map(p => [p.id, p.typ, p.x, p.y, p.antal, Math.round((p.till - nu) / 1000)]), allt: b.platsT ? 0 : 1 })); } catch (e) {} }
         b.platsT = nu;
       }
-      this.snart(Math.max(TAKT, this.platser.nasta - nu));
+      this.snart(Math.max(TAKT, nasta - nu));
     } catch (e) { console.error(e); }             // båtarna syns ändå, och spelet gör egna platser när det inte hör något
   }
 

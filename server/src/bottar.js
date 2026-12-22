@@ -4,7 +4,11 @@
 // När någon kommer in igen räknas det ut hur långt de har kommit under tiden, som om de hade spelat i pass på ungefär
 // 20 minuter, sammanlagt cirka 3 timmar per dygn. Level, båt och öppna områden följer av hur många timmar de har spelat.
 // Fisket är bara en tidtabell som ser ut som fiske för andra. Rutterna är ritade i förväg (rutter.js), så ingen karta behövs här.
+// Dyker det upp en guld- eller diamantplats i närheten åker de dit och fiskar upp den, precis som en spelare. Det tar inget från
+// spelarna, som har sina egna fångster där (platser.js).
 import { PLATSER, RUTTER } from './rutter.js';
+import { ZONER } from './platsdata.js';
+import { VAGAR } from './platsvagar.js';
 
 const VISA_BOTT = false;          // true = namnrutan i spelet visar "Bott" före leveln. Ska inte visas (Melvin 2026-12-22).
 // start = timmar den hade spelat när bottarna infördes. takt = hur mycket den hinner på en timme jämfört med en van spelare.
@@ -54,10 +58,17 @@ for (const r of RUTTER) {
   const [huvud, ...pts] = r.trim().split(' '), [a, b, omr] = huvud.split(',').map(Number), p = pts.map(t => t.split(',').map(n => n * 5));
   P[a].till.push({ nod: b, omr, p }); P[b].till.push({ nod: a, omr, p: [...p].reverse() });
 }
+// ställe för en guld- eller diamantplats, 'x,y' -> numren på fiskeställena som det går att åka rakt från
+const VAG = new Map(ZONER.flatMap((z, i) => { const v = VAGAR[i].split(' '); return z.split(' ').map((q, j) => [q.split(',').map(n => n * 50).join(), v[j] === '-' ? [] : v[j].split('/').map(Number)]); }));
+const SER = 3300, LANGST = 4500;  // så nära (rakt och längs rutten) ska platsen vara för att en bott ska åka dit, ungefär det som syns på en skärm
+const LUST = .85;                 // chansen att den bryr sig om en plats som den ser
+const DELAR = { guld: 1, diamant: 2 };       // så många bottar får vara på samma plats, så att de inte samlas i klunga
 const VERSION = PLATSER.length + '.' + RUTTER.join().length;   // nya rutter: gamla sparade platser gäller inte längre
 
 // en slumpad punkt inom r från platsen, så att de inte alltid åker och stannar exakt likadant
 const runt = (nod, r) => { const a = mellan(0, 6.283), d = r * Math.sqrt(Math.random()); return [P[nod].x + Math.cos(a) * d, P[nod].y + Math.sin(a) * d]; };
+// måste båten vända tvärt i (x, y) om den kommer från a och ska mot (mx, my)?
+const arTvart = (a, x, y, mx, my) => (x - a[0]) * (mx - x) + (y - a[1]) * (my - y) <= .2 * Math.hypot(x - a[0], y - a[1]) * Math.hypot(mx - x, my - y);
 const mellan = (a, b) => a + Math.random() * (b - a);
 const vinkel = a => Math.atan2(Math.sin(a), Math.cos(a));
 export const xpVid = h => { for (let i = 1; i < XP.length; i++) if (h < XP[i][0]) { const [a, x] = XP[i - 1], [b, y] = XP[i]; return x + (y - x) * (h - a) / (b - a); } return XP[XP.length - 1][1] + (h - XP[XP.length - 1][0]) * XP_SEN; };
@@ -128,34 +139,65 @@ export class Bottar {
   }
   kast(b) { return Math.round(mellan(...b.B.kast)); }
 
+  // Finns det en guld- eller diamantplats i närheten åker den dit (sant). Den bestämmer sig en gång för varje plats (sett).
+  tillPlats(b) {
+    const s = b.sim, ok = oppnaVid(b.tim), sett = s.sett || [];
+    let bast = null;
+    for (const g of this.platser) {
+      if (g.till < this.t || Math.hypot(g.x - s.x, g.y - s.y) > SER || sett.includes(g.id) || (bast && bast.g.typ === 'diamant' && g.typ !== 'diamant')) continue;
+      if (this.lista.filter(a => a !== b && a.inne && a.sim.plats && a.sim.plats.id === g.id).length >= DELAR[g.typ]) continue;
+      // kortaste vägen: rakt dit från stället den är på, eller förbi ett eller två andra ställen
+      const leta = (nod, p, langd, hopp) => {
+        const { x, y } = P[nod], fri = !hopp && !s.plats, tvart = (mx, my) => !fri && arTvart(p[p.length - 1], x, y, mx, my);
+        if (VAG.get(g.x + ',' + g.y)?.includes(nod) && !tvart(g.x, g.y)) {
+          const l = langd + Math.hypot(g.x - x, g.y - y);
+          if (l < LANGST && (!bast || g.typ !== bast.g.typ || l < bast.l)) bast = { g, nod, l, p: fri ? [...p] : [...p, runt(nod, 50)] };
+        }
+        if (hopp < 2) for (const r of P[nod].till) {
+          const m = r.p[0] || [P[r.nod].x, P[r.nod].y]; if (r.omr & ~ok || tvart(...m)) continue;
+          let l = langd, a = [x, y]; for (const q of [...r.p, [P[r.nod].x, P[r.nod].y]]) { l += Math.hypot(q[0] - a[0], q[1] - a[1]); a = q; }
+          if (l < LANGST) leta(r.nod, [...p, ...(fri ? [] : [runt(nod, 50)]), ...r.p], l, hopp + 1);
+        }
+      };
+      if (s.plats) leta(s.nod, [[s.x, s.y]], Math.hypot(P[s.nod].x - s.x, P[s.nod].y - s.y), 0); else leta(s.nod, [[P[s.nod].x, P[s.nod].y]], 0, 0);
+    }
+    if (!bast) return false;
+    const { g, nod, l, p } = bast, fart = VMAX * BATAR.find(x => x[0] === batFor(b))[2];
+    s.sett = [...sett, g.id].slice(-8);
+    if (Math.random() > LUST || this.t + (l / fart / .75 + 8) * 1000 > g.till) return false;       // hinner den inte fram bryr den sig inte
+    // är en annan bott redan där lägger den sig på andra sidan
+    const a = this.lista.find(a => a !== b && a.inne && a.sim.plats && a.sim.plats.id === g.id), v = a ? Math.atan2(g.y - a.sim.plats.my, g.x - a.sim.plats.mx) + mellan(-.4, .4) : mellan(-3.1, 3.1), d = mellan(110, 165);
+    const mal = [g.x + Math.cos(v) * d, g.y + Math.sin(v) * d];
+    this.ivag(b, nod, p, [g.x, g.y], mal, { id: g.id, antal: g.antal, mx: mal[0], my: mal[1] });
+    return true;
+  }
+  // startar resan längs p till stället vid q. Den följer rutten ända tills det är en liten bit kvar och stannar vid mal.
+  ivag(b, nod, p, q, mal, plats = null) {
+    const s = b.sim, a = p[p.length - 1], d = Math.hypot(q[0] - a[0], q[1] - a[1]), k = 1 - Math.min(.5, 400 / d);
+    p.push([a[0] + (q[0] - a[0]) * k, a[1] + (q[1] - a[1]) * k], mal);
+    Object.assign(s, { fran: s.nod, nod, forra: [...s.forra, s.nod].slice(-5), p, i: 0, fram: 0, lage: 'aker', f: 0, bat: batFor(b), tid: 0, plats });
+  }
+
   // nästa ställe att fiska på: helst ett den gillar, inte ett den nyss var på, och inte där en annan bott är
   nyResa(b) {
-    const s = b.sim, ok = oppnaVid(b.tim), p = []; let nod = s.nod;
+    const s = b.sim, ok = oppnaVid(b.tim), p = [s.plats ? [s.x, s.y] : [P[s.nod].x, P[s.nod].y]]; let nod = s.nod;     // från en guldplats: först till stället bredvid
     const forra = [...s.forra, nod].slice(-5), hopp = 1 + (Math.random() < b.B.langt) + (Math.random() < b.B.langt * .6);
-    p.push([P[nod].x, P[nod].y]);
     for (let k = 0; k < hopp; k++) {
-      const { x, y } = P[nod], innan = p[p.length - 1];
-      const val = P[nod].till.filter(r => {
-        if (r.omr & ~ok) return false; if (!k) return true;
-        const [ux, uy] = r.p[0] || [P[r.nod].x, P[r.nod].y];       // förbi ett ställe bara om den slipper vända tvärt där
-        return r.nod !== s.nod && (x - innan[0]) * (ux - x) + (y - innan[1]) * (uy - y) > .2 * Math.hypot(x - innan[0], y - innan[1]) * Math.hypot(ux - x, uy - y);
-      });
+      const { x, y } = P[nod], fri = !k && !s.plats;
+      const val = P[nod].till.filter(r => !(r.omr & ~ok) && (fri || r.nod !== s.nod && !arTvart(p[p.length - 1], x, y, ...(r.p[0] || [P[r.nod].x, P[r.nod].y]))));
       if (!val.length) break;
       const r = valj(val, r => (b.B.gillar.includes(P[r.nod].omr) ? 3 : 1) * (forra.includes(r.nod) ? .12 : 1) * (this.upptagen(r.nod, b) ? .02 : 1));
-      if (k) p.push(runt(nod, 50));
+      if (!fri) p.push(runt(nod, 50));
       p.push(...r.p); nod = r.nod;
     }
-    if (nod === s.nod) { s.kvar = mellan(5, 20); return; }
-    // den stannar inte exakt på platsen varje gång, men följer rutten ända tills det är en liten bit kvar
-    const a = p[p.length - 1], q = [P[nod].x, P[nod].y], d = Math.hypot(q[0] - a[0], q[1] - a[1]), k = 1 - Math.min(.5, 400 / d);
-    p.push([a[0] + (q[0] - a[0]) * k, a[1] + (q[1] - a[1]) * k], runt(nod, 150));
-    Object.assign(s, { fran: s.nod, nod, forra, p, i: 0, fram: 0, lage: 'aker', f: 0, bat: batFor(b), tid: 0 });
+    if (nod === s.nod && !s.plats) { s.kvar = mellan(5, 20); return; }
+    this.ivag(b, nod, p, [P[nod].x, P[nod].y], runt(nod, 150));       // den stannar inte exakt på platsen varje gång
   }
 
   // en i taget: någon som har varit inne länge nog loggar ut när den står still, och någon av de andra loggar in där den var sist
   bytAv(nu) {
     if (nu < this.bytT) return;
-    const gar = this.lista.find(b => b.inne && nu > b.ut && b.sim.lage === 'vila'); if (!gar) return;
+    const gar = this.lista.find(b => b.inne && nu > b.ut && b.sim.lage === 'vila' && !b.sim.plats); if (!gar) return;      // aldrig mitt på en guldplats
     const ute = this.lista.filter(b => !b.inne && !b.B.av); if (!ute.length) return;
     const fria = ute.filter(b => !this.upptagen(b.sim.nod, b));      // helst någon vars plats ingen annan har tagit
     const b = valj(fria.length ? fria : ute, b => 1 + Math.max(0, nu - b.ut) / 60e3), s = b.sim;
@@ -166,7 +208,9 @@ export class Bottar {
   }
 
   // kör fram allt till tiden nu och markerar vad de andra behöver få veta. Ger bottarna som är inne.
-  stega(nu) {
+  // platser = guld- och diamantplatserna som finns nu (finns från platser.js)
+  stega(nu, platser = []) {
+    this.platser = platser;
     const dt = Math.max(0, Math.min(KORT, nu - this.t)) / 1000; this.t = nu;
     this.bytAv(nu);
     const inne = this.lista.filter(b => b.inne);
@@ -191,6 +235,7 @@ export class Bottar {
     if (s.lage !== 'aker') {
       const d = Math.min(kvar, s.kvar); s.kvar -= d; if (s.kvar > 0) return d;
       if (s.lage === 'vila') {
+        if (!(s.plats && s.kast > 0) && this.tillPlats(b)) return d + 1e-6;
         if (s.kast > 0) { if (Math.random() < .25) s.sida *= -1; s.lage = 'vantar'; s.f = s.sida; s.kvar = 1.25 + mellan(2.5, 7) + mellan(.4, 1.6) * l; }
         else this.nyResa(b);
       } else if (s.lage === 'vantar') { s.lage = 'drillar'; s.f = 2 * s.sida; s.kvar = mellan(3.3, 4.8); }
@@ -212,7 +257,7 @@ export class Bottar {
     const diff = vinkel(Math.atan2(my, mx) - s.h), w = Math.min(SVANG, (s.v + 60) / (90 + s.v * .16)) * dt;
     s.tid += dt;
     if (s.i === sista && rest < 160 && (nara < 25 || Math.abs(diff) > 1.4) || s.tid > 400) {   // framme
-      if (s.v < 9 || s.tid > 400) { Object.assign(s, { v: 0, p: null, i: 0, lage: 'vila', kvar: mellan(.8, 5) * l, kast: this.kast(b) }); return dt; }
+      if (s.v < 9 || s.tid > 400) { Object.assign(s, { v: 0, p: null, i: 0, lage: 'vila', kvar: mellan(.8, 5) * l, kast: s.plats ? s.plats.antal : this.kast(b) }); return dt; }
       s.v += (0 - s.v) * Math.min(1, dt * 2.6 * broms);
     } else {
       s.h = vinkel(s.h + Math.max(-w, Math.min(w, diff)));

@@ -19,7 +19,7 @@ for (let t = start, forra = start; t < start + 48 * 36e5; n++) {
 assert.deepStrictEqual(platserNu(start), platserNu(start), 'samma för alla');
 assert(paus < 270e3, 'spelet hinner aldrig tro att servern är borta (TYST i prototyp/platser.js)');
 for (const p of sedda.values()) {
-  assert(fritt(p.x, p.y) >= 400, 'öppet vatten'); assert(p.antal >= 1 && p.antal <= 5); const l = (p.till - p.fran) / 1000, T = p.typ === 'guld' ? GULD : DIAMANT; assert(l >= T.liv[0] - 1 && l <= T.liv[1] + 1);
+  assert(fritt(p.x, p.y) >= 400, 'öppet vatten'); assert(p.antal >= 3 && p.antal <= 6); const l = (p.till - p.fran) / 1000, T = p.typ === 'guld' ? GULD : DIAMANT; assert(l >= T.liv[0] - 1 && l <= T.liv[1] + 1);
   for (let k = 0; k < 8; k++) assert.strictEqual(omrade(p.x + Math.cos(k * .785) * 380, p.y + Math.sin(k * .785) * 380), omrade(p.x, p.y), 'inte vid en spärr');
 }
 console.log(`${ZONER.length} zoner, i snitt ${(guld / n).toFixed(1)} guldplatser och ${(dia / n).toFixed(1)} diamantplatser på hela kartan. Längsta tiden utan en ny: ${Math.round(paus / 1000)} s.`);

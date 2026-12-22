@@ -82,6 +82,16 @@ En boss är en jättefisk som simmar på ett ställe på kartan så länge event
 - Prova direkt i webbläsarens konsol: `LIVE.egna = [{ typ: 'boss', boss: 'storgadda', start: new Date().toISOString(), timmar: 2 }]`. Fånga den igen: `localStorage.removeItem('fiske-boss')` och ladda om.
 - Ny boss: en rad i `BOSSAR` i `prototyp/boss.js` och en bild i `prototyp/img/boss/`. 3D-kroppen byggs av bilden. Fisken i det sparade spelet är en vanlig art med vanliga varianter, så gamla sparade spel påverkas inte.
 
+## Nya versioner
+
+Öppna spel laddar om sig själva när en ny version har lagts ut (`prototyp/uppdatering.js`), utan ruta eller text.
+
+- Det sker bara i ett lugnt läge: i bakgrunden när man har gått till en annan app, precis när man kommer tillbaka, eller när spelet har legat stilla i båtvyn i 30 sekunder (3 minuter i helskärm). Aldrig när man fiskar, åker, har ett kort öppet eller ligger på en guld- eller diamantplats eller vid en boss.
+- Allt sparas först, och spelet startar i samma flik med båten där den låg. Utan nät händer inget.
+- Versionen räknas ut från innehållet i `prototyp/` vid utläggningen (`test/version.js`) och skrivs i `version.json`. En ändring i bara servern, dokumentationen eller `live.json` laddar inte om någon.
+- Den som har spelet öppet sedan innan detta fanns (22 december 2026) måste stänga och öppna det en gång.
+- `node test/uppdatering.js` provar alla lägen i spelet (behöver Playwright).
+
 ## Stil
 
 - Fiskarna är realistiska: ingen kontur, men skuggade så att de nästan ser 3D ut. Alla är vända åt höger.

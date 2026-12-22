@@ -29,6 +29,8 @@ Det finns femton bottar, och tio av dem (`INNE`) åker och fiskar så länge min
 och servern får sova. En bott är inne 12 till 40 minuter (`PASSTID`). Sedan loggar den ut när den står still, och en av de andra
 loggar in där den var sist. De byts en i taget. De har olika favoritsjöar, tempo och båtar, och de väljer sällan samma ställe. Fisket är bara en tidtabell som ser ut som fiske för andra.
 
+- Finns det en guld- eller diamantplats i närheten (`SER`) åker de dit och fiskar upp den, oftast en bott per plats (`DELAR`). Det tar
+  inget från spelarna. Vägarna dit står i `src/platsvagar.js`, skapad av `verktyg/platsvagar.mjs`.
 - Level, båt och öppna områden följer av hur många timmar en bott har "spelat". `start` i `BOTTAR` är timmarna från början och
   `takt` hur snabbt den kommer framåt. `tak` är så långt den kommer som mest, och alla tak ligger under Fjällsjön. Höj `OMGANG` om
   alla ska börja om från `start`. Siffrorna för vad man hinner på en timme kommer från `balans/simulera.js`.
@@ -36,18 +38,19 @@ loggar in där den var sist. De byts en i taget. De har olika favoritsjöar, tem
 - Är någon alltid inne går det långsammare framåt efter 3 timmar, annars hade alla nått sina tak efter några dagar.
 - Timmarna sparas i objektets lagring (nyckeln `bottar`) var femte minut och när den sista spelaren går.
 - Namnrutan i spelet visar inte att det är en bott. `VISA_BOTT = true` visar "Bott" före leveln.
-- Har kartan ändrats: `node verktyg/rutter.mjs` (ungefär två minuter), sedan `node botttest.mjs`, och lägg ut servern.
+- Har kartan ändrats: `node verktyg/rutter.mjs` (ungefär två minuter), `node verktyg/platser.mjs`, `node verktyg/platsvagar.mjs`, sedan
+  `node botttest.mjs`, och lägg ut servern.
 
 ## Guld- och diamantplatserna
 
 Alla spelare ser samma platser på hela kartan. Vattnet är indelat i 22 zoner, ungefär en skärm stora. Var och när en plats dyker upp i
 zonen räknas ut ur klockan, så inget sparas och platserna är desamma efter en omstart. Hur många som spelar ändrar ingenting.
 
-- Fångsterna (1–5 per plats) räknas i spelet för varje spelare, i `../prototyp/platser.js`. Ingen kan fiska upp en plats för någon annan.
+- Fångsterna (3–6 per plats, `FANGSTER`) räknas i spelet för varje spelare, i `../prototyp/platser.js`. Ingen kan fiska upp en plats för någon annan.
 - Guld och diamant ska vara lika sällsynta för en spelare som när alla hade egna platser. Den som åker runt och letar hittar fler nu,
   därför räcker en plats till bara en fångst om man nyss har fiskat upp en likadan.
 - Hör spelet inget om platser på fem minuter gör det egna platser nära båten.
-- Ändras perioderna, zonerna eller kartan: `node verktyg/platser.mjs`, sedan `node platstest.mjs`, som jämför förr och nu i alla områden
+- Ändras perioderna, zonerna eller kartan: `node verktyg/platser.mjs` och `node verktyg/platsvagar.mjs`, sedan `node platstest.mjs`, som jämför förr och nu i alla områden
   med spelets riktiga kod, och lägg ut servern.
 
 ## Dashboarden
@@ -62,7 +65,7 @@ spelare, så att gratisnivåns 100 000 rader per dag räcker. Spelaren känns ig
 (`S.profil.id`). Det lämnar aldrig servern: dashboarden ser bara ett löpnummer. Den som inte har spelat på 180 dagar (`GLOM`) tas bort.
 Det som sparas står i `../prototyp/integritetspolicy.html`. **Börjar spelet skicka mer måste den ändras samtidigt.**
 
-**Gåvor** (pengar, utrustning, områden, fiskar, tur, rabatt, nytt namn, flyttad båt) väntar på servern tills spelet har svarat
+**Gåvor** (pengar, utrustning, områden, fiskar, tur, rabatt, nytt namn, flyttad båt, och en omladdning av spelet) väntar på servern tills spelet har svarat
 `{ fatt: [id] }`. Spelet minns id:na i sparningen (`S.fatt`), så inget kommer fram två gånger. Det går bara att ge, aldrig att ta bort
 något ur ett sparat spel: `gava()` stoppar allt annat, och spelet tar inte emot det heller.
 

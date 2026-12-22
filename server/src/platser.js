@@ -9,6 +9,7 @@ import { ZONER } from './platsdata.js';
 
 export const GULD = { typ: 'guld', nr: 1, period: 540, liv: [300, 420] };          // sekunder
 export const DIAMANT = { typ: 'diamant', nr: 2, period: 1800, liv: [200, 300] };
+const FANGSTER = [3, 6];          // så många fångster räcker en plats till, samma som i prototyp/platser.js (Melvin 2026-12-22)
 const ISAR = 900;                 // en guldplats hamnar minst så här långt från zonens diamantplats, om det finns rum
 
 const Z = ZONER.map(z => z.split(' ').map(t => t.split(',').map(n => n * 50)));
@@ -29,7 +30,7 @@ function plats(T, zon, omg) {
     }
   }
   const [x, y] = val[Math.floor(s(2) * val.length)];
-  return { id: T.typ[0] + zon + '-' + omg, typ: T.typ, x, y, antal: 1 + Math.floor(s(3) * 5), fran: fran * 1000, till: (fran + liv) * 1000 };
+  return { id: T.typ[0] + zon + '-' + omg, typ: T.typ, x, y, antal: FANGSTER[0] + Math.floor(s(3) * (FANGSTER[1] - FANGSTER[0] + 1)), fran: fran * 1000, till: (fran + liv) * 1000 };
 }
 // zonens platser av en typ som finns någon gång mellan a och b (sekunder)
 function runt(T, zon, a, b) {

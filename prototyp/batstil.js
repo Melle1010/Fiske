@@ -188,7 +188,7 @@ const BOSS = { storgadda: 'Storgäddan', jattemal: 'Jättemalen', urstor: 'Urst�
 const tusen = n => Math.round(n).toLocaleString('sv-SE'), ganger = n => n > 1 ? ` ${tusen(n)} gånger` : '';
 const TEXT = {
   antal: n => `Fånga ${tusen(n)} fiskar`, arter: n => `Fånga ${n} olika arter`, vikt: n => `Fånga ${tusen(n)} kg fisk`, kg: n => `Fånga en fisk på minst ${n} kg`, level: n => `Nå level ${n}`,
-  natt: n => `Fånga ${n} fiskar på natten`, haj: n => 'Möt en haj' + ganger(n), mork: n => 'Möt den mörka hajen' + ganger(n), guldhaj: n => 'Möt guldhajen' + ganger(n), boss: id => `Fånga ${BOSS[id]}`, kust: n => `Fiska i ${n} olika färgade områden vid stranden`,
+  natt: n => `Fånga ${tusen(n)} fiskar på natten`, haj: n => 'Möt en haj' + ganger(n), mork: n => 'Möt den mörka hajen' + ganger(n), guldhaj: n => 'Möt guldhajen' + ganger(n), boss: id => `Fånga ${BOSS[id]}`, kust: n => `Fiska i ${n} olika färgade områden vid stranden`,
   fisk: (id, n) => `Fånga ${n > 1 ? n + ' ' + FISK[id][1] : FISK[id][0]}`, saga: id => `Fånga ${SAGA[id]}`,
   look: (id, n) => `Fånga ${n > 1 ? `${LOOK[id][1]} av ${n} olika arter` : LOOK[id][0]}`, orig: (id, n) => TEXT.look(id, n),
   omrade: id => `Lås upp ${SJO[id]}`, sjo: id => `Fånga alla arter i ${SJO[id]}`, pokaler: () => 'Få pokalen i varje sjö', allt: () => 'Köp alla spön, beten och båtar',

@@ -42,6 +42,7 @@ Den sista i varje grupp är nästan omöjlig att få (1 på 25 000 fiskar med st
 Priset på fångstkortet räknas upp i hopp, och varje hopp är större än det förra. En fisk värd 2 000 kr stannar vid ungefär 400 och 700 kr innan den når 2 000 kr. Allt finns i `raknaPris()` i `prototyp/app.js`, och ljuden i `hopp` i `prototyp/ljud.js`.
 
 - Antalet hopp följer bara priset: under 100 kr räknas det rakt upp, från 100 kr blir det 2 hopp, från 1 000 kr 3 och sedan ett till för varje siffra. Många hopp betyder alltså alltid att fisken är värd mycket.
+- Siffrorna rullar som i en pengaräknare upp till varje stopp (`rakneverk()`). Hjulen stannar från vänster till höger. Talet som visas just nu står i `data-varde` på siffran, för kod som vill följa med.
 - Pausen efter varje hopp är 62 % av den förra, så det går fortare och fortare. Hur stora hoppen är ställs in i `HOPP`.
 - Stoppen varierar lite från gång till gång. De räknas ut från slutpriset, så de avslöjar inget om hur mycket varje egenskap är värd.
 - Behåll och Sälj går att trycka på hela tiden, och då gäller hela priset direkt.

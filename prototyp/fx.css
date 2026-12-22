@@ -66,6 +66,8 @@
 
 /* värdet växer medan det räknas upp */
 .fangst .fakta .varde b.vtal{display:inline-block;white-space:nowrap;position:relative;z-index:2;transform-origin:50% 60%;will-change:transform}
-/* ringen när priset hoppar (landa i app.js) */
-.fangst .fakta .varde{position:relative}
-.hoppring{position:absolute;inset:0;border:3px solid #f7c948;border-radius:18px;pointer-events:none;will-change:transform,opacity}
+/* räkneverket (rakneverk i app.js): varje siffra är ett hjul med 0–9 som skjuts uppåt, --y = vilken siffra som syns, --b = hur mycket av bredden som har vuxit fram */
+.fangst .vtal{line-height:1.36}
+.vtal .siffra{display:inline-block;position:relative;width:calc(var(--b,1)*1ch);visibility:hidden;-webkit-mask:linear-gradient(transparent 8%,#000 21%,#000 80%,transparent 93%);mask:linear-gradient(transparent 8%,#000 21%,#000 80%,transparent 93%)}
+.vtal .siffra::before{content:"0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9\A 0";white-space:pre;visibility:visible;position:absolute;left:0;top:0;transform:translateY(calc(var(--y,0)*-1.36em))}
+.vtal .mellan{display:inline-block;width:calc(var(--b,1)*.478ch)}

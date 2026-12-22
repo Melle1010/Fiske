@@ -482,31 +482,58 @@ function prisSteg(pris) {
   }
   return steg;
 }
+// Räkneverket: varje siffra är ett hjul som rullar från sin gamla till sin nya siffra, som i en pengaräknare (.siffra i fx.css).
+// Hjulen stannar från vänster till höger, och inget snurrar så fort att det bara flimrar. Nya siffror till vänster växer fram.
+// data-varde är talet som visas just nu, för den som vill följa med (det går inte att läsa ur hjulen).
+function rakneverk(tal, fran, till, ms, mjuk = 2) {
+  const fanns = String(fran).length, antal = String(till).length, tak = Math.max(6, ms * .02), hjul = [];
+  let p = antal;
+  tal.innerHTML = kr(till).slice(0, -3).replace(/./g, t => `<span class="${/\d/.test(t) ? 'siffra' : 'mellan'}">${t}</span>`) + ' kr';
+  for (const el of tal.children) {
+    if (el.className === 'mellan') { hjul.push({ el, ny: p >= fanns }); continue; }
+    p--;
+    const a = Math.floor(fran / 10 ** p), b = Math.floor(till / 10 ** p); let n = b - a;
+    const max = p ? tak : tak * 1.3; if (n > max) { n = n % 10 || 10; while (n + 10 <= max) n += 10; }
+    hjul.push({ el, ny: p >= fanns, start: a % 10, n, klar: 1 - .4 * p / antal });      // klar = när hjulet står stilla (0–1)
+  }
+  const visa = k => {
+    const e = t => 1 - (1 - Math.min(1, t)) ** mjuk;
+    for (const h of hjul) {
+      if (h.ny) { const v = Math.min(1, k / .35); h.el.style.setProperty('--b', v); h.el.style.opacity = v; }
+      if (h.n !== undefined) h.el.style.setProperty('--y', (h.start + h.n * e(k / h.klar)) % 10);
+    }
+    tal.dataset.varde = Math.round(fran + (till - fran) * e(k));
+  };
+  visa(0);                                                          // direkt, annars syns nollor i full bredd i en bildruta innan det börjar rulla
+  return visa;
+}
 // Räknar upp priset hopp för hopp. Pauserna mellan hoppen krymper exponentiellt, så det går fortare och fortare. Knapparna går att
 // trycka på hela tiden: funktionen som kommer tillbaka avbryter och visar hela priset direkt.
 function raknaPris(tal, pris) {
   const steg = prisSteg(pris), sist = steg.length - 1, lugn = reducera.matches;
-  let av = false;
+  let av = false, tickat = 0;
   const skala = s => { if (!lugn) tal.style.transform = `scale(${s})`; };
+  tal.setAttribute('role', 'img'); tal.setAttribute('aria-label', kr(pris));      // skärmläsare får hela priset i stället för hjulen
   // ju högre pris, desto större blir siffran till slut, men aldrig så stor att den hamnar utanför skärmen
-  tal.textContent = kr(pris);
+  rakneverk(tal, pris, pris, 0);
   const r = tal.getBoundingClientRect(), mitt = r.left + r.width / 2;
-  tal.textContent = kr(0);
+  rakneverk(tal, 0, 0, 0);
   const ryms = 2 * (Math.min(mitt, innerWidth - mitt) - 6) / r.width / 1.18;      // 1.18 = studsen när ett hopp landar
   const topp = Math.max(1, Math.min(ryms, 1 + Math.min(1.3, Math.max(.08, Math.log10(Math.max(1, pris) / 40) * .38))));
   const spela = (ms, fn) => anim(ms, k => { if (!av && tal.isConnected) fn(k); });
   (async () => {
     if (sist) await vanta(250);                                     // låt fanfaren börja först
-    for (let i = 0, fran = 0, s0 = 1, visat = 0; i <= sist; i++) {
-      const s1 = 1 + (topp - 1) * (i + 1) / (sist + 1);
-      await spela(!sist ? 500 : i === sist ? 340 : Math.max(130, 320 * .72 ** i), k => {
-        const v = Math.round(fran + (steg[i] - fran) * (1 - (1 - k) ** 3)); tal.textContent = kr(v);
-        skala(s0 + (s1 - s0) * k);
-        if (v !== visat && Math.random() < .35) LJ.tick(); visat = v;
+    for (let i = 0, fran = 0, s0 = 1; i <= sist && !av; i++) {
+      const s1 = 1 + (topp - 1) * (i + 1) / (sist + 1), ms = !sist ? 600 : i === sist ? 800 : Math.max(160, 420 * .75 ** i);
+      const rulla = rakneverk(tal, fran, steg[i], ms, i === sist ? 2.4 : 2);
+      await spela(ms, k => {
+        if (lugn) k = 1;
+        rulla(k); skala(s0 + (s1 - s0) * k);
+        const t = performance.now(); if (t - tickat > 45) { tickat = t; LJ.tick(); }
       });
       if (av || !tal.isConnected) return;
       if (sist) landa(i);
-      if (i < sist) await spela(620 * .62 ** i, k => skala(s1 * (1 + .18 * (1 - k) ** 3)));
+      if (i < sist) await spela(420 * .62 ** i, k => skala(s1 * (1 + .18 * (1 - k) ** 3)));
       fran = steg[i]; s0 = s1;
     }
     await spela(750, k => { const u = Math.max(0, (k - .3) / .7); skala(1 + (topp * (1 + .18 * (1 - k) ** 3) - 1) * (1 - u * u * (3 - 2 * u))); });
@@ -516,15 +543,12 @@ function raknaPris(tal, pris) {
     const klart = i === sist;
     LJ.hopp(i, klart);
     if (lugn) return;
-    // en guldring som växer ut från rutan: bara transform och opacity, för rutan har backdrop-filter och är dyr att rita om
-    const ring = document.createElement('i'); ring.className = 'hoppring'; tal.parentElement.appendChild(ring);
-    ring.animate([{ transform: 'none', opacity: 1 }, { transform: klart ? 'scale(1.22,1.5)' : 'scale(1.12,1.26)', opacity: 0 }], { duration: klart ? 600 : 350, easing: 'ease-out', fill: 'forwards' }).finished.then(() => ring.remove(), () => {});
     // gnistorna kommer från rutans båda sidor, så att de inte täcker siffran
     const ruta = tal.parentElement.getBoundingClientRect();
     for (const x of [ruta.left, ruta.right]) burst(x, ruta.top + ruta.height / 2, klart ? 4 + sist * 2 : 3 + i, { farger: ['#f7c948', '#fff1a8', '#e5a910', '#ffffff'], form: klart ? 'stjarna' : 'gnista', fart: klart ? 7 + sist : 5 + i, g: .06, st: klart ? 8 : 6, liv: klart ? 70 : 35 });
     if (klart && sist >= 3) skaka(1);
   }
-  return () => { av = true; tal.textContent = kr(pris); tal.style.transform = ''; };
+  return () => { av = true; rakneverk(tal, pris, pris, 0); tal.style.transform = ''; };
 }
 
 // ---- ikoner runt kortet ----

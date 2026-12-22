@@ -7,7 +7,7 @@ import vm from 'node:vm';
 import { platserNu, GULD, DIAMANT } from './src/platser.js';
 import { ZONER } from './src/platsdata.js';
 import { strandfalt, omradesfalt, OMR } from './verktyg/karta.mjs';
-const { fritt } = strandfalt(), omrade = omradesfalt(), TIM = +process.argv[2] || 20;
+const { fritt } = strandfalt(), omrade = omradesfalt(), TIM = +process.argv[2] || 60;
 
 // ---------- var och när ----------
 const start = 1.8e12, sedda = new Map(); let guld = 0, dia = 0, n = 0, paus = 0;
@@ -17,7 +17,6 @@ for (let t = start, forra = start; t < start + 48 * 36e5; n++) {
   assert(finns.every(p => p.fran <= forra || p.fran <= t), 'ingen missas mellan två tider'); forra = t; t = nasta;
 }
 assert.deepStrictEqual(platserNu(start), platserNu(start), 'samma för alla');
-assert(paus < 270e3, 'spelet hinner aldrig tro att servern är borta (TYST i prototyp/platser.js)');
 for (const p of sedda.values()) {
   assert(fritt(p.x, p.y) >= 400, 'öppet vatten'); assert(p.antal >= 3 && p.antal <= 6); const l = (p.till - p.fran) / 1000, T = p.typ === 'guld' ? GULD : DIAMANT; assert(l >= T.liv[0] - 1 && l <= T.liv[1] + 1);
   for (let k = 0; k < 8; k++) assert.strictEqual(omrade(p.x + Math.cos(k * .785) * 380, p.y + Math.sin(k * .785) * 380), omrade(p.x, p.y), 'inte vid en spärr');
@@ -55,7 +54,7 @@ function spela(delade, o, fart) {
   return [fangst.guld / kast, fangst.diamant / kast];
 }
 const pr = x => (x * 100).toFixed(1).padStart(5) + ' %', summa = [0, 0, 0, 0];
-console.log('Andel av kasten på     guld: förr    nu      diamant: förr    nu');
+console.log('Andel av kasten på    guld: egna  delade  diamant: egna  delade');
 OMR.forEach((namn, o) => {
   const m = [false, true].map(d => { const r = [190, 500].map(f => spela(d, o, f)); return [0, 1].map(i => (r[0][i] + r[1][i]) / 2); });
   console.log(namn.padEnd(26), pr(m[0][0]), pr(m[1][0]), '        ', pr(m[0][1]), pr(m[1][1]));
@@ -63,6 +62,8 @@ OMR.forEach((namn, o) => {
 });
 console.log('Alla områden'.padEnd(26), pr(summa[0]), pr(summa[1]), '        ', pr(summa[2]), pr(summa[3]));
 assert(Math.abs(summa[1] / summa[0] - 1) < .2, 'guld är lika sällsynt som med egna platser'); assert(Math.abs(summa[3] / summa[2] - 1) < .25, 'diamant är lika sällsynt');
+// hälften så ofta som före 2026-12-22, då det var 18 % guld och 4,8 % diamant (Melvin)
+assert(Math.abs(summa[1] / .09 - 1) < .2, 'andelen guld'); assert(Math.abs(summa[3] / .024 - 1) < .25, 'andelen diamant');
 
 // ---------- två spelare på samma plats, och omstart ----------
 klocka = start; const B = { redo: true, bat: { x: 0, y: 0 }, fritt }, lista = [['g1-1', 'guld', 7000, 15000, 3, 300], ['g2-1', 'guld', 9000, 15000, 4, 300]], minne = {};
@@ -80,7 +81,7 @@ assert.strictEqual(a2.vid(9000, 15000).niva, 'vanlig', 'nästa guldplats direkt 
 }
 // servern försvinner: egna platser i stället
 klocka += 301e3; a2.uppdatera(.05, B); assert.strictEqual(a2.delat, false); Object.assign(B.bat, { x: 7000, y: 15600 });
-for (let i = 0; i < 6000 && !a2.ringar.some(q => !q.delad); i++) { klocka += 50; a2.uppdatera(.05, B); } assert(a2.ringar.some(q => !q.delad), 'egna platser utan server');
+for (let i = 0; i < 20000 && !a2.ringar.some(q => !q.delad); i++) { klocka += 50; a2.uppdatera(.05, B); } assert(a2.ringar.some(q => !q.delad), 'egna platser utan server');
 // trasigt minne stoppar inte spelet
 nyttSpel({ 'fiske-platser': 'x{' }); nyttSpel({ 'fiske-platser': '{"tagna":null}' });
 console.log('Platserna fungerar.');

@@ -1,203 +1,40 @@
-// PLATSHÅLLARE, byts ut (varldar/LASMIG.md). Områdena, startplatsen och bryggorna
+// Områdena, startplatsen och bryggorna i Nordamerika (varldar/LASMIG.md). Kartan ritas av karta/varldar/nordamerika.py, och vattnets färg (nyans) läses härifrån.
+// passage = en punkt mitt i passagen från området i lasUpp.fran. Där ligger bommen, eller bojlinjen om boj är true.
 VARLD.lagg('nordamerika', {
- "omraden": [
-  {
-   "nr": 1,
-   "id": "lonnsjon",
-   "namn": "Lönnsjön",
-   "varde": 1,
-   "nyans": "#0d456e",
-   "vatten": "söt",
-   "beskrivning": "",
-   "kuster": 1
-  },
-  {
-   "nr": 2,
-   "id": "baverdammen",
-   "namn": "Bäverdammen",
-   "varde": 1.15,
-   "nyans": "#0d456e",
-   "vatten": "söt",
-   "beskrivning": "",
-   "kuster": 1,
-   "lasUpp": {
-    "fran": "lonnsjon",
-    "arter": 4,
-    "kr": 600
-   },
-   "passage": [
-    16000,
-    11000
-   ]
-  },
-  {
-   "nr": 3,
-   "id": "storasjoarna",
-   "namn": "Stora sjöarna",
-   "varde": 1.3,
-   "nyans": "#0d456e",
-   "vatten": "söt",
-   "beskrivning": "",
-   "kuster": 1,
-   "lasUpp": {
-    "fran": "baverdammen",
-    "arter": 5,
-    "kr": 1800
-   },
-   "passage": [
-    16000,
-    11000
-   ]
-  },
-  {
-   "nr": 4,
-   "id": "fallen",
-   "namn": "Fallen",
-   "varde": 1.45,
-   "nyans": "#0d456e",
-   "vatten": "söt",
-   "beskrivning": "",
-   "kuster": 1,
-   "lasUpp": {
-    "fran": "storasjoarna",
-    "arter": 6,
-    "kr": 5400
-   },
-   "passage": [
-    16000,
-    11000
-   ]
-  },
-  {
-   "nr": 5,
-   "id": "klippigabergen",
-   "namn": "Klippiga bergen",
-   "varde": 1.6,
-   "nyans": "#0d456e",
-   "vatten": "söt",
-   "beskrivning": "",
-   "kuster": 1,
-   "lasUpp": {
-    "fran": "fallen",
-    "arter": 7,
-    "kr": 16200
-   },
-   "passage": [
-    16000,
-    11000
-   ]
-  },
-  {
-   "nr": 6,
-   "id": "laxfloden",
-   "namn": "Laxfloden",
-   "varde": 1.75,
-   "nyans": "#0d456e",
-   "vatten": "söt",
-   "beskrivning": "",
-   "kuster": 1,
-   "lasUpp": {
-    "fran": "klippigabergen",
-    "arter": 8,
-    "kr": 48600
-   },
-   "passage": [
-    16000,
-    11000
-   ]
-  },
-  {
-   "nr": 7,
-   "id": "mississippi",
-   "namn": "Mississippi",
-   "varde": 1.9,
-   "nyans": "#0d456e",
-   "vatten": "söt",
-   "beskrivning": "",
-   "kuster": 1,
-   "lasUpp": {
-    "fran": "laxfloden",
-    "arter": 9,
-    "kr": 145800
-   },
-   "passage": [
-    16000,
-    11000
-   ]
-  },
-  {
-   "nr": 8,
-   "id": "trasket",
-   "namn": "Träsket",
-   "varde": 2.05,
-   "nyans": "#0d456e",
-   "vatten": "söt",
-   "beskrivning": "",
-   "kuster": 1,
-   "lasUpp": {
-    "fran": "mississippi",
-    "arter": 10,
-    "kr": 437400
-   },
-   "passage": [
-    16000,
-    11000
-   ]
-  },
-  {
-   "nr": 9,
-   "id": "floridakusten",
-   "namn": "Floridakusten",
-   "varde": 2.2,
-   "nyans": "#0d456e",
-   "vatten": "söt",
-   "beskrivning": "",
-   "kuster": 1,
-   "lasUpp": {
-    "fran": "trasket",
-    "arter": 11,
-    "kr": 1312200
-   },
-   "passage": [
-    16000,
-    11000
-   ]
-  },
-  {
-   "nr": 10,
-   "id": "golfen",
-   "namn": "Golfen",
-   "varde": 2.35,
-   "nyans": "#0d456e",
-   "vatten": "söt",
-   "beskrivning": "",
-   "kuster": 1,
-   "lasUpp": {
-    "fran": "floridakusten",
-    "arter": 12,
-    "kr": 3936600
-   },
-   "passage": [
-    16000,
-    11000
-   ]
-  }
- ],
- "start": {
-  "x": 7000,
-  "y": 15600
- },
- "bryggor": [
-  {
-   "x": 6200,
-   "y": 17600,
-   "v": -1.5707963267948966
-  },
-  {
-   "x": 28540,
-   "y": 8200,
-   "v": 3.141592653589793,
-   "sista": true
-  }
- ]
+omraden: [
+  { nr: 1, id: 'lonnsjon', varde: 1, nyans: '#12506a', namn: 'Lönnsjön', vatten: 'söt', kuster: 2,
+    beskrivning: 'Klar skogssjö med uddar, vikar och öar. Runt om växer lönnar som är röda på hösten. Här börjar man.' },
+  { nr: 2, id: 'baverdammen', varde: 1.05, nyans: '#3b2a13', namn: 'Bäverdammen', vatten: 'söt', kuster: 1,
+    beskrivning: 'Bruna, grunda dammar som bävrarna har byggt. Fullt av tuvor, vass och gamla stockar.',
+    passage: [11200, 13700], lasUpp: { fran: 'lonnsjon', arter: 5, kr: 250 } },
+  { nr: 3, id: 'storasjoarna', varde: 1.15, nyans: '#0b3d88', namn: 'Stora sjöarna', vatten: 'söt', kuster: 3,
+    beskrivning: 'Fyra enorma sjöar som hänger ihop. Djupt, blått och öppet som ett hav.',
+    passage: [18250, 8400], lasUpp: { fran: 'lonnsjon', arter: 10, kr: 2000 } },
+  { nr: 4, id: 'fallen', varde: 1.35, nyans: '#0a665c', namn: 'Fallen', vatten: 'söt', kuster: 1,
+    beskrivning: 'Grönt, strömt vatten nedanför det stora vattenfallet, och en sjö med hundratals små öar.',
+    passage: [33150, 11450], lasUpp: { fran: 'storasjoarna', arter: 17, kr: 8000 } },
+  { nr: 5, id: 'klippigabergen', varde: 1.55, nyans: '#0e8496', namn: 'Klippiga bergen', vatten: 'söt', kuster: 2,
+    beskrivning: 'Turkos, iskall sjö mellan branta berg med snö på topparna.',
+    passage: [10000, 10650], lasUpp: { fran: 'lonnsjon', arter: 25, kr: 20000, bat: 'na_bat2' } },
+  { nr: 6, id: 'laxfloden', varde: 1.8, nyans: '#28585a', namn: 'Laxfloden', vatten: 'söt', kuster: 2,
+    beskrivning: 'Forsande flod med biflöden, från bergen ner till en vik av Stilla havet. Hit vandrar laxen.',
+    passage: [5950, 12000], lasUpp: { fran: 'klippigabergen', arter: 35, kr: 50000, bat: 'na_bat2' } },
+  { nr: 7, id: 'mississippi', varde: 2.1, nyans: '#5b4526', namn: 'Mississippi', vatten: 'söt', kuster: 2,
+    beskrivning: 'Bred, brun flod som slingrar sig söderut. Sandbankar, djupa ytterkurvor och stora biflöden.',
+    passage: [23850, 12750], lasUpp: { fran: 'storasjoarna', arter: 46, kr: 110000, bat: 'na_bat3' } },
+  { nr: 8, id: 'trasket', varde: 2.4, nyans: '#2e3818', namn: 'Träsket', vatten: 'söt', kuster: 2,
+    beskrivning: 'Varm sumpskog där man åker mellan öar av cypresser. Grunt, grönt och stilla.',
+    passage: [22800, 17150], lasUpp: { fran: 'mississippi', arter: 58, kr: 220000, bat: 'na_bat3' } },
+  { nr: 9, id: 'floridakusten', varde: 2.8, nyans: '#0d7c94', namn: 'Floridakusten', vatten: 'bräckt', kuster: 3,
+    beskrivning: 'Varmt, turkost vatten över vit sand. Mangrove, laguner och en rad små öar längst i söder.',
+    passage: [26000, 19700], lasUpp: { fran: 'trasket', arter: 72, kr: 450000, bat: 'na_bat4' } },
+  { nr: 10, id: 'golfen', varde: 3.2, nyans: '#092a62', namn: 'Golfen', vatten: 'salt', kuster: 3,
+    beskrivning: 'Öppet, djupt och varmt hav. Här simmar de största fiskarna i Nordamerika.',
+    passage: [25000, 22900], lasUpp: { fran: 'floridakusten', arter: 88, kr: 900000, bat: 'na_bat4', boj: true } },
+],
+start: { x: 14400, y: 11300 },
+// (x, y) = där bryggan möter land, v = åt vilket håll den går ut. Vid den med sista ligger skeppet till nästa värld
+bryggor: [{ x: 13470, y: 13410, v: -1.36 }, { x: 11870, y: 18450, v: 1.08, sista: true }],
+// Vattenfallet: från kanten ovanför till vattnet nedanför. Bara utseende, det är land där och båten tar kanalen bredvid
+fall: [{ fran: [31500, 10450], till: [31620, 10070], bredd: 520 }],
 });

@@ -96,13 +96,14 @@ function byggSparrar() {
     if (!g.length) continue;
     let s;
     if (o.boj) {
-      // bojar längs gränsen, ungefär var 420:e enhet, i ordning norr till söder
-      g.sort((a, b) => a[1] - b[1] || a[0] - b[0]);
+      // bojar längs gränsen, ungefär var 420:e enhet, i ordning norr till söder (eller väster till öster, om linjen går mest åt det hållet)
+      const spann = k => g.reduce((m, p) => Math.max(m, p[k]), 0) - g.reduce((m, p) => Math.min(m, p[k]), 1e9), led = spann(0) > spann(1) ? 0 : 1;
+      g.sort((a, b) => a[led] - b[led] || a[1 - led] - b[1 - led]);
       const boj = [];
       for (const [x, y] of g) if (!boj.some(b => Math.hypot(b.x - x, b.y - y) < 420)) boj.push({ x, y, f: boj.length });
-      boj.sort((a, b) => a.y - b.y);
+      boj.sort((a, b) => led ? a.y - b.y : a.x - b.x);
       const m = boj[boj.length >> 1];
-      s = { boj, ax: m.x, ay: m.y, bx: m.x, by: m.y + 1 };
+      s = { boj, led, ax: m.x, ay: m.y, bx: m.x + 1 - led, by: m.y + led };
     } else {
       // rak linje genom gränspunkterna (huvudriktning), som går en bit upp på land på båda sidor
       let mx = 0, my = 0; for (const [x, y] of g) { mx += x; my += y; } mx /= g.length; my /= g.length;
@@ -189,7 +190,7 @@ function ritaBojlinje(ctx, s, t) {
     const a = s.boj[i], b = s.boj[i + 1];
     if (Math.hypot(b.x - a.x, b.y - a.y) > 640 || !(syns(a) || syns(b))) continue;
     ctx.beginPath(); ctx.moveTo(a.x, a.y);
-    ctx.quadraticCurveTo(a.x + Math.sin(t * .8 + a.f) * 16, (a.y + b.y) / 2, b.x, b.y); ctx.stroke();
+    ctx.quadraticCurveTo((s.led ? a.x : (a.x + b.x) / 2) + Math.sin(t * .8 + a.f) * 16, (a.y + b.y) / 2, b.x, b.y); ctx.stroke();
   }
   for (const b of s.boj) {
     if (!syns(b)) continue;
@@ -297,8 +298,8 @@ function skyltPlatser(s, hw, hh) {
     return (s.skyltPlatser = [p || { x: s.mx, y: s.my }]);
   }
   // bojlinjen: helst på skären, och minst BOJ_SKYLT emellan
-  const ut = [], alla = s.boj.map(b => hittaPlats(s, b.x, b.y, hw, hh)).filter(p => p && p.y > 900 && p.y < GH * C - 900).sort((a, b) => a.pris - b.pris);
-  for (const p of alla) if (!ut.some(q => Math.abs(q.y - p.y) < BOJ_SKYLT)) ut.push(p);
+  const ut = [], alla = s.boj.map(b => hittaPlats(s, b.x, b.y, hw, hh)).filter(p => p && p.y > 900 && p.y < GH * C - 900 && p.x > 900 && p.x < GW * C - 900).sort((a, b) => a.pris - b.pris);
+  for (const p of alla) if (!ut.some(q => Math.abs(s.led ? q.y - p.y : q.x - p.x) < BOJ_SKYLT)) ut.push(p);
   return (s.skyltPlatser = ut);
 }
 function ritaSkylt(ctx, s) {
@@ -350,7 +351,7 @@ function visaKort(s) {
   stangKort();
   const o = s.o, a = antalArter(), p = pengar();
   const okA = a >= o.arter, okP = p >= pris(o), okB = batOk(o), ok = okA && okP && okB;
-  const vad = o.boj ? 'Bojlinjen ut mot havet' : 'Bommen till ' + o.namn;
+  const vad = !o.boj ? 'Bommen till ' + o.namn : window.VARLD.hemma ? 'Bojlinjen ut mot havet' : 'Bojlinjen till ' + o.namn;
   let tips = '';
   if (!okA) tips = `Fånga ${o.arter - a} ${o.arter - a === 1 ? 'art' : 'arter'} till som du inte har fått förut.`;
   else if (!okB) tips = `Köp en ${batNamn(o.bat)} eller bättre i Butiken.`;
@@ -452,7 +453,7 @@ function fira(o) {
     <div class="omr-fest-kort">
       <p class="omr-liten">Nytt område!</p>
       <h2>${esc(o.namn)}</h2>
-      <p>${o.boj ? 'Bojlinjen är borta. Nu kan du åka ut på havet!' : 'Bommen är öppen. Nu kan du åka till ' + esc(o.namn) + '!'}</p>
+      <p>${o.boj ? `Bojlinjen är borta. Nu kan du åka ${window.VARLD.hemma ? 'ut på havet' : 'till ' + esc(o.namn)}!` : 'Bommen är öppen. Nu kan du åka till ' + esc(o.namn) + '!'}</p>
       <button class="knapp gron"><span>Härligt!</span></button>
     </div>
   </div>`);

@@ -42,7 +42,7 @@ i.bd-farg.yta2{background:radial-gradient(circle at 34% 26%,rgba(255,255,255,.6)
 .bd-rutor .last{background:#eef2f6;color:var(--ink2);box-shadow:0 3px 0 #d5dde6}
 .bd-rutor .last .bd-bild>:not(.bd-las){filter:grayscale(1);opacity:.5}
 .bd-rutor .last.visad{border-color:#8fa0b4}
-.bd-rutor .ny .bd-bild::before{content:"Ny";position:absolute;left:0;top:-2px;z-index:1;padding:1px 9px;border-radius:12px;background:var(--rod);color:#fff;font-size:14px;font-weight:900}
+.bd-rutor .ny .bd-bild::before{content:"Ny";position:absolute;left:0;top:-2px;z-index:1;padding:1px 9px;border-radius:12px;background:#c9302c;color:#fff;font-size:14px;font-weight:900}
 .bd-las{position:absolute;right:2px;bottom:-3px;width:27px;height:27px;border-radius:50%;background:#4a5d78;color:#fff;display:flex;align-items:center;justify-content:center}
 .bd-las svg{width:16px;height:16px}
 .bd-klar{flex:none;min-height:62px;font-size:26px;margin-top:4px}
@@ -80,3 +80,6 @@ i.bd-farg.yta2{background:radial-gradient(circle at 34% 26%,rgba(255,255,255,.6)
 /* knappen i butiken, på kortet för båten man har */
 .sak-knapp [data-utseende]{margin-top:8px}
 @media (prefers-reduced-motion:reduce){.bd,.bd *{animation:none}}
+
+/* smala rutor: namnen ska få plats */
+@media (max-width:350px),(orientation:landscape) and (max-width:860px){.bd-rutor button{font-size:13.5px;padding-left:1px;padding-right:1px}}

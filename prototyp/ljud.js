@@ -2,10 +2,9 @@
 // Alla ljud byggs i webbläsaren (Web Audio) av brus och toner, inga ljudfiler.
 // Vatten = filtrerat brus + "bubbelploppar" (en ton som glider uppåt, så låter en riktig droppe),
 // rullen = korta mekaniska klick, mynt = metalliska övertoner som inte ligger jämnt (som riktig metall).
-// app.js använder window.LJUD via LJ; ljud av/på styrs av SPEL.S.ljud.
+// app.js använder window.LJUD via LJ; ljudet är alltid på (S.ljud i gamla sparade spel används inte längre).
 (function () {
   let AC = null, ut = null, brus = null;
-  const pa = () => { try { return !window.SPEL || SPEL.S.ljud !== false; } catch (e) { return true; } };
   const r = (a, b) => a + Math.random() * (b - a);
 
   function ctx() {
@@ -23,11 +22,11 @@
     return AC;
   }
   // iPad/iPhone: ljudet måste låsas upp av en tryckning
-  const las = () => { if (pa()) { try { ctx(); } catch (e) {} } };
+  const las = () => { try { ctx(); } catch (e) {} };
   addEventListener('pointerdown', las, { passive: true }); addEventListener('touchend', las, { passive: true });
 
-  // kör bara om ljudet är på; t = sekunder från nu
-  const kor = fn => (...a) => { if (!pa()) return; try { ctx(); fn(...a); } catch (e) { (window.__ljudFel = window.__ljudFel || []).push(String(e)); } };
+  // ett fel i ljudet får aldrig stoppa spelet; t = sekunder från nu
+  const kor = fn => (...a) => { try { ctx(); fn(...a); } catch (e) { (window.__ljudFel = window.__ljudFel || []).push(String(e)); } };
   const nu = s => AC.currentTime + (s || 0);
 
   // ---- byggstenar ----
@@ -92,7 +91,7 @@
   }
 
   const LJUD = {
-    ctx: () => (pa() ? ctx() : null),
+    ctx,
     // spöet svischar och linan rusar ut från rullen
     kast: kor(() => {
       sus(0, 0.32, 350, 2600, 700, 0.22);

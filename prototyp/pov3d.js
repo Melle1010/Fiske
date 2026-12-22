@@ -24,6 +24,7 @@ const sluta = document.createElement('button');
 sluta.className = 'knapp pov-sluta'; sluta.textContent = 'Sluta fiska';
 sluta.addEventListener('click', e => { e.preventDefault(); const b = B(); if (b) { b.slutaFiska(); b.avbrytVanta && b.avbrytVanta(); } });
 scen.appendChild(sluta);
+if (knapp) knapp.addEventListener('click', () => { if (window.GYRO) window.GYRO.fraga(); });   // första Kasta: be om lov att använda rörelsesensorn (iPhone)
 
 let R;
 try { R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: false, powerPreference: 'high-performance' }); }
@@ -325,7 +326,7 @@ function vagKarta() {                      // upprepande höjdkarta (summa av pe
   return t;
 }
 const spegel = new THREE.WebGLRenderTarget(256, 256, { type: THREE.UnsignedByteType });
-const vatten = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
+const vatten = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000, 40, 40).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
   fog: false,
   uniforms: {
     uT: { value: 0 }, uSpegel: { value: spegel.texture }, uNorm: { value: vagKarta() }, uDjup: { value: null }, uVarld: { value: new THREE.Vector2(1, 1) },
@@ -361,7 +362,7 @@ const vatten = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000).rotateX(-Math.
    gl_FragColor=vec4(c,1.);}`,
 }));
 vatten.frustumCulled = false; vatten.renderOrder = 500;   // efter land och båt, så att vatten som ändå är skymt inte räknas
-scene.add(vatten);
+scene.add(vatten);          // många rutor: med bara två jättetrianglar blev djupet så oexakt att vattnet ibland syntes genom durken
 
 // ---------- båten: bilden ovanifrån som durk + sidor som byggs från bildens kontur ----------
 const batGrupp = new THREE.Group(); scene.add(batGrupp);
@@ -459,6 +460,40 @@ function batForm(hk, mitt, STEG) {
   yg.computeVertexNormals();
   return { g, yg, idx, nr, nx, nz };
 }
+// Åror och rorkult är egna föremål, för en höjdkarta kan inte visa luften under dem (de blir väggar ner till durken).
+// Formen och platsen i cm (från båtens mitt) är samma som i bat/rita_varianter.py, så ovanifrån ser båten ut som på bilden.
+// stang(): en avlång sak från a till b på höjden hojd. form(t) = [halva bredden, halva tjockleken], uvAv(x, y) = platsen i bilden.
+function stang(a, b, hojd, form, uvAv) {
+  const CMm = B().CM * U, N = 30, M = 12, pos = [], uv = [], idx = [];
+  const L = Math.hypot(b[0] - a[0], b[1] - a[1]), rx = (b[0] - a[0]) / L, ry = (b[1] - a[1]) / L, r0 = form(0)[0], r1 = form(1)[0];
+  for (let i = 0; i <= N; i++) {
+    const g = i < 3 ? -r0 * Math.cos(i / 3 * Math.PI / 2) : i > N - 6 ? L + r1 * Math.sin((i - N + 6) / 6 * Math.PI / 2) : (i - 3) / (N - 9) * L;   // rundade ändar
+    const over = g < 0 ? -g / r0 : g > L ? (g - L) / r1 : 0, slut = Math.sqrt(Math.max(0, 1 - over * over)), [fb, fh] = form(klamp(g / L, 0, 1));
+    for (let k = 0; k < M; k++) {
+      const v = k / M * 2 * Math.PI, d = Math.cos(v) * fb * slut, x = a[0] + rx * g, y = a[1] + ry * g;
+      pos.push((x - ry * d) * CMm, (hojd + Math.sin(v) * fh * Math.sqrt(slut)) / 100 - .1, (y + rx * d) * CMm);
+      uv.push(...uvAv(x - ry * d * .9, y + rx * d * .9));      // lite innanför kanten i bilden
+    }
+  }
+  for (let i = 0; i < N; i++) for (let k = 0; k < M; k++) { const p = i * M + k, q = i * M + (k + 1) % M; idx.push(p, q, p + M, q, q + M, p + M); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx); g.computeVertexNormals();
+  return g;
+}
+// träekans åror ligger på toftarna (bilderna: bat/aror_3d.py)
+const aroForm = t => { const blad = sstep(.73, .8, t); return [lerp(2.1, 7.3, blad), lerp(2.1, .9, blad)]; };
+const ara = sg => stang([-130, sg * 50], [110, sg * 36], 47.1, aroForm, (x, y) => [(x + 133) / 252, 1 - (sg > 0 ? y - 27 : y + 81) / 54]);
+// rorkulten på motorbåtarna: tas bort ur höjdkartan (det mörka i bilden under den ser ut som dess skugga)
+const RORKULT = { 'bat-plast': -202, 'bat-lyx': -202, 'bat-alu': -204, 'bat-fiskebat': -204, 'bat-snabb': -204 };   // där motorn börjar
+function utanRorkult({ w, h, H }, mitt, x0) {
+  const K = H.slice();
+  for (let i = Math.round(x0 - 8 + mitt); i < x0 + 44 + mitt; i++) {
+    const m = 2 + klamp((i + .5 - mitt - x0 + 10) / 50, 0, 1) * 8 + h / 2, a = Math.floor(m - 5), b = Math.ceil(m + 5), ha = H[a * w + i], hb = H[b * w + i];
+    if (ha >= 0 && hb >= 0) for (let j = a + 1; j < b; j++) K[j * w + i] = lerp(ha, hb, (j - a) / (b - a));
+  }
+  return { w, h, H: K };
+}
 function byggBat(info) {
   // Båten byggs av en högupplöst bild (img/bat3d/, 6 px/cm, ritad av bat/rita_varianter.py med HOG=1) och
   // båtens höjdkarta från samma ritning: reling, toftar, durk och motor får sin riktiga höjd.
@@ -466,11 +501,21 @@ function byggBat(info) {
   batId = info.bild;
   batGrupp.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.uniforms.map.value.dispose(); o.material.dispose(); } });
   batGrupp.clear(); batKlar = false;
-  const namn = info.bild.replace(/^.*\//, '').replace(/\.png$/, '');
-  lasHojdkarta(namn).then(hk => {
+  const namn = info.bild.replace(/^.*\//, '').replace(/\.png$/, ''), aror = namn === 'bat', skrov = aror ? 'bat-utan-aror' : namn;
+  lasHojdkarta(skrov).then(hk => {
     if (!hk || batId !== info.bild) return;
-    const tex = new THREE.TextureLoader().load('img/bat3d/' + namn + '.webp', t => { R.initTexture(t); batKlar = batId === info.bild; });
-    tex.anisotropy = R.capabilities.getMaxAnisotropy(); tex.minFilter = THREE.LinearMipmapLinearFilter;
+    let kvar = aror ? 2 : 1;
+    const las = src => {
+      const t = new THREE.TextureLoader().load('img/bat3d/' + src + '.webp', t => { R.initTexture(t); if (!--kvar) batKlar = batId === info.bild; });
+      t.anisotropy = R.capabilities.getMaxAnisotropy(); t.minFilter = THREE.LinearMipmapLinearFilter; return t;
+    };
+    const tex = las(skrov);
+    if (aror) { const m = batMat(las('bat-aror'), 0); batGrupp.add(new THREE.Mesh(ara(1), m), new THREE.Mesh(ara(-1), m)); }
+    const x0 = RORKULT[namn];
+    if (x0) {
+      hk = utanRorkult(hk, info.mitt, x0);
+      batGrupp.add(new THREE.Mesh(stang([x0 - 10, 2], [x0 + 40, 10], 75.5, () => [2.3, 2.6], (x, y) => [(x + info.mitt) / hk.w, 1 - (y + 100) / 200]), batMat(tex, 0)));
+    }
     const { g, yg, idx, nr, nx, nz } = batForm(hk, info.mitt, 1);
     const tra = /^(bat|bat-lyx)$/.test(namn);
     const yta = batMat(tex, tra ? 1 : 0), RB = 8, RH = 4;      // 8 x 4 rutor
@@ -499,15 +544,21 @@ function stallGubbe(k) {
 }
 
 // ---------- spöet och händerna (sitter fast i kameran) ----------
-function rutigTex() {                       // röd-svart rutig jacka (gubbe C)
-  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
-  x.fillStyle = '#b3241f'; x.fillRect(0, 0, 64, 64);
-  x.fillStyle = 'rgba(20,10,12,.55)'; x.fillRect(0, 0, 22, 64); x.fillRect(0, 0, 64, 22);
-  x.fillStyle = 'rgba(20,10,12,.45)'; x.fillRect(0, 0, 22, 22);
-  x.fillStyle = 'rgba(255,255,255,.08)'; for (let i = 0; i < 64; i += 4) x.fillRect(i, 0, 1, 64);
-  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 2); t.magFilter = THREE.NearestFilter;
-  return t;
-}
+const tyg = (px, rita) => {                 // ett litet tygprov som upprepas
+  const c = document.createElement('canvas'); c.width = c.height = px; rita(c.getContext('2d'));
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t;
+};
+const RUTA_M = .13, TYG_M = .2;             // meter per upprepning
+const rutigTex = () => tyg(128, x => {      // röd-svart rutig jacka (gubbe C)
+  x.fillStyle = '#b3241f'; x.fillRect(0, 0, 128, 128);
+  x.fillStyle = 'rgba(16,8,11,.62)'; x.fillRect(0, 0, 64, 128); x.fillRect(0, 0, 128, 64);
+  x.lineWidth = 1.5;                        // vävens sneda trådar
+  for (let i = -128; i < 256; i += 4) { x.strokeStyle = i % 8 ? 'rgba(255,190,170,.07)' : 'rgba(0,0,0,.12)'; x.beginPath(); x.moveTo(i, 0); x.lineTo(i + 128, 128); x.stroke(); }
+});
+const byxTex = () => tyg(128, x => {
+  x.fillStyle = '#6d5231'; x.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 128; i++) for (let j = 0; j < 128; j += 2) { x.fillStyle = `rgba(${(i + j) % 6 < 3 ? '255,235,200' : '0,0,0'},${.03 + .06 * hash(i, j)})`; x.fillRect(i, j, 1, 2); }
+});
 const hand = new THREE.Group(); scene.add(hand);
 const SPO_N = 24;
 const spoG = new THREE.BufferGeometry();
@@ -536,16 +587,45 @@ const rulle = new THREE.Group();
   rulle.add(sp, fot, vev);
 }
 scene.add(rulle);
+const JACKA = new THREE.MeshLambertMaterial({ map: rutigTex(), emissive: 0x1c0605 });
+const skalaUv = (g, u, v) => { const a = g.attributes.uv.array; for (let i = 0; i < a.length; i += 2) { a[i] *= u; a[i + 1] *= v; } return g; };
 const arm = new THREE.Group();
 {
-  const jacka = new THREE.MeshLambertMaterial({ map: rutigTex(), emissive: 0x2a0a08 }), hud = new THREE.MeshLambertMaterial({ color: 0xf0b890, emissive: 0x3a2014 });
-  const arm1 = new THREE.Mesh(new THREE.CapsuleGeometry(.075, .5, 6, 12), jacka); arm1.name = 'arm';
+  const jacka = JACKA, hud = new THREE.MeshLambertMaterial({ color: 0xf0b890, emissive: 0x3a2014 });
+  const arm1 = new THREE.Mesh(skalaUv(new THREE.CapsuleGeometry(.075, .5, 8, 20), 4, 4), jacka); arm1.name = 'arm';
+  const arm2 = new THREE.Mesh(arm1.geometry, jacka); arm2.name = 'overarm';
   const n1 = new THREE.Mesh(new THREE.SphereGeometry(.045, 14, 10).scale(1.05, .9, 1.3), hud); n1.name = 'hand';
   
   const mudd = new THREE.Mesh(new THREE.CylinderGeometry(.068, .068, .05, 14), new THREE.MeshLambertMaterial({ color: 0x2a2224 })); mudd.name = 'mudd';
-  arm.add(arm1, n1, mudd);
+  arm.add(arm1, arm2, n1, mudd);
 }
 scene.add(arm);
+// den egna kroppen, som man ser om man tittar ner: han sitter gränsle över toften med vänster hand på knäet. Högerarmen håller
+// spöet (uppdateraSpo). x = framåt mot kroken, y = över vattnet, z = åt höger, och ögonen är rakt ovanför origo.
+const egenKropp = new THREE.Group(); egenKropp.visible = false; scene.add(egenKropp);
+{
+  const UPP = new THREE.Vector3(0, 1, 0), JA = [], BY = [], UTAN = [];
+  const ror = (a, b, r0, r1, m) => {        // rör med rundade ändar från a till b
+    const A = new THREE.Vector3(...a), d = new THREE.Vector3(...b).sub(A), L = d.length(), q = new THREE.Quaternion().setFromUnitVectors(UPP, d.normalize());
+    const g = new THREE.CylinderGeometry(r1, r0, L, 22, 1, true).translate(0, L / 2, 0);
+    for (const k of [skalaUv(g, Math.round(6.28 * r0 / m), L / m), boll(r0, 0, 0, 0, m), boll(r1, 0, L, 0, m)]) (m === RUTA_M ? JA : BY).push(k.applyQuaternion(q).translate(...a));
+  };
+  const boll = (r, x, y, z, m, sx = 1, sy = 1, sz = 1) => { const g = new THREE.SphereGeometry(r, 22, 14).scale(sx, sy, sz).translate(x, y, z); return m ? skalaUv(g, Math.round(6.28 * r / m), 3.14 * r / m) : g; };
+  ror([-.15, .42, 0], [-.14, .8, 0], .165, .15, RUTA_M); JA.push(boll(.15, -.14, .83, 0, RUTA_M, .85, .55, 1.6));
+  for (const s of [-1, 1]) {
+    ror([-.1, .455, s * .09], [.36, .47, s * .25], .1, .076, TYG_M); ror([.36, .47, s * .25], [.35, .18, s * .29], .076, .062, TYG_M);
+    UTAN.push([boll(.07, .4, .15, s * .3, 0, 1.75, .7, .8), [.13, .12, .13]]);
+  }
+  ror([-.14, .83, -.22], [-.03, .62, -.34], .07, .066, RUTA_M); ror([-.03, .62, -.34], [.22, .575, -.26], .066, .054, RUTA_M);
+  const HUD = [.94, .72, .56];
+  UTAN.push([boll(.042, .285, .565, -.245, 0, 1.35, .7, 1.05), HUD], [boll(.013, .3, .565, -.196, 0, 2.4, .9, .95), HUD]);
+  for (let k = 0; k < 4; k++) UTAN.push([boll(.0125, .355 - .006 * Math.abs(k - 1.6), .551, -.279 + k * .0225, 0, 3, .95, .92), HUD]);
+  const ihop = lista => {                   // en geometri per tyg, med bildens koordinater kvar
+    const g = slaIhop(lista, []), uv = []; for (const d of lista) uv.push(...d.toNonIndexed().attributes.uv.array);
+    g.deleteAttribute('color'); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); return g;
+  };
+  egenKropp.add(new THREE.Mesh(ihop(JA), JACKA), new THREE.Mesh(ihop(BY), new THREE.MeshLambertMaterial({ map: byxTex() })), new THREE.Mesh(slaIhop(UTAN.map(d => d[0]), UTAN.map(d => d[1])), tradMat));
+}
 const lina = new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(40 * 3), 3)), new THREE.LineBasicMaterial({ color: 0xf1f0e6, transparent: true, opacity: .85 }));
 lina.frustumCulled = false; scene.add(lina);
 
@@ -752,7 +832,7 @@ function forberedAndra() { if (window.Online) for (const o of window.Online.andr
 const POV = { aktiv: false, tacker: false };
 window.POV3D = POV;
 // lage: 'av' (bara 2D), 'zoom' (2D-vyn zoomar in, 3D förbereds), 'dyk' (kameran dyker ner), 'inne' (gubbens ögon), 'upp' (kameran stiger upp igen)
-let lage = 'av', p = 0, alfa = 0, zoomT = 0, fore = 0, fasFore = '', fasT = 0, stodMal = null;
+let lage = 'av', foreLage = 'av', p = 0, alfa = 0, zoomT = 0, fore = 0, fasFore = '', fasT = 0, stodMal = null;
 let stod = null;                            // där gubben sitter och åt vilket håll han tittar, låst under hela kastet
 let floteMal = null, sanktFlote = 0;
 const vinkel = a => { while (a > Math.PI) a -= 6.2832; while (a < -Math.PI) a += 6.2832; return a; };
@@ -776,6 +856,9 @@ new ResizeObserver(() => { mat = storlek(); }).observe(scen);
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3(), tmp3 = new THREE.Vector3();
 function lokalt(v) { return v.clone().applyQuaternion(kamera.quaternion).add(kamera.position); }
+// kroppen är vänd mot kroken även när man tittar åt ett annat håll (gyro.js). Spöet och armen sitter fast i den, inte i blicken.
+const HALS = V3(0, .06, -.1), kropp = new THREE.Group(); kropp.rotation.order = 'YXZ';
+function fastIKroppen(v) { return v.clone().applyQuaternion(kropp.quaternion).add(kropp.position); }
 
 // ---------- fotot av 2D-vyn: gör bytet mellan 2D och 3D osynligt ----------
 // I bytet ritas exakt det som 2D-vyn visar på en platt bild i vattenytan, och 3D-kameran står rakt ovanför
@@ -823,8 +906,8 @@ function laseStod(mjukt) {      // mjukt: kameran vrider sig dit (nytt kast meda
 // våghöjd vid flötet (enkla dyningar, ungefär som vattnets normalkarta)
 const vag = (x, y, t) => Math.sin(x * .9 + t * 1.6) * .025 + Math.sin(y * 1.3 - t * 1.25) * .02 + Math.sin((x + y) * 2.1 + t * 2.4) * .01;
 
-function uppdateraSpo(t, f, fas, ft, ner) {     // ner = 0–1: gubben tappar spöet neråt (hajen)
-  // spöet i kamerans koordinater: handtaget nere till höger, toppen ut och upp mot vattnet
+function uppdateraSpo(t, f, fas, ft, bort, ner) {       // bort: hur långt från kroken man tittar (radianer), ner = 0–1: gubben tappar spöet neråt (hajen)
+  // spöet i kroppens koordinater: handtaget nere till höger, toppen ut och upp mot vattnet
   // handtaget så långt ut till höger som skärmen tillåter (stående mobil är smal)
   const th = Math.tan(THREE.MathUtils.degToRad(kamera.fov) / 2), tw = th * kamera.aspect;
   const grepp = V3(Math.min(.22, .6 * tw * .62), -Math.min(.36, .6 * th * .5), -.6);
@@ -841,32 +924,36 @@ function uppdateraSpo(t, f, fas, ft, ner) {     // ner = 0–1: gubben tappar sp
   // böj: toppen dras ner mot linan
   const topp = topp0.clone().add(V3(0, -bojd * 1.1, -bojd * .2));
   const mitt = grepp.clone().addScaledVector(dir, L * .55).add(V3(0, -bojd * .2, 0));
+  const kb = sstep(.12, .55, bort);          // tittar man runt kortas spöets ände bakom handen, annars sticker den ut genom armen
   const kurva = new THREE.QuadraticBezierCurve3(grepp.clone().addScaledVector(dir, -.35), mitt, topp);
   const ax = V3(0, 0, 0), ay = V3(0, 0, 0), tang = V3(0, 0, 0), pt = V3(0, 0, 0), UPP = V3(0, 1, 0);
   for (let i = 0; i <= SPO_N; i++) {
-    const u = i / SPO_N; kurva.getPoint(u, pt); kurva.getTangent(u, tang);
+    const u = Math.max(i / SPO_N, .056 * kb); kurva.getPoint(u, pt); kurva.getTangent(u, tang);
     ax.crossVectors(tang, UPP).normalize(); ay.crossVectors(ax, tang).normalize();
     const r = u < .14 ? .017 : lerp(.011, .0025, (u - .14) / .86);
     for (let k = 0; k < 7; k++) {
       const a = k / 6 * 6.2832;
-      tmp2.copy(pt).addScaledVector(ax, Math.cos(a) * r).addScaledVector(ay, Math.sin(a) * r).applyQuaternion(kamera.quaternion).add(kamera.position).toArray(spoPos, (i * 7 + k) * 3);
+      tmp2.copy(pt).addScaledVector(ax, Math.cos(a) * r).addScaledVector(ay, Math.sin(a) * r).applyQuaternion(kropp.quaternion).add(kropp.position).toArray(spoPos, (i * 7 + k) * 3);
     }
   }
   spoG.attributes.position.needsUpdate = true; spoG.computeVertexNormals();
   // rullen under handtaget
   const rp = kurva.getPoint(.2); kurva.getTangent(.2, tang);
-  rulle.position.copy(lokalt(rp));
-  rulle.quaternion.copy(kamera.quaternion).multiply(new THREE.Quaternion().setFromUnitVectors(V3(1, 0, 0), tang));
+  rulle.position.copy(fastIKroppen(rp));
+  rulle.quaternion.copy(kropp.quaternion).multiply(new THREE.Quaternion().setFromUnitVectors(V3(1, 0, 0), tang));
   // armen och handen som håller handtaget
   const hp = kurva.getPoint(.07);
-  const axel = grepp.clone().add(V3(.26, -.62, .5)), riktn = hp.clone().sub(axel), len = riktn.length();
-  const armM = arm.getObjectByName('arm'), handM = arm.getObjectByName('hand'), mudd = arm.getObjectByName('mudd');
-  const q = new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), riktn.clone().normalize());
-  armM.position.copy(axel.clone().addScaledVector(riktn, .45)); armM.quaternion.copy(q); armM.scale.set(1, (len * .9) / .65, 1);
-  mudd.position.copy(axel.clone().addScaledVector(riktn, .93)); mudd.quaternion.copy(q);
+  // rakt fram syns bara en bit av underarmen; tittar man runt (kb) får armen en armbåge och sitter fast i axeln
+  const rak = grepp.clone().add(V3(.26, -.62, .5));
+  const axel = rak.clone().lerp(V3(.24, -.3, .12), kb), armbage = rak.clone().lerp(hp, .45).lerp(V3(grepp.x + .22, -.6, -.2), kb), riktn = hp.clone().sub(armbage);
+  const handM = arm.getObjectByName('hand'), mudd = arm.getObjectByName('mudd');
+  const stallArm = (m, a, b) => { const d = b.clone().sub(a); m.position.copy(a).addScaledVector(d, .5); m.scale.set(1, (d.length() + .08) / .65, 1); m.quaternion.setFromUnitVectors(UPP, d.normalize()); };
+  stallArm(arm.getObjectByName('overarm'), axel, armbage);
+  stallArm(arm.getObjectByName('arm'), armbage, armbage.clone().addScaledVector(riktn, .8));
+  mudd.position.copy(armbage).addScaledVector(riktn, .87); mudd.quaternion.setFromUnitVectors(UPP, riktn.clone().normalize());
   handM.position.copy(hp.clone().add(V3(.012, -.01, .01))); handM.quaternion.copy(new THREE.Quaternion().setFromUnitVectors(V3(0, 0, -1), tang));
-  arm.position.copy(kamera.position); arm.quaternion.copy(kamera.quaternion);
-  return lokalt(topp);
+  arm.position.copy(kropp.position); arm.quaternion.copy(kropp.quaternion);
+  return fastIKroppen(topp);
 }
 
 function byggBojar() {
@@ -926,6 +1013,7 @@ function uppdatera(t, dt) {
     if (!terrang) return false;
     byggBojar();
     laseStod(false); gomFiskar();
+    if (window.GYRO) window.GYRO.nolla();
     const bn = b.batNu(); if (bn.bild !== batId) byggBat(bn);
     lage = 'zoom'; zoomT = 0;
   } else if (vill && fas === 'siktar' && nyFas && lage !== 'zoom') laseStod(true);   // nytt kast: kanske åt andra sidan
@@ -936,11 +1024,18 @@ function uppdatera(t, dt) {
   }
   if (!vill && (lage === 'dyk' || lage === 'inne')) lage = 'upp';
   if (vill && lage === 'upp') lage = 'dyk';
+  // titta runt genom att vrida telefonen (gyro.js)
+  const G = window.GYRO, titta = lage === 'inne' && !kort && fas !== 'haj';
+  if (G) {
+    G.pa(titta);
+    if (kort || fas === 'haj' || (nyFas && (fas === 'siktar' || fas === 'drillar'))) G.hem();   // när man kastar, drar upp fisken eller hajen kommer ser man mot kroken
+    if (lage !== 'upp' && G.steg(dt) && titta && b.vantaOm) b.vantaOm();       // vrider man tydligt börjar tiden före utzoomningen om
+  }
   if (lage === 'dyk') { p = Math.min(1, p + dt / 1.25); if (p >= 1) lage = 'inne'; }
   if (lage === 'upp') {
     p = Math.max(0, p - dt / (fas === 'ror' ? .9 : 1.6));
     if (p < .4) taFoto();                    // 2D-vyn ritas igen under 3D-vyn: fotot följer den, så att bytet blir osynligt
-    if (p <= 0) lage = 'av';
+    if (p <= 0) { lage = 'av'; if (window.GYRO) window.GYRO.nolla(); }
   }
   alfa = lage === 'dyk' || lage === 'inne' || lage === 'upp' ? 1 : 0;
   POV.aktiv = lage !== 'av';
@@ -965,9 +1060,18 @@ function uppdatera(t, dt) {
   const kh = sstep(0, .6, p);
   kamera.position.set(lerp(fotoMitt.x, stod.x, kh), hNu, lerp(fotoMitt.y, stod.y, kh));
   const yaw = vinkel(Math.atan2(-Math.cos(stod.a), -Math.sin(stod.a)));
-  kamera.rotation.set(lerp(-Math.PI / 2, -.13, k2), lerp(0, yaw, k2), rull * k2);
-  if (fas === 'haj' && byggHaj()) { const H = window.Haj.fisk; hajLage = hajen.uppdatera(f.t, dt, t, stod, H, H && window.Fiske.SP[H.sp]); rull += hajLage.gunga * .16 * Math.sin(t * 7); }
-  else if (hajen) hajen.gom();
+  if (G && lage === 'upp' && foreLage !== 'upp') G.kortast(yaw);
+  foreLage = lage;
+  const bs = G ? G.sida : 0, bu = G ? G.upp : 0, bort = Math.hypot(bs, bu);       // blicken, räknat från kroken
+  kropp.position.copy(kamera.position);
+  kropp.rotation.set(lerp(-Math.PI / 2, -.13, k2), lerp(0, yaw, k2), rull * k2);
+  kamera.rotation.set(lerp(-Math.PI / 2, -.13 + bu, k2), lerp(0, yaw + bs, k2), rull * k2);
+  // huvudet vrids kring halsen, så ögonen flyttar sig lite när man tittar åt sidan eller ner
+  if (bort > 0) kamera.position.add(tmp.copy(HALS).applyQuaternion(kamera.quaternion).sub(tmp2.copy(HALS).applyQuaternion(kropp.quaternion)));
+  if (fas === 'haj' && byggHaj()) {          // vita hajen (haj.js) rör sig och skakar om kameran
+    const H = window.Haj.fisk; hajLage = hajen.uppdatera(f.t, dt, t, stod, H, H && window.Fiske.SP[H.sp]);
+    rull += hajLage.gunga * .16 * Math.sin(t * 7);
+  } else if (hajen) hajen.gom();
   kamera.updateMatrixWorld();
   himmel.position.copy(kamera.position);
   himmel.material.uniforms.uT.value = t;
@@ -988,7 +1092,9 @@ function uppdatera(t, dt) {
   // spöet, handen och linan syns när man är nere
   const nere = p > .8;
   spo.visible = rulle.visible = arm.visible = nere;
-  const topp = nere ? uppdateraSpo(t, f, fas, fasT, hajLage ? hajLage.spoNer : 0) : tmp3;
+  egenKropp.visible = nere && bort > .1;     // syns aldrig när man tittar mot kroken
+  egenKropp.position.set(stod.x, hiv, stod.y); egenKropp.rotation.set(0, -stod.a, 0);
+  const topp = nere ? uppdateraSpo(t, f, fas, fasT, bort, hajLage ? hajLage.spoNer : 0) : tmp3;
 
   // flötet
   let fp = null, dopp = 0;
@@ -1090,7 +1196,7 @@ function rita() {
   // spegelbilden: hela världen speglad i vattenytan, ritad från samma kamera (halv upplösning)
   const fv = foto.visible;
   vatten.visible = false; gubbe.visible = false; foto.visible = false;
-  const dolda = [spo, rulle, arm, lina];
+  const dolda = [spo, rulle, arm, lina, egenKropp];
   const synligt = dolda.map(o => o.visible); dolda.forEach(o => { o.visible = false; });
   for (const o of speglas) o.material = o.userData.spegel;
   scene.scale.y = -1;
@@ -1107,7 +1213,7 @@ function slinga(n) {
   requestAnimationFrame(slinga);
   const dt = Math.min(.05, (n - fore) / 1000); fore = n;
   const b = B();
-  if (!b || !b.redo || !document.getElementById('vy-bat').classList.contains('aktiv')) { if (lage !== 'av') { alfa = 0; lage = 'av'; p = 0; cv.style.visibility = 'hidden'; POV.aktiv = POV.tacker = false; sluta.classList.remove('syns'); } return; }
+  if (!b || !b.redo || !document.getElementById('vy-bat').classList.contains('aktiv')) { if (lage !== 'av') { alfa = 0; lage = 'av'; p = 0; cv.style.visibility = 'hidden'; POV.aktiv = POV.tacker = false; sluta.classList.remove('syns'); if (window.GYRO) window.GYRO.pa(false); } return; }
   if (uppdatera(n / 1000, dt)) { if (!b.bakomKort(n, ritadVid)) { ritadVid = n; rita(); } }
   else if (lage === 'av') forbered(b);
 }

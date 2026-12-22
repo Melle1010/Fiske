@@ -345,7 +345,7 @@ function kop(s) {
   ritaKnapp();
 }
 function fanfar() {               // ljudet byggs i ljud.js
-  if (!S().ljud || !window.LJUD) return;
+  if (!window.LJUD) return;
   [523, 659, 784, 1047, 784, 1047].forEach((f, i) => LJUD.not(f, .05 + (i < 4 ? i * .13 : .52 + (i - 4) * .2), i === 5 ? 1.1 : .35, .15));
 }
 function fira(o) {

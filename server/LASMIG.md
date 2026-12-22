@@ -1,16 +1,20 @@
-# Servern för andra spelares båtar
+# Servern för andra spelares båtar och gemensamma fiskeplatser
 
-Servern gör att spelare ser varandras båtar. Den ligger på Melvins Cloudflare-konto som Workern `fiske-online` (gratisnivån) på
-`wss://fiske-online.fiskespelet.workers.dev/v1`. Själva spelet ligger kvar på GitHub Pages.
+Servern gör att spelare ser varandras båtar och samma guld- och diamantplatser. Den ligger på Melvins
+Cloudflare-konto som Workern `fiske-online` (gratisnivån) på `wss://fiske-online.fiskespelet.workers.dev/v1`. Själva spelet ligger
+kvar på GitHub Pages.
 
 - `src/index.js`: hela servern. Alla spelare är i ett enda Durable Object, `varld-1`. Inget om spelarna sparas.
 - `src/namn.js`: städar namnen som spelarna har valt. Fula ord, telefonnummer och tomma namn blir "Fiskare" för andra spelare.
   Nya ord läggs till i `DELAR` (stoppas överallt i namnet) eller `ORD` (stoppas bara som eget ord).
-- `src/bottar.js`: de fem bottarna, se nedan. `src/rutter.js`: deras fiskeplatser och rutter, skapad av `verktyg/rutter.mjs`.
+- `src/bottar.js`: de femton bottarna, se nedan. `src/rutter.js`: deras fiskeplatser och rutter, skapad av `verktyg/rutter.mjs`.
+- `src/platser.js`: guld- och diamantplatserna, se nedan. `src/platsdata.js`: ställena där de kan dyka upp, skapad av
+  `verktyg/platser.mjs`.
 - `../prototyp/online.js`: spelets del. Ansluter tyst 1,5 s efter start. Går det inte fortsätter spelet som single player, och
   nya försök görs efter 3 s, 6 s, 12 s … som mest var femte minut.
 - `test.mjs`: test av servern, se överst i filen. `namntest.mjs`: test av namnfiltret, även mot alla namn som spelet kan slumpa.
   `botttest.mjs`: kör bottarna i många timmar och kollar att de håller sig på vattnet och i öppna områden (behöver ingen server).
+  `platstest.mjs`: guld- och diamantplatserna, och att de är lika sällsynta som förut (behöver ingen server).
 
 ## Prova på den egna datorn
 
@@ -20,21 +24,36 @@ Servern gör att spelare ser varandras båtar. Den ligger på Melvins Cloudflare
 
 ## Bottarna
 
-Fem bottar åker och fiskar så länge minst en riktig spelare är inne. Annars räknas ingenting, och servern får sova. De har olika
-favoritsjöar, tempo och båtar, och de väljer sällan samma ställe. Fisket är bara en tidtabell som ser ut som fiske för andra.
+Det finns femton bottar, och tio av dem (`INNE`) åker och fiskar så länge minst en riktig spelare är inne. Annars räknas ingenting,
+och servern får sova. En bott är inne 12 till 40 minuter (`PASSTID`). Sedan loggar den ut när den står still, och en av de andra
+loggar in där den var sist. De byts en i taget. De har olika favoritsjöar, tempo och båtar, och de väljer sällan samma ställe. Fisket är bara en tidtabell som ser ut som fiske för andra.
 
 - Level, båt och öppna områden följer av hur många timmar en bott har "spelat". `start` i `BOTTAR` är timmarna från början och
-  `takt` hur snabbt den kommer framåt. Siffrorna för vad man hinner på en timme kommer från `balans/simulera.js`.
+  `takt` hur snabbt den kommer framåt. `tak` är så långt den kommer som mest, och alla tak ligger under Fjällsjön. Höj `OMGANG` om
+  alla ska börja om från `start`. Siffrorna för vad man hinner på en timme kommer från `balans/simulera.js`.
 - När ingen har varit inne på minst 15 minuter räknas pass på 20 minuter fram för tiden som gått, cirka 3 timmar per dygn.
-- Är någon alltid inne går det långsammare framåt efter 3 timmar, annars hade de haft allt efter några dagar.
+- Är någon alltid inne går det långsammare framåt efter 3 timmar, annars hade alla nått sina tak efter några dagar.
 - Timmarna sparas i objektets lagring (nyckeln `bottar`) var femte minut och när den sista spelaren går.
-- `VISA_BOTT` styr om namnrutan i spelet visar "Bott" före leveln.
+- Namnrutan i spelet visar inte att det är en bott. `VISA_BOTT = true` visar "Bott" före leveln.
 - Har kartan ändrats: `node verktyg/rutter.mjs` (ungefär två minuter), sedan `node botttest.mjs`, och lägg ut servern.
+
+## Guld- och diamantplatserna
+
+Alla spelare ser samma platser på hela kartan. Vattnet är indelat i 22 zoner, ungefär en skärm stora. Var och när en plats dyker upp i
+zonen räknas ut ur klockan, så inget sparas och platserna är desamma efter en omstart. Hur många som spelar ändrar ingenting.
+
+- Fångsterna (1–5 per plats) räknas i spelet för varje spelare, i `../prototyp/platser.js`. Ingen kan fiska upp en plats för någon annan.
+- Guld och diamant ska vara lika sällsynta för en spelare som när alla hade egna platser. Den som åker runt och letar hittar fler nu,
+  därför räcker en plats till bara en fångst om man nyss har fiskat upp en likadan.
+- Hör spelet inget om platser på fem minuter gör det egna platser nära båten.
+- Ändras perioderna, zonerna eller kartan: `node verktyg/platser.mjs`, sedan `node platstest.mjs`, som jämför förr och nu i alla områden
+  med spelets riktiga kod, och lägg ut servern.
 
 ## Lägga ut en ändring
 
 `npx wrangler deploy` i den här mappen, inloggad på kontot. Servern läggs inte ut av GitHub när main ändras. Lägg ut servern före
 spelet om meddelandena ändras, och låt gamla versioner av spelet fungera (använd annars en ny adress, `/v2`).
+Är någon spelare inne kan servern köra kvar den gamla koden i upp till fem minuter efter utläggningen. Vänta innan du kollar live.
 Får spelet en ny adress ska den läggas till i `TILLATNA` i `src/index.js` och i `adress` i `prototyp/online.js`.
 
 ## Vad gratisnivån räcker till
@@ -43,6 +62,7 @@ Får spelet en ny adress ska den läggas till i `TILLATNA` i `src/index.js` och 
   när gubben börjar fiska. En resa på 9 s gav 6 meddelanden i test. Med ett meddelande varannan sekund räcker det till ungefär
   1 000 speltimmar per dag, räknat på alla spelare tillsammans.
 - 13 000 GB-s per dag. Ett objekt som är vaket hela dygnet använder 10 800, så gränsen nås inte så länge det bara finns ett.
+- Guld- och diamantplatserna gör inga anrop. Meddelanden från servern är gratis.
 - Bottarna gör inga anrop. De håller objektet vaket medan någon är inne, och det ryms som mest i siffran ovan. De sparar som mest
   några hundra rader per dygn, och gränsen är 100 000.
 - Tar kvoten slut syns inga andra båtar förrän kl. 00.00 UTC. Spelet påverkas inte.

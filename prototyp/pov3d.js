@@ -19,6 +19,7 @@ const cv = document.createElement('canvas');
 cv.id = 'pov3d'; cv.setAttribute('aria-hidden', 'true');
 const knapp = document.getElementById('batKasta');
 scen.insertBefore(cv, knapp);                 // ovanpå 2D-vyn men under Kasta-knappen
+// knappen uppe till vänster: "Sluta fiska" medan flötet ligger i, "Tillbaka" när man bara sitter i båten efter fångsten
 const sluta = document.createElement('button');
 sluta.className = 'knapp pov-sluta'; sluta.textContent = 'Sluta fiska';
 sluta.addEventListener('click', e => { e.preventDefault(); const b = B(); if (b) { b.slutaFiska(); b.avbrytVanta && b.avbrytVanta(); } });
@@ -913,7 +914,7 @@ function uppdatera(t, dt) {
   const b = B(), f = b.fiske, fas = f.fas, kort = b.kortOppet;
   const nyFas = fas !== fasFore;
   if (nyFas) { fasFore = fas; fasT = 0; } else fasT += dt;
-  // 3D-vyn gäller hela kastet, fångstkortet och 3 sekunder efteråt (då kan man kasta igen utan att kameran far upp)
+  // 3D-vyn gäller hela kastet, fångstkortet och en stund efteråt, ZOOM_VANTA i bat.js (då kan man kasta igen utan att kameran far upp)
   const vill = !!FISKE[fas] || kort || (fas === 'sitter' && b.zoomKvar > 0 && lage !== 'av');
   if (vill && lage === 'av') {               // kastet börjar: 2D-vyn zoomar in medan 3D-världen förbereds
     if (!terrang && PIX.terrang && b.redo) { klart(terrJobb || byggTerrang()); terrJobb = null; }
@@ -941,7 +942,9 @@ function uppdatera(t, dt) {
   POV.tacker = lage === 'dyk' || lage === 'inne';
   cv.style.opacity = alfa;
   cv.style.visibility = alfa > 0 ? 'visible' : 'hidden';
-  sluta.classList.toggle('syns', lage === 'inne' && (fas === 'vantar' || fas === 'napp') && !kort);
+  const slutaTxt = lage !== 'inne' || kort ? '' : fas === 'vantar' || fas === 'napp' ? 'Sluta fiska' : fas === 'sitter' && vill ? 'Tillbaka' : '';
+  if (slutaTxt && sluta.textContent !== slutaTxt) sluta.textContent = slutaTxt;   // texten står kvar medan knappen tonas bort
+  sluta.classList.toggle('syns', !!slutaTxt);
   if (alfa <= 0 || !stod || !fotoMitt) return false;
   // gubben vrider sig mjukt om nästa kast går åt andra hållet
   const km = Math.min(1, dt * 2.5);
@@ -1104,7 +1107,6 @@ requestAnimationFrame(slinga);
 // för test: stega fram utan requestAnimationFrame
 POV.steg = (t, dt) => { fore = t * 1000; if (uppdatera(t, dt)) rita(); };
 POV.lage = () => ({ p, alfa, lage, varm, trianglar: R.info.render.triangles, anrop: R.info.render.calls });
-// tryck på skärmen i 3D-vyn: under de 3 sekunderna efter fångstkortet går man ur 3D-vyn direkt
 // var på skärmen en annan spelares båt syns (online.js), null = utanför bilden
 POV.skarm = o => {
   const a = andraMod.get(o.id); if (!a || p < .6) return null;
@@ -1113,5 +1115,6 @@ POV.skarm = o => {
   const h = scen.clientHeight;
   return { x: (tmp.x + 1) / 2 * scen.clientWidth, y: (1 - tmp.y) / 2 * h, r: h * 1.1 / (2 * d * Math.tan(THREE.MathUtils.degToRad(kamera.fov) / 2)) };
 };
+// tryck på skärmen i 3D-vyn: under väntan efter fångstkortet går man ur 3D-vyn direkt, precis som med Tillbaka
 POV.tryck = () => { const b = B(); if (b && b.fiske.fas === 'sitter' && !b.kortOppet && b.avbrytVanta) b.avbrytVanta(); };
 }

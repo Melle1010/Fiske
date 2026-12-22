@@ -3,9 +3,9 @@
 .live-tur{--lc:#2a8f48;--lk:#1c6532;--lm:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 90 60'%3E%3Cdefs%3E%3Cpath id='b' d='M0 0 C-14 -7 -12 -21 -5 -21 C-2 -21 0 -18 0 -16 C0 -18 2 -21 5 -21 C12 -21 14 -7 0 0Z'/%3E%3Cg id='k'%3E%3Cuse href='%23b'/%3E%3Cuse href='%23b' transform='rotate(90)'/%3E%3Cuse href='%23b' transform='rotate(180)'/%3E%3Cuse href='%23b' transform='rotate(270)'/%3E%3C/g%3E%3C/defs%3E%3Cg fill='%23fff' fill-opacity='.24'%3E%3Cuse href='%23k' transform='translate(28 32) rotate(12)'/%3E%3Cuse href='%23k' transform='translate(70 18) rotate(-20) scale(.55)'/%3E%3C/g%3E%3C/svg%3E")}
 
 /* båtvyn: en liten rund ikon till vänster om pengarna. Tiden står på kortet som öppnas när man trycker.
-   Göms medan man kastar och drar upp fisken, för då behövs platsen till "Sluta fiska". */
+   Göms medan man fiskar i 3D-vyn, för då behövs platsen till "Sluta fiska" och "Tillbaka" (pov3d.js). */
 #liveIkoner{display:none}
-body:has(#vy-bat.aktiv):has(#batKasta.kasta) #liveIkoner{position:absolute;right:calc(100% + 12px);top:0;bottom:0;display:flex;align-items:center;gap:8px}
+body:has(#vy-bat.aktiv):has(#batKasta.kasta):not(:has(.pov-sluta.syns)) #liveIkoner{position:absolute;right:calc(100% + 12px);top:0;bottom:0;display:flex;align-items:center;gap:8px}
 .live-ikon{position:relative;flex:none;width:40px;height:40px;padding:0;border:2.5px solid #fff;border-radius:50%;background:var(--lc);box-shadow:0 2px 6px rgba(0,20,40,.3);cursor:pointer;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent}
 .live-ikon::before{content:"";position:absolute;inset:-7px -4px}   /* större tryckyta än själva ikonen */
 .live-ikon svg{width:24px;height:24px}

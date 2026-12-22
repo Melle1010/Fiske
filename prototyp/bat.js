@@ -476,13 +476,14 @@ async function visaKort() {
     else if (F && fiske.fangst) await F.visaFangst(fiske.fangst);
     else await new Promise(r => setTimeout(r, 1500));
   }
-  finally { kortOppet = false; fiske.fisk = null; fiske.fangst = null; fiske.fangster = null; byt('sitter'); zoomKvar = 3; }
+  finally { kortOppet = false; fiske.fisk = null; fiske.fangst = null; fiske.fangster = null; byt('sitter'); zoomKvar = ZOOM_VANTA; }
 }
 const FISKE_ZOOM = 8;      // (båten är 50 % större, så lite mindre inzoomning än förr)
+const ZOOM_VANTA = 7;      // sekunder kameran ligger kvar efter fångstkortet (knappen Tillbaka i 3D-vyn hoppar över väntan)
 let zoomKvar = 0;
 function uppdateraFiske(dt, t) {
   const f = fiske; f.t += dt;
-  // efter Behåll/Sälj ligger kameran kvar inzoomad i 3 sekunder, så att man kan kasta igen utan att den zoomar ut och in
+  // efter Behåll/Sälj ligger kameran kvar inzoomad en stund (ZOOM_VANTA), så att man kan kasta igen utan att den zoomar ut och in
   if (zoomKvar > 0) zoomKvar = f.fas === 'sitter' ? zoomKvar - dt : 0;
   // i 3D-vyn (pov3d.js) står 2D-vyn kvar inzoomad tills 3D-kameran har stigit upp igen, så att bytet tillbaka blir osynligt
   const zMal = kortOppet || zoomKvar > 0 || (f.fas !== 'ror' && f.fas !== 'sitter') || (window.POV3D && window.POV3D.aktiv) ? FISKE_ZOOM : 1;

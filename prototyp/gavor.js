@@ -1,7 +1,7 @@
 // ================= TILL OCH FRÅN DASHBOARDEN =================
 // Berättar för servern hur långt spelaren har kommit, så att Melvin kan se det i sin dashboard, och tar emot det han ger:
-// pengar, utrustning, områden, fiskar, extra tur, båtrea, ett nytt namn eller en flyttad båt. online.js sköter anslutningen.
-//   * Man kan bara få saker. Inget härifrån kan ta bort något ur det sparade spelet.
+// pengar, utrustning, områden, fiskar, liveevent, ett nytt namn eller en flyttad båt. online.js sköter anslutningen.
+//   * Man kan bara få saker. Inget härifrån kan ta bort något ur det sparade spelet. Ett event kan ta slut tidigare, men det man har fått under tiden är kvar.
 //   * Inga rutor och ingen text i spelet (Melvin). Gåvan bara finns där, när man varken fiskar eller har ett kort öppet.
 //   * Allt sparas i samma stund som gåvans nummer (S.fatt), så samma gåva kan aldrig komma två gånger.
 // Spelaren känns igen på ett slumpat nummer, S.profil.id. Det sägs i integritetspolicyn vad som skickas: ändra den om mer skickas.
@@ -12,6 +12,7 @@ const p0 = S().profil;
 if (!/^[a-z0-9]{20}$/.test(p0.id || '')) { p0.id = Array.from(crypto.getRandomValues(new Uint8Array(20)), x => (x % 36).toString(36)).join(''); SPEL.spara(); }
 
 // ---------------- rapporten ----------------
+const KAN = 2;                       // vilka gåvor den här versionen förstår (NYARE i server/src/register.js). Servern väntar med de andra.
 const fangster = [];                 // de senaste sedan spelet startade
 const kort = f => [f.sp, f.storlek, f.look, f.orig, Math.round(f.kg * 1000) / 1000, Math.round(f.pris)];
 const levande = lista => (Array.isArray(lista) ? lista : []).filter(e => e && Date.parse(e.start) + e.timmar * 36e5 > Date.now());
@@ -23,7 +24,7 @@ function rapport() {
     kg: Math.round(s.totKg || 0), kombo: Object.keys(s.kombo).length, tjanat: Math.round(s.akvTjanat || 0), hinkN: s.hink.length, hinkV: Math.round(s.hink.reduce((a, f) => a + f.pris, 0)),
     hink: [...s.hink].sort((a, b) => b.pris - a.pris).slice(0, 40).map(kort), akv: akv.map(kort),
     idx: Object.entries(s.idx).map(([id, e]) => [id, e.antal, Math.round(e.tyngst * 1000) / 1000, Math.round(e.bast), e.forst || 0]),
-    nya: fangster, event: levande(s.egnaEvent),
+    nya: fangster, event: levande(s.egnaEvent), kan: KAN,
   };
 }
 let sagt = '', sagtT = -1e9, fatt = [];
@@ -41,9 +42,11 @@ function attSkicka(forst) {
 
 // ---------------- gåvorna ----------------
 const heltal = (x, max) => Number.isFinite(x) ? Math.min(max, Math.floor(x)) : 0;
+// ett eget liveevent. g.start = när det börjar (ms), saknas = nu. Kommer spelaren in senare är bara resten kvar.
 function event(typ, g) {
-  const e = { typ, start: new Date().toISOString(), timmar: heltal(g.minuter, 10080) / 60, procent: heltal(g.procent, 500) };
-  if (e.timmar > 0 && e.procent > 0) S().egnaEvent = [...levande(S().egnaEvent), e];
+  const nu = Date.now(), start = Number.isFinite(g.start) ? g.start : nu;
+  const e = { id: g.id, typ, start: new Date(start).toISOString(), timmar: heltal(g.minuter, 525600) / 60, procent: heltal(g.procent, 10000), ...(g.visa === false && { visa: false }) };
+  if (window.LIVE.tolka({ event: [e] }).length) S().egnaEvent = [...levande(S().egnaEvent), e];
   window.LIVE.egna = S().egnaEvent;
 }
 // ger false om det får vänta en stund till
@@ -54,7 +57,10 @@ const GOR = {
     S().utr.ager.push(g.sak); u[typ](); u.meddela();                                     // den bästa man äger används alltid (utrustning.js)
   },
   omrade: g => { window.UPPLASNING.ge(g.omrade); oppnat = Date.now(); },
-  fisk: g => { SPEL.geFisk(g); },
+  fisk: g => { for (let i = 0; i < Math.max(1, heltal(g.antal, 50)); i++) SPEL.geFisk(g); },
+  nasta: g => { S().nasta = [...(S().nasta || []), ...Array(Math.max(1, heltal(g.antal, 50))).fill({ sp: g.sp, storlek: g.storlek, look: g.look, orig: g.orig })].slice(-50); },      // blir nästa fångst på kroken (app.js rollCatch)
+  event: g => event(g.event, g),
+  avsluta: g => { S().egnaEvent = levande(S().egnaEvent).filter(e => g.event !== '*' && (e.id || e.typ + Date.parse(e.start)) !== g.event); window.LIVE.egna = S().egnaEvent; },
   tur: g => event('extratur', g),
   rea: g => event('batrea', g),
   flytta: g => Date.now() - oppnat < 6000 ? false : window.__bat && Number.isFinite(g.x) && Number.isFinite(g.y) ? window.__bat.flytta(g.x, g.y) : true,

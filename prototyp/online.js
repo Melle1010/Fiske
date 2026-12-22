@@ -49,6 +49,7 @@ function anslut() {
     let m; try { m = JSON.parse(e.data); } catch (x) { return; }
     if (Array.isArray(m)) taEmot(m);
     else if (m && Array.isArray(m.platser) && window.Platser && window.Platser.delade) window.Platser.delade(m.platser, m.allt);   // guld- och diamantplatserna
+    else if (m && Array.isArray(m.event) && window.LIVE && window.LIVE.franServern) window.LIVE.franServern(m.event);      // liveevent för alla
     else if (m && Array.isArray(m.gava) && window.Gavor) window.Gavor.taEmot(m.gava);      // något från dashboarden
   };
   s.onclose = s.onerror = () => { clearTimeout(nog); tappad(s); };

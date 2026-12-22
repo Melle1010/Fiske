@@ -357,5 +357,5 @@ function visaKort() {
     el.querySelector('button').onclick = () => { el.remove(); klar(); };
   });
 }
-window.Haj = { chans: CHANS, T, slump() { return Math.random() < this.chans; }, borja, steg, visaKort, bygg3D, rita2D, get fisk() { return fisk; } };
+window.Haj = { chans: CHANS, T, slump() { return !(window.LIVE && window.LIVE.har('hajfri')) && Math.random() < this.chans; }, borja, steg, visaKort, bygg3D, rita2D, get fisk() { return fisk; } };
 })();

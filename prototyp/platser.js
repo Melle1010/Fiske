@@ -80,6 +80,9 @@ function vid(x, y) {
   if (Platser.tvinga) return NIVAER[Platser.tvinga] || NIVAER.vanlig;
   let bast = null;
   for (const q of ringar) if (!q.borta && Math.hypot(q.x - x, q.y - y) < RADIE && (!bast || q.typ === 'diamant')) bast = q;
+  // liveevent: hela vattnet räknas som guld eller diamant. Ett dolt event ändrar inte Kasta-knappen.
+  const L = window.LIVE, over = L && ['diamant', 'guld'].find(L.har);
+  if (over && (!bast || (over === 'diamant' && bast.typ === 'guld'))) return { ...NIVAER[over], ...(bast && { ring: bast.id }), niva: L.syns(over) ? over : bast ? bast.typ : 'vanlig' };
   return bast ? Object.assign({ ring: bast.id }, NIVAER[bast.typ]) : NIVAER.vanlig;
 }
 // har spelaren nyss fiskat upp en likadan plats? (en tid längre fram än möjligt = klockan på telefonen har ändrats)

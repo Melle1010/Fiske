@@ -240,4 +240,70 @@ function stallSak(g, id, bat, plats = 0) {
   }
 }
 
-window.BATSAKER = { byggSak, stallSak, klocka, TROFE, FLAGGOR, glod };
+// ================= I 3D-VYN NÄR MAN FISKAR (pov3d.js) =================
+// Där räknas färgerna ut som de ska synas (inte i linjärt ljus), båtarna är 1,5 gånger så breda och långa som på riktigt men lika höga, och det finns
+// inga skuggor eller extra lampor, för fartens skull. Därför får sakernas material egna slutsteg här, och speglar himlen med miljo() från batscen.js.
+const SLUT = `{ vec3 c = gl_FragColor.rgb * 1.55; float t = max(max(c.r, c.g), c.b); if (t > .8) c *= (1. - .2 * .2 / (t - .8 + .2)) / t;      // starka glimtar mjukas av
+  gl_FragColor.rgb = mix(1.055 * pow(max(c, 0.), vec3(.41666)) - .055, c * 12.92, vec3(lessThan(c, vec3(.0031308)))); }`;
+const HANGER = { livboj: 1.25, ankare: 1.08, blommor: 1.35 };      // hänger på utsidan: lite mindre, så att de inte doppas i vattnet
+function placera(g, id, bat, plats, skala) {
+  stallSak(g, id, bat, plats); g.position.x *= skala; g.position.z *= skala;
+  if (id === 'slinga') g.scale.set(skala, 1, skala); else g.scale.multiplyScalar(HANGER[id] || skala);
+}
+const allaSaker = stil => [...(stil.flagga === 'ingen' ? [] : [['flagga-' + stil.flagga, 0]]), ...stil.trofeer.map((id, i) => [id, i]).filter(x => x[0]), ...stil.prylar.map(id => [id, 0])];
+// den egna båtens saker. -> { g, steg(t, morker, ljus), slang() }   ljus = hur starkt himlen speglas (0–1), ton = DYGN.ton
+async function iSpelet(bat, stil, skala, miljo, ton, vila) {
+  const g = new THREE.Group(), ljus = [], rors = [], mat = new Set();
+  for (const [id, plats] of allaSaker(stil)) {
+    const s = await byggSak(id, stil.art, bat), bort = []; placera(s, id, bat, plats, skala); await vila();
+    s.traverse(o => {
+      if (o.isPointLight) { bort.push(o); return; }
+      if (o.userData.rors) rors.push(o); if (o.userData.sken) ljus.push([o, null]);
+      const m = o.material; if (!m || mat.has(m)) return; mat.add(m);
+      if (m.uniforms) { if (m.uniforms.ton) m.uniforms.ton.value = ton; return; }
+      if (m.userData.ljus) ljus.push([o, m.userData.ljus]);
+      if (!m.isMeshStandardMaterial) return;
+      const innan = m.onBeforeCompile, nyckel = 'spel' + (Object.hasOwn(m, 'onBeforeCompile') ? 'duk' : ''); m.envMap = miljo;
+      m.onBeforeCompile = (sh, r) => { innan.call(m, sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <colorspace_fragment>', SLUT); }; m.customProgramCacheKey = () => nyckel;
+    });
+    bort.forEach(o => o.removeFromParent()); g.add(s);
+  }
+  return { g,
+    steg(t, morker, himmel) {
+      uT.value = t; for (const o of rors) o.userData.rors(t);
+      for (const m of mat) if (m.envMap) m.envMapIntensity = .75 * himmel;
+      for (const [o, m] of ljus) { const bl = 1 + .04 * Math.sin(t * 9 + o.id); if (m) o.material.emissiveIntensity = lerp(m[0], m[1], morker) * bl; else o.material.opacity = lerp(.08, .85, morker) * bl; }
+    },
+    slang() { g.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.dispose && o.isInstancedMesh) o.dispose(); }); for (const m of mat) { if (m.map && m.map !== glod()) m.map.dispose(); if (m.uniforms && m.uniforms.bild && m.uniforms.bild.value) m.uniforms.bild.value.dispose(); m.dispose(); } } };
+}
+
+// Andra spelares båtar ses alltid på håll: där är sakerna bilder (img/batstil/saker/) som vänder sig mot en, och bara flaggan rör sig.
+let mattP = null; const bildmatt = () => mattP || (mattP = fetch('img/batstil/saker/matt.json').then(r => r.json()).catch(() => { mattP = null; return {}; }));
+const dukG = new THREE.PlaneGeometry(.84, .525, 10, 3).translate(.42, 0, 0), stangG = new THREE.CylinderGeometry(.013, .018, 1.32, 6).translate(0, .66, 0), ruta = new THREE.PlaneGeometry(1, 1), flaggbilder = {};
+const flaggbild = id => flaggbilder[id] || (flaggbilder[id] = (() => { const t = bild(256, 160, FLAGGOR[id]); t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; return t; })());
+function dukMat(id) {
+  const m = new THREE.MeshBasicMaterial({ map: flaggbild(id), side: THREE.DoubleSide, transparent: true });
+  m.onBeforeCompile = s => { s.uniforms.uT = uT; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT;varying float vVag;').replace('#include <begin_vertex>', 'float v=position.x*9.5-uT*5.2+position.y*1.8;vec3 transformed=position;transformed.z+=sin(v)*.055*smoothstep(0.,.5,position.x);vVag=.9+.13*cos(v);');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vVag;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb*=vVag;'); };
+  m.customProgramCacheKey = () => 'dukgles'; return m;
+}
+async function iSpeletGles(bat, stil, skala, tex) {
+  const M = await bildmatt(), g = new THREE.Group(), plana = [], mat = [], lampor = [], ny = (geo, m) => { const o = new THREE.Mesh(geo, m); o.renderOrder = 1; mat.push(m); return o; };
+  for (const [id, plats] of allaSaker(stil)) {
+    const s = new THREE.Group(); placera(s, id, bat, plats, skala);
+    if (id.startsWith('flagga-')) { const d = ny(dukG, dukMat(stil.flagga)); d.position.set(.014, 1.03, 0); const v = grupp(d); v.rotation.y = Math.PI; s.add(ny(stangG, new THREE.MeshBasicMaterial({ color: 0xf4f1e8, transparent: true })), v); g.add(s); continue; }
+    if (id === 'slinga') {
+      const n = 26, p = new Float32Array(n * 3), c = new Float32Array(n * 3), F = [0xffd36b, 0xff6b5e, 0x7fd6ff, 0x9be37d, 0xff9ad0]; for (let i = 0; i < n; i++) { const k = bat.kant((i + .5) / n, -1.6); p.set([k.x, k.y - .06, k.z], i * 3); new THREE.Color(F[i % 5]).toArray(c, i * 3); }
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(p, 3)); geo.setAttribute('color', new THREE.BufferAttribute(c, 3));
+      const o = new THREE.Points(geo, new THREE.PointsMaterial({ size: .34, map: glod(), vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); o.renderOrder = 3; lampor.push(o); s.add(o); g.add(s); continue;
+    }
+    if (!M[id]) continue;
+    const [b, h, y] = M[id], r = ny(ruta, new THREE.MeshBasicMaterial({ map: tex(`img/batstil/saker/${id}.webp`), transparent: true, alphaTest: .3 })); r.scale.set(b, h, 1); r.position.y = id === 'hav' ? 0 : y; if (id === 'lykta') r.position.x = .07; plana.push(s); s.add(r); s.rotation.set(0, 0, 0);
+    if (id === 'lykta') { const l = sken(0xffb457, .8); l.material.color.set(0xffb457); l.position.set(.115, y - .02, 0); l.renderOrder = 3; lampor.push(l); s.add(l); }
+    g.add(s);
+  }
+  return { g, steg(vridning, alfa, morker, ton) { for (const s of plana) s.rotation.y = vridning; for (const m of mat) { m.opacity = alfa; m.color.setRGB(ton[0], ton[1], ton[2]); } for (const l of lampor) l.material.opacity = alfa * lerp(.12, .95, morker); },
+    slang() { for (const m of mat) m.dispose(); for (const l of lampor) { l.material.dispose(); if (l.isPoints) l.geometry.dispose(); } } };
+}
+
+window.BATSAKER = { byggSak, stallSak, klocka, TROFE, iSpelet, iSpeletGles };

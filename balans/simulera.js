@@ -16,6 +16,10 @@ const OMR = vm.runInContext(`(()=>{${del(P('omraden.js'), 'const OMR = [', 'cons
 const PL = vm.runInContext(`(()=>{${del(P('platser.js'), 'const NIVAER', 'const RADIE')}; return NIVAER; })()`, ctx);
 const AKV = { platser: +(/const PLATSER = (\d+)/.exec(P('akvarium.js'))[1]), ranta: process.env.RANTA ? +process.env.RANTA : +(/const RANTA = ([\d.]+)/.exec(P('akvarium.js'))[1]) };
 
+// vita hajen (haj.js): så ofta kommer den i stället för en fisk och tar en slumpmässig akvariefisk. HAJ=0 räknar utan den
+const HAJ = process.env.HAJ !== undefined ? +process.env.HAJ : 1 / +(/const CHANS = 1 \/ (\d+)/.exec(P('haj.js'))[1]);
+const HAJ_TID = 2.7 + 6.9 + 3;   // drillning, hajen och kortet efteråt
+
 // ---------- samma fångstlogik som app.js rollCatch/skapaFisk/niva ----------
 function valj(lista, nyckel, faktor) {
   const v = lista.map(x => Math.max(0, x[nyckel] * faktor(x))); let r = Math.random() * v.reduce((a, b) => a + b, 0);
@@ -82,6 +86,11 @@ function spela(utskrift) {
       if (!bast || v > bast.v) bast = { v, om, b }; } }
     if (bast.om.id !== S.omHar) { S.t += 60 / S.bat.fart; S.omHar = bast.om.id; }   // åka dit
     if ((platsTid -= 1) <= 0) { plats = slumpPlats(); platsTid = 25; }
+    if (Math.random() < HAJ) {
+      S.hajar = (S.hajar || 0) + 1; S.t += (2.5 + Math.random() * 4.5 + 2.2 + HAJ_TID) * SPILL;
+      if (S.akv.length) { const [f] = S.akv.splice(Math.random() * S.akv.length | 0, 1); S.hajKr = (S.hajKr || 0) + f; S.hajMax = Math.max(S.hajMax || 0, f); }
+      continue;
+    }
     const fiskar = Array.from({ length: antalFiskar(S.spo, bast.b) }, () => fanga(bast.om, S.spo, bast.b, plats));
     const dt = kastTid(S.spo, plats, fiskar, bast.b) * SPILL; S.t += dt; kast++;
     for (const f of fiskar) {
@@ -102,6 +111,7 @@ const tider = res.map(r => r.t / 3600).sort((a, b) => a - b);
 console.log('Klart på (timmar):', tider.map(t => t.toFixed(1)).join(', '), ' median', tider[N >> 1].toFixed(1));
 console.log('Spelare som fick en nästan omöjlig variant:', res.filter(r => r.bonus).length, 'av', N);
 const r = res[N >> 1];
+if (HAJ) console.log('Vita hajar per spelare:', (res.reduce((s, x) => s + (x.hajar || 0), 0) / N).toFixed(0), ' fiskar för', Math.round(res.reduce((s, x) => s + (x.hajKr || 0), 0) / N), 'kr togs ur akvariet i snitt');
 console.log('Kast:', r.kast, ' arter:', r.arter.size, ' fångat för', Math.round(r.salj), 'kr, akvariet gav', Math.round(r.akvTot), 'kr');
 for (const [h, namn] of r.logg) console.log(h.toFixed(2).padStart(6), 'h ', namn);
 if (process.env.EV) {

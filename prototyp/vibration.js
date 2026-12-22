@@ -50,6 +50,8 @@
     upp() { stopp(); if (kan) navigator.vibrate(28); else if (iPhone) iosKlick(); },
     // Kasta-knappen blir guld eller diamant: ett litet klick
     plats(niva) { stopp(); if (kan) navigator.vibrate(niva === 'diamant' ? 22 : 15); else if (iPhone) iosKlick(); },
+    // vita hajen biter (haj.js): två rejäla stötar
+    haj() { stopp(); if (kan) navigator.vibrate([90, 40, 220]); else if (iPhone) iosKlick(); },
     stopp,
   };
 })();

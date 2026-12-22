@@ -4,10 +4,11 @@ import assert from 'node:assert';
 const URL_ = process.argv[2] || 'ws://127.0.0.1:8787/v1';
 const vanta = ms => new Promise(r => setTimeout(r, ms));
 const oppna = (origin = 'https://melle1010.github.io') => new Promise((ok, fel) => {
-  const ws = new WebSocket(URL_, { headers: { origin } }), s = { ws, ser: new Map(), namn: new Map(), bottar: new Map(), antal: 0, pong: 0 };
+  const ws = new WebSocket(URL_, { headers: { origin } }), s = { ws, ser: new Map(), namn: new Map(), bottar: new Map(), platser: [], antal: 0, pong: 0 };
   ws.onmessage = e => {
     if (e.data === 'o') { s.pong++; return; }
-    const [allt, alla, bort] = JSON.parse(e.data), batar = alla.filter(b => !b[0].startsWith('bott')), forr = s.ser.size;
+    const m = JSON.parse(e.data); if (m.platser) { s.platser.push(m); return; }      // guld- och diamantplatserna
+    const [allt, alla, bort] = m, batar = alla.filter(b => !b[0].startsWith('bott')), forr = s.ser.size;
     for (const b of alla) if (b[0].startsWith('bott')) s.bottar.set(b[0], { ...s.bottar.get(b[0]), plats: b.slice(1, 7), ...(b[7] && { namn: b[7], level: b[8], bott: b[9] }) });
     if (allt) s.ser.clear();
     if (allt || batar.length || bort.some(id => s.ser.has(id)) || s.ser.size !== forr) s.antal++;      // bottarna räknas inte
@@ -30,6 +31,10 @@ assert.strictEqual(a.ser.size, 1, 'a ser b men inte c'); assert.strictEqual(b.se
 assert.deepStrictEqual([...a.ser.values()][0].slice(1), [X - 500, Y, 1, 0, 1, 'lyx']);
 assert.strictEqual(c.ser.size, 0, 'c är för långt bort');
 assert.deepStrictEqual([...a.namn.values()], [['Testbåten', 12]], 'namn och level'); assert.strictEqual(b.namn.size, 0, 'a har inget namn (gammal version av spelet)');
+// guld- och diamantplatserna: alla får samma, en gång när de ansluter
+for (const s of [a, b, c]) { assert(s.platser[0].allt === 1 && s.platser[0].platser.length > 5); assert(s.platser.slice(1).every(m => m.allt === 0)); }
+const p = s => s.platser[0].platser.map(q => q.slice(0, 5)); assert.deepStrictEqual(p(a), p(b)); assert.deepStrictEqual(p(a), p(c));
+console.log(p(a).filter(q => q[1] === 'guld').length, 'guldplatser och', p(a).filter(q => q[1] === 'diamant').length, 'diamantplatser');
 b.sag('Kuk', 13); await vanta(600);
 assert.deepStrictEqual([...a.namn.values()], [['Fiskare', 13]], 'fula namn byts ut'); assert.strictEqual(a.ser.size, 1);
 

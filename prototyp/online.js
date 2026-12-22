@@ -4,6 +4,7 @@
 // eller tappas nätet, tonas de andra båtarna bort och inget annat händer. Inga felmeddelanden, och inget sparas.
 // Servern ligger i server/ (Cloudflare). Dit skickas båtens plats, riktning, fart och typ, om gubben fiskar, och namn och level.
 // Trycker man på en annan båt visas spelarens namn och level en stund ovanför den.
+// Härifrån kommer också guld- och diamantplatserna (platser.js), så att alla ser samma.
 (() => {
 const SERVER = 'wss://fiske-online.fiskespelet.workers.dev/v1';
 // Bara den riktiga sidan ansluter. Vid test på den egna datorn: index.html?server=ws://localhost:8787/v1
@@ -46,6 +47,7 @@ function anslut() {
     if (e.data === 'o') { vantetid = 3; return; }
     let m; try { m = JSON.parse(e.data); } catch (x) { return; }
     if (Array.isArray(m)) taEmot(m);
+    else if (m && Array.isArray(m.platser) && window.Platser && window.Platser.delade) window.Platser.delade(m.platser, m.allt);   // guld- och diamantplatserna
   };
   s.onclose = s.onerror = () => { clearTimeout(nog); tappad(s); };
 }

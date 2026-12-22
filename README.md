@@ -14,7 +14,7 @@ Designen är inte spikad än. Just nu finns en prototyp för att prova fiskarna,
 | `dashboard/` | Melvins privata sida för att se och hantera spelare och bottar. Se `dashboard/LASMIG.md`. |
 | `fiskdesign/` | De allra första fiskdesignerna. |
 | `live/` | Skärmbilder på hur liveeventen ser ut. |
-| `haj/` | Film och skärmbilder på vita hajen. |
+| `haj/` | Film och skärmbilder på vita hajen, tagna innan den dyraste fisken blev skyddad. |
 
 ## Prototypen
 

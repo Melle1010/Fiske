@@ -58,9 +58,9 @@
 .fv.fv-boss::before{content:"";position:absolute;inset:0;z-index:1;border-radius:inherit;background:radial-gradient(ellipse at 50% 52%,var(--bs),transparent 66%);pointer-events:none}
 .fv.fv-boss.boss-n3:not(.mini)::before{animation:bossSken 2.2s ease-in-out infinite}
 @keyframes bossSken{50%{opacity:.55}}
-/* liggande: mellan Sluta fiska och pengarna */
+/* liggande: i mitten, rakt ovanför knappen och bredvid Sluta fiska (flikarna och pengarna är undan i kampen) */
 @media (orientation:landscape) and (min-width:560px){
-  .boss-matare{left:calc(var(--skena) + 190px);right:170px;top:max(12px,env(safe-area-inset-top));width:auto;max-width:420px;margin:0 auto;padding:5px 12px 9px;transform:translateY(-14px)}
+  .boss-matare{--sida:calc(max(14px,env(safe-area-inset-left),env(safe-area-inset-right)) + 160px);left:var(--sida);right:var(--sida);top:max(12px,env(safe-area-inset-top));width:auto;max-width:420px;margin:0 auto;padding:5px 12px 9px;transform:translateY(-14px)}
   .boss-matare.syns{transform:none}
   .boss-matare b{margin-bottom:3px;font-size:18px}
   .boss-matare i{height:14px}

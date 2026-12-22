@@ -30,7 +30,7 @@ I det sparade spelet: `S.batstil` (utseendet), `S.batUpp` (upplåsta saker, 0 = 
 
 ## Hur lång tid tar det?
 
-`BATSAK=180 node balans/simulera.js 12` låter tolv simulerade spelare spela i 180 timmar och skriver ut när varje sak låses upp. Senast (2026-12-22): 10 saker efter en timme, 24 efter fem, 37 efter tjugo, 42 när allt annat i spelet är köpt (ungefär 29 timmar), 52 efter femtio och 57 efter hundra. Ändra kraven i listorna och kör igen.
+`BATSAK=180 node balans/simulera.js 12` låter tolv simulerade spelare spela i 180 timmar och skriver ut när varje sak låses upp. Senast (2026-12-22): 10 saker efter en timme, 25 efter fem, 43 efter tjugo, 50 när allt annat i spelet är köpt (ungefär 29 timmar), 57 efter femtio och 63 efter hundra. Ändra kraven i listorna och kör igen.
 
 ## Lamporna
 

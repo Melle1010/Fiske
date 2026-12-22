@@ -1,5 +1,37 @@
-// PLATSHÅLLARE, byts ut (varldar/LASMIG.md). Varianter och kustområden som heter och ser ut på ett annat sätt här
+// Amazonas egna varianter och kustområden. Id:t, hur ovanliga de är och vad de är värda är Nordens (app.js), bara namnet och utseendet är eget.
+// klass = look-, orig- eller storlek- i stil.css, bak och fram = det som rör sig bakom och framför fisken, mork = kortet i hinken har ljus text,
+// ikoner = det som flyger ut runt fångstkortet, ton = färgen i hajens mun, fisk = "Fånga en ..." i båtens utseende
+(() => {
+const strö = (antal, f) => Array.from({ length: Math.round(antal) }, (_, i) => f(i)).join('');
+const BLIXT = '<svg class="am-blixt" style="left:VX%" viewBox="0 0 40 100"><path d="M24 0 L6 52 H20 L10 100 L36 40 H22 L32 0Z" fill="#d9fff6"/></svg>';
+const SOL = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 112 80' class='am-sol' aria-hidden='true'><path d='M33 52.6L9 54.6L9 57.4L33 59.4Z' fill='#f7c948' stroke='#8a5206' stroke-width='1'/><circle cx='9' cy='56' r='3.6' fill='#ffe27a' stroke='#8a5206' stroke-width='1'/><path d='M34.1 48.2L18 47L17.5 49.8L32.8 54.8Z' fill='#1fb5a8' stroke='#8a5206' stroke-width='1'/><path d='M36.1 44.1L13.1 36.7L12 39.3L33.4 50.3Z' fill='#f7c948' stroke='#8a5206' stroke-width='1'/><circle cx='12.6' cy='38' r='3.6' fill='#ffe27a' stroke='#8a5206' stroke-width='1'/><path d='M38.8 40.4L24.4 33.2L22.8 35.5L35 46Z' fill='#ffe27a' stroke='#8a5206' stroke-width='1'/><path d='M42.1 37.3L23.8 21.8L21.8 23.8L37.3 42.1Z' fill='#f7c948' stroke='#8a5206' stroke-width='1'/><circle cx='22.8' cy='22.8' r='3.6' fill='#ffe27a' stroke='#8a5206' stroke-width='1'/><path d='M46 35L35.5 22.8L33.2 24.4L40.4 38.8Z' fill='#e8502e' stroke='#8a5206' stroke-width='1'/><path d='M50.3 33.4L39.3 12L36.7 13.1L44.1 36.1Z' fill='#f7c948' stroke='#8a5206' stroke-width='1'/><circle cx='38' cy='12.6' r='3.6' fill='#ffe27a' stroke='#8a5206' stroke-width='1'/><path d='M54.8 32.8L49.8 17.5L47 18L48.2 34.1Z' fill='#1fb5a8' stroke='#8a5206' stroke-width='1'/><path d='M59.4 33L57.4 9L54.6 9L52.6 33Z' fill='#f7c948' stroke='#8a5206' stroke-width='1'/><circle cx='56' cy='9' r='3.6' fill='#ffe27a' stroke='#8a5206' stroke-width='1'/><path d='M63.8 34.1L65 18L62.2 17.5L57.2 32.8Z' fill='#ffe27a' stroke='#8a5206' stroke-width='1'/><path d='M67.9 36.1L75.3 13.1L72.7 12L61.7 33.4Z' fill='#f7c948' stroke='#8a5206' stroke-width='1'/><circle cx='74' cy='12.6' r='3.6' fill='#ffe27a' stroke='#8a5206' stroke-width='1'/><path d='M71.6 38.8L78.8 24.4L76.5 22.8L66 35Z' fill='#e8502e' stroke='#8a5206' stroke-width='1'/><path d='M74.7 42.1L90.2 23.8L88.2 21.8L69.9 37.3Z' fill='#f7c948' stroke='#8a5206' stroke-width='1'/><circle cx='89.2' cy='22.8' r='3.6' fill='#ffe27a' stroke='#8a5206' stroke-width='1'/><path d='M77 46L89.2 35.5L87.6 33.2L73.2 40.4Z' fill='#1fb5a8' stroke='#8a5206' stroke-width='1'/><path d='M78.6 50.3L100 39.3L98.9 36.7L75.9 44.1Z' fill='#f7c948' stroke='#8a5206' stroke-width='1'/><circle cx='99.4' cy='38' r='3.6' fill='#ffe27a' stroke='#8a5206' stroke-width='1'/><path d='M79.2 54.8L94.5 49.8L94 47L77.9 48.2Z' fill='#ffe27a' stroke='#8a5206' stroke-width='1'/><path d='M79 59.4L103 57.4L103 54.6L79 52.6Z' fill='#f7c948' stroke='#8a5206' stroke-width='1'/><circle cx='103' cy='56' r='3.6' fill='#ffe27a' stroke='#8a5206' stroke-width='1'/><circle cx='56' cy='54' r='23' fill='#f7c948' stroke='#8a5206' stroke-width='2'/><circle cx='56' cy='54' r='18' fill='#ffdf6b'/><path d='M44 50q5-5 9 0M59 50q4-5 9 0' fill='none' stroke='#6b3d00' stroke-width='3' stroke-linecap='round'/><path d='M56 50v8l-4 2h8' fill='none' stroke='#a86a0b' stroke-width='2'/><path d='M47 63h18' stroke='#6b3d00' stroke-width='4' stroke-linecap='round'/><path d='M50 63h12' stroke='#1fb5a8' stroke-width='1.6'/><circle cx='34' cy='58' r='5' fill='#1fb5a8' stroke='#8a5206' stroke-width='1.4'/><circle cx='78' cy='58' r='5' fill='#1fb5a8' stroke='#8a5206' stroke-width='1.4'/></svg>`;
+const SMARAGD = `<svg viewBox='0 0 36 40'><path d='M10 2h16l8 9v18l-8 9H10l-8-9V11z' fill='#18b56e' stroke='#fff' stroke-width='2' stroke-linejoin='round'/><path d='M13 10h10l4 4v12l-4 4H13l-4-4V14z' fill='#7df0b8'/><path d='M10 2l3 8M26 2l-3 8M34 11l-7 3M2 11l7 3M2 29l7-3M34 29l-7-3M10 38l3-8M26 38l-3-8' stroke='#0a6b42' stroke-width='1.4'/></svg>`;
+const FJARIL = '<svg viewBox="0 0 100 76"><g id="v"><path d="M49 34C40 8 14-2 4 8c-6 8 4 32 24 35-14 1-20 14-14 24 7 9 26 4 35-20z" fill="#07123f" stroke="#fff" stroke-width="2"/><path d="M46 34C38 14 18 5 9 11c-4 7 6 24 25 28zM46 45c-9-1-24 3-27 11-1 8 14 9 27-11z" fill="#2aa7ff"/></g><use href="#v" transform="matrix(-1 0 0 1 100 0)"/></svg>';
+const LOV = '<svg viewBox="0 0 40 40"><path d="M4 36C4 12 18 4 37 3c0 20-9 33-29 31z" fill="#57b83c" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M6 35L30 10" stroke="#2f7f27" stroke-width="2.4" stroke-linecap="round"/></svg>';
+
 VARLD.lagg('amazonas', {
- "varianter": {},
- "kuster": {}
+  varianter: {
+    look: {
+      norrsken: { n: 'Fjärilsvinge', klass: 'am-fjaril', ton: [.7, 1.2, 2.2], fisk: ['en fisk med fjärilsvinge', 'fiskar med fjärilsvinge'], ikoner: [['egen', FJARIL], ['stjarna', '#7fe6ff'], ['egen', FJARIL]], gnistor: ['#c4f4ff', 14],
+        fram: (mini, slump) => strö(mini ? 2 : 6, i => `<i class="am-fj" style="left:${(mini ? [6, 74] : [2, 82, 20, 66, 44, 90])[i] + slump(-3, 3)}%;top:${(mini ? [2, 60] : [8, 66, 74, 4, 82, 24])[i]}%;--b:${mini ? 20 : slump(26, 44)}px;--x:${slump(-26, 26)}px;--t:${slump(5, 8)}s;animation-delay:${-slump(0, 6)}s"></i>`) },
+      kristall: { n: 'Smaragd', klass: 'am-smaragd', ton: [.5, 1.7, 1], ikoner: [['egen', SMARAGD], ['egen', SMARAGD]], gnistor: ['#d6ffe9', 8] },
+      flackig: { n: 'Jaguarfläckig', klass: 'am-jaguar', ton: [1.7, 1.15, .5] },
+      regnbage: { n: 'Papegoja', klass: 'am-papegoja', ton: [1.6, 1, .8], fisk: ['en papegojfärgad fisk', 'papegojfärgade fiskar'], ikoner: [['stjarna', '#f0301c'], ['stjarna', '#ffd21f'], ['stjarna', '#1486f5'], ['stjarna', '#12b56a']], gnistor: ['#fff', 5],
+        fram: (mini, slump) => strö(mini ? 2 : 5, i => `<i class="am-dun ${'rbg'[i % 3]}" style="left:${(mini ? [12, 78] : [6, 88, 30, 70, 50])[i]}%;--b:${mini ? 5 : slump(8, 12)}px;--t:${slump(6, 9)}s;animation-delay:${-slump(0, 9)}s"></i>`) },
+    },
+    orig: {
+      frusen: { n: 'Lianklädd', klass: 'am-lian', ikoner: [['egen', LOV], ['egen', LOV]], bak: () => '<i class="am-hang"></i><i class="am-lovram"></i>', fram: () => '<i class="am-ranka"></i>' },
+      uraldrig: { n: 'Inka', klass: 'am-inka', ikoner: [['egen', SOL.replace(/ class='[^']*'/, '')]], bak: () => '<i class="am-solsten"></i><i class="am-glod"></i>' },
+      stormfodd: { n: 'Skyfallsfödd', klass: 'am-skyfall', mork: true, fisk: ['en skyfallsfödd fisk', 'skyfallsfödda fiskar'], ikoner: [['blixt'], ['egen', LOV]],
+        bak: (mini, slump) => '<i class="am-moln" style="left:4%"></i><i class="am-moln" style="left:56%;animation-delay:-3s"></i>' + BLIXT.replace('VX', slump(8, 26)) + (mini ? '' : BLIXT.replace('VX', slump(66, 80)).replace('style="', 'style="animation-delay:-2.1s;')) + strö(mini ? 3 : 8, () => `<i class="am-stank" style="left:${slump(2, 92)}%;--t:${slump(.7, 1.3)}s;animation-delay:${-slump(0, 1)}s"></i>`),
+        fram: () => '<i class="am-regnfram"></i>' },
+      kunglig: { n: 'Eldorado', klass: 'am-eldorado', mork: true, ikoner: [['egen', SOL.replace(/ class='[^']*'/, '')], ['mynt'], ['mynt']], fram: () => SOL,
+        bak: (mini, slump) => '<i class="stralar2"></i><i class="am-pyramid"></i>' + strö(mini ? 6 : 14, () => `<i class="am-stoft" style="left:${slump(3, 96)}%;--b:${slump(2, 5)}px;--x:${slump(-20, 20)}px;--t:${slump(3, 6)}s;animation-delay:${-slump(0, 6)}s"></i>`) },
+    },
+    storlek: { kolossal: { n: 'Anakondastor', klass: 'am-anakonda', bak: () => '<i class="am-orm"></i>' } },
+  },
+  kuster: {
+
+  },
 });
+})();

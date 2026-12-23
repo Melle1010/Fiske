@@ -60,6 +60,7 @@ window.Dagbok = {
   skriv, fisk, lager, attSkicka, nyAnslutning, framme, get ko() { return ko; },
   // en fångst (app.js registrera). nya = vad som var nytt, fick = den kom från dashboarden och inte på kroken
   fangst(f, nya, fick) {
+    if (fick === 'byte') { kollaLevel(); return; }      // byte.js skriver en egen rad med hela bytet
     const k = !fick && window.__bat && window.__bat.fiske.kast || {}, avrunda = x => Math.round((x || 0) * 10) / 10;
     skriv(fick ? 'fick' : 'fangst', fisk(f), k.plats || '', avrunda(k.vantade), avrunda(k.tryckte), nya.art ? 'art' : nya.kombo ? 'kombo' : '', window.DYGN ? Math.round(window.DYGN.tid * 100) / 100 : ''); kollaLevel();
   },

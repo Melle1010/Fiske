@@ -343,7 +343,7 @@ function niva(f) {
   if (ar === 'l') n = Math.max(n, 4); else if (ar === 'm') n = Math.max(n, 2);
   return n;
 }
-function registrera(f, fick) {      // fick = från dashboarden, inte från kroken
+function registrera(f, fick) {      // fick = från dashboarden ('byte' = från fiskhandlaren), inte från kroken
   const xpMer = window.LIVE && window.PROFIL ? window.LIVE.mer('xp') - 1 : 0, xpFore = xpMer && window.PROFIL.xp;      // liveevent med mer eller mindre xp
   if (SP[f.sp].saga) return registreraSaga(f, xpMer, xpFore, fick);
   const e = S.idx[f.sp] || (S.idx[f.sp] = { antal: 0, tyngst: 0, bast: 0, forst: Date.now(), storlek: {}, look: {}, orig: {}, bastF: null });
@@ -391,6 +391,17 @@ async function fanga(f) {
     if (n >= 4 && !f.boss && !saga) await forvantan(n);             // efter en boss vet man redan vad som kommer
     if (nya.art && !saga) await nyArt(f);
     await visaFangst(f, n, nya);
+    if (window.Samlingar) await window.Samlingar.fira();
+  } finally { upptagen = false; ritaAllt(); }
+}
+
+// en fisk från fiskhandlaren (byte.js). Den ligger redan i hinken och är räknad i indexet, så kortet visar den bara. scen = animationen före kortet
+async function bytt(f, nya, scen) {
+  if (upptagen) return; upptagen = true;
+  try {
+    await scen();
+    if (nya.art) await nyArt(f);
+    await visaFangst(f, niva(f), nya, true);
     if (window.Samlingar) await window.Samlingar.fira();
   } finally { upptagen = false; ritaAllt(); }
 }
@@ -483,8 +494,9 @@ function nyArt(f) {
 
 // "Din största gös hittills!". Artnamn med flera ord (svart smörbult) och sagofiskar går inte att böja, där står bara att det är ett rekord
 const rekordText = f => SP[f.sp].saga || SP[f.sp].namn.includes(' ') ? 'Din största hittills!' : `Din största ${esc(SP[f.sp].namn.toLowerCase())} hittills!`;
-async function visaFangst(f, n, nya) {
-  const sp = SP[f.sp], bonus = arBonus(f), niv = sp.saga ? { n: 'SAGOFISK!', c: NIVAER[6].c } : bossen(f) ? { n: f.bossNiva > 1 ? `NIVÅ ${f.bossNiva}-BOSS FÅNGAD!` : 'BOSSEN ÄR FÅNGAD!', c: NIVAER[n].c } : bonus ? { n: 'NÄSTAN OMÖJLIG!!!', c: NIVAER[6].c } : NIVAER[n];
+const BYTT = ['Vanligt byte', 'Ovanligt byte!', 'Sällsynt byte!', 'Mycket sällsynt!', 'EPISKT BYTE!', 'LEGENDARISKT!', 'JACKPOTT!!!'];
+async function visaFangst(f, n, nya, byte) {      // byte = fisken kommer från fiskhandlaren och ligger redan i hinken
+  const sp = SP[f.sp], bonus = arBonus(f), niv = byte ? { n: BYTT[n], c: NIVAER[n].c } : sp.saga ? { n: 'SAGOFISK!', c: NIVAER[6].c } : bossen(f) ? { n: f.bossNiva > 1 ? `NIVÅ ${f.bossNiva}-BOSS FÅNGAD!` : 'BOSSEN ÄR FÅNGAD!', c: NIVAER[n].c } : bonus ? { n: 'NÄSTAN OMÖJLIG!!!', c: NIVAER[6].c } : NIVAER[n];
   const el = document.createElement('div');
   el.className = 'skym fangst-skym' + (n >= 5 ? ' mork' : '');
   LJ.kort();
@@ -507,6 +519,8 @@ async function visaFangst(f, n, nya) {
     </div></div>`;
   $('#lager').appendChild(el);
   const kort = el.querySelector('.fangst');
+  // den som trycker sig snabbt förbi fiskhandlaren ska inte råka sälja fisken med sista trycket
+  if (byte) { const kn = el.querySelector('.knappar'); kn.style.pointerEvents = 'none'; setTimeout(() => { kn.style.pointerEvents = ''; }, 700); }
   passa(el, kort, el.querySelector('.fv'));
   if (window.Varde) window.Varde.folj(el, f.pris);   // extra animation efter vad fisken är värd (varde.js)
   if (sagans) { await sagaInkomst(kort, el, sagans); firaSaga(el.querySelector('.fv'), sagans); }
@@ -531,7 +545,7 @@ async function visaFangst(f, n, nya) {
       if (valt) return; valt = true;
       if (sp.saga) window.Saga.klar();         // nu är den fångad på riktigt
       LJ.behall();
-      S.hink.unshift(f); spara(); dagbok('behall', f);
+      if (!byte) { S.hink.unshift(f); spara(); dagbok('behall', f); }
       await visaPris();
       const flik = document.querySelector('[data-v=hinken]');
       const r1 = kort.getBoundingClientRect(), r2 = flik.getBoundingClientRect();
@@ -543,7 +557,8 @@ async function visaFangst(f, n, nya) {
     el.querySelector('[data-a=salj]').onclick = async e => {
       if (valt) return; valt = true;
       if (sp.saga) window.Saga.klar();
-      const knapp = e.currentTarget, mynten = betala(f.pris); dagbok('salj', f, 'kort');
+      if (byte) S.hink = S.hink.filter(x => x.uid !== f.uid);
+      const knapp = e.currentTarget, mynten = betala(f.pris); dagbok('salj', f, byte ? 'byte' : 'kort');
       await visaPris();
       mynten(knapp);
       el.remove(); ritaAllt(); res();
@@ -876,6 +891,7 @@ function ritaHink() {
   $('#hinkInfo').textContent = n ? `${n} ${n === 1 ? 'fisk' : 'fiskar'} · värda ${kr(tot)}` : 'Inga fiskar än';
   const b = $('#saljAlla'); b.disabled = !n;
   b.classList.toggle('monster-guld', !!n);
+  $('#byteKnapp').disabled = !(window.Byte && window.Byte.gar());      // fiskhandlaren vill ha minst två fiskar (byte.js)
   const lista = [...S.hink].sort((a, b) => b.pris - a.pris);
   const el = $('#hinkLista');
   if (!n) { el.innerHTML = '<div class="tom"><b>Hinken är tom</b>Här hamnar fiskarna du behåller.<br>Åk ut med båten och tryck&nbsp;på&nbsp;Kasta.</div>'; return; }
@@ -1086,7 +1102,7 @@ window.Fiske = {
   omradeVid: (x, y) => { if (!window.arterVid) return null; const o = window.omradeVid ? window.omradeVid(x, y) || {} : {}; return { id: o.id || null, varde: o.varde || 1, lista: window.arterVid(x, y) }; },
   // spö och bete köps i Butik-fliken (utrustning.js, butik.js); utan den: S.spo / S.bete
   utrustning: () => window.utrustning ? { spo: window.utrustning.spo().id, bete: window.utrustning.bete().id } : { spo: S.spo || 'start', bete: S.bete || 'mask' },
-  niva, SP,
+  niva, SP, skapaFisk, registrera, bytt, tabeller: { ART_RAR, STORLEK, UTSEENDE, URSPRUNG },      // till fiskhandlaren (byte.js)
   visaFangst: f => fanga(f),                // visar fångstkortet (Behåll / Sälj); löser när kortet stängts
   get upptagen() { return upptagen; },
   get S() { return S; }, spara, ritaAllt, LJ,

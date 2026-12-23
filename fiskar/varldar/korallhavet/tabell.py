@@ -129,7 +129,7 @@ pafagelkejsar | Påfågelskejsarfisk | Pygoplites diacanthus | .05 | .5 | s | ko
 koran | Korankejsarfisk | Pomacanthus semicirculatus | .1 | 1.4 | s | ko:s
 blamask | Blåmaskad kejsarfisk | Pomacanthus xanthometopon | .1 | 1.4 | s | ko:s
 apelsinkirurg | Apelsintaggig kirurgfisk | Naso lituratus | .1 | 1.4 | d | ko:s
-tvafargspapegoj | Tvåfärgad papegojfisk | Cetoscarus ocellatus | .5 | 10 | d | ko:s
+tvafargspapegoj | Fläckig papegojfisk | Cetoscarus ocellatus | .5 | 10 | d | ko:s
 clowntryckar | Clowntryckarfisk | Balistoides conspicillum | .1 | 2.2 | d | ko:s yt:s
 morisk | Morisk idol | Zanclus cornutus | .03 | .3 | s | ko:s vu:s
 koffertfisk | Gul koffertfisk | Ostracion cubicum | .02 | 1.2 | s | ko:s
@@ -147,7 +147,7 @@ djavulsfisk | Djävulsfisk | Inimicus didactylus | .05 | .5 | n | vu:s
 pegasus | Pegasusfisk | Eurypegasus draconis | .002 | .01 | s | vu:s
 eldhok | Eldhökfisk | Neocirrhites armatus | .005 | .03 | s | vu:s
 noshok | Långnosad hökfisk | Oxycirrhites typus | .005 | .04 | d | vu:s bl:s
-flamkejsar | Flamkejsarfisk | Centropyge loricula | .01 | .08 | d | vu:s
+flamkejsar | Eldkejsarfisk | Centropyge loricula | .01 | .08 | d | vu:s
 akilles | Akilleskirurgfisk | Acanthurus achilles | .05 | .5 | d | vu:s
 rhinopias | Algdrakhuvud | Rhinopias frondosa | .05 | .5 | n | vu:m
 
@@ -264,7 +264,7 @@ svartmarlin | Svart marlin | Istiompax indica | 60 | 700 | s | op:l
 valhaj | Valhaj | Rhincodon typus | 500 | 18000 | s | op:l ha:l
 
 alfonsino | Alfonsino | Beryx splendens | .2 | 4 | n | br:v
-yxfisk | Silveryxfisk | Argyropelecus aculeatus | .003 | .02 | s | br:v gr:v
+yxfisk | Djuphavsyxfisk | Argyropelecus aculeatus | .003 | .02 | s | br:v gr:v
 lanternfisk | Sträv lanternfisk | Myctophum asperum | .003 | .015 | n | br:v gr:v
 borstmun | Blek borstmun | Cyclothone pallida | .0005 | .002 | d | br:v gr:v
 skolast | Avgrundsskoläst | Coryphaenoides armatus | .2 | 4.5 | d | br:o gr:v

@@ -10,13 +10,16 @@ import former
 sp = importlib.util.spec_from_file_location('korallarter', os.path.join(HAR, 'arter.py')); M = importlib.util.module_from_spec(sp); sp.loader.exec_module(M); ARTER = M.ARTER      # inte Nordens arter.py, som också ligger i sökvägen
 from former import NOSE, CY
 from prova import NODE
+from omg8 import djupmarulk
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 BOSSAR = dict(ko_havsjatten='ko_valhaj', ko_spjutkungen='ko_blamarlin', ko_revkungen='ko_jattetrevally', ko_lyktjatten='ko_djupmarulk')
+# Den svarta marulken är brun som boss: i kampen läggs elden ovanpå fiskens egen färg, och på en svart fisk syns varken ögat eller gapet
+ANNAT = dict(ko_lyktjatten=djupmarulk(('#44302c', '#94705f', '#dcbca4'), ('#6a4a40', '#b8957f'), .027, inne=('#0c0406', '#3a1218')))
 MAL = os.path.join(HAR, '..', '..', '..', 'prototyp', 'img', 'varldar', 'korallhavet', 'boss'); UT = os.environ.get('FISKUT', '/tmp/fiskar-korallhavet')
 if __name__ == '__main__':
     os.makedirs(MAL, exist_ok=True); os.makedirs(UT, exist_ok=True); jobb, matt = [], {}
     for boss, art in BOSSAR.items():
-        p = {**next(a for a in ARTER if a['id'] == art), 'saga': True}; b = former.Bygg(p); svg, (w, h) = b.rita(); open(f'{UT}/{boss}.svg', 'w').write(svg); jobb.append([f'{UT}/{boss}.svg', f'{UT}/{boss}.png', w, h]); matt[boss] = (p, b)
+        p = {**next(a for a in ARTER if a['id'] == art), **ANNAT.get(boss, {}), 'saga': True}; b = former.Bygg(p); svg, (w, h) = b.rita(); open(f'{UT}/{boss}.svg', 'w').write(svg); jobb.append([f'{UT}/{boss}.svg', f'{UT}/{boss}.png', w, h]); matt[boss] = (p, b)
     subprocess.run(['node', '-e', NODE], input=json.dumps(jobb), text=True, check=True)
     for boss, (p, b) in matt.items():
         im = Image.open(f'{UT}/{boss}.png').convert('RGBA'); x0, y0, w, h = b.vy; k = im.width / w; P = lambda x, y: ((x - x0) * k, (y - y0) * k)

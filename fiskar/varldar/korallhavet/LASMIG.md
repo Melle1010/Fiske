@@ -32,5 +32,6 @@ De stora bilderna hamnar i `/tmp/fiskar-korallhavet` (eller `$FISKUT`), inte i r
 - **Fiskekorten:** antalet olika arter (utan `m` och `l`) i de områden man har öppnat ska vara minst en och en halv gång det som nästa kort kräver. Vid Blå hålet, Öppna havet och Djuphavsbranten går det precis jämnt upp, så kör `kolla.py` om du ändrar sällsyntheten eller tar bort en art. `test/varldar.js` kontrollerar inte det här.
 - **Kampen i 3D** gör en rund kropp av det som är helt täckande i bilden och tunna fenor av resten. Därför är allt utom kroppen lite genomskinligt på sagofiskarna och bossarna (`saga: True` i `former.py`).
 - **`oga`** (sagofiskarna och bossarna) är ögats plats i den färdiga bilden. Ändras formen på en fisk måste den räknas om: `sagor.py` och `bossar.py` skriver ut den när de körs. Sagofiskarnas står i LISTA i `sagor.py`, bossarnas i `prototyp/varldar/korallhavet/bossar.js`.
+- **Lyktjätten** är brun fast arten är svart (`ANNAT` i `bossar.py`): i kampen läggs elden ovanpå fiskens egen färg, och på en svart fisk syns varken ögat eller gapet.
 - Bossarnas bilder på nivå 2 och 3 tas av modellen i spelet (`boss/bilder.cjs`).
 - Mönstret `fjall` fungerar inte på fiskar med fri kontur (`Blad`). Använd `rutor` eller `prickar` där.

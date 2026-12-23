@@ -21,14 +21,14 @@ const VARDE = 3;              // gånger snittet för en boss på samma level (B
 // min/max = kilo. langd = meter i 3D-vyn (bossarna är 6,6 till 7, de här ska vara mindre men ändå stora), tjock = kroppens bredd mot höjden, oga = var ögat är i bilden (0–1), som i boss.js
 const FISKAR = [
   { id: 'drakgaddan', namn: 'Drakgäddan', latin: 'Esox draconis', min: 400, max: 900, langd: 5.4, tjock: .62, oga: [.87, .59] },
-  { id: 'enhorningslaxen', namn: 'Enhörningslaxen', latin: 'Salmo unicornis', min: 250, max: 600, langd: 5, tjock: .62, oga: [.84, .456] },
-  { id: 'fenixfisken', namn: 'Fenixfisken', latin: 'Perca phoenix', min: 200, max: 500, langd: 4.9, tjock: .6, oga: [.892, .5] },
-  { id: 'isdrottningen', namn: 'Isdrottningen', latin: 'Sander glacialis', min: 300, max: 700, langd: 5, tjock: .62, oga: [.882, .544] },
-  { id: 'mankarpen', namn: 'Månkarpen', latin: 'Cyprinus lunaris', min: 400, max: 900, langd: 4.5, tjock: .58, oga: [.883, .53] },
+  { id: 'enhorningslaxen', namn: 'Enhörningslaxen', latin: 'Salmo unicornis', min: 250, max: 600, langd: 5, tjock: .62, oga: [.839, .454] },
+  { id: 'fenixfisken', namn: 'Fenixfisken', latin: 'Perca phoenix', min: 200, max: 500, langd: 4.9, tjock: .6, oga: [.892, .499] },
+  { id: 'isdrottningen', namn: 'Isdrottningen', latin: 'Sander glacialis', min: 300, max: 700, langd: 5, tjock: .62, oga: [.881, .546] },
+  { id: 'mankarpen', namn: 'Månkarpen', latin: 'Cyprinus lunaris', min: 400, max: 900, langd: 4.5, tjock: .58, oga: [.883, .529] },
   { id: 'trollmalen', namn: 'Trollmalen', latin: 'Silurus trollus', min: 600, max: 1400, langd: 5.2, tjock: .85, oga: [.867, .47] },
-  { id: 'nackrosfisken', namn: 'Näckrosfisken', latin: 'Carassius nymphaeus', min: 250, max: 550, langd: 4.6, tjock: .56, oga: [.893, .48] },
+  { id: 'nackrosfisken', namn: 'Näckrosfisken', latin: 'Carassius nymphaeus', min: 250, max: 550, langd: 4.6, tjock: .56, oga: [.893, .479] },
   { id: 'askhajen', namn: 'Åskhajen', latin: 'Lamna tonitrus', min: 900, max: 2000, langd: 5.6, tjock: .75, oga: [.884, .51] },
-  { id: 'sjokungen', namn: 'Sjökungen', latin: 'Rex aquarum', min: 800, max: 1800, langd: 5, tjock: .62, oga: [.89, .52] },
+  { id: 'sjokungen', namn: 'Sjökungen', latin: 'Rex aquarum', min: 800, max: 1800, langd: 5, tjock: .62, oga: [.891, .522] },
   { id: 'storsjoodjuret', namn: 'Storsjöodjuret', latin: 'Serpens storsjoensis', min: 2000, max: 5000, langd: 6.4, tjock: .8, oga: [.93, .42] },
 ];
 if (window.VARLD) { window.VARLD.NORDENS_SAGA = [...FISKAR]; window.VARLD.byt(FISKAR, 'saga'); }      // varje värld har sina egna sagofiskar (varld.js)

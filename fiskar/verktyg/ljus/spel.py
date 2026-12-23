@@ -17,7 +17,7 @@ def spara(a):
     if re.match(r'\d+_', os.path.basename(till)): im = im.crop(im.getchannel('A').point(lambda v: 255 if v > 12 else 0).getbbox())      # Nordens arter har ingen luft runt sig i spelet
     w, h = im.size; k = bredd / max(w, h)
     if k < 1: im = im.convert('RGBa').resize((max(1, round(w * k)), max(1, round(h * k))), Image.LANCZOS).convert('RGBA')
-    im.save(till, quality=q, method=6); return till, im.width, im.height, os.path.getsize(till)
+    im.save(till, quality=q, method=5); return till, im.width, im.height, os.path.getsize(till)
 
 
 def platser(v):
@@ -25,10 +25,10 @@ def platser(v):
     ut = f'/tmp/fiskljus/{v}'; L = []; bas = os.path.join(SPEL, 'img') if v == 'norden' else os.path.join(SPEL, 'img', 'varldar', v)
     if v == 'norden': arter = {re.sub(r'^\d+_|\.webp$', '', f): f for f in os.listdir(bas) if re.match(r'\d+_.*\.webp$', f)}
     else: arter = {f[:-5]: 'fisk/' + f for f in os.listdir(os.path.join(bas, 'fisk'))}
-    for i, f in arter.items(): L.append((f'{ut}/{i}.png', f'{bas}/{f}', 560, 84))
+    for i, f in arter.items(): L.append((f'{ut}/{i}.png', f'{bas}/{f}', 560, 80))
     for f in os.listdir(os.path.join(bas, 'saga')):
         i = f[:-5]
-        if not i.endswith('-stor'): L += [(f'{ut}/{i}.png', f'{bas}/saga/{i}.webp', 560, 86), (f'{ut}/{i}.png', f'{bas}/saga/{i}-stor.webp', 1200, 86)]
+        if not i.endswith('-stor'): L += [(f'{ut}/{i}.png', f'{bas}/saga/{i}.webp', 560, 82), (f'{ut}/{i}.png', f'{bas}/saga/{i}-stor.webp', 1200, 86)]
     for f in os.listdir(os.path.join(bas, 'boss')):
         if not re.search(r'-[23]\.webp$', f): L.append((f'{ut}/boss/{f[:-5]}.png', f'{bas}/boss/{f}', 1200, 86))
     return L

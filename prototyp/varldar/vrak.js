@@ -12,6 +12,50 @@ const nara = b => klamp(2 - b.zoom, 0, 1);      // det som ritas ovanpå kartan 
 const syns = (b, x, y, m) => abs(x - b.kam.x) < b.W / 2 / b.skala + m && y > b.kam.y - b.CY / b.skala - m && y < b.kam.y + (b.H - b.CY) / b.skala + m;
 const bilder = {}, hamta = namn => { const q = bilder[namn] || (bilder[namn] = new Image()); if (!q.src) q.src = window.VARLD.bild('marken/' + namn + '.webp'); return q.complete && q.naturalWidth ? q : null; };      // null tills den är framme
 
+// ================= VRAKEN I VATTNET =================
+// Kartans eget vatten ritar dem (VRAK i bat.js), så att färgerna, vågorna och ljuset är desamma som runt om. Här står bara var de är. RUTOR: var varje vrak ligger på bilden
+// (vänster, överkant, bredd, höjd, och om det är vridet ett kvarts varv), en halv bildpunkt per världsenhet. Samma tal finns i vrak.py. Ordningen är den i data.vrak
+const RUTOR = [[0, 364, 700, 425, 0], [0, 0, 1000, 360, 0], [706, 364, 310, 500, 1]], VRAK = (DATA.vrak || []).slice(0, 3).map((q, i) => { const [x, y, b, h, kv] = RUTOR[i]; return { ...q, i, hb: kv ? h : b, hh: kv ? b : h, bild: [cos(q.v), sin(q.v), (x + b / 2) / 2048, (y + h / 2) / 1024], halv: [b / 4096, h / 2048, kv, 0] }; });      // hb, hh = halva bredden och höjden på kartan
+const uVr = new Float32Array(12), uVrA = new Float32Array(12), uVrB = new Float32Array(12); for (const q of VRAK) { uVrA.set(q.bild, q.i * 4); uVrB.set(q.halv, q.i * 4); }
+let vraktex = null;
+function vatten(gl, U) {      // före vattnet: vilka vrak som syns
+  const b = window.__bat; let nagot = false; for (const q of VRAK) { const s = syns(b, q.x, q.y, 1300); if (s) nagot = true; uVr.set(s ? [q.x, q.y, q.hb, q.hh] : [0, 0, 0, 0], q.i * 4); } if (!vraktex) { const nar = VRAK.some(q => syns(b, q.x, q.y, 5000)), im = nar && hamta('vrak'); if (im) vraktex = textur(gl, im, true); if (!vraktex) { nagot = false; uVr.fill(0); } }
+  if (!nagot && !vatten.var) return; vatten.var = nagot; gl.uniform4fv(U.uVr, uVr); if (!nagot) return; gl.activeTexture(gl.TEXTURE0 + ENHET); gl.bindTexture(gl.TEXTURE_2D, vraktex); gl.uniform1i(U.uVrT, ENHET); gl.uniform4fv(U.uVrA, uVrA); gl.uniform4fv(U.uVrB, uVrB);
+}
+
+// ---------------- stimmen: små fiskar som simmar in i vraken och ut igen ----------------
+// Varje stim har en slinga runt sitt vrak (i meter, x framåt och y åt höger). Det tredje talet är hur väl de syns: 0 = inne i vraket
+const STIM = [
+  [{ L: [[-15, 2, .7], [-9, 6.5, 1], [-2, 5.5, 1], [.5, 1.2, 0], [4, -2.5, 0], [8, -6.5, 1], [1, -8, 1], [-8, -7.5, .9], [-17, -3, .6]], fart: 1.15, n: 30, bild: 0, k: 1 }, { L: [[9, 3.5, 1], [4, 7, 1], [-4, 9.5, .9], [-10, 7, 1], [-7, 2.5, 0], [-1, 1.5, 0], [3.5, 2.5, 1]], fart: .8, n: 20, bild: 1, k: .85 }],
+  [{ L: [[2, -6, 1], [.5, -1, 1], [-1.5, 2.5, 1], [-6, 6.5, .9], [-14, 7.5, .8], [-19, 3, .8], [-22, -4, .7], [-12, -9.5, .8], [-4, -7.5, 1]], fart: 1.25, n: 34, bild: 0, k: 1 }, { L: [[1, .5, 1], [5, 1, 0], [9, 5.8, 1], [15, 5.5, .9], [18, -4.5, .9], [10, -6, 1], [4, -2, 0], [0, -2, 1]], fart: .9, n: 22, bild: 2, k: .9 }],
+  [{ L: [[-6, 4.5, 1], [-1, 5, 1], [2.5, 2, 0], [6, -1, 0], [8, -5, 1], [1, -6, 1], [-6, -5.5, 1], [-11, -1, .9]], fart: 1.0, n: 28, bild: 1, k: .95 }, { L: [[-3.5, .5, 1], [-6, 1.5, 1], [-9.5, 4.5, .9], [-12, 0, .8], [-8, -4, 1], [-4.5, -1.5, 1]], fart: .6, n: 18, bild: 2, k: .8 }],
+];
+for (const q of VRAK) q.stim = STIM[q.i].map(s => {      // slingan mäts upp med lika långa steg, så att farten är jämn
+  const L = s.L, n = L.length, P = []; for (let i = 0; i < n; i++) for (let k = 0; k < 24; k++) { const t = k / 24, [a, b, c, d] = [0, 1, 2, 3].map(j => L[(i + j) % n]); P.push([0, 1, 2].map(m => .5 * (2 * b[m] + (c[m] - a[m]) * t + (2 * a[m] - 5 * b[m] + 4 * c[m] - d[m]) * t * t + (3 * b[m] - a[m] - 3 * c[m] + d[m]) * t ** 3))); }
+  const D = [0]; for (let i = 1; i <= P.length; i++) { const [a, b] = [P[i - 1], P[i % P.length]]; D.push(D[i - 1] + hypot(a[0] - b[0], a[1] - b[1])); } const hel = D[P.length], N = 96, T = new Float32Array(N * 3); let j = 0; for (let i = 0; i < N; i++) { const m = i / N * hel; while (D[j + 1] < m) j++; const f = (m - D[j]) / (D[j + 1] - D[j] || 1), a = P[j], b = P[(j + 1) % P.length]; for (let k = 0; k < 3; k++) T[i * 3 + k] = mix(a[k], b[k], f) * (k < 2 ? 1 / U : 1); }
+  return { ...s, T, N, langd: hel / U, fart: s.fart / U };
+});
+const FL = 28, FB = 14; let fiskar = null;      // tre sorter, fyra lägen på stjärten. 28 x 14 punkter, dubbelt så stora som på kartan
+function fiskbilder() {
+  fiskar = document.createElement('canvas'); fiskar.width = FL * 4; fiskar.height = FB * 3; const x = fiskar.getContext('2d');
+  [['#0e4a63', '#d8f6ff', '#7fd0e0'], ['#7a5a10', '#ffe27a', '#e8b838'], ['#123a4a', '#8fc7cf', '#2f7f92']].forEach(([rygg, glans, sida], r) => { for (let i = 0; i < 4; i++) {
+    const v = sin(i / 4 * TAU), w = sin(i / 4 * TAU - 1); x.save(); x.translate(i * FL + 14, r * FB + 7); x.fillStyle = sida; x.beginPath(); x.moveTo(11, 0); x.quadraticCurveTo(5, -4.6, -4, -1.8 + v * .5); x.lineTo(-7, -.4 + v); x.lineTo(-12, -3 + w * 2.4); x.lineTo(-10.4, w * 2); x.lineTo(-12, 3 + w * 2.4); x.lineTo(-7, .4 + v); x.lineTo(-4, 1.8 + v * .5); x.quadraticCurveTo(5, 4.6, 11, 0); x.fill();
+    x.fillStyle = rygg; x.beginPath(); x.ellipse(2, 0, 8, 1.5, 0, 0, TAU); x.fill(); x.fillStyle = glans; x.beginPath(); x.ellipse(3.4, -2, 4.6, .8, -.08, 0, TAU); x.fill(); x.restore(); } });
+}
+function stimmen(ctx, t, b, a) {
+  if (!fiskar) fiskbilder(); const T = lugnt ? 300 : t + 300, m = skarm(ctx), kr = b.kam, natt = morker(); a *= mix(.80, .5, natt); ctx.save();
+  for (const q of VRAK) {
+    if (!syns(b, q.x, q.y, 1100)) continue; const c = cos(q.v), s = sin(q.v);
+    q.stim.forEach((z, j) => { const tal = z.tal || (z.tal = Float32Array.from({ length: z.n * 6 }, (_, i) => slump(i, q.i * 10 + j)));
+      for (let i = 0; i < z.n; i++) {
+        const r = k => tal[i * 6 + k], lag = (r(0) - .5) * 260 + 26 * sin(T * .43 + r(1) * TAU), bred = (r(2) - .5) * 150 * (.75 + .25 * sin(T * .21 + j)) + 14 * sin(T * .9 + r(3) * TAU), d = ((z.fart * T + lag) / z.langd % 1 + 1) % 1 * z.N, k = floor(d), f = d - k, A = k * 3, B = (k + 1) % z.N * 3, C = (k + 3) % z.N * 3, P = z.T;
+        const syn = mix(P[A + 2], P[B + 2], f); if (syn < .04) continue; let hx = P[C] - P[A], hy = P[C + 1] - P[A + 1]; const l = hypot(hx, hy) || 1; hx /= l; hy /= l; const lx = mix(P[A], P[B], f) - hy * bred, ly = mix(P[A + 1], P[B + 1], f) + hx * bred, v = q.v + Math.atan2(hy, hx) + .16 * sin(T * 1.7 + r(4) * TAU), kk = z.k * (.75 + .5 * r(5)) * K, X = q.x + c * lx - s * ly, Y = q.y + s * lx + c * ly;
+        const nb = hypot(X - b.bat.x, Y - b.bat.y); ctx.setTransform(cos(v) * kk, sin(v) * kk, -sin(v) * kk, cos(v) * kk, K * X + ME, K * Y + MF); ctx.globalAlpha = a * min(1, syn) * (.55 + .45 * r(4)) * sstep(90, 260, nb); ctx.drawImage(fiskar, floor(T * (5 + 3 * r(3)) + r(1) * 4) % 4 * FL, z.bild * FB, FL, FB, -FL / 2, -FB / 2, FL, FB);
+      }
+    });
+  } ctx.restore(); ctx.setTransform(m);
+}
+
 // ================= VULKANEN PÅ MARKEN =================
 // Bilden har färgen överst, och därunder hur marken lutar och hur hög den är (vulkan.py). HALV = halva bildens sida, LAVA = lavasjöns mitt och radie i meter från kraterns mitt
 const HALV = 2100, LAVA = [.6, -.5, 6.3], VS = `attribute vec2 a;uniform vec2 uRes,uCtr,uCam,uMitt;uniform float uS;varying vec2 v;
@@ -62,7 +106,7 @@ void main(){
  }
  gl_FragColor=vec4(f*a,a);}`;
 let GL = null, sten = null;      // programmet, bufferten och bilden på grafikkortet. Byggs första gången vulkanen är i närheten
-const kladd = document.getElementById('batGL'); if (kladd) kladd.addEventListener('webglcontextrestored', () => { GL = null; sten = null; });      // telefonen kastade ut grafikminnet: allt byggs igen
+const kladd = document.getElementById('batGL'); if (kladd) kladd.addEventListener('webglcontextrestored', () => { GL = null; sten = vraktex = null; vatten.var = true; });      // telefonen kastade ut grafikminnet: allt byggs igen
 function program(gl) {
   const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; }, v = sh(gl.VERTEX_SHADER, VS), f = sh(gl.FRAGMENT_SHADER, FS()), pr = gl.createProgram(); gl.attachShader(pr, v); gl.attachShader(pr, f); gl.bindAttribLocation(pr, 0, 'a'); gl.linkProgram(pr);
   if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) { if (!gl.isContextLost()) console.error(gl.getShaderInfoLog(v), gl.getShaderInfoLog(f), gl.getProgramInfoLog(pr)); return { fel: true }; }
@@ -70,8 +114,8 @@ function program(gl) {
   const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW); return { pr, u, buf };
 }
 const ENHET = 15;      // ledig plats för en bild på grafikkortet: kartan har 0-14
-function textur(gl, bild) {
-  const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + ENHET); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bild); gl.generateMipmap(gl.TEXTURE_2D);
+function textur(gl, bild, genom) {      // genom = bilden är genomskinlig: färgen gångras med täckningen, så att kanterna blir rena
+  const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + ENHET); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, !!genom); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bild); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.generateMipmap(gl.TEXTURE_2D);
   for (const [k, x] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, x); return t;
 }
 function mark(gl, v, varld) {      // ritas på marken, efter vattnet och före träden
@@ -122,8 +166,8 @@ function skenet(ctx, t, a) {      // ljuset ur kratern när det är mörkt
 
 // ================= VARJE BILD =================
 (window.MARKEN = window.MARKEN || []).push({
-  mark, ladda: () => Promise.all((V ? ['vulkan', 'rok'] : []).map(n => { hamta(n); return bilder[n].decode().catch(() => {}); })),      // ladda: hämta allt direkt, för verktygen som tar bilder av kartan
-  under(ctx, t, b) { const a = nara(b); if (a < .01) return; if (roksyns(b)) { const im = hamta('rok'); if (im) { arken(im); rokskugga(ctx, t, b, a); } } },
+  vatten, mark, ladda: () => Promise.all([...(V ? ['vulkan', 'rok'] : []), ...(VRAK.length ? ['vrak'] : [])].map(n => { hamta(n); return bilder[n].decode().catch(() => {}); })),      // ladda: hämta allt direkt, för verktygen som tar bilder av kartan
+  under(ctx, t, b) { const a = nara(b); if (a < .01) return; if (vraktex && vatten.var) stimmen(ctx, t, b, a); if (roksyns(b)) { const im = hamta('rok'); if (im) { arken(im); rokskugga(ctx, t, b, a); } } },
   rita(ctx, t, b) { if (V && syns(b, V.x, V.y, 1200)) skenet(ctx, t, nara(b) * morker()); },
   over(ctx, t, b) { const a = nara(b); if (a > .01 && ark && roksyns(b)) roken(ctx, t, b, a); },
 });

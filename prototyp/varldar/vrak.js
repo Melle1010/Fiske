@@ -172,7 +172,7 @@ function skenet(ctx, t, a) {      // ljuset ur kratern när det är mörkt
 const LUFT = 'uniform vec3 uKam,uDisF;uniform float uDis;', DIS = 'exp(-pow(distance(uKam,w)*uDis,1.25))';      // luften mellan ögat och det man ser, samma som natur.js
 let forbered3D = null;
 function bygg3D(THREE, h) {
-  const { scene, speglad, natur, hojdVid } = h, G = natur.G, b = window.__bat, grupp = new THREE.Group(); grupp.visible = false; scene.add(grupp); const VX = V ? V.x * U : 0, VZ = V ? V.y * U : 0; let kon = null, rok = null, skot = null, vrak = null; const startat = {};
+  const { scene, speglad, natur, hojdVid } = h, G = natur.G, grupp = new THREE.Group(); grupp.visible = false; scene.add(grupp); const VX = V ? V.x * U : 0, VZ = V ? V.y * U : 0; let kon = null, rok = null, skot = null, vrak = null; const startat = {};
   const bara = (namn, f) => { if (!startat[namn]) startat[namn] = f().catch(() => { setTimeout(() => { startat[namn] = null; }, 8000); }); };      // en gång. Gick det inte att hämta försöker den igen om en stund
   const bilden = async namn => { hamta(namn); await bilder[namn].decode(); return bilder[namn]; };
   async function byggVulkan() {

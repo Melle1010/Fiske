@@ -16,7 +16,7 @@ VARLD.lagg('afrika', { batar: [
         // en hoprullad vassmatta
         D.skiva(-100, 24, 0, 6.5, 40, D.mat('bambu', 0xc8b070), 'z'); for (const z of [-13, 13]) D.ring(-100, 24, z, 6.6, .7, D.mat('matt', 0x4a3420), 'z');
       } } },
-  { id: 'af_bat2', namn: 'Papyrusbåt', pris: 7000, fart: 1.36, broms: 1.29, motor: true, styr: [-112, 0], bild: B + 'af_bat2.webp', lang: 542, mitt: 280,
+  { id: 'af_bat2', namn: 'Papyrusbåt', pris: 10000, fart: 1.36, broms: 1.29, motor: true, styr: [-112, 0], bild: B + 'af_bat2.webp', lang: 542, mitt: 280,
     text: 'Bunden av vass, precis som för länge sedan. Flyter som en kork.',
     bygg: { virke: 'virke/vass', grund: .36, list: [[7, 58], [5.4, 61.4], [2.4, 63], [-.6, 62], [-3, 59.4], [-3.6, 56]], listFarg: 0xf4ead0, listTex: 'virke/vass', lack: { rough: .85, coat: 0 }, sida: 'vass', monster: '#a8402c', form: { smal: [.03, .3], bak: [.02, .08], fram: [.05, .3] }, motor: { l: 42, b: 30, x: -206, h: 35, kapa: 0x4a5a3c, metall: 0 },
       plats: { trofe: [[1.64, 0, .5], [-1.76, .26, .3], [-1.76, -.26, .2]], fyr: [-1.6, .0], fika: [.48, -.2], hav: [.4, .28, -.03, .15], livboj: .76, blommor: .68, ankare: .61 },
@@ -29,7 +29,7 @@ VARLD.lagg('afrika', { batar: [
         D.paddel([-150, 50, -26], [58, 49, -28], tra, [15, 48]); D.svarv(56, 29, 16, [[0, 0], [12, 0], [15, 10], [14, 19], [15, 20], [11, 25], [3, 28], [0, 28.4]], D.mat('korg', 0xb9824a), 26); D.ring(56, 48, 16, 14.6, 1, rod); D.klot(56, 58, 16, 2.2, rod);
         D.skiva(-66, 35, 2, 7.6, 50, D.mat('bambu', 0xd2b878), 'z'); for (const z of [-15, 19]) D.ring(-66, 35, z, 7.8, .9, rod, 'z'); D.svarv(-60, 28, -34, [[0, 0], [6, 0], [10, 8], [8, 16], [4, 20], [6, 24], [3, 22]], D.mat('matt', 0x8a4a30), 22); D.ring(-60, 37, -34, 10.2, .8, D.mat('malat', 0xe8d8b0));
       } } },
-  { id: 'af_bat3', namn: 'Segeldhow', pris: 21000, fart: 1.71, broms: 1.57, motor: true, styr: [-168, 0], bild: B + 'af_bat3.webp', lang: 532, mitt: 262,
+  { id: 'af_bat3', namn: 'Segeldhow', pris: 38000, fart: 1.71, broms: 1.57, motor: true, styr: [-168, 0], bild: B + 'af_bat3.webp', lang: 532, mitt: 262,
     text: 'Det sneda seglet fångar minsta vindpust.',
     bygg: { virke: 'virke/sotrod', grund: .2, list: TJOCK, listFarg: 0xb27a4a, lack: { rough: .5, coat: .35 }, sida: 'bord', monster: '#f3e6c8', form: { smal: [.04, .3], bak: [.04, .1], fram: [.08, .34] },
       malning(x, W, H) { x.fillStyle = '#f1e7d0'; x.fillRect(0, H * .03, W, H * .1); x.fillStyle = '#1e6a72'; x.fillRect(0, H * .16, W, H * .07); x.fillStyle = '#f1e7d0'; x.fillRect(0, H * .78, W, H * .22); },
@@ -48,7 +48,7 @@ VARLD.lagg('afrika', { batar: [
         D.lada(-116, -76, 18, 42, -40, -8, D.mat('tra', 0xa9713e), 1.5); D.lada(-118, -74, 42, 46, -42, -6, ljus, 1.5); D.svarv(-92, 18, 30, [[0, 0], [8, 0], [14, 12], [12, 26], [5, 33], [8, 38], [4, 36]], D.mat('matt', 0xb0643e), 26); D.svarv(-116, 18, 16, [[0, 0], [6, 0], [10, 9], [9, 18], [4, 24], [6, 28], [3, 26]], D.mat('matt', 0xc98a58), 22); D.tross(58, 18, -18, 13, 3); D.tross(188, 72, 0, 8, 2);
         D.paddel([-60, 47, -48], [120, 52, -42], ljus, [15, 52]);
       } } },
-  { id: 'af_bat4', namn: 'Safaribåt', pris: 98000, fart: 2.09, broms: 1.87, motor: true, inne: true, styr: [-120, 0], bild: B + 'af_bat4.webp', lang: 540, mitt: 290,
+  { id: 'af_bat4', namn: 'Safaribåt', pris: 170000, fart: 2.09, broms: 1.87, motor: true, inne: true, styr: [-120, 0], bild: B + 'af_bat4.webp', lang: 540, mitt: 290,
     text: 'Här sitter alla högt och ser flodhästarna gäspa.',
     bygg: { farg: 0xc4aa74, list: PLATLIST, listFarg: 0x3c3026, listMatt: 1, lack: { rough: .55, coat: .2 }, monster: '#2c2622', form: { smal: [.01, .06], bak: [.01, .02], fram: [.04, .2] }, motor: { l: 60, b: 42, x: -206, h: 50, kapa: 0x3a3226, metall: 0, lyft: -14 },
       malning(x, W, H) { x.fillStyle = '#c4aa74'; x.fillRect(0, 0, W, H); x.fillStyle = '#f2ecdc'; x.fillRect(0, H * .1, W, H * .44); x.fillStyle = '#26211e'; for (let i = 0; i < 46; i++) { const u = (i + .3 * Math.sin(i * 2.7)) / 46 * W, b = W * (.0055 + .004 * Math.abs(Math.sin(i * 1.9))), s = 14 * Math.sin(i * 1.3), up = i % 3 ? .1 : .54, ner = i % 3 ? .54 : .1; x.beginPath(); x.moveTo(u - b * 1.6, H * up); x.quadraticCurveTo(u - b + s, H * .32, u + s * .5, H * (up + (ner - up) * .96)); x.quadraticCurveTo(u + b + s, H * .32, u + b * 1.6, H * up); x.fill(); } x.fillStyle = '#5a4630'; x.fillRect(0, H * .54, W, H * .05); },
@@ -66,7 +66,7 @@ VARLD.lagg('afrika', { batar: [
         D.lada(66, 98, 17, 40, -58, -30, D.mat('malat', 0x4f6b46), 3); D.lada(65, 99, 40, 46, -59, -29, D.mat('malat', 0xece4cc), 2.5); D.svarv(70, 17, 44, [[0, 0], [11, 0], [11, 24], [0, 24]], tra, 24); D.svarv(70, 41, 44, [[17, 0], [16, 1.6], [9, 2.2], [8, 9], [5, 11], [0, 10.4]], D.mat('duk', 0xcdb380), 26); D.ring(70, 44, 44, 8.8, .9, laddr);
         D.racke([[110, -76], [160, -72], [196, -52], [214, -24], [214, 24], [196, 52], [160, 72], [110, 76]], x => 46 + 14 * ((x - 60) / 162) ** 1.7, x => 74 + 14 * ((x - 60) / 162) ** 1.7, svart, { mellan: 40, rader: 1, r: 1.5 }); D.tross(170, 34, 0, 13, 3);
       } } },
-  { id: 'af_bat5', namn: 'Flodpråm', pris: 250000, fart: 2.51, broms: 2.23, motor: true, inne: true, styr: [-130, -26], bild: B + 'af_bat5.webp', lang: 524, mitt: 262,
+  { id: 'af_bat5', namn: 'Flodpråm', pris: 400000, fart: 2.51, broms: 2.23, motor: true, inne: true, styr: [-130, -26], bild: B + 'af_bat5.webp', lang: 524, mitt: 262,
     text: 'Rostig men outtröttlig. Bär last längs hela floden.',
     bygg: { farg: 0x8e4a36, list: PLATLIST, listFarg: 0x4a4644, listMatt: 1, lack: { rough: .8, coat: 0 }, sida: 'slat', monster: '#e0b040', form: { smal: [0, .02], bak: [.02, .2], fram: [.04, .36] },
       malning(x, W, H) { x.fillStyle = '#9a4a34'; x.fillRect(0, 0, W, H); x.fillStyle = '#35516a'; x.fillRect(0, 0, W, H * .3); x.fillStyle = '#e2d8c4'; x.fillRect(0, H * .3, W, H * .05); for (let i = 0; i < 420; i++) { const u = D0(i) * W, v = D0(i + .4) * H, r = 3 + 22 * D0(i + .7) ** 3; x.fillStyle = `rgba(${92 + 40 * D0(i + .2) | 0},${46 + 20 * D0(i + .3) | 0},24,${.18 + .4 * D0(i + .9)})`; x.beginPath(); x.ellipse(u, v, r * 1.3, r, 0, 0, 7); x.fill(); x.fillRect(u - r * .16, v, r * .32, r * 3.4); } },
@@ -86,7 +86,7 @@ VARLD.lagg('afrika', { batar: [
         for (const s of [-1, 1]) for (const t of [.12, .2, .29, .37]) D.utanpa(.5 + s * (.5 - t), 34, 1.8, () => { D.ring(0, 10, 0, 11, 4.4, gummi, 'z'); D.ror([0, 21, 0], [0, 33, 0], .9, undefined, rep, 5); });
         for (let i = 0; i < 4; i++) { const f = [0xc8402f, 0xf2ecdc, 0x3f7a9c, 0xe0b040][i]; D.M(D.natet(4, 4, (u, v) => [-67, 118 - 26 * v, 20 + i * 14 + 11 * u - 1.5 + Math.sin(v * 3 + i) * 2 * v]), D.mat('duk', f)).material.side = 2; } D.slang([[-72, 122, 14], [-67, 118, 44], [-66, 121, 76]], .5, rep, 14); D.ror([-66, 54, 76], [-66, 124, 76], 1.6, undefined, svart, 7);
       } } },
-  { id: 'af_bat6', namn: 'Motordhow', pris: 620000, fart: 2.94, broms: 2.59, motor: true, inne: true, styr: [-140, 0], bild: B + 'af_bat6.webp', lang: 534, mitt: 262,
+  { id: 'af_bat6', namn: 'Motordhow', pris: 1100000, fart: 2.94, broms: 2.59, motor: true, inne: true, styr: [-140, 0], bild: B + 'af_bat6.webp', lang: 534, mitt: 262,
     text: 'Snidad för hand, med trummor i fören och färger från hela kusten.',
     bygg: { farg: 0x1f7a5c, list: TJOCK, listFarg: 0xf4ecd8, lack: { rough: .42, coat: .5 }, sida: 'bord', monster: '#f6d27a', form: { smal: [.04, .3], bak: [.03, .08], fram: [.09, .36] },
       malning(x, W, H) { const b = (y, h, f) => { x.fillStyle = f; x.fillRect(0, H * y, W, H * h + 1); }; b(0, 1, '#7a4226'); b(0, .1, '#1f7a5c'); b(.1, .27, '#f4ecd8'); b(.37, .1, '#b8352a'); b(.47, .03, '#e2ae4a'); b(.8, .2, '#f4ecd8'); for (let i = 0; i < 30; i++) { const u = (i + .5) / 30 * W, r = H * .1, y = H * .235; x.fillStyle = i % 2 ? '#1f7a5c' : '#b8352a'; for (let k = 0; k < 8; k++) { const a = k / 8 * 6.2832; x.beginPath(); x.ellipse(u + Math.cos(a) * r * .55, y + Math.sin(a) * r * .55, r * .46, r * .19, a, 0, 7); x.fill(); } x.fillStyle = '#e2ae4a'; x.beginPath(); x.arc(u, y, r * .22, 0, 7); x.fill(); } },
@@ -105,7 +105,7 @@ VARLD.lagg('afrika', { batar: [
         const trumma = (x, z, k, f, h0) => { D.svarv(x, h0, z, [[7 * k, 0], [5 * k, 8 * k], [4.6 * k, 15 * k], [7.5 * k, 22 * k], [12 * k, 34 * k], [12 * k, 41 * k], [0, 41.4 * k]], D.mat('tra', 0x8a4e2a), 28); D.skiva(x, h0 + 41.2 * k, z, 11.4 * k, .9, D.mat('duk', 0xf0e2c4)); D.ring(x, h0 + 40 * k, z, 12.3 * k, 1, D.mat('matt', f)); D.ring(x, h0 + 34 * k, z, 12.2 * k, .9, D.mat('matt', f)); for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283, b = a + .26; D.ror([x + Math.cos(a) * 12.4 * k, h0 + 40 * k, z + Math.sin(a) * 12.4 * k], [x + Math.cos(b) * 12.4 * k, h0 + 34 * k, z + Math.sin(b) * 12.4 * k], .5, undefined, D.mat('matt', 0xf0e2c4), 4); } D.ring(x, h0 + 11 * k, z, 5.2 * k, 1.4 * k, D.mat('matt', f)); }; trumma(112, -34, 1, 0xb8352a, 18); trumma(98, -8, .8, 0x24688c, 18); trumma(112, 32, 1.12, 0xe8b23c, 18);
         D.lada(-52, -30, 18, 40, 52, 74, ljus, 1.5); D.lada(-53, -29, 40, 44, 51, 75, tra, 1.2); D.tross(182, 74, -26, 11, 3); D.ror([226, 92, 0], [266, 116, 0], 4.4, 2.8, tra, 10); D.klot(267, 117, 0, 4, guld); for (const s of [-1, 1]) { D.klot(214, 78, s * 27.5, 5, vit, 1.3, 1, .5); D.klot(215, 78, s * 29.6, 2.4, D.mat('malat', 0x1d2024), 1.3, 1, .5); }
       } } },
-  { id: 'af_bat7', namn: 'Sjöräddningsbåt', pris: 1100000, fart: 3.43, broms: 2.97, motor: true, styr: [-104, 0], bild: B + 'af_bat7.webp', lang: 556, mitt: 300,
+  { id: 'af_bat7', namn: 'Sjöräddningsbåt', pris: 2100000, fart: 3.43, broms: 2.97, motor: true, styr: [-104, 0], bild: B + 'af_bat7.webp', lang: 556, mitt: 300,
     text: 'Går ut när alla andra går hem. Inget väder biter på den.',
     bygg: { farg: 0xe85a1c, list: [[9, 61], [5, 62.6], [2, 63], [-1, 62], [-4, 60], [-7, 56]], listFarg: 0x3c434b, listMatt: 1, lack: { rough: .3, coat: .9 }, sida: 'tub', monster: '#ffffff', form: { smal: [.02, .4], bak: [.01, .04], fram: [.05, .36] },
       malning(x, W, H) { x.fillStyle = '#e85a1c'; x.fillRect(0, 0, W, H); x.fillStyle = '#3c434b'; x.fillRect(0, 0, W, H * .56); x.fillStyle = '#f4f6f6'; x.fillRect(0, H * .24, W, H * .05); x.fillStyle = '#17325c'; for (const u of [.6, .645]) { x.beginPath(); x.moveTo(W * u, H * .56); x.lineTo(W * (u + .03), H * .56); x.lineTo(W * (u + .01), H); x.lineTo(W * (u - .02), H); x.fill(); } },
@@ -124,7 +124,7 @@ VARLD.lagg('afrika', { batar: [
         for (const s of [-1, 1]) { const K = D.bat.K, n = K.length, p = []; for (let i = 0; i <= 14; i++) for (const k of i < 14 ? [0, 1] : [0]) { const t = .5 + s * (.045 + (i + k * .5) / 14 * .36), q = K[((Math.round(t * n) % n) + n) % n]; p.push([q.x + q.nx * (k ? 13.4 : 11), (k ? 40 : 50) + q.lyft * 100, q.z + q.nz * (k ? 13.4 : 11)]); } D.slang(p, 1, rep, 130); }
         D.slang([[172, 66, -18], [176, 86, -16], [184, 92, 0], [176, 86, 16], [172, 66, 18]], 2.2, stal, 24); D.lada(168, 184, 64, 70, -6, 6, svart, 1.5); D.tross(108, 56, 0, 10, 2, rep);
       } } },
-  { id: 'af_bat8', namn: 'Faraos båt', pris: 2600000, fart: 4, broms: 3.4, motor: true, inne: true, styr: [-120, 0], bild: B + 'af_bat8.webp', lang: 544, mitt: 268,
+  { id: 'af_bat8', namn: 'Faraos båt', pris: 3600000, fart: 4, broms: 3.4, motor: true, inne: true, styr: [-120, 0], bild: B + 'af_bat8.webp', lang: 544, mitt: 268,
     text: 'Byggd för en kung som ville segla ända till solen.',
     bygg: { farg: 0xb87a44, list: [[6.8, 58], [6.4, 61], [4.8, 63.4], [2.4, 64], [0, 63], [-1.4, 60.4], [-1.4, 57.4], [-.4, 54.6]], listFarg: 0xffcf5e, listMetall: 1, inneMetall: .22, lack: { rough: .34, coat: .8 }, sida: 'slat', monster: '#f6d27a', form: { smal: [.05, .26], bak: [.06, .34], fram: [.06, .34] },
       malning(x, W, H) { const b = (y, h, f) => { x.fillStyle = f; x.fillRect(0, H * y, W, H * h + 1); }; b(0, 1, '#a9693a'); b(0, .4, '#1f4796'); b(.4, .04, '#f0c04c'); b(.02, .035, '#f0c04c'); for (let i = 0; i < 44; i++) { const u = i / 44 * W, w = W / 44; x.fillStyle = ['#c23a2c', '#2a9d9a', '#f0c04c', '#f4ecd8'][i % 4]; x.beginPath(); x.moveTo(u + w * .1, H * .39); x.lineTo(u + w * .1, H * .2); x.quadraticCurveTo(u + w * .5, H * .08, u + w * .9, H * .2); x.lineTo(u + w * .9, H * .39); x.fill(); } b(.48, .012, '#7a4524'); b(.64, .012, '#7a4524'); b(.8, .012, '#7a4524');

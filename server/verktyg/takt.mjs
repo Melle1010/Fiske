@@ -19,7 +19,7 @@ const ratt = fs.readFileSync(new URL('../../balans/simulera.js', import.meta.url
 
 // simuleringens egen kod (den läser världens listor själv, env VARLD), utan utskrifterna och med något som ser hur mycket xp spelaren har fått
 const saknas = ['arter', 'karta', 'utrustning', 'batar'].filter(f => platshallare(f)); if (saknas.length) throw new Error(`${VARLD}: ${saknas.join(', ')} är platshållare än, så det går inte att räkna ut takten`);
-let kod = ratt.slice(0, ratt.indexOf('\nconst N = +process.argv[2]')) + ratt.slice(ratt.indexOf('\nfunction spela'), ratt.indexOf('\nconst res = ')); if (!kod.includes('function spela')) throw new Error('balans/simulera.js har ändrats');
+let kod = ratt.slice(0, ratt.indexOf('\nconst res = ')); if (!kod.includes('function spela')) throw new Error('balans/simulera.js har ändrats');
 kod = r1(kod, '  while (true) {\n    // köp', '  while (true) { if (__prov(S, XP)) break;\n    // köp');
 let fro = 20261222; const slump = () => { fro = fro + 0x6d2b79f5 | 0; let t = Math.imul(fro ^ fro >>> 15, 1 | fro); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };      // samma varje gång
 const M = Object.fromEntries(Object.getOwnPropertyNames(Math).map(k => [k, k === 'random' ? slump : Math[k]]));

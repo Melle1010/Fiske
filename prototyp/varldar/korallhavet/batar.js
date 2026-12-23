@@ -19,7 +19,7 @@ VARLD.lagg('korallhavet', { batar: [
           for (let k = -2; k <= 2; k++) D.ring(x + k * 2, 21, -98, 15.5, .8, rep, 'x');
         }
       } } },
-  { id: 'ko_bat2', namn: 'Bambuflotte', pris: 30000, fart: 1.31, broms: 1.25, motor: true, styr: [-184, 0], bild: B + 'ko_bat2.webp', lang: 536, mitt: 286,
+  { id: 'ko_bat2', namn: 'Bambuflotte', pris: 43000, fart: 1.31, broms: 1.25, motor: true, styr: [-184, 0], bild: B + 'ko_bat2.webp', lang: 536, mitt: 286,
     text: 'Med egen liten hydda och en träfigur som håller utkik.',
     bygg: { farg: 0xcaa75c, list: [[11, 58.5], [9, 61.6], [5.5, 63.2], [2, 62.4], [-.6, 60], [-1.2, 57], [-.4, 55]], listFarg: 0xd2b066, lack: { rough: .45, coat: .3 }, sida: 'vass', monster: '#1f8a8c', form: { smal: [0, .02], bak: [0, .02], fram: [0, .02] }, motor: { l: 44, b: 31, x: -226, h: 36, kapa: 0x2a6f74, metall: 0, lyft: -14 },
       malning(x, W, H) { x.fillStyle = '#cba85e'; x.fillRect(0, 0, W, H); for (let r = 0; r < 5; r++) for (let i = 0; i < 12; i++) { const u = (i + .5 * D0(r) + .3 * D0(i + r)) / 12 * W; x.fillStyle = '#7a5a28'; x.fillRect(u, r * H * .25 - H * .02, 4, H * .25); x.fillStyle = '#ecd9a0'; x.fillRect(u + 4, r * H * .25 - H * .02, 5, H * .25); } },
@@ -41,7 +41,7 @@ VARLD.lagg('korallhavet', { batar: [
         for (const [x, h, z] of [[96, 42, 40], [106, 42, 30], [92, 42, 28], [98, 51, 33]]) { D.klot(x, h, z, 6, D.mat('matt', 0x6a4526), 1.12, 1, 1); D.klot(x + 5.6, h + 2, z, 1.2, D.mat('matt', 0x2e1c10)); } for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283; D.klot(-61, 128 + Math.cos(a) * 14, Math.sin(a) * 12, 3, D.mat('malat', [0xf26a8a, 0xf6d24a, 0xf4f0e6][i % 3]), .7, 1, 1); }
         D.tross(120, 37.5, 56, 12, 3);
       } } },
-  { id: 'ko_bat3', namn: 'Katamaran', pris: 64000, fart: 1.63, broms: 1.5, motor: true, styr: [-130, 0], bild: B + 'ko_bat3.webp', lang: 524, mitt: 262,
+  { id: 'ko_bat3', namn: 'Katamaran', pris: 86000, fart: 1.63, broms: 1.5, motor: true, styr: [-130, 0], bild: B + 'ko_bat3.webp', lang: 524, mitt: 262,
     text: 'Två smala skrov och ett nät att ligga på. Lutar nästan aldrig.',
     bygg: { farg: 0xf5f7f5, list: SMAL, listFarg: 0xf5f7f5, lack: { rough: .24, coat: 1 }, monster: '#1798a8', form: { smal: [.0, .18], bak: [.02, .1], fram: [.03, .12] },
       malning(x, W, H) { x.fillStyle = '#f5f7f5'; x.fillRect(0, 0, W, H); x.fillStyle = '#1798a8'; x.beginPath(); x.moveTo(0, H * .3); x.lineTo(W, H * .06); x.lineTo(W, H * .2); x.lineTo(0, H * .56); x.fill(); x.fillStyle = '#f0843a'; x.beginPath(); x.moveTo(0, H * .6); x.lineTo(W, H * .24); x.lineTo(W, H * .29); x.lineTo(0, H * .7); x.fill(); },
@@ -59,7 +59,7 @@ VARLD.lagg('korallhavet', { batar: [
         D.M(D.natet(12, 8, (u, v) => [D.lerp(80, 132, u), 48.6 + .8 * Math.sin(u * 12) * Math.sin(v * 7), D.lerp(14, 40, v)]), orange).material.side = 2; D.lada(86, 90, 49, 50.2, 13, 41, duk, .4); D.lada(120, 124, 49, 50.2, 13, 41, duk, .4); for (const z of [-34, -20]) { D.platta([[98, z - 3], [104, z - 4], [124, z - 8], [126, z + 6], [104, z + 4], [98, z + 3]], 51, 1.6, D.mat('malat', 0xf2c53a), .5); D.lada(92, 104, 48, 54, z - 3.4, z + 3.4, svart, 2); }
         D.tross(-168, 52, 44, 9, 3, rep);
       } } },
-  { id: 'ko_bat4', namn: 'Glasbottenbåt', pris: 180000, fart: 1.94, broms: 1.75, motor: true, inne: true, styr: [-110, 0], bild: B + 'ko_bat4.webp', lang: 530, mitt: 286,
+  { id: 'ko_bat4', namn: 'Glasbottenbåt', pris: 290000, fart: 1.94, broms: 1.75, motor: true, inne: true, styr: [-110, 0], bild: B + 'ko_bat4.webp', lang: 530, mitt: 286,
     text: 'Titta ner mellan fötterna, där simmar revets fiskar.',
     bygg: { farg: 0xf6f7f2, list: LIST, listFarg: 0xf6f7f2, lack: { rough: .28, coat: .9 }, monster: '#25a3a8', form: { smal: [.01, .06], bak: [.01, .02], fram: [.05, .26] }, motor: { l: 58, b: 40, x: -209, h: 48, kapa: 0xeef2f2, metall: 0, lyft: -12 },
       malning(x, W, H) { x.fillStyle = '#f6f7f2'; x.fillRect(0, 0, W, H); x.fillStyle = '#25a3a8'; x.beginPath(); x.moveTo(0, H); for (let u = 0; u <= W; u += 8) x.lineTo(u, H * (.55 + .07 * Math.sin(u / 46))); x.lineTo(W, H); x.fill(); x.fillStyle = '#1b7f92'; x.beginPath(); x.moveTo(0, H); for (let u = 0; u <= W; u += 8) x.lineTo(u, H * (.72 + .06 * Math.sin(u / 38 + 2))); x.lineTo(W, H); x.fill(); for (let i = 0; i < 9; i++) { const u = (i + .6) / 9.4 * W, y = H * (.3 + .07 * (i % 2)), r = H * .085; x.fillStyle = ['#f58a4a', '#f4c53c', '#e8607c'][i % 3]; x.beginPath(); x.ellipse(u, y, r * 1.5, r, 0, 0, 7); x.fill(); x.beginPath(); x.moveTo(u - r * 1.2, y); x.lineTo(u - r * 2.4, y - r); x.lineTo(u - r * 2.4, y + r); x.fill(); x.fillStyle = '#fff'; x.fillRect(u - r * .1, y - r * .9, r * .36, r * 1.8); x.fillStyle = '#1b2430'; x.beginPath(); x.arc(u + r * .9, y - r * .2, r * .17, 0, 7); x.fill(); } },
@@ -78,7 +78,7 @@ VARLD.lagg('korallhavet', { batar: [
         // en sjöstjärna och snäckor i fören
         const st = []; for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283 + .3, r = i % 2 ? 4.4 : 11; st.push([192 + Math.cos(a) * r, 6 + Math.sin(a) * r]); } D.platta(st, 62.4, 3, korall, 1.2); D.tross(186, 58, -18, 9, 3);
       } } },
-  { id: 'ko_bat5', namn: 'Pärldykarbåt', pris: 450000, fart: 2.3, broms: 2.05, motor: true, styr: [-140, 0], bild: B + 'ko_bat5.webp', lang: 532, mitt: 262,
+  { id: 'ko_bat5', namn: 'Pärldykarbåt', pris: 780000, fart: 2.3, broms: 2.05, motor: true, styr: [-140, 0], bild: B + 'ko_bat5.webp', lang: 532, mitt: 262,
     text: 'Med kopparhjälm, luftpump och en korg full av ostron.',
     bygg: { farg: 0xf3f1e6, list: LIST, listFarg: 0xa8683a, lack: { rough: .4, coat: .6 }, sida: 'bord', monster: '#2a8f98', form: { smal: [.04, .28], bak: [.04, .12], fram: [.08, .36] },
       malning(x, W, H) { x.fillStyle = '#f3f1e6'; x.fillRect(0, 0, W, H); x.fillStyle = '#2a8f98'; x.fillRect(0, H * .02, W, H * .13); x.fillStyle = '#d9a441'; x.fillRect(0, H * .18, W, H * .035); x.fillStyle = '#8a2f28'; x.fillRect(0, H * .76, W, H * .24); x.fillStyle = '#23262a'; x.fillRect(0, H * .725, W, H * .035); },
@@ -97,7 +97,7 @@ VARLD.lagg('korallhavet', { batar: [
         // stegen ner i vattnet, ett sidoljus och en kista
         for (const x of [-66, -48]) D.slang([[x, 62, 70], [x, 74, 76], [x, 70, 87], [x, 40, 89], [x, -6, 89]], 1.7, ljus, 22); for (let i = 0; i < 4; i++) D.ror([-67, 50 - i * 14, 89], [-47, 50 - i * 14, 89], 1.6, undefined, ljus, 8); D.lada(46, 74, 19.4, 38, -60, -36, tra, 1.5); D.lada(45, 75, 38, 42, -61, -35, ljus, 1.5); D.lada(58, 62, 34, 41, -35.4, -34, massing, .5); D.tross(160, 78, -22, 11, 3); D.svarv(84, 214, 9, [[0, 0], [4.6, 0], [4.6, 2], [3.8, 3], [3.8, 12], [4.6, 13], [0, 18]], massing, 12); D.skiva(84, 221.4, 9, 4.2, 8, D.mat('lampa', 0xffd58a));
       } } },
-  { id: 'ko_bat6', namn: 'Hajburbåt', pris: 880000, fart: 2.68, broms: 2.36, motor: true, inne: true, styr: [108, 0], bild: B + 'ko_bat6.webp', lang: 524, mitt: 262,
+  { id: 'ko_bat6', namn: 'Hajburbåt', pris: 1500000, fart: 2.68, broms: 2.36, motor: true, inne: true, styr: [108, 0], bild: B + 'ko_bat6.webp', lang: 524, mitt: 262,
     text: 'Buren är till för människorna. Hajarna får simma fritt.',
     bygg: { farg: 0x3a4a58, list: PLATLIST, listFarg: 0x22282e, listMatt: 1, lack: { rough: .42, coat: .5 }, monster: '#f2c53a', form: { smal: [.02, .1], bak: [.01, .02], fram: [.07, .32] },
       malning(x, W, H) { const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#4c6272'); g.addColorStop(.5, '#3f5362'); g.addColorStop(.62, '#e9edee'); g.addColorStop(1, '#dfe5e8'); x.fillStyle = g; x.fillRect(0, 0, W, H);
@@ -119,7 +119,7 @@ VARLD.lagg('korallhavet', { batar: [
         D.svarv(36, 18, 34, [[0, 0], [11, 0], [13, 26], [14, 27], [12, 27], [11, 18], [0, 18]], D.mat('malat', 0x3a7fae), 24); D.klot(33, 40, 32, 5, D.mat('malat', 0xc44a52), 1.6, .6, .8); D.klot(40, 41, 36, 4.4, D.mat('malat', 0xb0bcc4), 1.8, .6, .7); for (const [x, z] of [[-66, 74], [-66, -74]]) D.boj(x, 44, z, 8, orange); D.tross(182, 72, -22, 12, 3);
         D.racke([[150, -68], [186, -52], [214, -28], [227, -8], [227, 8], [214, 28], [186, 52], [150, 68]], x => 58 + 34 * ((x - 10) / 226) ** 1.7, x => 86 + 34 * ((x - 10) / 226) ** 1.7, stal, { mellan: 34, rader: 2, r: 1.3 }); for (const s of [-1, 1]) D.lada(-208, -200, 40, 50, s * 40 - 8, s * 40 + 8, svart, 2);
       } } },
-  { id: 'ko_bat7', namn: 'Sportfiskare', pris: 1100000, fart: 3.05, broms: 2.67, motor: true, inne: true, styr: [110, 0], bild: B + 'ko_bat7.webp', lang: 532, mitt: 262,
+  { id: 'ko_bat7', namn: 'Sportfiskare', pris: 2100000, fart: 3.05, broms: 2.67, motor: true, inne: true, styr: [110, 0], bild: B + 'ko_bat7.webp', lang: 532, mitt: 262,
     text: 'Långa spön, högt torn och en stol för de riktigt stora.',
     bygg: { farg: 0xfafbfa, list: SLAT, listFarg: 0xfafbfa, lack: { rough: .2, coat: 1 }, monster: '#173a6a', form: { smal: [.02, .14], bak: [.01, .03], fram: [.1, .42] },
       malning(x, W, H) { x.fillStyle = '#fafbfa'; x.fillRect(0, 0, W, H); x.fillStyle = '#173a6a'; x.beginPath(); x.moveTo(0, H * .3); x.lineTo(W * .5, H * .26); x.quadraticCurveTo(W * .8, H * .2, W, 0); x.lineTo(W, H); x.lineTo(0, H); x.fill(); x.fillStyle = '#cf9f44'; x.beginPath(); x.moveTo(0, H * .22); x.lineTo(W * .5, H * .18); x.quadraticCurveTo(W * .8, H * .12, W * .97, 0); x.lineTo(W * .99, 0); x.quadraticCurveTo(W * .82, H * .16, W * .5, H * .22); x.lineTo(0, H * .26); x.fill(); x.fillStyle = '#b8352a'; x.fillRect(0, H * .86, W, H * .14); },
@@ -138,7 +138,7 @@ VARLD.lagg('korallhavet', { batar: [
         // stolen har fotstöd, och runt sittbrunnen går ett räcke av stål
         D.ror([10, 24, 0], [34, 26, 0], 2.2, undefined, stal); D.lada(32, 37, 18.6, 34, -17, 17, teak, 1.5); D.racke([[162, -46], [196, -31], [226, -12], [233, 0], [226, 12], [196, 31], [162, 46]], x => 56 + 40 * (x / 244) ** 1.6, x => 80 + 40 * (x / 244) ** 1.6, stal, { mellan: 30, rader: 1, r: 1.2 }); D.lada(-212, -206, 26, 32, -58, 58, teak, 1); for (const s of [-1, 1]) { D.lada(28, 54, 46, 47.4, s * 62 - 8, s * 62 + 8, vit, .5); D.klot(204, 84, s * 30, 2.6, D.mat('lampa', s > 0 ? 0x44e07a : 0xff4a3a), 1.4, .8, 1); }
       } } },
-  { id: 'ko_bat8', namn: 'Lustyacht', pris: 2000000, fart: 3.5, broms: 3.02, motor: true, inne: true, styr: [-110, 0], bild: B + 'ko_bat8.webp', lang: 532, mitt: 262,
+  { id: 'ko_bat8', namn: 'Lustyacht', pris: 3800000, fart: 3.5, broms: 3.02, motor: true, inne: true, styr: [-110, 0], bild: B + 'ko_bat8.webp', lang: 532, mitt: 262,
     text: 'Badtunna i fören och solstolar i teak. Kaptenen klär sig i vitt.',
     bygg: { farg: 0xfcfcfa, list: SLAT, listFarg: 0xfcfcfa, lack: { rough: .16, coat: 1 }, monster: '#1b2430', form: { smal: [.03, .2], bak: [.02, .05], fram: [.08, .34] },
       malning(x, W, H) { x.fillStyle = '#fcfcfa'; x.fillRect(0, 0, W, H); x.fillStyle = '#121a24'; x.beginPath(); x.moveTo(W * .1, H * .26); x.lineTo(W * .74, H * .2); x.quadraticCurveTo(W * .84, H * .2, W * .9, H * .12); x.quadraticCurveTo(W * .84, H * .42, W * .7, H * .42); x.lineTo(W * .14, H * .48); x.quadraticCurveTo(W * .1, H * .4, W * .1, H * .26); x.fill(); x.fillStyle = '#c9a468'; x.fillRect(0, H * .66, W, H * .025); x.fillStyle = '#1b2430'; x.fillRect(0, H * .84, W, H * .16); },
@@ -160,7 +160,7 @@ VARLD.lagg('korallhavet', { batar: [
         D.skiva(66, 68, 50, 10, 1.6, teak); D.ror([66, 55, 50], [66, 68, 50], 2, undefined, stal); D.svarv(63, 69, 48, [[0, 0], [4, 0], [5, 10], [4.4, 10], [0, 9]], stal, 16); D.ror([62, 76, 47], [66, 90, 50], 1.6, 1, D.mat('lack', 0x2a6b4a), 8); for (const [x, z] of [[71, 53], [69, 45]]) D.svarv(x, 69, z, [[2, 0], [.4, .8], [.4, 5], [1.8, 7], [1.9, 11]], D.mat('glas', 0xdff2ff), 12);
         D.racke([[118, -58], [160, -44], [200, -26], [230, -10], [240, 0], [230, 10], [200, 26], [160, 44], [118, 58]], x => 54 + 24 * ((x + 10) / 260) ** 1.5, x => 78 + 24 * ((x + 10) / 260) ** 1.5, stal, { mellan: 32, rader: 2, r: 1 }); D.lada(-226, -206, 20, 26, -62, 62, vit, 2); D.lada(-225, -207, 26, 27.6, -60, 60, dack, .5);
       } } },
-  { id: 'ko_bat9', namn: 'Djuphavsbåten', pris: 3600000, fart: 4, broms: 3.4, motor: true, inne: true, styr: [128, 0], bild: B + 'ko_bat9.webp', lang: 532, mitt: 270,
+  { id: 'ko_bat9', namn: 'Djuphavsbåten', pris: 5300000, fart: 4, broms: 3.4, motor: true, inne: true, styr: [128, 0], bild: B + 'ko_bat9.webp', lang: 532, mitt: 270,
     text: 'Glaskupolen lyser långt ner i mörkret. Havets djup väntar.',
     bygg: { farg: 0xf4bc30, list: [[16, 58.4], [13, 60.6], [9, 62.2], [5, 62.9], [1.4, 62], [-1, 59.6], [-1.6, 56.4]], listFarg: 0xf4bc30, listMalad: 1, lack: { rough: .22, coat: 1 }, sida: 'slat', monster: '#16324a', form: { smal: [-.04, .62], bak: [-.02, .24], fram: [-.02, .24] },
       malning(x, W, H) { x.fillStyle = '#f4bc30'; x.fillRect(0, 0, W, H); x.fillStyle = '#16324a'; x.fillRect(0, H * .5, W, H * .5); x.fillStyle = '#7af2ff'; x.fillRect(0, H * .45, W, H * .045); x.fillStyle = '#16324a'; for (const u of [.3, .4, .5, .6]) { x.beginPath(); x.arc(W * u, H * .25, H * .1, 0, 7); x.fill(); } for (const u of [.3, .4, .5, .6]) { x.fillStyle = '#c8f8ff'; x.beginPath(); x.arc(W * u, H * .25, H * .068, 0, 7); x.fill(); } },

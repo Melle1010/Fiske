@@ -14,7 +14,7 @@
 // Hur en världs filer ska se ut står i varldar/LASMIG.md. Testas av test/varldar.js.
 (() => {
 // biljett = vad som krävs för att åka hit första gången: antal arter i världen man kommer från, och vad det kostar där. Alla områden där måste också vara öppna.
-// arter = hur många som finns här (indexet visar det utan att ladda världen), i = "i Norden", tecken = så börjar världens alla id (na_kungslax)
+// arter = hur många som finns här (syns på biljetten dit, resa.js), i = "i Norden", tecken = så börjar världens alla id (na_kungslax)
 const LISTA = [
   { id: 'norden', namn: 'Norden', i: 'i Norden', arter: 124, klar: true },
 
@@ -38,13 +38,13 @@ let forsok = 0; try { forsok = +sessionStorage.getItem(FORSOK) || 0; } catch (e)
 const nu = hitta(prov && finns(prov) ? prov : finns(sparad) && forsok < 3 ? sparad : 'norden'), hemma = nu.id === 'norden';
 if (hemma) minns(0);
 
-const data = {}, andras = {};      // data = världen man är i, tomt i Norden. andras = arterna och varianterna i världar som har visats i indexet
+const data = {}, andras = {};      // data = världen man är i, tomt i Norden. andras = arterna i världar som har hämtats med hamta()
 const V = window.VARLD = {
   LISTA, POKALBONUS, id: nu.id, nu, hemma, data, finns, hitta,
   // finns det mer än Norden? Innan dess syns inget av det här i spelet
   get flera() { return LISTA.some(v => v.id !== 'norden' && finns(v.id)); },
   // en världs fil lägger in sitt innehåll: VARLD.lagg('amazonas', { arter: [...] })
-  lagg(id, d) { if (id === nu.id) Object.assign(data, d); (andras[id] = andras[id] || {}); if (d.arter) andras[id].arter = d.arter; if (d.saga) andras[id].saga = d.saga; if (d.varianter) andras[id].varianter = d.varianter; },
+  lagg(id, d) { if (id === nu.id) Object.assign(data, d); (andras[id] = andras[id] || {}); if (d.arter) andras[id].arter = d.arter; if (d.saga) andras[id].saga = d.saga; },
   // byter innehållet i en lista eller ett objekt mot världens eget, på plats. Finns inget eget är det kvar som det var
   byt(x, namn) {
     const ny = data[namn]; if (!ny) return x;
@@ -60,13 +60,14 @@ const V = window.VARLD = {
   get hem() { return (data.omraden && data.omraden[0] || { id: 'hemsjon' }).id; },      // området man börjar i
   // hämtar världens filer innan man åker dit (resa.js), så att de ligger i telefonen när sidan laddas om. Går det inte stannar man kvar
   forbered: id => id === 'norden' ? Promise.resolve() : Promise.race([Promise.all(FILER.map(f => fetch(`varldar/${id}/${f}.js${version}`).then(r => r.ok ? r.blob() : Promise.reject(new Error(f))))), new Promise((_, fel) => setTimeout(fel, 40e3, new Error('långsamt')))]),
-  // arterna i en annan värld och hur varianterna heter och ser ut där, till indexet. Ger { arter, saga, varianter }. Världens stil.css hämtas också:
-  // därför får inget i den ändra något utanför världen (allt börjar på världens tecken, .look-am-smaragd, eller på [data-varld=amazonas])
+  // arterna i en annan värld, till rekordfisken på båten (batsaker.js). Ger { arter, saga }
   hamta(id) {
     if (id === 'norden') return Promise.resolve({ arter: window.NORDENS_ARTER || window.ARTER, saga: V.NORDENS_SAGA });
-    if (andras[id] && andras[id].arter && andras[id].varianter) return Promise.resolve(andras[id]);
-    const ladda = (typ, egenskaper) => new Promise((ok, fel) => { const s = Object.assign(document.createElement(typ), egenskaper); s.onload = ok; s.onerror = () => { s.remove(); fel(new Error(id)); }; document.head.appendChild(s); }), fil = f => `varldar/${id}/${f}${version}`;
-    return Promise.all([ladda('script', { src: fil('arter.js') }), ladda('script', { src: fil('varianter.js') }), ladda('link', { rel: 'stylesheet', href: fil('stil.css') }).catch(() => {})]).then(() => andras[id].arter ? andras[id] : Promise.reject(new Error(id)));
+    if (andras[id] && andras[id].arter) return Promise.resolve(andras[id]);
+    return new Promise((ok, fel) => {
+      const s = Object.assign(document.createElement('script'), { src: `varldar/${id}/arter.js${version}` });
+      s.onload = () => andras[id] && andras[id].arter ? ok(andras[id]) : fel(new Error(id)); s.onerror = () => { s.remove(); fel(new Error(id)); }; document.head.appendChild(s);
+    });
   },
 };
 

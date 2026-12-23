@@ -83,7 +83,8 @@ async function resa() {
     await s.evaluate(() => { const S = SPEL.S; Object.assign(S, { pengar: 1234567, totKg: 88, omraden: Object.fromEntries(OMRADEN.slice(1).map(o => [o.id, 1])), torka: 3, pokaler: { hemsjon: 5 }, handlare: { poang: 97.5, niva: 2, sedd: 2 } }); for (const a of ARTER.slice(0, 101)) S.idx[a.id] = { antal: 2, tyngst: 1, bast: 50, forst: 1, storlek: { normal: 2 }, look: { vanlig: 2 }, orig: { vanlig: 2 }, bastF: null }; S.hink.push({ uid: 7, sp: 'abborre', storlek: 'stor', look: 'mork', orig: 'vild', kg: 1.2, pris: 80, t: 1 }); utrustning.kop('glasfiber'); SPEL.spara(); location.reload(); });
     await s.waitForTimeout(500); await s.waitForFunction(() => window.RESA && window.__bat && window.__bat.klar); const fore = await sparat(), level = await s.evaluate(() => PROFIL.level);
     assert(fore.pengar === 1234567 - await s.evaluate(() => UTRUSTNING.spon[1].pris) && !fore.varldar && !fore.varld, 'i Norden ser det sparade spelet ut som förut');
-    assert.strictEqual(await s.evaluate(() => { document.querySelector('#flikar [data-v=index]').click(); const d = getComputedStyle(document.getElementById('idxVarldar')).display; document.querySelector('#flikar [data-v=bat]').click(); return d; }), 'none', 'världarna tar ingen plats i indexet förrän man har varit i två');
+    const index = async () => { await s.click('#flikar [data-v=index]'); const x = await s.evaluate(() => [document.getElementById('idxNamn').textContent, document.getElementById('idxTal').textContent, [...document.querySelectorAll('#idxGrid .ruta')].map(b => b.dataset.art).join() === ARTER.map(a => a.id).join(), document.querySelectorAll('#idxSaga .ruta').length]); await s.click('#flikar [data-v=bat]'); return x; };
+    assert.deepStrictEqual(await index(), ['Fiskeindex', '101 av 124 arter', true, 10], 'världens namn står inte i indexet förrän man har varit i två');
     // köp biljetten på kortet
     await s.evaluate(() => { RESA.visa(); document.querySelector('.resa-kort [data-kop]').click(); }); await s.waitForFunction(() => window.VARLD && VARLD.id === 'nordamerika' && window.RESA && window.__bat && __bat.klar, null, { timeout: 20000 });
     let u = await s.evaluate(() => ({ kr: SPEL.S.pengar, hink: SPEL.S.hink.length, arter: Object.keys(SPEL.S.idx).length, spo: utrustning.spo().id, level: PROFIL.level, antal: ARTER.length, namn: SPEL.S.profil.namn }));
@@ -94,11 +95,12 @@ async function resa() {
     // en gammal version av spelet, som inte känner till världarna, ska kunna läsa samma sparade spel: allt från Norden ligger där det alltid har legat
     for (const k of Object.keys(fore)) if (!['pengar', 'profil', 'varldsinfo', 'biljetter', 'akvTid', 'akvKassa', 'akvTjanat', 'batPlats', 'batUpp', 'batMott'].includes(k)) assert.deepStrictEqual(borta[k], fore[k], `${k} ska vara orört`);
     await s.waitForSelector('.resa-fest button'); await s.click('.resa-fest button');
-    // indexet visar båda världarna, sedan hem igen
-    await s.click('#flikar [data-v=index]'); assert((await s.$$('#idxVarldar button')).length === 2, 'en knapp per värld i indexet'); await s.click('#flikar [data-v=bat]');
+    // indexet visar bara världen man är i, och går inte att byta. Sedan hem igen
+    assert.deepStrictEqual(await index(), ['Nordamerika', '1 av 156 arter', true, 10]);
     await s.evaluate(() => { RESA.visa(); document.querySelector('.resa-kort [data-res=norden]').click(); }); await s.waitForFunction(() => window.VARLD && VARLD.id === 'norden' && window.RESA && window.__bat && __bat.klar, null, { timeout: 20000 });
     const hem = await sparat(); assert(!hem.varld || hem.varld === 'norden'); assert(hem.pengar === fore.pengar - 1e6 && hem.varldar.nordamerika.pengar === 777, 'pengarna i varje värld');
     for (const k of ['hink', 'idx', 'kombo', 'utr', 'omraden', 'pokaler', 'totKg', 'torka', 'uid', 'handlare']) assert.deepStrictEqual(hem[k], fore[k], `${k} efter resan`);
+    assert.deepStrictEqual(await index(), ['Norden', '101 av 124 arter', true, 10], 'indexet hemma igen');
     u = await s.evaluate(() => ({ level: PROFIL.level, spo: utrustning.spo().id })); assert(u.spo === 'glasfiber' && u.level >= level, 'level och spö hemma igen');
     // dåligt nät: kommer en av världens filer inte fram åker man inte, och fattas den när spelet startar får det inte fortsätta med Nordens listor (alla pokaler på en gång)
     const framme = id => s.waitForFunction(id => window.VARLD && VARLD.id === id && window.RESA && window.__bat && __bat.klar, id, { timeout: 30000 }), eget = x => { const { akvTid, akvKassa, batPlats, ...r } = x.varldar.nordamerika; return r; };
@@ -107,12 +109,8 @@ async function resa() {
     trasig = 'varldar/nordamerika/arter.js'; await s.reload(); assert(await s.evaluate(() => !window.SPEL && !!document.querySelector('.resa-tacke')), 'spelet startar inte utan världens filer');
     await framme('norden'); const nod = await sparat(); assert.deepStrictEqual(eget(nod), eget(bra), 'det i Nordamerika är orört'); for (const k of ['pengar', 'hink', 'idx', 'utr', 'omraden', 'pokaler']) assert.deepStrictEqual(nod[k], bra[k], `${k} när man kom hem utan nät`); assert.strictEqual(await s.evaluate(() => PROFIL.level), lev);
     trasig = null; await s.evaluate(() => { RESA.res('nordamerika'); }); await framme('nordamerika'); assert.deepStrictEqual(eget(await sparat()), eget(bra), 'och finns där när man åker tillbaka');
-    // den andra världens sida i indexet när dess filer inte går att hämta: rätt antal ändå, och ett nytt tryck på namnet försöker igen
-    await s.evaluate(() => { const V = SPEL.S.varldar, n = V.norden; V.norden = { ...n, idx: { ...n.idx, gadda: { ...n.idx.gadda, tyngst: 31 } } }; RESA.res('norden'); }); await framme('norden'); trasig = 'varldar/nordamerika/arter.js';
-    const sidan = () => s.evaluate(() => [document.getElementById('idxTal').textContent, document.querySelectorAll('#idxGrid .ruta').length, /gick inte/.test(document.getElementById('idxGrid').textContent)]);
-    await s.click('#flikar [data-v=index]'); await s.click('#idxVarldar [data-varld=nordamerika]'); await s.waitForFunction(() => /gick inte/.test(document.getElementById('idxGrid').textContent), null, { timeout: 5000 }); assert.deepStrictEqual(await sidan(), ['1 av 156 arter', 0, true]);
-    trasig = null; await s.click('#idxVarldar [data-varld=nordamerika]'); await s.waitForFunction(() => document.querySelectorAll('#idxGrid .ruta').length === 156, null, { timeout: 5000 }); assert.deepStrictEqual(await sidan(), ['1 av 156 arter', 156, false]); await s.click('#flikar [data-v=bat]');
     // rekordfisken på båten är den tyngsta från alla världar, var man än är
+    await s.evaluate(() => { const V = SPEL.S.varldar, n = V.norden; V.norden = { ...n, idx: { ...n.idx, gadda: { ...n.idx.gadda, tyngst: 31 } } }; RESA.res('norden'); }); await framme('norden');
     assert.strictEqual(await s.evaluate(() => BATSTIL.rekord()), 'gadda'); const tyngst = await s.evaluate(() => { const I = SPEL.S.varldar.nordamerika.idx, e = I[Object.keys(I)[0]], fore = e.tyngst; e.tyngst = 99; const id = BATSTIL.rekord(); e.tyngst = fore; return id; }); assert(tyngst.startsWith('na_'), tyngst);
     assert(await s.evaluate(async id => { const g = await BATSAKER.byggSak('rekord', id, UTRUSTNING.batar[0], BATSTIL.rena({})); return !!g && VARLD.LISTA.some(v => v.tecken === 'na') && (await VARLD.hamta('nordamerika')).arter.some(a => a.id === id); }, tyngst), 'och går att bygga i 3D');
     await s.evaluate(() => RESA.res('nordamerika')); await framme('nordamerika'); assert.strictEqual(await s.evaluate(() => BATSTIL.rekord()), 'gadda');

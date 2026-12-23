@@ -74,7 +74,8 @@ export class Dagbok {
   // De senaste händelserna före tiden fore, nyast först: { rader: [[nr, ...rad]], fore }. fore = därifrån nästa fråga fortsätter, null = det finns inget mer.
   // nr = spelarna. sorter = bara de sorterna, orden = bara rader där något av orden finns med (arter, båtar …)
   las(nr, { fore = Infinity, efter = 0, sorter = null, orden = null, antal = 100 }) {
-    const vill = sorter && new Set(sorter), citat = orden && orden.map(o => `"${o}"`), ut = []; let last = 0, slut = null;
+    const vill = sorter && new Set(sorter), ut = []; let last = 0, slut = null;
+    const citat = orden && new Set(orden.map(o => `"${o}"`)), har = text => (text.match(/"(?:[^"\\]|\\.)*"/g) || []).some(x => citat.has(x));      // orden kan vara över tusen: en bokstav passar på många arter i fem världar
     const villkor = sorter ? ' AND (' + sorter.map(() => 'instr(sorter, ?) > 0').join(' OR ') + ')' : '';
     const nasta = (n, del) => this.alla('SELECT * FROM dagbok WHERE nr = ? AND del < ? AND fran < ? AND till >= ?' + villkor + ' ORDER BY del DESC LIMIT 1', n, del, Math.min(fore, 9e15), efter, ...(sorter || []).map(s => `,${s},`))[0];
     let koer = nr.map(n => nasta(n, 1e9)).filter(Boolean);      // nästa block för varje spelare, det nyaste läses först
@@ -82,8 +83,8 @@ export class Dagbok {
       const b = koer.reduce((m, x) => x.till > m.till ? x : m);
       if (ut.length >= antal) { ut.sort((x, y) => y[1] - x[1]); if (ut[antal - 1][1] > b.till) break; }
       if (++last > LAS) { slut = Math.min(fore, b.till + 1); break; }
-      if (!citat || citat.some(c => b.rader.includes(c)))
-        for (const r of JSON.parse(b.rader)) if (r[0] < fore && r[0] >= efter && (!vill || vill.has(r[1])) && (!citat || citat.some(c => JSON.stringify(r[2]).includes(c)))) ut.push([b.nr, ...r]);
+      if (!citat || har(b.rader))
+        for (const r of JSON.parse(b.rader)) if (r[0] < fore && r[0] >= efter && (!vill || vill.has(r[1])) && (!citat || har(JSON.stringify(r[2])))) ut.push([b.nr, ...r]);
       const n = nasta(b.nr, b.del); koer = koer.filter(x => x !== b); if (n) koer.push(n);
     }
     ut.sort((x, y) => y[1] - x[1]);

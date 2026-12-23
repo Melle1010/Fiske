@@ -271,8 +271,8 @@ const gavotext = g => ({ ater: () => `${g.fisk[0]} (${g.fisk[5]} kr) i ${g.till 
 // Det som bara är rätt i den världen spelaren är i just nu: exakt så mycket pengar, det som ska tas bort, en viss fisk och en plats på kartan. Åker hen
 // till en annan värld innan det har kommit fram väntar det tills hen är tillbaka. Spel från före KAN 13 har bara Norden.
 const bunden = (g, p) => {
-  if (!['satt', 'ta', 'flytta', 'lamna'].includes(g.typ) || g.varld || (p.kort.kan || 0) < 13) return g;
-  const togs = g.typ === 'lamna' && [...p.admin.fatt, ...p.admin.gavor].find(x => x.id === g.av); return { ...g, varld: togs ? togs.varld || 'norden' : p.kort.varld || 'norden' };      // det som togs ska tillbaka till samma värld
+  if (!['satt', 'ta', 'flytta', 'lamna'].includes(g.typ) || g.varld || (p.kort.kan || 0) < 13) return g;      // ett spö eller område hör redan till sin värld
+  const togs = g.typ === 'lamna' && [...p.admin.fatt, ...p.admin.gavor].find(x => x.id === g.av); return { ...g, varld: togs ? togs.varld || 'norden' : gavansVarld(g) || p.kort.varld || 'norden' };      // det som togs ska tillbaka till samma värld
 };
 // spelarna i de andra världarna just nu (index.js)
 const andras = v => [...(v.andra || new Map()).values()].flatMap(a => a.spelare || []);

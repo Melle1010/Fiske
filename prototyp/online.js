@@ -319,7 +319,7 @@ function visaNamn(o) {
   if (!o) { vald = null; skylt.classList.add('borta'); return; }
   vald = o; valdTill = nuS() + 4;
   skyltNamn.textContent = o.namn || 'Fiskare';
-  skyltLevel.textContent = (o.bott ? 'Bott · ' : '') + (o.level ? 'Level ' + o.level : '');   // bottarna körs av servern (server/src/bottar.js)
+  skyltLevel.textContent = o.level ? 'Level ' + o.level : '';      // att en båt är en bott ska inte synas (Melvin 2026-12-22)
   // skylten sitter ovanför båten, men under den om den annars skulle täcka den egna båten
   const p = skarm(o), B = window.__bat, P = window.POV3D;
   if (p && !(P && P.aktiv)) {

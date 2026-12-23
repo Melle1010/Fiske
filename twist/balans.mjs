@@ -20,8 +20,15 @@ export function rakna(varld) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) for (const v of process.argv[2] ? [process.argv[2]] : ['nordamerika', 'amazonas']) {
   const { ut, TWIST } = rakna(v), pr = x => ((x - 1) * 100).toFixed(1).padStart(6) + ' %'; console.log(`\n${v}: så mycket mer är ett kast värt i ${v === 'nordamerika' ? 'vandringen' : 'frukten'} (sämsta utrustningen / den man brukar ha / bästa), per minut, och de arternas andel av fångsten`);
   for (const r of ut) console.log(r.omrade.padEnd(15), pr(r.samst.kast), pr(r.brukar.kast), pr(r.bast.kast), ' per minut', pr(r.brukar.minut), ' andel', r.brukar.andel.map(a => Math.round(a * 100) + ' %').join(' till '), ' ', r.med.join(' '));
-  if (TWIST.VANDRINGAR) {      // hur mycket det blir totalt för den som alltid åker till vandringen när det lönar sig
-    const N = ut.length, tid = .8, resa = 1.6, P = TWIST.PASS / 6e4; console.log('\ntotalt för den som har öppnat så här många områden och alltid åker till vandringen när det lönar sig (upptäcker den efter en minut i samma område, två och en halv annars, och åker tillbaka):');
-    for (let k = 0; k < N; k++) { const hem = ut.slice(0, k + 1).reduce((a, b) => b.varde * b.brukar.kr / b.varde > a.brukar.kr ? b : a), bas = hem.brukar.kr; let s = 0; for (let j = 0; j <= k; j++) { const r = ut[j], del = TWIST.VANDRINGAR[r.omrade].ofta / TWIST.VARV, bort = r !== hem, mot = Math.max(0, 7.4 - (bort ? 2.5 : 1)) / P, vinst = r.brukar.kr / bas * r.brukar.minut - 1 - (bort ? resa * 2 / (mot * P) : 0); if (vinst > 0) s += del * mot * tid * vinst; } console.log(String(k + 1).padStart(2), hem.omrade.padEnd(15), '+' + (s * 100).toFixed(1) + ' %'); }
+  if (TWIST.VANDRINGAR) {      // spelar minut för minut genom tre varv: fiskar där det lönar sig mest just nu. Ser en ny vandring efter en minut i samma område och två och en halv annars, och det tar en och en halv minut att åka
+    console.log('\ntotalt för den som har öppnat så här många områden och alltid åker till vandringen när det lönar sig, och hur stor del av tiden hen är i en vandring:'); const N = ut.length, P = TWIST.PASS / 6e4, S = 3 * TWIST.VARV * P, pass = []; for (let k = 0; k < 2; k++) for (let n = 0; n < 3 * TWIST.VARV; n++) { const q = TWIST.passet(n, k); pass.push([q.o, q.t0 / 6e4, q.t0 / 6e4 + q.tid / 60]); }
+    for (let k = 0; k < N; k++) {
+      const oppna = ut.slice(0, k + 1), hem = oppna.reduce((a, b) => b.brukar.kr > a.brukar.kr ? b : a), bas = hem.brukar.kr; let s = 0, i = 0, har = hem, res = 0; const dt = .1;
+      for (let t = 5; t < S; t += dt) {
+        if (res > 0) { res -= dt; continue; } const i1 = r => pass.find(q => q[0] === r.omrade && t > q[1] + (r === har ? 1 : 2.5) && t < q[2] - .5), v = r => r.brukar.kr / bas * (i1(r) ? r.brukar.minut : 1); let mal = hem, bast = v(har) + (har === hem ? 0 : -1e-9);
+        if (har !== hem && v(har) <= 1) { har = hem; res = 1.5; continue; } for (const r of oppna) { const q = i1(r), kvar = q ? q[2] - t : 0; if (r !== har && q && (v(r) - v(har)) * (kvar - 1.5) > v(har) * 3) { mal = r; bast = v(r); } } if (mal !== hem && mal !== har) { har = mal; res = 1.5; continue; }
+        s += v(har) * dt; if (i1(har)) i += dt;
+      } console.log(String(k + 1).padStart(2), hem.omrade.padEnd(15), '+' + ((s / (S - 5) - 1) * 100).toFixed(1) + ' %', '  ' + Math.round(i / S * 100) + ' % av tiden');
+    }
   } else for (const andel of [.4, .6, .8]) console.log(`ligger man under träden ${andel * 100} % av tiden blir det +${(ut.reduce((s, r) => s + (r.brukar.minut - 1), 0) / ut.length * andel * 100).toFixed(1)} % i snitt i de tio områdena som har fruktträd`);
 }

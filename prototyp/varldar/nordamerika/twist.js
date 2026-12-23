@@ -1,7 +1,8 @@
 // ================= NORDAMERIKAS EGET PÅHITT: VANDRINGARNA =================
-// Någonstans vandrar det nästan alltid fiskar: ett långt stim som följer vattnets väg i ett av områdena. De största är laxarna, som fyller hela Laxfloden
+// Någonstans vandrar det alltid fiskar: ett långt stim som följer vattnets väg genom ett av områdena. De största är laxarna, som fyller hela Laxfloden
 // på väg uppströms. Ligger båten i stimmet nappar de arterna mycket oftare, och nappen kommer lite snabbare. Inget behöver förklaras: man ser fiskarna.
-//   * En vandring i taget, i ungefär åtta minuter, och sedan en kort paus. Var och när räknas ur serverns klocka (dygn.js), så alla ser samma stim på samma ställe.
+//   * En vandring i taget bland sjöarna och bergen, och en i taget bland de stora floderna och havet (HALVOR), så att det finns något att möta hur långt man än har kommit.
+//     Varje vandring håller på i ungefär åtta minuter, och sedan är det paus. Var och när räknas ur serverns klocka (dygn.js), så alla ser samma stim på samma ställe.
 //   * Var varje fisk är räknas också ur klockan. Inget sparas och inget skickas. Bara att de viker undan för båtarna är eget för varje spelare.
 //   * Vikten är aldrig under 1 och rovfiskarna följer med stimmet, så det lönar sig alltid lite att fiska där men behövs aldrig (twist/balans.mjs räknar).
 // Vägarna är uträknade ur kartan med twist/vagar.py och fiskarna är 3D-modeller fotograferade uppifrån (twist/rita_fiskar.py). Testas av test/twist.js.
@@ -14,25 +15,25 @@ const lugnt = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-m
 
 // ---------------- vilka som vandrar var ----------------
 // fisk: [bilden, hur stor del av stimmet, längd i världsenheter]. bred = hur långt ut åt sidorna, tat = fiskar per världsenhet, fart i världsenheter per sekund.
-// arter: hur många gånger oftare de nappar i stimmet. napp: hur mycket snabbare det nappar där. ofta = hur många gånger på ett varv (VARV pass)
+// arter: hur många gånger oftare de nappar i stimmet. napp: hur mycket snabbare det nappar där. ofta = hur många gånger på ett varv (VARV pass, 20 i varje halva)
 const VANDRINGAR = {
-  lonnsjon:       { ofta: 6, fart: 54, bred: 290, tat: .052, fisk: [['gos', .88, 100], ['gadda', .12, 128]], arter: { na_vitsugkarp: 3, na_kedjegadda: 3, na_amerikanskal: 2.5, na_oringabborre: 2 }, napp: 1.25 },
-  baverdammen:    { ofta: 3, fart: 48, bred: 250, tat: .058, fisk: [['silver', .86, 76], ['gadda', .14, 118]], arter: { na_backfarna: 2, na_rodfenadgadda: 3, na_kedjegadda: 2.5, na_amerikanskal: 2.5 }, napp: 1.25 },
-  storasjoarna:   { ofta: 3, fart: 58, bred: 330, tat: .046, fisk: [['gos', .8, 108], ['silver', .2, 116]], arter: { na_glasogongos: 2.5, na_kanadagos: 3, na_silverlax: 3, na_langnosadsugkarp: 2, na_sjostor: 1.6 }, napp: 1.25 },
-  fallen:         { ofta: 1, fart: 62, bred: 280, tat: .05, fisk: [['silver', .74, 82], ['gos', .26, 118]], arter: { na_vitstaksill: 3.5, na_strimmighavsabborre: 3.5, na_sjostor: 1.5 }, napp: 1.25 },
-  klippigabergen: { ofta: 1, fart: 60, bred: 300, tat: .05, fisk: [['rodlax', .66, 104], ['lax', .34, 104]], arter: { na_rodlax: 5, na_tjurroding: 3, na_guldoring: 1.5 }, napp: 1.25 },
-  laxfloden:      { ofta: 4, fart: 84, bred: 860, tat: .105, fisk: [['rodlax', .62, 122], ['lax', .38, 126]], arter: { na_rodlax: 2.6, na_hundlax: 2.2, na_silverlax: 2.2, na_puckellax: 1.6, na_kungslax: 5, na_nelma: 2, na_gronstor: 1.5 }, napp: 1.4 },
-  mississippi:    { ofta: 1, fart: 56, bred: 250, tat: .017, fisk: [['skedstor', 1, 178]], arter: { na_skedstor: 2.5, na_skovelstor: 3, na_blekskovelstor: 1.6 }, napp: 1.25 },
-  trasket:        { ofta: 1, fart: 58, bred: 270, tat: .044, fisk: [['silver', .84, 80], ['silver', .16, 158]], arter: { na_gramulte: 2, na_snook: 4, na_tarpon: 2.2 }, napp: 1.25 },
-  floridakusten:  { ofta: 1, fart: 66, bred: 300, tat: .028, fisk: [['silver', .62, 80], ['lax', .38, 178]], arter: { na_tarpon: 2.4, na_gramulte: 1.6, na_bonefish: 2, na_jattebarracuda: 2 }, napp: 1.25 },
-  golfen:         { ofta: 1, fart: 62, bred: 340, tat: .014, fisk: [['rocka', .8, 150], ['lax', .2, 150]], arter: { na_prickigornrocka: 5, na_cobia: 4, na_kungsmakrill: 2 }, napp: 1.25 },
+  lonnsjon:       { ofta: 6, fart: 54, bred: 290, tat: .052, fisk: [['gos', .88, 100], ['gadda', .12, 128]], arter: { na_vitsugkarp: 4, na_kedjegadda: 6, na_amerikanskal: 5, na_oringabborre: 3 }, napp: 1.6 },
+  baverdammen:    { ofta: 4, fart: 48, bred: 250, tat: .058, fisk: [['silver', .86, 76], ['gadda', .14, 118]], arter: { na_backfarna: 1.6, na_rodfenadgadda: 5, na_kedjegadda: 4, na_amerikanskal: 3.5 }, napp: 1.6 },
+  storasjoarna:   { ofta: 4, fart: 58, bred: 330, tat: .046, fisk: [['gos', .8, 108], ['silver', .2, 116]], arter: { na_glasogongos: 3, na_kanadagos: 5, na_silverlax: 4, na_langnosadsugkarp: 3, na_sjostor: 2.5 }, napp: 1.6 },
+  fallen:         { ofta: 3, fart: 62, bred: 280, tat: .05, fisk: [['silver', .74, 82], ['gos', .26, 118]], arter: { na_vitstaksill: 6, na_strimmighavsabborre: 6, na_sjostor: 2.5 }, napp: 1.6 },
+  klippigabergen: { ofta: 3, fart: 60, bred: 300, tat: .05, fisk: [['rodlax', .66, 104], ['lax', .34, 104]], arter: { na_rodlax: 7, na_tjurroding: 6, na_guldoring: 3 }, napp: 1.6 },
+  laxfloden:      { ofta: 5, fart: 84, bred: 860, tat: .105, fisk: [['rodlax', .62, 122], ['lax', .38, 126]], arter: { na_rodlax: 2.6, na_hundlax: 2.4, na_silverlax: 2.4, na_puckellax: 1.6, na_kungslax: 8, na_nelma: 3.5, na_gronstor: 3 }, napp: 1.8 },
+  mississippi:    { ofta: 3, fart: 56, bred: 250, tat: .017, fisk: [['skedstor', 1, 178]], arter: { na_skedstor: 6, na_skovelstor: 8, na_blekskovelstor: 5 }, napp: 1.6 },
+  trasket:        { ofta: 4, fart: 58, bred: 270, tat: .044, fisk: [['silver', .84, 80], ['silver', .16, 158]], arter: { na_gramulte: 1.3, na_snook: 7, na_tarpon: 10 }, napp: 1.6 },
+  floridakusten:  { ofta: 3, fart: 66, bred: 300, tat: .028, fisk: [['silver', .62, 80], ['lax', .38, 178]], arter: { na_tarpon: 7, na_gramulte: 1.3, na_bonefish: 5, na_jattebarracuda: 5 }, napp: 1.6 },
+  golfen:         { ofta: 5, fart: 62, bred: 340, tat: .014, fisk: [['rocka', .8, 150], ['lax', .2, 150]], arter: { na_prickigornrocka: 9, na_cobia: 8, na_kungsmakrill: 1.3 }, napp: 1.7 },
 };
 // vägarna: x, y, x, y ... i tiotal världsenheter, från där de kommer in till där de försvinner (twist/vagar.py)
 const VAGAR = {
   lonnsjon: [1177, 1325, 1207, 1297, 1245, 1278, 1287, 1271, 1328, 1264, 1365, 1243, 1394, 1213, 1425, 1184, 1463, 1165, 1505, 1167, 1544, 1181, 1585, 1190, 1626, 1182, 1660, 1157, 1690, 1127, 1713, 1092, 1725, 1051, 1736, 1011, 1754, 972, 1775, 936, 1796, 899, 1819, 864],
   baverdammen: [1110, 1400, 1075, 1424, 1036, 1441, 998, 1460, 959, 1477, 917, 1484, 874, 1483, 832, 1479, 790, 1474, 748, 1467],
   storasjoarna: [3060, 1241, 3019, 1235, 2977, 1230, 2936, 1218, 2901, 1195, 2869, 1166, 2841, 1135, 2817, 1100, 2799, 1062, 2785, 1022, 2771, 982, 2746, 948, 2714, 921, 2686, 890, 2659, 857, 2627, 829, 2588, 812, 2547, 802, 2508, 785, 2482, 753, 2474, 712, 2466, 670, 2446, 633, 2412, 608, 2371, 597, 2330, 588, 2288, 580, 2247, 573, 2205, 567, 2163, 564, 2120, 565, 2078, 569, 2036, 576, 1995, 586, 1954, 594, 1912, 598, 1870, 607, 1835, 630, 1819, 668, 1816, 710, 1819, 752],
-  fallen: [3339, 1120, 3351, 1081, 3356, 1040, 3359, 999, 3363, 958, 3376, 918, 3398, 883, 3429, 856, 3465, 835, 3487, 802, 3493, 761, 3500, 720, 3510, 680, 3524, 641, 3538, 602, 3537, 561, 3511, 530, 3482, 501, 3456, 468, 3428, 437, 3396, 411, 3361, 389, 3326, 368],
+  fallen: [3339, 1120, 3351, 1081, 3356, 1040, 3359, 999, 3363, 958, 3376, 918, 3398, 883, 3429, 856, 3465, 835, 3487, 802, 3493, 761, 3500, 720, 3510, 680, 3524, 641, 3538, 602, 3553, 564, 3524, 533, 3482, 501, 3456, 468, 3428, 437, 3396, 411, 3361, 389, 3326, 368],
   klippigabergen: [610, 1160, 626, 1123, 641, 1084, 656, 1046, 672, 1008, 684, 969, 678, 928, 664, 890, 657, 849, 668, 810, 684, 772, 694, 732, 712, 695, 743, 669, 777, 646, 793, 609, 791, 568, 784, 527, 774, 487, 761, 448, 750, 408, 743, 368, 734, 328],
   laxfloden: [291, 2208, 318, 2177, 341, 2142, 361, 2105, 377, 2066, 385, 2025, 383, 1984, 375, 1943, 368, 1901, 373, 1860, 386, 1820, 399, 1780, 413, 1741, 428, 1702, 448, 1665, 471, 1630, 492, 1593, 509, 1555, 519, 1515, 511, 1474, 492, 1437, 476, 1398, 483, 1358, 507, 1324, 534, 1292, 560, 1259, 585, 1226],
   mississippi: [2309, 1691, 2331, 1657, 2320, 1618, 2288, 1591, 2249, 1577, 2208, 1580, 2168, 1590, 2126, 1594, 2085, 1590, 2044, 1582, 2003, 1576, 1961, 1572, 1920, 1565, 1879, 1557, 1841, 1542, 1828, 1506, 1842, 1466, 1854, 1426, 1877, 1393, 1915, 1376, 1955, 1365, 1996, 1355, 2037, 1353, 2079, 1356, 2120, 1358, 2162, 1354, 2202, 1344, 2243, 1336, 2285, 1331, 2325, 1323, 2362, 1304],
@@ -48,22 +49,23 @@ function tidNu() {
   const D = window.DYGN, nu = Date.now(); if (!D || D.prova !== null) return nu + skillnad;
   const varv = D.MINUTER * 6e4, m = D.minuterTill(D.tid, D.SOLUPP) * 6e4, s = round((nu - m) / varv) * varv + m - nu; if (abs(s - skillnad) > 400) skillnad = s; return nu + skillnad;
 }
-const PASS = 9 * 6e4, VARV = Object.values(VANDRINGAR).reduce((s, v) => s + v.ofta, 0);
-// Ett varv har en plats för varje pass. Lönnsjön och Laxfloden har bestämda platser jämnt utspridda, så att det aldrig är långt till nästa. De andra blandas om varje varv
+const HALVOR = [['lonnsjon', 'baverdammen', 'storasjoarna', 'fallen', 'klippigabergen'], ['laxfloden', 'mississippi', 'trasket', 'floridakusten', 'golfen']], PASS = 10 * 6e4, VARV = 20;
+// Ett varv har en plats för varje pass. Halvans första område, Lönnsjön eller Laxfloden, är jämnt utspritt så att det aldrig är långt till nästa. De andra blandas om varje varv
 const ordningar = new Map();
-function ordning(c) {
-  if (ordningar.has(c)) return ordningar.get(c); const L = Array(VARV).fill(''); for (const i of [0, 4, 7, 11, 15, 18]) L[i] = 'lonnsjon'; for (const i of [2, 8, 13, 19]) L[i] = 'laxfloden';
-  let kvar = []; for (const o in VANDRINGAR) if (o !== 'lonnsjon' && o !== 'laxfloden') for (let i = 0; i < VANDRINGAR[o].ofta; i++) kvar.push(o); const tomma = L.map((o, i) => o ? -1 : i).filter(i => i >= 0);
-  for (let f = 0; f < 60; f++) { kvar = kvar.map((o, i) => [slump(c * 131 + f, i), o]).sort((a, b) => a[0] - b[0]).map(q => q[1]); tomma.forEach((i, j) => L[i] = kvar[j]); if (L.every((o, i) => !i || o !== L[i - 1])) break; }      // aldrig samma område två gånger i rad
-  if (ordningar.size > 8) ordningar.clear(); ordningar.set(c, L); return L;
+function ordning(c, halva) {
+  const nyckel = c * 2 + halva; if (ordningar.has(nyckel)) return ordningar.get(nyckel); const [forst, ...andra] = HALVOR[halva], L = Array(VARV).fill(''), m = VANDRINGAR[forst].ofta; for (let i = 0; i < m; i++) L[floor(i * VARV / m)] = forst;
+  let kvar = andra.flatMap(o => Array(VANDRINGAR[o].ofta).fill(o)); const tomma = L.map((o, i) => o ? -1 : i).filter(i => i >= 0);
+  for (let f = 0; f < 60; f++) { kvar = kvar.map((o, i) => [slump(nyckel * 131 + f, i), o]).sort((a, b) => a[0] - b[0]).map(q => q[1]); tomma.forEach((i, j) => L[i] = kvar[j]); if (L.every((o, i) => !i || o !== L[i - 1])) break; }      // aldrig samma område två gånger i rad
+  if (ordningar.size > 8) ordningar.clear(); ordningar.set(nyckel, L); return L;
 }
-// passet nummer n: var, när, hur lång vägen är, och hur långt stimmet är. Det första går in vid 0 och det sista är framme när tiden är slut
-function passet(n) {
-  const c = floor(n / VARV), o = ordning(c)[n - c * VARV], V = VANDRINGAR[o], L = vag(o).L, tid = mix(7.6, 8.2, slump(n, 5)) * 60; return { n, o, V, t0: n * PASS + slump(n, 6) * 40e3, tid, L, stim: V.fart * tid - L };
+// pass nummer n i en halva: var, när, hur lång vägen är, och hur långt stimmet är. Det första går in vid 0 och det sista är framme när tiden är slut. Halvorna går ett halvt pass i otakt
+function passet(n, halva) {
+  const c = floor(n / VARV), o = ordning(c, halva)[n - c * VARV], V = VANDRINGAR[o], L = vag(o).L, id = n * 2 + halva, tid = mix(7.6, 8.2, slump(id, 5)) * 60; return { n: id, o, V, t0: (n + halva / 2) * PASS + slump(id, 6) * 40e3, tid, L, stim: V.fart * tid - L };
 }
-let provar = null, senast = null;
-function nuPasset(T) {      // vandringen som pågår, eller null i pausen
-  if (provar) return provar; const n = floor(T / PASS); if (!senast || senast.n !== n) senast = passet(n); const t = (T - senast.t0) / 1000; return t >= 0 && t <= senast.tid ? senast : null;
+let provar = null; const senast = [null, null], pagar = [];
+function nuPassen(T) {      // vandringarna som pågår just nu: ingen, en eller två
+  pagar.length = 0; if (provar) { pagar.push(provar); return pagar; }
+  for (let k = 0; k < 2; k++) { const n = floor(T / PASS - k / 2); let q = senast[k]; if (!q || q.n !== n * 2 + k) q = senast[k] = passet(n, k); const t = (T - q.t0) / 1000; if (t >= 0 && t <= q.tid) pagar.push(q); } return pagar;
 }
 
 // ---------------- vägen ----------------
@@ -87,8 +89,8 @@ const huvud = (Q, T) => Q.V.fart * (T - Q.t0) / 1000;      // så långt har de 
 // ---------------- fisket ----------------
 let kollad = -1, kollX = 0, kollY = 0, iStim = null;
 function vandringVid(x, y) {      // vandringen, om (x, y) är mitt i den
-  const T = tidNu(); if (abs(T - kollad) < 250 && abs(x - kollX) + abs(y - kollY) < 20) return iStim; kollad = T; kollX = x; kollY = y; iStim = null; const Q = nuPasset(T); if (!Q) return null;
-  const W = vag(Q.o), [s, d, i] = narmast(W, x, y), h = huvud(Q, T); if (s > -150 && s < W.L + 150 && s < h - 250 && s > h - Q.stim + 100 && abs(d) < bredd(W, Q.V)[i] + 130) iStim = Q; return iStim;
+  const T = tidNu(); if (abs(T - kollad) < 250 && abs(x - kollX) + abs(y - kollY) < 20) return iStim; kollad = T; kollX = x; kollY = y; iStim = null;
+  for (const Q of nuPassen(T)) { const W = vag(Q.o), [s, d, i] = narmast(W, x, y), h = huvud(Q, T); if (s > -150 && s < W.L + 150 && s < h - 250 && s > h - Q.stim + 100 && abs(d) < bredd(W, Q.V)[i] + 130) iStim = Q; } return iStim;
 }
 function vikt(om, pl) {      // gäller om båten låg i stimmet när man kastade, eller när det nappar
   const B = window.__bat; let Q = pl && pl.vandring; if (!Q && B && B.bat) { const q = vandringVid(B.bat.x, B.bat.y); Q = q && q.o; }
@@ -125,7 +127,7 @@ function finns(Q, i, r6, r7) {      // stimmet går i pulser, och det är glest 
 }
 const djupet = r => r < .42 ? 0 : r < .78 ? 1 : 2, vagor = [], tre = [[], [], []];
 function under(ctx, t, b) {
-  const a = klamp(2 - b.zoom, 0, 1); if (a <= 0 || !b.redo) return; const T = tidNu(), Q = nuPasset(T); if (!Q) return;
+  const a = klamp(2 - b.zoom, 0, 1); if (a <= 0 || !b.redo) return; const T = tidNu(); let Q = null, bast = 1e9; for (const q of nuPassen(T)) { const W = vag(q.o), i = narmast(W, b.kam.x, b.kam.y)[2], d = hypot(W.x[i] - b.kam.x, W.y[i] - b.kam.y); if (d < bast) { bast = d; Q = q; } } if (!Q) return;      // den som är närmast
   // hur stor del av vägen syns?
   const V = Q.V, W = vag(Q.o), B = bredd(W, V), sk = b.skala, M = V.bred + 260, x0 = b.kam.x - b.W / 2 / sk - M, x1 = b.kam.x + b.W / 2 / sk + M, y0 = b.kam.y - b.CY / sk - M, y1 = b.kam.y + (b.H - b.CY) / sk + M; let i0 = -1, i1 = -1;
   for (let i = 0; i < W.n; i++) if (W.x[i] > x0 && W.x[i] < x1 && W.y[i] > y0 && W.y[i] < y1) { if (i0 < 0) i0 = i; i1 = i; } if (i0 < 0) return;
@@ -252,7 +254,10 @@ function prova(o, del = .5) {
   kollad = -1; if (!o) { provar = null; return 'som vanligt'; } if (!VANDRINGAR[o]) return 'finns: ' + Object.keys(VANDRINGAR).join(', ');
   const V = VANDRINGAR[o], L = vag(o).L, tid = 480; provar = { n: 1000 + Object.keys(VANDRINGAR).indexOf(o), o, V, tid, L, stim: V.fart * tid - L, t0: tidNu() - del * tid * 1000 }; return `${o}, från (${VAGAR[o][0] * 10}, ${VAGAR[o][1] * 10})`;
 }
-function nu() { const T = tidNu(), Q = nuPasset(T), n = floor(T / PASS), kort = q => ({ omrade: q.o, omMinuter: +((q.t0 - T) / 6e4).toFixed(1), minuterKvar: +((q.t0 - T) / 6e4 + q.tid / 60).toFixed(1) }); return { nu: Q && kort(Q), sedan: [1, 2, 3].map(k => kort(passet(n + k))) }; }
+function nu() {
+  const T = tidNu(), kort = q => ({ omrade: q.o, omMinuter: +((q.t0 - T) / 6e4).toFixed(1), minuterKvar: +((q.t0 - T) / 6e4 + q.tid / 60).toFixed(1) }), sedan = []; for (let k = 0; k < 2; k++) for (let i = 1; i < 4; i++) sedan.push(kort(passet(floor(T / PASS - k / 2) + i, k)));
+  return { nu: nuPassen(T).map(kort), sedan: sedan.sort((a, b) => a.omMinuter - b.omMinuter) };
+}
 
-window.TWIST = { vikt, plats, under, bygg3D, prova, nu, VANDRINGAR, VAGAR, passet, tidNu, vandringVid, PASS, VARV };
+window.TWIST = { vikt, plats, under, bygg3D, prova, nu, VANDRINGAR, VAGAR, HALVOR, passet, tidNu, vandringVid, PASS, VARV };
 })();

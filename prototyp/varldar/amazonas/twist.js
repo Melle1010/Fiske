@@ -29,7 +29,7 @@ const TRAD = {
   deltat: [3790, 1814, 0.7, 3782, 1182, -0.1, 3446, 1694, -2.9, 3538, 2042, -0.6, 3486, 1054, 0.22, 3726, 866, 0.67, 3766, 1494, -0.41, 3470, 1358, 1.72, 3270, 1582, -0.53, 3578, 1214, -2.23],
 };
 // de som äter frukt och frön som faller i vattnet, och hur många gånger oftare de nappar under ett moget träd
-const FRUKTATARE = { am_tambaqui: 3, am_rodbukpacu: 3, am_silverpacu: 1.6, am_rodpacu: 2.6, am_silverdollar: 2, am_prickdollar: 1.4, am_matrinxa: 3, am_jatuarana: 3, am_kolbuk: 1.5, am_leporin: 2.6, am_bandleporin: 2.6, am_fyrband: 1.4, am_rodstjart: 2, am_sagmal: 2.6, am_stenmal: 3, am_jattetagg: 2, am_skogsmal: 2.4, am_oscar: 2, am_severum: 2, am_flaggciklid: 2, am_uaru: 2.6, am_xingupacu: 3, am_ornpacu: 1.8, am_smorpiraya: 2.4, am_strimpiraya: 2 };
+const FRUKTATARE = { am_tambaqui: 3.5, am_rodbukpacu: 3.5, am_silverpacu: 1.3, am_rodpacu: 1.8, am_silverdollar: 1.7, am_prickdollar: 1.2, am_matrinxa: 2.4, am_jatuarana: 1.8, am_kolbuk: 1.2, am_leporin: 2.4, am_bandleporin: 1.6, am_fyrband: 1.2, am_rodstjart: 3, am_sagmal: 3, am_stenmal: 3.5, am_jattetagg: 2, am_skogsmal: 2.2, am_oscar: 2.2, am_severum: 1.7, am_flaggciklid: 1.7, am_uaru: 3.5, am_xingupacu: 5, am_ornpacu: 3, am_smorpiraya: 3.5, am_strimpiraya: 1.5 };
 const NARA = 540, NAPP = 1.12, UT = 330;      // så nära stället där frukten faller ska båten ligga, hur mycket snabbare det nappar där, och hur långt ut från stammen frukten faller
 const BYTE = 4 * 6e4, MOGEN = 3;      // var fjärde minut mognar ett nytt träd i varje område, och det har frukt i tre sådana pass
 
@@ -56,13 +56,13 @@ const plats = (p, x, y) => { const q = fruktVid(x, y); return q ? { ...p, napp: 
 
 // ---------------- frukten som faller ----------------
 // Varje träd har rutor på TAKT sekunder. I de flesta faller en frukt. Den flyter en stund, och så kommer en fisk och tar den
-const TAKT = 5.2, FALL = .55;
+const TAKT = 3.7, FALL = .55;
 function frukten(q, k, T) {      // frukt nummer k från trädet: { t = sekunder sedan den släppte, x, y, liv = när den tas, tas } eller null
-  const n = q.nr * 7919 + k * 31; if (slump(n, 1) > .74) return null; const t0 = (k + slump(n, 2) * .8) * TAKT, t = T / 1000 - q.nr * .77 - t0, liv = mix(4.5, 12, slump(n, 3) ** 1.4), tas = slump(n, 4) < .8; if (t < 0 || t > liv + 2.4) return null;
-  const v = q.v + (slump(n, 5) - .5) * 1.5, r = mix(140, 245, slump(n, 6)), x0 = q.x + cos(q.v) * 145 + cos(v) * r, y0 = q.y + sin(q.v) * 145 + sin(v) * r, f = max(0, t - FALL), d = 7 * f, a = q.v + (slump(n, 7) - .5) * 1.4;      // den driver sakta ut från stranden
+  const n = q.nr * 7919 + k * 31; if (slump(n, 1) > .78) return null; const t0 = (k + slump(n, 2) * .8) * TAKT, t = T / 1000 - q.nr * .77 - t0, liv = mix(4.5, 12, slump(n, 3) ** 1.4), tas = slump(n, 4) < .8; if (t < 0 || t > liv + 2.4) return null;
+  const v = q.v + (slump(n, 5) - .5) * 1.5, r = mix(190, 300, slump(n, 6)), x0 = q.x + cos(q.v) * 145 + cos(v) * r, y0 = q.y + sin(q.v) * 145 + sin(v) * r, f = max(0, t - FALL), d = 8 * f, a = q.v + (slump(n, 7) - .5) * 1.4;      // den driver sakta ut från stranden
   return { n, t, liv, tas, x: x0 + cos(a) * d, y: y0 + sin(a) * d, a: slump(n, 8) * TAU, f };
 }
-const rutor = (T, q) => { const k = floor((T / 1000 - q.nr * .77) / TAKT); return [k - 3, k]; };
+const rutor = (T, q) => { const k = floor((T / 1000 - q.nr * .77) / TAKT); return [k - 4, k]; };
 
 // ---------------- ljuset på bladen ----------------
 // Samma räkning som på kartan (VAXT_F i kartnatur.js): solen från fyra sidor, rakt uppifrån och himlen, och sist dygnets färger. Några rader i taget, så att det aldrig märks
@@ -131,10 +131,11 @@ function malningar(q, b) {      // trädets egna två bilder, bladen och frukten
   q.blad = gor(0, 0, [1.02, .98, .92]); q.frukt = gor(1, 2, [1.12, 1.02, .9]);
 }
 function rensa(q) { for (const s of [q.blad, q.frukt]) { const i = bilder.indexOf(s); if (i >= 0) bilder.splice(i, 1); } q.blad = q.frukt = null; ko = null; }
-function saker() {      // små bilder: frukten, ringen, mörkret under kronorna och skenet kring en eldfluga
+function saker() {      // små bilder: frukten, ringen, mörkret under kronorna och skenet kring en eldfluga, och hålet i löven runt båten
   let x; const o = {}; [o.frukt, x] = yta(48, 48); let g = x.createRadialGradient(24, 26, 8, 24, 24, 23); g.addColorStop(0, 'rgba(5,30,30,.5)'); g.addColorStop(1, 'rgba(5,30,30,0)'); x.fillStyle = g; x.fillRect(0, 0, 48, 48); g = x.createRadialGradient(20, 18, 1, 24, 24, 14); g.addColorStop(0, '#ffd27a'); g.addColorStop(.35, '#fb8a22'); g.addColorStop(.8, '#d8430c'); g.addColorStop(1, '#8e2606'); x.fillStyle = g; x.beginPath(); x.arc(24, 24, 13.5, 0, TAU); x.fill(); x.fillStyle = 'rgba(255,255,255,.75)'; x.beginPath(); x.ellipse(19.5, 18, 3.2, 2.2, -.7, 0, TAU); x.fill();
   [o.ring, x] = yta(96, 96); g = x.createRadialGradient(48, 48, 0, 48, 48, 48); for (const [k, f] of [[0, '236,250,248,0'], [.38, '6,40,38,0'], [.52, '236,250,248,.30'], [.60, '6,40,38,.22'], [.74, '6,40,38,.10'], [.85, '238,251,250,.85'], [.93, '238,251,250,.3'], [1, '238,251,250,0']]) g.addColorStop(k, `rgba(${f})`); x.fillStyle = g; x.fillRect(0, 0, 96, 96);
   [o.mork, x] = yta(96, 96); g = x.createRadialGradient(48, 48, 0, 48, 48, 48); g.addColorStop(0, 'rgba(2,22,16,.8)'); g.addColorStop(.55, 'rgba(2,22,16,.42)'); g.addColorStop(1, 'rgba(2,22,16,0)'); x.fillStyle = g; x.fillRect(0, 0, 96, 96);
+  [o.hal, x] = yta(64, 64); g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(.5, 'rgba(0,0,0,.94)'); g.addColorStop(.75, 'rgba(0,0,0,.42)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64);
   [o.glod, x] = yta(32, 32); g = x.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, 'rgba(255,255,190,1)'); g.addColorStop(.18, 'rgba(225,250,120,.8)'); g.addColorStop(.5, 'rgba(170,220,60,.2)'); g.addColorStop(1, 'rgba(150,210,50,0)'); x.fillStyle = g; x.fillRect(0, 0, 32, 32); return smatt = o;
 }
 const ring = (ctx, x, y, r, a) => { if (a < .01) return; ctx.globalAlpha = a; ctx.drawImage(smatt.ring, x - r, y - r, r * 2, r * 2); };
@@ -153,7 +154,7 @@ function under(ctx, t, b) {      // det som är i och på vattnet, före nattens
         ctx.save(); ctx.globalAlpha = a * .78 * syn; ctx.translate(X, Y); ctx.rotate(v); ctx.drawImage(pacu, (bi + 12) % 12 * 128, 0, 128, 51, -w / 2, -h / 2, w, h); ctx.restore();
         if (till > 0) { ring(ctx, f.x, f.y, mix(20, 125, 1 - (1 - min(1, till / 1.5)) ** 2), a * .8 * max(0, 1 - till / 1.5)); ring(ctx, f.x, f.y, mix(8, 70, min(1, till / 1.1)), a * .6 * max(0, 1 - till / 1.1)); }
       }
-      if (f.f > 0 && f.f < 1.7) { ring(ctx, f.x, f.y, mix(12, 105, 1 - (1 - f.f / 1.7) ** 2), a * .85 * (1 - f.f / 1.7)); if (f.f > .22) ring(ctx, f.x, f.y, mix(8, 62, (f.f - .22) / 1.48), a * .6 * (1 - f.f / 1.7)); }
+      if (f.f > 0 && f.f < 1.7) { ring(ctx, f.x, f.y, mix(12, 105, 1 - (1 - f.f / 1.7) ** 2), a * .7 * (1 - f.f / 1.7)); if (f.f > .22) ring(ctx, f.x, f.y, mix(8, 62, (f.f - .22) / 1.48), a * .6 * (1 - f.f / 1.7)); }
       if (f.f > 0 && till < (f.tas ? 0 : 2.4)) { const g = 1 + .05 * sin(t * 2.4 + f.n), dopp = f.f < .5 ? .45 + 1.1 * f.f : 1, r = 25 * g * dopp; ctx.globalAlpha = a * (f.tas ? 1 : 1 - sstep(0, 2.4, till)); ctx.drawImage(smatt.frukt, f.x - r, f.y - r, r * 2, r * 2); }
     }
   }
@@ -165,14 +166,18 @@ function rita(ctx, t, b) {      // eldflugor mellan träden på natten
   ctx.restore();
 }
 const synFor = (b, x, y, r) => { const d = hypot(x - b.bat.x, y - b.bat.y) - r; return mix(.10, 1, sstep(10, 370, d)); };      // hur mycket en krona syns: nästan inget alls när båten är under den
+let glugg = null;
 function over(ctx, t, b) {
   const a = nara(b); if (a <= 0 || !b.redo || !smatt || !synlig.length && !synTrad.length) return; const L = window.KartNatur.LJ, T = tidNu(), st = .34 * a * min(1, L.styrka), vind = lugnt ? 0 : 1, bo = window.Boss && window.Boss.nu ? .35 : 1; ctx.save();
   // skuggorna först, på vattnet och på båten
   const skugga = (s, x, y, w, h, f) => { if (!s.skugga || st < .02) return; const q = w * s.skuggK; ctx.globalAlpha = st * f; ctx.drawImage(s.skugga, x + L.skd[0] * h * .75 - q / 2, y + L.skd[1] * h * .75 - q / 2, q, q); };
   for (const q of synTrad) if (q.blad && q.blad.cv) skugga(q.blad, q.x + cos(q.v) * UTE, q.y + sin(q.v) * UTE, STOR, TH, 1); for (const q of synlig) { const s = kronor[q.s]; q.a = synFor(b, q.x, q.y, s.r * q.sk) * bo; skugga(s, q.x, q.y, s.stor * q.sk, q.h, .35 + .65 * q.a); }
   for (const q of synTrad) {
-    const s = q.blad; if (!s || !s.cv) continue; const cx = q.x + cos(q.v) * UTE, cy = q.y + sin(q.v) * UTE, f = mix(.25, 1, sstep(10, 300, hypot(cx - b.bat.x, cy - b.bat.y) - 170)), [X, Y, k] = hojd(b, cx + vind * sin(t * .9 + q.nr) * 2.5, cy + vind * sin(t * .7 + q.nr * 2) * 2.5, TH), w = STOR * k; ctx.globalAlpha = a * f; ctx.drawImage(s.cv, X - w / 2, Y - w / 2, w, w);
-    if (q.m > 0 && q.frukt.cv) { ctx.globalAlpha = a * q.m * mix(.55, 1, f); ctx.drawImage(q.frukt.cv, X - w / 2, Y - w / 2, w, w); }
+    const s = q.blad; if (!s || !s.cv) continue; const cx = q.x + cos(q.v) * UTE, cy = q.y + sin(q.v) * UTE, [X, Y, k] = hojd(b, cx + vind * sin(t * .9 + q.nr) * 2.5, cy + vind * sin(t * .7 + q.nr * 2) * 2.5, TH), w = STOR * k, dx = b.bat.x - X, dy = b.bat.y - Y; 
+    if (hypot(dx, dy) < w / 2 + 260) {      // båten är under kanten av trädet: då blir löven genomskinliga just runt båten
+      const n = s.n; if (!glugg || glugg[0].width !== n) glugg = yta(n, n); const B = glugg[1]; B.setTransform(1, 0, 0, 1, 0, 0); B.globalCompositeOperation = 'source-over'; B.globalAlpha = 1; B.clearRect(0, 0, n, n); B.drawImage(s.cv, 0, 0); if (q.m > 0 && q.frukt.cv) { B.globalAlpha = q.m; B.drawImage(q.frukt.cv, 0, 0); }
+      B.globalAlpha = .93; B.globalCompositeOperation = 'destination-out'; B.translate((dx / w + .5) * n, (dy / w + .5) * n); B.rotate(b.bat.h); B.scale(n / w, n / w); B.drawImage(smatt.hal, -260, -170, 520, 340); ctx.globalAlpha = a; ctx.drawImage(glugg[0], X - w / 2, Y - w / 2, w, w);
+    } else { ctx.globalAlpha = a; ctx.drawImage(s.cv, X - w / 2, Y - w / 2, w, w); if (q.m > 0 && q.frukt.cv) { ctx.globalAlpha = a * q.m; ctx.drawImage(q.frukt.cv, X - w / 2, Y - w / 2, w, w); } }
     if (q.m >= .3) { const [k0, k1] = rutor(T, q); for (let i = k1 - 1; i <= k1; i++) { const p = frukten(q, i, T); if (!p || p.f > 0) continue; const g = p.t / FALL, h = 5 * (1 - g * g), [x, y, z] = hojd(b, p.x, p.y, h), r = 25 * z * mix(1.25, 1, g); ctx.globalAlpha = a; ctx.drawImage(smatt.frukt, x - r, y - r, r * 2, r * 2); } }
   }
   for (const q of synlig) { const s = kronor[q.s]; if (!s.cv) continue; const [X, Y, k] = hojd(b, q.x + vind * sin(t * .9 + q.x * .004 + q.fas) * 3.2, q.y + vind * sin(t * .7 + q.y * .005) * 3.2, q.h), w = s.stor * q.sk * k; ctx.globalAlpha = a * q.a; ctx.drawImage(s.cv, X - w / 2, Y - w / 2, w, w); }
@@ -214,8 +219,8 @@ function bygg3D(THREE, h) {
   const gren = (namn, f, sida, dx, upp, k, vad) => { const [u, v, w, hh, b] = RUTOR[namn], m = new THREE.ShaderMaterial({ vertexShader: GREN_V, fragmentShader: GREN_F, transparent: true, side: THREE.DoubleSide, fog: false, uniforms: { uKam: N.uKam, uSolF: N.uSolF, uHimF: N.uHimF, uFarg: farg, uLjus: ljus, uT, uFas: { value: f * 7 + sida }, uRuta: { value: new THREE.Vector4(u, v, w, hh) }, uSyn: { value: 0 }, uSida: { value: .5 } } }), o = new THREE.Mesh(new THREE.PlaneGeometry(b, 2.7, 6, 6), m); o.frustumCulled = false; o.renderOrder = 3; grupp.add(o); return { o, m, f, sida, dx, upp, k, b: b * k, vad, syn: 0 }; };
   const grenar = [gren('gren1', 3.1, -1, 1.0, .16, .62, 'skog'), gren('gren2', 4.0, 1, 1.02, .22, .70, 'skog'), gren('lian', 5.6, -1, .62, .10, .80, 'skog'), gren('lian', 7.5, 1, .55, .05, .95, 'skog'), gren('gren1', 7.0, 1, .95, .05, 1.0, 'skog'), gren('fruktgren', 3.4, -1, .92, .10, .66, 'frukt'), gren('fruktgren', 5.2, 1, 1.1, .12, .80, 'frukt')];
   // frukten, ringarna och fisken
-  const fm = h.tona(new THREE.MeshLambertMaterial({ color: 0xff8424 })), frukter = Array.from({ length: 4 }, () => { const m = h.speglad(new THREE.Mesh(new THREE.SphereGeometry(.07, 16, 12), fm)); m.visible = false; ut.add(m); return m; });
-  const ringar = Array.from({ length: 6 }, () => { const m = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.4).rotateX(-PI / 2), new THREE.ShaderMaterial({ vertexShader: 'varying vec2 vQ; void main(){ vQ=uv*2.4-1.2; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: RING_F, transparent: true, depthWrite: false, fog: false, uniforms: { uA: { value: 0 }, uHimF: N.uHimF, uSolF: N.uSolF } })); m.position.y = .008; m.renderOrder = 1; m.visible = false; ut.add(m); return m; });
+  const fm = h.tona(new THREE.MeshLambertMaterial({ color: 0xff8424 })), frukter = Array.from({ length: 5 }, () => { const m = h.speglad(new THREE.Mesh(new THREE.SphereGeometry(.07, 16, 12), fm)); m.visible = false; ut.add(m); return m; });
+  const ringar = Array.from({ length: 7 }, () => { const m = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.4).rotateX(-PI / 2), new THREE.ShaderMaterial({ vertexShader: 'varying vec2 vQ; void main(){ vQ=uv*2.4-1.2; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: RING_F, transparent: true, depthWrite: false, fog: false, uniforms: { uA: { value: 0 }, uHimF: N.uHimF, uSolF: N.uSolF } })); m.position.y = .008; m.renderOrder = 1; m.visible = false; ut.add(m); return m; });
   const fu = { uKam: N.uKam, uSolF: N.uSolF, uHimF: N.uHimF, uDjupF: V.uDjupF, uP: { value: new THREE.Vector4() }, uQ: { value: new THREE.Vector4() } }, fisk = new THREE.Mesh(pacun(THREE), new THREE.ShaderMaterial({ vertexShader: FISK_V, fragmentShader: FISK_F, transparent: true, side: THREE.DoubleSide, fog: false, uniforms: fu })); fisk.frustumCulled = false; fisk.renderOrder = 1; fisk.visible = false; ut.add(fisk);
   let sist = 0, stodFore = '', skog = 0, trad = null; const stankt = new Set(), stank = (n, X, Z, hur, fart) => { if (stankt.has(n)) return; if (stankt.size > 40) stankt.clear(); stankt.add(n); h.plaska(X, .02, Z, hur, fart); };      // varje frukt stänker en gång när den faller i och en gång när den tas
   return { uppdatera(t, { p, stod }) {

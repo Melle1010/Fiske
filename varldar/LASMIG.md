@@ -26,6 +26,8 @@ Tills dess är den osynlig för spelarna, även om koden är ute. Ordningen är 
 4. `python3 dashboard/bygg.py`.
 5. Lägg ut servern, sedan dashboarden, och sist spelet (main).
 
+Världen ska också ha egna saker till båten, som låses upp där: en lista i `prototyp/batvarldar.js` med samma pokaler, bossar och sagofiskar som i världens filer (`batdesign/LASMIG.md`, *Varje värld har egna saker*). `node test/batvarldar.js` säger till om något saknas.
+
 ## Filerna i `prototyp/varldar/<id>/`
 
 Varje fil anropar `VARLD.lagg('<id>', { ... })`. De laddas i den här ordningen, före spelets egna filer.

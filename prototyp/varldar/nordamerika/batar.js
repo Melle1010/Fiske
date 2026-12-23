@@ -75,7 +75,7 @@ VARLD.lagg('nordamerika', { batar: [
     text: 'En stadig arbetsbåt från Alaska, med varm styrhytt och plats för hela fångsten.',
     bygg: { farg: 0xf1efe6, list: TRALIST, listFarg: 0xb8794a, lack: { rough: .4, coat: .5 }, monster: '#26618f', klink: 0, form: { smal: [.03, .2], bak: [.03, .06], fram: [.06, .3] },
       malning(x, W, H) { x.fillStyle = '#f1efe6'; x.fillRect(0, 0, W, H); x.fillStyle = '#26618f'; x.fillRect(0, H * .02, W, H * .2); x.fillStyle = '#b8372c'; x.fillRect(0, H * .84, W, H * .16); x.fillStyle = '#1b2a36'; x.fillRect(0, H * .8, W, H * .04); },
-      plats: { trofe: [[2.02, 0, .5], [-1.9, .5, .3], [-1.9, -.5, .2]], fyr: [-1.86, .02], fika: [-.44, .5], hav: [-.6, .5, -.66, .1], burk: .66, livboj: .8, blommor: .7, ankare: .585 },
+      plats: { trofe: [[2.02, 0, .5], [-1.9, .5, .3], [-1.9, -.5, .2]], fyr: [-1.86, .02], fika: [-.44, .5], hav: [-.6, .5, -.66, .1], toft: [-.4, -.42], burk: .66, livboj: .8, blommor: .7, ankare: .585 },
       delar(D) {
         const vit = D.mat('malat', 0xf4f2ea), bla = D.mat('farg', 0x26618f), ek = D.mat('tra', 0xa4693a), stal = D.mat('metall'), svart = D.mat('jarn'), orange = D.mat('malat', 0xf0762a), tak = D.mat('malat', 0x26618f), rep = D.mat('rep');
         // styrhytten: lutande framrutor, tak med kant och en list i båtens färg
@@ -99,7 +99,7 @@ VARLD.lagg('nordamerika', { batar: [
     text: 'Skovelhjulet dunkar och ångvisslan ekar över floden. Hela Södern vinkar.',
     bygg: { farg: 0xf6f3ea, list: TRALIST, listFarg: 0xf6f3ea, listMatt: 0, lack: { rough: .4, coat: .5 }, monster: '#b23329', form: { smal: [.02, .06], bak: [.01, .02], fram: [.05, .24] },
       malning(x, W, H) { x.fillStyle = '#f6f3ea'; x.fillRect(0, 0, W, H); x.fillStyle = '#a92f27'; x.fillRect(0, H * .5, W, H * .5); x.fillStyle = '#d9a441'; x.fillRect(0, H * .44, W, H * .04); },
-      plats: { trofe: [[2.02, 0, .5], [-.4, .7, .5], [-.4, -.7, .4]], fyr: [1.86, -.36], fika: [.42, .34], hav: [.9, .32, .5, .4], burk: .66, livboj: .62, blommor: .71, ankare: .585, flagga: [-1.42, .4], mas: [-.6, .6] },
+      plats: { trofe: [[2.02, 0, .5], [-.4, .7, .5], [-.4, -.7, .4]], fyr: [1.86, -.36], fika: [.42, .34], hav: [.9, .32, .5, .4], toft: [1.0, -.02], burk: .66, livboj: .62, blommor: .71, ankare: .585, flagga: [-1.42, .4], mas: [-.6, .6] },
       delar(D) {
         const vit = D.mat('malat', 0xf6f3ea), rod = D.mat('farg', 0xb23329), rott = D.mat('malat', 0xb23329), guld = D.mat('guld', 0xe8b45a), svart = D.mat('malat', 0x1c1f24), ek = D.mat('lack', 0x8a4a22), ruta = D.mat('ruta', 0x4a6a7a), dack = D.mat('plank', 0xd2a474), lampa = D.mat('lampa', 0xffdf9a), ram = { ram: ek, glas: ruta, mellan: 9, karm: 2.4 };
         // två våningar med rundade hörn, och ett däck som skjuter ut runt varje

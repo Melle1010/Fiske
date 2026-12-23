@@ -47,7 +47,9 @@ function stiltext(kod) {
   ut.push(stilnamn('farg', farg) + (monster !== 'inget' ? ', mönster ' + stilnamn('monster', monster) : '') + (flagga !== 'ingen' ? ', flagga ' + stilnamn('flagga', flagga) : ''));
   if (n('trofe', t)) ut.push('Troféer: ' + n('trofe', t)); if (n('pryl', p)) ut.push('Prylar: ' + n('pryl', p)); return ut.join('. ');
 }
-const LASTA = Object.entries(SPEL.batstil).flatMap(([typ, l]) => l.filter(x => x[2]).map(x => [typ + '-' + x[0], `${x[1]} (${DELAR[typ]})`])), batsaken = id => id === '*' ? 'allt' : (LASTA.find(x => x[0] === id) || [])[1] || id;
+const LASTA = Object.entries(SPEL.batstil).flatMap(([typ, l]) => l.filter(x => x[2]).map(x => [typ + '-' + x[0], `${x[1]} (${DELAR[typ]})`, x[3] || 'norden'])), batsaken = id => id === '*' ? 'allt' : (LASTA.find(x => x[0] === id) || [])[1] || id;
+// "2 av 64 saker upplåsta". Varje ny värld har egna saker, och de räknas när spelaren har varit där, precis som i spelet (synlig() i batstil.js)
+const batsakerna = d => { const har = d.batupp || [], i = varitI(d); return `${har.length} av ${LASTA.filter(x => i.includes(x[2]) || x[2] === 'norden' || har.includes(x[0])).length} saker upplåsta`; };
 const handlaren = n => `nivå ${n} (${(SPEL.handlare[n] || ['?'])[0]})`;
 // världen som gåvan hör till: den som är vald, annars den som saken, området, fisken eller bossen finns i. '' = var spelaren än är. Samma regler som gavansVarld i server/src/varldar.js
 const gavansVarld = g => g.varld || (g.sak && g.typ !== 'batsak' ? varldFor(g.sak) : g.omrade && g.typ !== 'event' ? omrVarld(g.omrade) : g.sp || g.fisk || g.boss ? varldFor(g.sp || (g.fisk || [g.boss])[0]) : g.saga && !['slump', 'alla', 'ingen'].includes(g.saga) ? varldFor(g.saga) : '');

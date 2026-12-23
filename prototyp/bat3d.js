@@ -64,10 +64,12 @@ const FARG = {
 const FRAN = 2.35, LANGD = 4.7;             // fören och hela sträckan i meter
 const SVEP = `uniform float uSvep;float svepet(float x){return smoothstep(-.012,.012,uSvep*1.12-(${FRAN.toFixed(2)}-x)/${LANGD.toFixed(2)}-.04);}
 float frontljus(float x){float d=uSvep*1.12-(${FRAN.toFixed(2)}-x)/${LANGD.toFixed(2)}-.04;return uSvep<1.?exp(-d*d*900.):0.;}`;
-// norrsken och pärlemor: färgen ändras med vinkeln man tittar från
+// pärlemor (1), norrsken (2), morfoblå (3) och svart pärla (4): färgen ändras med vinkeln man tittar från
 const SKIMMER = `vec3 skimra(vec3 bas,float typ,float nv,vec3 p){
   if(typ<.5)return bas;float k=nv*.9+p.x*.16+p.y*.35;
   if(typ<1.5)return mix(bas,.5+.5*cos(6.2832*(vec3(.0,.33,.67)+k*1.15)),.34);
+  if(typ>3.5)return bas*.7+(.5+.5*cos(6.2832*(vec3(.12,.36,.62)+k*1.1)))*vec3(.10,.115,.13)*(.35+.65*(1.-nv));
+  if(typ>2.5){float g=.5+.5*sin(k*6.4+1.2);return bas*mix(.3,1.15,g)+vec3(.02,.3,.5)*g*g*g;}
   vec3 a=vec3(.02,.09,.16),b=vec3(.06,.85,.52),c=vec3(.42,.16,.86);float s=.5+.5*sin(k*7.5),t=.5+.5*sin(k*5.1+1.7);return a+b*s*s*.85+c*t*t*.7;}`;
 function malbar(mat, delen) {               // delen: 'skrov' (bilden med mönster) eller 'inne' (målas där ytan säger det)
   mat.onBeforeCompile = s => {

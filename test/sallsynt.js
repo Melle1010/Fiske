@@ -49,7 +49,7 @@ const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')
   const gammalt = { pengar: 5000, hink: [{ uid: 1, sp: 'abborre', storlek: 'stor', look: 'guldig', orig: 'vild', kg: 1.4, pris: 95, t: 1 }], idx: { abborre: post, mort: post }, kombo: {}, uid: 5, utr: { ager: ['bambu', 'glasfiber', 'mask', 'traeka'], spo: 'glasfiber', bete: 'mask', bat: 'traeka' } };
   const [ny, gam] = await Promise.all([oppna(), oppna(gammalt)]);
 
-  const [nyB, nyS, nyG, gamB, gamS] = await Promise.all([andel(ny, 'bambu', 'mask'), andel(ny, 'legend', 'lysbete'), andel(ny, 'bambu', 'mask', { niva: 'guld', tur: 3.45, storlek: 1.84, napp: 1.61 }), andel(gam, 'bambu', 'mask'), andel(gam, 'legend', 'lysbete')]);
+  const [nyB, nyS, nyG, gamB, gamS] = await Promise.all([andel(ny, 'bambu', 'mask'), andel(ny, 'legend', 'lysbete'), andel(ny, 'bambu', 'mask', { niva: 'guld', tur: 3.8, storlek: 2.02, napp: 1.77 }), andel(gam, 'bambu', 'mask'), andel(gam, 'legend', 'lysbete')]);
   for (const x of [nyB, nyS, nyG, gamB, gamS]) assert.strictEqual(x[2], 0);
   assert(nyB[0] > .02 && nyB[0] < .06, 'nytt spel, början: ' + nyB); assert(gamB[0] > .24 && gamB[0] < .31, 'gammalt spel, början: ' + gamB); assert(nyB[1] < gamB[1], 'färre ovanliga arter i början');
   assert(Math.abs(nyS[0] - gamS[0]) < .015, `lika i slutet: ${nyS} och ${gamS}`); assert(nyG[0] > nyB[0] * 3, 'guldplatser är mycket bättre redan i början: ' + nyG);

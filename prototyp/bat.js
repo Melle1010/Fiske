@@ -489,6 +489,7 @@ function hugg() {               // spelaren trycker när det nappar
     const om = F.omradeVid(bat.x, bat.y), antal = F.antalFiskar ? F.antalFiskar(u.spo, u.bete) : 1;
     fiske.fangster = Array.from({ length: antal }, () => F.rollCatch(om, u.spo, u.bete, fiske.plats))
       .map(x => ({ f: x, n: F.niva(x), okand: !F.S.idx[x.sp] })).sort((a, b) => a.n - b.n || a.f.pris - b.f.pris);   // bästa fisken sist. okand = arten finns inte i indexet än: siluetten blir svart med ett frågetecken
+    if (window.Platsbonus) window.Platsbonus.ge(fiske.fangster.map(x => x.f), fiske.plats);      // områdena med eget vatten
     if (window.Lycka) window.Lycka.ge(fiske.fangster.map(x => x.f));                    // liveeventet Lyckopriser
     if (window.Regnbonus) window.Regnbonus.ge(fiske.fangster.map(x => x.f), fiske.kast);
     F.exaktVarde(fiske.fangster.map(x => x.f));                                        // en fisk från dashboarden med bestämt värde är värd precis det
@@ -550,6 +551,7 @@ function uppdateraFiske(dt, t) {
     case 'haj': window.Haj.steg(tFore, f.t); if (f.t > f.langd) { byt('sitter'); visaKort(); } break;
     case 'boss': if (window.Boss.steg(dt)) {   // bossen är uppe: ett vanligt fångstkort
       const F = API(), b = window.Boss.nu, x = b.saga ? F.sagoFisk(b.boss, !b.gast && b.id) : F.bossFisk(b.boss, b.id, b.niva), P = F.S.profil || {};
+      if (window.Platsbonus) window.Platsbonus.ge([x], f.plats);                        // en sagofisk som nappade i ett område
       if (window.Lycka) window.Lycka.ge([x], window.Boss.slump('lycka' + (b.gast ? F.S.sagaNu && F.S.sagaNu.fro : b.id + (P.id || P.start))));
       if (window.Regnbonus) window.Regnbonus.ge([x], f.kast);
       f.fangst = x; f.fangster = [{ f: x, n: F.niva(x) }]; f.boss = true; byt('sitter'); visaKort();
@@ -582,9 +584,12 @@ function ritaKnapp() {
   // Kasta-knappen byter utseende för att platsen blev bättre/sämre: ett lågt, diskret ljud för den nya looken
   if (lage === 'kasta' && knappLage.startsWith('kasta')) { const F = API(); if (F && F.LJ && F.LJ.plats) F.LJ.plats(niva); if (niva !== 'vanlig' && window.VIBRATION) window.VIBRATION.plats(niva); }
   knappLage = lage + niva;
-  knapp.className = 'knapp bat-kasta ' + lage + (lage === 'kasta' ? ' plats-' + niva + (pl && pl.kust && niva === pl.kust.sort ? ' plats-kust' : '') : '');
-  if (lage === 'napp') knappTxt.innerHTML = FISKIKON;   // "Dra upp!" visas som en fisk
-  else knappTxt.textContent = { dold: '', kasta: 'Kasta', vantar: 'Vänta' }[lage];
+  const andra = () => {
+    knapp.className = 'knapp bat-kasta ' + lage + (lage === 'kasta' ? ' plats-' + niva + (pl && pl.kust && niva === pl.kust.sort ? ' plats-kust' : '') : '');
+    if (lage === 'napp') knappTxt.innerHTML = FISKIKON;   // "Dra upp!" visas som en fisk
+    else knappTxt.textContent = { dold: '', kasta: 'Kasta', vantar: 'Vänta' }[lage];
+  };
+  if (window.KNAPPBYTE) window.KNAPPBYTE.byt(andra); else andra();      // mjuk övergång mellan Kasta, Vänta och fisken (knappbyte.js)
   knapp.setAttribute('aria-label', { dold: '', kasta: 'Kasta', vantar: 'Vänta', napp: 'Dra upp' }[lage]);
   knapp.setAttribute('aria-hidden', lage === 'dold');
   knapp.tabIndex = lage === 'dold' ? -1 : 0;
@@ -1066,19 +1071,26 @@ let fore = performance.now(), varAktiv = false;
 let ritadVid = -1, kortSedan = 0;
 const lager = document.getElementById('lager');
 function ritaNu(n) { ritadVid = n; const t = n / 1000; ritaVatten(t); ritaOverlay(t); }
-// Medan ett fångstkort är öppet är allt bakom det kraftigt suddigt. Då räcker det att rita bakgrunden ungefär 20 gånger per
-// sekund (det syns inte), och telefonen kan lägga kraften på kortets animationer. Används även av 3D-vyn (pov3d.js).
-// Medan mynt faller (varde.js), pokalerna flyger (pokalbonus.js) eller konfetti sprakar (app.js) står bakgrunden helt still: en enda bild av 3D-vyn kan ta längre tid
-// än två bildrutor på en telefon, och då hackade mynten varje gång den ritades.
+// Medan ett kort är öppet är allt bakom det kraftigt suddigt. Då står bakgrunden still (det syns inte), så att telefonen kan lägga kraften
+// på kortets animationer: en enda bild av 3D-vyn kan ta längre tid än två bildrutor. Används även av 3D-vyn (pov3d.js).
+// Är världen bakom inte suddig (sagofiskarna, saga.css) ritas den ungefär 20 gånger per sekund, men inte medan mynt faller (varde.js),
+// pokalerna flyger (pokalbonus.js) eller konfetti sprakar (app.js). De första 400 ms ritas allt som vanligt, medan suddet tonas fram.
+const suddigt = () => [...lager.children].some(k => k.classList.contains('skym') && !k.classList.contains('saga-in'));
 function bakomKort(n, senast) {
   if (!lager || !lager.firstElementChild) { kortSedan = 0; return false; }
+  if (window.Platsbonus && window.Platsbonus.igang) return true;      // detsamma medan dropparna faller (platsbonus.js)
   if (!kortSedan) kortSedan = n;
-  return n - kortSedan > 400 && (n - senast < 45 || !!(window.Varde && window.Varde.igang) || !!(window.Pokalbonus && window.Pokalbonus.igang) || !!(window.SPEL && window.SPEL.sprakar));
+  return n - kortSedan > 400 && (suddigt() || n - senast < 45 || !!(window.Varde && window.Varde.igang) || !!(window.Pokalbonus && window.Pokalbonus.igang) || !!(window.SPEL && window.SPEL.sprakar));
 }
+// vrids telefonen eller kommer man tillbaka till spelet kan bilden bakom kortet vara tom: då ritas den om en stund
+for (const [o, h] of [[window, 'resize'], [document, 'visibilitychange']]) o.addEventListener(h, () => { kortSedan = 0; });
+// I de andra flikarna finns inget att räkna ut här. Då sover slingan (och den i pov3d.js), så att telefonen slipper arbeta i varje bild
+function vackSlinga(f) { let sover = false; new MutationObserver(() => { if (sover && vy.classList.contains('aktiv')) { sover = false; requestAnimationFrame(f); } }).observe(vy, { attributes: true, attributeFilter: ['class'] }); return () => { sover = true; }; }
+const sov = vackSlinga(slinga);
 function slinga(n) {
-  requestAnimationFrame(slinga);       // först, så att spelet rullar vidare även om något går fel i en bild
-  const dt = Math.min(.05, (n - fore) / 1000); fore = n;
   const aktiv = vy.classList.contains('aktiv');
+  if (aktiv || varAktiv) requestAnimationFrame(slinga); else return sov();       // först, så att spelet rullar vidare även om något går fel i en bild
+  const dt = Math.min(.05, (n - fore) / 1000); fore = n;
   if (aktiv && !varAktiv) redo = storlek();
   varAktiv = aktiv;
   if (aktiv) {
@@ -1106,7 +1118,7 @@ function akTill(x, y) {
 function klar() {
   return ritadVid >= 0 && !!(window.UPPLASNING && window.UPPLASNING.sparrar.length) && [...Object.values(KARTBILD), ...window.KartNatur.bilder, ...Object.values(GBILD), ...Object.values(HANDER), ...spoBilder(), batIm(batNu(), minStil())].every(i => i.complete);
 }
-window.__bat = { start: START, akPos, get klar() { return klar(); }, ritaBat, gubbBild, flytta, akTill, ritaNu: n => { if (n !== ritadVid) ritaNu(n); }, bakomKort, bat, kam, fiske, fragetecken, kasta, kastSida, hugg, slutaFiska, avbrytVanta: () => { zoomKvar = 0; }, vantaOm: () => { if (zoomKvar > 0) zoomKvar = ZOOM_VANTA; }, get zoom() { return zoom; }, get zoomKvar() { return zoomKvar; }, fiskPos: FISK_POS, CM, batNu, VE, get terrBild() { const im = KARTBILD[VARLD.bild('terrang.png')]; return im && im.complete && im.naturalWidth ? im : null; }, salt: (x, y) => window.saltVid ? window.saltVid(x, y) : 0, get kortOppet() { return kortOppet; }, strand, fritt, get bojar() { return bojar; }, get spar() { return spar; }, set spar(v) { spar = v; }, get mal() { return mal; }, get vag() { return vag; }, get kastarSnart() { return kastaSen; }, planera, steg: (dt, t) => uppdatera(dt, t), get hall() { return hall; }, get splash() { return splash.length; }, gl: !!prog };
+window.__bat = { start: START, akPos, get klar() { return klar(); }, ritaBat, gubbBild, flytta, akTill, ritaNu: n => { if (n !== ritadVid) ritaNu(n); }, bakomKort, vackSlinga, bat, kam, fiske, fragetecken, kasta, kastSida, hugg, slutaFiska, avbrytVanta: () => { zoomKvar = 0; }, vantaOm: () => { if (zoomKvar > 0) zoomKvar = ZOOM_VANTA; }, get zoom() { return zoom; }, get zoomKvar() { return zoomKvar; }, fiskPos: FISK_POS, CM, batNu, VE, get terrBild() { const im = KARTBILD[VARLD.bild('terrang.png')]; return im && im.complete && im.naturalWidth ? im : null; }, salt: (x, y) => window.saltVid ? window.saltVid(x, y) : 0, get kortOppet() { return kortOppet; }, strand, fritt, get bojar() { return bojar; }, get spar() { return spar; }, set spar(v) { spar = v; }, get mal() { return mal; }, get vag() { return vag; }, get kastarSnart() { return kastaSen; }, planera, steg: (dt, t) => uppdatera(dt, t), get hall() { return hall; }, get splash() { return splash.length; }, gl: !!prog };
 // för omraden.js (spärrarna mellan områdena)
 Object.defineProperties(window.__bat, { skala: { get: () => S }, W: { get: () => W }, H: { get: () => H }, CY: { get: () => CY }, vkant: { get: () => VK }, redo: { get: () => !!D }, varld: { get: () => [KW * VE, KH * VE] }, tillVarld: { value: tillVarld } });
 })();

@@ -1,0 +1,27 @@
+/* OMRÅDESBONUSEN på fångstkortet (platsbonus.js): vattnet som sköljer över fisken, dropparna, vattnet i prisrutan och lappen +5 %.
+   Allt har också klassen plats-<sort>, som ger områdets färger: --kf färg, --km mörk kant, --kt text, --kg textens kant, --ks sken, --kb mönster (kuster.css) */
+.plats-guld{--kf:#f7b924;--km:#a86306;--kt:#4a2a00;--kg:#fff0b4;--ks:rgba(255,205,60,.9);--kb:radial-gradient(circle at 75% 72%,#fff 0 2.5px,transparent 3.5px),radial-gradient(circle at 22% 40%,#fff 0 2px,transparent 3px),linear-gradient(160deg,#ffe066,#f29a1a)}
+.plats-diamant{--kf:#9fe3ff;--km:#3f8fc0;--kt:#0b3a5c;--kg:#fff;--ks:rgba(190,238,255,.95);--kb:conic-gradient(from 20deg at 44% 52%,#f4fdff,#8fd6fa 13%,#dff6ff 14% 27%,#a9d2ff 40%,#fff 41% 55%,#8fd9f7 68%,#eafaff 69% 82%,#b5ccff 96%,#f4fdff)}
+
+/* droppen: en form (--dv) i tre lager, kanten, områdets vatten och glansen. Nederkanten är där den slår ner */
+.pt-droppe{position:absolute;width:26px;height:36px;margin:-34px 0 0 -13px;z-index:7;pointer-events:none;opacity:0;transform-origin:50% 94%;will-change:transform;filter:drop-shadow(0 2px 4px rgba(0,20,50,.35));--dv:url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 52 72%22%3E%3Cpath d=%22M26 3c5 12 22 29 22 45a22 21 0 0 1-44 0C4 32 21 15 26 3z%22/%3E%3C/svg%3E')}
+.pt-droppe>i{position:absolute;inset:0;-webkit-mask:var(--dv) center/contain no-repeat;mask:var(--dv) center/contain no-repeat}
+.pt-kant{background:linear-gradient(#fff,rgba(255,255,255,.85) 45%,var(--km))}
+.pt-droppe>.pt-fyll{inset:3px 2.6px 2.4px;background:radial-gradient(circle at 34% 58%,rgba(255,255,255,.55),transparent 42%),var(--kb),var(--kf)}
+.pt-droppe>.pt-glans{-webkit-mask:none;mask:none;background:url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 52 72%22%3E%3Cpath d=%22M13 46c1-7 5-13 9-18-1 7-3 11-3 19 0 7-6 6-6-1z%22 fill=%22%23fff%22 opacity=%22.92%22/%3E%3Cpath d=%22M30 62c6-1 10-5 11-11%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%223%22 stroke-linecap=%22round%22 opacity=%22.6%22/%3E%3C/svg%3E') center/contain no-repeat}
+.pt-skvatt{position:absolute;width:54px;height:36px;margin:-32px 0 0 -27px;z-index:7;pointer-events:none;opacity:0;transform-origin:50% 90%;background:linear-gradient(#fff,var(--kf) 75%);-webkit-mask:var(--sv) center/contain no-repeat;mask:var(--sv) center/contain no-repeat;animation:rb-skvatt .46s ease-out;--sv:url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 60 40%22%3E%3Cpath d=%22M27 36c1-10 1-17 3-25 2 8 2 15 3 25zM18 36c-1-9-4-15-9-21 9 5 14 12 16 21zM42 36c1-9 4-15 9-21-9 5-14 12-16 21zM11 36c-2-5-5-8-10-10 8 0 14 4 17 10zM49 36c2-5 5-8 10-10-8 0-14 4-17 10z%22/%3E%3Ccircle cx=%2230%22 cy=%225%22 r=%222.6%22/%3E%3Ccircle cx=%227%22 cy=%229%22 r=%222%22/%3E%3Ccircle cx=%2253%22 cy=%228%22 r=%222.3%22/%3E%3Cellipse cx=%2230%22 cy=%2236%22 rx=%2221%22 ry=%223%22/%3E%3C/svg%3E')}
+
+/* områdets vatten med en vågig överkant, som glider åt sidan: i prisrutan bakom ordet och siffran, och över fisken */
+.pt-vatten{position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none}
+.pt-vatten>i{position:absolute;inset:0;transform:translateY(125%)}
+.pt-vag{position:absolute;left:0;width:calc(100% + 60px);top:-7px;height:calc(100% + 40px);background:linear-gradient(rgba(255,255,255,.75),transparent 9px),var(--kb),var(--kf);--vm:url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 60 8%22 preserveAspectRatio=%22none%22%3E%3Cpath d=%22M0 4C10 4 10 0 20 0S35 8 45 8 52 4 60 4V8H0z%22/%3E%3C/svg%3E');-webkit-mask:var(--vm) 0 0/60px 8px repeat-x,linear-gradient(#000 0 0) 0 7px/100% 100% no-repeat;mask:var(--vm) 0 0/60px 8px repeat-x,linear-gradient(#000 0 0) 0 7px/100% 100% no-repeat}
+.pt-vatten .pt-vag{opacity:.35;animation:rb-vag 1.7s linear infinite}
+.fangst.ljus .pt-vatten .pt-vag{opacity:.62;background:linear-gradient(rgba(255,255,255,.6),transparent 9px),linear-gradient(rgba(0,14,34,.5) 0 0),var(--kb),var(--kf)}      /* kort med ljus text: mörkare vatten */
+.pt-vata{position:absolute;inset:0;overflow:hidden;pointer-events:none;-webkit-mask:var(--img) center/contain no-repeat;mask:var(--img) center/contain no-repeat}
+.pt-vata .pt-vag{opacity:.66;transform:translateY(112%)}
+
+/* lappen har områdets färger, med en droppe som ikon */
+.pt-lapp .rb-plats{color:var(--kt);text-shadow:0 0 2px var(--kg),0 0 3px var(--kg),0 1px 1px var(--kg);background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,0) 55%),var(--kf);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.55),0 0 0 1px var(--km),0 1.5px 0 1px var(--km)}
+.pt-mork .rb-plats{background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,0) 55%),var(--km);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.4),0 0 0 1px var(--kf),0 1.5px 0 1px var(--km)}
+.pt-lapp .rb-plats::before{background:var(--kt);-webkit-mask:var(--dv) center/contain no-repeat;mask:var(--dv) center/contain no-repeat;--dv:url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 20 28%22%3E%3Cpath d=%22M10 1c2 5 9 11 9 17.5a9 9 0 0 1-18 0C1 12 8 6 10 1z%22/%3E%3C/svg%3E')}
+@media (prefers-reduced-motion:reduce){.pt-vag{animation:none!important}}

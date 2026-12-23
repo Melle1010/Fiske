@@ -24,9 +24,10 @@ Designen är inte spikad än. Just nu finns en prototyp för att prova fiskarna,
 | `batdesign/` | Båtens utseende: hur det fungerar, vilka filer det är och hur man lägger till något. Film och skärmbilder. Se `batdesign/LASMIG.md`. |
 | `samlingar/` | Film och skärmbilder på pokalerna för hela samlingar. |
 | `pokalbonus/` | Bild och film på hur pokalerna höjer priset på fångstkortet. |
+| `knappbyte/` | Film och bild på hur Kasta, Vänta och den gula fiskknappen går över i varandra. |
 | `pengahog/` | Film och skärmbilder på pengahögen som visar vad en fisk är värd. |
 | `balans/` | Simuleringen som räknar ut speltiden och hur ofta man får sällsynta fiskar (`simulera.js`), samt film och bilder på den nya balansen, se "Från början till slut". |
-| `akvarium/` | Programmet som gör bilderna till akvariet (`rita_tank.py`, körs i Blender): väggen bakom, gräset på var sida och stenarna framför, var för sig så att fiskarna simmar mellan dem. Bilderna ligger i `prototyp/img/tank/`. |
+| `akvarium/` | Programmet som gör sakerna i akvariet (`rita_tank.py`, körs i Blender): växterna, stenarna, roten, skattkistan, filtret, sanden och bänken. Bilderna ligger i `prototyp/img/tank/`. Film och skärmbilder på akvariet. Se "Akvariet". |
 | `faglar/` | Programmet som bygger svanen, svanungen och måsen i 3D och tar bilderna av dem till kartan, se "Väder och liv på sjön". |
 | `butik/` | 3D-modellerna av betena (`beten.js`) och skriptet som tar deras bilder till butiken (`bilder.cjs`), samt skärmbilder. |
 
@@ -41,7 +42,7 @@ Designen är inte spikad än. Just nu finns en prototyp för att prova fiskarna,
 - **Testa**: välj exakt vilken fisk och variant du vill se.
 - **Inloggning**: första gången väljer man ett namn och ett lösenord, och sedan kan man spela samma spel på telefonen och datorn (`prototyp/konto.js`, servern i `server/src/konton.js`). Logga ut finns i profilen. Se Kontona i `server/LASMIG.md`. Test: `node test/konto.js`. Man spelar på en enhet i taget: öppnar man spelet på datorn sparar telefonen det sista och pausar. Har man spelat på båda utan nät slås spelen ihop (`prototyp/slaihop.js`, `node test/slaihop.js`).
 - **Båt**: sjön sedd uppifrån, tryck på vattnet så åker båten dit. Vid en låst sjö visar fiskekortet en bild av sjön, fiskarna som man inte har än och vad som krävs (`omraden.js`). I ett helt nytt spel visar en hand var man ska trycka: på vattnet, på Kasta och på den gula knappen när det nappar. När den första fisken är på väg upp är den borta för alltid (`hand.js`, `S.hand`). Handen är en 3D-bild med skuggan för sig: ändra formen i `prototyp/verktyg/rita_hand.js` och kör den. Test: `node test/hand.js`.
-- **Medan man fiskar** är flikarna och pengarna undan och Vänta är en genomskinlig knapp, så att hela vyn syns (`fritt()` i `pov3d.js`).
+- **Medan man fiskar** är flikarna och pengarna undan och Vänta är en genomskinlig knapp, så att hela vyn syns (`fritt()` i `pov3d.js`). Kasta, Vänta och den gula fiskknappen går mjukt över i varandra (`knappbyte.js`): en kopia av den gamla knappen tonas bort medan båda rör sig till den nya platsen. Den riktiga knappen går att trycka på hela tiden. Ändras hur knappen ser ut i ett läge räcker det att ändra CSS:en. Test: `node test/knappbyte.js`.
 
 `node test/menyer.js` provar fiskekortet på alla skärmar, butiken, Index och den fria vyn.
 
@@ -149,11 +150,11 @@ Då och då växer det fram ett område längs en strand där en viss sorts fisk
 | Kungsviken | Kunglig | röd sammet med guld och kronor |
 
 - Fisken lottas precis som vanligt. Sedan får den ibland områdets egenskap (`andel` i `SORTER`, `prototyp/kuster.js`), men bara om den är finare än den som lottades. Ett område kan alltså aldrig göra en fisk sämre. Ju finare egenskap, desto ovanligare område och desto lägre andel.
-- Var och när de kommer räknas ut ur klockan, så alla spelare ser samma och ingen server behövs. Varje sjö har en eller två platser (`SAMTIDIGT`), och på varje kommer det ett nytt område ungefär var artonde minut (`PASS`) som ligger kvar i 6 till 9 minuter. Det försvinner aldrig medan båten ligger där.
+- Var och när de kommer räknas ut ur klockan, så alla spelare ser samma och ingen server behövs. Varje sjö har en eller två platser (`SAMTIDIGT`), och på varje kommer det ett nytt område ungefär var 26:e minut (`PASS`) som ligger kvar i 6 till 9 minuter. Det försvinner aldrig medan båten ligger där.
 - Ett område räcker till 3–6 fångster för varje spelare (`FANGSTER`) och drar ihop sig mot båten för varje. Det som är uppfiskat minns i `localStorage` under `fiske-kuster`, inte i det sparade spelet.
 - På natten (`dygn.js`) mörknar områdena som allt annat, men sorterna med `lyser: true` i `SORTER` (till exempel mareld, runor och månen) syns nästan lika starkt som på dagen: [så ser alla ut på natten](kuster/pa-natten.jpg).
 - Guld- och diamantplatserna (nedan) går före: där en sådan ligger kommer inget kustområde. Växer den fram där båten redan ligger i ett område gäller båda, och knappen visar guld eller diamant.
-- Ungefär 6,5 % av kasten hamnar i ett kustområde, nästan lika många som på guld (7,4 %) (`node server/kusttest.mjs`). Speltiden med och utan: `node balans/simulera.js 100` och `KUST=0 node balans/simulera.js 100`.
+- Ungefär 4,3 % av kasten hamnar i ett kustområde, nästan lika många som på guld (5,1 %) (`node server/kusttest.mjs`). Alla områdena, även guld och diamant, är sedan 2026-12-23 en tredjedel färre än de var från början men ungefär 10 % bättre. Fiskarna därifrån är dessutom värda 5 % mer (se Områdesbonusen). Speltiden med och utan: `node balans/simulera.js 100` och `KUST=0 node balans/simulera.js 100`.
 - Melvin ser dem i dashboarden och kan lägga ut egna där.
 - Prova: skriv `Kuster.prova('frusen')` i webbläsarens konsol, så läggs ett på den närmaste stranden. Namnen på sorterna står i `SORTER`.
 
@@ -225,6 +226,17 @@ Alla fiskar som fångas medan det regnar är värda 20 % mer (`BONUS` i `prototy
 - På fångstkortet räknas priset först upp till värdet utan regn. Sedan faller fyra droppar ner i prisrutan, och varje droppe höjer lappen bredvid ordet Värd med 5 % och lyfter priset en bit, tills det står +20 %. Pengahögen följer med, så dess final kommer efter den sista droppen. Trycker man på Behåll eller Sälj innan dess får man alltid hela värdet.
 - Dashboarden visar när det regnar nästa gång, och loggen vilka fiskar som är fångade i regn.
 - Ungefär en fisk av sju fångas i regn, så i längden ger bonusen ungefär 3 % mer pengar. Räkna utan: `REGN=0 node balans/simulera.js 15`. Test: `node test/regnbonus.js`.
+
+## Områdesbonusen
+
+Alla fiskar som fångas i ett område med eget vatten är värda 5 % mer (`BONUS` i `prototyp/platsbonus.js`). Det gäller de 18 sorternas kustområden och guld- och diamantplatserna, i alla världar, alla fiskar på samma kast och en sagofisk som nappar där. Ligger båten i ett kustområde och på en guldplats samtidigt är det ändå en bonus. Bossarna får den inte.
+
+![Fyra områden, med vattnet över fisken och dropparna på väg ner i priset](platsbonus/fyra-omraden.jpg)
+
+- Den läggs på när fisken är uppe (`ge()`, anropas i `bat.js`), efter pokalerna men före Lyckopriser och regn. `f.vatten` finns bara tills fångstkortet har visats, så den sparas inte.
+- På fångstkortet är fisken blöt av områdets vatten: en våg sköljer upp över den och rinner av, den skakar till, och fem droppar faller från magen ner i prisrutan. Varje droppe höjer lappen bredvid ordet Värd med 1 % och lyfter priset en bit, tills det står +5 %. Dropparna, vågen, stänket, vattnet i rutan och lappen har områdets egna färger och mönster (`--kf`, `--kb` och de andra i `kuster.css` och världarnas `stil.css`), så en ny sort får sin egen animation av sig själv.
+- Är fisken värd mer av flera skäl spelas bonusarna upp efter varandra: pokaler, område, Lyckopriser, regn.
+- Speltiden med och utan: `node balans/simulera.js 20` och `PLATSBONUS=0 node balans/simulera.js 20`. Test: `node test/platsbonus.js`.
 
 ## Pengahögen
 
@@ -355,6 +367,7 @@ Varje boss finns i tre nivåer (`NIVAER` i `prototyp/boss.js`, `"niva": 1`, `2` 
 
 - Allt ljud görs av webbläsaren i `prototyp/ljud.js`, det finns inga ljudfiler. Nya ljud läggs där.
 - På dator är allt ljud 20 % av vad det är på telefon och surfplatta (`STYRKA`). Ett litet fönster på datorn räknas fortfarande som dator, och en iPad med mus räknas som surfplatta.
+- Ljudet när man kämpar med fisken (`drill`) är 35 % lägre än det var från början, på alla enheter. `medStyrka(0.65, …)` sänker allt i ett ljud på en gång.
 - `node test/ljud.js` provar styrkan på alla sorters enheter, och att inget ljud spelas utanför `ljud.js`.
 
 ## Liggande läge
@@ -433,6 +446,19 @@ Båtvyn ser ut som ett flygfoto av samma värld som 3D-vyn. Allt är bara utseen
 - Tills bilderna är hämtade, eller om det inte går att hämta dem, visas vatten och land utan träd. Spelet fungerar ändå.
 - `node test/karta.js` kontrollerar bilderna, att kartan ritas utan fel, även utan bilder, och att den kommer tillbaka när telefonen har tömt grafikminnet.
 
+## Akvariet
+
+Fliken Akvarium visar ett glasakvarium med lampa som står på en bänk i ek. Fiskarna är i 3D och simmar mellan växterna, roten och skattkistan.
+
+- Allt innanför glaset ritas av `prototyp/akvarietank.js`. Sakerna är platta bilder på olika djup, och kameran rör sig lite i sidled och när man rullar, så att det syns att tanken är djup. `PLATS` bestämmer vad som står var, i alla tankar från en liten telefon till en dator.
+- Fiskens kropp byggs av samma bild som på korten: för varje kolumn blir den täckande delen en oval, och fenorna en tunn skiva i mitten. Ryggraden böjer sig i en våg bakåt, och stjärten släpar efter när fisken vänder.
+- Fiskarna väljer den väg där de är minst i vägen för varandra, och glider undan i höjdled när två möts (`nyttMal()` och `simma()`), så att alla syns även i en full tank.
+- Utseendena (guldig, regnbåge, zebrarandig och så vidare) läses ur css:en för korten (`malaFisk()`), så ett nytt utseende eller en ny värld fungerar av sig själv.
+- Lampan, glaset, bänken och skylten är vanlig css (`prototyp/akvarium.css`). Bänken går från kant till kant (`--kv` och `--kh`). På natten i spelet blir rummet mörkt och akvariet lyser upp väggen (`--natt`).
+- Saknar telefonen WebGL ritas en enklare tank med samma saker (`enkel()`). Slänger telefonen grafikminnet byggs allt upp igen.
+- Nya saker i tanken: lägg till en funktion i `SAK` i `akvarium/rita_tank.py`, kör den, och klistra in tabellen den skriver ut i `SAKER`. Ställ ut saken i `PLATS`.
+- `node test/akvarium.js` provar fiskarna, trycken, alla skärmstorlekar, natten, tanken utan WebGL och att inget ritas när man är i en annan flik. Prova själv i konsolen: `Akvarium.tank.prov`.
+
 ## Prestanda
 
 - Vattenshadern (`prototyp/bat.js`) räknar bara det som syns i varje pixel. Lägger du till något: sätt det i en `if` där det annars blir noll.
@@ -442,7 +468,13 @@ Båtvyn ser ut som ett flygfoto av samma värld som 3D-vyn. Allt är bara utseen
 - Skogen i 3D-vyn är delad i 16 tårtbitar runt båten, och bara de som syns ritas. Träd som är helt skymda av andra träd tas bort när man lägger sig på ett nytt ställe (`N.blick` och `N.valj` i `prototyp/natur.js`), och de närmaste ritas först så att det bakom dem inte räknas i onödan.
 - `prototyp/tre.js` är three.js med bara de delar som används. Använder `pov3d.js` något nytt ur `THREE`: kör `sh prototyp/verktyg/bygg_tre.sh`.
 - `prototyp/stod.js` lägger till sådant som saknas i äldre webbläsare (t.ex. iOS 15).
-- Akvariet: det som rör sig flyttas med `transform` i egna lager, och filter ligger innanför på sådant som står still. Medan man rullar pausas korteffekterna (klassen `rullar`).
-- Fångstkortet: bakom det suddiga ritas båtvyn eller 3D-vyn bara ungefär 20 gånger per sekund, och inte alls medan mynt faller eller konfetti sprakar (`bakomKort()` i `prototyp/bat.js`). En enda bild av 3D-vyn kan ta längre tid än två bildrutor på en telefon, så annars hackar det som rör sig framför. Lägger du till något nytt som rör sig mycket på kortet: låt `bakomKort()` känna till det.
+- Akvariet är en enda WebGL-canvas (`prototyp/akvarietank.js`) med omkring 35 små utritningar per bild, och det ritas bara när tanken syns på skärmen. Medan man rullar pausas effekterna på korten under den (klassen `rullar`).
+- **Animera bara `transform` och `opacity`** på fiskarna, korten och knapparna. Dem flyttar grafikkortet utan att något ritas om. Animeras `background-position`, `box-shadow`, `drop-shadow`, `blur` eller en egen variabel ritas bilden om i varje bildruta, och med en hink full av sällsynta fiskar laggar det. Ett sken som sveper är därför ett eget lager (`::before`) som är tre gånger så brett och flyttas, och en kant som skiftar färg är två lager som tonas i varandra. Det gäller även `stil.css` i de andra världarna. `node test/effekter.js` säger till om något ritas om (behöver Playwright).
+- Korten med lysande kant (nivå 5 och 6) ligger i en ram, `.post-ram` (`kortRam()` i `prototyp/app.js`), för skenet runt kortet får inte ligga i själva kortet. Fångstkortets vridande kant och strålar är `.kant` och `.kbotten` (`prototyp/fx.css`).
+- Kort i Hinken och Akvariet som är utanför skärmen står still (klassen `utom`), och alla står still medan ett kort eller fiskhandlaren ligger över (klassen `vilar`).
+- Slingorna i `bat.js`, `pov3d.js` och `akvarium.js` sover när man är i en annan flik (`vackSlinga()` i `prototyp/bat.js`), så att telefonen slipper räkna i varje bildruta. Lägger du till en ny slinga: låt den också sova.
+- Bakom ett suddigt kort står båtvyn och 3D-vyn still (`bakomKort()` i `prototyp/bat.js`). En enda bild av 3D-vyn kan ta längre tid än två bildrutor på en telefon, så annars hackar det som rör sig framför. Är det inte suddigt bakom (sagofiskarna) ritas de ungefär 20 gånger per sekund, men inte medan mynt faller eller konfetti sprakar.
+- Fiskhandlaren: bilderna av honom packas upp i förväg vid sidan av spelet, några åt gången (`packaUpp()` och `BILDER` i `prototyp/byte.js`). Får han en ny pose: lägg in bilden i `BILDER`, annars hackar det när den visas.
+- Film med före och efter: `prestanda/fler-stallen.mp4`.
 - Mynten ritas från färdiga små bilder, aldrig som former i varje bildruta. Landade mynt läggs in i högen 24 åt gången, för högens bild är stor och måste skickas om till skärmen varje gång den ändras.
 - Flikarnas bakgrund ligger i `html::before`. Använd inte `background-attachment: fixed`, för då ritas hela sidan om när man rullar.

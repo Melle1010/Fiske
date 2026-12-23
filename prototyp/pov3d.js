@@ -1152,7 +1152,10 @@ const nyaTrad = () => { const v = natur.vid(); if (v) valjSkog(v.x, v.y, v.kast)
 film = window.Film ? window.Film.bygg(THREE, { R, scene, kamera, natur, vatten, himmel, foto, spegel, terrang: () => terrang, batGrupp, egenKropp, batNr: () => batNr, batar: () => { const m = new Set(); batGrupp.traverse(o => { if (o.isMesh && o.material.uniforms && o.material.uniforms.uEgen) m.add(o.material); }); for (const a of andraMod.values()) m.add(a.mat); return m; }, storlek: () => { if (scen.clientWidth && scen.clientHeight) mat = storlek(); }, nytt: () => { varm = 0; nyaTrad(); }, nyaTrad }) : null;
 cv.addEventListener('webglcontextrestored', () => { natur.glom(); if (film) { film.glom(); film.ladda(); } natur.ladda(R); varm = 0; });      // grafikkortet började om, till exempel när spelet har legat i bakgrunden: hämta bilderna igen, även mitt i 3D-vyn
 
-const fritt = (pa, pengar) => { const c = document.body.classList; c.toggle('fritt', pa); c.toggle('fritt-pengar', pa && !pengar); };
+const fritt = (pa, pengar) => {
+  const c = document.body.classList, K = window.KNAPPBYTE, andra = () => c.toggle('fritt', pa); c.toggle('fritt-pengar', pa && !pengar);
+  if (c.contains('fritt') !== pa) { if (K) K.byt(andra); else andra(); }      // Vänta ser olika ut med och utan: mjuk övergång (knappbyte.js)
+};
 function uppdatera(t, dt) {
   const b = B(), f = b.fiske, fas = f.fas, kort = b.kortOppet;
   const nyFas = fas !== fasFore;
@@ -1386,12 +1389,12 @@ function rita() {
   if (F) F.rita(scene, kamera, fore / 1000); else R.render(scene, kamera);
 }
 
-let ritadVid = -1;
+let ritadVid = -1, sov = null;
 function slinga(n) {
-  requestAnimationFrame(slinga);
+  const b = B(), syns = document.getElementById('vy-bat').classList.contains('aktiv');
+  if (!syns && b && b.vackSlinga) { sov = sov || b.vackSlinga(slinga); sov(); } else requestAnimationFrame(slinga);      // i de andra flikarna sover slingan (bat.js)
   const dt = Math.min(.05, (n - fore) / 1000), irad = ritadVid === fore; fore = n;      // irad: även förra bilden ritades
-  const b = B();
-  if (!b || !b.redo || !document.getElementById('vy-bat').classList.contains('aktiv')) { if (lage !== 'av') { alfa = 0; lage = 'av'; p = 0; cv.style.visibility = 'hidden'; POV.aktiv = POV.tacker = false; sluta.classList.remove('syns'); fritt(false); if (window.GYRO) window.GYRO.pa(false); } return; }
+  if (!b || !b.redo || !syns) { if (lage !== 'av') { alfa = 0; lage = 'av'; p = 0; cv.style.visibility = 'hidden'; POV.aktiv = POV.tacker = false; sluta.classList.remove('syns'); fritt(false); if (window.GYRO) window.GYRO.pa(false); } return; }
   if (uppdatera(n / 1000, dt)) { if (!b.bakomKort(n, ritadVid)) { ritadVid = n; if (film && film.igang) film.matt(n, irad); rita(); } }      // mäts före ritningen: sänks skärpan töms bilden, och ritas den inte efteråt blinkar det till
   else if (lage === 'av') forbered(b);
 }

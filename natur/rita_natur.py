@@ -1,5 +1,6 @@
 # Ritar naturen i 3D-vyn: varje träd, buske, vasstuva och sten byggs i 3D (trad.py) och fotograferas i Blender (Cycles).
-# Kör:  python rita_natur.py <mapp> [prov] [namn ...]     (kräver pip install bpy, Python 3.13). Sätt sedan ihop bilderna med atlas.py.
+# Kör:  python rita_natur.py <mapp> [prov] [varld=amazonas] [namn ...]     (kräver pip install bpy, Python 3.13). Sätt sedan ihop bilderna med atlas.py.
+# Utan varld= är det Nordens växter, som står här. De andra världarnas står i varldar.py.
 # Varje sak blir en .npz med färg, täckning och hur den lyser när solen står åt sex håll (höger, vänster, uppifrån, framifrån,
 # bakifrån och bara himlen). Spelet blandar de sex efter var solen står just då, så att träden får rätt ljus och skugga hela dygnet.
 import bpy, sys, os, math, random, time
@@ -8,7 +9,7 @@ import numpy as np
 import trad as T
 from mathutils import Vector
 
-UT = sys.argv[1]; PROV = 'prov' in sys.argv; VALDA = [a for a in sys.argv[2:] if a != 'prov']; os.makedirs(UT, exist_ok=True)
+UT = sys.argv[1]; PROV = 'prov' in sys.argv; VARLD = next((a[6:] for a in sys.argv if a.startswith('varld=')), None); VALDA = [a for a in sys.argv[2:] if a != 'prov' and not a.startswith('varld=')]; os.makedirs(UT, exist_ok=True)
 LJUS = {'H': (1, .25, -.18), 'V': (-1, .25, -.18), 'U': (.05, .35, -1), 'F': (.15, 1, -.45), 'B': (-.1, -1, -.45)}      # åt vilket håll ljuset går. Kameran står på -y och ser mot +y
 
 def tom():
@@ -79,7 +80,11 @@ SAKER.update({
     'sten1': (lambda: gor_sten(81, [(0, 0, .55)]), .85, 1.6, 384, 8), 'sten2': (lambda: gor_sten(82, [(-.35, .1, .42), (.45, -.1, .28), (.12, -.35, .16), (.85, .1, .13)]), .7, 2.1, 384, 8), 'sten3': (lambda: gor_sten(83, [(0, 0, .8), (.9, -.2, .32), (-1.05, -.1, .24)]), 1.2, 3.0, 512, 8), 'stock': (lambda: gor_stock(84), .95, 4.9, 384, 9),
 })
 if __name__ == '__main__':
-    import json; json.dump({n: [h, b, px] for n, (_, h, b, px, *_) in SAKER.items()}, open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'saker.json'), 'w'))      # till atlas.py
-    for namn, (bygg, h, b, px, *lut) in SAKER.items():
+    import json; HAR = os.path.dirname(os.path.abspath(__file__)); L = SAKER
+    if VARLD: sys.modules['rita_natur'] = sys.modules['__main__']; import varldar; L = varldar.SAKER[VARLD]
+    json.dump({n: [h, b, px] for n, (_, h, b, px, *_) in L.items()}, open(os.path.join(UT if VARLD else HAR, 'saker.json'), 'w'))      # till atlas.py
+    for namn, (bygg, h, b, px, *lut) in L.items():
         if VALDA and namn not in VALDA: continue
-        s = tom(); t = time.time(); bygg(); print('byggd', namn, round(time.time() - t, 1), 's', flush=True); fota(s, namn, h, b, px, *lut)
+        s = tom(); t = time.time()
+        if VARLD: s.cycles.samples = 16 if PROV else 40
+        bygg(); print('byggd', namn, round(time.time() - t, 1), 's', flush=True); fota(s, namn, h, b, px, *lut)

@@ -53,13 +53,23 @@ const URSPRUNG = [
   { id: 'kunglig', n: 'Kunglig', m: 40, r: 'legend', p: 0.02 },
   { id: 'gudomlig', n: 'Gudomlig', m: 150, r: 'omojlig', p: 0, chans: NASTAN_ALDRIG },
 ];
+// I en annan värld heter några av varianterna något annat och ser annorlunda ut (varld.js). De är lika många, lika ovanliga och lika mycket värda,
+// och har kvar sitt id: { look: { norrsken: { n: 'Fjärilsvinge', klass: 'am-fjaril', bak(mini, slump), fram(mini, slump), gnistor: ['#fff', 14] } } }
+const VARLD = window.VARLD;
+const NORDENS = [['storlek', STORLEK], ['look', UTSEENDE], ['orig', URSPRUNG]].map(([grupp, lista]) => [grupp, lista.map(x => ({ ...x }))]);
+// varianterna som de heter och ser ut i en värld (egna = världens varianter.js): { storlek, look, orig }, var och en från id till variant
+const varianterI = egna => Object.fromEntries(NORDENS.map(([grupp, lista]) => [grupp, Object.fromEntries(lista.map(x => { const e = ((egna || {})[grupp] || {})[x.id]; return [x.id, e ? { ...x, n: e.n, stil: e } : x]; }))]));
+for (const [grupp, lista] of [['storlek', STORLEK], ['look', UTSEENDE], ['orig', URSPRUNG]]) for (const x of lista) {
+  const egen = ((VARLD.data.varianter || {})[grupp] || {})[x.id]; if (egen) { x.n = egen.n; x.stil = egen; }
+}
 const ST = Object.fromEntries(STORLEK.map(x => [x.id, x]));
 const UT = Object.fromEntries(UTSEENDE.map(x => [x.id, x]));
 const UR = Object.fromEntries(URSPRUNG.map(x => [x.id, x]));
+const HAR = { storlek: ST, look: UT, orig: UR };         // varianterna i världen man är i. En fisk från en annan världs index ritas med sin världs (varianterI)
 const ordinarie = lista => lista.filter(x => !x.chans);   // utan de nästan omöjliga bonusvarianterna
 const TOTAL_VAR = ordinarie(STORLEK).length + ordinarie(UTSEENDE).length + ordinarie(URSPRUNG).length; // 27 per art
 const KOMBO_ART = ordinarie(STORLEK).length * ordinarie(UTSEENDE).length * ordinarie(URSPRUNG).length; // 660 per art
-const KOMBO_ALLA = KOMBO_ART * 124;
+const KOMBO_ALLA = KOMBO_ART * ARTER.length;
 const kNyckel = f => `${f.sp}|${f.storlek}|${f.look}|${f.orig}`;
 const arBonus = f => !!(ST[f.storlek].chans || UT[f.look].chans || UR[f.orig].chans);
 const ordKombos = () => Object.keys(S.kombo).filter(k => { const [, storlek, look, orig] = k.split('|'); return !(ST[storlek]?.chans || UT[look]?.chans || UR[orig]?.chans); });
@@ -162,7 +172,8 @@ function centrum(el) { const r = el.getBoundingClientRect(); return [r.left + r.
 
 // ================= FISKBILD =================
 const slump = (a, b) => a + Math.random() * (b - a);
-function bakgrund(o, mini) {
+function bakgrund(o, mini, T = HAR) {
+  const egen = T.orig[o] && T.orig[o].stil; if (egen) return egen.bak ? egen.bak(mini, slump) : '';      // en annan världs stil (varld.js)
   let h = '';
   const n = mini ? 0.5 : 1;
   if (o === 'vild') for (let i = 0; i < 9 * n; i++) h += `<i class="vass" style="left:${i * 12 + slump(-3, 3)}%;height:${slump(25, 55)}%;animation-delay:${-slump(0, 3)}s;opacity:.55"></i>`;
@@ -179,25 +190,30 @@ function bakgrund(o, mini) {
   if (o === 'mytisk') for (let i = 0; i < 8 * n; i++) h += `<i class="glyf" style="left:${slump(5, 92)}%;top:${slump(10, 80)}%;--b:${slump(14, 24)}px;--t:${slump(3, 5)}s;animation-delay:${-slump(0, 5)}s">${'✦✧❂☾✶⚝'[(Math.random() * 6) | 0]}</i>`;
   return h;
 }
-function framfor(o, look, mini) {
-  let h = '';
+const gnista = farg => `<i class="gnista" style="left:${slump(8, 90)}%;top:${slump(15, 80)}%;--g:${slump(10, 24)}px;animation-delay:${-slump(0, 1.6)}s;background:${farg}"></i>`;
+const klassAv = (tab, id) => (tab[id] && tab[id].stil || {}).klass || id;      // css-klassen look-... och orig-...
+function framfor(o, look, mini, T = HAR) {
+  const eo = T.orig[o] && T.orig[o].stil, el = T.look[look] && T.look[look].stil; let h = (eo && eo.fram ? eo.fram(mini, slump) : '') + (el && el.fram ? el.fram(mini, slump) : '');
+  if (el) { if (!mini && el.gnistor) for (let i = 0; i < el.gnistor[1]; i++) h += gnista(el.gnistor[0]); look = ''; }
+  if (eo) o = '';
   if (o === 'frusen') h += '<i class="is"></i>';
   if (o === 'kunglig') h += '<svg class="krona" viewBox="0 0 84 56" aria-hidden="true"><path d="M6 50 L2 12 L22 30 L42 4 L62 30 L82 12 L78 50Z" fill="#f7c948"/><rect x="6" y="44" width="72" height="10" rx="3" fill="#e5a910"/><circle cx="42" cy="22" r="5" fill="#c9302c"/><circle cx="22" cy="38" r="4" fill="#1f5f99"/><circle cx="62" cy="38" r="4" fill="#2a8f48"/><circle cx="2" cy="12" r="4" fill="#f7c948"/><circle cx="42" cy="4" r="4" fill="#f7c948"/><circle cx="82" cy="12" r="4" fill="#f7c948"/></svg>';
   if (o === 'gudomlig') h += '<i class="gloria"></i>';
   if (!mini && ['glittrig', 'diamant', 'guldig', 'glodande', 'regnbage', 'kristall', 'norrsken'].includes(look)) {
     const n = look === 'diamant' || look === 'norrsken' ? 14 : look === 'glittrig' ? 12 : 6;
     const col = { guldig: '#ffe27a', glodande: '#9dffe0', regnbage: '#fff', kristall: '#dff6ff', norrsken: '#c8ffe9' }[look] || '#fff';
-    for (let i = 0; i < n; i++) h += `<i class="gnista" style="left:${slump(8, 90)}%;top:${slump(15, 80)}%;--g:${slump(10, 24)}px;animation-delay:${-slump(0, 1.6)}s;background:${col}"></i>`;
+    for (let i = 0; i < n; i++) h += gnista(col);
   }
   return h;
 }
 const fiskFil = f => bossen(f) && f.bossNiva > 1 ? window.Boss.bildFor(bossen(f), f.bossNiva) : SP[f.sp].img;      // en boss på nivå 2 eller 3 har sin egen bild
+// opt: mini = liten bild. art och T = fisken är från en annan värld: raden i dess arter.js, och varianterna som de ser ut där
 function fiskbild(f, opt = {}) {
-  const sp = SP[f.sp], st = ST[f.storlek] || ST.normal, bild = fiskFil(f), orig = sp.saga ? 'saga' : f.orig;      // sagofiskarna har en egen bakgrund (saga.css)
-  return `<div class="fv ${opt.mini ? 'mini' : ''} ${bild !== sp.img ? 'fv-boss ' + window.Boss.klass(bossen(f), f.bossNiva) : ''} look-${f.look} orig-${orig} storlek-${st.id}" style="--img:url('${bild}');--s:${sp.saga ? opt.mini ? 1 : 1.12 : opt.mini || bild !== sp.img ? Math.min(st.s, 1.05) : st.s}">
-    <div class="fv-back">${bakgrund(orig, opt.mini)}${st.id === 'galaktisk' ? '<i class="galax"></i>' : ''}</div>
+  const T = opt.T || HAR, sp = opt.art || SP[f.sp], st = T.storlek[f.storlek] || T.storlek.normal, bild = opt.art ? sp.img : fiskFil(f), orig = sp.saga ? 'saga' : f.orig;      // sagofiskarna har en egen bakgrund (saga.css)
+  return `<div class="fv ${opt.mini ? 'mini' : ''} ${bild !== sp.img ? 'fv-boss ' + window.Boss.klass(bossen(f), f.bossNiva) : ''} look-${klassAv(T.look, f.look)} orig-${klassAv(T.orig, orig)} storlek-${st.id}${st.stil ? ' storlek-' + st.stil.klass : ''}" style="--img:url('${bild}');--s:${sp.saga ? opt.mini ? 1 : 1.12 : opt.mini || bild !== sp.img ? Math.min(st.s, 1.05) : st.s}">
+    <div class="fv-back">${bakgrund(orig, opt.mini, T)}${st.stil ? st.stil.bak ? st.stil.bak(opt.mini, slump) : '' : st.id === 'galaktisk' ? '<i class="galax"></i>' : ''}</div>
     <div class="fv-fish"><img src="${bild}" alt="${esc(sp.namn)}" draggable="false"><div class="fv-ov"></div><div class="fv-ov2"></div></div>
-    <div class="fv-front">${framfor(orig, f.look, opt.mini)}</div></div>`;
+    <div class="fv-front">${framfor(orig, f.look, opt.mini, T)}</div></div>`;
 }
 const chipKlass = x => x.r === 'legend' || x.r === 'omojlig' ? x.r : '';
 function chip(x, ny) {
@@ -205,14 +221,14 @@ function chip(x, ny) {
   const c = RC[x.r];
   return `<span class="chip ${chipKlass(x)}" style="--c:${c}">${x.n}${ny ? '<span class="ny">NY</span>' : ''}</span>`;
 }
-function chips(f, nya = {}) {
-  if (SP[f.sp].saga) return chip({ n: 'Sagofisk', r: 'omojlig' });
-  return chip(ST[f.storlek], nya.storlek) + chip(UT[f.look], nya.look) + chip(UR[f.orig], nya.orig);
+function chips(f, nya = {}, opt = {}) {
+  if ((opt.art || SP[f.sp]).saga) return chip({ n: 'Sagofisk', r: 'omojlig' });
+  const T = opt.T || HAR; return chip(T.storlek[f.storlek], nya.storlek) + chip(T.look[f.look], nya.look) + chip(T.orig[f.orig], nya.orig);
 }
 
 // ================= FÅNGST-LOGIK =================
 function multi(f) { return ST[f.storlek].m * UT[f.look].m * UR[f.orig].m; }
-const pokalbonus = () => window.Samlingar ? window.Samlingar.bonus() : 1;      // varje pokal gör alla fångster värda lite mer, även bossar och sagofiskar (samlingar.js)
+const pokalbonus = () => (window.Samlingar ? window.Samlingar.bonus() : 1) * VARLD.bonus();      // varje pokal gör alla fångster värda lite mer, även bossar och sagofiskar (samlingar.js), och världspokalerna ovanpå (varld.js)
 function skapaFisk(spId, storlek, look, orig) {
   const sp = SP[spId];
   const r = Math.pow(Math.random(), 1.6);
@@ -256,6 +272,9 @@ function lyft(kust, grupp, lista, nu, faktor, chans = () => 1) {
   const kan = lista.filter(x => kust.ger.includes(x.id)); if (Math.random() >= kust.andel * Math.sqrt(chans(kan[0].r))) return nu;      // också ovanligare i början, men inte lika mycket
   const ny = valjVar(kan, 'p', faktor); return ny.m > nu.m ? ny : nu;
 }
+// Skydd mot otur i de nya världarna: har man fiskat länge utan en ny art blir de man saknar vanligare och vanligare, tills en kommer.
+// S.torka = så många kast sedan den senaste nya arten. Börjar efter ungefär tre kvarts fiske. Syns inte i spelet. I Norden är det som det alltid har varit.
+const TORKA = VARLD.data.torka || [160, 26], otur = () => VARLD.hemma ? 1 : 1 + Math.max(0, (S.torka || 0) - TORKA[0]) / TORKA[1];
 // plats (valfri): fiskeplatsens nivå från platser.js, { tur, storlek, napp, kust }
 function rollCatch(omrade, spo, bete, plats) {
   const om = omrade && typeof omrade === 'object' ? omrade : OMRADEN[omrade];
@@ -275,7 +294,9 @@ function rollCatch(omrade, spo, bete, plats) {
   }
   const vald = S.nasta && S.nasta[0] && !SP[S.nasta[0].sp]?.saga && S.nasta.shift(), kommande = vald && kandFisk(vald) ? skapaFisk(vald.sp, vald.storlek, vald.look, vald.orig) : null;      // Melvin har bestämt nästa fångst (gavor.js)
   if (!kandidater.length) kandidater = ARTER.map(a => ({ id: a.id, p: ART_RAR[a.r].w, r: a.r === 'v' ? 'vanlig' : a.r }));
-  const art = valjVar(kandidater, 'p', x => sallsynt(x) * (ovanlig(x) ? ev('art') : 1) * (S.idx[x.id] ? 1 : ev('nyart')));
+  const tw = window.TWIST && window.TWIST.vikt ? window.TWIST.vikt(om, pl) : () => 1;      // världens eget påhitt, t.ex. laxvandringen (varldar/<id>/twist.js)
+  const vanligt = x => sallsynt(x) * (ovanlig(x) ? ev('art') : 1) * (S.idx[x.id] ? 1 : ev('nyart') * otur()), skydd = Sa && window.TWIST ? Sa.skydd(kandidater.map(x => ({ r: x.r, p: x.p * vanligt(x), f: tw(x.id) }))) : 0;
+  const art = valjVar(kandidater, 'p', x => { const f = tw(x.id); return vanligt(x) * ('sml'.includes(x.r) ? Math.max(f, skydd) : f); });
   const stor = (sp.storlek || 1) * (bt.storlek || 1) * (pl.storlek || 1) * ev('storlek'), variant = x => sallsynt(x) * (ovanlig(x) ? ev('variant') : 1);
   const storre = x => sallsynt(x) * (x.m > 1 ? stor : x.m < 1 ? 1 / stor : 1), st = lyft(pl.kust, 'storlek', STORLEK, valjModif(STORLEK, storre, tur), storre, chans);
   const ut = lyft(pl.kust, 'look', UTSEENDE, valjModif(UTSEENDE, variant, tur), variant, chans);
@@ -305,6 +326,7 @@ const vantetid = (spo, bete, plats) => (2.5 + Math.random() * 4.5) / ((hamta(SPO
 // ---------- vad en boss är värd (boss.js) ----------
 // Melvin 2026-12-22: värdet följer spelarens level, med mycket slump. I snitt mycket mer än en vanlig fisk, men inte så att bossar blir
 // bästa sättet att tjäna pengar. Snittet är ungefär åtta minuters fiske på samma level (balans/simulera.js räknar med samma siffror).
+// Leveln är den man har nått i världen man är i (varldslevel i profil.js), annars vore en enda boss värd mer än all utrustning när man börjar om i en ny värld.
 const BOSS_SNITT = level => 400 + 40 * level + 6.5 * level * level;
 const PER_MINUT = level => BOSS_SNITT(level) / 16;      // ungefär så mycket fångar man fisk för på en minut på den leveln, från början till slut i ett nytt spel (simulerat). Fiskhandlarens vila räknas ut från det
 const BOSS_SPRIDNING = .8;                     // 0 = alltid snittet. 0,8 ger hälften av snittet eller mindre var tredje gång, och minst det dubbla var tionde
@@ -313,7 +335,7 @@ const BOSS_TUR = slump => Math.max(.2, Math.min(6, Math.exp(BOSS_SPRIDNING * Mat
 const BOSS_STORLEK = { stor: 0, gigantisk: 0, kolossal: .6, astronomisk: 1.1 }, BOSS_URSPRUNG = { vanlig: 0, vild: 0, djuphavs: 0, frusen: .6, spoklik: .9, uraldrig: 1.5, mytisk: 3 };
 // b = bossen, id = eventet, niva = bossens nivå (NIVAER i boss.js): nivå 2 är värd snittet, nivå 1 lite mindre och nivå 3 dubbelt så mycket. Slumpen är bestämd av eventet och spelaren, så det går inte att ladda om spelet och få ett nytt värde
 function bossFisk(b, id, niva) {
-  const slump = window.Boss.slump(id + (S.profil && (S.profil.id || S.profil.start))), tur = BOSS_TUR(slump) * window.Boss.NIVAER[niva].varde, varde = BOSS_SNITT(window.PROFIL ? window.PROFIL.level : 1) * tur;
+  const slump = window.Boss.slump(id + (S.profil && (S.profil.id || S.profil.start))), tur = BOSS_TUR(slump) * window.Boss.NIVAER[niva].varde, varde = BOSS_SNITT(window.PROFIL ? window.PROFIL.varldslevel : 1) * tur;
   const vanligt = (st, ur) => ART_RAR[SP[b.art].r].p * multi({ storlek: st, look: b.look, orig: ur });      // vad en vanlig fisk med samma etiketter är värd
   let storlek = 'stor', orig = 'vanlig';
   for (const st in BOSS_STORLEK) for (const ur in BOSS_URSPRUNG)
@@ -329,7 +351,7 @@ function bossFisk(b, id, niva) {
 function sagoFisk(b, id) {
   const slump = window.Boss.slump('saga' + (id ? id + (S.profil && (S.profil.id || S.profil.start)) : S.sagaNu && S.sagaNu.fro)), f = skapaFisk(b.id, 'normal', 'vanlig', 'vanlig');
   f.kg = b.min + (b.max - b.min) * slump();
-  f.pris = Math.round(BOSS_SNITT(window.PROFIL ? window.PROFIL.level : 1) * window.Saga.VARDE * (.7 + .6 * slump()) * (window.LIVE ? window.LIVE.mer('pris') : 1) * pokalbonus() / 10) * 10;
+  f.pris = Math.round(BOSS_SNITT(window.PROFIL ? window.PROFIL.varldslevel : 1) * window.Saga.VARDE * (.7 + .6 * slump()) * (window.LIVE ? window.LIVE.mer('pris') : 1) * pokalbonus() / 10) * 10;
   return f;
 }
 const bossen = f => f.boss && window.Boss && window.Boss.BOSSAR[f.boss] || null;
@@ -359,6 +381,7 @@ function registrera(f, fick) {      // fick = från dashboarden ('byte' = från 
   S.totKg = (S.totKg || 0) + f.kg;
   if (!fick && !f.boss) S.otur = niva(f) >= 2 ? 0 : (S.otur || 0) + 1;      // så många fiskar i rad utan något sällsynt (sallsynt.js)
   if (f.pris > e.bast) { e.bast = f.pris; e.bastF = { sp: f.sp, storlek: f.storlek, look: f.look, orig: f.orig }; }
+  if (nya.art) S.torka = 0;      // kasten räknas i bat.js
   if (nya.art && window.Samlingar) window.Samlingar.kolla();      // var det sjöns sista art? Den firas efter fångstkortet (fanga)
   if (xpMer) S.profil.bonusXp = (S.profil.bonusXp || 0) + Math.round((window.PROFIL.xp - xpFore) * xpMer);
   spara(); if (window.Dagbok) window.Dagbok.fangst(f, nya, fick);
@@ -692,12 +715,14 @@ const IKON = {
   diamant: () => '<svg viewBox="0 0 40 36"><path d="M8 2h24l7 10-19 22L1 12z" fill="#bff3ff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M1 12h38M14 2l-3 10 9 22 9-22-3-10" fill="none" stroke="#6fc8e8" stroke-width="1.6"/></svg>',
   flinga: () => '<svg viewBox="0 0 40 40" fill="none" stroke="#e6f6ff" stroke-width="3.2" stroke-linecap="round"><path d="M20 3v34M5 11l30 18M5 29l30-18M15 6l5 5 5-5M15 34l5-5 5 5"/></svg>',
   mane: () => '<svg viewBox="0 0 40 40"><path d="M26 4a16 16 0 1 0 10 26A13 13 0 0 1 26 4z" fill="#fff6cf"/></svg>',
+  egen: svg => svg,                                       // en annan världs egna (ikoner i varianter.js)
   blixt: () => '<svg viewBox="0 0 30 44"><path d="M18 1L3 25h10L8 43l19-27H16l6-15z" fill="#fff59d" stroke="#e5a910" stroke-width="2" stroke-linejoin="round"/></svg>',
   hjarta: c => `<svg viewBox="0 0 40 36"><path d="M20 34S2 22 2 11a9 9 0 0 1 18-3 9 9 0 0 1 18 3c0 11-18 23-18 23z" fill="${c}" stroke="#fff" stroke-width="2"/></svg>`,
 };
 function ikoner(n, f, kort, falt) {
   const nivaFarg = ['#fff', '#8fe0a8', '#8cc4ef', '#c9a0ff', '#ffb347', '#f7c948', '#ff6ec7'][n];
-  const typer = [['stjarna', nivaFarg]];
+  const typer = [['stjarna', nivaFarg]], egna = ['storlek', 'look', 'orig'].map(g => [g, HAR[g][f[g]].stil]).filter(x => x[1]);
+  if (egna.length) { f = { ...f }; for (const [g, stil] of egna) { typer.push(...(stil.ikoner || [])); f[g] = ''; } }
   if (n >= 4 || f.look === 'guldig') typer.push(['mynt']);
   if (f.orig === 'kunglig') typer.push(['krona'], ['krona']);
   if (f.orig === 'gudomlig' || f.look === 'norrsken' || f.storlek === 'galaktisk') typer.push(['stjarna', '#fff6cf'], ['stjarna', '#a8ffe0']);
@@ -903,7 +928,7 @@ function ritaPengar() {
 }
 // kortets tema: bakgrund efter fiskens ursprung och kant efter hur sällsynt den är (fiskkort.css)
 const MORKA = ['djuphavs', 'spoklik', 'manfisk', 'stormfodd', 'mytisk', 'kunglig'];
-function postKlass(f) { return SP[f.sp].saga ? 'tema-saga n6 ljus' : `tema-${f.orig} n${niva(f)}${MORKA.includes(f.orig) ? ' ljus' : ''}`; }
+function postKlass(f) { const egen = (UR[f.orig] || {}).stil; return SP[f.sp].saga ? 'tema-saga n6 ljus' : `tema-${egen ? egen.klass : f.orig} n${niva(f)}${(egen ? egen.mork : MORKA.includes(f.orig)) ? ' ljus' : ''}`; }
 // Flikar som inte syns ritas inte förrän man öppnar dem (annars byggs hundratals kort om efter varje fångst)
 const syns = v => $('#vy-' + v).classList.contains('aktiv');
 let hinkGammal = true, indexGammalt = true;
@@ -939,6 +964,33 @@ function hinkKort(f) {
     </div>`;
   return mall.content.firstChild;
 }
+// ---------- världarna i indexet: en sida för varje värld man har varit i (varld.js) ----------
+let idxVarld = VARLD.id;
+const hamtade = {};          // en annan värld -> { arter, saga, varianter }, hämtas när man öppnar sidan första gången
+const besokt = () => VARLD.LISTA.filter(v => v.id === VARLD.id || VARLD.finns(v.id) && S.varldar && S.varldar[v.id]);
+// det som visas: { arter, idx, saga, sagor, kombo } eller null medan den hämtas. här = världen man är i
+function idxSida() {
+  if (idxVarld === VARLD.id) return { har: true, arter: ARTER, idx: S.idx, saga: S.saga || {}, sagor: SAGOR };
+  const h = hamtade[idxVarld], s = S.varldar && S.varldar[idxVarld] || {};
+  if (!h) { const id = idxVarld; if (h !== null) { hamtade[id] = null; VARLD.hamta(id).then(x => { hamtade[id] = x; }, () => { hamtade[id] = false; }).then(() => { if (idxVarld === id) ritaIndex(); }); } return null; }
+  return { arter: h.arter, idx: s.idx || {}, saga: s.saga || {}, sagor: h.saga || [], T: h.T || (h.T = varianterI(h.varianter)) };
+}
+function ritaVarldar() {
+  const L = besokt(), el = $('#idxVarldar'); el.hidden = L.length < 2; if (el.hidden) return;
+  fyll(el, L.map(v => `<button role="tab" data-varld="${v.id}" class="${v.id === idxVarld ? 'vald' : ''}" aria-selected="${v.id === idxVarld}">${esc(v.namn)}</button>`).join(''));
+  const vald = el.querySelector('.vald'); if (vald) el.scrollLeft = vald.offsetLeft - (el.clientWidth - vald.offsetWidth) / 2;      // på en smal skärm ryms inte alla: den valda ska synas
+}
+// en fisk från en annan värld: bara det viktigaste, och den finaste man har fångat som den heter och ser ut där (T). Allt om den finns när man är där
+function visaAnnan(a, e, T) {
+  const el = document.createElement('div'), f = e && { sp: a.id, storlek: 'normal', look: 'vanlig', orig: 'vanlig', ...(e.bastF || {}) }, opt = { art: a, T }; el.className = 'skym';
+  el.innerHTML = `<div class="blad" role="dialog" aria-label="${esc(e ? a.namn : 'Okänd fisk')}">${STANG}<h3>${e ? esc(a.namn) : '???'}</h3><p class="latin">${e ? esc(a.latin) : a.saga ? 'Sagofisk' : 'Nr ' + a.nr}</p>
+    ${e ? `${fiskbild(f, opt)}<div class="chips">${chips(f, {}, opt)}</div>` : `<div class="fv lag"><img src="${a.img}" alt="" style="max-width:86%;max-height:86%;filter:brightness(0) opacity(.15)"></div>`}
+    ${e ? `<div class="stat"><div><small>Fångade</small><b>${e.antal}</b></div><div><small>Tyngsta</small><b>${vikt(e.tyngst)}</b></div><div><small>Bästa värde</small><b>${kr(e.bast)}</b></div><div><small>Först fångad</small><b>${datum(e.forst)}</b></div></div>` : `<p class="sub" style="text-align:center">Finns ${VARLD.hitta(idxVarld).i}.</p>`}</div>`;
+  el.addEventListener('click', ev => { if (ev.target === el || ev.target.closest('.stang')) el.remove(); }); $('#lager').appendChild(el);
+}
+// var långa namn får delas i indexets smala rutor. Webbläsarens egen avstavning kan inte alla fiskar (Moçambique-tilapia)
+const LEDER = /fröken|fjärils|kejsar|tryckar|kirurg|papegoj|clown|läpp|pansar|havs|dvärg|gädd|fisk|ciklid|abborre|tilapia|tetra|makrill|snapper|braxen|killi|citharin|barb(?!\p{L})|mal(?!\p{L})|haj(?!\p{L})/gu;
+const mjuk = t => t.replace(/\p{L}{13,}/gu, o => o.slice(0, 4) + o.slice(4).replace(LEDER, '\u00ad$&'));
 let idxFlik = 'fiskar';      // eller 'trofeer' (samlingar.js)
 // t.ex. "Kunglig guldig gädda" (Normal/Vanlig hoppas över)
 function fullNamn(id, v) {
@@ -986,27 +1038,28 @@ const ritat = new WeakMap(), fyll = (el, html) => { if (ritat.get(el) !== html) 
 function ritaTrofeer() { fyll($('#idxToppTrofeer'), window.Samlingar.topp()); fyll($('#idxTrofeer'), window.Samlingar.lista()); }
 function ritaIndex() {
   indexGammalt = !syns('index'); if (indexGammalt) return;
-  ritaTrofeer();
-  const antal = Object.keys(S.idx).length;
-  $('#idxTal').textContent = `${antal} av ${ARTER.length} arter`;
-  $('#idxPct').textContent = Math.round(antal / ARTER.length * 100) + ' %';
-  $('#idxBar').style.width = antal / ARTER.length * 100 + '%';
+  ritaTrofeer(); ritaVarldar();
+  const gick = hamtade[idxVarld] !== false, V = gick ? idxSida() : null, totalt = V ? V.arter.length : VARLD.hitta(idxVarld).arter, antal = Object.keys(V ? V.idx : (S.varldar && S.varldar[idxVarld] || {}).idx || {}).length;
+  $('#idxTal').textContent = `${antal} av ${totalt} arter`;
+  $('#idxPct').textContent = Math.min(antal < totalt ? 99 : 100, Math.round(antal / totalt * 100)) + ' %';      // 100 % först när alla är fångade: 199 av 200 blir annars också 100
+  $('#idxBar').style.width = antal / totalt * 100 + '%';
+  if (!V) { fyll($('#idxGrid'), gick ? '' : '<p class="tom">Det gick inte att hämta fiskarna. Tryck på världens namn för att försöka igen.</p>'); fyll($('#idxSaga'), ''); return; }
   $('#idxStatistik').hidden = !fiskPoster().length;      // inget att visa innan man har fångat något
   const kPerArt = {};
-  for (const k of ordKombos()) { const id = k.slice(0, k.indexOf('|')); kPerArt[id] = (kPerArt[id] || 0) + 1; }
-  fyll($('#idxGrid'), ARTER.map(a => {
-    const e = S.idx[a.id], h = hittade(e), guldig = e && kPerArt[a.id] >= KOMBO_ART;
+  if (V.har) for (const k of ordKombos()) { const id = k.slice(0, k.indexOf('|')); kPerArt[id] = (kPerArt[id] || 0) + 1; }
+  fyll($('#idxGrid'), V.arter.map(a => {
+    const e = V.idx[a.id], h = hittade(e), guldig = e && kPerArt[a.id] >= KOMBO_ART;
     return `<button class="ruta ${e ? '' : 'okand'} ${h === TOTAL_VAR && !guldig ? 'komplett' : ''} ${guldig ? 'guldig' : ''}" data-art="${a.id}">
       <span class="bild"><img src="${a.img}" alt="" loading="lazy"></span>
-      <span class="namn">${e ? esc(a.namn) : '???'}</span>
+      <span class="namn">${e ? esc(mjuk(a.namn)) : '???'}</span>
       <span class="minibar"><i style="width:${h / TOTAL_VAR * 100}%"></i></span>
     </button>`;
   }).join(''));
   // sagofiskarna längst ner, för sig: hemliga tills man har fångat dem
-  const har = id => !!(S.saga && S.saga[id]);
-  fyll($('#idxSaga'), `<h3 class="smal">Sagofiskar <span>${SAGOR.filter(a => har(a.id)).length} av ${SAGOR.length}</span></h3><div class="idx-grid">${SAGOR.map(a => `<button class="ruta saga ${har(a.id) ? '' : 'okand'}" data-art="${a.id}">
+  const har = id => !!V.saga[id];
+  fyll($('#idxSaga'), !V.sagor.length ? '' : `<h3 class="smal">Sagofiskar <span>${V.sagor.filter(a => har(a.id)).length} av ${V.sagor.length}</span></h3><div class="idx-grid">${V.sagor.map(a => `<button class="ruta saga ${har(a.id) ? '' : 'okand'}" data-art="${a.id}">
       <span class="bild"><img src="${a.img}" alt="" loading="lazy"></span>
-      <span class="namn">${har(a.id) ? esc(a.namn) : '???'}</span>
+      <span class="namn">${har(a.id) ? esc(mjuk(a.namn)) : '???'}</span>
     </button>`).join('')}</div>`);
 }
 function ritaAllt() { ritaPengar(); ritaHink(); ritaIndex(); }
@@ -1037,7 +1090,7 @@ function finnsHar(id) {
   const U = window.UPPLASNING, oppen = o => !U || U.upplast(o.id), tal = o => (oppen(o) ? 0 : 10) + 'vosml'.indexOf(o.arter[id]);
   const sjoar = (window.OMRADEN || []).filter(o => o.arter[id]).sort((a, b) => tal(a) - tal(b));
   if (!sjoar.length) return '<p class="sub" style="text-align:center">Du har inte fångat den här arten än.</p>';
-  return `<h4>Här finns den</h4><div class="finns-lista">${sjoar.map(o => `<div class="finns"><img src="img/sjo/${o.id}.webp" alt="" style="background:${o.nyans}"><div><b>${esc(o.namn)}</b><span>${HUR[o.arter[id]]}</span></div>${oppen(o) ? '' : '<em>Låst</em>'}</div>`).join('')}</div>`;
+  return `<h4>Här finns den</h4><div class="finns-lista">${sjoar.map(o => `<div class="finns"><img src="${window.VARLD.bild(`sjo/${o.id}.webp`)}" alt="" style="background:${o.nyans}"><div><b>${esc(o.namn)}</b><span>${HUR[o.arter[id]]}</span></div>${oppen(o) ? '' : '<em>Låst</em>'}</div>`).join('')}</div>`;
 }
 function visaArt(id) {
   const a = SP[id], e = S.idx[id];
@@ -1114,8 +1167,12 @@ $('#idxFlikar').onclick = e => {
   else window.PARMFLIKAR.byt($('#idxToppFiskar'), $('#idxFiskar'));
 };
 $('#idxStatistik').onclick = visaStatistik;
-$('#idxGrid').onclick = e => { const b = e.target.closest('[data-art]'); if (b) visaArt(b.dataset.art); };
-$('#idxSaga').onclick = e => { const b = e.target.closest('[data-art]'); if (b) visaSaga(b.dataset.art); };
+const tryckt = visa => e => {
+  const b = e.target.closest('[data-art]'); if (!b) return; const V = idxSida(); if (!V) return;
+  if (V.har) visa(b.dataset.art); else { const a = [...V.arter, ...V.sagor].find(x => x.id === b.dataset.art); visaAnnan(a, V.idx[a.id] || V.saga[a.id], V.T); }
+};
+$('#idxGrid').onclick = tryckt(visaArt); $('#idxSaga').onclick = tryckt(visaSaga);
+$('#idxVarldar').onclick = e => { const b = e.target.closest('button'); if (!b) return; const id = b.dataset.varld; if (id === idxVarld && hamtade[id] !== false) return; if (hamtade[id] === false) delete hamtade[id]; idxVarld = id; ritaIndex(); };
 addEventListener('keydown', e => { if (e.key === 'Escape') { const s = [...document.querySelectorAll('#lager .skym')].pop(); if (s && s.querySelector('.blad')) s.remove(); } });
 
 // ================= ÖPPET FÖR ANDRA FILER (bat.js m.fl.) =================
@@ -1141,7 +1198,7 @@ function likadanFisk([sp, storlek, look, orig, kg, pris], boss, niva) {
   if (!kandFisk({ sp, storlek, look, orig }) || !(kg > 0) || !(pris > 0)) return null;
   return { ...skapaFisk(sp, storlek, look, orig), kg, pris, ...(boss && window.Boss && window.Boss.BOSSAR[boss] && { boss, ...(niva > 1 && window.Boss.NIVAER[niva] && { bossNiva: niva }) }) };
 }
-window.SPEL = { get S() { return S; }, spara, geFisk, likadanFisk, saljEffekt, tappaEffekt, fiskbild, fiskFil, fiskNamn, chips, postKlass, ritaPengar, ritaHink, ritaAllt, visaArt, toast, kr, vikt, esc, SP, LJ, burst, centrum, passa };
+window.SPEL = { get S() { return S; }, spara, geFisk, likadanFisk, saljEffekt, tappaEffekt, fiskbild, fiskFil, fiskNamn, chips, postKlass, lookKlass: id => klassAv(UT, id), lookStil: id => (UT[id] || {}).stil, ritaPengar, ritaHink, ritaAllt, visaArt, toast, kr, vikt, esc, SP, LJ, burst, centrum, passa };
 
 ritaAllt();
 }

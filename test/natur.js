@@ -1,5 +1,6 @@
 // Kontrollerar naturen i 3D-vyn (prototyp/natur.js) och filmgrafiken (prototyp/film.js): att alla bilder finns, att alla telefoner har filmgrafik med
 // så mycket skärpa som de orkar, att bytet sker när 3D-vyn är stängd, och att ett spel som kraschar går att öppna igen. Speglingen i vattnet: test/spegling.js.
+// Sist provas en annan värld, som har egna växter: där hämtas bara den världens bilder. Vad som finns i dem: test/karta.js.
 // Kör: node test/natur.js (Playwright, cirka en minut). Bilderna ritas inte, bara allt runt om, så provet säger inget om hur det ser ut.
 const { chromium } = require('playwright'), assert = require('assert'), fs = require('fs'), path = require('path'), http = require('http');
 const rot = path.join(__dirname, '..', 'prototyp'), MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', png: 'image/png', webp: 'image/webp' };
@@ -34,14 +35,14 @@ function klocka() {
 (async () => {
   await new Promise(r => server.listen(0, r)); const fel = [];
   const wb = await chromium.launch({ args: ['--no-proxy-server', '--host-resolver-rules=MAP *.googleapis.com ~NOTFOUND, MAP *.gstatic.com ~NOTFOUND', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  async function oppna(minne = {}, saknas = null, gpu = 0, extra = {}) {
+  async function oppna(minne = {}, saknas = null, gpu = 0, extra = {}, varld = '', hamtat = []) {
     const s = await (await wb.newContext({ viewport: { width: 300, height: 560 }, ...extra, serviceWorkers: 'block' })).newPage(); s.on('pageerror', e => fel.push(e.stack)); s.on('console', m => { if (/Shader Error|GL_INVALID|INVALID_/.test(m.text()) && !/does not belong to this context/.test(m.text())) fel.push(m.text().slice(0, 1500)); });
     if (saknas) await s.route(saknas, r => r.fulfill({ status: 404, body: '' }));
     await s.addInitScript(m => { if (!sessionStorage.getItem('en-gang')) { sessionStorage.setItem('en-gang', '1'); for (const k in m) localStorage.setItem(k, m[k]); } }, minne); await s.addInitScript(g => { window.__gpu = g; }, gpu); await s.addInitScript(klocka);
-    await start(s); return s;
+    s.on('request', r => hamtat.push(r.url())); await start(s, varld); return s;
   }
-  async function start(s) {
-    await s.goto(`http://localhost:${server.address().port}/`); await s.waitForFunction(() => { window.__bild(); return window.__bat && window.__bat.redo && window.POV3D && window.Boss && window.LIVE; }, null, { polling: 30, timeout: 60000 });
+  async function start(s, varld) {
+    await s.goto(`http://localhost:${server.address().port}/${varld ? '?varld=' + varld : ''}`); await s.waitForFunction(() => { window.__bild(); return window.__bat && window.__bat.redo && window.POV3D && window.Boss && window.LIVE; }, null, { polling: 30, timeout: 60000 });
     await s.evaluate(async () => { Boss.auto = Boss.autoSaga = () => null; LIVE.uppdatera(); await __kor(() => !Boss.nu); });
   }
   const lage = s => s.evaluate(() => ({ film: POV3D.lage().film, pa: Film.pa, tung: Film.tung, sparat: localStorage.getItem('fiske-film'), lapp: localStorage.getItem('fiske-film-igang'), steg: (localStorage.getItem('fiske-film-steg') || '').split(' ')[0], logg: Dagbok.ko.filter(r => r[1] === 'grafik').map(r => r[2]) })), film = s => s.evaluate(() => __kor(() => POV3D.lage().film && POV3D.lage().varm === 3 && localStorage.getItem('fiske-film-steg'), 120));
@@ -97,5 +98,10 @@ function klocka() {
     await s.evaluate(async () => { await __redo(); await __kor(null, 30); await __in(); }); assert.deepStrictEqual(await s.evaluate(() => [POV3D.lage().film, POV3D.lage().skarpa]), [true, false]);
     await m.evaluate(async () => { await __redo(); await __in(); }); assert.strictEqual((await lage(m)).film, false); await t.evaluate(async () => { await __kor(null, 5); await __in(); await __ut(); });
   })()]);
+  for (const [varld, film] of [['amazonas', true], ['korallhavet', false]]) {      // en annan värld, i båda grafiklägena
+    const H = [], s = await oppna(film ? { 'fiske-film': '1' } : {}, null, 0, {}, varld, H); await s.evaluate(async film => { await __redo(); if (film) await __kor(() => POV3D.lage().film && POV3D.lage().varm === 3, 120); await __in(); }, film);
+    assert(await s.evaluate(() => POV3D.lage().vaxter) > 300, varld); assert.strictEqual(await s.evaluate(() => POV3D.lage().film), film); const N = H.filter(u => /natur\/(vanlig|film|karta)-(farg|tack|ljus)/.test(u));
+    assert(N.length >= 8 && N.every(u => u.includes('/varldar/' + varld + '/')), `${varld} hämtade Nordens växter: ${N.join(' ')}`); await s.evaluate(() => __ut()); await s.context().close();
+  }
   assert.deepStrictEqual(fel, []); await wb.close(); server.close(); console.log(`Naturen och filmgrafiken: alla prov går igenom (${Math.round(vanligt / 1024)} kB bilder i vanligt läge)`);
 })().catch(e => { console.error(e); process.exit(1); });

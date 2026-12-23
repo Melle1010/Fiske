@@ -26,6 +26,11 @@ const nu = {
   omraden: idn(las('omraden.js'), 'OMR'), saga: window.Saga.FISKAR.map(f => f.id),
   batstil: Object.entries(window.BATSTIL.LISTOR).flatMap(([typ, L]) => L.map(x => typ + '-' + x.id)),
 };
+// de andra världarna: från den dag en värld släpps (klar: true i varld.js) finns dess fiskar, saker och områden också i sparade spel
+for (const [, id] of las('varld.js').matchAll(/\{ id: '(\w+)'[^}]*?klar: true, fran:/g)) {
+  const D = {}, c = vm.createContext({ VARLD: { lagg: (_, x) => Object.assign(D, x) }, window: {} }); for (const f of ['arter', 'karta', 'utrustning', 'batar']) vm.runInContext(las(`varldar/${id}/${f}.js`), c);
+  nu[id] = [D.arter, D.saga, D.spon, D.beten, D.batar, D.omraden].flatMap(l => l.map(x => x.id));
+}
 
 // 1. Allt som någonsin kan finnas i ett sparat spel ska finnas kvar
 const forr = fs.existsSync(fil) ? JSON.parse(fs.readFileSync(fil, 'utf8')) : {};
@@ -94,7 +99,7 @@ const lika = (a, b, text) => assert.deepStrictEqual(JSON.parse(JSON.stringify(a)
 for (const trasig of [undefined, null, 5, 'x', [], {}, { farg: 7, monster: 'finnsinte', flagga: null, trofeer: 'haj', prylar: { a: 1 } }, { trofeer: [1, {}, 'xyz'], prylar: [null, 'xyz'] }]) lika(BS.rena(trasig), vanlig, 'trasig stil: ' + JSON.stringify(trasig));
 lika(BS.rena(stil), stil); lika(BS.rena({ trofeer: ['haj', 'haj', 'mal', 'stor'] }).trofeer, ['haj', null, 'mal'], 'en trofé kan bara stå på ett ställe'); assert.strictEqual(BS.kod({}), '');
 const text = BS.kod(stil, 'karp'); assert.strictEqual(text, 'rod/rand/sverige/haj,,rekord/lykta,livboj/karp'); lika(BS.tolka(text), { ...stil, art: 'karp' });
-const langst = L => L.map(x => x.id).sort((a, b) => b.length - a.length), max = BS.kod({ farg: langst(BS.FARGER)[0], monster: langst(BS.MONSTER)[0], flagga: langst(BS.FLAGGOR)[0], trofeer: ['rekord', ...langst(BS.TROFEER)], prylar: langst(BS.PRYLAR) }, langst(window.ARTER)[0]);
+const langst = L => L.map(x => x.id).sort((a, b) => b.length - a.length), max = BS.kod({ farg: langst(BS.FARGER)[0], monster: langst(BS.MONSTER)[0], flagga: langst(BS.FLAGGOR)[0], trofeer: ['rekord', ...langst(BS.TROFEER)], prylar: langst(BS.PRYLAR) }, langst([...window.ARTER, ...fs.readdirSync(path.join(rot, 'prototyp/varldar')).filter(v => fs.existsSync(path.join(rot, `prototyp/varldar/${v}/arter.js`))).flatMap(v => [...las(`varldar/${v}/arter.js`).matchAll(/"id": ?"([^"]+)"/g)].map(m => ({ id: m[1] })))])[0]);      // rekordfisken kan vara från vilken värld som helst
 assert(max.length <= 240 && /^[a-z0-9_,/-]+$/.test(max), 'servern släpper bara igenom stilar på högst 240 tecken (STIL i server/src/register.js): ' + max);
 for (const k in malat) for (const L of Object.values(BS.LISTOR)) assert.strictEqual(new Set(L.map(x => x.id)).size, L.length, 'två likadana id');
 

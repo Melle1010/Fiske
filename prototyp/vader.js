@@ -11,8 +11,9 @@
 //   bygg3D(THREE, scene)  regnet i 3D-vyn (pov3d.js). Himlen, ljuset och ringarna på vattnet ligger i natur.js
 (() => {
 const DY = window.DYGN; if (!DY) return;
-const PASS = 30, SKURAR = .75, SKUR = [5, 7.4], INTONING = .7;      // i tre av fyra pass på 30 minuter kommer en skur. Så många minuter är den, med tiden då den börjar och slutar
-const NORRNATTER = .5;                           // andelen av nätterna
+const EGET = window.VARLD && window.VARLD.data.vader || {};      // en annan världs väder: { regn: andelen pass med en skur, skur: [minst, mest] minuter }. Norrsken finns bara i Norden
+const PASS = 30, SKURAR = EGET.regn ?? .75, SKUR = EGET.skur || [5, 7.4], INTONING = .7;      // i tre av fyra pass på 30 minuter kommer en skur. Så många minuter är den, med tiden då den börjar och slutar
+const NORRNATTER = window.VARLD && !window.VARLD.hemma ? 0 : .5;                           // andelen av nätterna
 const SYNS = .05;                                // så mycket behöver det regna för att räknas
 const NORRPLATS = [5900, 3100, 3800, 6200];      // Fjällsjöns mitt på kartan: fullt norrsken inom det första avståndet, inget bortom det andra
 const klamp = (x, a, b) => Math.max(a, Math.min(b, x)), sstep = (a, b, x) => { const t = klamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };

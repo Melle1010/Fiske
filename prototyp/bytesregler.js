@@ -150,12 +150,13 @@ const FINARE = [1, .85, .65, .45, .28, .06, 0];
 const FYND_FINARE = [1, 1, 1, 1, .5, .15, 0];      // så ofta är ett fynd en nivå finare, och ibland två
 const START = .2;      // i nya spel är det sällsynta svårare att få i början (sallsynt.js), och då gäller det här också: så stor del av chansen finns kvar med startutrustningen
 // alla fiskar han kan ha: arterna i de öppna sjöarna gånger de vanliga varianterna. Delade efter nivå. T = tabellerna i app.js, niva = niva() i app.js
-function utbud(omraden, SP, T, niva) {
+// ovanlig(r) = så mycket ovanligare de mycket sällsynta arterna är i en annan värld än i Norden (karta.js): det ska inte gå att komma runt genom att byta
+function utbud(omraden, SP, T, niva, ovanlig = () => 1) {
   const arter = new Map(), nivaer = Array.from({ length: HOGST + 1 }, () => []), riktiga = l => l.filter(x => !x.chans);
   for (const o of omraden) for (const id in o.arter) if (SP[id] && !(arter.has(id) && arter.get(id).varde >= o.varde)) arter.set(id, o);
   for (const [sp, o] of arter) for (const st of riktiga(T.STORLEK)) for (const ut of riktiga(T.UTSEENDE)) for (const ur of riktiga(T.URSPRUNG)) {
     const n = niva({ sp, storlek: st.id, look: ut.id, orig: ur.id }), varde = T.ART_RAR[SP[sp].r].p * st.m * ut.m * ur.m * o.varde;      // ungefär vad en sådan fisk brukar vara värd
-    nivaer[n].push({ sp, o, st, ut, ur, varde, lv: Math.log(varde), p: Math.pow(T.ART_RAR[SP[sp].r].w * st.p * ut.p * ur.p, .6), smatt: st.m < 1 });
+    nivaer[n].push({ sp, o, st, ut, ur, varde, lv: Math.log(varde), p: Math.pow(T.ART_RAR[SP[sp].r].w * st.p * ut.p * ur.p, .6) * ovanlig(o.arter[sp]), smatt: st.m < 1 });
   }
   return nivaer;
 }

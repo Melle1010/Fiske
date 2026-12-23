@@ -4,7 +4,7 @@
 # Skala: 3 px per cm i den färdiga bilden, samma som båten.
 # Kör: python3 rita_gubbe.py A|B|C STATE [utmapp]
 #   A = Sydväst (gul oljerock), B = Keps och flytväst, C = Mössa och rutig jacka
-#   STATE = sitter, ror, siktar, kastar, vantar, drillar, fangst
+#   STATE = sitter, ror, siktar, kastar, vantar, drillar, fangst, och paddla0, paddla, paddla2 (de första båtarna i de andra världarna)
 # Med UTAN_SPO=1 ritas gubben utan spö, plus ett lager med det som ska ligga ovanpå spöet (händer och ärmar): gubbe-C-siktar-over.png.
 # Spöet i spelet är en egen bild per spö (img/gubbe/spo/, tas av spon/bilder.cjs) som läggs mellan de två.
 import sys, os, json
@@ -30,6 +30,7 @@ YTOR = {
     'vantar':  (-45, 240, -50, 70),
     'drillar': (-50, 220, -50, 120),
     'fangst':  (-45, 70, -50, 50),
+    'paddla0': (-50, 100, -60, 110), 'paddla': (-50, 100, -60, 110), 'paddla2': (-50, 100, -60, 110),
 }
 X0, X1, Y0, Y1 = YTOR[STATE]
 W, H = (X1 - X0) * P, (Y1 - Y0) * P
@@ -249,6 +250,18 @@ def ara(hand, lagare, langd_ut, s):
     # årtull (mässing)
     klot((lx, ly, lz - 1), 2.6, srgb(176, 136, 60), 1.2, 110, .6)
 
+def paddel(grepp, spets, bredd):
+    """Paddeln på höger sida: från handen överst (grepp) snett ut över relingen och ner i vattnet (spets)."""
+    G, S = np.array(grepp, float), np.array(spets, float); p = lambda t: tuple(G + (S - G) * t)
+    tra = srgb(186, 136, 84) * (.9 + .15 * fbm(30, 1, 95))[..., None]
+    lem(p(-.05), p(.75), 1.7, 1.7, tra, .6, 60, .05, tj=4)
+    klot(p(-.04), 3.2, tra, .6, 60, .05)
+    dx, dy = S[0] - G[0], S[1] - G[1]; L = np.hypot(dx, dy); ux, uy = dx / L, dy / L; bl = L * .4      # bladet ses snett uppifrån, så det är kortare än det är
+    u = ((X - S[0]) * ux + (Y - S[1]) * uy) / bl + 1; d = np.abs(-(X - S[0]) * uy + (Y - S[1]) * ux)
+    b = bredd * ss(-.06, .45, u) * np.sqrt(np.clip(1 - np.clip((u - .72) / .28, 0, 1) ** 2, 0, 1)) + 1.4 * ss(.3, 0, u)
+    m = (u > -.05) & (u < 1) & (d < b); z = S[2] + 14 * (1 - u)      # flackare än på riktigt, så att bladet inte blir mörkt
+    lagg(m, z + 1.8 * rund(np.minimum(d, b), np.maximum(b, .1)) + .8 * rund(d, 1.6), tra * 1.06, .6, 60, .05, tj=2)
+
 # ---------------------------------------------------------------- poser
 U = 42   # hur mycket högre överkroppen är när han står
 FISK_POS = None
@@ -267,6 +280,19 @@ elif STATE in ('ror', 'ror0', 'ror2'):
         ara((hx, s * hy, 84), (6, s * 80, 64), 92, s)
         arm(s, (-2 + lut, s * 20, 94), (ex, s * ey, 86), (hx, s * hy, 84))
     huvud(-1 + lut, 104)
+elif STATE in ('paddla0', 'paddla', 'paddla2'):
+    # paddlar på höger sida, vänd framåt. paddla0 = isättet (lutar fram), paddla = mitten, paddla2 = avslutet
+    lut, grepp, spets, b, va, ha = {
+        'paddla0': (6, (40, 6, 116), (78, 60, 26), 7.5, (22, -20, 104), (34, 36, 86)),
+        'paddla':  (1, (28, 14, 122), (32, 74, 24), 5.2, (12, -16, 108), (12, 38, 90)),
+        'paddla2': (-3, (22, 12, 114), (-26, 62, 28), 7.5, (6, -18, 104), (-16, 36, 92))}[STATE]
+    G, S_ = np.array(grepp, float), np.array(spets, float); nere = tuple(G + (S_ - G) * .5)
+    ben_sittande()
+    torso(-2 + lut, 84)
+    paddel(grepp, spets, b)
+    arm(-1, (-2 + lut, -20, 94), va, tuple(G))
+    arm(1, (-2 + lut, 20, 94), ha, nere)
+    huvud(1 + lut, 104)
 elif STATE == 'siktar':
     fotter_staende(6)
     torso(-5, 84 + U)

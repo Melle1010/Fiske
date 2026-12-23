@@ -1,0 +1,157 @@
+// ================= RESAN: bryggan, biljetten och skeppet till nästa värld =================
+// I det sista området i varje värld ligger ett skepp vid en brygga. Åker man dit visas ett kort: först vad som krävs för biljetten till nästa
+// värld (samma sorts kort som fiskekorten i omraden.js), och de världar man redan har varit i. Att åka dit igen är alltid gratis.
+// I en ny värld ligger en brygga nära platsen där man börjar, så att man alltid kan åka tillbaka.
+//
+// Det finns inget att se förrän det finns mer än en färdig värld (VARLD.flera i varld.js).
+//   S.biljetter = { världens id: när man köpte den (ms) }      gäller i alla världar
+//   S.varldsinfo = { världens id: { xp, arter, sagor, omraden, klar } }      skrivs när man åker därifrån (sparning.js bytVarld)
+// Bryggorna: VARLD.data.bryggor = [{ x, y, v, sista }]. (x, y) = där bryggan möter land, v = åt vilket håll den går ut, sista = härifrån går båten till nästa värld
+(() => {
+const V = window.VARLD, B = window.__bat, SPEL = window.SPEL, scen = document.querySelector('#vy-bat .bat-scen');
+if (!V || !B || !SPEL || !scen) return;
+const S = () => SPEL.S, { esc, kr } = SPEL, FLAGGA = 'fiske-varldsresa';
+const BRYGGOR = V.hemma ? [{ x: 28540, y: 8200, v: Math.PI, sista: true }] : V.data.bryggor || [];
+const UT = 430, BRED = 130, SKEPP = { langd: 1250, bredd: 330 };      // bryggans längd och bredd, och skeppet som ligger tvärs över änden (världsenheter, träekan är 300)
+const NARA = 780, BORTA = 1500, KORT_TID = 14;
+for (const b of BRYGGOR) { const c = Math.cos(b.v), s = Math.sin(b.v), d = UT + SKEPP.bredd / 2 + 10; Object.assign(b, { sx: b.x + c * d, sy: b.y + s * d, sv: b.v + Math.PI / 2, avvisad: false }); }
+
+// ---------------- vart kan man åka? ----------------
+const biljett = id => id === 'norden' || !!(S().biljetter && S().biljetter[id]);
+const dit = () => V.LISTA.filter(v => v.id !== V.id && V.finns(v.id) && biljett(v.id));
+const nasta = b => b.sista ? V.LISTA.find(v => v.fran === V.id && V.finns(v.id) && !biljett(v.id)) : null;
+const antalArter = () => Object.keys(S().idx).length;
+const oppna = () => { const U = window.UPPLASNING, L = U ? U.lista : []; return [L.filter(o => U.upplast(o.id)).length, L.length]; };
+const kan = v => { const [n, m] = oppna(); return n >= m && antalArter() >= v.biljett.arter && S().pengar >= v.biljett.kr; };
+// { xp, arter ... } om världen man lämnar, till leveln, indexet och kortet vid bryggan
+const info = () => ({ xp: window.PROFIL.varldsXp, arter: antalArter(), sagor: Object.keys(S().saga || {}).length, omraden: oppna()[0], klar: antalArter() >= window.ARTER.length, t: Date.now() });
+
+// Skrivs också medan man är borta: hamnar man hemma utan att åka (världens filer går inte att hämta, se varld.js) är leveln ändå densamma
+if (!V.hemma) { const minns = () => { S().varldsinfo = { ...S().varldsinfo, [V.id]: info() }; }; addEventListener('load', minns); setInterval(minns, 30e3); }
+
+// ---------------- åka ----------------
+let pagar = false;
+function tacke(v) {      // havet och skeppet som täcker skärmen medan sidan laddas om. Samma sak ritas av index.html när den nya världen startar
+  const d = document.createElement('div'); d.className = 'resa-tacke'; d.innerHTML = `<div class="resa-hav"><img src="img/resa/skepp-sida.webp" alt=""></div><b>${esc(v.namn)}</b>`; document.body.appendChild(d); return d;
+}
+async function res(id) {
+  const v = V.hitta(id); if (pagar || !v || id === V.id || !V.finns(id) || !biljett(id)) return false;
+  pagar = true; stang();
+  if (window.LJUD) [196, 147].forEach((f, i) => window.LJUD.not(f, i * .5, .9, .16));      // skeppets tuta
+  if (window.Dagbok) window.Dagbok.skriv('varld', id);
+  const d = tacke(v), [hamtat] = await Promise.all([V.forbered(id).then(() => true, () => false), new Promise(ok => setTimeout(ok, 1100))]);
+  const forsta = !(S().varldar && S().varldar[id]);
+  try { sessionStorage.setItem(FLAGGA, JSON.stringify([id, v.namn, forsta && id !== 'norden' ? 1 : 0])); } catch (e) {}
+  if (hamtat && window.SPARNING.bytVarld(S(), id, info())) location.reload();
+  else { d.remove(); pagar = false; try { sessionStorage.removeItem(FLAGGA); } catch (e) {} }      // gick inte att spara, eller inget nät: stanna kvar
+  return true;
+}
+function kop(v) {
+  if (!kan(v)) return;
+  S().pengar -= v.biljett.kr; (S().biljetter = S().biljetter || {})[v.id] = Date.now(); SPEL.spara(); SPEL.ritaPengar();
+  if (window.Dagbok) window.Dagbok.skriv('biljett', v.id, v.biljett.kr);
+  res(v.id);
+}
+
+// ---------------- kortet ----------------
+let kort = null, vid = null, visat = 0, senast = '';
+const bild = v => `img/varldar/${v.id}/kort.webp`;
+const krav = (ok, text) => `<div class="omr-krav ${ok ? 'ok' : ''}"><i aria-hidden="true"></i><span>${text}</span></div>`;
+function biljettDel(v) {
+  const [n, m] = oppna(), a = antalArter(), p = S().pengar, okO = n >= m, okA = a >= v.biljett.arter, okP = p >= v.biljett.kr;
+  return `<div class="omr-sjo"><div class="omr-bild resa-bild" style="background-image:url(${bild(v)})"><b>${esc(v.namn)}</b><span>${v.arter} nya arter, och allt börjar om från början</span></div></div>
+    <div class="omr-kop"><div class="omr-kraven">${krav(okO, okO ? 'Alla områden' : `${n} av ${m} områden`)}${krav(okA, okA ? `${v.biljett.arter} arter` : `${a} av ${v.biljett.arter} arter`)}</div>
+    ${okP ? `<button class="knapp gron" data-kop="${v.id}" ${okO && okA ? '' : 'disabled'}><span>Köp biljett ${kr(v.biljett.kr)}</span></button>`
+      : `<div class="spar"><i style="width:${(p / v.biljett.kr * 100).toFixed(1)}%"></i><b>${Math.floor(p).toLocaleString('sv-SE')} av ${kr(v.biljett.kr)}</b></div>`}</div>`;
+}
+const platsRad = v => { const i = (S().varldsinfo || {})[v.id]; return `<button class="resa-rad" data-res="${v.id}"><img src="${bild(v)}" alt=""><span><b>${esc(v.namn)}</b><small>${i ? `${i.arter} av ${v.arter} arter` : `${v.arter} arter`}</small></span><em>Åk</em></button>`; };
+function visa(b) {
+  stang(); const v = nasta(b), L = dit(); if (!v && !L.length) return;
+  kort = document.createElement('div'); kort.className = 'omr-kort resa-kort'; kort.setAttribute('role', 'dialog'); kort.setAttribute('aria-label', 'Skeppet');
+  kort.innerHTML = `${L.length ? `<div class="resa-lista"><h3>Vart vill du åka?</h3>${L.map(platsRad).join('')}</div>` : ''}${v ? biljettDel(v) : ''}<div class="omr-kop"><button class="knapp vit-bla" data-a="stang"><span>Inte nu</span></button></div>`;
+  const f = document.getElementById('flikar').getBoundingClientRect(); kort.style.bottom = (f.width > f.height ? Math.max(0, innerHeight - f.top) : 0) + 14 + 'px';
+  kort.onclick = e => { const r = e.target.closest('[data-res]'), k = e.target.closest('[data-kop]'); if (r) res(r.dataset.res); else if (k) kop(V.hitta(k.dataset.kop)); else if (e.target.closest('[data-a=stang]')) avvisa(); else visat = 0; };
+  scen.appendChild(kort); vid = b; senast = nyckel();
+}
+const nyckel = () => [Math.floor(S().pengar), antalArter(), oppna()[0]].join();
+function stang() { if (kort) kort.remove(); kort = vid = null; }
+function avvisa() { if (!kort) return; const k = kort; vid.avvisad = true; kort = vid = null; k.classList.add('borta'); setTimeout(() => k.remove(), 300); }
+
+// ---------------- på kartan ----------------
+const skepp = new Image(), brygga = new Image(); if (V.flera) { skepp.src = 'img/resa/skepp.webp'; brygga.src = 'img/resa/brygga.webp'; }
+// bildens form i en enda färg, en gång för alla: suddig till skuggan, skarp till hinnan som gör skeppet mörkare på natten (som båtarna i bat.js). k = bildpunkter per världsenhet
+function form(im, b, h, k, sudd) {
+  const c = document.createElement('canvas'), m = sudd * 2, x = c.getContext('2d'); c.width = Math.ceil((b + 2 * m) * k); c.height = Math.ceil((h + 2 * m) * k); x.imageSmoothingQuality = 'high';
+  if (sudd) { x.shadowColor = 'rgba(0,18,35,.42)'; x.shadowBlur = sudd * k; x.shadowOffsetX = c.width + 10; x.drawImage(im, m * k - c.width - 10, m * k, b * k, h * k); } else x.drawImage(im, 0, 0, c.width, c.height);
+  return { c, x, m, farg: '' };
+}
+const former = new Map();
+function ritaSak(ctx, im, px, py, v, x, b, h, hojd) {      // hojd = hur långt bort skuggan faller
+  let f = former.get(im); if (!f) former.set(im, f = { skugga: form(im, b, h, .6, hojd * .42), hinna: form(im, b, h, 1, 0) });
+  const rita = (c, dx, dy, m = 0) => { ctx.save(); ctx.translate(px + dx, py + dy); ctx.rotate(v); ctx.drawImage(c, x - m, -h / 2 - m, b + 2 * m, h + 2 * m); ctx.restore(); };
+  rita(f.skugga.c, hojd * .62, hojd * .78, f.skugga.m); rita(im, 0, 0);
+  const N = window.DYGN && window.DYGN.hinna, a = N ? N[3] * .8 : 0; if (a < .01) return;
+  const farg = N.slice(0, 3).map(q => Math.round(Math.max(0, q) * 40) * 6).join(), H = f.hinna; if (H.farg !== farg) { H.farg = farg; H.x.globalCompositeOperation = 'source-in'; H.x.fillStyle = `rgb(${farg})`; H.x.fillRect(0, 0, H.c.width, H.c.height); }
+  ctx.globalAlpha = a; rita(H.c, 0, 0); ctx.globalAlpha = 1;
+}
+// en mjuk prick: röken ur skorstenen, och skenet från lyktorna på natten
+const prick = farg => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, `rgba(${farg},1)`); g.addColorStop(.45, `rgba(${farg},.45)`); g.addColorStop(1, `rgba(${farg},0)`); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return c; };
+let rok = null, sken = null;
+const LYKTOR = [[105, 57, 95], [260, -57, 95]], SKEPPSLJUS = [[251, 0, 80], [-90, 0, 105], [-90, -40, 60], [-90, 40, 60]];      // [x, y, storlek] på bryggan och på skeppet (skylightet över salongen)
+const RORLIG = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+let forra = 0, start = true;
+function rita(ctx, t) {
+  if (!V.flera) return;
+  const dt = Math.min(.5, Math.max(0, t - forra)), mx = B.W / 2 / B.skala + 900, my = B.H / B.skala + 900; forra = t;
+  for (const b of BRYGGOR) {
+    if (Math.abs(b.sx - B.kam.x) < mx && Math.abs(b.sy - B.kam.y) < my) {
+      const g = Math.sin(t * .9) * 5, x = b.sx + Math.cos(b.v) * g, y = b.sy + Math.sin(b.v) * g, v = b.sv + Math.sin(t * .37) * .004, c = Math.cos(v), s = Math.sin(v);
+      if (brygga.naturalWidth) ritaSak(ctx, brygga, b.x, b.y, b.v, -70, UT + 70, BRED, 20);
+      if (skepp.naturalWidth) ritaSak(ctx, skepp, x, y, v, -SKEPP.langd / 2, SKEPP.langd, SKEPP.bredd, 46);
+      // en lätt rök som driver iväg med vinden
+      rok = rok || prick('236,240,244'); const rx = x + c * 59, ry = y + s * 59, T = RORLIG ? t : 3;
+      for (let i = 0; i < 12; i++) { const k = (T / 8 + i / 12) % 1, r = 22 + 66 * k, fx = k * 210 + Math.sin(i * 2.4 + T * .5) * 16 * k, fy = -k * 250 + Math.cos(i * 1.7 + T * .4) * 14 * k; ctx.globalAlpha = .8 * Math.min(1, k * 9) * (1 - k) ** 1.4; ctx.drawImage(rok, rx + fx - r, ry + fy - r, r * 2, r * 2); }
+      const m = window.BATSTIL ? window.BATSTIL.morker() : 0; if (m > .02) {
+        sken = sken || prick('255,196,106'); ctx.globalCompositeOperation = 'lighter'; const lys = (X, Y, r, i) => { ctx.globalAlpha = m * (.5 + .03 * Math.sin(t * 7 + i * 2)); ctx.drawImage(sken, X - r, Y - r, r * 2, r * 2); };
+        LYKTOR.forEach(([p, q, r], i) => lys(b.x + Math.cos(b.v) * p - Math.sin(b.v) * q, b.y + Math.sin(b.v) * p + Math.cos(b.v) * q, r, i)); SKEPPSLJUS.forEach(([p, q, r], i) => lys(x + c * p - s * q, y + s * p + c * q, r, i + 3)); ctx.globalCompositeOperation = 'source-over';
+      }
+      ctx.globalAlpha = 1;
+    }
+    const d = Math.hypot(b.sx - B.bat.x, b.sy - B.bat.y);
+    if (start && d < BORTA) b.avvisad = true;                    // man har just kommit hit med skeppet, eller startat spelet här
+    if (d > BORTA) b.avvisad = false;
+    if (d < NARA && !b.avvisad && vid !== b && B.fiske.fas === 'sitter' && !pagar && document.getElementById('vy-bat').classList.contains('aktiv')) { visat = 0; visa(b); }
+    if (vid === b) { if (d > BORTA) stang(); else if (nyckel() !== senast) visa(b); else if ((visat += dt) > KORT_TID || B.fiske.fas !== 'sitter' && B.fiske.fas !== 'ror') avvisa(); }
+  }
+  start = false;
+}
+// skeppet är i vägen för båten: avståndet till dess sida, som en rundad ruta
+const hinder = window.batHinder;
+if (V.flera) window.batHinder = (x, y) => {
+  let m = hinder ? hinder(x, y) : 1e9;
+  for (const b of BRYGGOR) { const dx = x - b.sx, dy = y - b.sy, c = Math.cos(b.sv), s = Math.sin(b.sv), u = Math.abs(dx * c + dy * s) - SKEPP.langd / 2 + 120, w = Math.abs(-dx * s + dy * c); m = Math.min(m, Math.hypot(Math.max(0, u), w) - SKEPP.bredd / 2); }
+  return m;
+};
+// trycker man på skeppet visas kortet igen
+function tryckt(x, y) { if (!V.flera) return null; const b = BRYGGOR.find(b => Math.hypot(b.sx - x, b.sy - y) < SKEPP.langd / 2); if (!b) return null; b.avvisad = false; return { x: b.sx + Math.cos(b.v) * 420, y: b.sy + Math.sin(b.v) * 420 }; }
+
+// ---------------- framme ----------------
+function framme() {
+  const d = document.getElementById('resaTacke'); if (!d) return;
+  const [, namn, forsta] = JSON.parse(d.dataset.resa || '[]'), t0 = performance.now();
+  const klar = setInterval(() => {
+    if (!B.klar && performance.now() - t0 < 12000) return;
+    clearInterval(klar); d.classList.add('borta'); setTimeout(() => d.remove(), 900);
+    if (forsta) setTimeout(valkommen, 900, namn);
+  }, 100);
+}
+function valkommen(namn) {
+  const f = document.createElement('div'); f.className = 'omr-fest resa-fest'; f.setAttribute('role', 'status');
+  f.innerHTML = `<div class="omr-fest-kort"><div class="omr-bild resa-bild" style="background-image:url(${bild(V.nu)})"></div><p class="omr-liten">Välkommen till</p><h2>${esc(namn)}</h2><p>Här finns ${V.nu.arter} nya arter att fånga. Skeppet ligger kvar om du vill åka hem.</p><button class="knapp gron"><span>Nu fiskar vi!</span></button></div>`;
+  const bort = () => { f.classList.add('borta'); setTimeout(() => f.remove(), 400); }; f.querySelector('button').onclick = bort; scen.appendChild(f);
+  if (window.LJUD) [392, 523, 659, 784].forEach((x, i) => window.LJUD.not(x, .05 + i * .15, i === 3 ? 1.1 : .35, .15));
+}
+framme();
+
+window.RESA = { rita, res, tryckt, BRYGGOR, SKEPP, UT, BRED, visa: () => visa(BRYGGOR[BRYGGOR.length - 1]), valkommen, info, biljett, get oppet() { return !!kort; } };
+})();

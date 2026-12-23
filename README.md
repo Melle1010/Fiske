@@ -62,7 +62,7 @@ I ett nytt spel är nästan alla fiskar vanliga, och varje bättre spö och bete
 - **Otur**: efter 30 fiskar i rad utan något sällsynt ökar turen lite för varje fisk (`OTUR`, `S.otur`). Det syns inte i spelet.
 - **Gamla sparade spel har kvar sina gamla chanser.** Bara nya spel har `S.balans = 2`. Saknas fältet och något är fångat räknas spelet som gammalt. Ta aldrig bort den regeln: en spelare med Havsspöet skulle tjäna drygt 60 % mindre.
 - **Priserna** i `utrustning.js` och `omraden.js` är satta så att allt är köpt efter ungefär 28 timmar i ett nytt spel. De får sänkas men inte höjas, så att det aldrig blir dyrare för dem som redan spelar.
-- Simulera: `node balans/simulera.js 40` (nytt spel) och `GAMMAL=1 node balans/simulera.js 40` (gammalt sparat spel). `OTUR=0` räknar utan hjälpen vid otur, `BORJAN='{"sallsynt":0.1}'` provar andra tal och `FIL=namn.json` sparar allt som spelarna fångade och köpte.
+- Simulera: `node balans/simulera.js 40` (nytt spel) och `GAMMAL=1 node balans/simulera.js 40` (gammalt sparat spel). `OTUR=0` räknar utan hjälpen vid otur, `BORJAN='{"sallsynt":0.1}'` provar andra tal och `FIL=namn.json` sparar allt som spelarna fångade och köpte. Spelaren går till fiskhandlaren när det ligger tio fiskar i hinken; `BYTE=0` räknar utan honom och `BYTE=24 BYTE_ALLT=1` byter allt som går.
 - Test: `node test/sallsynt.js`. Det provar också att spelet och simuleringen räknar lika. Film och bilder: `balans/bilder/`.
 
 ## Båtens utseende

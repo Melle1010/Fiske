@@ -54,7 +54,7 @@ function kop(v) {
 }
 
 // ---------------- kortet ----------------
-let kort = null, vid = null, visat = 0, senast = '';
+let kort = null, vid = null, visat = 0, senast = '', pavag = null;      // pavag = skeppet som man har tryckt på och är på väg till
 const bild = v => `img/varldar/${v.id}/kort.webp`;
 const krav = (ok, text) => `<div class="omr-krav ${ok ? 'ok' : ''}"><i aria-hidden="true"></i><span>${text}</span></div>`;
 function biljettDel(v) {
@@ -67,6 +67,7 @@ function biljettDel(v) {
 const platsRad = v => { const i = (S().varldsinfo || {})[v.id]; return `<button class="resa-rad" data-res="${v.id}"><img src="${bild(v)}" alt=""><span><b>${esc(v.namn)}</b><small>${i ? `${i.arter} av ${v.arter} arter` : `${v.arter} arter`}</small></span><em>Åk</em></button>`; };
 function visa(b) {
   stang(); const v = nasta(b), L = dit(); if (!v && !L.length) return;
+  const annat = document.querySelector('.omr-kort:not(.borta) [data-a=stang]'); if (annat) annat.click();      // ett fiskekort (omraden.js) skulle ligga på samma ställe
   kort = document.createElement('div'); kort.className = 'omr-kort resa-kort'; kort.setAttribute('role', 'dialog'); kort.setAttribute('aria-label', 'Skeppet');
   kort.innerHTML = `${L.length ? `<div class="resa-lista"><h3>Vart vill du åka?</h3>${L.map(platsRad).join('')}</div>` : ''}${v ? biljettDel(v) : ''}<div class="omr-kop"><button class="knapp vit-bla" data-a="stang"><span>Inte nu</span></button></div>`;
   const f = document.getElementById('flikar').getBoundingClientRect(); kort.style.bottom = (f.width > f.height ? Math.max(0, innerHeight - f.top) : 0) + 14 + 'px';
@@ -119,9 +120,9 @@ function rita(ctx, t) {
     }
     const d = Math.hypot(b.sx - B.bat.x, b.sy - B.bat.y);
     if (start && d < BORTA) b.avvisad = true;                    // man har just kommit hit med skeppet, eller startat spelet här
-    if (d > BORTA) b.avvisad = false;
+    if (d > BORTA && pavag !== b) b.avvisad = false;            // (säger man Inte nu på vägen dit kommer kortet inte upp igen när man är framme)
     if (d < NARA && !b.avvisad && vid !== b && B.fiske.fas === 'sitter' && !pagar && document.getElementById('vy-bat').classList.contains('aktiv')) { visat = 0; visa(b); }
-    if (vid === b) { if (d > BORTA) stang(); else if (nyckel() !== senast) visa(b); else if ((visat += dt) > KORT_TID || B.fiske.fas !== 'sitter' && B.fiske.fas !== 'ror') avvisa(); }
+    if (vid === b) { if (d > BORTA && pavag !== b) stang(); else if (nyckel() !== senast) visa(b); else if ((visat += pavag === b && B.fiske.fas === 'ror' ? 0 : dt) > KORT_TID || B.fiske.fas !== 'sitter' && B.fiske.fas !== 'ror') avvisa(); }
   }
   start = false;
 }
@@ -132,8 +133,14 @@ if (V.flera) window.batHinder = (x, y) => {
   for (const b of BRYGGOR) { const dx = x - b.sx, dy = y - b.sy, c = Math.cos(b.sv), s = Math.sin(b.sv), u = Math.abs(dx * c + dy * s) - SKEPP.langd / 2 + 120, w = Math.abs(-dx * s + dy * c); m = Math.min(m, Math.hypot(Math.max(0, u), w) - SKEPP.bredd / 2); }
   return m;
 };
-// trycker man på skeppet visas kortet igen
-function tryckt(x, y) { if (!V.flera) return null; const b = BRYGGOR.find(b => Math.hypot(b.sx - x, b.sy - y) < SKEPP.langd / 2); if (!b) return null; b.avvisad = false; return { x: b.sx + Math.cos(b.v) * 420, y: b.sy + Math.sin(b.v) * 420 }; }
+// Trycker man på skeppet eller bryggan kommer kortet upp direkt, hur långt bort båten än är, och båten åker dit under tiden (bat.js).
+// vid = vilket skepp som ligger på en punkt på kartan, marg = hur långt utanför man får trycka (så mycket som ett finger täcker om inget annat sägs)
+function skeppVid(x, y, marg = 24 / B.skala) {
+  if (!V.flera) return null;
+  const inom = (dx, dy, v, fran, till, halv) => { const c = Math.cos(v), s = Math.sin(v), u = dx * c + dy * s, w = Math.abs(-dx * s + dy * c); return u > fran - marg && u < till + marg && w < halv + marg; };
+  return BRYGGOR.find(b => inom(x - b.sx, y - b.sy, b.sv, -SKEPP.langd / 2, SKEPP.langd / 2, SKEPP.bredd / 2) || inom(x - b.x, y - b.y, b.v, 0, UT, BRED / 2)) || null;
+}
+function valj(b) { if (!pagar) { b.avvisad = false; pavag = b; visat = 0; visa(b); } return { x: b.sx + Math.cos(b.v) * 420, y: b.sy + Math.sin(b.v) * 420 }; }
 
 // ---------------- framme ----------------
 function framme() {
@@ -147,11 +154,11 @@ function framme() {
 }
 function valkommen(namn) {
   const f = document.createElement('div'); f.className = 'omr-fest resa-fest'; f.setAttribute('role', 'status');
-  f.innerHTML = `<div class="omr-fest-kort"><div class="omr-bild resa-bild" style="background-image:url(${bild(V.nu)})"></div><p class="omr-liten">Välkommen till</p><h2>${esc(namn)}</h2><p>Här finns ${V.nu.arter} nya arter att fånga. Skeppet ligger kvar om du vill åka hem.</p><button class="knapp gron"><span>Nu fiskar vi!</span></button></div>`;
+  f.innerHTML = `<div class="omr-fest-kort"><div class="omr-bild resa-bild" style="background-image:url(${bild(V.nu)})"></div><p class="omr-liten">Välkommen till</p><h2>${esc(namn)}</h2><p>Här finns ${V.nu.arter} nya arter att fånga. Tryck på skeppet när du vill åka hem.</p><button class="knapp gron"><span>Nu fiskar vi!</span></button></div>`;
   const bort = () => { f.classList.add('borta'); setTimeout(() => f.remove(), 400); }; f.querySelector('button').onclick = bort; scen.appendChild(f);
   if (window.LJUD) [392, 523, 659, 784].forEach((x, i) => window.LJUD.not(x, .05 + i * .15, i === 3 ? 1.1 : .35, .15));
 }
 framme();
 
-window.RESA = { rita, res, tryckt, BRYGGOR, SKEPP, UT, BRED, visa: () => visa(BRYGGOR[BRYGGOR.length - 1]), valkommen, info, biljett, get oppet() { return !!kort; } };
+window.RESA = { rita, res, vid: skeppVid, valj, stang: avvisa, slapp: () => { pavag = null; }, BRYGGOR, SKEPP, UT, BRED, visa: () => visa(BRYGGOR[BRYGGOR.length - 1]), valkommen, info, biljett, get oppet() { return !!kort; } };
 })();

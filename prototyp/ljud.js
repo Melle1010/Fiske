@@ -326,6 +326,13 @@
     byteUpp: kor(n => { tonP(0, 140, 60, .16, 'sine', .28, .002); brusP(0, .1, { typ: 'bandpass', f1: 1300, f2: 500, q: 1, vol: .26, a: .001 }); sus(0, .7, 400, 2200, 3200, .14); [523, 659, 784, 1047, 1319, 1568].slice(0, 3 + Math.min(3, n)).forEach((f, i) => { not(.08 + i * .07, f, .5, .08); metall(.1 + i * .07, f * 2, .02, .6, [1, 2.76, 5.4]); }); }),
     // värdet räknas upp: mjukt mekaniskt tick (som ett räkneverk)
     tick: kor(() => klick(0, r(2800, 3300), 0.03)),
+    // Lyckopriser på fångstkortet (lycka.js): tärningen knackar i lappen, varje studs en ton högre, och den sista är en klar klang
+    tarning: kor((i, stor) => {
+      const f = [523, 587, 659, 784, 988][i] || 988;
+      klick(0, 900 + i * 130, .16); tonP(0, 260, 150, .07, 'triangle', .16, .001); klick(.035, 1500 + i * 150, .06); metall(0, f * 2, .05, .3);
+      if (!stor) return;
+      [1, 1.26, 1.5, 2].forEach((k, j) => not(.03 + j * .055, f * k, .8, .085)); for (let j = 0; j < 6; j++) metall(.1 + r(0, .4), r(2400, 3800), .022, .3);
+    }),
     // priset hoppar uppåt: varje hopp landar en ton högre, och det sista är en hel klang med mynt
     hopp: kor((i, klart) => {
       const f = [523, 587, 659, 784, 880, 1047, 1175][i] || 1175;
@@ -341,13 +348,6 @@
       if (!stor) return;
       plaskP(0, .35); not(.03, f, .9, .1); not(.07, f * 1.25, .9, .08); not(.11, f * 1.5, 1.1, .08);
       for (let j = 0; j < 7; j++) bubbla(r(.12, .6), r(900, 2100), r(.015, .04));
-    }),
-    // Lyckopriser på fångstkortet (lycka.js): tärningen knackar i lappen, varje studs en ton högre, och den sista är en klar klang
-    tarning: kor((i, stor) => {
-      const f = [523, 587, 659, 784, 988][i] || 988;
-      klick(0, 900 + i * 130, .16); tonP(0, 260, 150, .07, 'triangle', .16, .001); klick(.035, 1500 + i * 150, .06); metall(0, f * 2, .05, .3);
-      if (!stor) return;
-      [1, 1.26, 1.5, 2].forEach((k, j) => not(.03 + j * .055, f * k, .8, .085)); for (let j = 0; j < 6; j++) metall(.1 + r(0, .4), r(2400, 3800), .022, .3);
     }),
     // fyrverkeri: visslande raket och en smäll med gnistor
     fyrverkeri: kor(() => {

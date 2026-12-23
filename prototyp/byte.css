@@ -5,14 +5,19 @@
 .byte-knapp::before{content:"";position:absolute;left:0;right:0;top:0;height:13px;background:radial-gradient(circle at 8px 5px,#e0402f 7.5px,transparent 8px) 0 0/32px 13px,radial-gradient(circle at 8px 5px,#fff6e6 7.5px,transparent 8px) 16px 0/32px 13px,linear-gradient(90deg,#e0402f 50%,#fff6e6 50%) 0 0/32px 5px repeat-x}
 .byte-knapp::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.55) 50%,transparent 60%);transform:translateX(-110%);animation:byteglans 4.2s ease-in-out infinite;pointer-events:none}
 @keyframes byteglans{0%,62%{transform:translateX(-110%)}92%,100%{transform:translateX(110%)}}
-.hink-topp .byte-knapp span{top:4px}
+.hink-topp .byte-knapp{min-width:150px;padding-left:10px;padding-right:10px;background-size:auto}      /* lika bred med och utan tiden */
+.hink-topp .byte-knapp span{top:4px;font-variant-numeric:tabular-nums}
+/* han vilar: grå, med tiden som är kvar */
+.byte-knapp:disabled{background:#c3cedb;color:#33475f;box-shadow:0 6px 0 #93a3b6;text-shadow:none}
+.byte-knapp:disabled::before{filter:grayscale(1);opacity:.4}
+.byte-knapp:disabled::after{display:none}
 /* smal skärm: knapparna på en egen rad, så att texten om hinken får plats */
 @media (max-width:480px){
   .hink-topp{flex-wrap:wrap;gap:8px 12px;padding:10px 16px 16px}
   .hink-topp>div:first-child{display:flex;align-items:baseline;justify-content:space-between;gap:12px;width:100%}
   .hink-topp .sub{text-align:right}
   .hink-knappar{width:100%}
-  .hink-topp .hink-knappar .knapp{flex:1;min-height:52px}
+  .hink-topp .hink-knappar .knapp{flex:1;min-width:0;min-height:52px;padding-left:10px;padding-right:10px}
 }
 
 .byte-scen{position:fixed;inset:0;overflow:hidden;background:#0c3540;cursor:pointer;touch-action:manipulation;padding-top:env(safe-area-inset-top);--ljus:#dfe9f2}

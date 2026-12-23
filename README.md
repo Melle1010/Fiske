@@ -98,8 +98,8 @@ Knappen **Byte** i Hinken, bredvid Sälj alla. En fiskhandlare kommer fram över
 * **Han väljer själv**, på sjutton olika sätt (`INFALL`): alla, bara småfisken, varannan, en av varje sort, de tyngsta, alla abborrar och så vidare. Oftast blir det många, högst 24.
 * **Humöret** (`HUMOR`) lottas varje gång. Det styr vad han säger, hur han helst väljer och hur mycket värdet kan svänga, men inte snittet.
 * **Legendariska fiskar** tar han en i taget, och då får man oftast en legendarisk tillbaka. Fiskar som han själv har gett tar han aldrig. Annars gick det att byta sig uppåt i kedja och lägga en hur dyr fisk som helst i akvariet. Bossar och sagofiskar rör han inte.
-* **Två minuters vila** efter varje byte (`VILA`, `S.bytesTid`). Den går även när spelet är stängt.
-* **Knappen är aldrig grå.** Går det inte att byta kommer han fram och säger varför i pratbubblan (`nej`).
+* **Två minuters vila** efter varje byte (`VILA`, `S.bytesTid`). Fisken får man direkt, det är nästa byte som får vänta. Så länge är knappen grå och räknar ner (`ritaKnapp`), och tiden går även när spelet är stängt.
+* **Annars går knappen alltid att trycka på.** Går det inte att byta, till exempel för att hinken är tom, kommer han fram och säger varför i pratbubblan (`nej`).
 * **Arten** lever alltid i en sjö som är upplåst, och räknas i Index som en fångad fisk. I nya spel är det svårare att få finare fiskar i början, precis som på kroken.
 * **Animationen** har fyra delar: han kommer, han väljer, han skakar lådan och han ger. Den lottas varje gång (`regi`): han kan titta upp över disken, komma från sidan eller gäspa, ångra sig om en fisk, och ibland hoppar lådan till och ljuset blir finare när man trodde att det var klart. Ett tryck hoppar till nästa del. Trycker man inte spelas alla i rad, på ungefär femton sekunder. Prova en viss variant med `Byte.prova = { in: 'titt', angrar: 'inte', extra: true, kika: true }`.
 * **Sparat direkt.** Bytet är klart när man trycker på knappen, så inget försvinner om spelet stängs mitt i.

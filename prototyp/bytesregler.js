@@ -11,8 +11,8 @@
 //     akvariet, där de tjänar pengar hela tiden. Av samma skäl tar han bara en legendarisk eller finare åt gången (FINA), och två om det inte finns annat.
 //   * Tar han en legendarisk får man oftast en legendarisk tillbaka, ibland något ännu finare. Då svänger utfallet mindre (VARSAMT).
 //   * Bossar och sagofiskar är minnen och tas aldrig.
-//   * Efter ett byte vilar han i två minuter (VILA). S.bytesTid är när det senaste bytet gjordes.
-//   * Går det inte att byta säger han varför (nej). Knappen är aldrig grå.
+//   * Efter ett byte vilar han i två minuter (VILA). S.bytesTid är när det senaste bytet gjordes. Bara då är knappen grå, och den visar hur lång tid det är kvar.
+//   * Går det inte att byta av något annat skäl går knappen ändå att trycka på, och han säger varför (nej).
 (() => {
 const MINST = 2, MAX = 24;                       // så många fiskar behövs, och så många ryms i lådan
 const LEGEND = 5, HOGST = 6;                     // nivåerna LEGENDARISK! och JACKPOTT!!! (NIVAER i app.js)
@@ -75,9 +75,9 @@ const INFALL = [
 // ---------------- vad han tar, och varför han säger nej ----------------
 const tar = (f, h) => !f.byte && !f.boss && !h.saga(f);
 const vilar = (S, nu) => { const k = (S.bytesTid || 0) + VILA - nu; return k > 0 && k <= VILA ? k : 0; };      // ms kvar. Har klockan ställts tillbaka räknas det inte
-function nej(S, h, nu) {
-  const kvar = vilar(S, nu), min = Math.ceil(kvar / 60e3), l = S.hink, kan = l.filter(f => tar(f, h));
-  if (kvar) return { sort: 'vilar', text: (t => en([`Jag vilar lite. Kom tillbaka ${t}!`, `Jag äter lunch! Vi ses ${t}!`, `Jag räknar mina fiskar. Kom ${t}!`]))(kvar < 45e3 ? 'alldeles strax' : min === 1 ? 'om en minut' : `om ${min} minuter`) };
+// null = det går att byta
+function nej(S, h) {
+  const l = S.hink, kan = l.filter(f => tar(f, h));
   if (kan.length >= MINST) return null;
   if (!l.length) return { sort: 'tom', text: en(['Hinken är tom! Fånga några fiskar först.', 'Inga fiskar? Då kan vi inte byta!']) };
   if (l.length === 1 && kan.length) return { sort: 'en', text: en(['Bara en fisk? Jag vill ha minst två!', 'Fånga en till, så byter vi!']) };
@@ -125,5 +125,5 @@ function fisk(tagna, kvot, nivaer, h, lattare = 1, kung = () => false) {
   return { sp: x.sp, storlek: x.st.id, look: x.ut.id, orig: x.ur.id, omrade: x.o.id, pris, x };
 }
 
-window.Bytesregler = { MINST, MAX, LEGEND, FINA, PASLAG, VILA, START, HUMOR, INFALL, tar, vilar, nej, valj, paslag, medel, utfall, utbud, fisk };
+window.Bytesregler = { MINST, MAX, LEGEND, FINA, PASLAG, VILA, START, HUMOR, INFALL, VARSAMT, tar, vilar, nej, valj, paslag, medel, utfall, utbud, fisk };
 })();

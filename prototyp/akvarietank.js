@@ -2,7 +2,8 @@
 // Ritar allt som är innanför glaset: vattnet, sanden, växterna och sakerna på olika djup, bubblorna och fiskarna. Fiskarnas kroppar byggs av samma
 // bilder som i resten av spelet och böjer sig när de simmar. Ramen, lampan och bänken runt om är vanlig HTML (akvarium.css).
 //   const T = Akvarietank.starta(canvas)       null om telefonen saknar WebGL (då ritas en enklare tank utan 3D, se enkel())
-//   T.matt(b, h, dpr)                          tankens storlek i css-punkter
+//   T.matt(b, h, dpr, ram)                     tankens storlek i css-punkter. ram = på väg till eller från helskärm (akvarievila.js): då är duken större än tanken, { x, y } är
+//                                              tankens hörn i duken, { B, H } dukens storlek, k = hur långt den har kommit (0 till 1), forh = tankens form från början, fisk = så mycket större fiskarna är
 //   T.fiskar([{ f, langd }])                   vilka fiskar som simmar (f = fisken i det sparade spelet). De som redan finns simmar vidare
 //   T.rita(t, dt)                              en bild. t och dt i sekunder
 //   T.var(uid) -> { x, y, b, h } eller null    var fisken syns, i css-punkter      T.traff(x, y) -> f eller null
@@ -147,7 +148,7 @@ void main(){ float x = vP.x / uRum.x, y = vP.y / uRum.y, d = clamp(-vP.z / uRum.
 function starta(cv) {
   const val = { alpha: false, antialias: true, depth: true, stencil: false, premultipliedAlpha: true, powerPreference: 'high-performance' };
   const gl = cv.getContext('webgl2', val) || cv.getContext('webgl', val); if (!gl) return enkel(cv);
-  let W = 360, H = 430, C = 1400, D = 230, dpr = 1, U = 430, YTA = 26, SANDY = 396, P = {}, tex = {}, redo = false, buf = {}, skarp = null, saker = [], antalSaker = 0, spegelN = 0, bubN = 0, dod = false;
+  let W = 360, H = 430, C = 1400, D = 230, dpr = 1, U = 430, YTA = 26, SANDY = 396, P = {}, tex = {}, redo = false, buf = {}, skarp = null, saker = [], antalSaker = 0, spegelN = 0, bubN = 0, dod = false, ram = null, FS = 1;      // FS = så mycket större (och snabbare) fiskarna är i helskärm
   const kam = { x: 180, y: 180, mal: 0, rull: 0 }, akt = [], SK = () => U * .62, golv = z => SANDY + z * .10;      // sanden stiger lite bakåt
   function skugga(typ, kod) { const s = gl.createShader(typ); gl.shaderSource(s, GEM + '\n' + kod); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(s)); return s; }
   function bygg() {
@@ -167,11 +168,14 @@ function starta(cv) {
 
   // ---------- ställ ut allt efter hur stor tanken är ----------
   function stall() {
-    const k = (SANDY - YTA) / 3.18, L = [], forh = W / H, smal = klamp(W / (k * 3.5), .72, 1);      // k = så många punkter en enhet i Blender blir. smal = lite mindre saker i en smal tank
-    for (const [n, fran, x, d, s, minst = 0, vand] of PLATS) { if (forh < minst) continue; const [ax, ay, b, h, mx, my] = SAKER[n], z = -d * D, m = k / 190 * s * (n.startsWith('gras') || n === 'filter' ? 1 : smal), sm = fran === 'm' ? 1 : smal; const X = fran === 'v' ? x * k * sm : fran === 'h' ? W - x * k * sm : x * W; L.push({ n, z, X, B: b * m, H: h * m, mx: vand ? 1 - mx : mx, my, u: [ax / ARK[0], ay / ARK[1], (ax + b) / ARK[0], (ay + h) / ARK[1]], vand }); }
+    const k = Math.min((SANDY - YTA) / 3.18, W / 2.6), L = [], forh = W / H, smal = klamp(W / (k * 3.5), .72, 1);      // k = så många punkter en enhet i Blender blir (i en hög och smal tank når växterna inte ända upp). smal = lite mindre saker i en smal tank
+    PLATS.forEach(([n, fran, x, d, storlek, minst = 0, vand], nr) => {
+      const s = storlek * (ram ? lerp(ram.forh >= minst, ram.B / ram.H >= minst, jamn(.15, 1, ram.k)) : forh >= minst); if (s < .02) return;      // det som bara får plats i helskärm växer upp ur sanden på vägen dit
+      const [ax, ay, b, h, mx, my] = SAKER[n], z = -d * D, m = k / 190 * s * (n.startsWith('gras') || n === 'filter' ? 1 : smal), sm = fran === 'm' ? 1 : smal; const X = fran === 'v' ? x * k * sm : fran === 'h' ? W - x * k * sm : x * W; L.push({ n, z, X, B: b * m, H: h * m, mx: vand ? 1 - mx : mx, my, u: [ax / ARK[0], ay / ARK[1], (ax + b) / ARK[0], (ay + h) / ARK[1]], vand, fas: nr * 2.4 % 6.28 });
+    });
     const filt = L.find(q => q.n === 'filter'); saker = L.sort((a, b) => a.z - b.z); const v = []; let fro = 3; const r = () => (fro = fro * 16807 % 2147483647) / 2147483647;
     const lagg = (q, X, vand) => {               // en skiva med några rader, så att växten böjer sig mjukt
-      const rader = VAJAR[q.n] ? 7 : 1, y0 = q.n === 'filter' ? YTA + 14 + q.H * (1 - q.my) : golv(q.z), fas = r() * 6.28, mx = vand ? 1 - q.mx : q.mx; let [u0, v0, u1, v1] = q.u; if (vand !== !!q.vand) [u0, u1] = [u1, u0];
+      const rader = VAJAR[q.n] ? 7 : 1, y0 = q.n === 'filter' ? YTA + 14 + q.H * (1 - q.my) : golv(q.z), fas = q.fas, mx = vand ? 1 - q.mx : q.mx; let [u0, v0, u1, v1] = q.u; if (vand !== !!q.vand) [u0, u1] = [u1, u0];
       for (let i = 0; i < rader; i++) { const hor = j => { const a = j / rader, sv = (VAJAR[q.n] || 0) * q.H * .055 * Math.pow(1 - a, 1.7); return [[X - q.B * mx, y0 - q.H * (1 - q.my) + q.H * a, q.z, u0, v0 + (v1 - v0) * a, sv, fas], [X + q.B * (1 - mx), y0 - q.H * (1 - q.my) + q.H * a, q.z, u1, v0 + (v1 - v0) * a, sv, fas]]; }, [a, b] = hor(i), [c, d] = hor(i + 1); v.push(...a, ...c, ...b, ...b, ...c, ...d); }
       return rader * 6;
     };
@@ -189,14 +193,15 @@ function starta(cv) {
     y.push(...ruta([0, YTA, 0], [0, H, 0], [W, YTA, 0], [W, H, 0]));                                             // 6 strålarna
     gl.bindBuffer(gl.ARRAY_BUFFER, buf.yta); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(y), gl.STATIC_DRAW);
     // bubblorna: en jämn ström från filtret, och några ur kistan
-    const bub = [], kista = saker.find(q => q.n === 'kista'), strom = (x, y, z, n, stor, vid, lugn) => { for (let i = 0; i < n; i++) bub.push(x + (r() - .5) * vid, y, z + (r() - .5) * vid, r(), (lugn ? .13 : .17) + r() * .07, stor * (.5 + r() * .8), 2 + r() * 5); };
-    strom(filt.X - filt.B * .9, golv(filt.z) - 4, filt.z + 14, Math.round(26 * klamp(H / 430, .6, 1.2)), U * .017, 16); if (kista) strom(kista.X, golv(kista.z) - kista.H * .5, kista.z, 7, U * .02, kista.B * .4, true);
+    const bub = [], kista = saker.find(q => q.n === 'kista'), strom = (x, y, z, n, stor, vid, lugn) => { fro = lugn ? 7 : 3; for (let i = 0; i < n; i++) bub.push(x + (r() - .5) * vid, y, z + (r() - .5) * vid, r(), (lugn ? .13 : .17) + r() * .07, stor * (.5 + r() * .8) * Math.min(1, n - i), 2 + r() * 5); };
+    strom(filt.X - filt.B * .9, golv(filt.z) - 4, filt.z + 14, 26 * klamp(H / 430, .6, 1.2), U * .017, 16); if (kista) strom(kista.X, golv(kista.z) - kista.H * .5, kista.z, 7, U * .02, kista.B * .4, true);
     bubN = bub.length / 7; gl.bindBuffer(gl.ARRAY_BUFFER, buf.bubbla); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(bub), gl.STATIC_DRAW);
   }
-  function matt(b, h, d) {
-    const nd = Math.min(d, 3, Math.sqrt(3.2e6 / (b * h))), B = Math.round(b * nd), Ho = Math.round(h * nd); if (b === W && h === H && cv.width === B && cv.height === Ho) return;
-    const gW = W, gH = H; W = b; H = h; dpr = nd; cv.width = B; cv.height = Ho; U = Math.min(H, W * 1.25); D = klamp(W * .55, 170, 300); C = D * 5.6; YTA = Math.round(klamp(H * .06, 16, 30)); SANDY = Math.round(H - klamp(H * .085, 22, 42)); kam.x = W / 2;
-    for (const q of akt) { q.x = q.x / gW * W; q.y = q.y / gH * H; q.z = klamp(q.z, -D * .8, -D * .1); nyttMal(q); } if (redo) stall();
+  function matt(b, h, d, r = null) {
+    const db = r ? r.B : b, dh = r ? r.H : h, nd = Math.min(d, 3, Math.sqrt(3.7e6 / (db * dh))), B = Math.round(db * nd), Ho = Math.round(dh * nd); if (b === W && h === H && cv.width === B && cv.height === Ho && !r && !ram) return;
+    const gW = W, gH = H, gD = D, folj = r || ram, hel = r ? v => v : Math.round; ram = r; FS = r ? r.fisk : 1; W = b; H = h; dpr = nd; if (cv.width !== B || cv.height !== Ho) { cv.width = B; cv.height = Ho; }
+    U = Math.min(H, W * 1.25); D = klamp(W * .55, 170, 300); C = D * 5.6; YTA = hel(klamp(H * .06, 16, 30 * FS) * (r ? 1 - .5 * r.k : 1)); SANDY = hel(H - klamp(H * .085, 22, 42 * FS)); kam.x = W / 2; kam.y *= H / gH;
+    for (const q of akt) { q.x = q.x / gW * W; q.y = q.y / gH * H; q.z = klamp(q.z / gD * D, -D * .8, -D * .1); if (folj) { q.mx = q.mx / gW * W; q.my = q.my / gH * H; q.mz = q.mz / gD * D; } else nyttMal(q); } if (redo) stall();      // på väg till helskärm simmar de vidare dit de var på väg, och vattnet stiger så att den ljusa luften överst inte bländar
   }
 
   // ---------- hur fiskarna simmar ----------
@@ -220,11 +225,11 @@ function starta(cv) {
     if (Math.abs(Math.cos(q.v) - at) > 1.2 && !q.vander && !q.vila) q.vander = q.z > -D * .45 ? -1 : 1;      // vänder bort från glaset om den är nära det, annars mot det
     let d = mal - q.v; d = Math.atan2(Math.sin(d), Math.cos(d)); if (q.vander) { if (Math.abs(d) < .5) q.vander = 0; else if (q.vander * (Math.cos(q.v) >= 0 ? 1 : -1) * d < 0 && Math.abs(d) > 2) d += d < 0 ? 2 * Math.PI : -2 * Math.PI; }
     const lat = klamp(120 / q.L, .55, 1.25); q.vf += (klamp(d * 2.6, -2.5, 2.5) * lat - q.vf) * Math.min(1, dt * 5); q.v += q.vf * dt;
-    const vf = Math.abs(q.vf), onskad = q.vila ? 2.5 : q.fart * (vf > .8 ? .55 : 1); q.nu += (onskad - q.nu) * Math.min(1, dt * 1.6);
+    const vf = Math.abs(q.vf), onskad = q.vila ? 2.5 : q.fart * FS * (vf > .8 ? .55 : 1); q.nu += (onskad - q.nu) * Math.min(1, dt * 1.6);
     let und = 0; for (const o of akt) { if (o === q || !o.form) continue; const bx = (q.L + o.L) * .5, by = (q.h + o.h) * .5, ax = Math.abs(q.x - o.x), y = q.y - o.y; if (ax < bx && Math.abs(y) < by) und += (y > 0 || (!y && q.f.uid > o.f.uid) ? 1 : -1) * (1 - Math.abs(y) / by) * Math.min(1, (1 - ax / bx) * 2) * o.L / (q.L + o.L); }
     q.und += (klamp(und * 95, -20, 20) - q.und) * Math.min(1, dt * 2.5);      // två som möts glider undan i höjdled, så att de inte ligger på varandra
     q.x = klamp(q.x + Math.cos(q.v) * q.nu * dt, Math.min(g.x0, W / 2), Math.max(g.x1, W / 2)); const vy = klamp((q.my - q.y) * .4, -15, 15) * (q.vila ? .3 : 1) + q.und; q.y = klamp(q.y + vy * dt, g.y0, Math.max(g.y0, g.y1)); q.z = klamp(q.z + (klamp((q.mz - q.z) * .3, -14, 14) + Math.sin(q.v) * q.nu * .3) * dt, g.z0, g.z1);
-    q.lut += (klamp(vy / Math.max(16, q.nu) * .55, -.22, .22) - q.lut) * Math.min(1, dt * 2); q.slag += (klamp(.30 + q.nu / 34 + vf * .42, .3, 1.35) - q.slag) * Math.min(1, dt * 3); q.fas += dt * (3.6 + q.slag * 5.2) * lat;
+    q.lut += (klamp(vy / Math.max(16, q.nu) * .55, -.22, .22) - q.lut) * Math.min(1, dt * 2); q.slag += (klamp(.30 + q.nu / FS / 34 + vf * .42, .3, 1.35) - q.slag) * Math.min(1, dt * 3); q.fas += dt * (3.6 + q.slag * 5.2) * lat;
   }
   // Ryggraden: från huvudet och bakåt vrids varje bit lite mer än den förra. Stjärten slår i en våg, och släpar efter när fisken vänder.
   const SEG = 24, rx = new Float32Array(SEG + 1), rz = new Float32Array(SEG + 1), rv = new Float32Array(SEG + 1), VPF = (NU + 1) * (NV + 1) + (NF + 1) * 2; let hor = new Float32Array(0);
@@ -243,7 +248,7 @@ function starta(cv) {
   function satt(lista) {
     const finns = new Map(akt.map(q => [q.f.uid, q])); akt.length = 0;
     for (const { f, langd: L } of lista) {
-      let q = finns.get(f.uid); finns.delete(f.uid); if (q) { q.f = f; q.L = L; akt.push(q); continue; }
+      let q = finns.get(f.uid); finns.delete(f.uid); if (q) { q.f = f; q.L = L; q.h = L * (q.form ? q.form.forh : .4); akt.push(q); continue; }
       const v = Math.random() < .5 ? 0 : Math.PI; q = { f, L, h: L * .4, x: W * (.2 + .6 * Math.random()), y: H * (.16 + .66 * ((akt.length * .382 + .1) % 1)), z: -D * (.15 + .6 * Math.random()), v, vf: 0, nu: 10, lut: 0, slag: .5, und: 0, fas: Math.random() * 20, vander: 0, mx: W / 2, my: H / 2, mz: -D / 2, syn: 0, egen: Math.random() }; akt.push(q);
       malaFisk(f).then(b => { if (!b || !akt.includes(q)) return; q.bild = b; q.form = form(b.form, .52); q.h = q.L * q.form.forh; if (!gl.isContextLost()) q.tex = textur(b.duk); nyttMal(q); });
     }
@@ -259,7 +264,7 @@ function starta(cv) {
     tid = t % 3600; for (const q of akt) if (q.form) { simma(q, dt); q.syn = Math.min(1, q.syn + dt * 2.5); }
     if (!redo || dod) return false;
     kam.x = W * (.5 + .20 * Math.sin(t * .21)); kam.y += (H * .40 + kam.rull - kam.y) * Math.min(1, dt * 8 || 1);
-    gl.viewport(0, 0, cv.width, cv.height); gl.depthMask(true); gl.clearColor(.1, .4, .55, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
+    if (ram) { const x = Math.round(ram.x * dpr), y = Math.round((ram.H - ram.y - H) * dpr); gl.viewport(x, y, Math.round((ram.x + W) * dpr) - x, Math.round((ram.H - ram.y) * dpr) - y); } else gl.viewport(0, 0, cv.width, cv.height); gl.depthMask(true); gl.clearColor(.1, .4, .55, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
     const yta = (typ, start, n = 6) => { gl.uniform1f(P.yta.u.uTyp, typ); gl.drawArrays(gl.TRIANGLES, start * 6, n); }, borjaYta = y0 => { satta(P.yta, buf.yta, [['aP', 3]]); bind(0, tex.sand, P.yta.u.uSand); bind(1, tex.grus, P.yta.u.uGrus); bind(2, tex.kaustik, P.yta.u.uKau); gl.uniform1f(P.yta.u.uYta, y0); };
     const borjaSak = speg => { satta(P.sak, buf.sak, [['aP', 3], ['aU', 2], ['aV', 2]]); bind(0, tex.saker, P.sak.u.uBild); bind(2, tex.kaustik, P.sak.u.uKau); gl.uniform1f(P.sak.u.uSpeg, speg); };
     borjaYta(YTA); yta(0, 0); yta(1, 1); borjaSak(1); gl.drawArrays(gl.TRIANGLES, antalSaker, spegelN); borjaYta(YTA); yta(3, 4); yta(2, 2, 12);
@@ -293,11 +298,12 @@ function starta(cv) {
 function enkel(cv) {
   const x = cv.getContext('2d'); if (!x) return null; let W = 360, H = 430, dpr = 1, ark = null; const akt = []; ladda('img/tank/saker.webp').then(i => { ark = i; });
   const mal = q => { q.mx = q.L / 2 + Math.random() * Math.max(1, W - q.L); q.my = H * (.15 + .55 * Math.random()); };
-  return { matt(b, h, d) { W = b; H = h; dpr = Math.min(2, d); cv.width = b * dpr; cv.height = h * dpr; akt.forEach(mal); }, blick() {}, get redo() { return !!ark; }, prov: { akt },
-    fiskar(l) { const g = new Map(akt.map(q => [q.f.uid, q])); akt.length = 0; for (const { f, langd: L } of l) { let q = g.get(f.uid); if (!q) { q = { f, L, h: L * .4, x: W * Math.random(), y: H * .4, dir: 1, fas: Math.random() * 6 }; mal(q); malaFisk(f).then(b => { if (b) { q.duk = b.duk; q.h = L * b.duk.height / b.duk.width; } }); } akt.push(q); } },
+  let ram = null;
+  return { matt(b, h, d, r = null) { for (const q of akt) { q.x *= b / W; q.y *= h / H; q.mx *= b / W; q.my *= h / H; } const nya = b !== W && !r && !ram; ram = r; W = b; H = h; dpr = Math.min(2, d); const B = Math.round((r ? r.B : b) * dpr), Ho = Math.round((r ? r.H : h) * dpr); if (cv.width !== B || cv.height !== Ho) { cv.width = B; cv.height = Ho; } if (nya) akt.forEach(mal); }, blick() {}, get redo() { return !!ark; }, prov: { akt },
+    fiskar(l) { const g = new Map(akt.map(q => [q.f.uid, q])); akt.length = 0; for (const { f, langd: L } of l) { let q = g.get(f.uid); if (q) { q.L = L; if (q.duk) q.h = L * q.duk.height / q.duk.width; } else { q = { f, L, h: L * .4, x: W * Math.random(), y: H * .4, dir: 1, fas: Math.random() * 6 }; mal(q); malaFisk(f).then(b => { if (b) { q.duk = b.duk; q.h = q.L * b.duk.height / b.duk.width; } }); } akt.push(q); } },
     rita(t, dt) {
-      x.setTransform(dpr, 0, 0, dpr, 0, 0); const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#6fc4d8'); g.addColorStop(.45, '#1678a3'); g.addColorStop(1, '#0a4262'); x.fillStyle = g; x.fillRect(0, 0, W, H); x.fillStyle = '#cdb88f'; x.fillRect(0, H * .9, W, H * .1);
-      const k = H * .8 / 3.1 / 190, stall = fram => { if (ark) for (const [n, fran, sx, d, s, minst = 0] of PLATS) { if (W / H < minst || (d < .4) !== fram) continue; const [ax, ay, b, h, mx] = SAKER[n], m = k * s, X = fran === 'v' ? sx * k * 190 : fran === 'h' ? W - sx * k * 190 : sx * W; x.drawImage(ark, ax, ay, b, h, X - b * m * mx, (n === 'filter' ? H * .08 : H * (.96 - .08 * d) - h * m), b * m, h * m); } };
+      x.setTransform(dpr, 0, 0, dpr, ram ? ram.x * dpr : 0, ram ? ram.y * dpr : 0); const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#6fc4d8'); g.addColorStop(.45, '#1678a3'); g.addColorStop(1, '#0a4262'); x.fillStyle = g; x.fillRect(0, 0, W, H); x.fillStyle = '#cdb88f'; x.fillRect(0, H * .9, W, H * .1);
+      const k = Math.min(H * .8 / 3.1, W / 2.6) / 190, stall = fram => { if (ark) for (const [n, fran, sx, d, s, minst = 0] of PLATS) { if (W / H < minst || (d < .4) !== fram) continue; const [ax, ay, b, h, mx] = SAKER[n], m = k * s, X = fran === 'v' ? sx * k * 190 : fran === 'h' ? W - sx * k * 190 : sx * W; x.drawImage(ark, ax, ay, b, h, X - b * m * mx, (n === 'filter' ? H * .08 : H * (.96 - .08 * d) - h * m), b * m, h * m); } };
       stall(false); for (const q of akt) { const dx = q.mx - q.x, dy = q.my - q.y, a = Math.hypot(dx, dy); q.fas += dt * 3; if (a < 8) mal(q); else { q.x += dx / a * 26 * dt; q.y += dy / a * 16 * dt; if (Math.abs(dx) > 4) q.dir = dx > 0 ? 1 : -1; } if (q.duk) { x.save(); x.translate(q.x, q.y + Math.sin(q.fas) * 3); x.scale(q.dir, 1); x.drawImage(q.duk, -q.L / 2, -q.h / 2, q.L, q.h); x.restore(); } } stall(true); return true;
     },
     var: uid => { const q = akt.find(a => a.f.uid === uid); return q ? { x: q.x, y: q.y, b: q.L, h: q.h } : null; }, traff: (px, py) => { const q = akt.find(q => Math.abs(px - q.x) < q.L / 2 + 8 && Math.abs(py - q.y) < q.h / 2 + 12); return q ? q.f : null; } };

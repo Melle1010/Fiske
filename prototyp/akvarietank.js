@@ -197,14 +197,17 @@ function starta(cv) {
 
   // ---------- hur fiskarna simmar ----------
   const grans = q => ({ x0: q.L * .5 + 10, x1: W - q.L * .5 - 10, y0: YTA + q.h * .55 + 10, y1: SANDY - q.h * .5 - D * .05 - 12, z0: -D * .82, z1: -D * .10 });
+  const vart = (q, mx, my, fart, t) => [q.x + klamp(mx - q.x, -fart * t, fart * t), q.y + klamp(my - q.y, -13 * t, 13 * t)];      // ungefär var fisken är om t sekunder
   function nyttMal(q) {
-    const g = grans(q); let bast = null, b = -1;
+    const g = grans(q), fart = q.fart = (15 + Math.random() * 15) * klamp(W / 420, .85, 1.5); let bast = null, b = 1e9;
     const kant = Math.random() < .75 ? q.x < W / 2 ? .75 : 0 : -1;      // oftast över till andra sidan, så att den hinner simma en bit
-    for (let i = 0; i < 9; i++) {                // det av nio ställen som är längst från de andra fiskarna, framför allt i höjdled: då syns alla
-      const rx = kant < 0 ? Math.random() : kant + Math.random() * .25, m = [lerp(g.x0, Math.max(g.x0, g.x1), rx), lerp(g.y0, Math.max(g.y0, g.y1), Math.random()), lerp(g.z0, g.z1, Math.random())]; let n = 9;
-      for (const o of akt) if (o !== q) n = Math.min(n, Math.abs(m[1] - o.my) / H * 3 + Math.abs(m[0] - o.mx) / W * .5 + Math.abs(m[2] - o.mz) / D * .35); if (n > b) { b = n; bast = m; }
+    for (let i = 0; i < 14; i++) {               // den av fjorton vägar där den är minst i vägen för de andra: då syns alla
+      const rx = kant < 0 ? Math.random() : kant + Math.random() * .25, m = [lerp(g.x0, Math.max(g.x0, g.x1), rx), lerp(g.y0, Math.max(g.y0, g.y1), Math.random()), lerp(g.z0, g.z1, Math.random())]; let n = Math.random() * .15;
+      for (let t = 1.5; t < 10; t += 1.7) { const [x, y] = vart(q, m[0], m[1], fart, t);
+        for (const o of akt) if (o !== q) { const [ox, oy] = vart(o, o.mx, o.my, o.fart || 20, t), kx = 1 - Math.abs(x - ox) / ((q.L + o.L) * .55), ky = 1 - Math.abs(y - oy) / ((q.h + o.h) * .6); if (kx > 0 && ky > 0) n += Math.min(1, kx * 2) * ky; } }
+      if (n < b) { b = n; bast = m; }
     }
-    [q.mx, q.my, q.mz] = bast; q.fart = (15 + Math.random() * 15) * klamp(W / 420, .85, 1.5); q.vila = Math.random() < .28 ? 1 + Math.random() * 2.5 : 0; q.kvar = 14;
+    [q.mx, q.my, q.mz] = bast; q.vila = Math.random() < .28 ? 1 + Math.random() * 2.5 : 0; q.kvar = 14;
   }
   function simma(q, dt) {
     const g = grans(q); q.vila = Math.max(0, q.vila - dt); q.kvar -= dt;
@@ -214,7 +217,9 @@ function starta(cv) {
     let d = mal - q.v; d = Math.atan2(Math.sin(d), Math.cos(d)); if (q.vander) { if (Math.abs(d) < .5) q.vander = 0; else if (q.vander * (Math.cos(q.v) >= 0 ? 1 : -1) * d < 0 && Math.abs(d) > 2) d += d < 0 ? 2 * Math.PI : -2 * Math.PI; }
     const lat = klamp(120 / q.L, .55, 1.25); q.vf += (klamp(d * 2.6, -2.5, 2.5) * lat - q.vf) * Math.min(1, dt * 5); q.v += q.vf * dt;
     const vf = Math.abs(q.vf), onskad = q.vila ? 2.5 : q.fart * (vf > .8 ? .55 : 1); q.nu += (onskad - q.nu) * Math.min(1, dt * 1.6);
-    q.x = klamp(q.x + Math.cos(q.v) * q.nu * dt, Math.min(g.x0, W / 2), Math.max(g.x1, W / 2)); const vy = klamp((q.my - q.y) * .4, -15, 15) * (q.vila ? .3 : 1); q.y = klamp(q.y + vy * dt, g.y0, Math.max(g.y0, g.y1)); q.z = klamp(q.z + (klamp((q.mz - q.z) * .3, -14, 14) + Math.sin(q.v) * q.nu * .3) * dt, g.z0, g.z1);
+    let und = 0; for (const o of akt) { if (o === q || !o.form) continue; const bx = (q.L + o.L) * .5, by = (q.h + o.h) * .5, ax = Math.abs(q.x - o.x), y = q.y - o.y; if (ax < bx && Math.abs(y) < by) und += (y > 0 || (!y && q.f.uid > o.f.uid) ? 1 : -1) * (1 - Math.abs(y) / by) * Math.min(1, (1 - ax / bx) * 2) * o.L / (q.L + o.L); }
+    q.und += (klamp(und * 95, -20, 20) - q.und) * Math.min(1, dt * 2.5);      // två som möts glider undan i höjdled, så att de inte ligger på varandra
+    q.x = klamp(q.x + Math.cos(q.v) * q.nu * dt, Math.min(g.x0, W / 2), Math.max(g.x1, W / 2)); const vy = klamp((q.my - q.y) * .4, -15, 15) * (q.vila ? .3 : 1) + q.und; q.y = klamp(q.y + vy * dt, g.y0, Math.max(g.y0, g.y1)); q.z = klamp(q.z + (klamp((q.mz - q.z) * .3, -14, 14) + Math.sin(q.v) * q.nu * .3) * dt, g.z0, g.z1);
     q.lut += (klamp(vy / Math.max(16, q.nu) * .55, -.22, .22) - q.lut) * Math.min(1, dt * 2); q.slag += (klamp(.30 + q.nu / 34 + vf * .42, .3, 1.35) - q.slag) * Math.min(1, dt * 3); q.fas += dt * (3.6 + q.slag * 5.2) * lat;
   }
   // Ryggraden: från huvudet och bakåt vrids varje bit lite mer än den förra. Stjärten slår i en våg, och släpar efter när fisken vänder.
@@ -235,7 +240,7 @@ function starta(cv) {
     const finns = new Map(akt.map(q => [q.f.uid, q])); akt.length = 0;
     for (const { f, langd: L } of lista) {
       let q = finns.get(f.uid); finns.delete(f.uid); if (q) { q.f = f; q.L = L; akt.push(q); continue; }
-      const v = Math.random() < .5 ? 0 : Math.PI; q = { f, L, h: L * .4, x: W * (.2 + .6 * Math.random()), y: H * (.16 + .66 * ((akt.length * .382 + .1) % 1)), z: -D * (.15 + .6 * Math.random()), v, vf: 0, nu: 10, lut: 0, slag: .5, fas: Math.random() * 20, vander: 0, mx: W / 2, my: H / 2, mz: -D / 2, syn: 0, egen: Math.random() }; akt.push(q);
+      const v = Math.random() < .5 ? 0 : Math.PI; q = { f, L, h: L * .4, x: W * (.2 + .6 * Math.random()), y: H * (.16 + .66 * ((akt.length * .382 + .1) % 1)), z: -D * (.15 + .6 * Math.random()), v, vf: 0, nu: 10, lut: 0, slag: .5, und: 0, fas: Math.random() * 20, vander: 0, mx: W / 2, my: H / 2, mz: -D / 2, syn: 0, egen: Math.random() }; akt.push(q);
       malaFisk(f).then(b => { if (!b || !akt.includes(q)) return; q.bild = b; q.form = form(b.form, .52); q.h = q.L * q.form.forh; if (!gl.isContextLost()) q.tex = textur(b.duk); nyttMal(q); });
     }
     for (const q of finns.values()) if (q.tex) gl.deleteTexture(q.tex); if (hor.length < akt.length * VPF * 8) hor = new Float32Array(Math.max(8, akt.length) * VPF * 8);

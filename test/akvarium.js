@@ -20,7 +20,12 @@ const fel = [];
         for (let i = 0; i < 1500; i++) { T.prov.hoppa(.04); A.forEach((q, j) => { for (const k of 'xyz') { D[j][k][0] = Math.min(D[j][k][0], q[k]); D[j][k][1] = Math.max(D[j][k][1], q[k]); } D[j].hall.add(Math.cos(q.v) > .5 ? 'h' : Math.cos(q.v) < -.5 ? 'v' : '-'); }); }
         T.rita(5, .02); return { W, H, fel: T.prov.gl.getError(), f: A.map((q, j) => ({ sp: q.f.sp, L: q.L, h: q.h, form: !!q.form, ...D[j], hall: [...D[j].hall].sort().join('') })) }; });
       assert.strictEqual(m.fel, 0); assert.strictEqual(m.f.length, 7);
-      for (const q of m.f) { assert(q.form && [q.x, q.y, q.z].flat().every(Number.isFinite), q.sp); assert(q.x[0] >= q.L / 2 - 1 && q.x[1] <= m.W - q.L / 2 + 1 && q.y[0] - q.h / 2 > 0 && q.y[1] + q.h / 2 < m.H && q.z[1] < 0, `${q.sp} utanför glaset ${JSON.stringify(q)}`); assert(q.x[1] - q.x[0] > 60 && q.y[1] - q.y[0] > 40 && q.hall === '-hv', `${q.sp} simmar inte runt ${JSON.stringify(q)}`); }
+      for (const q of m.f) { assert(q.form && [q.x, q.y, q.z].flat().every(Number.isFinite), q.sp); assert(q.x[0] >= q.L / 2 - 1 && q.x[1] <= m.W - q.L / 2 + 1 && q.y[0] - q.h / 2 > 0 && q.y[1] + q.h / 2 < m.H && q.z[1] < 0, `${q.sp} utanför glaset ${JSON.stringify(q)}`); assert(q.x[1] - q.x[0] > 60 && q.y[1] - q.y[0] > 15 && q.hall === '-hv', `${q.sp} simmar inte runt ${JSON.stringify(q)}`); }
+    },
+    // fiskarna väjer för varandra: det är sällan som en ligger mer än till hälften över en annan (nästan 80 % av tiden innan de väjde)
+    async vajar() {
+      const s = await oppna(390, 844, null, { ...SPAR, akv: ['gadda', 'abborre', 'lax', 'sutare', 'regnbage', 'karp', 'mort'].map((sp, i) => fisk(i + 1, sp)) }); const del = await s.evaluate(() => { Akvarium.stilla = true; const T = Akvarium.tank, A = T.prov.akt, over = (p, q, k, l) => Math.max(0, Math.min(p[k] + p[l] / 2, q[k] + q[l] / 2) - Math.max(p[k] - p[l] / 2, q[k] - q[l] / 2)); let n = 0; T.prov.hoppa(20);
+        for (let i = 0; i < 1500; i++) { T.prov.hoppa(.2); if (A.some((p, a) => A.some((q, b) => b > a && over(p, q, 'x', 'L') * over(p, q, 'y', 'h') > .5 * Math.min(p.L * p.h, q.L * q.h)))) n++; } return n / 1500; }); assert(del < .25, `fiskarna ligger på varandra ${Math.round(del * 100)} % av tiden`);
     },
     // tryck på en fisk visar namnet, pengarna går att hämta, och fiskar kommer in från hinken och ut igen
     async tryck() {

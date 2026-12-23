@@ -439,6 +439,7 @@ Fliken Akvarium visar ett glasakvarium med lampa som står på en bänk i ek. Fi
 
 - Allt innanför glaset ritas av `prototyp/akvarietank.js`. Sakerna är platta bilder på olika djup, och kameran rör sig lite i sidled och när man rullar, så att det syns att tanken är djup. `PLATS` bestämmer vad som står var, i alla tankar från en liten telefon till en dator.
 - Fiskens kropp byggs av samma bild som på korten: för varje kolumn blir den täckande delen en oval, och fenorna en tunn skiva i mitten. Ryggraden böjer sig i en våg bakåt, och stjärten släpar efter när fisken vänder.
+- Fiskarna väljer den väg där de är minst i vägen för varandra, och glider undan i höjdled när två möts (`nyttMal()` och `simma()`), så att alla syns även i en full tank.
 - Utseendena (guldig, regnbåge, zebrarandig och så vidare) läses ur css:en för korten (`malaFisk()`), så ett nytt utseende eller en ny värld fungerar av sig själv.
 - Lampan, glaset, bänken och skylten är vanlig css (`prototyp/akvarium.css`). Bänken går från kant till kant (`--kv` och `--kh`). På natten i spelet blir rummet mörkt och akvariet lyser upp väggen (`--natt`).
 - Saknar telefonen WebGL ritas en enklare tank med samma saker (`enkel()`). Slänger telefonen grafikminnet byggs allt upp igen.

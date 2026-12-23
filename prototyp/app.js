@@ -242,6 +242,12 @@ function chips(f, nya = {}, opt = {}) {
 // ================= FÅNGST-LOGIK =================
 function multi(f) { return ST[f.storlek].m * UT[f.look].m * UR[f.orig].m; }
 const pokalbonus = () => (window.Samlingar ? window.Samlingar.bonus() : 1) * VARLD.bonus();      // varje pokal gör alla fångster värda lite mer, även bossar och sagofiskar (samlingar.js), och världspokalerna ovanpå (varld.js)
+// Sätter fiskens pris med pokalernas bonus, minst en krona mer. jamn = 10 avrundar till tiotal. f.pokal = priset utan pokalerna och vilka pokaler
+// det är, till animationen på fångstkortet (pokalbonus.js). visaFangst tar bort den igen, så den sparas aldrig
+function medPokaler(f, pris, jamn = 1) {
+  const bonus = pokalbonus(), runt = x => Math.round(x / jamn) * jamn; f.pris = runt(pris * bonus); if (!(bonus > 1)) return;
+  const utan = Math.max(1, runt(pris)); f.pris = Math.max(utan + 1, f.pris); if (window.Samlingar && window.Samlingar.bonusar) f.pokal = { utan, lista: window.Samlingar.bonusar() };
+}
 function skapaFisk(spId, storlek, look, orig) {
   const sp = SP[spId];
   const r = Math.pow(Math.random(), 1.6);
@@ -321,7 +327,7 @@ function rollCatch(omrade, spo, bete, plats) {
   if (om && om.varde && om.varde !== 1) f.pris = Math.max(1, Math.round(f.pris * om.varde));   // fiskar längre bort är värda mer (karta.js varde)
   if (ev('pris') !== 1) f.pris = Math.max(1, Math.round(f.pris * ev('pris')));
   const omId = typeof omrade === 'string' ? omrade : om && om.id;
-  f.pris = Math.round(f.pris * pokalbonus());
+  medPokaler(f, f.pris);
   if (omId) f.omrade = omId;
   return f;
 }
@@ -355,7 +361,7 @@ function bossFisk(b, id, niva) {
     if (BOSS_STORLEK[st] <= tur && BOSS_URSPRUNG[ur] <= tur && vanligt(st, ur) <= varde && vanligt(st, ur) > vanligt(storlek, orig)) { storlek = st; orig = ur; }
   const f = skapaFisk(b.art, storlek, b.look, orig);
   f.kg = SP[b.art].max * ST[storlek].m * (.9 + Math.random() * .2);
-  f.pris = Math.round(Math.max(varde, vanligt(storlek, orig) * (.75 + slump() * .5)) * (window.LIVE ? window.LIVE.mer('pris') : 1) * pokalbonus() / 10) * 10;      // aldrig mindre värd än en vanlig fisk med samma etiketter brukar vara
+  medPokaler(f, Math.max(varde, vanligt(storlek, orig) * (.75 + slump() * .5)) * (window.LIVE ? window.LIVE.mer('pris') : 1), 10);      // aldrig mindre värd än en vanlig fisk med samma etiketter brukar vara
   f.boss = b.id; if (niva > 1) f.bossNiva = niva;      // saknas = nivå 1, eller fångad innan det fanns nivåer
   return f;
 }
@@ -364,7 +370,7 @@ function bossFisk(b, id, niva) {
 function sagoFisk(b, id) {
   const slump = window.Boss.slump('saga' + (id ? id + (S.profil && (S.profil.id || S.profil.start)) : S.sagaNu && S.sagaNu.fro)), f = skapaFisk(b.id, 'normal', 'vanlig', 'vanlig');
   f.kg = b.min + (b.max - b.min) * slump();
-  f.pris = Math.round(BOSS_SNITT(window.PROFIL ? window.PROFIL.varldslevel : 1) * window.Saga.VARDE * (.7 + .6 * slump()) * (window.LIVE ? window.LIVE.mer('pris') : 1) * pokalbonus() / 10) * 10;
+  medPokaler(f, BOSS_SNITT(window.PROFIL ? window.PROFIL.varldslevel : 1) * window.Saga.VARDE * (.7 + .6 * slump()) * (window.LIVE ? window.LIVE.mer('pris') : 1), 10);
   return f;
 }
 const bossen = f => f.boss && window.Boss && window.Boss.BOSSAR[f.boss] || null;
@@ -564,8 +570,8 @@ async function visaFangst(f, n, nya, byte) {      // byte = fisken kommer från 
   // den som trycker sig snabbt förbi fiskhandlaren ska inte råka sälja fisken med sista trycket
   if (byte) { const kn = el.querySelector('.knappar'); kn.style.pointerEvents = 'none'; setTimeout(() => { kn.style.pointerEvents = ''; }, 700); }
   passa(el, kort, el.querySelector('.fv'));
-  // bonusen som visas på värdet: fångad i regn (20 % mer värd, regnbonus.js) eller under Lyckopriser (lycka.js). Är det båda visas den som gav mest
-  const lycka = f.lycka > 0 && window.Lycka && (!f.regn || f.regn / f.lycka > f.pris / f.regn), visar = lycka ? window.Lycka : window.Regnbonus, regn = visar ? visar.folj(el, f) : null;
+  // Bonusarna som visas på värdet, i samma ordning som de har lagts på priset: folj ger null om fisken inte har bonusen, annars det raknaPris behöver
+  const bonusar = [window.Pokalbonus, window.Lycka, window.Regnbonus].map(b => b && b.folj(el, f)).filter(Boolean); delete f.pokal;      // f.pokal är bara till animationen
   if (window.Varde) window.Varde.folj(el, f.pris);   // extra animation efter vad fisken är värd (varde.js)
   if (sagans) { await sagaInkomst(kort, el, sagans); firaSaga(el.querySelector('.fv'), sagans); }
   else {
@@ -579,7 +585,7 @@ async function visaFangst(f, n, nya, byte) {      // byte = fisken kommer från 
     if (nya.art) { LJ.nyart(); burst(x, y, 40, { farger: ['#f2b630', '#fff1a8', '#ffffff'], form: 'stjarna', fart: 7, g: 0.05, st: 8, liv: 60 }); }
     else { LJ.nykombo(); burst(x, y, 20, { farger: ['#c9a0ff', '#ffffff'], form: 'stjarna', fart: 5, g: 0.04, st: 6, liv: 50 }); }
   }, 650);
-  const visaPris = raknaPris(el.querySelector('.vtal'), f.pris, regn);
+  const visaPris = raknaPris(el.querySelector('.vtal'), f.pris, bonusar);
   if (f.storlek === 'astronomisk' || f.storlek === 'galaktisk') { setTimeout(() => skaka(3), 300); }
   return new Promise(res => {
     let valt = false;      // bara det första trycket räknas: kortet ligger kvar en stund medan det flyger till hinken
@@ -651,23 +657,29 @@ function rakneverk(tal, fran, till, ms, mjuk = 2) {
 }
 // Räknar upp priset hopp för hopp. Pauserna mellan hoppen krymper exponentiellt, så det går fortare och fortare. Knapparna går att
 // trycka på hela tiden: funktionen som kommer tillbaka rusar till hela priset och är klar när man har hunnit läsa det.
-// regn (regnbonus.js, eller lycka.js): fisken är fångad i regn. Då går hoppen till vad den hade varit värd utan regnet, och sedan lyfter dropparna priset resten av vägen.
-function raknaPris(tal, pris, regn) {
-  const utan = regn ? regn.grund : pris, steg = prisSteg(utan), sist = steg.length - 1, lugn = reducera.matches;
-  let av = false, tickat = 0;
+// bonusar = det som gör fisken mer värd, i tur och ordning (pokalbonus.js, regnbonus.js, lycka.js). Hoppen går till vad den hade varit värd utan
+// dem, och sedan lyfter bonusarna priset resten av vägen. En bonus är { grund, antal, droppe(i), klar() }:
+//   grund      priset innan just den här bonusen      antal      hur många steg den lyfter priset i
+//   droppe(i)  ett löfte som är klart när steg i slår ner. Det första anropet startar animationen
+//   klar()     man har tryckt på en knapp eller vill ha mindre rörelse: visa hela bonusen direkt
+//   del(i)     (får saknas) hur stor del av bonusen som är framme efter steg i, annars lika stora steg
+//   ms(i)      (får saknas) hur länge siffrorna rullar i steg i
+function raknaPris(tal, pris, bonusar = []) {
+  const utan = bonusar.length ? bonusar[0].grund : pris, steg = prisSteg(utan), sist = steg.length - 1, lugn = reducera.matches;
+  let av = false, tickat = 0, stegen = bonusar.reduce((n, b) => n + b.antal, 0);
   const skala = s => { if (!lugn) tal.style.transform = `scale(${s})`; };
   tal.setAttribute('role', 'img'); tal.setAttribute('aria-label', kr(pris));      // skärmläsare får hela priset i stället för hjulen
   // ju högre pris, desto större blir siffran till slut, men aldrig så stor att den når ordet "Värd" eller går utanför rutan,
   // inte ens i studsen när ett hopp landar. Hjulen syns från 13 till 87 % av radens höjd och växer från 48 % (fx.css).
-  // Med regnbonusen står en lapp bredvid ordet, och den når lite längre ner
+  // Med en bonus står en lapp bredvid ordet, och den når lite längre ner
   rakneverk(tal, pris, pris, 0);
   const ruta = tal.parentElement.getBoundingClientRect(), bredd = tal.getBoundingClientRect().width;
   if (bredd > ruta.width - 12) tal.style.fontSize = parseFloat(getComputedStyle(tal).fontSize) * (ruta.width - 12) / bredd + 'px';      // miljoner på en smal telefon
   const r = tal.getBoundingClientRect(), ord = tal.parentElement.querySelector('small').getBoundingClientRect();
   rakneverk(tal, 0, 0, 0);
-  const y = r.top + r.height * .48, ryms = Math.min((ruta.width - 12) / r.width, (y - ord.bottom + ord.height * (regn ? .1 : .26) - 3) / (r.height * .35), (ruta.bottom - 3 - y) / (r.height * .39));
+  const y = r.top + r.height * .48, ryms = Math.min((ruta.width - 12) / r.width, (y - ord.bottom + ord.height * (stegen ? .1 : .26) - 3) / (r.height * .35), (ruta.bottom - 3 - y) / (r.height * .39));
   const topp = Math.max(1, Math.min(ryms / 1.14, 1 + Math.min(1.3, Math.max(.08, Math.log10(Math.max(1, pris) / 40) * .38)))), studs = Math.max(0, Math.min(.14, ryms / topp - 1));
-  const toppUtan = regn ? 1 + (topp - 1) * .6 : topp;                  // siffran sparar lite till regnet
+  const toppUtan = stegen ? 1 + (topp - 1) * .6 : topp;                // siffran sparar lite till bonusarna
   const spela = (ms, fn) => anim(ms, k => { if (!av && tal.isConnected) fn(k); });
   const rulla = (fran, till, ms, s0, s1, mjuk, studsa = 0) => {
     const visa = rakneverk(tal, fran, till, ms, mjuk);
@@ -679,20 +691,22 @@ function raknaPris(tal, pris, regn) {
   };
   (async () => {
     if (sist) await vanta(250);                                     // låt fanfaren börja först
-    if (regn && lugn) { regn.klar(); regn = null; steg[sist] = pris; }
+    if (stegen && lugn) { for (const b of bonusar) b.klar(); bonusar = []; stegen = 0; steg[sist] = pris; }
     let fran = 0, s0 = 1;
     for (let i = 0; i <= sist && !av; i++) {
       const s1 = 1 + (toppUtan - 1) * (i + 1) / (sist + 1);
-      await rulla(fran, steg[i], !sist ? 600 : i === sist ? regn ? 600 : 800 : Math.max(160, 420 * .75 ** i), s0, s1, i === sist ? 2.4 : 2);
+      await rulla(fran, steg[i], !sist ? 600 : i === sist ? stegen ? 600 : 800 : Math.max(160, 420 * .75 ** i), s0, s1, i === sist ? 2.4 : 2);
       if (av || !tal.isConnected) return;
-      if (sist) landa(i, i === sist && !regn);
+      if (sist) landa(i, i === sist && !stegen);
       if (i < sist) await spela(420 * .62 ** i, k => skala(s1 * (1 + studs * (1 - k) ** 3)));
       fran = steg[i]; s0 = s1;
     }
-    for (let i = 0; regn && i < regn.antal; i++) {                    // en droppe i taget
-      await regn.droppe(i); if (av || !tal.isConnected) return;
-      const klart = i === regn.antal - 1, till = klart ? pris : Math.round(utan + (pris - utan) * (i + 1) / regn.antal), s1 = toppUtan + (topp - toppUtan) * (i + 1) / regn.antal;
-      await rulla(fran, till, klart ? 560 : 170, s0, s1, 2, klart ? 1 : .6);
+    let nr = 0;
+    for (const [j, b] of bonusar.entries()) for (let i = 0; i < b.antal; i++) {      // ett steg i taget: en pokal, en droppe
+      await b.droppe(i); if (av || !tal.isConnected) return;
+      const mal = j < bonusar.length - 1 ? bonusar[j + 1].grund : pris, framme = i === b.antal - 1, klart = framme && mal === pris;
+      const till = framme ? mal : Math.round(b.grund + (mal - b.grund) * (b.del ? b.del(i) : (i + 1) / b.antal)), s1 = toppUtan + (topp - toppUtan) * ++nr / stegen;
+      await rulla(fran, till, klart ? 560 : b.ms ? b.ms(i) : 170, s0, s1, 2, klart ? 1 : .6);
       if (av || !tal.isConnected) return;
       if (klart && sist) landa(sist, true);
       fran = till; s0 = s1;
@@ -710,7 +724,7 @@ function raknaPris(tal, pris, regn) {
   }
   return async () => {
     const nu = +tal.dataset.varde, s0 = +(tal.style.transform.match(/[\d.]+/) || [1])[0]; av = true;
-    if (regn) regn.klar();
+    for (const b of bonusar) b.klar();
     if (nu < pris) {
       const visa = rakneverk(tal, nu, pris, 320);
       await anim(lugn ? 1 : 320, k => { visa(k); skala(s0 + (topp - s0) * k); });

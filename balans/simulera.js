@@ -26,7 +26,7 @@ const HAJ_TID = 2.7 + 6.9 + 3;   // drillning, hajen och kortet efteråt
 
 // bossarna (boss.js): en per så här många timmars spelande, värd efter leveln och bossens nivå (bossFisk i app.js). BOSS=0 räknar utan dem
 const BOSS = process.env.BOSS !== undefined ? +process.env.BOSS : +(/const AUTO = \{ var: ([\d.]+)/.exec(P('boss.js'))[1]);
-const BV = vm.runInContext(`(()=>{${del(P('app.js'), 'const BOSS_SNITT', '// etiketterna')}; return { BOSS_SNITT, BOSS_TUR }; })()`, ctx);
+const BV = vm.runInContext(`(()=>{${del(P('app.js'), 'const BOSS_SNITT', '// etiketterna')}; return { BOSS_SNITT, BOSS_TUR, PER_MINUT }; })()`, ctx);
 const XP = vm.runInContext(`(()=>{${del(P('profil.js'), 'const XP_FISK', 'const omraden')}; return { XP_FISK, XP_ART, XP_KOMBO, XP_OMRADE }; })()`, ctx);
 const niva = S => Math.floor((1 + Math.sqrt(1 + (S.xp + (S.omr.size - 1) * XP.XP_OMRADE) * 4 / 25)) / 2);   // leveln, som i profil.js
 const NIVAER = vm.runInContext('(' + /const NIVAER = (\{.*?\} \})/.exec(P('boss.js'))[1] + ')', ctx), bossNiva = () => Math.random() < 1 / 8 ? NIVAER[3] : NIVAER[Math.random() < .5 ? 1 : 2];      // som autoNiva i boss.js
@@ -93,7 +93,7 @@ if (process.env.OTUR === '0') SALL.OTUR.fran = Infinity;
 const chansCache = new Map(), chansFor = (spo, bete) => { const k = spo.id + bete.id; if (!chansCache.has(k)) chansCache.set(k, SALL.chans(spo.sallsynt * (bete.sallsynt || 1), GAMMAL, SU)); return chansCache.get(k); };
 
 // fiskhandlaren (bytesregler.js): spelaren går till honom när han har vilat klart och det ligger så här många fiskar i hinken, eller när fiskarna räcker till
-// nästa köp. BYTE=0 räknar utan honom. BYTE_ALLT=1 sparar fiskarna i hinken tills han har vilat klart, i stället för att sälja dem när det är tio
+// nästa köp. BYTE=0 räknar utan honom. BYTE_ALLT=1 sparar fiskarna i hinken till nästa byte, i stället för att sälja dem när det är tio och efter ett byte
 vm.runInContext(P('bytesregler.js'), ctx);
 if (process.env.BYTE_FINA) Object.assign(ctx.window.Bytesregler.FINA, JSON.parse(process.env.BYTE_FINA));      // {"chans":0} = inga legendariska, {"chans":1,"antal":24} = hur många som helst
 if (process.env.PASLAG) ctx.window.Bytesregler.PASLAG.splice(0, 9, ...JSON.parse(process.env.PASLAG));      // prova andra påslag: [[2,0],[8,0.1],[24,0.2]]
@@ -168,12 +168,12 @@ function spela(utskrift) {
   const salj = f => { if (BYTE) S.hink.push({ ...f, t: S.t }); else S.kr += f.pris; };
   // akvariet: behåll de värdefullaste, sälj resten
   const undan = (f, bort) => { if (S.akv.length < AKV.platser) S.akv.push(f.pris); else { const min = Math.min(...S.akv); if (f.pris > 3 * min) { S.akv[S.akv.indexOf(min)] = f.pris; S.kr += min; } else bort(f); } };
-  const vilat = () => S.bytt === undefined || (S.t - S.bytt) * 1000 >= BR.VILA;
+  const vilat = () => S.bytt === undefined || (S.t - S.bytt) * 1000 >= S.bytVila;
   function besok() {
     const { tagna, ny } = byte(S.hink, S.omr, GAMMAL ? 1 : BR.START + (1 - BR.START) * SALL.framsteg(S.spo.sallsynt * (U.BETEN[S.beten.size - 1].sallsynt || 1), SU), S.med.origkunglig || new Set()), summa = tagna.reduce((s, f) => s + f.pris, 0);
-    S.bytt = S.t; S.t += (BYTE_TID + KORT[ny.n]) * SPILL; register(ny); S.byten = (S.byten || 0) + 1; S.byteKr = (S.byteKr || 0) + ny.pris - summa; S.bytSumma = (S.bytSumma || 0) + summa; S.bytLista.push([S.t / 3600, Math.max(...tagna.map(f => f.n)), ny.n, tagna.length, ny.pris / summa]); if (FIL) S.fisk.push([+(S.t / 3600).toFixed(4), ny.n, U.SPON.indexOf(S.spo), ny.pris, tagna.length, Math.max(...tagna.map(f => f.n))]);
+    S.bytt = S.t; S.bytVila = BR.vila(summa, BV.PER_MINUT(niva(S))); S.t += (BYTE_TID + KORT[ny.n]) * SPILL; register(ny); S.byten = (S.byten || 0) + 1; S.byteKr = (S.byteKr || 0) + ny.pris - summa; S.bytSumma = (S.bytSumma || 0) + summa; S.bytLista.push([S.t / 3600, Math.max(...tagna.map(f => f.n)), ny.n, tagna.length, ny.pris / summa, S.bytVila / 1000]); if (FIL) S.fisk.push([+(S.t / 3600).toFixed(4), ny.n, U.SPON.indexOf(S.spo), ny.pris, tagna.length, Math.max(...tagna.map(f => f.n))]);
     S.hink = S.hink.filter(f => !tagna.includes(f)); const kedja = KEDJA && Math.max(...tagna.map(f => f.kedja || 0)) + 1;
-    if (kedja && kedja < KEDJA) { const kvar = S.hink; S.hink = kvar.filter(f => f.kedja); for (const f of kvar) if (!f.kedja) S.kr += f.pris; S.hink.push({ ...ny, kedja }); } else { undan(ny, f => S.kr += f.pris); tom(); }
+    if (kedja && kedja < KEDJA) { const kvar = S.hink; S.hink = kvar.filter(f => f.kedja); for (const f of kvar) if (!f.kedja) S.kr += f.pris; S.hink.push({ ...ny, kedja }); } else { undan(ny, f => S.kr += f.pris); if (!BYTE_ALLT) tom(); }
   }
   const tom = () => { for (const f of S.hink) S.kr += f.pris; S.hink = []; };
   while (true) {
@@ -253,6 +253,7 @@ if (FIL) fs.writeFileSync(FIL, JSON.stringify(res.map(r => ({ klart: r.klart ===
 if (BYTE) {
   const sum = f => res.reduce((s, x) => s + f(x), 0), alla = res.flatMap(x => x.bytLista), del = f => Math.round(100 * alla.filter(f).length / alla.length) + ' %';
   console.log('Byten per spelare:', Math.round(sum(x => x.byten || 0) / N), ' gav', Math.round(sum(x => x.byteKr || 0) / N), 'kr mer än fiskarna han tog, i snitt', (alla.reduce((s, x) => s + x[4], 0) / alla.length).toFixed(3), 'gånger värdet');
+  const vilor = alla.map(x => x[5]).sort((a, b) => a - b); console.log('  vila (s): var tionde högst', vilor[vilor.length * .1 | 0], ' median', vilor[vilor.length >> 1], ' hela två minuterna:', del(x => x[5] >= 120));
   console.log('  värd mindre:', del(x => x[4] < 1), ' finare nivå än den finaste han tog:', del(x => x[2] > x[1]), ' samma:', del(x => x[2] === x[1]), ' legendariska:', del(x => x[2] >= 5), ' första legendariska från honom efter (h, median):', res.map(x => (x.bytLista.find(b => b[2] >= 5) || [999])[0]).sort((a, b) => a - b)[N >> 1].toFixed(1));
 }
 const tider = res.map(r => (r.klart ?? r.t) / 3600).sort((a, b) => a - b);

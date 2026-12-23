@@ -11,14 +11,15 @@
 //     akvariet, där de tjänar pengar hela tiden. Av samma skäl tar han bara en legendarisk eller finare åt gången (FINA), och två om det inte finns annat.
 //   * Tar han en legendarisk får man oftast en legendarisk tillbaka, ibland något ännu finare. Då svänger utfallet mindre (VARSAMT).
 //   * Bossar och sagofiskar är minnen och tas aldrig.
-//   * Efter ett byte vilar han i två minuter (VILA). S.bytesTid är när det senaste bytet gjordes. Bara då är knappen grå, och den visar hur lång tid det är kvar.
+//   * Efter ett byte vilar han mellan 20 sekunder och 2 minuter (VILA). Ju mer det han tog är värt jämfört med vad spelaren brukar fånga, desto längre.
+//     S.bytesTid är när det senaste bytet gjordes och S.bytesVila hur länge han vilar. Bara då är knappen grå, och den visar hur lång tid det är kvar.
 //   * Går det inte att byta av något annat skäl går knappen ändå att trycka på, och han säger varför (nej).
 (() => {
 const MINST = 2, MAX = 24;                       // så många fiskar behövs, och så många ryms i lådan
 const LEGEND = 5, HOGST = 6;                     // nivåerna LEGENDARISK! och JACKPOTT!!! (NIVAER i app.js)
 const FINA = { chans: .5, antal: 1 };            // så ofta vill han ha en legendarisk när det finns någon, och så många åt gången
 const PASLAG = [[2, 0], [8, .10], [24, .20]];     // [så många fiskar hade han att välja bland, så mycket mer är den nya fisken värd i snitt]. Däremellan räknas det jämnt
-const VILA = 2 * 60e3;
+const VILA = { minst: 20e3, mest: 120e3, full: 1.5 };      // full = tog han fisk för så här många minuters fiske eller mer vilar han så länge han kan
 
 const slump = (a, b) => a + Math.random() * (b - a), heltal = (a, b) => Math.floor(slump(a, b + 1)), en = l => l[Math.random() * l.length | 0];
 function lotta(lista, vikt) { let r = Math.random() * lista.reduce((s, x) => s + vikt(x), 0); for (const x of lista) if ((r -= vikt(x)) <= 0) return x; return lista[lista.length - 1]; }
@@ -74,7 +75,9 @@ const INFALL = [
 
 // ---------------- vad han tar, och varför han säger nej ----------------
 const tar = (f, h) => !f.byte && !f.boss && !h.saga(f);
-const vilar = (S, nu) => { const k = (S.bytesTid || 0) + VILA - nu; return k > 0 && k <= VILA ? k : 0; };      // ms kvar. Har klockan ställts tillbaka räknas det inte
+// summa = vad fiskarna han tog är värda, perMinut = vad spelaren brukar fånga fisk för på en minut (PER_MINUT i app.js). Hela sekunder
+const vila = (summa, perMinut) => Math.round((VILA.minst + (VILA.mest - VILA.minst) * Math.min(1, summa / perMinut / VILA.full)) / 1000) * 1000;
+const vilar = (S, nu) => { const hela = S.bytesVila || VILA.mest, k = (S.bytesTid || 0) + hela - nu; return k > 0 && k <= hela ? k : 0; };      // ms kvar. Har klockan ställts tillbaka räknas det inte
 // null = det går att byta
 function nej(S, h) {
   const l = S.hink, kan = l.filter(f => tar(f, h));
@@ -125,5 +128,5 @@ function fisk(tagna, kvot, nivaer, h, lattare = 1, kung = () => false) {
   return { sp: x.sp, storlek: x.st.id, look: x.ut.id, orig: x.ur.id, omrade: x.o.id, pris, x };
 }
 
-window.Bytesregler = { MINST, MAX, LEGEND, FINA, PASLAG, VILA, START, HUMOR, INFALL, VARSAMT, tar, vilar, nej, valj, paslag, medel, utfall, utbud, fisk };
+window.Bytesregler = { MINST, MAX, LEGEND, FINA, PASLAG, VILA, START, HUMOR, INFALL, VARSAMT, tar, vila, vilar, nej, valj, paslag, medel, utfall, utbud, fisk };
 })();

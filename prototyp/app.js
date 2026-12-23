@@ -306,6 +306,7 @@ const vantetid = (spo, bete, plats) => (2.5 + Math.random() * 4.5) / ((hamta(SPO
 // Melvin 2026-12-22: värdet följer spelarens level, med mycket slump. I snitt mycket mer än en vanlig fisk, men inte så att bossar blir
 // bästa sättet att tjäna pengar. Snittet är ungefär åtta minuters fiske på samma level (balans/simulera.js räknar med samma siffror).
 const BOSS_SNITT = level => 400 + 40 * level + 6.5 * level * level;
+const PER_MINUT = level => BOSS_SNITT(level) / 16;      // ungefär så mycket fångar man fisk för på en minut på den leveln, från början till slut i ett nytt spel (simulerat). Fiskhandlarens vila räknas ut från det
 const BOSS_SPRIDNING = .8;                     // 0 = alltid snittet. 0,8 ger hälften av snittet eller mindre var tredje gång, och minst det dubbla var tionde
 const BOSS_TUR = slump => Math.max(.2, Math.min(6, Math.exp(BOSS_SPRIDNING * Math.sqrt(-2 * Math.log(1 - slump())) * Math.cos(2 * Math.PI * slump()) - BOSS_SPRIDNING ** 2 / 2)));   // 1 i snitt
 // etiketterna följer värdet: finare ju mer den är värd, och de finaste bara när man har tur (talet är den tur som krävs)
@@ -1124,7 +1125,7 @@ window.Fiske = {
   omradeVid: (x, y) => { if (!window.arterVid) return null; const o = window.omradeVid ? window.omradeVid(x, y) || {} : {}; return { id: o.id || null, varde: o.varde || 1, lista: window.arterVid(x, y) }; },
   // spö och bete köps i Butik-fliken (utrustning.js, butik.js); utan den: S.spo / S.bete
   utrustning: () => window.utrustning ? { spo: window.utrustning.spo().id, bete: window.utrustning.bete().id } : { spo: S.spo || 'start', bete: S.bete || 'mask' },
-  niva, SP, skapaFisk, registrera, bytt, tabeller: { ART_RAR, STORLEK, UTSEENDE, URSPRUNG },      // till fiskhandlaren (byte.js)
+  niva, SP, skapaFisk, registrera, bytt, PER_MINUT, tabeller: { ART_RAR, STORLEK, UTSEENDE, URSPRUNG },      // till fiskhandlaren (byte.js)
   visaFangst: f => fanga(f),                // visar fångstkortet (Behåll / Sälj); löser när kortet stängts
   get upptagen() { return upptagen; },
   get S() { return S; }, spara, ritaAllt, LJ,

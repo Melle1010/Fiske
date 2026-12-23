@@ -18,12 +18,12 @@ const oppnaSjoar = () => (window.OMRADEN || []).filter(o => !window.UPPLASNING |
 
 function gor() {
   if (R.vilar(S(), Date.now()) || R.nej(S(), hjalp)) return null;
-  const lista = S().hink.filter(f => R.tar(f, hjalp)), val = R.valj(lista, hjalp), { tagna } = val, bort = new Set(tagna.map(f => f.uid)), fore = S().hink;
+  const lista = S().hink.filter(f => R.tar(f, hjalp)), val = R.valj(lista, hjalp), { tagna } = val, bort = new Set(tagna.map(f => f.uid)), fore = S().hink, summa = tagna.reduce((s, f) => s + f.pris, 0);
   const x = R.fisk(tagna, val.kvot, R.utbud(oppnaSjoar(), SP, T, F.niva), hjalp, lattare(), sp => !!S().idx[sp]?.orig?.kunglig), ny = F.skapaFisk(x.sp, x.storlek, x.look, x.orig);
   ny.pris = x.pris; ny.omrade = x.omrade; ny.byte = 1;
-  S().hink = [ny, ...fore.filter(f => !bort.has(f.uid))]; S().bytesTid = Date.now();
+  S().hink = [ny, ...fore.filter(f => !bort.has(f.uid))]; S().bytesTid = Date.now(); S().bytesVila = R.vila(summa, F.PER_MINUT(window.PROFIL ? window.PROFIL.level : 1));
   const nya = F.registrera(ny, 'byte');      // sparar också spelet
-  if (window.Dagbok) window.Dagbok.skriv('byte', window.Dagbok.fisk(ny), tagna.length, Math.round(tagna.reduce((s, f) => s + f.pris, 0)), nya.art ? 'art' : nya.kombo ? 'kombo' : '', tagna.map(window.Dagbok.fisk));
+  if (window.Dagbok) window.Dagbok.skriv('byte', window.Dagbok.fisk(ny), tagna.length, Math.round(summa), nya.art ? 'art' : nya.kombo ? 'kombo' : '', tagna.map(window.Dagbok.fisk));
   return { ...val, kvar: fore.filter(f => !bort.has(f.uid)), ny, nya };
 }
 

@@ -22,11 +22,19 @@ export const VARLDEN = HEMMA ? null : {
 };
 if (!HEMMA) for (const f of ['arter', 'karta', 'kustdata', 'varianter', 'bossar']) { const fil = new URL(`varldar/${VARLD}/${f}.js`, PROTOTYP); if (fs.existsSync(fil)) vm.runInNewContext(fs.readFileSync(fil, 'utf8'), { VARLD: VARLDEN, window: { VARLD: VARLDEN }, console }); }
 const OMRADEN = HEMMA ? null : VARLDEN.data.omraden;
-export const OMR = HEMMA ? ['hemsjon', 'skogstjarnen', 'storsjon', 'myrtjarnen', 'langsjon', 'fjallsjon', 'skargarden', 'havet'] : OMRADEN.map(o => o.id);   // samma ordning som i prototyp/karta.js
+export const OMR = HEMMA ? ['hemsjon', 'skogstjarnen', 'storsjon', 'myrtjarnen', 'langsjon', 'fjallsjon', 'skargarden', 'havet'] : Array.from(OMRADEN, o => o.id);   // samma ordning som i prototyp/karta.js
 export const START = HEMMA ? { x: 7000, y: 15600 } : VARLDEN.data.start;
 export const serverfil = namn => { const mapp = new URL(HEMMA ? '../src/' : `../src/varldar/${VARLD}/`, import.meta.url); if (MED_SERVER) fs.mkdirSync(mapp, { recursive: true }); return new URL(namn, mapp); };
 // Ett tal för varje område. I Norden den lista som har valts för hand, i de andra världarna räknas det ut ur hur många kustområden området har (kuster i karta.js, 1-3)
 export const perOmrade = (norden, [ett, tva, tre]) => HEMMA ? norden : OMRADEN.map(o => [ett, tva, tre][(o.kuster || 1) - 1]);
+
+// Testerna: finns världens karta än? Annars säger de det och slutar, för då finns inget att prova
+export function kravKarta() { for (const f of ['karta', 'kustdata']) if (!HEMMA && fs.readFileSync(new URL(`varldar/${VARLD}/${f}.js`, PROTOTYP), 'utf8').startsWith('// PLATSHÅLLARE')) { console.log(`${VARLD}: ${f}.js är platshållare än, så det finns inget att prova.`); process.exit(); } }
+
+// kör starta(x) för allt i listan, i högst så här många trådar åt gången. Ger svaren i samma ordning
+export async function iTradar(lista, starta, antal = +process.env.TRADAR || 4) {
+  const ut = []; let i = 0; await Promise.all(Array.from({ length: antal }, async () => { while (i < lista.length) { const k = i++; ut[k] = await new Promise((ja, nej) => starta(lista[k]).on('message', ja).on('error', nej)); } })); return ut;
+}
 
 // gråskalebilder med 1 eller 8 bitar per pixel -> { w, h, px }
 export function las(namn) {

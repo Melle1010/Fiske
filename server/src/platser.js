@@ -25,7 +25,7 @@ function slump(zon, nr, omg, k) {
   for (let i = 0; i < 2; i++) { h = Math.imul(h ^ h >>> 15, 0x2c1b3c6d); h = Math.imul(h ^ h >>> 12, 0x297a2d39); h ^= h >>> 15; }
   return (h >>> 0) / 4294967296;
 }
-const perioden = (T, zon, V) => T.period / V.TAKT[V.OMRADE[zon]];
+const perioden = (T, zon, V) => T.period / (V.TAKT[V.OMRADE[zon]] || .8);
 // omgång omg för en zon: { id, typ, o, str, x, y, v, antal, fran, till } (fran och till i ms). Provar några tider tills det finns en ledig
 // strand. null = ingen guldplats den här gången, för att en diamantplats tar upp hela zonen
 function plats(T, zon, omg, V) {

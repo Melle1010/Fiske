@@ -11,8 +11,8 @@ const skriv = () => fs.writeFileSync(serverfil('guldtakt.js'), `// ${KOMMANDO('g
 export const TAKT = [${takt.map(t => String(+t.toFixed(2)).replace(/^0/, '')).join(', ')}];
 `);
 skriv();
-if (ZONER.length) for (let varv = 0; varv < 3; varv++) {
-  const r = spawnSync(process.execPath, [new URL('../platstest.mjs', import.meta.url).pathname, '40', '--varld', VARLD], { env: { ...process.env, MATT: 'json' }, encoding: 'utf8', maxBuffer: 1e8 });
+if (ZONER.length) for (let varv = 0; varv < 2; varv++) {
+  const r = spawnSync(process.execPath, [new URL('../platstest.mjs', import.meta.url).pathname, '24', '--varld', VARLD], { env: { ...process.env, MATT: 'json' }, encoding: 'utf8', maxBuffer: 1e8 });
   if (r.status) throw new Error(r.stderr); const matt = JSON.parse(r.stdout.trim().split('\n').at(-1));      // per område: andelen av kasten på guld och diamant, eller null
   console.log('varv', varv + 1, matt.map((m, o) => m && `${OMR[o]} ${(m[0] * 100).toFixed(1)}/${(m[1] * 100).toFixed(1)} %`).filter(Boolean).join(', '));
   // guld och diamant har samma takt. En zon rymmer en plats åt gången, så det finns en gräns för hur tätt de kan komma

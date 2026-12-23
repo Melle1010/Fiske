@@ -5,7 +5,7 @@ const KALK = [['sten1', 1, .5, 1.2], ['sten2', .9, .5, 1.3], ['sten3', .4, .5, 1
 const PALMER = [['kokos1', 1.2, .7, 1.1], ['kokos2', 1.2, .7, 1.1], ['kokos3', .8, .7, 1.05]];
 VARLD.lagg('korallhavet', { natur: {
   // kronans form uppifrån: hur högt kanten sitter, och hur högt kronan är halvvägs ut (0-1 av höjden)
-  former: { kokos: [.66, .92], mandel: [.35, .85], regn: [.28, .86], mangrove: [.38, .88], pandan: [.45, .90], ormtrad: [.66, .92], banan: [.45, .92], lava: [.12, .62] },
+  former: { kokos: [.66, .92, .7], mandel: [.35, .85], regn: [.28, .86], mangrove: [.38, .88], pandan: [.45, .90, .6], ormtrad: [.66, .92, .7], banan: [.45, .92], lava: [.12, .62] },
   vind: { kokos: .16, mandel: .05, regn: .06, mangrove: .03, pandan: .06, ormtrad: .07, banan: .08, gras: .08, matta: 0, sjogras: .01, drivved: 0, lava: 0 },
   luftiga: ['kokos1', 'kokos2', 'kokos3', 'kokos4', 'pandan1', 'ormtrad1', 'banan1'],
   // klar havsluft: djupt blå himmel och starkt, vitt ljus
@@ -14,7 +14,7 @@ VARLD.lagg('korallhavet', { natur: {
   ljus: { dag: { sol: [2.3, 2.14, 1.84], him: [.50, .64, .80], mark: [.27, .28, .22], dis: [.66, .83, .93] }, skymning: { dis: [.92, .60, .50] }, natt: { dis: [.11, .20, .35] } },
   farg: {
     GRAS1: [.200, .300, .095], GRAS2: [.355, .430, .155], TORRT: [.62, .56, .36], SKOG: [.225, .185, .105], SAND1: [.955, .905, .79], SAND2: [.86, .785, .64], STEN: [.66, .61, .52], MOSSA1: [.36, .40, .19], MOSSA2: [.50, .44, .30], SNO1: [.53, .595, .69], SNO2: [.66, .695, .745],
-    MYR1: [.22, .29, .10], MYR2: [.35, .40, .15], GOL: [.10, .24, .23], GRUNT: [.12, .42, .40], BOTTEN: [.96, .90, .74], GENOM: [.60, .95, .94], DY: [.42, .34, .20], KORALL1: [.40, .20, .15], KORALL2: [.33, .29, .14], SANDIG: .50, REV: .9, FIN: .18,
+    MYR1: [.22, .29, .10], MYR2: [.35, .40, .15], GOL: [.10, .24, .23], GRUNT: [.12, .42, .40], BOTTEN: [.96, .90, .74], GENOM: [.60, .95, .94], DY: [.42, .34, .20], KORALL1: [.80, .37, .33], KORALL2: [.60, .46, .19], SANDIG: .50, REV: .8, FIN: .18,
   },
   miljoer: [
     { // korallöarna: vit sand, kokospalmer och låga buskar, och rev runt om
@@ -35,10 +35,10 @@ VARLD.lagg('korallhavet', { natur: {
       farg: { GRAS1: [.145, .235, .075], GRAS2: [.260, .360, .115], TORRT: [.34, .33, .16], SKOG: [.105, .105, .060], SAND1: [.225, .215, .210], SAND2: [.155, .148, .148], STEN: [.170, .160, .160], MOSSA1: [.185, .27, .085], MOSSA2: [.29, .17, .11], SNO1: [.20, .175, .170], SNO2: [.27, .225, .205], SNO3: [.24, .20, .19], GRUNT: [.03, .27, .30], BOTTEN: [.31, .33, .34], GENOM: [.55, .92, .95], SANDIG: .12, REV: .55, FIN: .3 },
     },
     { // sandrevlarna och sjögräsängen: bara sand, gräs och enstaka palmer, och gröna fläckar av sjögräs på botten
-      tat: .45, glesa: .022, skog: [['kokos2', 1, .7, 1.1], ['kokos4', 1, .7, 1.15], ['buske1', 1, .8, 1.4], ['pandan1', .5, .7, 1.05]], strand: [['kokos4', 1, .7, 1.1], ['buske1', 1, .8, 1.3], ['kokos2', .8, .7, 1.05]], glest: [['kokos4', 1, .7, 1.1], ['kokos2', .8, .7, 1.05], ['buske1', .9, .8, 1.3]], berg: [['buske1', 1, .7, 1.1]], myr: [['buske1', 1, .7, 1.1]],
+      tat: .85, glesa: .022, skog: [['kokos2', 1, .7, 1.1], ['kokos4', 1, .7, 1.15], ['buske1', 1, .8, 1.4], ['pandan1', .5, .7, 1.05]], strand: [['kokos4', 1, .7, 1.1], ['buske1', 1, .8, 1.3], ['kokos2', .8, .7, 1.05]], glest: [['kokos4', 1, .7, 1.1], ['kokos2', .8, .7, 1.05], ['buske1', .9, .8, 1.3]], berg: [['buske1', 1, .7, 1.1]], myr: [['buske1', 1, .7, 1.1]],
       vass: [['sjogras1', 1, .8, 1.3]], vasstat: .9, flyter: [], vattenkant: [], sten: KALK, stentat: .2,
       kant: [['matta1', .07, .6, 1.25], ['gras1', .16, .6, 1.2], ['drivved1', .010, .6, 1.05]], golv: [['gras1', .26, .7, 1.2], ['matta1', .08, .7, 1.2], ['kant1', .10, .5, 1], ['buske1', .04, .5, 1.1]], oppet: [['gras1', .30, .7, 1.25], ['matta1', .09, .7, 1.25], ['buske1', .02, .5, 1]], hojd: [.38, .8],
-      farg: { SKOG: [.36, .34, .19], SANDIG: .75, KORALL1: [.13, .24, .085], KORALL2: [.21, .32, .11], REV: .62 },
+      farg: { SKOG: [.36, .34, .19], SANDIG: .75, KORALL1: [.13, .24, .085], KORALL2: [.21, .32, .11], REV: .34 },
     },
   ],
   // områdets miljö, och hur klart vattnet är (0-1). Fyra tal: en del av en annan miljö blandas in, [miljö, klart, den andra, så mycket]

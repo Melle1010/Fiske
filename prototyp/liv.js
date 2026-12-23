@@ -6,11 +6,13 @@
 //   svanflockar    lyfter när båten kommer: de springer på vattnet, flyger ett varv i formation och landar någon annanstans
 //   måsar          kretsar, ligger på vattnet och lyfter när båten kommer, och följer efter båten när man åker långt
 // De är sällsynta med flit (Melvin 2026-12-22): de ska inte störa, och är inga nära görs inget arbete alls. Hur ofta de kommer står i OFTA.
+// I de andra världarna är det andra fåglar, som rör sig på samma sätt (varldar/<id>/faglar.js): kanadagäss, myskankor och aror, flamingor och ibisar, eller bara
+// tärnor och fregattfåglar. Finns inte 'simma' i arket simmar inga fåglar där, och finns inte 'msitta' ligger inga på vattnet. 'k' är en som bara kretsar.
 // Svanarna sover på natten. Måsarna i luften är borta på natten och när det regnar (vader.js).
 //   under(ctx, t, b)   det som är på vattnet, före nattens hinna (bat.js)
 //   over(ctx, t, b)    det som är i luften, ovanför allt
 (() => {
-const SVAN = 11.5, UNGE = 6.8, MAS = 13.5;      // världsenheter per mått i modellerna: så stora är fåglarna på kartan
+const ARK = window.VARLD && window.VARLD.data.fagelark || window.FAGELARK, { stor: SVAN = 11.5, unge: UNGE = 6.8, mas: MAS = 13.5, k: SEGLARE = 17 } = ARK.matt || {};      // världsenheter per mått i modellerna: så stora är fåglarna på kartan
 const HOJD = 330;                               // så högt upp flyger de, i världsenheter: så långt bort hamnar skuggan
 const { PI, cos, sin, hypot, min, max, floor, random } = Math, TAU = PI * 2;
 const klamp = (x, a, b) => max(a, min(b, x)), sstep = (a, b, x) => { const t = klamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
@@ -27,13 +29,13 @@ const nara = b => klamp(2 - b.zoom, 0, 1);      // allt tonas bort när kameran 
 const syns = (b, x, y, m) => Math.abs(x - b.kam.x) < b.W / 2 / b.skala + m && y > b.kam.y - b.CY / b.skala - m && y < b.kam.y + (b.H - b.CY) / b.skala + m;
 
 // ---------------- bilderna ----------------
-const ARK = window.FAGELARK; let ark = null, mork = null, redo = false; const SK = .5;
+let ark = null, mork = null, redo = false; const SK = .5;
 const framme = () => { if (!ark) ladda(); return redo; };      // bilderna hämtas först när den första fågeln ska visas
 function ladda() {
   ark = new Image(); ark.onload = () => {      // skuggorna är samma bilder i en enda mörk färg
     mork = document.createElement('canvas'); mork.width = ark.naturalWidth * SK; mork.height = ark.naturalHeight * SK; const x = mork.getContext('2d');
     x.drawImage(ark, 0, 0, mork.width, mork.height); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#04142a'; x.fillRect(0, 0, mork.width, mork.height); redo = true;
-  }; ark.src = 'img/faglar.webp';
+  }; ark.src = window.VARLD ? window.VARLD.bild('faglar.webp') : 'img/faglar.webp';
 }
 let ljusX = -.63, ljusY = -.78, lang = .9, styrka = 1;      // åt vilket håll solen står, och hur långa skuggorna är
 function ljuset() { const L = window.KartNatur && window.KartNatur.LJ, D = window.DYGN; if (L) { ljusX = L.sol[0]; ljusY = L.sol[1]; styrka = L.styrka; } if (D && D.sol[1] > .02) lang = klamp(hypot(D.sol[0], D.sol[2]) / D.sol[1], .35, 1.5); }
@@ -109,7 +111,7 @@ function rorelse(f, dt) {      // vilken bild som ska visas: [namn, nummer, speg
 const SVANRUTA = 5600, grupper = new Map();
 function familj(i, j, b) {      // platsen, och om det är en familj eller en flock. Inga fåglar än
   const n = ruta(i, j); if (grupper.has(n)) return grupper.get(n);
-  let g = null; if (slump(n, 0) < .8) for (let k = 0; k < 40 && !g; k++) {
+  let g = null; if (ARK.simma && slump(n, 0) < .8) for (let k = 0; k < 40 && !g; k++) {
     const x = (i + .15 + .7 * slump(n, k * 2 + 1)) * SVANRUTA, y = (j + .15 + .7 * slump(n, k * 2 + 2)) * SVANRUTA, d = b.strand(x, y);
     if (d > 380 && d < 1000 && [0, 1, 2, 3, 4, 5, 6, 7].every(v => b.strand(x + cos(v * .785) * 420, y + sin(v * .785) * 420) > 170)) g = { n, x, y, x0: x, y0: y, flock: slump(n, 44) < .4, F: null, vila: 0, mal: null, skram: 0 };
   }
@@ -197,7 +199,7 @@ function flygarna(g, t, b, dt) {
 // ---------------- en plog av svanar som flyger förbi högt upp ----------------
 let plogen = null, nastaPlog = mellan(...OFTA.plog) / 2;
 function plogar(t, b, dt) {
-  if (!plogen) { if (t < nastaPlog || lugnt) return; if (nastaPlog && t > nastaPlog + 20) { nastaPlog = t + mellan(40, 200); return; } if (natt() > .25 || regn() > .3 || !framme()) return; nastaPlog = t + mellan(...OFTA.plog);      // har man varit borta (fiskat, i en meny) väntar den en stund till
+  if (!plogen) { if (t < nastaPlog || lugnt || !ARK.flyga) return; if (nastaPlog && t > nastaPlog + 20) { nastaPlog = t + mellan(40, 200); return; } if (natt() > .25 || regn() > .3 || !framme()) return; nastaPlog = t + mellan(...OFTA.plog);      // har man varit borta (fiskat, i en meny) väntar den en stund till
     const v = random() * TAU, R = hypot(b.W, b.H) / 2 / b.skala + 700, s = (random() - .5) * R * .7, x = b.kam.x - cos(v) * R - sin(v) * s, y = b.kam.y - sin(v) * R + cos(v) * s; plogen = { t: 0, sv: (random() - .5) * .05, F: Array.from({ length: 4 + floor(random() * 3) }, (_, i) => { const [bak, sid] = plog(i); return nyFagel(x + cos(v) * bak - sin(v) * sid, y + sin(v) * bak + cos(v) * sid, v, { v: 640, z: 1, vf: (i * .37) % 1 }); }) }; }
   const L = plogen.F[0]; plogen.t += dt; plogen.F.forEach((f, i) => {
     f.vf = (f.vf + dt * (2.3 + .12 * sin(i * 5))) % 1; f.bild = ['flyga', floor(f.vf * 16)]; if (!i) { flyg(f, dt, f.x + cos(f.h + plogen.sv) * 900, f.y + sin(f.h + plogen.sv) * 900, 640, .3); return; }
@@ -208,10 +210,10 @@ function plogar(t, b, dt) {
 // ---------------- måsarna ----------------
 // en mås i luften: slår med vingarna eller glider, och lutar när den svänger
 function masBild(f, dt) {
-  const vill = f.vill > 0; if (f.slar || vill) { const v0 = f.vf; f.vf += dt * (f.v > 520 ? 3.6 : 2.9); if (f.vf >= 1) { f.vf -= 1; if (!vill) { f.vf = 0; f.slar = false; } else f.slar = true; } else f.slar = v0 > 0 || vill; if (f.slar) { f.roll *= 1 - min(1, dt * 8); return ['mflyga', floor(f.vf * 16)]; } }
-  f.roll += (klamp(f.w / 1.15, -1, 1) - f.roll) * min(1, dt * 4); return ['mglida', min(4, Math.round(Math.abs(f.roll) * 4)), f.roll < 0];
+  const vill = f.vill > 0; if (f.slar || vill) { const v0 = f.vf; f.vf += dt * (f.v > 520 ? 3.6 : 2.9); if (f.vf >= 1) { f.vf -= 1; if (!vill) { f.vf = 0; f.slar = false; } else f.slar = true; } else f.slar = v0 > 0 || vill; if (f.slar) { f.roll *= 1 - min(1, dt * 8); return [(f.art || 'm') + 'flyga', floor(f.vf * 16)]; } }
+  f.roll += (klamp(f.w / 1.15, -1, 1) - f.roll) * min(1, dt * 4); return [(f.art || 'm') + 'glida', min(4, Math.round(Math.abs(f.roll) * 4)), f.roll < 0];
 }
-const slaIbland = (f, dt) => { f.takt -= dt; if (f.takt < 0) { f.vill = f.vill > 0 ? 0 : 1; f.takt = f.vill ? mellan(.7, 1.8) : mellan(1.2, 3.8); } };
+const slaIbland = (f, dt) => { f.takt -= dt; if (f.takt < 0) { f.vill = f.vill > 0 ? 0 : 1; f.takt = f.vill ? mellan(.7, 1.8) : mellan(1.2, 3.8) * (f.art ? 3 : 1); } };
 const nyMas = (x, y, h, o) => nyFagel(x, y, h, { v: 380, z: 1, vf: 0, vill: 1, takt: mellan(.3, 1.5), roll: 0, slar: true, ...o });
 let masar = [], nastaMas = mellan(...OFTA.kretsar) / 2, nastaFolj = mellan(...OFTA.foljer) / 2, foljT = 0;
 function luften(t, b, dt, ljust) {
@@ -219,7 +221,7 @@ function luften(t, b, dt, ljust) {
   if (nastaMas && t > nastaMas + 20) nastaMas = t + mellan(30, 150);
   if (t > nastaMas && ljust > .6 && !lugnt && !masar.length && framme()) {      // en eller två som kommer in och kretsar en stund
     nastaMas = t + mellan(...OFTA.kretsar); const [x, y, h] = kant(), n = 1 + floor(random() * 2), c = { x: b.kam.x + mellan(-.3, .3) * b.W / b.skala, y: b.kam.y + mellan(-.35, .15) * b.H / b.skala }, hall = random() < .5 ? 1 : -1;
-    for (let i = 0; i < n; i++) masar.push(nyMas(x - sin(h) * (i - 1) * 230 - cos(h) * i * 160, y + cos(h) * (i - 1) * 230 - sin(h) * i * 160, h, { typ: 'kretsa', c, r: 430 + i * 170, hall, kvar: mellan(14, 24) }));
+    for (let i = 0; i < n; i++) masar.push(nyMas(x - sin(h) * (i - 1) * 230 - cos(h) * i * 160, y + cos(h) * (i - 1) * 230 - sin(h) * i * 160, h, { typ: 'kretsa', c, r: 430 + i * 170, hall, kvar: mellan(14, 24), art: ARK.kflyga ? 'k' : '' }));
   }
   foljT = B.v > 110 ? foljT + dt : max(0, foljT - dt * 2);
   if (foljT > 5 && t > nastaFolj && ljust > .6 && !lugnt && !masar.length && b.zoom < 1.05 && framme()) { nastaFolj = t + mellan(...OFTA.foljer); const n = 1 + floor(random() * 2); for (let i = 0; i < n; i++) masar.push(nyMas(B.x - cos(B.h) * R * .9 - sin(B.h) * (i - 1) * 420, B.y - sin(B.h) * R * .9 + cos(B.h) * (i - 1) * 420, B.h, { typ: 'folj', v: B.v + 300, i, kvar: mellan(16, 30), still: 0 })); }
@@ -242,7 +244,7 @@ function luften(t, b, dt, ljust) {
 const MASRUTA = 4300, vilor = new Map();
 function vila(i, j, b) {
   const n = ruta(i + 5000, j - 3000); if (vilor.has(n)) return vilor.get(n); let g = null;
-  if (slump(n, 0) < .62) for (let k = 0; k < 30 && !g; k++) { const x = (i + slump(n, k * 2 + 1)) * MASRUTA, y = (j + slump(n, k * 2 + 2)) * MASRUTA, d = b.strand(x, y); if (d > 230 && d < 700) g = { n, x, y, F: null, borta: 0 }; }
+  if (ARK.msitta && slump(n, 0) < .62) for (let k = 0; k < 30 && !g; k++) { const x = (i + slump(n, k * 2 + 1)) * MASRUTA, y = (j + slump(n, k * 2 + 2)) * MASRUTA, d = b.strand(x, y); if (d > 230 && d < 700) g = { n, x, y, F: null, borta: 0 }; }
   vilor.set(n, g); return g;
 }
 function guppa(g, t, b, dt, ljust) {
@@ -291,7 +293,7 @@ window.LIV = {
   },
   over(ctx, t, b) {
     if (b.zoom >= 2) return; const a = nara(b), ljust = 1 - sstep(.15, .6, natt()); molnen(ctx, t, b, .5 * ljust * a * (1 - regn())); if (!uppe.length && !masar.length && !plogen) return;
-    const F = [...uppe, ...(plogen ? plogen.F : []), ...masar].filter(f => f.bild && syns(b, f.x, f.y, 900)), k = f => (f.typ ? MAS : SVAN) * (1 + .22 * f.z), m = f => a * f.a * (f.typ ? ljust * (1 - .9 * regn()) : 1);
+    const F = [...uppe, ...(plogen ? plogen.F : []), ...masar].filter(f => f.bild && syns(b, f.x, f.y, 900)), k = f => (f.art ? SEGLARE : f.typ ? MAS : SVAN) * (1 + .22 * f.z), m = f => a * f.a * (f.typ ? ljust * (1 - .9 * regn()) : 1);
     for (const f of F) { const h = f.z * HOJD * lang; skugga(ctx, f.bild[0], f.bild[1], f.x - ljusX * h, f.y - ljusY * h, f.h, k(f) * .94, m(f) * .30 * min(1, styrka) * (1 - .25 * f.z), f.bild[2]); }
     for (const f of F.sort((p, q) => p.z - q.z)) rita(ctx, f.bild[0], f.bild[1], f.x, f.y, f.h, k(f), m(f), f.bild[2]);
   },

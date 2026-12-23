@@ -101,7 +101,7 @@ def svanhals(F, H, unge=False):
     y = norm(np.cross(V(0, 0, 1), r))
     for s in (1, -1): F.klot(h + r * .72 + y * s * .64 + ned * .18, (.17, .15, .17), (.02, .02, .02))
     if A.get('kind') and not unge:
-        for s in (1, -1): F.klot(h - r * .12 + y * s * .52 + ned * .10, (.62, .42, .62), A['kind'], r)      # kanadagåsens vita kind, eller ankans röda hud
+        for s in (1, -1): F.klot(h - r * .16 + y * s * .50 - ned * .10, (.56, .38, .62), A['kind'], r)      # kanadagåsens vita kind, eller ankans röda hud
 SVANKROPP = [(-7.7, .12, 1.7, 1.9), (-7.0, .95, 1.1, 2.0), (-5.6, 2.0, .1, 2.2), (-3, 2.9, -.9, 2.5), (0, 3.2, -1.1, 2.7), (2.4, 2.85, -1.0, 2.6), (4, 2.0, -.5, 2.3), (5, 1.0, .2, 1.9), (5.4, .1, .9, 1.3)]
 def svan(h, vingar=None, lyft=0, nig=0, stjart=0, flyger=False):
     F = Form(); F.kropp([(x, w * (.80 if flyger else 1), a, b) for x, w, a, b in SVANKROPP], A.get('kropp', VIT)); svanhals(F, h)
@@ -195,17 +195,17 @@ elif VARLD == 'amazonas':      # myskanka (svart med grön glans, röd hud i ans
     A.update(tjock=1.12, hals=lambda i, j, p: skift((.050, .046, .048), .8 + .5 * _prick(p)), huvud=(.055, .048, .05), kind=(.62, .06, .05), nabb=lambda i, j, p: (.10, .05, .05) if .28 < i < .6 else (.72, .46, .42), nabbt=.92, nabbl=.92, ben=(.05, .05, .05),
         kropp=lambda i, j, p: skift((.055, .046, .042), .8 + .5 * _prick(p)), stjart=lambda t, k, p: skift((.05, .085, .070), .7 + .5 * t))
     SVANVINGE['farg'] = lambda u, t, k, rad: (.90, .90, .88) if rad and u < .62 else skift((.045, .095, .080), .7 + .7 * t)
-    SVANRYGG['farg'] = lambda u, t: skift((.050, .115, .095), .55 + .75 * sstep(.1, .9, t)) if u > .46 or u < .30 else (skift((.90, .90, .88), .8 + .2 * t) if u > .38 else skift((.09, .06, .10), .6 + .7 * t)); UNGFARG = (.62, .47, .16)
+    SVANRYGG['farg'] = lambda u, t: skift((.050, .115, .095), .55 + .75 * sstep(.1, .9, t)) if u > .30 else skift((.075, .062, .085), .6 + .7 * t); UNGFARG = (.62, .47, .16)
     ROD, GUL, BLA = (.70, .035, .018), (.86, .55, .03), (.03, .13, .52)
     M.update(kropp=lambda i, j, p: skift(ROD, .85 + .3 * _prick(p)) if p[0] > -1.3 else (.10, .36, .68), huvud=ROD, nabb=lambda i, j, p: (.88, .82, .70) if i < .72 and p[2] > .8 else (.05, .045, .045), nabbform=(.85, 1.9, 1.2), spret=16, stjartl=lambda k: 5.2 - 3.0 * k ** .7, stjart=lambda t, k, p: skift(ROD, .8 + .3 * t) if abs(p[1]) < .42 or t < .5 else BLA,
         extra=lambda F, h, r: [F.klot(h + r * .36 + V(0, s * .36, .05), (.24, .12, .22), (.90, .84, .80), r) for s in (1, -1)])
     M['vinge'] = dict(MASVINGE, arm=2.1, hand=2.35, svep=(14, -20), spets=70, bredd=.56, smal=.9, langd=([0, .3, .5, .75, 1], [2.3, 2.3, 2.25, 2.35, 2.2]), rund=.55, farg=lambda u, t, k, rad: skift(BLA, .7 + .5 * t) if rad == 0 else (skift(BLA, 1.15) if t > .72 else GUL) if rad == 1 else skift(ROD, .85 + .3 * t))
 elif VARLD == 'afrika':      # flamingo med grå ungar, och helig ibis i luften
     ROSA, KORALL = (.90, .50, .46), (.80, .20, .17); halsen(1.10, 1.05); MATT = dict(stor=9.4, unge=5.6, mas=13); FSV = (.03, .026, .028)
-    A.update(tjock=.68, hals=lambda i, j, p: skift((.93, .60, .55), .94 + .1 * i), huvud=(.93, .62, .57), nabb=lambda i, j, p: FSV if i > .52 else (.93, .72, .66), nabbkrok=.16, nabbt=.86, ben=(.86, .30, .30),
-        kropp=lambda i, j, p: skift((.92, .60, .55), .95 + .08 * _prick(p)), stjart=(.92, .58, .53))
+    A.update(tjock=.68, hals=lambda i, j, p: skift((.93, .50, .46), .94 + .1 * i), huvud=(.93, .52, .48), nabb=lambda i, j, p: FSV if i > .52 else (.93, .72, .66), nabbkrok=.16, nabbt=.86, ben=(.86, .30, .30),
+        kropp=lambda i, j, p: skift((.92, .47, .44), .95 + .08 * _prick(p)), stjart=(.92, .48, .45))
     SVANVINGE['farg'] = lambda u, t, k, rad: FSV if rad == 0 else skift(KORALL if rad < 2 else mix(np.array(KORALL), np.array(ROSA), .55), .85 + .25 * t)
-    SVANRYGG['farg'] = lambda u, t: skift(FSV, 1.3) if u > .94 else tuple(mix(np.array(KORALL), np.array((.95, .60, .55)), sstep(.15, .75, t)) * (.88 + .14 * t)); UNGFARG = (.60, .58, .56)
+    SVANRYGG['farg'] = lambda u, t: skift(FSV, 1.3) if u > .94 else tuple(mix(np.array(KORALL), np.array((.94, .47, .44)), sstep(.15, .75, t)) * (.88 + .14 * t)); UNGFARG = (.60, .58, .56)
     IV = (.93, .92, .89)
     M.update(kropp=lambda i, j, p: IV if p[0] < 1.55 else (.035, .033, .035), huvud=(.035, .033, .035), nabb=lambda i, j, p: (.045, .042, .045), nabbform=(3.0, .80, .22), spret=20, stjart=IV, stjartl=lambda k: 1.5 - .1 * k,
         extra=lambda F, h, r: (F.ror([V(1.5, 0, .85), V(2.05, 0, .95), h], [.42, .33, .34], (.035, .033, .035)), [F.ror([V(-1.6, s * .22, .45), V(-3.1, s * .2, .5), V(-3.9, s * .24, .5)], [.09, .08, .15], (.05, .045, .045), platt=.6) for s in (1, -1)]))
@@ -218,7 +218,7 @@ elif VARLD == 'korallhavet':      # tärna på vattnet och efter båten, och fre
     FB = (.045, .040, .045); FREGATT = dict(kropp=lambda i, j, p: skift(FB, .8 + .5 * _prick(p)), huvud=FB, nabb=lambda i, j, p: (.62, .58, .54), nabbform=(2.3, .85, .28), spret=24, stjart=lambda t, k, p: skift(FB, .8 + .4 * t), stjartl=lambda k: 1.5 + 2.6 * k ** 1.6,
         vinge=dict(MASVINGE, arm=3.2, hand=4.3, svep=(34, -30), tjock=.15, bredd=.50, smal=.72, langd=([0, .3, .5, .75, 1], [1.9, 1.75, 1.6, 2.0, 2.9]), farg=lambda u, t, k, rad: skift((.17, .13, .10), .8 + .5 * t) if rad in (1, 2) and u < .5 else skift(FB, .75 + .5 * t)),
         extra=lambda F, h, r: F.klot(h - r * .12 + V(0, 0, -.34), (.50, .46, .36), (.72, .03, .02), r))
-    ROR = {k: v for k, v in ROR.items() if k[0] == 'm'}; ROR['kflyga'] = (152, 21.7143, 0, lambda: [mas(vingslag(T * i / 16, 24, 26, 6), M=FREGATT) for i in range(16)]); ROR['kglida'] = (152, 21.7143, 0, lambda: [mas(dict(sl=9, sh=-7, flex=.05), roll=-r, M=FREGATT) for r in (0, 9, 18, 27, 36)])
+    ROR = {k: v for k, v in ROR.items() if k[0] == 'm'}; ROR['msitta'] = (88, 11, *ROR['msitta'][2:]); ROR['kflyga'] = (152, 21.7143, 0, lambda: [mas(vingslag(T * i / 16, 24, 26, 6), M=FREGATT) for i in range(16)]); ROR['kglida'] = (152, 21.7143, 0, lambda: [mas(dict(sl=9, sh=-7, flex=.05), roll=-r, M=FREGATT) for r in (0, 9, 18, 27, 36)])
 if VARLD in ('amazonas', 'afrika'): del ROR['msitta']      # aror och ibisar lägger sig inte på vattnet
 
 def rita(namn):

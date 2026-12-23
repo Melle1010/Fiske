@@ -112,8 +112,8 @@ vec3 vattenFarg(vec2 p,float e,vec3 F,vec4 k){
   #ifdef VARLD
   if(REV>0.){                                                                                  // korallrevet, eller sjögräset: fläckar på botten, som tunnas ut mot stranden och ner i djupet
    vec3 r1=form(p*.00062+.3),r2=form(mat2(.8,.6,-.6,.8)*p*.0021);float rv=r1.b*.62+r2.b*.38+(mark(rp*.0011).g-.5)*.30;
-   float re=smoothstep(.56-.16*REV,.60-.14*REV,rv)*smoothstep(26.,90.,e)*REV;vec3 kf=mix(KORALL1,KORALL2,smoothstep(.40,.62,r2.r*.5+r1.g*.5))*(.55+.9*mark(rp*.0017+.2).b);
-   bo=mix(bo*(1.-.35*smoothstep(.10,.0,abs(rv-.565+.15*REV))*REV),kf*(.72+.28*sol),re);}
+   float re=smoothstep(.63-.22*REV,.72-.22*REV,rv)*smoothstep(26.,90.,e)*(.35+.60*REV),kn=mark(rp*.0021+.2).b;vec3 kf=mix(KORALL1,KORALL2,smoothstep(.44,.58,r2.r*.6+r1.g*.4+(kn-.5)*.2))*(.45+1.1*kn);
+   bo=mix(bo*(1.-.25*smoothstep(.12,.0,abs(rv-.645+.22*REV))*REV),kf*(.72+.28*sol),re);}
   #endif
   c=mix(bo*GENOM,c,sh);}
  c*=(.62+.55*max(dot(n,sun),0.))*(.9+.22*F.b+.08*(vind-.5))*(1.-.30*smoothstep(.06,.4,V.r));      // mörkare mellan vassens strån

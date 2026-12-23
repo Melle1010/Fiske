@@ -2,7 +2,7 @@
 // Växterna är gjorda av natur/varldar.py. En rad i en lista är [sort, hur vanlig, minsta storlek, största, färgton].
 (() => {
 const STEN = [['sten1', 1, .5, 1.4], ['sten2', .9, .5, 1.4], ['sten3', .7, .5, 1.35]];
-const LONN = [['lonn1', 1, .7, 1.12], ['lonn2', 1, .7, 1.12], ['lonn3', .8, .7, 1.1], ['lonn4', .5, .7, 1.2], ['asp1', .7, .7, 1.05]], BARR = [['douglas1', .55, .7, 1.02], ['gran1', .8, .7, 1.1], ['gran2', .3, .7, 1.2], ['tall1', .35, .7, 1.05]];
+const LONN = [['lonn1', 1, .7, 1.12, [.94, .92, .92]], ['lonn2', 1, .7, 1.12, [.95, .92, 1]], ['lonn3', .7, .7, 1.1, [.92, .85, 1.2]], ['lonn4', .5, .7, 1.2, [.94, .92, .92]], ['asp1', .6, .7, 1.05, [.92, .85, 1.2]]], BARR = [['douglas1', .55, .7, 1.02], ['gran1', .8, .7, 1.1], ['gran2', .3, .7, 1.2], ['tall1', .35, .7, 1.05]];
 VARLD.lagg('nordamerika', { natur: {
   // kronans form uppifrån: hur högt kanten sitter, och hur högt kronan är halvvägs ut (0-1 av höjden)
   former: { lonn: [.28, .86], asp: [.36, .88], douglas: [.10, .53], gran: [.10, .53], tall: [.62, .93], cypress: [.36, .84], ek: [.62, .92], sabal: [.68, .92], kokos: [.66, .92], mangrove: [.38, .88], hostbuske: [.25, .85] },

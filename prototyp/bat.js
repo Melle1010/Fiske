@@ -519,7 +519,7 @@ function ritaKnapp() {
   if (!knapp) return;
   const f = fiske.fas;
   const boss = f === 'boss' ? window.Boss.strid.lage : '';
-  const lage = kortOppet || f === 'fangst' || f === 'drillar' || f === 'upp' || f === 'haj' || boss === 'slut' ? 'dold' : f === 'ror' || f === 'sitter' ? 'kasta' : f === 'napp' || boss === 'trott' ? 'napp' : 'vantar';
+  const lage = kortOppet || f === 'fangst' || f === 'drillar' || f === 'upp' || f === 'haj' || boss === 'slut' || boss === 'entre' ? 'dold' : f === 'ror' || f === 'sitter' ? 'kasta' : f === 'napp' || boss === 'trott' ? 'napp' : 'vantar';
   const pl = lage === 'kasta' ? platsHar() : null;
   const niva = pl ? pl.niva : 'vanlig';
   if (lage + niva === knappLage) return;

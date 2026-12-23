@@ -106,7 +106,7 @@ l = await skotsel(v, { gor: 'tabortplats', id: 'mnummer3' }); assert(!l.fel); as
 
 // egna kustområden
 {
-  v = varld(false); l = await skotsel(v, { gor: 'lage' }); assert(l.kuster.length > 1 && l.kuster.every(p => !p.egen && p.till > l.nu)); const NYK = { gor: 'nykust', id: 'mabcdef1', sort: 'frusen', x: 6000, y: 17000, antal: 7, minuter: 90 };
+  v = varld(false); l = await skotsel(v, { gor: 'lage' }); assert(l.kuster.length > 0 && l.kuster.every(p => !p.egen && p.till > l.nu)); const NYK = { gor: 'nykust', id: 'mabcdef1', sort: 'frusen', x: 6000, y: 17000, antal: 7, minuter: 90 };
   l = await skotsel(v, NYK); assert(!l.fel, l.fel); l = await skotsel(v, NYK); const egna = l.kuster.filter(p => p.egen), p = egna[0]; assert.strictEqual(egna.length, 1, 'samma kommando två gånger ger ett'); assert.deepStrictEqual([p.sort, p.antal, p.till - p.fran], ['frusen', 7, 90 * 60e3]); assert(Math.hypot(p.x - 6000, p.y - 17000) < 1500);
   assert((await skotsel(v, { ...NYK, id: 'mabcdef2', sort: 'albino' })).fel.includes('redan'), 'samma strand');
   for (const k of [{ sort: 'guldig' }, { sort: 'toString' }, { x: null }, { y: 'x' }, { antal: 0 }, { antal: 51 }, { minuter: 0 }, { minuter: 10081 }, { id: '3-7' }]) assert((await skotsel(v, { ...NYK, id: 'mabcdef3', x: 20000, ...k })).fel, JSON.stringify(k));

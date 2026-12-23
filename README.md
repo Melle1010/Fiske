@@ -16,7 +16,7 @@ Designen är inte spikad än. Just nu finns en prototyp för att prova fiskarna,
 | `byte/` | Fiskhandlaren: programmen som bygger honom och ståndet i 3D och tar bilderna till spelet, samt film och skärmbilder. Se "Fiskhandlaren". |
 | `fiskdesign/` | De allra första fiskdesignerna. |
 | `live/` | Skärmbilder på hur liveeventen ser ut. |
-| `prishopp/` | Rörlig bild på hur priset hoppar uppåt på fångstkortet. |
+| `prishopp/` | Rörliga bilder på hur priset hoppar uppåt och vikten räknas upp på fångstkortet. |
 | `boss/` | Film och skärmbilder på bossarna. |
 | `droppar/` | Film och bild på vattendropparna när fisken dras upp, före och efter. |
 | `haj/` | Film och skärmbilder på vita hajen, tagna innan den dyraste fisken blev skyddad. |

@@ -761,7 +761,7 @@ function raknaVikt(tal, kg, ms) {
   let av = false;
   tal.setAttribute('role', 'img'); tal.setAttribute('aria-label', text);
   const visa = rakneverk(tal, 0, hela, ms, 2.4, text);
-  anim(lugn ? 1 : ms, k => { if (!av) visa(k); });
+  anim(lugn ? 1 : ms, k => { if (!av) visa(lugn ? 1 : k); });
   return async () => {
     const nu = +tal.dataset.varde; av = true;
     if (nu < hela) await anim(lugn ? 1 : 320, rakneverk(tal, nu, hela, 320, 2, text));

@@ -1,7 +1,7 @@
 // Kontrollerar priset på fångstkortet (raknaPris i prototyp/app.js): när man än trycker på Behåll eller Sälj ska fisken sparas och
 // betalas med hela sitt pris, och hela priset ska synas en stund på kortet innan det försvinner. Vikten bredvid (raknaVikt) räknas upp
 // rakt från noll och ska också vara framme innan kortet försvinner.
-// Kör: node test/prishopp.js (behöver Playwright, cirka 4 min).
+// Kör: node test/prishopp.js (behöver Playwright, cirka 4 min), eller en del i taget: node test/prishopp.js vikten (delar: trycken, lugnt, vikten).
 const { chromium } = require('playwright'), assert = require('assert'), fs = require('fs'), path = require('path'), http = require('http');
 const rot = path.join(__dirname, '..', 'prototyp'), MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', png: 'image/png', webp: 'image/webp' };
 const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')[0].slice(1) || 'index.html'; try { d = fs.readFileSync(path.join(rot, fil)); } catch (e) { s.writeHead(404); s.end(); return; } s.writeHead(200, { 'content-type': MIME[fil.split('.').pop()] || 'application/octet-stream' }); s.end(d); });
@@ -44,7 +44,7 @@ const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')
     return r;
   }
 
-  let mitt = 0, efter = 0;
+  let mitt = 0, efter = 0; const med = d => !process.argv[2] || process.argv[2] === d;
   const priser = async par => { for (const [pris, forst] of par) {
     const s = await oppna(), andra = forst === 'behall' ? 'salj' : 'behall';
     for (const ms of [0, 300, 600, 1000, 1500, 2100, 2800, 4200]) for (const k of [forst, andra]) { const r = await prova(s, pris, k, ms); r.varde < pris ? mitt++ : efter++; }
@@ -54,9 +54,9 @@ const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')
     await s.waitForFunction(p => +document.querySelector('#pengarTal').textContent.replace(/\D/g, '') === p, pris, { timeout: 6000 });
     await prova(s, pris, 'behall', 600); assert.strictEqual(await s.evaluate(() => +document.querySelector('#hinkLista .post strong').textContent.replace(/\D/g, '')), pris, 'hinken visar hela priset'); await s.context().close();
   } };
-  await Promise.all([priser([[340, 'behall'], [24600, 'behall']]), priser([[2000, 'salj'], [640000, 'salj']])]);      // två åt gången: är datorn överlastad ligger kortet kvar för länge
-  assert(mitt > 30 && efter > 8, `${mitt} tryck medan priset räknades och ${efter} efteråt`);
-  { // riktiga tryck med fingret, billig fisk och mindre rörelse i telefonens inställningar
+  if (med('trycken')) { await Promise.all([priser([[340, 'behall'], [24600, 'behall']]), priser([[2000, 'salj'], [640000, 'salj']])]);      // två åt gången: är datorn överlastad ligger kortet kvar för länge
+  assert(mitt > 30 && efter > 8, `${mitt} tryck medan priset räknades och ${efter} efteråt`); }
+  if (med('lugnt')) { // riktiga tryck med fingret, billig fisk och mindre rörelse i telefonens inställningar
     const s = await oppna({ reducedMotion: 'reduce' }); for (const k of ['behall', 'salj']) { await prova(s, 9, k, 0); await prova(s, 24600, k, 700); }
     const m = await oppna(); await prova(m, 9, 'behall', 0);
     for (const [k, hink, pengar] of [['behall', '7300', 0], ['salj', '7300', 7300]]) {
@@ -66,12 +66,12 @@ const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')
     }
   }
   // vikten räknas från noll till rätt text i gram, kilo och ton, sjunker aldrig och är framme senast när priset är det
-  await Promise.all([undefined, 'reduce'].map(async reducedMotion => {
+  if (med('vikten')) await Promise.all([undefined, 'reduce'].map(async reducedMotion => {
     const s = await oppna({ reducedMotion }); for (const [kg, pris, text] of [[.043, 9, '43 g'], [.42, 60, '420 g'], [3.4, 2300, '3,4 kg'], [7, 340, '7 kg'], [241, 24600, '241 kg'], [1250, 640000, '1,25 ton'], [12000, 99, '12 ton']]) {
       const r = await s.evaluate(async ([kg, pris]) => {
         window.klar = false; Fiske.visaFangst({ uid: Date.now(), sp: 'mort', storlek: 'normal', look: 'vanlig', orig: 'vanlig', kg, t: 1, pris }).then(() => { window.klar = true; });
-        const v = document.querySelector('.vikttal'), p = document.querySelector('.vtal'), forst = visat('.vikttal'), tal = []; let sen = false;
-        while (+p.dataset.varde !== pris || !document.querySelector('#lager [data-a=behall]').onclick) { await new Promise(requestAnimationFrame); const n = +v.dataset.varde; if (n !== tal[tal.length - 1]) tal.push(n); sen = +p.dataset.varde === pris && visat('.vikttal') === null; }
+        const v = document.querySelector('.vikttal'), forst = visat('.vikttal'), tal = []; let sen = false;
+        while (visat() !== pris || !document.querySelector('#lager [data-a=behall]').onclick) { await new Promise(requestAnimationFrame); const n = +v.dataset.varde; if (n !== tal[tal.length - 1]) tal.push(n); sen = visat() === pris && visat('.vikttal') === null; }
         const ut = { forst, tal, sen, sist: visat('.vikttal'), text: v.textContent, skal: v.getAttribute('aria-label') }; document.querySelector('#lager [data-a=behall]').click(); while (!klar) await new Promise(requestAnimationFrame); return ut;
       }, [kg, pris]), vad = `${text}, ${pris} kr${reducedMotion ? ', mindre rörelse' : ''}: ${JSON.stringify(r)}`;
       assert.deepStrictEqual([r.forst, r.sen, r.sist, r.text, r.skal], [0, false, +text.replace(/\D/g, ''), text, text], vad); assert(r.tal.every((n, i) => !i || n > r.tal[i - 1]), vad); assert(reducedMotion || r.tal.length > 3, vad);

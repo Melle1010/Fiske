@@ -41,7 +41,7 @@ VARLD.lagg('afrika', { natur: {
       tat: .16, glesa: .006, skog: [['dadel1', 1, .65, 1], ['torne1', 1, .7, 1.1]], strand: [['dadel1', 1, .65, 1.05], ['dum1', .4, .7, 1], ['torne1', .5, .7, 1.1]], glest: [['torne1', 1, .7, 1.1], ['dadel1', .8, .6, 1]], berg: [['torne1', 1, .5, .9]], myr: [['dadel1', 1, .7, 1]],
       vass: [['gras2', 1, .9, 1.5]], flyter: [], vattenkant: [['gras3', 1, .7, 1.1]], sten: STEN.map(([s, v, a, b]) => [s, v, a, b * 1.15, [1.12, 1.18, 1.20]]), stentat: 1,
       kant: [['gras3', .06, .6, 1.1], ['torne1', .008, .5, .9], ['stock1', .006, .7, 1.05]], golv: [['gras3', .16, .6, 1.1], ['torne1', .03, .5, 1]], oppet: [['gras3', .12, .6, 1.1], ['gras1', .05, .5, 1], ['torne1', .010, .5, .9]], hojd: [.8, 1.15],
-      farg: { GRAS1: [.485, .400, .250], GRAS2: [.660, .555, .370], TORRT: [.70, .540, .360], SKOG: [.38, .29, .16], SAND1: [.93, .855, .72], SAND2: [.80, .69, .53], STEN: [.62, .470, .370], SANDIG: .22, GRUNT: [.10, .34, .32], BOTTEN: [.90, .83, .66], GENOM: [.62, .92, .90], DY: [.40, .32, .18], REV: .8, FIN: .25 },
+      farg: { GRAS1: [.485, .400, .250], GRAS2: [.660, .555, .370], TORRT: [.70, .540, .360], SKOG: [.38, .29, .16], SAND1: [.93, .855, .72], SAND2: [.80, .69, .53], STEN: [.62, .470, .370], SNO1: [.52, .390, .300], SNO2: [.66, .505, .390], SNO3: [.62, .470, .365], SANDIG: .22, GRUNT: [.10, .34, .32], BOTTEN: [.90, .83, .66], GENOM: [.62, .92, .90], DY: [.40, .32, .18], REV: .8, FIN: .25 },
     },
   ],
   // områdets miljö, och hur klart vattnet är (0-1). Fyra tal: en del av en annan miljö blandas in, [miljö, klart, den andra, så mycket]. Sist: det som är eget för just det området

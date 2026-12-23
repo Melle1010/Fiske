@@ -551,14 +551,15 @@ async function visaFangst(f, n, nya, byte) {      // byte = fisken kommer från 
     <h3>Du fick ${bossen(f) || sp.saga ? esc(fiskNamn(f)) : 'en ' + esc(sp.namn.toLowerCase())}!</h3>
     <p class="latin">${esc(sp.latin)}${sp.saga ? '' : ' · ' + ART_RAR[sp.r].n.toLowerCase()}</p>
     <div class="chips">${chips(f, { storlek: nya.storlek && !nya.art, look: nya.look && !nya.art, orig: nya.orig && !nya.art })}</div>
-    <div class="fakta"><div><small>Vikt</small><b>${vikt(f.kg)}</b></div><div class="varde"><small>Värd</small><b class="vtal ${f.pris >= 1e6 ? 'lang' : ''}">0 kr</b></div></div>
+    <div class="fakta"><div><small>Vikt</small><b class="vikttal">${vikt(f.kg)}</b></div><div class="varde"><small>Värd</small><b class="vtal ${f.pris >= 1e6 ? 'lang' : ''}">0 kr</b></div></div>
     ${nya.rekord ? `<div class="rekord"><b>${rekordText(f)}</b><span>Förra rekordet: ${vikt(nya.rekord)}</span></div>` : ''}
     <div class="knappar">
       <button class="knapp gron monster-gron" data-a="behall"><span>Behåll</span></button>
       <button class="knapp guld monster-guld" data-a="salj"><span>Sälj</span></button>
     </div></div>`;
   $('#lager').appendChild(el);
-  const kort = el.querySelector('.fangst');
+  const kort = el.querySelector('.fangst'), viktTal = el.querySelector('.vikttal');
+  rakneverk(viktTal, 0, 0, 0, 2, vikt(f.kg));      // står på noll tills kortet har flugit in, precis som priset
   // den som trycker sig snabbt förbi fiskhandlaren ska inte råka sälja fisken med sista trycket
   if (byte) { const kn = el.querySelector('.knappar'); kn.style.pointerEvents = 'none'; setTimeout(() => { kn.style.pointerEvents = ''; }, 700); }
   passa(el, kort, el.querySelector('.fv'));
@@ -577,7 +578,7 @@ async function visaFangst(f, n, nya, byte) {      // byte = fisken kommer från 
     if (nya.art) { LJ.nyart(); burst(x, y, 40, { farger: ['#f2b630', '#fff1a8', '#ffffff'], form: 'stjarna', fart: 7, g: 0.05, st: 8, liv: 60 }); }
     else { LJ.nykombo(); burst(x, y, 20, { farger: ['#c9a0ff', '#ffffff'], form: 'stjarna', fart: 5, g: 0.04, st: 6, liv: 50 }); }
   }, 650);
-  const visaPris = raknaPris(el.querySelector('.vtal'), f.pris, bonusar);
+  const visaVikt = raknaVikt(viktTal, f.kg, f.pris < 100 ? 600 : 1000), visaPris = raknaPris(el.querySelector('.vtal'), f.pris, bonusar);
   if (f.storlek === 'astronomisk' || f.storlek === 'galaktisk') { setTimeout(() => skaka(3), 300); }
   return new Promise(res => {
     let valt = false;      // bara det första trycket räknas: kortet ligger kvar en stund medan det flyger till hinken
@@ -588,7 +589,7 @@ async function visaFangst(f, n, nya, byte) {      // byte = fisken kommer från 
       if (sp.saga) window.Saga.klar();         // nu är den fångad på riktigt
       LJ.behall();
       if (!byte) { S.hink.unshift(f); spara(); dagbok('behall', f); }
-      await visaPris();
+      await Promise.all([visaPris(), visaVikt()]);
       const flik = document.querySelector('[data-v=hinken]');
       const r1 = kort.getBoundingClientRect(), r2 = flik.getBoundingClientRect();
       // fram till fliken: överkanten när flikarna ligger längst ner, mitten när de står till vänster. / k = kortet kan vara krympt (passa)
@@ -601,7 +602,7 @@ async function visaFangst(f, n, nya, byte) {      // byte = fisken kommer från 
       if (sp.saga) window.Saga.klar();
       if (byte) S.hink = S.hink.filter(x => x.uid !== f.uid);
       const knapp = e.currentTarget, mynten = betala(f.pris); dagbok('salj', f, byte ? 'byte' : 'kort');
-      await visaPris();
+      await Promise.all([visaPris(), visaVikt()]);
       mynten(knapp);
       el.remove(); ritaAllt(); res();
     };
@@ -625,10 +626,11 @@ function prisSteg(pris) {
 // Räkneverket: varje siffra är ett hjul som rullar från sin gamla till sin nya siffra, som i en pengaräknare (.siffra i fx.css).
 // Hjulen stannar från vänster till höger, och inget snurrar så fort att det bara flimrar. Nya siffror till vänster växer fram.
 // data-varde är talet som visas just nu, för den som vill följa med (det går inte att läsa ur hjulen).
-function rakneverk(tal, fran, till, ms, mjuk = 2) {
-  const fanns = String(fran).length, antal = String(till).length, tak = Math.max(6, ms * .02), hjul = [];
+// text = hur talet skrivs när det är framme, med lika många siffror som till: 34 och '3,4 kg'. Decimalerna finns med från början (0,0 kg).
+function rakneverk(tal, fran, till, ms, mjuk = 2, text = kr(till)) {
+  const decimaler = (text.match(/,(\d+)/) || ['', ''])[1].length, fanns = Math.max(String(fran).length, decimaler + 1), antal = text.replace(/\D/g, '').length, tak = Math.max(6, ms * .02), hjul = [];
   let p = antal;
-  tal.innerHTML = kr(till).slice(0, -3).replace(/./g, t => /\d/.test(t) ? `<span class="siffra"><i>${t}</i></span>` : `<span class="mellan">${t}</span>`) + ' kr';
+  tal.innerHTML = text.replace(/\d|\s(?=\d)/g, t => /\d/.test(t) ? `<span class="siffra"><i>${t}</i></span>` : `<span class="mellan">${t}</span>`);
   for (const el of tal.children) {
     if (el.className === 'mellan') { hjul.push({ el, ny: p >= fanns }); continue; }
     p--;
@@ -725,6 +727,21 @@ function raknaPris(tal, pris, bonusar = []) {
       await anim(600, k => skala(topp * (1 + studs * (1 - k) ** 3)));
     }
     rakneverk(tal, pris, pris, 0);
+  };
+}
+
+// Räknar upp vikten bredvid priset: rakt från noll till hela vikten, utan hopp. Tyst, för priset tickar samtidigt. Den är alltid klar
+// senast när priset är det. Funktionen som kommer tillbaka rusar till hela vikten när man trycker på en knapp.
+function raknaVikt(tal, kg, ms) {
+  const text = vikt(kg), hela = +text.replace(/\D/g, ''), lugn = reducera.matches;
+  let av = false;
+  tal.setAttribute('role', 'img'); tal.setAttribute('aria-label', text);
+  const visa = rakneverk(tal, 0, hela, ms, 2.4, text);
+  anim(lugn ? 1 : ms, k => { if (!av) visa(lugn ? 1 : k); });
+  return async () => {
+    const nu = +tal.dataset.varde; av = true;
+    if (nu < hela) await anim(lugn ? 1 : 320, rakneverk(tal, nu, hela, 320, 2, text));
+    rakneverk(tal, hela, hela, 0, 2, text);
   };
 }
 

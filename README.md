@@ -166,12 +166,12 @@ Guld och diamant ligger också längs stränderna och följer kusten, och de är
 
 ## Hajarna
 
-1 kast av 400 (`CHANS` i `prototyp/haj.js`) slutar med en vit haj i stället för en fisk. Fenan cirklar runt båten, hajen hoppar upp och biter mot kameran, och simmar iväg med en slumpmässig fisk från akvariet. Den dyraste fisken är alltid skyddad. Är akvariet tomt, eller finns bara en fisk där, händer inget mer än skrämseln.
+1 kast av 500 (`CHANS` i `prototyp/haj.js`) slutar med en vit haj i stället för en fisk. Fenan cirklar runt båten, hajen hoppar upp och biter mot kameran, och simmar iväg med en slumpmässig fisk från akvariet. Den dyraste fisken är alltid skyddad. Är akvariet tomt, eller finns bara en fisk där, händer inget mer än skrämseln.
 
 - Fisken försvinner i själva bettet, och då sparas spelet. Pengarna den redan har tjänat, indexet och hinken är orörda.
 - Kastet räknas inte av från en guld- eller diamantplats.
-- **Den mörka hajen** är ovanligare: 1 kast av 2400 (`MORK_CHANS`). Den tar alltid den dyraste fisken i akvariet, även när det bara finns en.
-- **Guldhajen** kommer 1 kast av 600 (`GULD_CHANS`). Den rör inte akvariet utan tar 8–12 % av pengarna man har just då (`GULD_TAR`), i hela kronor. Kortet visar hur mycket den tog. Har man under 9 kr tar den inget.
+- **Den mörka hajen** är ovanligare: 1 kast av 3000 (`MORK_CHANS`). Den tar alltid den dyraste fisken i akvariet, även när det bara finns en.
+- **Guldhajen** kommer 1 kast av 750 (`GULD_CHANS`). Den rör inte akvariet utan tar 8–12 % av pengarna man har just då (`GULD_TAR`), i hela kronor. Kortet visar hur mycket den tog. Har man under 9 kr tar den inget.
 - Prova dem direkt: skriv `Haj.nasta = 'vit'`, `'mork'` eller `'guld'` i webbläsarens konsol, så slutar nästa kast med den hajen. Den väntar om akvariet inte har någon fisk som hajen får ta (den vita behöver minst två, den mörka en, och guldhajen minst 9 kr), sparas tills den har bitit och går före eventet `hajfri`.
 - Speltiden med och utan hajar: `node balans/simulera.js 100`, `GULDHAJ=0 node balans/simulera.js 100` (utan guldhajen), `MORK=0 node balans/simulera.js 100` (utan den mörka) och `HAJ=0 node balans/simulera.js 100` (inga).
 

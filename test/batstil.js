@@ -86,8 +86,8 @@ const spel = (o = {}) => ({ pengar: 41250, hink: [], idx: {}, kombo: {}, ljud: f
   assert.deepStrictEqual(await s.evaluate(() => [__k('trofe', 'pokal-' + Samlingar.SJOAR[0].id), __k('monster', 'lagor') > 5]), [true, true], 'alla arter i en sjö ger pokalen');
   // hajen och gåvor från dashboarden låser upp
   await s.evaluate(() => { BATSTIL.mott('haj'); for (let i = 0; i < 5; i++) BATSTIL.mott('haj', 'mork'); }); assert.deepStrictEqual(await s.evaluate(() => [SPEL.S.batUpp['trofe-haj'], SPEL.S.batUpp['flagga-pirat'], __k('monster', 'hajgap'), __k('trofe', 'svartkaft')]), [0, 0, 6, 5], 'nya, inte sedda än');
-  // Guldkäften kommer vid 25 guldhajar, och den som redan har en sak behåller den även om räknaren är lägre
-  assert.deepStrictEqual(await s.evaluate(() => { const S = SPEL.S, har = () => 'trofe-guldkaft' in S.batUpp, ut = []; S.batMott.guldhaj = 23; BATSTIL.mott('haj', 'guldhaj'); ut.push(har()); BATSTIL.mott('haj', 'guldhaj'); ut.push(har()); S.batMott.guldhaj = 3; BATSTIL.kolla(); ut.push(har(), __k('trofe', 'guldkaft')); return ut; }), [false, true, true, true]);
+  // Guldkäften kommer vid 20 guldhajar, och den som redan har en sak behåller den även om räknaren är lägre
+  assert.deepStrictEqual(await s.evaluate(() => { const S = SPEL.S, har = () => 'trofe-guldkaft' in S.batUpp, ut = []; S.batMott.guldhaj = 18; BATSTIL.mott('haj', 'guldhaj'); ut.push(har()); BATSTIL.mott('haj', 'guldhaj'); ut.push(har()); S.batMott.guldhaj = 3; BATSTIL.kolla(); ut.push(har(), __k('trofe', 'guldkaft')); return ut; }), [false, true, true, true]);
   await s.evaluate(() => BATSTIL.lasUpp('*')); assert(await s.evaluate(() => Object.entries(BATSTIL.LISTOR).every(([typ, l]) => l.every(x => BATSTIL.krav(typ, x).klar))));
   // ---------- 3D-vyn med det egna utseendet, dag och natt ----------
   await s.evaluate(() => BATSTIL.satt({ ...SPEL.S.batstil, prylar: BATSTIL.PRYLAR.map(p => p.id) })); await tills(() => BATSTIL.min() && BATSTIL.min().kod === BATSTIL.kod, 'bilden av båten med alla prylar');

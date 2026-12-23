@@ -1,12 +1,12 @@
 // Gör allt som servern behöver för en värld, när dess karta, arter, utrustning eller bossar i ../prototyp/varldar/<id>/ är klara eller har ändrats:
 //   node server/verktyg/varld.mjs amazonas              allt, och sedan testerna
-//   node server/verktyg/varld.mjs amazonas takt         bara den delen (flera går bra: rutter kuster platser platsvagar bossar takt guldtakt prov)
+//   node server/verktyg/varld.mjs amazonas takt         bara den delen (flera går bra: rutter kuster kusttakt platser platsvagar bossar takt guldtakt prov)
 // Kartan ändrad: kör allt (några minuter). Bara priser, arter eller båtar ändrade: takt. Bara bossarna: bossar. Utan namn: alla världar utom Norden, i ordning.
 // Skriver src/varldar/<id>/ (servern) och kuststräckorna och bossplatserna i ../prototyp/varldar/<id>/kustdata.js (spelet). Nordens filer rörs aldrig.
 import fs from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { LISTA, platshallare } from './spelet.mjs';
-const DELAR = ['rutter', 'kuster', 'platser', 'platsvagar', 'bossar', 'takt', 'guldtakt', 'prov'], SERVER = new URL('..', import.meta.url).pathname;
+const DELAR = ['rutter', 'kuster', 'kusttakt', 'platser', 'platsvagar', 'bossar', 'takt', 'guldtakt', 'prov'], SERVER = new URL('..', import.meta.url).pathname;
 const ord = process.argv.slice(2), okand = ord.find(a => !DELAR.includes(a) && !LISTA.some(v => v.id === a)); if (okand || ord.includes('norden')) { console.error(`${okand || 'norden'}: skriv en av världarna ${LISTA.slice(1).map(v => v.id).join(', ')}, och om du vill delarna ${DELAR.join(', ')}. Nordens verktyg körs var för sig.`); process.exit(1); }
 const delar = DELAR.filter(d => !ord.some(a => DELAR.includes(a)) || ord.includes(d)), varldar = LISTA.slice(1).map(v => v.id).filter(id => !ord.some(a => LISTA.some(v => v.id === a)) || ord.includes(id));
 const kor = (fil, ...arg) => { const t = Date.now(); console.log(`\n== ${fil} ${arg.join(' ')}`); const r = spawnSync(process.execPath, [SERVER + fil, ...arg], { stdio: 'inherit', cwd: SERVER }); if (r.status) { console.error(`${fil} ${arg.join(' ')} gick inte bra.`); process.exit(1); } console.log(`(${Math.round((Date.now() - t) / 1000)} s)`); };

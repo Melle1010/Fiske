@@ -20,7 +20,7 @@ export const SORTER = {
   mytisk: ['Trollvirveln', 2],
   kunglig: ['Kungsviken', 1],
 };
-export const TIDER = {"PASS":1060,"LIV":[360,540],"FANGSTER":[3,6],"SAMTIDIGT":{"lagunen":2,"sandrevlan":2,"mangroven":2,"clownrevet":2,"sjograsangen":2,"atollen":2,"koralltorget":2,"vulkanon":2,"skeppsvraket":2,"yttrerevet":2,"hajpasset":2,"storabarriaren":3,"blahalet":1,"oppnahavet":2,"djuphavsbranten":2,"djuphavsgraven":1}};
+export const TIDER = {"PASS":1060,"LIV":[360,540],"FANGSTER":[3,6],"SAMTIDIGT":{"lagunen":4,"sandrevlan":3,"mangroven":2,"clownrevet":4,"sjograsangen":4,"atollen":2,"koralltorget":4,"vulkanon":2,"skeppsvraket":5,"yttrerevet":5,"hajpasset":3,"storabarriaren":6,"blahalet":3,"oppnahavet":4,"djuphavsbranten":4,"djuphavsgraven":3}};
 export const STRACKOR = {
   lagunen: ['346,986 344,1049 340,1120', '306,1695 344,1760 356,1823', '552,980 482,995 412,991', '1133,1208 1095,1149 1090,1119', '448,2032 509,2022 582,2010', '356,1185 359,1251 348,1320', '1246,1347 1228,1292 1185,1252', '360,1894 337,1970 318,2037', '887,1290 937,1242 1016,1277', '991,1066 931,1009 865,966'],
   sandrevlan: ['1287,2166 1319,2253 1236,2234', '608,2154 549,2131 520,2132', '481,2372 391,2334 483,2291', '1044,2352 976,2358 901,2366', '967,2747 1016,2736 1083,2706', '415,2656 463,2686 524,2714', '1223,2671 1303,2701 1362,2683', '778,2585 716,2580 640,2543', '1168,2093 1084,2123 1015,2114', '364,2116 298,2116 280,2136'],

@@ -140,13 +140,14 @@ export function spelKuster(egna) {
   return { K: c.window.Kuster, KUSTDATA: c.window.KUSTDATA, GULDDATA: c.window.GULDDATA };
 }
 
-// Världens kustdata.js: kuster.mjs skriver kustdata och gulddata, bossar.mjs bossplatser. Det den andra har skrivit får ligga kvar
+// Världens kustdata.js: kuster.mjs skriver kustdata och gulddata, bossar.mjs bossplatser och kusttakt.mjs samtidigt. Det de andra har skrivit får ligga kvar
+const SAMTIDIGT = HEMMA ? null : VARLDEN.data.samtidigt;      // som det stod i filen: spelets kuster.js lägger in ett eget om det saknas
 export function skrivKustdata(nytt) {
-  const fil = new URL(`varldar/${VARLD}/kustdata.js`, PROTOTYP), tom = fs.readFileSync(fil, 'utf8').startsWith('// PLATSHÅLLARE'), d = { ...(tom ? {} : VARLDEN.data), ...nytt };
+  const fil = new URL(`varldar/${VARLD}/kustdata.js`, PROTOTYP), tom = fs.readFileSync(fil, 'utf8').startsWith('// PLATSHÅLLARE'), d = { ...(tom ? {} : VARLDEN.data), samtidigt: SAMTIDIGT, ...nytt };
   const lista = l => OMR.map(n => `  ${n}: [\n${((l || {})[n] || []).map(v => `    '${v}',`).join('\n')}\n  ],`).join('\n');
-  fs.writeFileSync(fil, `// Skapad av server/verktyg/kuster.mjs och bossar.mjs (--varld ${VARLD}), ändra inte för hand.
+  fs.writeFileSync(fil, `// Skapad av server/verktyg/kuster.mjs, kusttakt.mjs och bossar.mjs (--varld ${VARLD}), ändra inte för hand.
 // kustdata och gulddata: sträckor längs stränderna där kustområdena (kuster.js) och guld- och diamantplatserna (platser.js) kan dyka upp, som i ../../kustdata.js.
-// bossplatser: var bossarna kan vara i varje område (boss.js), x,y i hundratal världsenheter.
+// bossplatser: var bossarna kan vara i varje område (boss.js), x,y i hundratal världsenheter.${d.samtidigt ? '\n// samtidigt: så många kustområden kan finnas på en gång i varje område, så att man hittar dem ungefär lika ofta överallt (kuster.js).' : ''}
 VARLD.lagg('${VARLD}', {
 kustdata: {
 ${lista(d.kustdata)}
@@ -156,7 +157,7 @@ ${lista(d.gulddata)}
 },
 bossplatser: {
 ${OMR.map(n => `  ${n}: '${(d.bossplatser || {})[n] || ''}',`).join('\n')}
-},
+},${d.samtidigt ? `\nsamtidigt: { ${OMR.map(n => `${n}: ${d.samtidigt[n] || 1}`).join(', ')} },` : ''}
 });
 `);
   Object.assign(VARLDEN.data, nytt);

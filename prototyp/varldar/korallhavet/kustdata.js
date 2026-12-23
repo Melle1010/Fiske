@@ -1,6 +1,7 @@
-// Skapad av server/verktyg/kuster.mjs och bossar.mjs (--varld korallhavet), ändra inte för hand.
+// Skapad av server/verktyg/kuster.mjs, kusttakt.mjs och bossar.mjs (--varld korallhavet), ändra inte för hand.
 // kustdata och gulddata: sträckor längs stränderna där kustområdena (kuster.js) och guld- och diamantplatserna (platser.js) kan dyka upp, som i ../../kustdata.js.
 // bossplatser: var bossarna kan vara i varje område (boss.js), x,y i hundratal världsenheter.
+// samtidigt: så många kustområden kan finnas på en gång i varje område, så att man hittar dem ungefär lika ofta överallt (kuster.js).
 VARLD.lagg('korallhavet', {
 kustdata: {
   lagunen: [
@@ -469,4 +470,5 @@ bossplatser: {
   djuphavsbranten: '454,57 483,115 458,27 483,83 463,78 477,54 494,34 454,109 440,37 495,67',
   djuphavsgraven: '507,241 521,286 514,342 501,318 517,209 523,145 523,177 521,114 515,76 519,51',
 },
+samtidigt: { lagunen: 4, sandrevlan: 3, mangroven: 2, clownrevet: 4, sjograsangen: 4, atollen: 2, koralltorget: 4, vulkanon: 2, skeppsvraket: 5, yttrerevet: 5, hajpasset: 3, storabarriaren: 6, blahalet: 3, oppnahavet: 4, djuphavsbranten: 4, djuphavsgraven: 3 },
 });

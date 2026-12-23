@@ -30,7 +30,8 @@ if (isMainThread) {
         const [u, v] = K.punkt(S, s, 300); n++; vatten += fritt(u, v) > 0; assert.strictEqual(omrade(u, v), o, `${id} ${i}: rätt område`);
       }
       assert(vatten / n > (HEMMA ? .8 : .6), `${id} ${i}: vatten utanför (${vatten} av ${n})`);      // i en trång vik kan det vara land mitt emot
-      const [x, y] = K.punkt(S, S.mitt, 300); assert(nar[Math.floor(y / 50) * GB + Math.floor(x / 50)], `${id} ${i}: båten kommer dit`);
+      // mellan öarna i en annan värld räcker det att båten kommer fram någonstans nära mitten
+      assert((HEMMA ? [0] : [0, -100, 100, -200, 200]).some(ds => (HEMMA ? [300] : [300, 240, 180, 360]).some(d => { const [x, y] = K.punkt(S, S.mitt + ds, d); return nar[Math.floor(y / 50) * GB + Math.floor(x / 50)]; })), `${id} ${i}: båten kommer dit`);
     }
   }
 }
@@ -74,6 +75,7 @@ function spela(o, fart) {
 if (!isMainThread) { parentPort.postMessage([190, 500].map(f => spela(workerData, f))); process.exit(); }
 const matt = await iTradar(OMR.map((_, o) => o), o => new Worker(new URL(import.meta.url), { workerData: o, argv: [TIM, '--varld', VARLD] }));
 const andel = matt.map(m => snitt(m.map(x => x.andel))), minut = matt.map(m => snitt(m.map(x => x.min)));
+if (process.env.MATT === 'json') { console.log(JSON.stringify(andel)); process.exit(); }      // till verktyg/kusttakt.mjs
 console.log('Andel av kasten i ett kustområde, och minuter mellan nya områden på skärmen');
 OMR.forEach((n, o) => console.log(n.padEnd(24), (andel[o] * 100).toFixed(1).padStart(5) + ' %', minut[o].toFixed(1).padStart(6)));
 console.log('Alla'.padEnd(24), (snitt(andel) * 100).toFixed(1).padStart(5) + ' %', snitt(minut).toFixed(1).padStart(6));

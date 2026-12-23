@@ -26,7 +26,7 @@ Designen är inte spikad än. Just nu finns en prototyp för att prova fiskarna,
 | `pokalbonus/` | Bild och film på hur pokalerna höjer priset på fångstkortet. |
 | `pengahog/` | Film och skärmbilder på pengahögen som visar vad en fisk är värd. |
 | `balans/` | Simuleringen som räknar ut speltiden och hur ofta man får sällsynta fiskar (`simulera.js`), samt film och bilder på den nya balansen, se "Från början till slut". |
-| `akvarium/` | Programmet som gör bilderna till akvariet (`rita_tank.py`, körs i Blender): väggen bakom, gräset på var sida och stenarna framför, var för sig så att fiskarna simmar mellan dem. Bilderna ligger i `prototyp/img/tank/`. |
+| `akvarium/` | Programmet som gör sakerna i akvariet (`rita_tank.py`, körs i Blender): växterna, stenarna, roten, skattkistan, filtret, sanden och bänken. Bilderna ligger i `prototyp/img/tank/`. Film och skärmbilder på akvariet. Se "Akvariet". |
 | `faglar/` | Programmet som bygger svanen, svanungen och måsen i 3D och tar bilderna av dem till kartan, se "Väder och liv på sjön". |
 | `butik/` | 3D-modellerna av betena (`beten.js`) och skriptet som tar deras bilder till butiken (`bilder.cjs`), samt skärmbilder. |
 
@@ -426,6 +426,18 @@ Båtvyn ser ut som ett flygfoto av samma värld som 3D-vyn. Allt är bara utseen
 - Tills bilderna är hämtade, eller om det inte går att hämta dem, visas vatten och land utan träd. Spelet fungerar ändå.
 - `node test/karta.js` kontrollerar bilderna, att kartan ritas utan fel, även utan bilder, och att den kommer tillbaka när telefonen har tömt grafikminnet.
 
+## Akvariet
+
+Fliken Akvarium visar ett glasakvarium med lampa som står på en bänk i ek. Fiskarna är i 3D och simmar mellan växterna, roten och skattkistan.
+
+- Allt innanför glaset ritas av `prototyp/akvarietank.js`. Sakerna är platta bilder på olika djup, och kameran rör sig lite i sidled och när man rullar, så att det syns att tanken är djup. `PLATS` bestämmer vad som står var, i alla tankar från en liten telefon till en dator.
+- Fiskens kropp byggs av samma bild som på korten: för varje kolumn blir den täckande delen en oval, och fenorna en tunn skiva i mitten. Ryggraden böjer sig i en våg bakåt, och stjärten släpar efter när fisken vänder.
+- Utseendena (guldig, regnbåge, zebrarandig och så vidare) läses ur css:en för korten (`malaFisk()`), så ett nytt utseende eller en ny värld fungerar av sig själv.
+- Lampan, glaset, bänken och skylten är vanlig css (`prototyp/akvarium.css`). Bänken går från kant till kant (`--kv` och `--kh`). På natten i spelet blir rummet mörkt och akvariet lyser upp väggen (`--natt`).
+- Saknar telefonen WebGL ritas en enklare tank med samma saker (`enkel()`). Slänger telefonen grafikminnet byggs allt upp igen.
+- Nya saker i tanken: lägg till en funktion i `SAK` i `akvarium/rita_tank.py`, kör den, och klistra in tabellen den skriver ut i `SAKER`. Ställ ut saken i `PLATS`.
+- `node test/akvarium.js` provar fiskarna, trycken, alla skärmstorlekar, natten, tanken utan WebGL och att inget ritas när man är i en annan flik. Prova själv i konsolen: `Akvarium.tank.prov`.
+
 ## Prestanda
 
 - Vattenshadern (`prototyp/bat.js`) räknar bara det som syns i varje pixel. Lägger du till något: sätt det i en `if` där det annars blir noll.
@@ -435,7 +447,7 @@ Båtvyn ser ut som ett flygfoto av samma värld som 3D-vyn. Allt är bara utseen
 - Skogen i 3D-vyn är delad i 16 tårtbitar runt båten, och bara de som syns ritas. Träd som är helt skymda av andra träd tas bort när man lägger sig på ett nytt ställe (`N.blick` och `N.valj` i `prototyp/natur.js`), och de närmaste ritas först så att det bakom dem inte räknas i onödan.
 - `prototyp/tre.js` är three.js med bara de delar som används. Använder `pov3d.js` något nytt ur `THREE`: kör `sh prototyp/verktyg/bygg_tre.sh`.
 - `prototyp/stod.js` lägger till sådant som saknas i äldre webbläsare (t.ex. iOS 15).
-- Akvariet: det som rör sig flyttas med `transform` i egna lager, och filter ligger innanför på sådant som står still. Medan man rullar pausas korteffekterna (klassen `rullar`).
+- Akvariet är en enda WebGL-canvas (`prototyp/akvarietank.js`) med omkring 35 små utritningar per bild, och det ritas bara när tanken syns på skärmen. Medan man rullar pausas effekterna på korten under den (klassen `rullar`).
 - Fångstkortet: bakom det suddiga ritas båtvyn eller 3D-vyn bara ungefär 20 gånger per sekund, och inte alls medan mynt faller eller konfetti sprakar (`bakomKort()` i `prototyp/bat.js`). En enda bild av 3D-vyn kan ta längre tid än två bildrutor på en telefon, så annars hackar det som rör sig framför. Lägger du till något nytt som rör sig mycket på kortet: låt `bakomKort()` känna till det.
 - Mynten ritas från färdiga små bilder, aldrig som former i varje bildruta. Landade mynt läggs in i högen 24 åt gången, för högens bild är stor och måste skickas om till skärmen varje gång den ändras.
 - Flikarnas bakgrund ligger i `html::before`. Använd inte `background-attachment: fixed`, för då ritas hela sidan om när man rullar.

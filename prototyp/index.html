@@ -101,18 +101,25 @@
 
     <!-- AKVARIUM -->
     <section id="vy-akvarium" class="vy">
-      <div class="kort akv-topp">
-        <h2>Akvarium</h2>
-        <p class="sub" id="akvInfo">0 av 8 platser</p>
+      <!-- akvariet: lampan och glaset. Under dem står bänken med skylten, knappen och korten. Allt innanför glaset ritas i canvasen (akvarietank.js) -->
+      <div class="akv-hela">
+        <div class="akv-lampa"><i></i></div>
+        <div class="akv-tank" id="akvTank" aria-label="Ditt akvarium med fiskar som simmar">
+          <canvas id="akvDuk"></canvas>
+          <div id="akvSim"></div>
+          <div class="akv-glas"></div>
+        </div>
       </div>
-      <div class="akv-tank" id="akvTank" aria-label="Ditt akvarium med fiskar som simmar">
-        <div class="akv-scen"><i class="bak"></i><i class="gras-v"></i><i class="gras-h"></i></div>
-        <div id="akvDekor"></div>
-        <div id="akvSim"></div>
-        <div class="akv-scen"><i class="fram"></i></div>
-        <button class="knapp guld liten akv-hamta" id="akvHamta" disabled><span>Samlar pengar …</span></button>
+      <div class="akv-bank">
+        <div class="akv-rad">
+          <div class="akv-skylt">
+            <h2>Akvarium</h2>
+            <p class="sub" id="akvInfo">0 av 8 platser</p>
+          </div>
+          <button class="knapp guld akv-hamta" id="akvHamta" disabled><span>Samlar pengar …</span></button>
+        </div>
+        <div id="akvLista" class="hink-lista"></div>
       </div>
-      <div id="akvLista" class="hink-lista"></div>
     </section>
 
     <!-- INDEX -->
@@ -201,6 +208,7 @@
 <script src="hand.js"></script>
 <script src="live.js"></script>
 <script src="butik.js"></script>
+<script src="akvarietank.js"></script>
 <script src="akvarium.js"></script>
 <script src="profil.js"></script>
 <script src="gavor.js"></script>

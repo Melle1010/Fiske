@@ -4,6 +4,7 @@
 //   * Knappen är grå bara medan han vilar, och då räknar den ner. Går det inte att byta av något annat skäl kommer han ändå fram och säger varför.
 //   * Arten är alltid en som lever i en sjö som man har låst upp. Den räknas i indexet, precis som en fångad fisk.
 //   * Allt är klart och sparat redan när man trycker på knappen. Stängs spelet mitt i animationen ligger den nya fisken i hinken.
+//   * Efter väldigt många byten går han upp i nivå (NIVAER i bytesregler.js), och då spelas en egen animation före bytet (UPPGANG). Inget i spelet får visa att den är på väg.
 // Animationen är fyra delar (DELAR längre ner), och den blir inte likadan två gånger (regi). Ett tryck hoppar till nästa del, och gör man inget spelas
 // alla i rad. Sist kommer fångstkortet (app.js bytt). Bilderna ritas av byte/rita_handlare.py och byte/rita_stand.py.
 (() => {
@@ -18,12 +19,13 @@ const oppnaSjoar = () => (window.OMRADEN || []).filter(o => !window.UPPLASNING |
 
 function gor() {
   if (R.vilar(S(), Date.now()) || R.nej(S(), hjalp)) return null;
-  const lista = S().hink.filter(f => R.tar(f, hjalp)), val = R.valj(lista, hjalp), { tagna } = val, bort = new Set(tagna.map(f => f.uid)), fore = S().hink, summa = tagna.reduce((s, f) => s + f.pris, 0);
-  const x = R.fisk(tagna, val.kvot, R.utbud(oppnaSjoar(), SP, T, F.niva), hjalp, lattare(), sp => !!S().idx[sp]?.orig?.kunglig), ny = F.skapaFisk(x.sp, x.storlek, x.look, x.orig);
+  const H = R.handlare(S()), upp = R.uppgang(H), lista = S().hink.filter(f => R.tar(f, hjalp)), val = R.valj(lista, hjalp, H.niva), { tagna } = val, bort = new Set(tagna.map(f => f.uid)), fore = S().hink, summa = tagna.reduce((s, f) => s + f.pris, 0), perMinut = F.PER_MINUT(window.PROFIL ? window.PROFIL.level : 1);
+  const x = R.fisk(tagna, val.kvot, R.utbud(oppnaSjoar(), SP, T, F.niva), hjalp, lattare() * R.NIVAER[H.niva].finare, sp => !!S().idx[sp]?.orig?.kunglig), ny = F.skapaFisk(x.sp, x.storlek, x.look, x.orig);
   ny.pris = x.pris; ny.omrade = x.omrade; ny.byte = 1;
-  S().hink = [ny, ...fore.filter(f => !bort.has(f.uid))]; S().bytesTid = Date.now(); S().bytesVila = R.vila(summa, F.PER_MINUT(window.PROFIL ? window.PROFIL.level : 1));
+  S().hink = [ny, ...fore.filter(f => !bort.has(f.uid))]; S().bytesTid = Date.now(); S().bytesVila = R.vila(summa, perMinut); H.poang += R.poang(R.vila(summa * R.farskt(tagna), perMinut));
   const nya = F.registrera(ny, 'byte');      // sparar också spelet
   if (window.Dagbok) window.Dagbok.skriv('byte', window.Dagbok.fisk(ny), tagna.length, Math.round(summa), nya.art ? 'art' : nya.kombo ? 'kombo' : '', tagna.map(window.Dagbok.fisk));
+  if (upp && window.Dagbok) window.Dagbok.skriv('handlare', upp);
   return { ...val, kvar: fore.filter(f => !bort.has(f.uid)), ny, nya };
 }
 
@@ -32,8 +34,8 @@ function gor() {
 const GER = [[.9, ['Så kan det gå!', 'Bättre tur nästa gång!', 'Hehe, tack för affären!', 'Den luktar lite!']], [1.25, ['Varsågod!', 'Den här blir din!', 'Så där, nu är vi kvitt!', 'Hoppas den smakar!']],
   [1.9, ['Den är du värd!', 'Den sparade jag åt dig!', 'Idag är jag snäll!', 'Den blir du glad åt!']], [Infinity, ['Oj oj oj! Titta på den!', 'Dagens finaste fisk!', 'Den hade jag gömt!', 'Vilken tur du har!']]];
 function halsning(humor) {
-  const D = window.DYGN, natt = D && (D.tid >= D.SOLNER || D.tid < D.SOLUPP), r = Math.random();
-  return r < .12 && natt ? en(['God kväll!', 'Är du också vaken?']) : r < .2 && S().hink.length > 20 ? 'Oj, vad mycket fisk!' : en(humor.hej);
+  const D = window.DYGN, egna = R.NIVAER[R.handlare(S()).sedd].hej, natt = D && (D.tid >= D.SOLNER || D.tid < D.SOLUPP), r = Math.random();
+  return r < .12 && natt ? en(['God kväll!', 'Är du också vaken?']) : r < .2 && S().hink.length > 20 ? 'Oj, vad mycket fisk!' : en(egna.length && r > .7 ? egna : humor.hej);
 }
 function regi(b) {
   const n = F.niva(b.ny), finast = Math.max(...b.tagna.map(F.niva)), r = Math.random(), bra = b.kvot >= 1.25 || n > finast && b.kvot > 1;
@@ -46,8 +48,15 @@ function regi(b) {
 // ---------------- bilderna ----------------
 const NAMN = ['vila', 'blink', 'hej1', 'hej2', 'hej3', 'hej4', 'hej5', 'lyft1', 'lyft2', 'halla', 'titta1', 'titta2', 'titta3', 'titta4', 'titta5', 'lock1', 'lock2', 'knip', 'ge1', 'ge2', 'ge3', 'ge4', 'h-halla', 'h-titta1', 'h-titta', 'h-lock2'], BB = 880, BH = 1056;
 const STAND = ['bak', 'disk', 'markis', 'lada-bak', 'lada-fram', 'lock'], bilder = {};
+// I varje nivå har han nya kläder: samma bilder i en egen mapp (n1 till n4), och "stolt" när han visar upp dem. I nivå 1 och 2 är tröjan densamma, så då är armarna på lådan (h-…) de vanliga
+const fil = (namn, niva) => niva && (niva > 2 || !namn.startsWith('h-')) ? `n${niva}/${namn}` : namn, drakt = niva => [...NAMN, ...(niva ? ['stolt'] : [])].map(n => fil(n, niva));
 // hämtas när man öppnar Hinken, så att de är framme när man trycker på knappen
-function hamta() { for (const n of [...NAMN, ...STAND]) if (!bilder[n]) { const i = bilder[n] = new Image(); i.src = `img/byte/${n}.webp`; i.klar = i.decode ? i.decode().catch(() => {}) : Promise.resolve(); } }
+function hamta() {
+  const H = R.handlare(S()), nasta = H.niva > H.sedd ? H.niva : R.redo(H) ? H.niva + 1 : 0, behovs = new Set([...STAND, ...drakt(H.sedd), ...(nasta ? drakt(nasta) : [])]);
+  for (const n in bilder) if (!behovs.has(n)) delete bilder[n];      // de gamla kläderna behövs inte mer, och bilderna tar mycket minne
+  for (const n of behovs) if (!bilder[n]) { const i = bilder[n] = new Image(); i.src = `img/byte/${n}.webp`; i.klar = i.decode ? i.decode().catch(() => {}) : Promise.resolve(); }
+}
+const har = niva => drakt(niva).every(n => bilder[n] && bilder[n].complete && bilder[n].naturalWidth);
 const framme = () => Promise.race([Promise.all(Object.values(bilder).map(i => i.klar)), new Promise(r => setTimeout(r, 2500))]);      // långsamt nät: börja ändå
 
 // ---------------- scenen ----------------
@@ -57,27 +66,29 @@ let igang = false;
 
 // byte = från gor(), eller { nej } när han bara ska säga varför det inte går
 function scen(byte) {
-  const { tagna = [], kvar = [], ny = null, nej = null } = byte, delar = nej ? NEJ : DELAR, val = nej ? { hej: '', in: en(['upp', 'titt', 'sida']), vink: 0, ...window.Byte.prova } : { ...regi(byte), ...window.Byte.prova }, el = document.createElement('div'), n = ny ? F.niva(ny) : 0; el.className = 'byte-scen' + (nej ? ' nej' : ''); el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Fiskhandlaren');
+  const { tagna = [], kvar = [], ny = null, nej = null, upp = 0 } = byte, delar = nej ? NEJ : upp ? [DELAR[0], ...UPPGANG, ...DELAR.slice(1)] : DELAR, val = nej ? { hej: '', in: en(['upp', 'titt', 'sida']), vink: 0, ...window.Byte.prova } : { ...regi(byte), ...(upp ? { hej: '', in: en(['upp', 'sida']) } : {}), ...window.Byte.prova }, el = document.createElement('div'), n = ny ? F.niva(ny) : 0; el.className = 'byte-scen' + (nej ? ' nej' : ''); el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Fiskhandlaren');
   const visade = [...tagna, ...kvar.slice(0, Math.max(0, 14 - tagna.length))].sort(() => Math.random() - .5);      // på disken: alla han tar, och några av dem som blir kvar
   const bild = (namn, klass) => `<img class="${klass}" src="img/byte/${namn}.webp" alt="" draggable="false">`;
-  el.innerHTML = `<div class="bs-allt">${bild('bak', 'bs-bak')}<div class="bs-ljus"></div><div class="bs-stralar"></div>
-    <canvas class="bs-gubbe" width="${BB}" height="${BH}"></canvas>
+  el.innerHTML = `<div class="bs-allt">${bild('bak', 'bs-bak')}<div class="bs-ljus"></div><div class="bs-stralar"></div>${upp ? '<div class="bs-natt"></div><div class="bs-gloria"></div><div class="bs-pelare"></div><div class="bs-orbar bak"></div>' : ''}
+    <canvas class="bs-gubbe" width="${BB}" height="${BH}"></canvas>${upp ? `<canvas class="bs-vit" width="${BB}" height="${BH}"></canvas><i class="bs-blank" style="--img:url('img/byte/${fil('stolt', upp)}.webp')"></i>` : ''}
     <div class="bs-disk"></div>
     <div class="bs-lada">${bild('lada-bak', '')}<i class="bs-sken"></i><div class="bs-i"></div>${bild('lada-fram', 'bs-fram')}<i class="bs-springor"></i>${bild('lock', 'bs-lock')}</div>
     <canvas class="bs-hander" width="${BB}" height="${BH}"></canvas>
     <div class="bs-fiskar">${visade.map(f => `<div class="bs-fisk" data-uid="${f.uid}">${SPEL.fiskbild(f, { mini: true })}</div>`).join('')}</div>
     <div class="bs-ny"><i class="bs-glod"></i><i class="bs-form"><b${ny ? ` style="--img:url('${SPEL.fiskFil(ny)}')"` : ''}></b></i></div>
-    <div class="bs-markis"></div></div>
+    ${upp ? '<div class="bs-orbar"></div><i class="bs-ring"></i><i class="bs-ring"></i>' : ''}<div class="bs-markis"></div></div>
+    ${upp ? '<div class="bs-blixt"></div>' : ''}
     <div class="bs-bubbla"><span></span></div>
     <div class="bs-morker"></div>
-    <div class="bs-delar">${delar.map(() => '<i><b></b></i>').join('')}</div>`;
+    <div class="bs-delar">${delar.filter(d => !d[3]).map(() => '<i><b></b></i>').join('')}</div>`;
   const $ = s => el.querySelector(s), allt = $('.bs-allt'), gubbe = $('.bs-gubbe'), hander = $('.bs-hander'), lada = $('.bs-lada'), lock = $('.bs-lock'), nya = $('.bs-ny'), bubbla = $('.bs-bubbla'), stralar = $('.bs-stralar');
   el.style.setProperty('--nf', FARG[n]);
 
+  let kladd = R.handlare(S()).sedd; const krona = Math.max(kladd, upp) === 4 ? .07 : 0; el.style.setProperty('--krona', krona);      // kronan är högre än mössan, så då sitter bubblan högre upp
   // måtten: allt räknas från gubbens bredd (g), så att han, lådan och disken har samma skala på alla skärmar
   let M = {}; const fiskarna = [...el.querySelectorAll('.bs-fisk')];
   function matt() {
-    const w = innerWidth, h = innerHeight, ligg = w > h, topp = parseFloat(getComputedStyle(el).paddingTop) || 0, g = Math.min(w * 1.06, h * (ligg ? .72 : .53)), disk = ligg ? h * .69 : Math.max(h * (nej ? .62 : .585), topp + (nej ? 140 : 76) + g * .9), antal = visade.length;      // disk = diskens bakre kant, topp = kamerans plats överst på skärmen. Pratbubblan ska få plats ovanför mössan, och när han säger nej är den upp till tre rader
+    const w = innerWidth, h = innerHeight, ligg = w > h, topp = parseFloat(getComputedStyle(el).paddingTop) || 0, g = Math.min(w * 1.06, h * (ligg ? krona ? .66 : .72 : .53)), disk = ligg ? h * .69 : Math.max(h * (nej ? .62 : .585), topp + (nej ? 140 : 76) + g * (.9 + krona)), antal = visade.length;      // disk = diskens bakre kant, topp = kamerans plats överst på skärmen. Pratbubblan ska få plats ovanför mössan, och när han säger nej är den upp till tre rader
     M = { w, h, g, disk, ligg, topp, mitt: w / 2 }; for (const [k, v] of Object.entries({ g, disk, w, h })) el.style.setProperty('--' + k, v + 'px');
     el.classList.toggle('ligg', ligg);
     // var fiskarna ligger: i rader framför lådan, eller på liggande skärm i två högar bredvid den
@@ -95,8 +106,8 @@ function scen(byte) {
   // en bild av gubben. hand = bilden av armarna när de är framför lådan: den ligger ovanpå lådan, och det som lådan skymmer är genomskinligt
   let nu = '';
   function visa(namn, hand = '') {
-    if (nu === namn + hand) return; nu = namn + hand;
-    for (const [duk, b] of [[gubbe, bilder[namn]], [hander, bilder[hand]]]) { const x = duk.getContext('2d'); x.clearRect(0, 0, BB, BH); if (b && b.complete && b.naturalWidth) x.drawImage(b, 0, 0, BB, BH); }
+    if (nu === kladd + namn + hand) return; nu = kladd + namn + hand;
+    for (const [duk, b] of [[gubbe, bilder[fil(namn, kladd)]], [hander, bilder[fil(hand, kladd)]]]) { const x = duk.getContext('2d'); x.clearRect(0, 0, BB, BH); if (b && b.complete && b.naturalWidth) x.drawImage(b, 0, 0, BB, BH); }
   }
 
   // ---- tiden: allt i en del går att hoppa över. Då är väntan slut direkt, animationerna hamnar i sitt slutläge och ljuden hoppas över ----
@@ -118,7 +129,7 @@ function scen(byte) {
   function sag(text) { skriv(text); an(bubbla, [{ opacity: 0, transform: 'scale(.3) rotate(-6deg)' }, { opacity: 1, transform: 'scale(1.08) rotate(1deg)', offset: .6 }, { opacity: 1, transform: 'none' }], { duration: 320 }); }
   const tyst = () => an(bubbla, [{ opacity: 1 }, { opacity: 0 }], { duration: 140 });
 
-  const H = { el, $, v, an, lat, spraj, serie, knuff, visa, sag, skriv, tyst, allt, gubbe, hander, lada, lock, nya, bubbla, stralar, tagna, kvar, ny, n, val, nej, vill: byte.vill, blundar: byte.infall === 'blundar', get M() { return M; }, get hopp() { return del.hopp; } };
+  const H = { el, $, v, an, lat, spraj, serie, knuff, visa, sag, skriv, tyst, allt, gubbe, hander, lada, lock, nya, bubbla, stralar, tagna, kvar, ny, n, val, nej, vill: byte.vill, blundar: byte.infall === 'blundar', upp, klader: niva => { kladd = niva; }, get M() { return M; }, get hopp() { return del.hopp; } };
   matt(); addEventListener('resize', matt); document.getElementById('lager').appendChild(el); window.Byte.scen = H;
 
   return { el, async spela() {
@@ -126,9 +137,9 @@ function scen(byte) {
     el.addEventListener('pointerdown', e => { e.preventDefault(); if (performance.now() - start > 250) hoppa(); });
     const tangent = e => { if ([' ', 'Enter', 'Escape', 'ArrowRight'].includes(e.key)) { e.preventDefault(); hoppa(); } }; addEventListener('keydown', tangent);
     const streck = [...el.querySelectorAll('.bs-delar b')];
-    for (const [i, [spela, ms, minst = 0]] of delar.entries()) {
+    for (const [spela, ms, minst = 0, dold] of delar) {
       del = { fran: performance.now() + minst, hopp: false, vantar: new Set(), anim: new Set() };
-      an(streck[i], [{ transform: 'scaleX(0)' }, { transform: 'none' }], { duration: typeof ms === 'function' ? ms(val) : ms, easing: 'linear' });
+      if (!dold) an(streck.shift(), [{ transform: 'scaleX(0)' }, { transform: 'none' }], { duration: typeof ms === 'function' ? ms(val) : ms, easing: 'linear' });
       await spela(H);
       hoppa(true);                                 // inget från den här delen får ligga kvar och störa nästa
     }
@@ -169,6 +180,85 @@ async function kommer({ el, $, v, an, lat, serie, visa, sag, tyst, gubbe, val, M
   for (let i = 0; i < val.vink; i++) await serie([['hej4'], ['hej5'], ['hej5'], ['hej4'], ['hej3'], ['hej3']], 52);
   await v((3 - val.vink) * 110); sidan(-6, 0); await serie([['hej2'], ['hej1']], 65); visa('vila');
   await v(260); tyst();
+}
+
+// ---------------- han går upp i nivå ----------------
+// Kommer en gång ungefär var femte timme, mellan att han har kommit fram och att han väljer. Den första delen går att hoppa över, men då kommer avslöjandet direkt, så att man aldrig missar det.
+// Inga streck och inga ord om nivåer: det bara händer
+const UPPGANG = [[laddar, 5000, 900, true], [avslojar, 3900, 1500, true]];
+const UPPFARG = ['', '#5ff0dc', '#ff9a5c', '#b78bff', '#ffd84a'], UPPTEXT = [[], ['Titta, nya kläder!', 'Nämen, så fin jag blev!'], ['Titta, en medalj!', 'Kapten! Det är jag det!'], ['Giv akt! Jag är amiral!', 'Oj, två medaljer!'], ['En krona? Till mig?', 'Jag är kung!']],
+  UPPFORE = ['Oj! Det pirrar i mössan!', 'Hoppsan! Vad händer nu?', 'Oj! Det kittlar i skägget!'], UPPEFTER = ['Nu blir det finare fisk!', 'Nu gör vi riktiga affärer!', 'Nu ska du få se på byten!'];
+const LYFT = M => (M.ligg ? -.045 : -.10) * M.g;      // så högt svävar han: det som är under disken får aldrig synas, och på liggande skärm är det trångt ovanför mössan
+// en vit siluett av honom, i vilka kläder som helst
+function vitBild(duk, namn, niva, farg) {
+  const b = bilder[fil(namn, niva)], x = duk.getContext('2d'); x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, BB, BH); if (!b || !b.complete || !b.naturalWidth) return;
+  x.drawImage(b, 0, 0, BB, BH); x.globalCompositeOperation = 'source-in'; const g = x.createLinearGradient(0, BH * .1, 0, BH); g.addColorStop(0, '#fff'); g.addColorStop(.55, '#fffdf4'); g.addColorStop(1, farg); x.fillStyle = g; x.fillRect(0, 0, BB, BH);
+}
+// Det pirrar i mössan, det blir mörkt, ljuset kommer underifrån, han lyfter, blir en lysande siluett och snurrar fortare och fortare medan kläderna byts
+async function laddar({ el, $, v, an, lat, spraj, serie, visa, sag, tyst, gubbe, allt, upp, M }) {
+  const farg = UPPFARG[upp], fran = R.handlare(S()).sedd, vit = $('.bs-vit'), lyft = LYFT(M); el.style.setProperty('--uf', farg);
+  const ton = (i, t = 0) => v(t).then(() => lat('byteLaddar', i, upp));
+  an($('.bs-delar'), [{ opacity: 1 }, { opacity: 0 }], { duration: 200 });
+  visa('lyft1'); await v(70); visa('lyft2'); sag(en(UPPFORE)); ton(0);
+  const darra = (kraft, ms, y0 = 0, y1 = 0) => { const n = Math.round(ms / 45); an(gubbe, Array.from({ length: n + 1 }, (_, k) => { const s = k === n || !k ? 0 : k % 2 ? 1 : -1; return { transform: `translate(${s * kraft * M.g * .01}px,${y0 + (y1 - y0) * (k / n) ** 1.5}px) rotate(${s * kraft * .5}deg)` }; }), { duration: ms, easing: 'linear' }); };
+  darra(.35, 900); ton(1, 480); await v(620);
+  an($('.bs-natt'), [{ opacity: 0 }, { opacity: 1 }], { duration: 900 }); for (const x of ['.bs-disk', '.bs-markis']) an($(x), [{ filter: 'brightness(1)' }, { filter: 'brightness(.42)' }], { duration: 900 });
+  await v(280);
+  // han kniper och skakar, och gnistor stiger upp bakom disken
+  visa('knip'); darra(.8, 760); ton(2); ton(3, 400);
+  an($('.bs-pelare'), [{ opacity: 0, transform: 'scaleX(.05)' }, { opacity: .55, transform: 'scaleX(.35)' }], { duration: 760, easing: 'ease-in' });
+  an(allt, Array.from({ length: 41 }, (_, k) => { const a = k === 40 ? 0 : k / 40; return { transform: `translate(${(k % 2 ? 1 : -1) * a * M.g * .006}px,${(k % 4 < 2 ? 1 : -1) * a * M.g * .005}px)` }; }), { duration: 3300, easing: 'linear', fill: 'none' });      // hela ståndet skakar mer och mer
+  const stig = (antal, fart) => spraj(M.mitt + slump(-.3, .3) * M.g, M.disk, antal, { farger: [farg, '#ffffff', '#fff3c4'], form: 'gnista', vinkel: -Math.PI / 2, spridning: .7, fart, g: -.03, st: 6, liv: 60 });
+  for (let i = 0; i < 9; i++) v(100 + i * 260).then(() => stig(3 + (i >> 1), 6 + i * .6));
+  await v(480); tyst(); await v(280);
+  // han lyfter, och ljusen kretsar runt honom, framför och bakom
+  visa('lyft1'); darra(.5, 1050, 0, lyft); ton(4); ton(5, 340); ton(6, 660);
+  an($('.bs-pelare'), [{ opacity: .55, transform: 'scaleX(.35)' }, { opacity: .95, transform: 'none' }], { duration: 1000 }); an($('.bs-gloria'), [{ opacity: 0, transform: 'scale(.4)' }, { opacity: .8, transform: 'scale(.9)' }], { duration: 1500 });
+  an($('.bs-markis'), [{ transform: 'none' }, { transform: 'translateY(-55%)' }], { duration: 900, easing: 'ease-in-out' });
+  const antal = 5, svans = 4, T = 2550, steg = 44;
+  for (const [nr, lager] of [...el.querySelectorAll('.bs-orbar')].entries()) for (let i = 0; i < antal; i++) for (let s = 0; s < svans; s++) {
+    const o = document.createElement('i'); lager.appendChild(o);
+    an(o, Array.from({ length: steg + 1 }, (_, k) => {
+      const t = Math.max(0, k / steg - s * .012), a = i / antal * 6.2832 + t * t * 22 + t * 5, djup = Math.sin(a), ut = Math.min(1, t * 5) * (1 - .82 * Math.max(0, (t - .72) / .28) ** 2), y = -.02 - .52 * t + .06 * Math.sin(i * 2.4 + t * 7);
+      return { transform: `translate(${Math.cos(a) * .56 * ut * M.g}px,${(y + djup * .085 * ut) * M.g}px) scale(${(.75 + djup * .3) * (1 - s * .2)})`, opacity: (djup > 0) === (nr === 1) ? Math.min(1, t * 8) * (1 - s * .24) : 0 };
+    }), { duration: T, easing: 'linear', fill: 'both' });
+  }
+  await v(200); visa('lyft2'); await v(260); visa('ge2'); await v(220); visa('ge4'); await v(370);
+  // siluetten
+  an(gubbe, [{ transform: `translateY(${lyft}px)` }, { transform: `translateY(${lyft}px)` }], { duration: 1 }); vitBild(vit, 'ge4', fran, farg); vit.style.visibility = 'visible';
+  an(vit, [{ opacity: 0, transform: `translateY(${lyft}px)` }, { opacity: 1, transform: `translateY(${lyft}px)` }], { duration: 380 }); ton(7); await v(390); gubbe.style.visibility = 'hidden';
+  let nya = false; const varv = [300, 260, 220, 180, 150, 130, 110, 100];
+  for (const [i, ms] of varv.entries()) {
+    const s = 1 + .008 * i, lage = x => ({ transform: `translateY(${lyft}px) scale(${x * s},${s})` }); if (i % 2 === 0) ton(8 + i / 2);
+    an(vit, [lage(1), lage(.03)], { duration: ms / 2, easing: 'ease-in' }); await v(ms / 2); nya = !nya || i === varv.length - 1; vitBild(vit, nya ? 'stolt' : 'ge4', nya ? upp : fran, farg);
+    an(vit, [lage(.03), lage(1)], { duration: ms / 2, easing: 'ease-out' }); await v(ms / 2);
+  }
+  // han drar ihop sig, precis innan det smäller
+  an(vit, [{ transform: `translateY(${lyft}px) scale(1.056)` }, { transform: `translateY(${lyft}px) scale(.8)` }], { duration: 170, easing: 'ease-in' }); an($('.bs-pelare'), [{ opacity: .95, transform: 'none' }, { opacity: 1, transform: 'scaleX(.12)' }], { duration: 170, easing: 'ease-in' }); await v(180);
+}
+// Det smäller, och där är han i sina nya kläder. Han landar, det blänker till i kläderna och han säger något
+async function avslojar({ el, $, v, an, lat, spraj, visa, sag, skriv, tyst, gubbe, allt, klader, upp, M }) {
+  const H = R.handlare(S()), farg = UPPFARG[upp], vit = $('.bs-vit'), lyft = LYFT(M), y = M.disk - M.g * .45, kung = upp === 4;
+  H.sedd = H.niva; SPEL.spara(); klader(upp); visa('stolt'); gubbe.style.visibility = ''; vitBild(vit, 'stolt', upp, farg); vit.style.visibility = 'visible';      // sparas nu, så att den bara visas en gång men aldrig missas
+  for (const x of el.querySelectorAll('.bs-orbar')) x.remove();
+  lat('byteNyNiva', upp);
+  an($('.bs-blixt'), [{ opacity: lugn.matches ? .3 : .95 }, { opacity: 0 }], { duration: 620, easing: 'ease-out' });
+  an(vit, [{ transform: `translateY(${lyft}px) scale(.8)`, opacity: 1 }, { transform: `translateY(${lyft}px) scale(1.08)`, opacity: 1, offset: .3 }, { transform: `translateY(${lyft}px)`, opacity: 0 }], { duration: 620 });
+  const landa = [{ transform: `translateY(${lyft}px) scale(.8)` }, { transform: `translateY(${lyft}px) scale(1.08)`, offset: .13 }, { transform: `translateY(${lyft}px)`, offset: .27 }, { transform: `translateY(${lyft * 1.04}px)`, offset: .6, easing: 'ease-in' }, { transform: 'translateY(0) scale(1.05,.94)', offset: .8 }, { transform: 'translateY(-1.2%) scale(.985,1.015)', offset: .9 }, { transform: 'none' }];
+  an(gubbe, landa, { duration: 1400 }); v(1120).then(() => lat('byteDuns', 1));
+  [...el.querySelectorAll('.bs-ring')].forEach((x, i) => an(x, [{ transform: 'scale(.12)', opacity: 1 }, { opacity: .8, offset: .5 }, { transform: 'scale(1)', opacity: 0 }], { duration: 800 + i * 260, delay: i * 110, fill: 'both', easing: 'cubic-bezier(.1,.6,.3,1)' }));
+  an($('.bs-pelare'), [{ opacity: 1, transform: 'scaleX(1.5)' }, { opacity: 0, transform: 'scaleX(.6)' }], { duration: 900 }); an($('.bs-gloria'), [{ opacity: 1, transform: 'scale(.6)' }, { opacity: 1, transform: 'scale(1.06)', offset: .5 }, { opacity: 1, transform: 'none' }], { duration: 700 });
+  if (!lugn.matches) an(allt, Array.from({ length: 13 }, (_, k) => { const a = (1 - k / 12) ** 2; return { transform: `translate(${(k % 2 ? 1 : -1) * a * M.g * .022}px,${(k % 4 < 2 ? 1 : -1) * a * M.g * .018}px)` }; }), { duration: 520, easing: 'linear', fill: 'none' });
+  spraj(M.mitt, y + lyft, 60 + upp * 12, { farger: [farg, '#ffffff', '#ffd84a', '#ff7ad9', '#7cc4ff'], fart: 15, upp: 5, liv: 120 }); spraj(M.mitt, y + lyft, 18 + upp * 5, { farger: ['#fff7c2', '#ffffff'], form: 'stjarna', fart: 11, g: .03, st: 10, liv: 90 });
+  if (kung) for (let i = 0; i < 4; i++) v(500 + i * 420).then(() => { spraj(M.w * [.18, .82, .3, .7][i], M.h * [.2, .16, .1, .24][i], 40, { farger: [[farg, '#ff7ad9', '#7cc4ff', '#8ff0ab'][i], '#fff'], form: 'gnista', fart: 8, g: .08, st: 5, liv: 65, drag: .96 }); lat('fyrverkeri'); });
+  await v(700); an($('.bs-natt'), [{ opacity: 1 }, { opacity: .55 }], { duration: 600 }); for (const x of ['.bs-disk', '.bs-markis']) an($(x), [{ filter: 'brightness(.42)' }, { filter: 'brightness(.8)' }], { duration: 600 });
+  await v(520); sag(en(UPPTEXT[upp]));
+  an($('.bs-blank'), [{ backgroundPosition: '130% 0', opacity: 1 }, { backgroundPosition: '-30% 0', opacity: 1 }], { duration: 750, easing: 'ease-in-out', fill: 'none' }); lat('byteBlank');      // ett blänk glider över kläderna
+  await v(1500 + (kung ? 500 : 0)); sag(en(UPPEFTER)); lat('byteHej', 1); await v(850);
+  // allt lugnar sig, och så fortsätter bytet som vanligt
+  an($('.bs-gloria'), [{ opacity: 1 }, { opacity: 0 }], { duration: 420 }); an($('.bs-natt'), [{ opacity: .55 }, { opacity: 0 }], { duration: 420 }); for (const x of ['.bs-disk', '.bs-markis']) an($(x), [{ filter: 'brightness(.8)' }, { filter: 'brightness(1)' }], { duration: 420 });
+  an($('.bs-markis'), [{ transform: 'translateY(-55%)' }, { transform: 'translateY(4%)', offset: .7 }, { transform: 'none' }], { duration: 480 }); an($('.bs-delar'), [{ opacity: 0 }, { opacity: 1 }], { duration: 300 });
+  await v(260); tyst(); visa('vila'); await v(240);
 }
 
 // Det går inte att byta: han slår ut med händerna, skakar på huvudet och säger varför. Bubblan ligger kvar så länge att man hinner läsa
@@ -288,10 +378,11 @@ function ritaKnapp() {
 async function oppna() {
   if (igang || F.upptagen || R.vilar(S(), Date.now())) return; hamta(); igang = true;
   try {
-    const nej = R.nej(S(), hjalp), byte = nej ? { nej } : gor(); ritaKnapp();
+    const nej = R.nej(S(), hjalp), byte = nej ? { nej } : gor(), H = R.handlare(S()); ritaKnapp();
     await F.bytt(byte.ny, byte.nya, async () => {
       if (LJ.byteKnapp) LJ.byteKnapp();
       await framme();
+      if (!nej && H.niva > H.sedd && har(H.niva)) byte.upp = H.niva;      // är de nya kläderna inte hämtade än kommer animationen nästa gång
       const s = scen(byte);
       try { await s.spela(); } catch (e) { console.error(e); }      // går något fel med animationen visas kortet ändå
       if (nej) { s.el.remove(); return; }
@@ -299,12 +390,12 @@ async function oppna() {
       s.el.style.pointerEvents = 'none';      // scenen är mörk nu och tonas bort först när kortets suddiga bakgrund ligger över den, så att Hinken inte lyser igenom
       s.el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 320, delay: 320, fill: 'both' }).finished.catch(() => {}).then(() => s.el.remove());
     });
-  } finally { igang = false; }
+  } finally { igang = false; hamta(); }      // går han upp i nivå nästa gång hinner de nya kläderna hämtas till dess
 }
 knapp.addEventListener('click', oppna);
 document.querySelector('#flikar [data-v=hinken]').addEventListener('click', hamta);
 
 // scen = det som visas just nu (testet läser det). prova = bestäm regin själv, till exempel Byte.prova = { in: 'titt', angrar: 'inte', extra: true, kika: true }
-window.Byte = { gor, oppna, ritaKnapp, regi, GER, hjalp, prova: null, scen: null, get igang() { return igang; } };
+window.Byte = { gor, oppna, ritaKnapp, regi, GER, UPPTEXT: [...UPPFORE, ...UPPTEXT.flat(), ...UPPEFTER], hjalp, prova: null, scen: null, get igang() { return igang; } };
 ritaKnapp();
 })();

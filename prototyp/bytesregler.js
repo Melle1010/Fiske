@@ -7,18 +7,22 @@
 //     20 % mer med en full hink. Så lönar det sig att spara ihop fiskar, men att byta hela tiden går inte fortare än att sälja.
 //   * Humöret lottas för varje byte. Det styr vad han säger, hur han helst väljer och hur mycket utfallet kan svänga, men aldrig snittet.
 //   * Infallet är sättet han väljer på: alla, bara småfisken, en av varje sort, varannan … Oftast blir det många.
-//   * Han tar aldrig en fisk som han själv har gett (f.byte). Annars gick det att byta sig uppåt i kedja till hur dyra fiskar som helst och lägga dem i
-//     akvariet, där de tjänar pengar hela tiden. Av samma skäl tar han bara en legendarisk eller finare åt gången (FINA), och två om det inte finns annat.
+//   * Han tar alla fiskar, även dem han själv har gett (Melvin 2026-12-23: annars är det otydligt vilka som går att byta). Men påslaget och chansen till en
+//     finare fisk gäller bara det som är NYTT för honom (farskt), och hans egna fiskar är värda lite mindre andra gången (EGEN). Annars gick det att byta
+//     sig uppåt i kedja till hur dyra fiskar som helst och lägga dem i akvariet, där de tjänar pengar hela tiden. Det syns inte för spelaren.
+//   * Han tar bara en legendarisk eller finare åt gången (FINA), och två om det inte finns annat.
 //   * Tar han en legendarisk får man oftast en legendarisk tillbaka, ibland något ännu finare. Då svänger utfallet mindre (VARSAMT).
 //   * Bossar och sagofiskar är minnen och tas aldrig.
 //   * Efter ett byte vilar han mellan 20 sekunder och 2 minuter (VILA). Ju mer det han tog är värt jämfört med vad spelaren brukar fånga, desto längre.
 //     S.bytesTid är när det senaste bytet gjordes och S.bytesVila hur länge han vilar. Bara då är knappen grå, och den visar hur lång tid det är kvar.
+//   * Efter många byten går han upp i nivå, och då gör han bättre byten (NIVAER). Det är hemligt, det bara händer.
 //   * Går det inte att byta av något annat skäl går knappen ändå att trycka på, och han säger varför (nej).
 (() => {
 const MINST = 2, MAX = 24;                       // så många fiskar behövs, och så många ryms i lådan
 const LEGEND = 5, HOGST = 6;                     // nivåerna LEGENDARISK! och JACKPOTT!!! (NIVAER i app.js)
 const FINA = { chans: .5, antal: 1 };            // så ofta vill han ha en legendarisk när det finns någon, och så många åt gången
 const PASLAG = [[2, 0], [8, .10], [24, .20]];     // [så många fiskar hade han att välja bland, så mycket mer är den nya fisken värd i snitt]. Däremellan räknas det jämnt
+const EGEN = .9;                                 // så mycket är hans egna fiskar (f.byte) värda i snitt när han tar tillbaka dem
 const VILA = { minst: 20e3, mest: 120e3, full: 1.5 };      // full = tog han fisk för så här många minuters fiske eller mer vilar han så länge han kan
 
 const slump = (a, b) => a + Math.random() * (b - a), heltal = (a, b) => Math.floor(slump(a, b + 1)), en = l => l[Math.random() * l.length | 0];
@@ -33,8 +37,34 @@ const JAMNT = [[.22, .8, 1], [.66, 1, 1.2], [.12, 1.2, 1.6]];
 const VARSAMT = [[.28, .75, 1], [.60, 1, 1.2], [.09, 1.2, 1.7], [.025, 1.7, 2.6], [.005, 2.6, 4]];
 const medel = tabell => tabell.reduce((s, [p, a, b]) => s + p * (a + b) / 2, 0) / tabell.reduce((s, x) => s + x[0], 0);
 // antal = så många fiskar han hade att välja bland
-const paslag = antal => { let [n0, p0] = PASLAG[0]; for (const [n, p] of PASLAG) { if (antal <= n) return n === n0 ? p : p0 + (p - p0) * (antal - n0) / (n - n0); [n0, p0] = [n, p]; } return p0; };
-function utfall(tabell, antal) { const [, a, b] = lotta(tabell, x => x[0]); return slump(a, b) / medel(tabell) * (1 + paslag(antal)); }
+const paslag = (antal, niva = 0) => grund(antal) + NIVAER[niva].mer * Math.min(1, (antal - 1) / 7);
+const grund = antal => { let [n0, p0] = PASLAG[0]; for (const [n, p] of PASLAG) { if (antal <= n) return n === n0 ? p : p0 + (p - p0) * (antal - n0) / (n - n0); [n0, p0] = [n, p]; } return p0; };
+// så stor del av värdet som är nytt för honom: 1 = inga av fiskarna kommer från honom själv
+const farskt = tagna => tagna.reduce((s, f) => s + (f.byte ? 0 : f.pris), 0) / Math.max(1, tagna.reduce((s, f) => s + f.pris, 0));
+// de dåliga bytena är den första raden i varje tabell. De blir ovanligare när han har gått upp i nivå
+function utfall(tabell, antal, niva = 0, ny = 1) { const [d, ...resten] = tabell, t = [[d[0] * NIVAER[niva].dalig, d[1], d[2]], ...resten], [, a, b] = lotta(t, x => x[0]); return slump(a, b) / medel(t) * (ny * (1 + paslag(antal, niva)) + (1 - ny) * EGEN); }
+
+// ---------------- nivåerna ----------------
+// Melvin 2026-12-23: efter väldigt många byten går han upp i nivå, högst fyra gånger, och gör bättre byten. Det är HEMLIGT: ingenting i spelet får visa att det
+// finns nivåer eller hur nära det är. Det bara händer när man trycker på Byte, med en egen animation (uppgang i byte.js) och nya kläder.
+//   namn   = visas bara i dashboarden, och är det som kläderna föreställer
+//   fran   = poängen som behövs. Ett byte ger 0,17 till 1 poäng efter hur länge han vilar efteråt, så det går inte fortare med många små byten
+//   mer    = så mycket mer är fisken värd i snitt, utöver PASLAG (hela med åtta fiskar, nästan inget med två)
+//   dalig  = gånger så ofta blir det ett dåligt byte
+//   finare = gånger chansen att fisken är en nivå finare
+// S.handlare = { poang, niva, sedd }. sedd = den senaste nivån som spelaren har sett animationen för, så att den aldrig missas om spelet stängs mitt i
+const NIVAER = [
+  { namn: 'Fiskhandlare', fran: 0, mer: 0, dalig: 1, finare: 1, hej: [] },
+  { namn: 'Skeppare', fran: 30, mer: .03, dalig: .85, finare: 1.15, hej: ['Skepparen hälsar!', 'Välkommen ombord!'] },
+  { namn: 'Kapten', fran: 85, mer: .06, dalig: .7, finare: 1.3, hej: ['Kaptenen är här!', 'Alla man på däck!'] },
+  { namn: 'Amiral', fran: 170, mer: .10, dalig: .55, finare: 1.45, hej: ['Amiralen är här!', 'Giv akt!'] },
+  { namn: 'Fiskarnas kung', fran: 300, mer: .15, dalig: .4, finare: 1.6, hej: ['Kungen av fisk är här!', 'Välkommen till slottet!'] },
+];
+const handlare = S => S.handlare || (S.handlare = { poang: 0, niva: 0, sedd: 0 });
+const redo = H => H.niva < NIVAER.length - 1 && H.poang >= NIVAER[H.niva + 1].fran, uppgang = H => redo(H) ? ++H.niva : 0;      // görs före bytet, så att det redan är bättre
+const poang = vila => vila / VILA.mest;
+// från dashboarden (gavor.js): han hamnar precis på den nivån. Höjs den kommer animationen vid nästa byte
+const satt = (S, till) => { const n = Math.max(0, Math.min(NIVAER.length - 1, Math.floor(till) || 0)), H = handlare(S); S.handlare = { poang: NIVAER[n].fran, niva: n, sedd: Math.min(H.sedd, n) }; };
 
 // ---------------- humören ----------------
 // mer = infall som han hellre får då (gånger vikten)
@@ -74,7 +104,7 @@ const INFALL = [
 ];
 
 // ---------------- vad han tar, och varför han säger nej ----------------
-const tar = (f, h) => !f.byte && !f.boss && !h.saga(f);
+const tar = (f, h) => !f.boss && !h.saga(f);
 // summa = vad fiskarna han tog är värda, perMinut = vad spelaren brukar fånga fisk för på en minut (PER_MINUT i app.js). Hela sekunder
 const vila = (summa, perMinut) => Math.round((VILA.minst + (VILA.mest - VILA.minst) * Math.min(1, summa / perMinut / VILA.full)) / 1000) * 1000;
 const vilar = (S, nu) => { const hela = S.bytesVila || VILA.mest, k = (S.bytesTid || 0) + hela - nu; return k > 0 && k <= hela ? k : 0; };      // ms kvar. Har klockan ställts tillbaka räknas det inte
@@ -85,16 +115,15 @@ function nej(S, h) {
   if (!l.length) return { sort: 'tom', text: en(['Hinken är tom! Fånga några fiskar först.', 'Inga fiskar? Då kan vi inte byta!']) };
   if (l.length === 1 && kan.length) return { sort: 'en', text: en(['Bara en fisk? Jag vill ha minst två!', 'Fånga en till, så byter vi!']) };
   if (kan.length) return { sort: 'enkvar', text: 'Jag kan bara ta en av dem. Fånga en till!' };
-  if (l.every(f => f.byte)) return { sort: 'egna', text: en(['Den har du fått av mig! Fånga några nya.', 'Mina egna fiskar vill jag inte ha!']) };
   return { sort: 'fina', text: en(['Oj! Den är för fin för mig. Behåll den!', 'Så fina fiskar vågar jag inte ta!']) };
 }
 // väljer humör, infall och fiskar, och lottar utfallet (kvot = så många gånger mer den nya fisken är värd)
-function valj(lista, h) {
+function valj(lista, h, niva = 0) {
   const humor = lotta(HUMOR, x => x.vikt), fina = blanda(lista.filter(f => h.niva(f) >= LEGEND)), vanliga = lista.filter(f => h.niva(f) < LEGEND);
   const l = blanda(vanliga.length < MINST ? [...vanliga, ...fina.slice(0, Math.max(FINA.antal, MINST - vanliga.length))] : Math.random() < FINA.chans ? [...vanliga, ...fina.slice(0, FINA.antal)] : vanliga); let kvar = INFALL.map(x => ({ x, vikt: x.vikt * (humor.mer[x.id] || 1) }));
   for (;;) {
     const v = lotta(kvar, x => x.vikt), f = v.x.ta(l, h);
-    if (f && f.length >= MINST) { const tagna = f.slice(0, MAX); return { humor, infall: v.x.id, tagna, kvot: utfall(tagna.some(f => h.niva(f) >= LEGEND) ? VARSAMT : humor.utfall, lista.length), vill: en(typeof v.x.text === 'function' ? v.x.text(tagna, h) : v.x.text) }; }
+    if (f && f.length >= MINST) { const tagna = f.slice(0, MAX); return { humor, infall: v.x.id, tagna, kvot: utfall(tagna.some(f => h.niva(f) >= LEGEND) ? VARSAMT : humor.utfall, lista.length, niva, farskt(tagna)), vill: en(typeof v.x.text === 'function' ? v.x.text(tagna, h) : v.x.text) }; }
     kvar = kvar.filter(x => x !== v);
   }
 }
@@ -113,13 +142,13 @@ function utbud(omraden, SP, T, niva) {
   }
   return nivaer;
 }
-// tagna = fiskarna han tog, kvot = utfallet, lattare = 0,2–1 (nya spel i början), kung = arter som redan har en kunglig (en per art, som på kroken)
+// tagna = fiskarna han tog, kvot = utfallet, lattare = 0,2–1 (nya spel i början) gånger finare (NIVAER), kung = arter som redan har en kunglig (en per art, som på kroken)
 function fisk(tagna, kvot, nivaer, h, lattare = 1, kung = () => false) {
-  const summa = tagna.reduce((s, f) => s + f.pris, 0), pris = Math.max(1, Math.round(summa * kvot)), finast = Math.max(...tagna.map(h.niva)), lp = Math.log(pris);
+  const summa = tagna.reduce((s, f) => s + f.pris, 0), pris = Math.max(1, Math.round(summa * kvot)), finast = Math.max(...tagna.map(h.niva)), chans = lattare * farskt(tagna), lp = Math.log(pris);
   const kan = x => x.varde <= pris * 1.4 && (!x.smatt || kvot < .9) && !(x.ur.id === 'kunglig' && kung(x.sp)), dyrast = n => nivaer[n].reduce((m, x) => x.varde > m && kan(x) ? x.varde : m, 0);      // 0 = ingen sådan fisk passar
   let n = finast;
   if (kvot < .85) { if (n && Math.random() < .55) n--; }
-  else if (kvot >= 1) { const c = FINARE[n] * lattare * (kvot < 1.2 ? .8 : 1); if (Math.random() < c) n++; if (Math.random() < FINARE[n] * lattare * (kvot < 1.7 ? .25 : .7)) n++; }
+  else if (kvot >= 1) { const c = FINARE[n] * chans * (kvot < 1.2 ? .8 : 1); if (Math.random() < c) n++; if (Math.random() < FINARE[n] * chans * (kvot < 1.7 ? .25 : .7)) n++; }
   for (let d; n < LEGEND && (d = dyrast(n)) && d * 3 < pris;) n++;      // mycket mer värd än nivån brukar vara: då är den finare
   let m = n; while (m > 0 && !dyrast(m)) m--; if (!dyrast(m)) for (m = n; m < HOGST && !dyrast(m);) m++;
   let lista = nivaer[m].filter(kan);
@@ -128,5 +157,5 @@ function fisk(tagna, kvot, nivaer, h, lattare = 1, kung = () => false) {
   return { sp: x.sp, storlek: x.st.id, look: x.ut.id, orig: x.ur.id, omrade: x.o.id, pris, x };
 }
 
-window.Bytesregler = { MINST, MAX, LEGEND, FINA, PASLAG, VILA, START, HUMOR, INFALL, VARSAMT, tar, vila, vilar, nej, valj, paslag, medel, utfall, utbud, fisk };
+window.Bytesregler = { MINST, MAX, LEGEND, FINA, PASLAG, EGEN, farskt, VILA, START, HUMOR, INFALL, VARSAMT, NIVAER, handlare, redo, uppgang, poang, satt, tar, vila, vilar, nej, valj, paslag, medel, utfall, utbud, fisk };
 })();

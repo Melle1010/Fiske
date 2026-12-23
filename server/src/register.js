@@ -23,7 +23,7 @@ export const EVENT = {
 export const NEGATIVA = ['otur', 'vanligaarter', 'sammaarter', 'smafisk', 'graafiskar', 'trogt', 'snabbfisk', 'enfisk', 'grumligt', 'hajvarning', 'lagtpris', 'akvarietrott', 'langsamlevel', 'motvind', 'dyrabatar', 'dyraspon', 'dyrabeten', 'dyrakort', 'alltdyrare'];      // spel från före KAN 8 känner inte till dem
 const NYA_EVENT = { regn: 13, sagofiske: 14 };      // event som har kommit efter det
 // gåvor som äldre versioner av spelet inte förstår: de väntar tills spelet har laddat om (KAN i prototyp/gavor.js)
-const NYARE = { event: 2, avsluta: 2, nasta: 2, haj: 3, ta: 3, lamna: 3, ater: 5, satt: 5, xp: 5, rensa: 5, saga: 9, batsak: 10, nollstall: 11, aterta: 11 };
+const NYARE = { event: 2, avsluta: 2, nasta: 2, haj: 3, ta: 3, lamna: 3, ater: 5, satt: 5, xp: 5, rensa: 5, saga: 9, batsak: 10, nollstall: 11, aterta: 11, handlare: 15 };
 const DAGAR = 30, FANGSTER = 40, GAVOR = 50, FATT = 40, LOGG = 5000, BESOK = 60, PAUS = 180e3 /* är man borta kortare än så är det samma besök */, LISTA = 200, STATISTIK = 500;
 
 export const STIL = /^[a-z0-9_,/-]{0,240}$/;      // så ser texten för båtens utseende ut (kod() i prototyp/batstil.js). Vad orden betyder vet bara spelet, som hoppar över det som det inte känner igen
@@ -86,7 +86,7 @@ export class Register {
       level: hel(r.level, 999), xp: hel(r.xp), pengar: hel(r.pengar), tid, start, fiskar: antal, arter: fiskar.length, spo: ord(r.spo), bete: ord(r.bete), bat: ord(r.bat), omr: lista(r.omr, 20, ord),
       kg: hel(r.kg), kombo: hel(r.kombo), kassa: hel(r.kassa), tjanat: hel(r.tjanat), hinkN: hel(r.hinkN), hinkV: hel(r.hinkV), stoppat: namn === RESERV && r.namn !== RESERV,
       stil: typeof r.stil === 'string' && STIL.test(r.stil) ? r.stil : '', batupp: lista(r.batupp, 150, ord),      // båtens utseende, och vad som är upplåst till den
-      kan: hel(r.kan, 99), fore: Array.isArray(r.fore) && hel(r.fore[0]) ? [hel(r.fore[0]), hel(r.fore[1], 999)] : null, haj: ord(r.haj), sagaNasta: lista(r.sagaNasta, 50, ord), version: Array.isArray(r.version) && ord(r.version[0]) ? { v: ord(r.version[0]), nr: hel(r.version[1], 1e6), t: hel(r.version[2], 1e11) } : null, besok: (forr.besok || 0) + (ny && (!forr.besok || nu - p.senast > 6e5) ? 1 : 0), x: plats[0] || forr.x || 0, y: plats[1] || forr.y || 0,
+      kan: hel(r.kan, 99), fore: Array.isArray(r.fore) && hel(r.fore[0]) ? [hel(r.fore[0]), hel(r.fore[1], 999)] : null, haj: ord(r.haj), handlare: Array.isArray(r.handlare) ? r.handlare.slice(0, 3).map(x => hel(x, 1e6)) : null, sagaNasta: lista(r.sagaNasta, 50, ord), version: Array.isArray(r.version) && ord(r.version[0]) ? { v: ord(r.version[0]), nr: hel(r.version[1], 1e6), t: hel(r.version[2], 1e11) } : null, besok: (forr.besok || 0) + (ny && (!forr.besok || nu - p.senast > 6e5) ? 1 : 0), x: plats[0] || forr.x || 0, y: plats[1] || forr.y || 0,
       event: lista(r.event, 40, e => { const fran = e && ord(e.typ) ? Date.parse(e.start) : NaN; return Number.isFinite(fran) ? { id: ord(e.id) || ord(e.typ) + fran, typ: ord(e.typ), procent: hel(e.procent, 1e4), fran, till: fran + tal(e.timmar, 1e4) * 36e5, visa: e.visa !== false, ...bossdel(e) } : null; }),
     };
     // besöken: [från, till, fiskar, pengar och level när det började, och samma tre nu, hajar]
@@ -224,6 +224,7 @@ export function gava(g, krav) {
     }
     case 'event': { const { typ, ...e } = event(g, krav); return { typ: 'event', event: typ, ...e }; }
     case 'haj': krav(['vit', 'mork', 'guld', 'ingen'].includes(g.haj), 'Välj en haj.'); return { typ: 'haj', haj: g.haj };      // nästa kast blir en haj (prototyp/haj.js). ingen = ångra
+    case 'handlare': return { typ: 'handlare', till: n(g.till, 0, 4, 'Välj en nivå.') };      // fiskhandlarens nivå (prototyp/bytesregler.js)
     // nästa kast blir en sagofisk (prototyp/saga.js): en viss, slump = helst en som saknas, alla = en av varje, ingen = ångra
     case 'saga': { krav(ord(g.saga), 'Välj en sagofisk.'); const antal = g.antal === undefined ? 1 : n(g.antal, 1, 20, 'Skriv ett antal mellan 1 och 20.'); return { typ: 'saga', saga: g.saga, ...(antal > 1 && { antal }) }; }
     // tar bort något från spelaren. Utan antal eller fisk = allt. Spelet minns vad som togs, så att lamna kan ge tillbaka exakt det.

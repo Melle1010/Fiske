@@ -51,7 +51,11 @@ const STAND = ['bak', 'disk', 'markis', 'lada-bak', 'lada-fram', 'lock'], bilder
 // I varje nivå har han nya kläder: samma bilder i en egen mapp (n1 till n4), och "stolt" när han visar upp dem. I nivå 1 och 2 är tröjan densamma, så då är armarna på lådan (h-…) de vanliga
 const fil = (namn, niva) => niva && (niva > 2 || !namn.startsWith('h-')) ? `n${niva}/${namn}` : namn, drakt = niva => [...NAMN, ...(niva ? ['stolt'] : [])].map(n => fil(n, niva));
 // hämtas när man öppnar Hinken, så att de är framme när man trycker på knappen
-function hamta() { const H = R.handlare(S()), nasta = H.niva > H.sedd ? H.niva : R.redo(H) ? H.niva + 1 : 0; for (const n of [...STAND, ...drakt(H.sedd), ...(nasta ? drakt(nasta) : [])]) if (!bilder[n]) { const i = bilder[n] = new Image(); i.src = `img/byte/${n}.webp`; i.klar = i.decode ? i.decode().catch(() => {}) : Promise.resolve(); } }
+function hamta() {
+  const H = R.handlare(S()), nasta = H.niva > H.sedd ? H.niva : R.redo(H) ? H.niva + 1 : 0, behovs = new Set([...STAND, ...drakt(H.sedd), ...(nasta ? drakt(nasta) : [])]);
+  for (const n in bilder) if (!behovs.has(n)) delete bilder[n];      // de gamla kläderna behövs inte mer, och bilderna tar mycket minne
+  for (const n of behovs) if (!bilder[n]) { const i = bilder[n] = new Image(); i.src = `img/byte/${n}.webp`; i.klar = i.decode ? i.decode().catch(() => {}) : Promise.resolve(); }
+}
 const har = niva => drakt(niva).every(n => bilder[n] && bilder[n].complete && bilder[n].naturalWidth);
 const framme = () => Promise.race([Promise.all(Object.values(bilder).map(i => i.klar)), new Promise(r => setTimeout(r, 2500))]);      // långsamt nät: börja ändå
 

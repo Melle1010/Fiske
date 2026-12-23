@@ -4,7 +4,7 @@
 # Utan bildnamn ritas alla i BILDER. Bilden h-<namn> är bara armarna: de läggs ovanpå lådan när han håller i den
 # (h-titta = bara den vänstra i bilden, när han gör något med den andra). Kör rita_stand.py först, för skuggorna räknar med lådans bilder.
 # NIVA=1..4 före kommandot ritar honom i kläderna han får när han har gått upp i nivå (KLADER). De hamnar i img/byte/n1 till n4, och
-# bilderna med bara armarna är desamma som på nivå 0. Bilden stolt finns bara från nivå 1.
+# i nivå 1 och 2 är bilderna med bara armarna desamma som på nivå 0. Bilden stolt finns bara från nivå 1.
 import bpy, sys, os, math, tempfile
 import numpy as np
 from mathutils import Vector, Matrix
@@ -239,9 +239,9 @@ if NIVA == 4:      # kronan i stället för mössan, och en krage av hermelin
     for i in range(1, 16):
         th = 2 * math.pi * i / 16; R0 = .366 + .16 * .08; o = kula(.034, (math.sin(th) * R0, -math.cos(th) * R0 * 1.03, .078), RUBIN if i % 2 else SAFIR, MO, (.85, .5, 1)); o.rotation_euler = (0, 0, th)
     v, f = natt(lambda p: ell(p, (0, 0, .13), (.350, .36, .185)), (-.4, -.4, -.1), (.4, .4, .42), .013); obj('sammet', v, f, MOSSA, par=MO)
-    def krage(p):
-        q = p - V(0, .0, 1.16); th = np.arctan2(q[..., 0], -q[..., 1]); r = np.sqrt((q[..., 0] / 1.42) ** 2 + (q[..., 1] / 1.0) ** 2); ned = -.10 * np.exp(-(th / .55) ** 2)
-        return np.sqrt(((r - .335) * .80) ** 2 + ((q[..., 2] - ned - .02) * .92) ** 2) - .098 - .010 * np.sin(th * 23 + q[..., 2] * 31) * np.sin(q[..., 2] * 47 + th * 9)
+    def krage(p, ludd=1):      # smalnar av fram, så att skägget får plats ovanpå när han tittar ner
+        q = p - V(0, .0, 1.16); th = np.arctan2(q[..., 0], -q[..., 1]); r = np.sqrt((q[..., 0] / 1.42) ** 2 + (q[..., 1] / 1.0) ** 2); ned = -.10 * np.exp(-(th / .55) ** 2); t = np.clip((np.abs(th) - .30) / .75, 0, 1); t = t * t * (3 - 2 * t)
+        return np.sqrt(((r - .335) * .80) ** 2 + ((q[..., 2] - ned - .02) * .92) ** 2) - .028 - .070 * t - ludd * .010 * np.sin(th * 23 + q[..., 2] * 31) * np.sin(q[..., 2] * 47 + th * 9)
     v, f = natt(krage, (-.72, -.56, .84), (.72, .52, 1.40), .0125); th = np.arctan2(v[:, 0], -v[:, 1]); h = v[:, 2] - 1.16 + .10 * np.exp(-(th / .55) ** 2)
     rutor = np.stack([th * 5.2 + .5 * (np.floor(h * 11 + .4) % 2), h * 11 + .4], 1); d = (rutor - np.floor(rutor) - .5) * V(1.7, .75); flack = np.clip((.20 - np.linalg.norm(d, axis=1)) / .05, 0, 1)[:, None]; obj('krage', v, f, PALS, {'farg': V(*lin('#fbf8f0')) * (1 - flack) + V(*lin('#15110f')) * flack}, ROT)
 
@@ -306,9 +306,9 @@ def stall(L, bara=None):      # bara = armarna som ska synas i en bild med bara 
     for o, s in BRYN: b = L['bryn']; o.location = (0, -.004 * b, .022 * b); o.rotation_euler = (0, -s * .10 * b if b > 0 else s * -.16 * -b * -1, 0)
     m = L['mun']; MUNNEN.scale = (.6 + .45 * m, 1, max(.05, .25 + .95 * m)); MUNNEN.location = (0, -.36 - .02 * m, -.255 - .012 * m)
     for o in MUNNEN.children: o.hide_render = m < .12
-    # skägget läggs utanpå bröstet och handen i stället för att gå in i dem. Ordningen mellan testarna behålls, så att de inte hamnar i varandra
+    # skägget läggs utanpå bröstet, kragen och handen i stället för att gå in i dem. Ordningen mellan testarna behålls, så att de inte hamnar i varandra
     M = np.array(Matrix.LocRotScale(HUVUD.location, HUVUD.rotation_euler, HUVUD.scale)); I = np.linalg.inv(M)
-    def under(p): d = np.minimum(bal(p) - .052, armfalt(p, armar[0])); d = np.minimum(d, armfalt(p, armar[1])); return np.minimum(d, np.minimum(*[np.linalg.norm(p - a[3], axis=-1) - .165 for a in armar]))
+    def under(p): d = np.minimum(bal(p) - .052, armfalt(p, armar[0])); d = np.minimum(d, armfalt(p, armar[1])); d = np.minimum(d, krage(p, 0) - .012) if NIVA == 4 else d; return np.minimum(d, np.minimum(*[np.linalg.norm(p - a[3], axis=-1) - .165 for a in armar]))
     for o in SKAGGEN:
         if o.name not in GRUND: b = np.empty(len(o.data.vertices) * 3); o.data.vertices.foreach_get('co', b); GRUND[o.name] = b.reshape(-1, 3)
         p = GRUND[o.name] @ M[:3, :3].T + M[:3, 3]; d0 = under(p); k = .035; mal = k * np.logaddexp(.012 / k, d0 / k); q = p.copy()

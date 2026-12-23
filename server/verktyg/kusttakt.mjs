@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { OMR, VARLD, VARLDEN, HEMMA, serverfil, skrivKustdata } from './karta.mjs';
 if (HEMMA) throw new Error('Nordens tal är valda för hand i ../prototyp/kuster.js');
-const MAL = .068, fil = serverfil('kustdata.js'), { kustdata, omraden } = VARLDEN.data, mest = o => Math.min(9, Math.floor(kustdata[OMR[o]].length / 2));      // minst två sträckor att välja mellan på varje plats, och numren i kuster.js räcker till 9
+const MAL = .045, fil = serverfil('kustdata.js'), { kustdata, omraden } = VARLDEN.data, mest = o => Math.min(9, Math.floor(kustdata[OMR[o]].length / 2));      // minst två sträckor att välja mellan på varje plats, och numren i kuster.js räcker till 9
 let antal = omraden.map((x, o) => Math.min(mest(o), x.kuster || 1));
 const skriv = () => {
   const samtidigt = Object.fromEntries(OMR.map((n, o) => [n, antal[o]])); skrivKustdata({ samtidigt });
@@ -16,6 +16,6 @@ for (let varv = 0; varv < 2; varv++) {
   const r = spawnSync(process.execPath, [new URL('../kusttest.mjs', import.meta.url).pathname, '12', '--varld', VARLD], { env: { ...process.env, MATT: 'json' }, encoding: 'utf8', maxBuffer: 1e8 });
   if (r.status) throw new Error(r.stderr); const andel = JSON.parse(r.stdout.trim().split('\n').at(-1));
   console.log('varv', varv + 1, OMR.map((n, o) => `${n} ${antal[o]} st ${(andel[o] * 100).toFixed(1)} %`).join(', '));
-  antal = antal.map((n, o) => varv && andel[o] > .045 && andel[o] < .1 ? n : Math.max(1, Math.min(mest(o), Math.round(n * MAL / Math.max(.004, andel[o]))))); skriv();
+  antal = antal.map((n, o) => varv && andel[o] > .03 && andel[o] < .067 ? n : Math.max(1, Math.min(mest(o), Math.round(n * MAL / Math.max(.004, andel[o]))))); skriv();
 }
 console.log(VARLD, 'SAMTIDIGT', OMR.map((n, o) => n + ' ' + antal[o]).join(', '));

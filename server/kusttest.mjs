@@ -81,7 +81,7 @@ OMR.forEach((n, o) => console.log(n.padEnd(24), (andel[o] * 100).toFixed(1).padS
 console.log('Alla'.padEnd(24), (snitt(andel) * 100).toFixed(1).padStart(5) + ' %', snitt(minut).toFixed(1).padStart(6));
 if (process.env.MATT) process.exit();                    // bara siffrorna
 // ungefär lika ofta i alla sjöar, och ungefär lika ofta som guldplatserna (server/platstest.mjs)
-const [LAGST, HOGST, FRAN, TILL] = HEMMA ? [.035, .1, .053, .08] : [.02, .14, .045, .1];      // i de andra världarna är sjöarna mer olika stora
+const [LAGST, HOGST, FRAN, TILL] = HEMMA ? [.023, .067, .036, .053] : [.013, .094, .03, .067];      // i de andra världarna är sjöarna mer olika stora
 OMR.forEach((n, o) => assert(andel[o] > LAGST && andel[o] < HOGST, `${n}: ${(andel[o] * 100).toFixed(1)} % av kasten`)); assert(snitt(andel) > FRAN && snitt(andel) < TILL);
 
 // ---------- uppfiskade områden, låsta sjöar och trasiga minnen ----------
@@ -100,7 +100,7 @@ OMR.forEach((n, o) => assert(andel[o] > LAGST && andel[o] < HOGST, `${n}: ${(and
   // Melvins egna, utlagda från dashboarden: går före det som ligger på samma strand, och försvinner när de tas bort
   {
     const W = nyttSpel(), K = W.Kuster, B = W.__bat = { redo: true, bat: { x: 0, y: 0 }, fiske: { fas: 'sitter' } }, vanta = s => { for (let t = 0; t < s; t += .1) { klocka += 100; K.uppdatera(.1, B); } };
-    klocka = start; vanta(4); const [en] = K.nu, rad = (id, sort) => [id, sort, en.o, en.str, 9, 900]; assert(en);
+    klocka = start; while (K.finnsNu(klocka).length < 2) klocka += 60e3; vanta(4); const [en] = K.nu, rad = (id, sort) => [id, sort, en.o, en.str, 9, 900]; assert(en);
     K.egna([rad('mabcdef1', 'kunglig'), ['mfel', 'finnsinte', SIST, 0, 3, 900], ['mfel2', 'frusen', SIST, 99, 3, 900], null]); vanta(6);
     const har = K.nu.filter(q => q.o === en.o && q.str === en.str); assert.deepStrictEqual([...har].map(q => [q.id, q.sort, q.kvar]), [['mabcdef1', 'kunglig', 9]]); assert(!K.nu.some(q => q.id.startsWith('mfel')));
     assert(K.nu.length > 1, 'de andra ligger kvar'); K.egna([]); vanta(3); assert(!K.nu.some(q => q.id === 'mabcdef1'), 'borttaget');

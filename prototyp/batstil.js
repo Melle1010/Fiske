@@ -27,7 +27,7 @@ const FARGER = [
   { id: 'vit', namn: 'Vit', hex: '#f1f0ea', m: '#1d4e86', krav: ['kop', 500] },
   { id: 'gron', namn: 'Grön', hex: '#26774a', m: '#f6eec9', krav: ['fisk', 'gadda', 15] },
   { id: 'orange', namn: 'Orange', hex: '#e8641c', m: '#ffffff', krav: ['level', 20] },
-  { id: 'turkos', namn: 'Turkos', hex: '#129a9c', m: '#ffffff', krav: ['kust', 8] },
+  { id: 'turkos', namn: 'Turkos', hex: '#129a9c', m: '#ffffff', krav: ['kust', 6] },
   { id: 'gul', namn: 'Solgul', hex: '#f4b71c', m: '#17335e', krav: ['kop', 8000] },
   { id: 'rod', namn: 'Röd', hex: '#c4202a', m: '#ffffff', krav: ['fisk', 'roding', 50] },
   { id: 'svart', namn: 'Svart', hex: '#1a1d23', m: '#ffcc47', krav: ['kop', 60000] },
@@ -35,7 +35,7 @@ const FARGER = [
   { id: 'lila', namn: 'Lila', hex: '#6d3bb0', m: '#ffe08a', krav: ['natt', 1500] },
   { id: 'silver', namn: 'Silver', hex: '#e9edf1', m: '#1b3f78', yta: [1, .24, 0], krav: ['kop', 2e6, 'allt'] },
   { id: 'guld', namn: 'Guld', hex: '#ffcb62', m: '#7d1420', yta: [1, .22, 0], krav: ['kop', 5e6, 'allt'] },
-  { id: 'marin', namn: 'Marinblå', hex: '#1b3f78', m: '#ffffff', krav: ['kust', 18] },
+  { id: 'marin', namn: 'Marinblå', hex: '#1b3f78', m: '#ffffff', krav: ['kust', 17] },
   { id: 'parlemor', namn: 'Pärlemor', hex: '#ece6ee', m: '#6d3bb0', yta: [.15, .2, 1], krav: ['look', 'diamant', 40] },
   { id: 'norrsken', namn: 'Norrsken', hex: '#0f8f7a', m: '#ffffff', yta: [.35, .24, 2], krav: ['look', 'norrsken', 1] },
 ];

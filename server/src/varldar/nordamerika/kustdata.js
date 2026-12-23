@@ -20,7 +20,7 @@ export const SORTER = {
   mytisk: ['Trollvirveln', 2],
   kunglig: ['Sheriffviken', 1],
 };
-export const TIDER = {"PASS":1060,"LIV":[360,540],"FANGSTER":[3,6],"SAMTIDIGT":{"lonnsjon":2,"baverdammen":2,"storasjoarna":3,"fallen":1,"klippigabergen":1,"laxfloden":2,"mississippi":2,"trasket":2,"floridakusten":3,"golfen":3}};
+export const TIDER = {"PASS":1580,"LIV":[360,540],"FANGSTER":[3,6],"SAMTIDIGT":{"lonnsjon":2,"baverdammen":2,"storasjoarna":3,"fallen":1,"klippigabergen":1,"laxfloden":2,"mississippi":2,"trasket":2,"floridakusten":3,"golfen":3}};
 export const STRACKOR = {
   lonnsjon: ['1365,988 1319,1027 1251,1037', '1146,1108 1130,1190 1126,1221', '1236,1045 1156,1041 1121,1007', '1478,877 1451,914 1391,981', '1544,959 1497,904 1487,878', '1547,1278 1603,1266 1645,1264', '1740,1141 1740,1062 1770,990', '1648,1263 1683,1236 1718,1202'],
   baverdammen: ['1161,1688 1183,1652 1191,1612', '775,1397 734,1429 712,1483', '725,1453 712,1509 748,1530', '820,1418 793,1385 768,1402', '1192,1615 1169,1594 1121,1571', '1055,1673 1107,1691 1144,1690', '735,1528 780,1536 836,1534'],

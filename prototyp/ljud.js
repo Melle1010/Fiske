@@ -342,6 +342,13 @@
       plaskP(0, .35); not(.03, f, .9, .1); not(.07, f * 1.25, .9, .08); not(.11, f * 1.5, 1.1, .08);
       for (let j = 0; j < 7; j++) bubbla(r(.12, .6), r(900, 2100), r(.015, .04));
     }),
+    // Lyckopriser på fångstkortet (lycka.js): tärningen knackar i lappen, varje studs en ton högre, och den sista är en klar klang
+    tarning: kor((i, stor) => {
+      const f = [523, 587, 659, 784, 988][i] || 988;
+      klick(0, 900 + i * 130, .16); tonP(0, 260, 150, .07, 'triangle', .16, .001); klick(.035, 1500 + i * 150, .06); metall(0, f * 2, .05, .3);
+      if (!stor) return;
+      [1, 1.26, 1.5, 2].forEach((k, j) => not(.03 + j * .055, f * k, .8, .085)); for (let j = 0; j < 6; j++) metall(.1 + r(0, .4), r(2400, 3800), .022, .3);
+    }),
     // fyrverkeri: visslande raket och en smäll med gnistor
     fyrverkeri: kor(() => {
       tonP(0, 900, 2400, 0.45, 'sine', 0.025, 0.05);

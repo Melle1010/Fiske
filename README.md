@@ -13,10 +13,11 @@ Designen är inte spikad än. Just nu finns en prototyp för att prova fiskarna,
 | `server/` | Servern (Cloudflare) som gör att spelare ser varandras båtar och samma guld- och diamantplatser. Se `server/LASMIG.md`. |
 | `kuster/` | Skärmbilder av kustområdena, se nedan. |
 | `dashboard/` | Melvins privata sida för att se och hantera spelare och bottar. Se `dashboard/LASMIG.md`. |
+| `bakgrunder/` | Programmen som bygger bakgrunderna bakom fiskarna i 3D, och bilder före och efter. Se `bakgrunder/LASMIG.md`. |
 | `byte/` | Fiskhandlaren: programmen som bygger honom och ståndet i 3D och tar bilderna till spelet, samt film och skärmbilder. Se "Fiskhandlaren". |
 | `fiskdesign/` | De allra första fiskdesignerna. |
 | `live/` | Skärmbilder på hur liveeventen ser ut. |
-| `prishopp/` | Rörlig bild på hur priset hoppar uppåt på fångstkortet. |
+| `prishopp/` | Rörliga bilder på hur priset hoppar uppåt och vikten räknas upp på fångstkortet. |
 | `boss/` | Film och skärmbilder på bossarna. |
 | `droppar/` | Film och bild på vattendropparna när fisken dras upp, före och efter. |
 | `haj/` | Film och skärmbilder på vita hajen, tagna innan den dyraste fisken blev skyddad. |
@@ -69,6 +70,10 @@ I ett nytt spel är nästan alla fiskar vanliga, och varje bättre spö och bete
 - Simulera: `node balans/simulera.js 40` (nytt spel) och `GAMMAL=1 node balans/simulera.js 40` (gammalt sparat spel). `OTUR=0` räknar utan hjälpen vid otur, `BORJAN='{"sallsynt":0.1}'` provar andra tal och `FIL=namn.json` sparar allt som spelarna fångade och köpte. Spelaren går till fiskhandlaren när det ligger tio fiskar i hinken och han har vilat klart; `BYTE=0` räknar utan honom och `BYTE=24 BYTE_ALLT=1` sparar alltid till en full hink.
 - Test: `node test/sallsynt.js`. Det provar också att spelet och simuleringen räknar lika. Film och bilder: `balans/bilder/`.
 
+### Bakgrunderna bakom fiskarna
+
+Varje ursprung, Galaktisk, sagofiskarna och de största fiskarna i de andra världarna har en egen bakgrund, byggd och fotograferad i 3D (`bakgrunder/LASMIG.md`). `prototyp/fiskbakgrund.js` har en rad per bakgrund och `prototyp/fiskbakgrund.css` det som rör sig: regn, blixtar, dimma, gnistor och djur. På fångstkortet är bilden 1020 × 618 med lagren var för sig, i hinken och akvariet är allt en enda liten bild (`mini.webp`), så att många kort inte kostar något.
+
 ## Båtens utseende
 
 I Butik, under Båtar, designar man sin båt i 3D med färger, mönster, flaggor, troféer och prylar (`prototyp/batstil.js`). Sakerna låses upp genom att spela, och några köps: 64 i Norden, och ungefär 30 nya i varje annan värld (`prototyp/batvarldar.js`), som låses upp av det man gör där. Inget gör båten bättre. Allt om det står i `batdesign/LASMIG.md`. Test: `node test/batvarldar.js` och `node test/batstil.js`.
@@ -101,7 +106,8 @@ Priset på fångstkortet räknas upp i hopp, och varje hopp är större än det 
 - Pausen efter varje hopp är 62 % av den förra, så det går fortare och fortare. Hur stora hoppen är ställs in i `HOPP`.
 - Stoppen varierar lite från gång till gång. De räknas ut från slutpriset, så de avslöjar inget om hur mycket varje egenskap är värd.
 - Behåll och Sälj går att trycka på hela tiden. Fisken sparas eller betalas i samma ögonblick med hela sitt pris (`f.pris`), aldrig med talet som står på kortet just då. Räknas priset fortfarande upp rusar det till hela summan och står stilla drygt en halv sekund innan kortet försvinner, så att man ser vad man fick.
-- `node test/prishopp.js` trycker på båda knapparna vid olika tidpunkter och kontrollerar priset (behöver Playwright).
+- Vikten bredvid räknas upp samtidigt med samma hjul (`raknaVikt()`), men rakt från noll till hela vikten, utan hopp och utan eget ljud. Den är alltid klar senast när priset är det, och rusar till hela vikten om man trycker på en knapp.
+- `node test/prishopp.js` trycker på båda knapparna vid olika tidpunkter och kontrollerar priset och vikten (behöver Playwright).
 
 ## Fiskhandlaren
 

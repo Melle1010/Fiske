@@ -7,6 +7,24 @@ for (const id in TECKEN) if (!fs.existsSync(path.join(rot, 'varldar', id))) dele
 const FALT = ['n', 'klass', 'bak', 'fram', 'gnistor', 'ikoner', 'ton', 'mork', 'fisk'], KUSTFALT = ['namn', 'farg', 'lyser', 'hem', 'vatten', 'hjalp', 'land', 'ritas', 'blixt'];
 const app = las('app.js'), NORDEN = Object.fromEntries(Object.entries(GRUPPER).map(([g, namn]) => [g, vm.runInNewContext(new RegExp(`const ${namn} = (\\[[\\s\\S]*?\\n\\]);`).exec(app)[1], { NASTAN_ALDRIG: 1 })]));
 
+// bakgrunderna bakom fiskarna (fiskbakgrund.js)
+const BAKGRUND = {}; vm.runInNewContext(las('fiskbakgrund.js'), { window: BAKGRUND, navigator: {} }); const SCENER = BAKGRUND.Fiskbakgrund.SCENER;
+function bakgrunder() {
+  const mappar = new Set(), finns = (mapp, del) => assert(fs.existsSync(path.join(rot, 'img', 'bakgrund', mapp, del + '.webp')), `bilden ${mapp}/${del}.webp finns inte`);
+  for (const [klass, [mapp, farger, bakom, framfor, stor]] of Object.entries(SCENER)) {
+    assert(/^(#[0-9a-f]{6},){2}#[0-9a-f]{6}$/.test(farger), `${klass}: färgerna ${farger}`); assert(!mappar.has(mapp), `${mapp} används två gånger`); mappar.add(mapp);
+    for (const d of ['bak', 'mini', ...[...bakom, ...(framfor || [])].filter(d => typeof d === 'string'), ...(stor ? [stor, stor + 'mini'] : [])]) finns(mapp, d);
+  }
+  assert.deepStrictEqual(fs.readdirSync(path.join(rot, 'img', 'bakgrund')).sort(), [...mappar].sort(), 'mapparna i img/bakgrund');
+  for (const x of NORDEN.orig) if (x.id !== 'vanlig') assert(SCENER[x.id], `${x.id} saknar bakgrund`);
+  for (const mini of [true, false]) for (const [orig, storlek] of [['vild', 'normal'], ['vanlig', 'galaktisk'], ['frusen', 'galaktisk'], ['kunglig', 'am-anakonda'], ['vanlig', 'af-elefant']]) {
+    const [stil, html] = BAKGRUND.Fiskbakgrund.bak(orig, storlek, mini); assert(/^background:url\(img\/bakgrund\/[\w-]+\/\w+\.webp\)/.test(stil) && !/undefined|NaN/.test(stil + html), `${orig} ${storlek}: ${stil}`);
+    for (const [, u] of (stil + html).matchAll(/url\(([^)]+)\)/g)) assert(fs.existsSync(path.join(rot, u)), `${orig} ${storlek}: ${u} finns inte`);
+    if (!mini || orig !== 'vanlig' || storlek === 'galaktisk') assert.strictEqual(/bg-djur|bg-galax/.test(html), storlek !== 'normal', `${orig} ${storlek}: djuret eller galaxen`);
+  }
+  assert.deepStrictEqual([...BAKGRUND.Fiskbakgrund.bak('vanlig', 'normal', false)], ['', ''], 'en vanlig fisk har ingen bakgrund'); console.log('✓ alla bakgrunder finns');
+}
+
 // Nordens kustområden, ur kuster.js
 const SORTER = vm.runInNewContext('(' + /const SORTER = (\{[\s\S]*?\n\});/.exec(las('kuster.js'))[1] + ')');
 function varld(id) {      // det som varianter.js och karta.js lägger in
@@ -24,7 +42,7 @@ function data() {
         for (const k in x) fel(FALT.includes(k), `${v}: ${k} får inte ändras (id, sällsynthet och värde är alltid Nordens)`);
         fel(typeof x.n === 'string' && x.n.length <= 15 && x.n[0] === x.n[0].toUpperCase(), `${v}: namnet ${x.n}`); fel(x.klass && x.klass.startsWith(tecken), `${v}: klassen ${x.klass} ska börja på ${tecken}`);
         for (const mini of [true, false]) for (const k of ['bak', 'fram']) if (x[k]) for (const [, u] of x[k](mini, (a, b) => (a + b) / 2).matchAll(/url\(([^)]+)\)/g)) fel(fs.existsSync(path.join(rot, u)), `${v}: bilden ${u} finns inte`);
-        fel(css.includes({ look: '.look-', orig: '.orig-', storlek: '.storlek-' }[g] + x.klass), `${v}: ${x.klass} finns inte i stil.css`); if (g === 'orig') fel(css.includes('.tema-' + x.klass), `${v}: kortet i hinken saknar färger (.tema-${x.klass})`);
+        if (g === 'look') fel(css.includes('.look-' + x.klass), `${v}: ${x.klass} finns inte i stil.css`); else fel(SCENER[x.klass] || x.bak, `${v}: ${x.klass} saknar bakgrund (fiskbakgrund.js)`); if (g === 'orig') fel(css.includes('.tema-' + x.klass), `${v}: kortet i hinken saknar färger (.tema-${x.klass})`);
       }
       for (const n of NORDEN[g]) if (!(varianter[g][n.id])) alla.push(n.n);
     }
@@ -88,4 +106,4 @@ async function webblasare() {
   console.log('✓ alla utseenden och kustområden går att rita');
   assert.deepStrictEqual(fel, []); await wb.close(); server.close();
 }
-(async () => { data(); if (process.argv[2] !== 'data') await webblasare(); console.log('Varianterna fungerar.'); })().catch(e => { console.error(e); process.exit(1); });
+(async () => { bakgrunder(); data(); if (process.argv[2] !== 'data') await webblasare(); console.log('Varianterna fungerar.'); })().catch(e => { console.error(e); process.exit(1); });

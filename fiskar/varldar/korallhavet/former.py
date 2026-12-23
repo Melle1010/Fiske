@@ -452,8 +452,8 @@ class Bygg(Builder):
         bild = f'<image href="{d.png(ut)}" x="{x0:.2f}" y="{y0:.2f}" width="{w:.2f}" height="{h:.2f}" preserveAspectRatio="none"/>'
         fl = ''.join(f'<filter id="b{k}" filterUnits="userSpaceOnUse" x="{x0-60:.0f}" y="{y0-60:.0f}" width="{w+120:.0f}" height="{h+120:.0f}"><feGaussianBlur stdDeviation="{v}"/></filter>' for k, v in ((1, 1.2), (4, 4), (8, 8), (16, max(6, djup * .054))))
         if mono: fl += f'<image id="mono" href="{mono}" x="{x0:.2f}" y="{y0:.2f}" width="{w:.2f}" height="{h:.2f}" preserveAspectRatio="none"/>'
-        W, H = round(w * sk), round(h * sk); go = p.get('genom', 1)
-        return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{x0:.1f} {y0:.1f} {w:.1f} {h:.1f}" width="{W}" height="{H}"><defs><clipPath id="cBody"><path d="{kropp}"/></clipPath>{fl}{"".join(b.defs)}</defs>{bak}<g clip-path="url(#cBody)" opacity="{go}">{bild}{huvud}{egna}</g>{fram}{ogon}</svg>', (W, H))
+        W, H = round(w * sk), round(h * sk); go = p.get('genom', 1); g0, g1 = ('<g opacity=".96">', '</g>') if p.get('saga') else ('', ''); b.vy = (x0, y0, w, h)      # sagofiskar: allt utom kroppen lite genomskinligt, som GENOM i fiskar/saga/rita_saga.py
+        return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{x0:.1f} {y0:.1f} {w:.1f} {h:.1f}" width="{W}" height="{H}"><defs><clipPath id="cBody"><path d="{kropp}"/></clipPath>{fl}{"".join(b.defs)}</defs>{g0}{bak}{g1}<g clip-path="url(#cBody)" opacity="{go}">{bild}{huvud}{egna}</g>{g0}{fram}{ogon}{g1}</svg>', (W, H))
 
     def skugga(b, d, kropp, djup):
         """mörk kant runt om, ljus rygg och skuggad buk, så att kroppen ser rund ut (samma ljus som i fishgen)"""

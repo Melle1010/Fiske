@@ -1152,7 +1152,10 @@ const nyaTrad = () => { const v = natur.vid(); if (v) valjSkog(v.x, v.y, v.kast)
 film = window.Film ? window.Film.bygg(THREE, { R, scene, kamera, natur, vatten, himmel, foto, spegel, terrang: () => terrang, batGrupp, egenKropp, batNr: () => batNr, batar: () => { const m = new Set(); batGrupp.traverse(o => { if (o.isMesh && o.material.uniforms && o.material.uniforms.uEgen) m.add(o.material); }); for (const a of andraMod.values()) m.add(a.mat); return m; }, storlek: () => { if (scen.clientWidth && scen.clientHeight) mat = storlek(); }, nytt: () => { varm = 0; nyaTrad(); }, nyaTrad }) : null;
 cv.addEventListener('webglcontextrestored', () => { natur.glom(); if (film) { film.glom(); film.ladda(); } natur.ladda(R); varm = 0; });      // grafikkortet började om, till exempel när spelet har legat i bakgrunden: hämta bilderna igen, även mitt i 3D-vyn
 
-const fritt = (pa, pengar) => { const c = document.body.classList; c.toggle('fritt', pa); c.toggle('fritt-pengar', pa && !pengar); };
+const fritt = (pa, pengar) => {
+  const c = document.body.classList, K = window.KNAPPBYTE, andra = () => c.toggle('fritt', pa); c.toggle('fritt-pengar', pa && !pengar);
+  if (c.contains('fritt') !== pa) { if (K) K.byt(andra); else andra(); }      // Vänta ser olika ut med och utan: mjuk övergång (knappbyte.js)
+};
 function uppdatera(t, dt) {
   const b = B(), f = b.fiske, fas = f.fas, kort = b.kortOppet;
   const nyFas = fas !== fasFore;

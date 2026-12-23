@@ -6,15 +6,15 @@ const rot = path.join(path.dirname(fileURLToPath(import.meta.url)), '../prototyp
 export function ladda(varld) {
   const data = {}, window = { VARLD: { data, lagg: (id, d) => Object.assign(data, d) } }, c = vm.createContext({ window, VARLD: window.VARLD, console }); for (const f of ['arter', 'karta', 'utrustning', 'twist']) vm.runInContext(las(`varldar/${varld}/${f}.js`), c, { filename: `${varld}/${f}.js` }); vm.runInContext(las('sallsynt.js'), c); return { data, TWIST: window.TWIST, Sallsynt: window.Sallsynt };
 }
-const PRIS = Object.fromEntries([...las('app.js').match(/const ART_RAR = \{([\s\S]*?)\n\};/)[1].matchAll(/(\w): \{[^}]*?\bp: (\d+)/g)].map(m => [m[1], +m[2]])), VIKT = Function('return ' + las('karta.js').match(/const VIKT = (\{[^}]*\})/)[1])();
+const PRIS = Object.fromEntries([...las('app.js').match(/const ART_RAR = \{([\s\S]*?)\n\};/)[1].matchAll(/(\w): \{[^}]*?\bp: (\d+)/g)].map(m => [m[1], +m[2]])), VIKT = Function('return ' + las('karta.js').match(/const VIKT = (\{[^}]*\})/)[1])();      // världen kan ha egna: data.vikt
 const KAST = napp => .7 + .55 + 4.75 / napp + .9 + 1.8 + 2 + 3.1;      // sekunder för ett kast, som kastTid i balans/simulera.js
 export function rakna(varld) {
-  const { data, TWIST, Sallsynt } = ladda(varld), art = Object.fromEntries(data.arter.map(a => [a.id, a])), S = data.utrustning ? data.utrustning.spon : data.spon, B = data.utrustning ? data.utrustning.beten : data.beten, U = { spon: S, beten: B }, max = Math.max(...S.map(s => s.sallsynt)) * Math.max(...B.map(b => b.sallsynt)), ut = [];
+  const { data, TWIST, Sallsynt } = ladda(varld), art = Object.fromEntries(data.arter.map(a => [a.id, a])), S = data.utrustning ? data.utrustning.spon : data.spon, B = data.utrustning ? data.utrustning.beten : data.beten, W = { ...VIKT, ...data.vikt }, U = { spon: S, beten: B }, max = Math.max(...S.map(s => s.sallsynt)) * Math.max(...B.map(b => b.sallsynt)), ut = [];
   data.omraden.forEach((o, i) => {
     const V = TWIST.VANDRINGAR ? TWIST.VANDRINGAR[o.id] : TWIST.TRAD[o.id] && { arter: TWIST.FRUKTATARE, napp: TWIST.NAPP }; if (!V) return; const L = Object.entries(data.fiskar[o.id]), rad = { omrade: o.id, varde: o.varde, med: L.filter(([id]) => V.arter[id]).map(([id]) => id.slice(3)) };
-    const E = (tur, twist) => { const ch = Sallsynt.chans(tur, false, U); let s = 0, n = 0, m = 0; for (const [id, r] of L) { const w = VIKT[r] * (r === 'v' ? 1 : tur * ch(r)) * (twist ? V.arter[id] || 1 : 1); s += w; n += w * PRIS[art[id].r]; if (V.arter[id]) m += w; } return [n / s, m / s]; };
+    const E = (tur, twist) => { const ch = Sallsynt.chans(tur, false, U), X = L.map(([id, r]) => ({ id, r, p: W[r] * (r === 'v' ? 1 : tur * ch(r)), f: twist ? V.arter[id] || 1 : 1 })), d = twist ? Sallsynt.skydd(X) : 1, A = {}; let s = 0, n = 0, m = 0; for (const x of X) { const w = x.p * ('sml'.includes(x.r) ? Math.max(x.f, d) : x.f); A[x.id] = w; s += w; n += w * PRIS[art[x.id].r]; if (V.arter[x.id]) m += w; } for (const id in A) A[id] /= s; return [n / s, m / s, A]; };
     const brukar = max ** (i / (data.omraden.length - 1) * .85), napp = 1 / (1 - .55 * i / (data.omraden.length - 1));
-    for (const [namn, tur] of [['samst', 1], ['brukar', brukar], ['bast', max]]) { const [a, fa] = E(tur, false), [b, fb] = E(tur, true); rad[namn] = { kast: b / a, minut: b / a * KAST(napp) / KAST(napp * V.napp), andel: [fa, fb], kr: a * o.varde }; } ut.push(rad);
+    for (const [namn, tur] of [['samst', 1], ['brukar', brukar], ['bast', max]]) { const [a, fa, A] = E(tur, false), [b, fb, B] = E(tur, true), fort = KAST(napp) / KAST(napp * V.napp); rad[namn] = { kast: b / a, minut: b / a * fort, andel: [fa, fb], kr: a * o.varde, arter: Object.fromEntries(L.map(([id, r]) => [id, [r, B[id] / A[id], B[id] / A[id] * fort]])) }; } ut.push(rad);
   }); return { ut, TWIST, data };
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) for (const v of process.argv[2] ? [process.argv[2]] : ['nordamerika', 'amazonas']) {

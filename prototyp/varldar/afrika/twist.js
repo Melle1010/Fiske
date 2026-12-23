@@ -146,8 +146,9 @@ const ceil2 = k => (k + 1) >> 1;
 // varje grupp som vägen går igenom, och bara medan den mjuka kurvan räknas ut är grupperna ett hinder (batHinder). Annars är de aldrig i vägen för båten
 let iVagen = [], raknar = false;
 const RUNT = 176;      // så långt utanför gruppen går vägen (båten behöver 150)
-function runtGrupper(start, pts) {
-  const forsta = pts; iVagen = [];
+function runtGrupper(start, pts, fritt, kant) {
+  const forsta = pts, vidStart = min(kant, fritt(start.x, start.y)) - 2; iVagen = [];
+  const rent = L => { for (let i = 1; i < L.length; i++) { const a = L[i - 1], b = L[i], n = max(1, Math.ceil(hypot(b.x - a.x, b.y - a.y) / 10)); for (let k = 1; k <= n; k++) { const x = a.x + (b.x - a.x) * k / n, y = a.y + (b.y - a.y) * k / n; if (fritt(x, y) < (hypot(x - start.x, y - start.y) < 220 ? vidStart : kant - 2)) return false; } } return true; };      // går hela omvägen i vatten? Båten får starta nära land
   for (let varv = 0; varv < 6; varv++) {
     let andrad = false; const P = [start, ...pts];
     ute: for (let i = 1; i < P.length; i++) for (const g of grupper) {
@@ -156,8 +157,8 @@ function runtGrupper(start, pts) {
       if (!iVagen.includes(g)) iVagen.push(g);
       // hela biten av vägen som är innanför byts mot en båge runt gruppen, åt det kortaste hållet där det finns vatten
       let i0 = i - 1, i1 = i; while (i0 > 0 && hypot(P[i0].x - g.x, P[i0].y - g.y) < rr) i0--; while (i1 < P.length - 1 && hypot(P[i1].x - g.x, P[i1].y - g.y) < rr) i1++;
-      const A = P[i0], B = P[i1], va = atan2(A.y - g.y, A.x - g.x), vb = atan2(B.y - g.y, B.x - g.x), ta = Math.acos(min(1, rr / hypot(A.x - g.x, A.y - g.y))), tb = Math.acos(min(1, rr / hypot(B.x - g.x, B.y - g.y))), S = window.__bat.strand; let bast = null;
-      for (const w of [1, -1]) { const v0 = va + w * ta, sv = mod(w * (vb - w * tb - v0), TAU), m = max(1, Math.ceil(sv / .3)), Q = []; if (sv > 5.6) { const v = v0 + w * mod(sv, TAU) / 2; Q.push({ x: g.x + cos(v) * rr * 1.03, y: g.y + sin(v) * rr * 1.03 }); } else for (let k = 0; k <= m; k++) { const v = v0 + w * sv * k / m; Q.push({ x: g.x + cos(v) * rr * 1.02, y: g.y + sin(v) * rr * 1.02 }); } const trangt = Q.some(p => S(p.x, p.y) < 152), pris = (sv > 5.6 ? 0 : sv) + (trangt ? 100 : 0); if (!bast || pris < bast.pris) bast = { pris, Q }; }
+      const A = P[i0], B = P[i1], va = atan2(A.y - g.y, A.x - g.x), vb = atan2(B.y - g.y, B.x - g.x), ta = Math.acos(min(1, rr / hypot(A.x - g.x, A.y - g.y))), tb = Math.acos(min(1, rr / hypot(B.x - g.x, B.y - g.y))); let bast = null;
+      for (const w of [1, -1]) { const v0 = va + w * ta, sv = mod(w * (vb - w * tb - v0), TAU), m = max(1, Math.ceil(sv / .3)), Q = []; if (sv > 5.6) { const v = v0 + w * mod(sv, TAU) / 2; Q.push({ x: g.x + cos(v) * rr * 1.03, y: g.y + sin(v) * rr * 1.03 }); } else for (let k = 0; k <= m; k++) { const v = v0 + w * sv * k / m; Q.push({ x: g.x + cos(v) * rr * 1.02, y: g.y + sin(v) * rr * 1.02 }); } const pris = (sv > 5.6 ? 0 : sv) + (rent([A, ...Q, B]) ? 0 : 100); if (!bast || pris < bast.pris) bast = { pris, Q }; }
       if (bast.pris > 90) return forsta;      // går inte: då dyker de
       pts = [...P.slice(1, i0 + 1), ...bast.Q, ...P.slice(i1)]; andrad = true; break ute;
     }
@@ -167,16 +168,16 @@ function runtGrupper(start, pts) {
 }
 const oppen = g => { const o = window.omradeVid && window.omradeVid(g.x, g.y); return !o || oppet(o.id); };
 if (window.Vagsok) {
-  const V = window.Vagsok, hitta = V.hitta, kurva = V.kurva, forra = window.batHinder;
-  V.hitta = (fritt, w, h, start, mal, kant) => { const p = hitta(fritt, w, h, start, mal, kant); return p && p.length ? runtGrupper(start, p) : p; };
-  if (kurva) V.kurva = (...a) => { raknar = true; try { const k = kurva(...a); if (k.niva < 2 || !iVagen.length) return k; raknar = false; return kurva(...a); } finally { raknar = false; } };
+  const V = window.Vagsok, hitta = V.hitta, kurva = V.kurva, forra = window.batHinder; let raka = null, runt = null;      // den senaste vägen, som den var från början och med bågarna
+  V.hitta = (fritt, w, h, start, mal, kant) => { raka = runt = hitta(fritt, w, h, start, mal, kant); if (raka && raka.length) runt = runtGrupper(start, raka, fritt, kant); return runt; };
+  if (kurva) V.kurva = (...a) => { raknar = true; try { const k = kurva(...a); if (k.niva < 2 || !iVagen.length) return k; raknar = false; const [f, start, pts, ...mer] = a; return kurva(f, start, pts === runt ? raka : pts, ...mer); } finally { raknar = false; } };
   window.batHinder = (x, y) => { let m = forra ? forra(x, y) : 1e9; if (raknar) for (const g of iVagen) m = min(m, hypot(x - g.x, y - g.y) - g.r); return m; };
 }
 
 // ================= BILDERNA =================
 let ark = null, mork = null, redo = false; const SK = .5;
 function framme() {
-  if (!ark) { ark = new Image(); ark.onload = () => { mork = document.createElement('canvas'); mork.width = ark.naturalWidth * SK; mork.height = ark.naturalHeight * SK; const x = mork.getContext('2d'); x.drawImage(ark, 0, 0, mork.width, mork.height); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#04142a'; x.fillRect(0, 0, mork.width, mork.height); redo = true; }; ark.src = window.VARLD.bild('twist/djur.webp'); }
+  if (!ark) { ark = new Image(); ark.onload = () => { mork = document.createElement('canvas'); mork.width = ark.naturalWidth * SK; mork.height = ark.naturalHeight * SK; const x = mork.getContext('2d'); x.drawImage(ark, 0, 0, mork.width, mork.height); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#04142a'; x.fillRect(0, 0, mork.width, mork.height); redo = true; }; ark.onerror = () => setTimeout(() => { ark = null; }, 5000); ark.src = window.VARLD.bild('twist/djur.webp'); }      // dålig uppkoppling: ett nytt försök om en stund
   return redo;
 }
 let ljusX = -.63, ljusY = -.78, lang = .9, styrka = 1;

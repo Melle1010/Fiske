@@ -420,6 +420,19 @@ function skyltMal(x, y) {
   if (!t.s.o.boj) return { x: t.s.mx, y: t.s.my };
   return t.s.boj.reduce((a, b) => Math.hypot(b.x - t.p.x, b.y - t.p.y) < Math.hypot(a.x - t.p.x, a.y - t.p.y) ? b : a);
 }
+// Åk dit på trofén för en sjö som är låst (samlingar.js): båten åker till bommen eller bojlinjen, och där öppnas fiskekortet av sig självt.
+// port() ger spärren, eller null om sjön är öppen eller om båten inte kan komma fram (sjön framför bommen är också låst)
+function port(id) {
+  const s = sparrar.find(s => s.o.id === id), fran = s && OMR.find(o => o.id === s.o.fran);
+  return fran && !upplast(s.o) && upplast(fran) ? s : null;
+}
+// Bojlinjen är lång och går delvis bakom öar: båten åker till den närmaste bojen som det går att komma intill
+function akTillPort(id) {
+  const s = port(id); if (!s) return;
+  const langt = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), intill = b => { const n = window.Vagsok.nabar(B.bat, b); return n === undefined ? B.strand(b.x, b.y) > 300 : !n || langt(n, b) < 300; };
+  const bojar = s.o.boj ? [...s.boj].sort((a, b) => langt(a, B.bat) - langt(b, B.bat)) : [], p = bojar.find(intill) || bojar[0] || { x: s.mx, y: s.my };
+  delete avvisad[id]; B.akTill(p.x, p.y);
+}
 let ner = null;
 cv.addEventListener('pointerdown', e => { ner = { x: e.clientX, y: e.clientY }; });
 cv.addEventListener('pointerup', e => {
@@ -536,5 +549,5 @@ function lasIgen(id) {
   for (const x of bort) delete S().omraden[x];
   return bort;
 }
-window.UPPLASNING = { lista: OMR, ge, lasIgen, upplast: id => { const o = OMR.find(x => x.id === id || x.namn === id); return o ? upplast(o) : false; }, get sparrar() { return sparrar; }, skyltMal, byggOm: byggSparrar, visaKort: id => { const s = sparrar.find(x => x.o.id === id); if (s) visaKort(s); } };
+window.UPPLASNING = { lista: OMR, ge, lasIgen, upplast: id => { const o = OMR.find(x => x.id === id || x.namn === id); return o ? upplast(o) : false; }, get sparrar() { return sparrar; }, skyltMal, port, akTillPort, byggOm: byggSparrar, visaKort: id => { const s = sparrar.find(x => x.o.id === id); if (s) visaKort(s); } };
 })();

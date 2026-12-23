@@ -4,7 +4,7 @@
 // diamant ändrats behövs också platser.mjs, platsvagar.mjs och platstest.mjs. En annan värld: node verktyg/kuster.mjs --varld amazonas (se karta.mjs)
 // En sträcka är en mjuk linje längs stranden med vattnet på vänster sida (när man går framåt längs linjen är normalen (dy, -dx) ute i vattnet).
 import fs from 'node:fs';
-import { strandfalt, omradesfalt, sparrar, spelKuster, skrivKustdata, serverfil, perOmrade, OMR, FRAN, START, KANT, HEMMA, MED_SERVER } from './karta.mjs';
+import { strandfalt, omradesfalt, sparrar, spelKuster, skrivKustdata, serverfil, perOmrade, OMR, FRAN, START, KANT, SKEPPEN, HEMMA, MED_SERVER } from './karta.mjs';
 const { bredd, hojd, strand, fritt } = strandfalt(), omrade = omradesfalt();
 
 //               Hemsjön, Skogstj., Storsjön, Myrtj., Långsjön, Fjällsjön, Skärgården, Havet
@@ -14,7 +14,7 @@ const BRED = 520;                                  // så långt ut från strand
 const STEG = 100;                                  // avstånd mellan punkterna i linjen
 const EXTRA = 6;                                   // så många punkter till i varje ände, så att mönstren följer stranden även där området rundas av
 // bommarna och bojlinjen mellan områdena, som spelet räknar ut dem (UPPLASNING.sparrar i prototyp/omraden.js)
-const SPARRAR = !HEMMA ? sparrar(strand, omrade).flatMap(s => s.bitar) : [[4593, 12247, 5267, 12094], [9221, 13934, 10036, 14847], [14414, 16207, 15024, 16359], [11331, 7700, 12229, 7780], [7595, 4684, 8513, 3831], [20198, 11100, 20366, 13073], [28240, 60, 27760, 21860]];
+const SPARRAR = !HEMMA ? sparrar(strand, omrade).flatMap(s => s.bitar).concat(SKEPPEN) : [[4593, 12247, 5267, 12094], [9221, 13934, 10036, 14847], [14414, 16207, 15024, 16359], [11331, 7700, 12229, 7780], [7595, 4684, 8513, 3831], [20198, 11100, 20366, 13073], [28240, 60, 27760, 21860]];
 const FRITT_FRAN_SPARR = 800;
 
 let fro = 17; const slump = () => { fro = (fro * 48271) % 2147483647; return fro / 2147483647; };
@@ -47,7 +47,7 @@ for (const k of kurvor) {
 function nabart(o) {
   const ok = new Set([o]); for (let k = o; k; k = FRAN[k]) ok.add(FRAN[k]);
   const r = 50, w = bredd / r, h = hojd / r, nar = new Uint8Array(w * h), ko = [Math.floor(START.y / r) * w + Math.floor(START.x / r)]; nar[ko[0]] = 1;
-  while (ko.length) { const i = ko.pop(), x = i % w, y = (i / w) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = x + dx, b = y + dy, j = b * w + a; if (a < 0 || b < 0 || a >= w || b >= h || nar[j]) continue; const wx = (a + .5) * r, wy = (b + .5) * r; if (fritt(wx, wy) < 60 || !ok.has(omrade(wx, wy))) continue; nar[j] = 1; ko.push(j); } }
+  while (ko.length) { const i = ko.pop(), x = i % w, y = (i / w) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = x + dx, b = y + dy, j = b * w + a; if (a < 0 || b < 0 || a >= w || b >= h || nar[j]) continue; const wx = (a + .5) * r, wy = (b + .5) * r; if (fritt(wx, wy) < (HEMMA ? 60 : KANT) || !ok.has(omrade(wx, wy))) continue; nar[j] = 1; ko.push(j); } }
   return (x, y) => nar[Math.floor(y / r) * w + Math.floor(x / r)];
 }
 

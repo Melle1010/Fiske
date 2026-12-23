@@ -39,7 +39,7 @@ omraden: [
     passage: [33000, 4550], lasUpp: { fran: 'nilen', arter: 108, kr: 1300000, bat: 'af_bat5' } },
   { nr: 13, id: 'zanzibar', varde: 3.5, nyans: '#0c7c9e', namn: 'Zanzibar', vatten: 'salt', kuster: 3,
     beskrivning: 'Turkost hav med vita stränder, stora öar och små sandrevlar.',
-    passage: [45200, 11950], lasUpp: { fran: 'rodahavet', arter: 122, kr: 2000000, bat: 'af_bat6', boj: true } },
+    passage: [45700, 11950], lasUpp: { fran: 'rodahavet', arter: 122, kr: 2000000, bat: 'af_bat6', boj: true } },
   { nr: 14, id: 'godahoppsudden', varde: 3.8, nyans: '#0a3a62', namn: 'Godahoppsudden', vatten: 'salt', kuster: 3,
     beskrivning: 'Där två hav möts. Höga klippor, kallt vatten och långa dyningar.',
     passage: [42600, 24500], lasUpp: { fran: 'zanzibar', arter: 136, kr: 3000000, bat: 'af_bat6', boj: true } },

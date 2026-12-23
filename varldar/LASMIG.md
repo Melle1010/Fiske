@@ -55,6 +55,8 @@ Bilderna ligger i `prototyp/img/varldar/<id>/` (`VARLD.bild('karta.png')`): `kar
 
 En rad i en lista är `[sort, hur vanlig den är, minsta storlek, största storlek, [färgton]]`. För träd, vass och stenar jämförs talen med varandra. I `kant`, `golv`, `oppet` och `mjuk` är de hur stor del av rutorna som har den.
 
+Hur kartbilderna ritas, vad kanalerna i dem betyder i varje värld och vad som ska köras när en karta har ändrats står i `karta/LASMIG.md`.
+
 ## Regler
 
 - **Id:n är för alltid.** De ligger i spelarnas sparade spel. Alla nya börjar på världens tecken (`na_`, `am_`, `af_`, `ko_`), med små bokstäver a–z, siffror och `_`. Spön, beten och båtar heter `na_spo1`, `na_bete1`, `na_bat1` och uppåt, i den ordning man köper dem. Ingen art finns i två världar, och ingen finns redan i Norden (kontrolleras på det latinska namnet).

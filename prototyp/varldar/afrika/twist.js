@@ -118,10 +118,12 @@ function fritt_har(x, y, B, b) {      // får en flodhäst komma upp här? Inte 
 let stank = [];      // ringar och plask från dem som skräms: { x, y, t, typ }
 function uppdateraGrupp(g, T, dt, b, B) {
   if (!g.F) g.F = Array.from({ length: g.n }, () => ({ sk: 0, dx: 0, dy: 0, dh: 0, vx: 0, vy: 0, lugn: 0, mal: null, blick: 0 }));
+  const ny = !g.F[0].plats;
   const nar = B.filter(q => hypot(q.x - g.x, q.y - g.y) < g.r + 1500 + q.v * 2);
   g.F.forEach((f, i) => {
     const e = enligt(g, i, T), hemma = e.niva >= UNDER && !f.mal; let x = e.x + f.dx, y = e.y + f.dy;
     const hot = nar.reduce((m, q) => { const d = avstand(q, x, y, e.h + f.dh, 1.7); return !m || d < m.d ? { d, q } : m; }, null);
+    if (ny && hot && hot.d < 300) Object.assign(f, { sk: UNDER, flyr: true, lugn: 1 });      // ligger båten redan här när gruppen kommer i bild är de under vattnet från början
     if (hot && hot.d < SKRAM) { if (!f.flyr) { f.flyr = true; f.lugn = 1.2 + slump(i, floor(T)) * 1.4; if (e.niva < 4 && f.sk < 3) stank.push({ x, y, t: 0, typ: 'dyk', h: e.h + f.dh }); } f.lugn = max(f.lugn, 1); }
     if (f.flyr) {      // dyker, simmar undan åt sidan och väntar tills det är fritt
       f.sk = min(UNDER, f.sk + dt * 7); if (f.sk > 3.5 && (!f.mal || hot && min(...nar.map(q => narmast(q, f.mal.x, f.mal.y, 1.5))) < 330 && !(f.letat > 0))) {
@@ -196,10 +198,10 @@ function smabilder() {
 }
 const ring = (ctx, x, y, r, a) => { if (a > .01) { ctx.globalAlpha = min(1, a); ctx.drawImage(ringen, x - r, y - r, r * 2, r * 2); } };
 // droppar och dimma ur ett frö: samma varje gång, och inget behöver sparas. t = sekunder sedan plasket, vid = hur brett det sprider sig
-function plask(ctx, x, y, h, t, n, kraft, vid, fro, a, dim) {
+function plask(ctx, x, y, h, t, n, kraft, vid, fro, a, dim, stor = 1) {
   if (lugnt || t < 0) return; ctx.fillStyle = '#fff';
-  for (let i = 0; i < n; i++) { const s = k => slump(fro, i, k), v = h + (s(1) - .5) * vid, f = kraft * mix(.35, 1, s(2)), vz = kraft * mix(.7, 1.5, s(3)), z = vz * t - 310 * t * t; if (z < 0) continue; ctx.globalAlpha = a * .9 * (1 - klamp(t / .9, 0, 1)); ctx.beginPath(); ctx.arc(x + cos(v) * f * t, y + sin(v) * f * t - z * .55, mix(3, 8, s(4)), 0, TAU); ctx.fill(); }
-  if (dim) for (let i = 0; i < 6; i++) { const s = k => slump(fro, i, k + 20), v = h + (s(1) - .5) * vid * .7, d = kraft * (.15 + .5 * s(2)) * (1 - Math.exp(-t * 2.6)), r = 22 + 60 * s(3) * (.4 + t); ctx.globalAlpha = a * dim * (1 - klamp(t / 1.6, 0, 1)) ** 1.5; ctx.drawImage(dis, x + cos(v) * d - r, y + sin(v) * d - r, r * 2, r * 2); }
+  for (let i = 0; i < n; i++) { const s = k => slump(fro, i, k), v = h + (s(1) - .5) * vid, f = kraft * mix(.35, 1, s(2)), vz = kraft * mix(.7, 1.5, s(3)), z = vz * t - 310 * t * t; if (z < 0) continue; ctx.globalAlpha = a * .9 * (1 - klamp(t / .9, 0, 1)); ctx.beginPath(); ctx.arc(x + cos(v) * f * t, y + sin(v) * f * t - z * .55, mix(3, 8, s(4)) * stor, 0, TAU); ctx.fill(); }
+  if (dim) for (let i = 0; i < 6; i++) { const s = k => slump(fro, i, k + 20), v = h + (s(1) - .5) * vid * .7, d = kraft * (.15 + .5 * s(2)) * (1 - Math.exp(-t * 2.6)), r = (22 + 60 * s(3) * (.4 + t)) * stor; ctx.globalAlpha = a * dim * (1 - klamp(t / 1.6, 0, 1)) ** 1.5; ctx.drawImage(dis, x + cos(v) * d - r, y + sin(v) * d - r, r * 2, r * 2); }
 }
 
 // ---------------- stimmet ----------------
@@ -245,7 +247,7 @@ const TWIST = window.TWIST = {
     for (const q of stank) { q.t += dt; ring(ctx, q.x, q.y, 70 + 190 * (1 - (1 - q.t / 2) ** 1.6), a * .55 * max(0, 1 - q.t / 2) ** 1.3); } stank = stank.filter(q => q.t < 2);
     for (const under of [true, false]) for (const g of synliga) for (const f of g.F) if (f.plats.niva >= UNDER === under && syns(b, f.plats.x, f.plats.y, 260)) ritaHast(ctx, f.plats, T, a);
     for (const g of synliga) g.F.forEach((f, i) => { const p = f.plats; if (p.sedan < 1.7 && p.niva < 4.5 && syns(b, p.x, p.y, 260)) { const n = p.k * 10.6; plask(ctx, p.x + cos(p.h + p.blick) * n, p.y + sin(p.h + p.blick) * n, p.h + p.blick, p.sedan, 12, 118 * p.kraft * p.k / KNAPP, 1.5, g.i * 10 + i, a * min(1, .4 + p.kraft * .4), .34 * p.kraft); } });      // de frustar när de andas ut
-    for (const [r, f] of ornar) if (f.sedan < 2.6) { const [n, s] = lagetNu(r, T), q = passet(r, n), d = s - q.resa - f.sedan, [x, y] = banan(r, n, q.resa + d), t = f.sedan; for (const [f0, r1, k] of [[0, 210, .75], [.18, 150, .5], [.4, 260, .3]]) if (t > f0) ring(ctx, x, y, 14 + r1 * (1 - (1 - min(1, (t - f0) / 2)) ** 1.6), a * k * max(0, 1 - (t - f0) / 2) ** 1.2); plask(ctx, x, y, f.h, t, 24, 230, 2.6, n, a, .4); }      // örnen tog en fisk
+    for (const [r, f] of ornar) if (f.sedan < 2.6) { const [n, s] = lagetNu(r, T), q = passet(r, n), d = s - q.resa - f.sedan, [x, y] = banan(r, n, q.resa + d), t = f.sedan; for (const [f0, r1, k] of [[0, 210, .75], [.18, 150, .5], [.4, 260, .3]]) if (t > f0) ring(ctx, x, y, 14 + r1 * (1 - (1 - min(1, (t - f0) / 2)) ** 1.6), a * k * max(0, 1 - (t - f0) / 2) ** 1.2); plask(ctx, x, y, f.h, t, 40, 290, TAU, n, a, .75, 1.35); }      // örnen tog en fisk
     ctx.restore();
   },
   rita(ctx, t, b) {      // ovanpå nattens mörker: stimmets blänk i månljuset, och flodhästarnas ögon som glimmar i båtens ljus

@@ -101,7 +101,7 @@ function mareld(ctx, b, t, a) {      // vattnet lyser blått där det rörs: i s
   ctx.setTransform(K, 0, 0, K, ME, MF);
   for (const q of b.spar) {
     const alder = t - q.t0; if (alder > 3.2 || alder < 0) continue; const f = floor(q.t0 * 50), v = a * Math.exp(-alder * .9) * min(1, .25 + q.s * 1.4), h = q.h === undefined ? q.h = b.bat.h : q.h, nx = -sin(h), ny = cos(h), ut = 22 + 58 * alder, r = 30 + 26 * alder;
-    ctx.globalAlpha = min(1, v * .55); ctx.drawImage(bla, q.x - r, q.y - r, r * 2, r * 2); for (const sid of [1, -1]) { ctx.globalAlpha = min(1, v * .75); ctx.drawImage(bla, q.x + nx * sid * ut - r * .7, q.y + ny * sid * ut - r * .7, r * 1.4, r * 1.4); }      // mitten av svallet, och de två armarna som går utåt
+    ctx.globalAlpha = min(1, v * .45); ctx.drawImage(bla, q.x - r * 1.3, q.y - r * 1.3, r * 2.6, r * 2.6); for (const sid of [1, -1]) { ctx.globalAlpha = min(1, v * .75); ctx.drawImage(bla, q.x + nx * sid * ut - r * .7, q.y + ny * sid * ut - r * .7, r * 1.4, r * 1.4); }      // mitten av svallet, och de två armarna som går utåt
     if (!lugnt) for (let i = 0; i < 5; i++) { const s = k => slump(f, i, k), d = (s(1) - .5) * 2.2 * ut, l = (s(2) - .5) * 70; prick(ctx, q.x + nx * d + cos(h) * l, q.y + ny * d + sin(h) * l, 20 + 26 * s(3), v * 1.5 * (.25 + .75 * blink(t, 1.2, s(4)))); }
   }
   const { x, y, h, v } = b.bat, c = cos(h), s = sin(h), fart = klamp(v / 260, 0, 1); for (let i = 0; i < 26; i++) { const r = k => slump(i, k, 3), sid = i % 2 ? 1 : -1, u = 150 - 280 * mod(r(1) + t * .5 * fart, 1), bred = 58 - 34 * sstep(50, 150, u) + 14 * r(2); prick(ctx, x + c * u - s * sid * bred, y + s * u + c * sid * bred, 18 + 20 * r(3), a * mix(.55, 1.3, fart) * blink(t, .35 + .7 * fart, r(4))); }      // längs skrovet
@@ -125,7 +125,7 @@ const TWIST = window.TWIST = {
       fram.push([q, a * q.nu * syn * sstep(0, 9, s) * (1 - sstep(LIV - 9, LIV, s)) * ljusnar(q.nu, q.abs, natt) * mix(.65, 1, q.djup), nar >= q.sort.krav - .001]);
     }
     // mörkret runt djuren gör djupet djupare, så att ljusen syns. Sedan skenet, och sist djuren själva
-    ctx.globalCompositeOperation = 'source-over'; if (natt > .05) for (const [q, st, full] of fram) if (full && q.sort.n !== 'moln') halo(ctx, q, tid, st * natt * .85, q.sort.n === 'band' ? 470 : 400, 1.15, svart); ctx.globalCompositeOperation = 'lighter';
+    ctx.globalCompositeOperation = 'source-over'; if (natt > .05) for (const [q, st, full] of fram) if (full && q.sort.n !== 'moln') halo(ctx, q, tid, st * natt * mix(.25, .85, q.abs), q.sort.n === 'band' ? 470 : 400, 1.15, svart); ctx.globalCompositeOperation = 'lighter';
     for (const [q, st, full] of fram) { const [r, g, l] = HALO[q.sort.n]; if (r && full) halo(ctx, q, tid, st * g, r * (q.sort.k > 1.5 ? q.sort.k * .8 : 1), l, sken); }
     for (const [q, st, full] of fram) ritaDjur(ctx, q, tid, st * 1.25, full);
     if (natt > .05) mareld(ctx, b, t, a * natt); ctx.restore(); ctx.setTransform(m);
@@ -159,7 +159,7 @@ void main(){vec2 q=position.xz*iForm.zw;vec3 v=iLage+vec3(q.x*iForm.x-q.y*iForm.
         for (let i = 0; i < 26 + 34 * nar; i++) { const s = k => slump(i, k, 21), dj = 1 + 7 * s(1), fram = 1.5 + 21 * s(2) ** 1.3, sid = (s(3) - .5) * (6 + fram * 1.3), [x, z] = W(fram + .6 * sin(T * .11 + i), sid + .7 * sin(T * .09 + i * 2)); lagg('prick', 0, x, -dj, z, 0, .016 + .012 * s(4), djupljus * (.25 + .75 * blink(T, .08 + .14 * s(5), s(6))) * Math.exp(-dj * .09) * 1.3, i % 3 ? BLATT : NARA); }
         // djuren: fler och större ju längre ner spöet når
         const kan = SORT.filter(q => (q.n === 'fisk' || q.n === 'manet' || q.n === 'stim') && q.omr <= omr0 && q.krav <= nar + .001), antal = Math.round(4 + 6 * nar); for (let i = 0; i < antal; i++) {
-          const nr = floor(T / 46 + i * .37), u = (T / 46 + i * .37 - nr), s = k => slump(i, nr, k, 33), q = kan[floor(s(1) * kan.length)], dj = (q.n === 'fisk' ? 2.4 : 1.5) + 3 * s(2), tona = sstep(0, .12, u) * (1 - sstep(.88, 1, u)) * djupljus * Math.exp(-dj * .07) * 1.9, hall = s(3) < .5 ? 1 : -1;
+          const nr = floor(T / 46 + i * .37), u = (T / 46 + i * .37 - nr), s = k => slump(i, nr, k, 33), q = kan[floor(s(1) * kan.length)], dj = (q.n === 'fisk' ? 2.4 : 1.5) + 3 * s(2), tona = sstep(0, .12, u) * (1 - sstep(.88, 1, u)) * djupljus * Math.exp(-dj * .07) * 1.6, hall = s(3) < .5 ? 1 : -1;
           if (q.n === 'manet') { const [x, z] = W(4 + 13 * s(4), (s(5) - .5) * 11 + (u - .5) * 3 * hall); lagg('manet', floor(mod(T * .34 + s(6), 1) * 12), x, -dj + .8 * u, z, s(7) * TAU, .0115 * q.k, tona); continue; }
           const fram = 5 + 13 * s(4), sid = (u - .5) * hall * (q.n === 'fisk' ? 26 : 20), h = stod.a + hall * PI / 2 + .3 * cos(u * 7 + i), [x, z] = W(fram + 1.6 * sin(u * 7 + i), sid); if (q.n === 'fisk') lagg(q.bild, floor(mod(T * .62 + s(6), 1) * 8), x, -dj, z, h, .0125 * q.k, tona); else for (let j = 0; j < 7; j++) { const r = k => slump(i, nr, j, k), [x, z] = W(fram + (r(1) - .5) * 2.6 + .25 * sin(T * .5 + j), sid + (r(2) - .5) * 4.4); lagg(q.bild, floor(mod(T * 1.6 + r(3), 1) * 8), x, -dj + (r(4) - .5), z, h, .0098, tona * (.55 + .45 * blink(T, .16, r(5)))); }
         }

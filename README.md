@@ -26,6 +26,7 @@ Designen är inte spikad än. Just nu finns en prototyp för att prova fiskarna,
 | `pengahog/` | Film och skärmbilder på pengahögen som visar vad en fisk är värd. |
 | `balans/` | Simuleringen som räknar ut speltiden och hur ofta man får sällsynta fiskar (`simulera.js`), samt film och bilder på den nya balansen, se "Från början till slut". |
 | `akvarium/` | Programmet som gör bilderna till akvariet (`rita_tank.py`, körs i Blender): väggen bakom, gräset på var sida och stenarna framför, var för sig så att fiskarna simmar mellan dem. Bilderna ligger i `prototyp/img/tank/`. |
+| `flikrad/` | Programmet som ritar landskapet bakom flikarna i varje värld, samt skärmbilder. Se "Landskapet bakom flikarna". |
 | `faglar/` | Programmet som bygger svanen, svanungen och måsen i 3D och tar bilderna av dem till kartan, se "Väder och liv på sjön". |
 | `butik/` | 3D-modellerna av betena (`beten.js`) och skriptet som tar deras bilder till butiken (`bilder.cjs`), samt skärmbilder. |
 
@@ -327,6 +328,16 @@ Varje boss finns i tre nivåer (`NIVAER` i `prototyp/boss.js`, `"niva": 1`, `2` 
 
 - Fiskarna är realistiska: ingen kontur, men skuggade så att de nästan ser 3D ut. Alla är vända åt höger.
 - Gränssnittet har ljusblå bakgrund, vita rundade kort, mörk marinblå text och gröna Kasta/Behåll-knappar med en fet, rundad font.
+
+## Landskapet bakom flikarna
+
+Bakom Båt, Butik, Hinken, Akvarium och Index syns ett litet landskap ur världen man är i: granskog i Norden, höstskog och snöberg i Nordamerika, regnskog i Amazonas, savann i Afrika och palmer och en vulkan i Korallhavet. Knapparna är nästan vita ovanpå, så att texten är lätt att läsa.
+
+- `python3 flikrad/rita_flikrad.py [värld ...]` ritar bilderna (Pillow och numpy). Träden är formerna av spelets egna träd i 3D-vyn. Det blir två bilder per värld: `flikrad.webp` till stående läge och `flikrad-hog.webp` till liggande. Spelet hämtar bara den som behövs.
+- `prototyp/flikrad.css` väljer bilden efter världen och har färgen på kanten. En ny värld behöver en rad där och en i `VARLDAR` i skriptet.
+- `node test/flikrad.js` provar alla världar på nio skärmar: att texten och ikonerna går att läsa (kontrasten räknas i den sämsta punkten), att inget sticker ut och att Kasta ligger fritt.
+
+![Flikraden i de fem världarna](flikrad/varldarna.jpg)
 
 ## Liggande läge
 

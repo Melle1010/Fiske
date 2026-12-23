@@ -64,7 +64,7 @@ function data() {
       const K = Object.values(D.varianter).flatMap(g => Object.keys(g)); F(D.varianter.look && D.varianter.look.norrsken, 'norrsken finns bara i Norden, byt ut det'); F(K.length >= 6, 'för få egna varianter');
       for (const g in D.varianter) for (const [k, x] of Object.entries(D.varianter[g])) F(x.n && x.klass, `varianten ${g} ${k} saknar namn eller klass`);
     }
-    if (![...halv].length) { bild(eget + 'kort.webp'); for (const o of OM) { bild(`${eget}sjo/${o}.webp`); bild(`${eget}pokal/${o}.webp`); } }
+    if (![...halv].length) { bild(eget + 'kort.webp'); bild(eget + 'flikrad.webp'); bild(eget + 'flikrad-hog.webp'); for (const o of OM) { bild(`${eget}sjo/${o}.webp`); bild(`${eget}pokal/${o}.webp`); } }
   }
   assert(!fel.length, `${fel.length} fel:\n  ` + fel.slice(0, 40).join('\n  ')); console.log('✓ innehållet');
 }

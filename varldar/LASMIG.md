@@ -99,6 +99,7 @@ Alla tas av verktyg som öppnar spelet i en webbläsare (Playwright), och utan v
 | Pokalerna, `pokal/<område>.webp` | `node prototyp/verktyg/rita_pokaler.js <id> [område ...]` | Fisken och färgen: `pokaler` i `bossar.js`. Världspokalen (`img/pokal/varld.webp`) är densamma i alla världar |
 | Platserna till fiskekortet och Index, `sjo/<område>.webp` | `node prototyp/verktyg/rita_sjobilder.js <id> [område ...]` | Utsnittet räknas ut ur områdets form. Blir det tråkigt skrivs ett eget i `EGNA` |
 | Vykortet till resan, `kort.webp` (även `img/varldar/norden/`) | `node prototyp/verktyg/rita_kort.js <id>` (`norden` är Norden, utan värld alla) | Platsen, ljuset och båten: `KORT` i verktyget |
+| Landskapet bakom flikarna, `flikrad.webp` och `flikrad-hog.webp` (även `img/varldar/norden/`) | `python3 flikrad/rita_flikrad.py <id>` | Träden, bergen och färgerna: `VARLDAR` i verktyget. Lägg också en rad för världen överst i `prototyp/flikrad.css`. Tas inte i spelet, men behöver världens `natur/film-tack.webp` och `naturatlas.js` |
 | Bottarnas båtar, `batstil/fardiga/` | `node prototyp/verktyg/rita_bottbatar.js <id>`, flera minuter | Utseendena: `server/src/bottstil.js`, se `batdesign/LASMIG.md` |
 
 Platserna och vykorten visar naturen och världens påhitt (`twist.js`), så de tas om när det har ändrats.

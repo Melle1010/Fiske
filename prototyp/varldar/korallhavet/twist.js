@@ -132,6 +132,47 @@ const TWIST = window.TWIST = {
   // djupt vatten: lite snabbare napp, och platsen kommer ihåg hur djupt det är till vikt()
   plats(p, x, y) { const d = djupet(x, y); return d > .02 ? { niva: 'vanlig', namn: 'Vanlig plats', ...p, napp: (p && p.napp || 1) * (1 + NAPP * d * (.5 + .5 * racker())), djup: d } : p; },
   vikt: (om, pl) => om && om.lista && pl && pl.djup ? vikterna(om, pl.djup, racker(), morker()) : () => 1,
+  // i 3D-vyn: ljusen simmar långt under en i det mörka vattnet och stiger upp mot flötet strax innan det nappar. På natten blixtrar mareld där flötet landar och runt båten.
+  // Vattnet är inte genomskinligt, så varje ljus ritas på vattenytan där man ser det: på linjen mellan ögat och djuret (räknas i grafikkortet)
+  bygg3D(THREE, w) {
+    const { scene, U } = w, MAX = 190, geo = new THREE.InstancedBufferGeometry(), lage = new Float32Array(MAX * 3), form = new Float32Array(MAX * 4), ruta = new Float32Array(MAX * 4), farg = new Float32Array(MAX * 4), attr = (n, a, k) => { const q = new THREE.InstancedBufferAttribute(a, k); geo.setAttribute(n, q); return q; };
+    geo.setAttribute('position', new THREE.Float32BufferAttribute([-.5, 0, -.5, .5, 0, -.5, .5, 0, .5, -.5, 0, .5], 3)); geo.setIndex([0, 2, 1, 0, 3, 2]); const A = [attr('iLage', lage, 3), attr('iForm', form, 4), attr('iRuta', ruta, 4), attr('iFarg', farg, 4)]; geo.instanceCount = 0;
+    let AW = 1, AH = 1; const tex = new THREE.TextureLoader().load(window.VARLD.bild('twist/ljus.webp'), t => { AW = t.image.width; AH = t.image.height; klar = true; }); tex.flipY = false; tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false; let klar = false;
+    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uB: { value: tex }, uT: { value: 0 } },
+      vertexShader: `attribute vec3 iLage;attribute vec4 iForm,iRuta,iFarg;uniform float uT;varying vec2 vU;varying vec4 vF;
+void main(){vec2 q=position.xz*iForm.zw;vec3 v=iLage+vec3(q.x*iForm.x-q.y*iForm.y,0.,q.x*iForm.y+q.y*iForm.x),c=cameraPosition;float k=(c.y-.02)/max(c.y-v.y,.05);vec3 y=c+(v-c)*k;
+ float d=min(1.,-iLage.y);y.x+=d*.035*sin(y.z*2.3+uT*1.7);y.z+=d*.05*sin(y.x*1.9-uT*1.4);
+ float sned=(c.y)/max(length(y-c),.01);vU=iRuta.xy+(position.xz+.5)*iRuta.zw;vF=vec4(iFarg.rgb,iFarg.a*smoothstep(.015,.16,sned+(1.-d)*.12));
+ gl_Position=modelMatrix[1][1]<0.?vec4(2.,2.,2.,1.):projectionMatrix*viewMatrix*vec4(y,1.);}`,      // syns inte i spegelbilden, och svagare när man tittar snett längs ytan
+      fragmentShader: `uniform sampler2D uB;varying vec2 vU;varying vec4 vF;void main(){vec4 t=texture2D(uB,vU);gl_FragColor=vec4(t.rgb*vF.rgb,t.a*vF.a);}` });
+    const nat = new THREE.Mesh(geo, m); nat.frustumCulled = false; nat.renderOrder = 2; nat.visible = false; scene.add(nat);
+    let n = 0, vid = null, forFas = '', plask = 99, napp = 99, stig = 0, fx = 0, fz = 0, d0 = 0, D0 = 0, omr0 = 0, forT = 0, slut = 0; const VITT = [1, 1, 1], BLATT = [.45, .85, 1], NARA = [.75, 1, 1];
+    const lagg = (namn, i, x, y, z, h, k, a, f = VITT) => { if (n >= MAX || a < .01) return; const q = ARK[namn], r = q[2 + i], j = n * 4; lage[n * 3] = x; lage[n * 3 + 1] = y; lage[n * 3 + 2] = z; form[j] = cos(h); form[j + 1] = sin(h); form[j + 2] = q[0] * k; form[j + 3] = q[1] * k; ruta[j] = r[0] / AW; ruta[j + 1] = r[1] / AH; ruta[j + 2] = q[0] / AW; ruta[j + 3] = q[1] / AH; farg[j] = f[0]; farg[j + 1] = f[1]; farg[j + 2] = f[2]; farg[j + 3] = a; n++; };      // k = meter per bildpunkt i arket
+    return { nat, get antal() { return n; }, uppdatera(t, { p, stod, fas }) {
+      const natt = morker(); nat.visible = klar && p > .55 && !!stod; if (!nat.visible) { vid = null; forFas = ''; return; } const dt = klamp(t - forT, 0, .1), b = window.__bat, f = b.fiske, ca = cos(stod.a), sa = sin(stod.a), T = lugnt ? 1000 : klocka() % 1e6, nar = racker(); forT = t; n = 0;
+      if (vid !== stod) { vid = stod; let av = 9; while (av > 3 && b.strand((stod.x + ca * av) / U, (stod.y + sa * av) / U) * U < 1.2) av--; fx = stod.x + ca * av; fz = stod.y + sa * av; const o = omr(b.bat.x, b.bat.y); d0 = djupet(b.bat.x, b.bat.y, o); D0 = window.djupVid(b.bat.x, b.bat.y); omr0 = o ? o.i : 0; }      // flötet landar på samma ställe som i pov3d.js
+      if (fas !== forFas) { if (fas === 'vantar' && (forFas === 'kastar' || forFas === 'siktar')) plask = 0; if (fas === 'napp') napp = 0; if (fas === 'upp') slut = 1; if (fas === 'vantar') slut = 0; forFas = fas; } plask += dt; napp += dt;
+      const in3 = sstep(.6, 1, p), djupljus = ljusnar(d0, D0, natt) * d0 * in3, W = (fram, sid) => [stod.x + ca * fram - sa * sid, stod.y + sa * fram + ca * sid];
+      if (djupljus > .015) {
+        // prickar på olika djup, som blinkar till
+        for (let i = 0; i < 26 + 34 * nar; i++) { const s = k => slump(i, k, 21), dj = 1 + 7 * s(1), fram = 1.5 + 21 * s(2) ** 1.3, sid = (s(3) - .5) * (6 + fram * 1.3), [x, z] = W(fram + .6 * sin(T * .11 + i), sid + .7 * sin(T * .09 + i * 2)); lagg('prick', 0, x, -dj, z, 0, .016 + .012 * s(4), djupljus * (.25 + .75 * blink(T, .08 + .14 * s(5), s(6))) * Math.exp(-dj * .09) * 1.3, i % 3 ? BLATT : NARA); }
+        // djuren: fler och större ju längre ner spöet når
+        const kan = SORT.filter(q => (q.n === 'fisk' || q.n === 'manet' || q.n === 'stim') && q.omr <= omr0 && q.krav <= nar + .001), antal = Math.round(4 + 6 * nar); for (let i = 0; i < antal; i++) {
+          const nr = floor(T / 46 + i * .37), u = (T / 46 + i * .37 - nr), s = k => slump(i, nr, k, 33), q = kan[floor(s(1) * kan.length)], dj = (q.n === 'fisk' ? 2.4 : 1.5) + 3 * s(2), tona = sstep(0, .12, u) * (1 - sstep(.88, 1, u)) * djupljus * Math.exp(-dj * .07) * 1.9, hall = s(3) < .5 ? 1 : -1;
+          if (q.n === 'manet') { const [x, z] = W(4 + 13 * s(4), (s(5) - .5) * 11 + (u - .5) * 3 * hall); lagg('manet', floor(mod(T * .34 + s(6), 1) * 12), x, -dj + .8 * u, z, s(7) * TAU, .0115 * q.k, tona); continue; }
+          const fram = 5 + 13 * s(4), sid = (u - .5) * hall * (q.n === 'fisk' ? 26 : 20), h = stod.a + hall * PI / 2 + .3 * cos(u * 7 + i), [x, z] = W(fram + 1.6 * sin(u * 7 + i), sid); if (q.n === 'fisk') lagg(q.bild, floor(mod(T * .62 + s(6), 1) * 8), x, -dj, z, h, .0125 * q.k, tona); else for (let j = 0; j < 7; j++) { const r = k => slump(i, nr, j, k), [x, z] = W(fram + (r(1) - .5) * 2.6 + .25 * sin(T * .5 + j), sid + (r(2) - .5) * 4.4); lagg(q.bild, floor(mod(T * 1.6 + r(3), 1) * 8), x, -dj + (r(4) - .5), z, h, .0098, tona * (.55 + .45 * blink(T, .16, r(5)))); }
+        }
+      }
+      // strax innan det nappar stiger ljus upp kring linan. De finns där det är djupt, och överallt på natten
+      const kraft = max(djupljus, natt * .55 * in3), vill = fas === 'vantar' && f.langd ? sstep(f.langd - 3.4, f.langd - .1, f.t) : fas === 'napp' ? 1 : fas === 'drillar' ? .55 : 0; stig += (vill - stig) * min(1, dt * (vill > stig ? 9 : 1.6)); if (stig > .01 && kraft > .02) for (let i = 0; i < 20; i++) {
+        const s = k => slump(i, k, 55), egen = klamp(stig * 1.5 - s(1) * .5, 0, 1), dj = mix(7.5, .25 + .5 * s(2), egen), r = mix(2.6, .28 + .75 * s(3), egen), v = s(4) * TAU + T * (.5 + .5 * s(5)) * (i % 2 ? 1 : -1) * 1.3, x = fx + cos(v) * r, z = fz + sin(v) * r, a = kraft * egen * (1 - .6 * slut); if (i < 5 && d0 > .15) lagg('lykta', floor(mod(T * 2 + s(6), 1) * 8), x, -dj, z, v + (i % 2 ? PI / 2 : -PI / 2), .0066, a * 1.1); else lagg('prick', 0, x, -dj, z, 0, .012 + .014 * s(7), a * (.5 + .5 * blink(T, .9, s(8))), i % 3 ? NARA : BLATT); }
+      // mareld: vattnet lyser där det rörs. Flötets plask, varje ryck när det nappar, och små glimtar längs båtens sida
+      if (natt > .05) { const m0 = natt * in3; if (plask < 2.6) for (let i = 0; i < 34; i++) { const s = k => slump(i, k, 71), v = s(1) * TAU, r = (.12 + 1.5 * s(2)) * (1 - Math.exp(-plask * 2.1)) + .05; lagg('prick', 0, fx + cos(v) * r, -.02, fz + sin(v) * r, 0, .010 + .016 * s(3), m0 * 1.3 * Math.exp(-plask * (1 + s(4) * 1.2)), NARA); } if (plask < 2) lagg('prick', 0, fx, -.02, fz, 0, .05 + .07 * plask, m0 * Math.exp(-plask * 2.2), NARA);
+        if (fas === 'napp' || fas === 'drillar') { const g = fas === 'napp' ? .5 + .5 * abs(sin(napp * 11)) : .8, r0 = fas === 'napp' ? .32 : 1.1; lagg('prick', 0, fx, -.02, fz, 0, .034 + .02 * g, m0 * g * .8, NARA); for (let i = 0; i < 16; i++) { const s = k => slump(i, k, floor(T * 3), 72), v = s(1) * TAU, r = r0 * (.3 + s(2)); lagg('prick', 0, fx + cos(v) * r, -.02, fz + sin(v) * r, 0, .009 + .012 * s(3), m0 * g * s(4), NARA); } }
+        for (let i = 0; i < 22; i++) { const s = k => slump(i, k, 73), [x, z] = W(.95 + 1.7 * s(1) ** 1.5, (s(2) - .5) * 4.6); lagg('prick', 0, x, -.02, z, 0, .007 + .008 * s(3), m0 * .9 * blink(T, .22 + .3 * s(4), s(5)), BLATT); } }
+      m.uniforms.uT.value = T % 1000; geo.instanceCount = n; for (const q of A) q.needsUpdate = true; nat.visible = n > 0;
+    } };
+  },
   // i konsolen: prova('djup') flyttar båten till närmaste djupa vatten, prova('grund') till närmaste korallrev och
   // prova('djuphavsgraven') till det området. spo = räkna som om man hade det spöet (1-16, 0 = det riktiga)
   prova(vad = 'djup', spo = 0) {

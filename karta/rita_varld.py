@@ -97,19 +97,25 @@ class Varld:
 
     def flod(s, pts, bredd, slinga=(0, 1), fro=0, varierar=0):
         """En flod längs punkterna. bredd = ett tal, eller ett för varje punkt (tusental). varierar = så mycket bredden växlar (0..1)."""
-        L, R = s.linje(pts, slinga, fro), 2             # i halva upplösningen, det räcker
-        b = np.full(len(pts), bredd, float) if np.isscalar(bredd) else np.array(bredd, float)
-        w = np.interp(L[:, 2], np.arange(len(pts)), b) * 500
-        if varierar:
-            m = np.linspace(0, 1, len(L)) * np.hypot(*np.diff(L[:, :2], axis=0).T).sum()
-            r = random.Random(s.fro * 91 + fro)
-            w *= 1 + varierar * (np.sin(m / 610 + r.uniform(0, 6)) * .5 + np.sin(m / 1370 + r.uniform(0, 6)) * .5)
+        return s.floder([(pts, bredd, slinga, fro, varierar)])
+
+    def floder(s, lista):
+        """Många floder (eller rev) i samma fält, snabbare än en i taget. lista = [(pts, bredd, slinga, fro, varierar), ...] som i flod."""
+        R = 2                                          # i halva upplösningen, det räcker
         gh, gw = s.H // R, s.W // R
-        ix, iy = (L[:, 0] / VE / R).astype(int), (L[:, 1] / VE / R).astype(int)
-        ok = (ix >= 0) & (iy >= 0) & (ix < gw) & (iy < gh)
         prick, vid = np.ones((gh, gw), bool), np.zeros((gh, gw), np.float32)
-        prick[iy[ok], ix[ok]] = False
-        vid[iy[ok], ix[ok]] = w[ok]
+        for pts, bredd, slinga, fro, varierar in lista:
+            L = s.linje(pts, slinga, fro)
+            b = np.full(len(pts), bredd, float) if np.isscalar(bredd) else np.array(bredd, float)
+            w = np.interp(L[:, 2], np.arange(len(pts)), b) * 500
+            if varierar:
+                m = np.linspace(0, 1, len(L)) * np.hypot(*np.diff(L[:, :2], axis=0).T).sum()
+                r = random.Random(s.fro * 91 + fro)
+                w *= 1 + varierar * (np.sin(m / 610 + r.uniform(0, 6)) * .5 + np.sin(m / 1370 + r.uniform(0, 6)) * .5)
+            ix, iy = (L[:, 0] / VE / R).astype(int), (L[:, 1] / VE / R).astype(int)
+            ok = (ix >= 0) & (iy >= 0) & (ix < gw) & (iy < gh)
+            prick[iy[ok], ix[ok]] = False
+            vid[iy[ok], ix[ok]] = w[ok]
         d, idx = ndimage.distance_transform_edt(prick, return_indices=True)
         f = (ndimage.gaussian_filter(vid[idx[0], idx[1]], 3) - d * VE * R).astype(np.float32)
         return np.asarray(Image.fromarray(f).resize((s.W, s.H), Image.BILINEAR), np.float32)

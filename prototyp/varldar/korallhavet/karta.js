@@ -1,317 +1,59 @@
-// PLATSHÅLLARE, byts ut (varldar/LASMIG.md). Områdena, startplatsen och bryggorna
+// Områdena, startplatsen och bryggorna i Korallhavet (varldar/LASMIG.md). Kartan ritas av karta/varldar/korallhavet.py, och vattnets färg (nyans) läses härifrån.
+// passage = en punkt mitt i passagen från området i lasUpp.fran. Där ligger bommen, eller bojlinjen om boj är true.
 VARLD.lagg('korallhavet', {
- "omraden": [
-  {
-   "nr": 1,
-   "id": "lagunen",
-   "namn": "Lagunen",
-   "varde": 1,
-   "nyans": "#0d456e",
-   "vatten": "söt",
-   "beskrivning": "",
-   "kuster": 1
-  },
-  {
-   "nr": 2,
-   "id": "sandrevlan",
-   "namn": "Sandrevlan",
-   "varde": 1.15,
-   "nyans": "#0d456e",
-   "vatten": "söt",
-   "beskrivning": "",
-   "kuster": 1,
-   "lasUpp": {
-    "fran": "lagunen",
-    "arter": 4,
-    "kr": 600
-   },
-   "passage": [
-    16000,
-    11000
-   ]
-  },
-  {
-   "nr": 3,
-   "id": "mangroven",
-   "namn": "Mangroven",
-   "varde": 1.3,
-   "nyans": "#0d456e",
-   "vatten": "söt",
-   "beskrivning": "",
-   "kuster": 1,
-   "lasUpp": {
-    "fran": "sandrevlan",
-    "arter": 5,
-    "kr": 1800
-   },
-   "passage": [
-    16000,
-    11000
-   ]
-  },
-  {
-   "nr": 4,
-   "id": "clownrevet",
-   "namn": "Clownrevet",
-   "varde": 1.45,
-   "nyans": "#0d456e",
-   "vatten": "söt",
-   "beskrivning": "",
-   "kuster": 1,
-   "lasUpp": {
-    "fran": "mangroven",
-    "arter": 6,
-    "kr": 5400
-   },
-   "passage": [
-    16000,
-    11000
-   ]
-  },
-  {
-   "nr": 5,
-   "id": "sjograsangen",
-   "namn": "Sjögräsängen",
-   "varde": 1.6,
-   "nyans": "#0d456e",
-   "vatten": "söt",
-   "beskrivning": "",
-   "kuster": 1,
-   "lasUpp": {
-    "fran": "clownrevet",
-    "arter": 7,
-    "kr": 16200
-   },
-   "passage": [
-    16000,
-    11000
-   ]
-  },
-  {
-   "nr": 6,
-   "id": "atollen",
-   "namn": "Atollen",
-   "varde": 1.75,
-   "nyans": "#0d456e",
-   "vatten": "söt",
-   "beskrivning": "",
-   "kuster": 1,
-   "lasUpp": {
-    "fran": "sjograsangen",
-    "arter": 8,
-    "kr": 48600
-   },
-   "passage": [
-    16000,
-    11000
-   ]
-  },
-  {
-   "nr": 7,
-   "id": "koralltorget",
-   "namn": "Koralltorget",
-   "varde": 1.9,
-   "nyans": "#0d456e",
-   "vatten": "söt",
-   "beskrivning": "",
-   "kuster": 1,
-   "lasUpp": {
-    "fran": "atollen",
-    "arter": 9,
-    "kr": 145800
-   },
-   "passage": [
-    16000,
-    11000
-   ]
-  },
-  {
-   "nr": 8,
-   "id": "vulkanon",
-   "namn": "Vulkanön",
-   "varde": 2.05,
-   "nyans": "#0d456e",
-   "vatten": "söt",
-   "beskrivning": "",
-   "kuster": 1,
-   "lasUpp": {
-    "fran": "koralltorget",
-    "arter": 10,
-    "kr": 437400
-   },
-   "passage": [
-    16000,
-    11000
-   ]
-  },
-  {
-   "nr": 9,
-   "id": "skeppsvraket",
-   "namn": "Skeppsvraket",
-   "varde": 2.2,
-   "nyans": "#0d456e",
-   "vatten": "söt",
-   "beskrivning": "",
-   "kuster": 1,
-   "lasUpp": {
-    "fran": "vulkanon",
-    "arter": 11,
-    "kr": 1312200
-   },
-   "passage": [
-    16000,
-    11000
-   ]
-  },
-  {
-   "nr": 10,
-   "id": "yttrerevet",
-   "namn": "Yttre revet",
-   "varde": 2.35,
-   "nyans": "#0d456e",
-   "vatten": "söt",
-   "beskrivning": "",
-   "kuster": 1,
-   "lasUpp": {
-    "fran": "skeppsvraket",
-    "arter": 12,
-    "kr": 3936600
-   },
-   "passage": [
-    16000,
-    11000
-   ]
-  },
-  {
-   "nr": 11,
-   "id": "hajpasset",
-   "namn": "Hajpasset",
-   "varde": 2.5,
-   "nyans": "#0d456e",
-   "vatten": "söt",
-   "beskrivning": "",
-   "kuster": 1,
-   "lasUpp": {
-    "fran": "yttrerevet",
-    "arter": 13,
-    "kr": 11809800
-   },
-   "passage": [
-    16000,
-    11000
-   ]
-  },
-  {
-   "nr": 12,
-   "id": "storabarriaren",
-   "namn": "Stora barriären",
-   "varde": 2.65,
-   "nyans": "#0d456e",
-   "vatten": "söt",
-   "beskrivning": "",
-   "kuster": 1,
-   "lasUpp": {
-    "fran": "hajpasset",
-    "arter": 14,
-    "kr": 35429400
-   },
-   "passage": [
-    16000,
-    11000
-   ]
-  },
-  {
-   "nr": 13,
-   "id": "blahalet",
-   "namn": "Blå hålet",
-   "varde": 2.8,
-   "nyans": "#0d456e",
-   "vatten": "söt",
-   "beskrivning": "",
-   "kuster": 1,
-   "lasUpp": {
-    "fran": "storabarriaren",
-    "arter": 15,
-    "kr": 106288200
-   },
-   "passage": [
-    16000,
-    11000
-   ]
-  },
-  {
-   "nr": 14,
-   "id": "oppnahavet",
-   "namn": "Öppna havet",
-   "varde": 2.95,
-   "nyans": "#0d456e",
-   "vatten": "söt",
-   "beskrivning": "",
-   "kuster": 1,
-   "lasUpp": {
-    "fran": "blahalet",
-    "arter": 16,
-    "kr": 318864600
-   },
-   "passage": [
-    16000,
-    11000
-   ]
-  },
-  {
-   "nr": 15,
-   "id": "djuphavsbranten",
-   "namn": "Djuphavsbranten",
-   "varde": 3.1,
-   "nyans": "#0d456e",
-   "vatten": "söt",
-   "beskrivning": "",
-   "kuster": 1,
-   "lasUpp": {
-    "fran": "oppnahavet",
-    "arter": 17,
-    "kr": 956593800
-   },
-   "passage": [
-    16000,
-    11000
-   ]
-  },
-  {
-   "nr": 16,
-   "id": "djuphavsgraven",
-   "namn": "Djuphavsgraven",
-   "varde": 3.25,
-   "nyans": "#0d456e",
-   "vatten": "söt",
-   "beskrivning": "",
-   "kuster": 1,
-   "lasUpp": {
-    "fran": "djuphavsbranten",
-    "arter": 18,
-    "kr": 2869781400
-   },
-   "passage": [
-    16000,
-    11000
-   ]
-  }
- ],
- "start": {
-  "x": 7000,
-  "y": 15600
- },
- "bryggor": [
-  {
-   "x": 6200,
-   "y": 17600,
-   "v": -1.5707963267948966
-  },
-  {
-   "x": 28540,
-   "y": 8200,
-   "v": 3.141592653589793,
-   "sista": true
-  }
- ]
+omraden: [
+  { nr: 1, id: 'lagunen', varde: 1, nyans: '#0f93a0', namn: 'Lagunen', vatten: 'salt', kuster: 2,
+    beskrivning: 'Lugnt, turkost vatten innanför revet, med vit sand och palmer. Här börjar man.' },
+  { nr: 2, id: 'sandrevlan', varde: 1.05, nyans: '#1aa79c', namn: 'Sandrevlan', vatten: 'salt', kuster: 2,
+    beskrivning: 'Grunt och ljust, med långa sandrevlar som sticker upp ur vattnet.',
+    passage: [8230, 21320], lasUpp: { fran: 'lagunen', arter: 5, kr: 250 } },
+  { nr: 3, id: 'mangroven', varde: 1.15, nyans: '#3c5630', namn: 'Mangroven', vatten: 'bräckt', kuster: 2,
+    beskrivning: 'Träden står på höga rötter i vattnet. Brunt, stilla och fullt av gömställen.',
+    passage: [7600, 28200], lasUpp: { fran: 'sandrevlan', arter: 10, kr: 2000 } },
+  { nr: 4, id: 'clownrevet', varde: 1.3, nyans: '#0b86a8', namn: 'Clownrevet', vatten: 'salt', kuster: 2,
+    beskrivning: 'Runda rev fulla av färg, där clownfiskarna bor bland anemonerna.',
+    passage: [12780, 15280], lasUpp: { fran: 'lagunen', arter: 17, kr: 6000 } },
+  { nr: 5, id: 'sjograsangen', varde: 1.45, nyans: '#1b7350', namn: 'Sjögräsängen', vatten: 'salt', kuster: 2,
+    beskrivning: 'En stor grön äng under vattnet, där sköldpaddorna betar.',
+    passage: [14830, 25420], lasUpp: { fran: 'sandrevlan', arter: 25, kr: 15000, bat: 'ko_bat2' } },
+  { nr: 6, id: 'atollen', varde: 1.65, nyans: '#089fb2', namn: 'Atollen', vatten: 'salt', kuster: 2,
+    beskrivning: 'En ring av öar med en alldeles blank lagun i mitten.',
+    passage: [17950, 14730], lasUpp: { fran: 'clownrevet', arter: 34, kr: 32000, bat: 'ko_bat2' } },
+  { nr: 7, id: 'koralltorget', varde: 1.85, nyans: '#0a7ba0', namn: 'Koralltorget', vatten: 'salt', kuster: 2,
+    beskrivning: 'Koraller överallt, som stånden på ett torg. Trångt mellan reven.',
+    passage: [20600, 20400], lasUpp: { fran: 'clownrevet', arter: 44, kr: 60000, bat: 'ko_bat3' } },
+  { nr: 8, id: 'vulkanon', varde: 2.05, nyans: '#0f3d58', namn: 'Vulkanön', vatten: 'salt', kuster: 2,
+    beskrivning: 'En ö av svart sten och svart sand runt en gammal vulkan.',
+    passage: [22110, 29920], lasUpp: { fran: 'sjograsangen', arter: 55, kr: 110000, bat: 'ko_bat3' } },
+  { nr: 9, id: 'skeppsvraket', varde: 2.3, nyans: '#1c5c74', namn: 'Skeppsvraket', vatten: 'salt', kuster: 2,
+    beskrivning: 'Här gick skeppen på grund förr. Vraken har blivit hem åt fiskarna.',
+    passage: [7310, 8860], lasUpp: { fran: 'lagunen', arter: 67, kr: 190000, bat: 'ko_bat4' } },
+  { nr: 10, id: 'yttrerevet', varde: 2.55, nyans: '#095c9a', namn: 'Yttre revet', vatten: 'salt', kuster: 2,
+    beskrivning: 'Långa rev på rad. På utsidan stupar det rakt ner i det blå.',
+    passage: [31000, 19000], lasUpp: { fran: 'koralltorget', arter: 80, kr: 330000, bat: 'ko_bat4' } },
+  { nr: 11, id: 'hajpasset', varde: 2.8, nyans: '#0b4a74', namn: 'Hajpasset', vatten: 'salt', kuster: 2,
+    beskrivning: 'Ett strömt pass mellan reven, där hajarna väntar på det som strömmen för med sig.',
+    passage: [36600, 24920], lasUpp: { fran: 'yttrerevet', arter: 94, kr: 560000, bat: 'ko_bat5' } },
+  { nr: 12, id: 'storabarriaren', varde: 3.05, nyans: '#0972b0', namn: 'Stora barriären', vatten: 'salt', kuster: 3,
+    beskrivning: 'Rev efter rev efter rev, så långt man ser.',
+    passage: [37390, 11600], lasUpp: { fran: 'yttrerevet', arter: 108, kr: 900000, bat: 'ko_bat5' } },
+  { nr: 13, id: 'blahalet', varde: 3.35, nyans: '#0c94b0', namn: 'Blå hålet', vatten: 'salt', kuster: 1,
+    beskrivning: 'Ett runt hål i havets botten, mörkblått och djupare än någon vet.',
+    passage: [42500, 24300], lasUpp: { fran: 'hajpasset', arter: 122, kr: 1500000, bat: 'ko_bat6' } },
+  { nr: 14, id: 'oppnahavet', varde: 3.6, nyans: '#083a7e', namn: 'Öppna havet', vatten: 'salt', kuster: 2,
+    beskrivning: 'Bara blått åt alla håll, och en ensam ö. Här jagar de snabba fiskarna.',
+    passage: [39450, 31030], lasUpp: { fran: 'hajpasset', arter: 136, kr: 2300000, bat: 'ko_bat6', boj: true } },
+  { nr: 15, id: 'djuphavsbranten', varde: 3.9, nyans: '#052654', namn: 'Djuphavsbranten', vatten: 'salt', kuster: 2,
+    beskrivning: 'Kanten där botten försvinner. Vattnet går från blått till nästan svart.',
+    passage: [43370, 6380], lasUpp: { fran: 'storabarriaren', arter: 150, kr: 3300000, bat: 'ko_bat7', boj: true } },
+  { nr: 16, id: 'djuphavsgraven', varde: 4.2, nyans: '#020a1e', namn: 'Djuphavsgraven', vatten: 'salt', kuster: 1,
+    beskrivning: 'Havets djupaste spricka. Där nere har ingen varit.',
+    passage: [50080, 6490], lasUpp: { fran: 'djuphavsbranten', arter: 165, kr: 4500000, bat: 'ko_bat7', boj: true } },
+],
+start: { x: 7800, y: 15300 },
+// (x, y) = där bryggan möter land, v = åt vilket håll den går ut
+bryggor: [{ x: 2470, y: 15450, v: -.15 }, { x: 45770, y: 31450, v: 2.74 }],
+// Bara utseende (karta/LASMIG.md): vraken på grunt vatten i Skeppsvraket, och kratern på Vulkanön. Kartan har ingenting där, så man kan åka över vraken
+vrak: [{ x: 5200, y: 4820, v: .6 }, { x: 12700, y: 2500, v: -.4 }, { x: 15420, y: 5680, v: 2.1 }],
+vulkan: { x: 27100, y: 31200, r: 600 },
 });

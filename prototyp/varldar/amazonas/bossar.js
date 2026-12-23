@@ -2,7 +2,7 @@
 VARLD.lagg('amazonas', {
   bossar: {      // Kungsarapaiman är världens stora boss
     am_kungsarapaima: { namn: 'Kungsarapaiman', art: 'am_arapaima', en: ['En jättearapaima', 'En glödande jättearapaima', 'En brinnande jättearapaima'], element: 'eld', oga: [.913, .421], omrade: 'nackrossjon', fler: ['flodmotet', 'lillalagunen'], bild: 'img/varldar/amazonas/boss/am_kungsarapaima.webp', langd: 7.2, tjock: .78, look: 'guldig' },
-    am_storpiraiba: { namn: 'Storpiraíban', art: 'am_piraiba', en: ['En jättepiraíba', 'En frostig jättepiraíba', 'En jättepiraíba av is'], element: 'is', oga: [.883, .485], omrade: 'flodmotet', fler: ['vitafloden', 'deltat'], bild: 'img/varldar/amazonas/boss/am_storpiraiba.webp', langd: 7, tjock: .85, look: 'silvrig' },
+    am_storpiraiba: { namn: 'Storpiraíban', art: 'am_piraiba', en: ['En jättepiraíba', 'En frostig jättepiraíba', 'En jättepiraíba av is'], element: 'is', oga: [.883, .485], dov: .62, omrade: 'flodmotet', fler: ['vitafloden', 'deltat'], bild: 'img/varldar/amazonas/boss/am_storpiraiba.webp', langd: 7, tjock: .85, look: 'silvrig' },
     am_urelal: { namn: 'Urelålen', art: 'am_elal', en: ['En uråldrig jätteelål', 'En gnistrande jätteelål', 'En jätteelål full av blixtar'], element: 'blixt', oga: [.928, .378], omrade: 'skogen', fler: ['svartafloden', 'flodbyn'], bild: 'img/varldar/amazonas/boss/am_urelal.webp', langd: 7.4, tjock: .8, look: 'glodande' },
     am_jattepiraya: { namn: 'Jättepirayan', art: 'am_rodpiraya', en: ['En jättepiraya', 'En glödande jättepiraya', 'En brinnande jättepiraya'], element: 'eld', oga: [.874, .486], omrade: 'pirayasjon', fler: ['forsarna', 'vitafloden'], bild: 'img/varldar/amazonas/boss/am_jattepiraya.webp', langd: 5.4, tjock: .56, look: 'glittrig' }
   },

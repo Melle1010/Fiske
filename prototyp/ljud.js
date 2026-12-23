@@ -358,6 +358,14 @@
       [784, 1047, 1319].forEach((g, j) => { not(j * .055, g, .9, .09); metall(j * .055, g * 2, .025, .8, [1, 2.0, 2.76, 5.4]); });
       for (let j = 0; j < 5; j++) metall(.16 + r(0, .3), r(2600, 3900), .016, .25);
     }),
+    // bonusarna smälter ihop till en enda procent på fångstkortet (summabonus.js): varje lapp lyfter med en ton, ringen snurrar med ett sus som stiger,
+    // smältan är en mjuk smäll med ett öppet ackord, och totalen slår ner med en klang
+    summa: kor((del, i = 0) => {
+      if (del === 'lyfter') { const f = [523, 659, 784, 1047][i] || 1047; tonP(0, f * .75, f, .16, 'triangle', .09, .006); metall(0, f * 2, .018, .25, [1, 2.76]); }
+      if (del === 'snurrar') { brusP(0, .56, { typ: 'bandpass', f1: 380, f2: 3400, q: 1.6, vol: .15, a: .3 }); tonP(0, 220, 880, .54, 'triangle', .07, .3); tonP(.04, 331, 1319, .5, 'sine', .045, .3); }
+      if (del === 'smalter') { tonP(0, 170, 55, .34, 'sine', .28, .003); brusP(0, .22, { typ: 'lowpass', f1: 2400, f2: 260, q: .7, vol: .16, a: .002 }); [523, 784, 1047, 1568].forEach((f, j) => { not(.01 + j * .035, f, .9, .07); metall(.02 + j * .035, f * 2, .018, .7, [1, 2.0, 2.76]); }); }
+      if (del === 'landar') { klick(0, 1500, .1); tonP(0, 240, 120, .1, 'triangle', .16, .002); not(0, 1047, .5, .1); not(.05, 1319, .7, .09); metall(.03, 2637, .045, .9, [1, 2.0, 2.76, 5.4]); }
+    }),
     // fyrverkeri: visslande raket och en smäll med gnistor
     fyrverkeri: kor(() => {
       tonP(0, 900, 2400, 0.45, 'sine', 0.025, 0.05);

@@ -668,9 +668,11 @@ function rakneverk(tal, fran, till, ms, mjuk = 2) {
 //   klar()     man har tryckt på en knapp eller vill ha mindre rörelse: visa hela bonusen direkt
 //   del(i)     (får saknas) hur stor del av bonusen som är framme efter steg i, annars lika stora steg
 //   ms(i)      (får saknas) hur länge siffrorna rullar i steg i
+// Är bonusarna två eller fler smälter deras lappar till sist ihop till en enda med den totala procenten (summabonus.js).
 function raknaPris(tal, pris, bonusar = []) {
   const utan = bonusar.length ? bonusar[0].grund : pris, steg = prisSteg(utan), sist = steg.length - 1, lugn = reducera.matches;
   let av = false, tickat = 0, stegen = bonusar.reduce((n, b) => n + b.antal, 0);
+  const summa = window.Summabonus ? window.Summabonus.folj(tal.closest('.fangst-skym')) : null;
   const skala = s => { if (!lugn) tal.style.transform = `scale(${s})`; };
   tal.setAttribute('role', 'img'); tal.setAttribute('aria-label', kr(pris));      // skärmläsare får hela priset i stället för hjulen
   // ju högre pris, desto större blir siffran till slut, men aldrig så stor att den når ordet "Värd" eller går utanför rutan,
@@ -695,7 +697,7 @@ function raknaPris(tal, pris, bonusar = []) {
   };
   (async () => {
     if (sist) await vanta(250);                                     // låt fanfaren börja först
-    if (stegen && lugn) { for (const b of bonusar) b.klar(); bonusar = []; stegen = 0; steg[sist] = pris; }
+    if (stegen && lugn) { for (const b of bonusar) b.klar(); bonusar = []; stegen = 0; steg[sist] = pris; if (summa) summa.klar(); }
     let fran = 0, s0 = 1;
     for (let i = 0; i <= sist && !av; i++) {
       const s1 = 1 + (toppUtan - 1) * (i + 1) / (sist + 1);
@@ -715,8 +717,13 @@ function raknaPris(tal, pris, bonusar = []) {
       if (klart && sist) landa(sist, true);
       fran = till; s0 = s1;
     }
-    await spela(750, k => { const u = Math.max(0, (k - .3) / .7); skala(1 + (topp * (1 + studs * (1 - k) ** 3) - 1) * (1 - u * u * (3 - 2 * u))); });
-    tal.style.transform = '';
+    const krymper = spela(750, k => { const u = Math.max(0, (k - .3) / .7); skala(1 + (topp * (1 + studs * (1 - k) ** 3) - 1) * (1 - u * u * (3 - 2 * u))); });
+    if (summa && !lugn) {      // den sista bonusen får landa klart först, och från 100 kr mynten som sprutar upp (varde.js). När totalen slår ner studsar siffran till
+      await vanta(sist ? 700 : 400); if (av || !tal.isConnected) return;
+      await summa.spela(); if (av || !tal.isConnected) return;
+      const hopp = Math.min(.12, topp * (1 + studs) - 1); await spela(420, k => skala(1 + hopp * Math.sin(Math.PI * Math.min(1, k * 1.6)) * (1 - k)));
+    }
+    await krymper; tal.style.transform = '';
   })();
   function landa(i, klart) {
     LJ.hopp(i, klart);
@@ -729,12 +736,13 @@ function raknaPris(tal, pris, bonusar = []) {
   return async () => {
     const nu = +tal.dataset.varde, s0 = +(tal.style.transform.match(/[\d.]+/) || [1])[0]; av = true;
     for (const b of bonusar) b.klar();
+    const bytt = summa && summa.klar();
     if (nu < pris) {
       const visa = rakneverk(tal, nu, pris, 320);
       await anim(lugn ? 1 : 320, k => { visa(k); skala(s0 + (topp - s0) * k); });
       if (sist) landa(sist, true);
       await anim(600, k => skala(topp * (1 + studs * (1 - k) ** 3)));
-    }
+    } else if (bytt) await vanta(500);      // priset var framme men inte den totala procenten: låt den synas
     rakneverk(tal, pris, pris, 0);
   };
 }

@@ -51,7 +51,7 @@ const MONSTER = [
   { id: 'fjall', namn: 'Fiskfjäll', krav: ['arter', 100] },
   { id: 'blixt', namn: 'Blixt', krav: ['orig', 'stormfodd', 50] },
   { id: 'lagor', namn: 'Lågor', krav: ['look', 'glodande', 100] },
-  { id: 'hajgap', namn: 'Hajgap', krav: ['haj', 150] },
+  { id: 'hajgap', namn: 'Hajgap', krav: ['haj', 75] },
 ];
 const FLAGGOR = [
   { id: 'ingen', namn: 'Ingen' },
@@ -59,7 +59,7 @@ const FLAGGOR = [
   { id: 'skane', namn: 'Skåne', krav: ['kop', 3000] },
   { id: 'norge', namn: 'Norge', krav: ['omrade', 'fjallsjon'] },
   { id: 'finland', namn: 'Finland', krav: ['fisk', 'gos', 25] },
-  { id: 'pirat', namn: 'Pirat', krav: ['mork', 5] },
+  { id: 'pirat', namn: 'Pirat', krav: ['mork', 3] },
   { id: 'mal', namn: 'Målflagga', krav: ['allt'] },
   { id: 'regnbage', namn: 'Norrland', krav: ['fisk', 'harr', 40] },      // var regnbågen förut, se batsaker.js. Id:t får aldrig ändras
   { id: 'fiske', namn: 'Fiskeflaggan', krav: ['antal', 10000] },
@@ -77,8 +77,8 @@ const TROFEER = [
   { id: 'gadda', namn: 'Storgäddan', krav: ['boss', 'storgadda'] },
   { id: 'mal', namn: 'Jättemalen', krav: ['boss', 'jattemal'] },
   { id: 'stor', namn: 'Urstören', krav: ['boss', 'urstor'] },
-  { id: 'svartkaft', namn: 'Svarta käften', krav: ['mork', 15] },
-  { id: 'guldkaft', namn: 'Guldkäften', krav: ['guldhaj', 50] },
+  { id: 'svartkaft', namn: 'Svarta käften', krav: ['mork', 8] },
+  { id: 'guldkaft', namn: 'Guldkäften', krav: ['guldhaj', 25] },
   { id: 'drake', namn: 'Drakgäddan', krav: ['saga', 'drakgaddan'] },
   { id: 'kung', namn: 'Sjökungen', krav: ['saga', 'sjokungen'] },
 ];

@@ -55,7 +55,7 @@ Spelet har fem världar, och servern ett eget objekt för varje (`server/LASMIG.
 knappar, en för varje värld med hur många som spelar där. Den valda världen följer med mellan sidorna.
 
 - **Översikt** visar hur många spelare och bottar som är inne i varje värld. **Spelare** säger var varje spelare är, och går att filtrera på värld. Ger man något till flera gäller det världen de är i, eller den man väljer.
-- **En spelares sida** visar världen som spelaren är i. En tabell har en spalt för varje värld hen har varit i: pengar, level där, arter, områden, spö, bete, båt, hink och akvarium, och
+- **En spelares sida** visar världen som spelaren är i. En tabell har en spalt för varje värld hen har varit i: pengar, level där, arter, områden, spö, bete, båt, hink, akvarium och fiskhandlarens nivå, och
   allt tillsammans. Servern får inte veta leveln i varje värld, så sidan räknar ut den som spelet gör (`XP` i `sida/ord.js`, `varldsXp` i `prototyp/profil.js`: ändra på båda ställena).
   Rutan Ge eller ta och fiskarna och arterna har egna knappar för världen, och börjar i den som spelaren är i. En gåva till en annan värld än den spelaren är i väntar tills hen är där. Skeppsbiljett ger en resa till en värld.
 - **Bottar:** varje värld har sina femton. Hur många som är inne, hur länge och dygnet gäller alla världar.

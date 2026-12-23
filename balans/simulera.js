@@ -178,7 +178,6 @@ function ev(om, spo, bete) {
 const N = +process.argv[2] || 5, FIL = process.env.FIL;      // FIL=namn.json sparar allt som spelarna fångade, köpte och tjänade
 function spela(utskrift) {
   const S = { kr: 0, t: 0, arter: new Set(), kombon: new Set(), xp: 0, spo: U.SPON[0], bat: U.BATAR[0], tagna: new Set(), beten: new Set([U.BETEN[0].id]), omr: new Set([HEM]), akv: [], logg: [], pokaler: {}, fangade: 0, vikt: 0, kg: 0, mott: {}, perArt: {}, sagoarter: {}, med: {}, batsaker: BATSAKER, batTid: {}, fisk: [], artTid: [], hink: [], bytLista: [], handlarNiva: [] };
-  if (VARLD) S.handlare = { poang: BR.NIVAER[BR.NIVAER.length - 1].fran, niva: BR.NIVAER.length - 1, sedd: BR.NIVAER.length - 1 };      // fiskhandlarens nivå följer med mellan världarna, och i slutet av Norden är han nästan alltid på den sista
   S.dag = Math.random() * 1e5 | 0;      // dagen i spelets klocka när man börjar, för regnet
   const OMRK = id => K.OMRADEN.find(o => o.id === id);
   const SPILL = 1.15;   // en vanlig spelare är inte perfekt: menyer, åka runt, titta på index

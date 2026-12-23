@@ -68,7 +68,7 @@ function utfall(tabell, antal, niva = 0, ny = 1) {
 //   dalig  = gånger så ofta blir det ett dåligt byte
 //   finare = gånger chansen att fisken är en nivå finare
 //   tur    = gånger chansen till ett fynd eller en skatt (hela med åtta fiskar)
-// S.handlare = { poang, niva, sedd }. sedd = den senaste nivån som spelaren har sett animationen för, så att den aldrig missas om spelet stängs mitt i
+// S.handlare = { poang, niva, sedd }, en egen i varje värld (EGET i sparning.js). sedd = den senaste nivån som spelaren har sett animationen för, så att den aldrig missas om spelet stängs mitt i
 const NIVAER = [
   { namn: 'Fiskhandlare', fran: 0, mer: 0, dalig: 1, finare: 1, tur: 1, hej: [] },
   { namn: 'Skeppare', fran: 30, mer: .03, dalig: .85, finare: 1.15, tur: 1.1, hej: ['Skepparen hälsar!', 'Välkommen ombord!'] },

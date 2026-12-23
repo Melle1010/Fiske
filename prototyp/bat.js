@@ -853,6 +853,7 @@ function ritaOverlay(t) {
   // bojarna och bommarna först, så att nattens hinna (dygn.js) hamnar på dem men inte på det som ska lysa eller synas tydligt
   if (window.Kuster) window.Kuster.rita(ctx, t, false);      // det som rör sig i kustområdena
   if (window.LIV) window.LIV.under(ctx, t, window.__bat);      // svanarna (liv.js)
+  for (const m of window.MARKEN || []) if (m.under) m.under(ctx, t, window.__bat);      // vattenfall, vrak och vulkan (varldar/fall.js och vrak.js)
   if (window.TWIST && window.TWIST.under) window.TWIST.under(ctx, t, window.__bat);      // det i världens eget påhitt som ska bli mörkt på natten (varldar/<id>/twist.js)
   ritaBojar(t);
   if (window.batRita) window.batRita(ctx, t);   // spärrar mellan områdena (omraden.js)
@@ -878,6 +879,7 @@ function ritaOverlay(t) {
   }
   ctx.globalAlpha = 1;
   if (window.RESA) window.RESA.rita(ctx, t);      // bryggan och skeppet till de andra världarna (resa.js)
+  for (const m of window.MARKEN || []) if (m.rita) m.rita(ctx, t, window.__bat);
   if (window.TWIST && window.TWIST.rita) window.TWIST.rita(ctx, t, window.__bat);      // och det som lyser eller ska synas tydligt på natten
   ritaVag(t);
   if (window.Boss) window.Boss.rita(ctx, t);     // en boss: skuggan i vattnet (boss.js)
@@ -886,6 +888,7 @@ function ritaOverlay(t) {
   if (fiske.fas === 'kastar' || fiske.fas === 'vantar' || fiske.fas === 'napp' || fiske.fas === 'drillar') ritaLinaOchFlote(t);
   if (fiske.fas === 'upp') ritaSiluett(t);
   if (fiske.fas === 'haj') window.Haj.rita2D(ctx, fiske.t, gubbeTillVarld, t);
+  for (const m of window.MARKEN || []) if (m.over) m.over(ctx, t, window.__bat);
   if (window.TWIST && window.TWIST.over) window.TWIST.over(ctx, t, window.__bat);      // och det som är ovanför båten
   if (window.LIV) window.LIV.over(ctx, t, window.__bat);      // måsarna och molnens skuggor
   if (window.VADER) window.VADER.rita(ctx, t, window.__bat);      // regnet

@@ -898,8 +898,11 @@ function uppdateraResan(t) {
 
 // ---------- världens eget påhitt (varldar/<id>/twist.js) ----------
 // TWIST.bygg3D(THREE, h) ger { uppdatera(t, h) }, byggs i lugn och ro medan man åker båt och ritas bara när man fiskar
-let twisten = null;
-function byggTwist() { const T = window.TWIST; if (twisten || !T || !T.bygg3D) return; twisten = T.bygg3D(THREE, { scene, kamera, speglad, plaska, prick, SOL, OGA, U, tona, natur, vatten, morker }) || { uppdatera() {} }; }
+let twisten = null;      // och vattenfallen, vraken och vulkanen (MARKEN, varldar/fall.js och vrak.js), som har samma krokar
+function byggTwist() {
+  if (twisten) return; const h = { scene, kamera, speglad, plaska, prick, SOL, OGA, U, tona, natur, vatten, morker, hojdVid: (x, y) => hojdVid(x, y) };
+  twisten = [window.TWIST, ...(window.MARKEN || [])].filter(T => T && T.bygg3D).map(T => T.bygg3D(THREE, h)).filter(Boolean);
+}
 
 // ---------- läge ----------
 const POV = { aktiv: false, tacker: false };
@@ -1249,7 +1252,7 @@ function uppdatera(t, dt) {
   }
   uppdateraAndra(t);                         // andra spelares båtar
   uppdateraResan(t);
-  if (twisten) twisten.uppdatera(t, { p, stod, fas });
+  if (twisten) for (const T of twisten) T.uppdatera(t, { p, stod, fas });
   // gubben ovanifrån syns bara högt upp
   const gk = fas === 'napp' || fas === 'upp' ? 'vantar' : fas === 'boss' ? 'drillar' : GUBBE[fas] ? fas : 'sitter';
   stallGubbe(gk);

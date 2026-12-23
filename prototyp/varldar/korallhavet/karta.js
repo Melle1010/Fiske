@@ -1,6 +1,9 @@
 // Områdena, startplatsen och bryggorna i Korallhavet (varldar/LASMIG.md). Kartan ritas av karta/varldar/korallhavet.py, och vattnets färg (nyans) läses härifrån.
 // passage = en punkt mitt i passagen från området i lasUpp.fran. Där ligger bommen, eller bojlinjen om boj är true.
 VARLD.lagg('korallhavet', {
+// Hur ovanliga arterna är (de som saknas är som i Norden, karta.js), och skyddet mot otur: efter så här många kast utan en ny art stiger chansen för de som fattas, och så många kast till för varje gång den blir en gång större (otur i app.js)
+vikt: { m: .05, l: .025 }, torka: [590, 5],
+svara: 'ko_barramundi ko_vinclown ko_kohorn ko_titantryckar ko_tvafargspapegoj ko_djavulsfisk ko_potatis ko_jobfisk ko_citronhaj ko_sadeloring ko_ravhaj ko_svardfisk ko_spegelpers ko_tradfisk ko_sadelclown ko_cigarrlapp',
 omraden: [
   { nr: 1, id: 'lagunen', varde: 1, nyans: '#0f93a0', namn: 'Lagunen', vatten: 'salt', kuster: 2,
     beskrivning: 'Lugnt, turkost vatten innanför revet, med vit sand och palmer. Här börjar man.' },

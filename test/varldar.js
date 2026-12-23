@@ -81,20 +81,20 @@ async function resa() {
     // Norden: sälj hinken, köp ett spö, lite av varje, och pengar till biljetten
     await s.evaluate(() => { const S = SPEL.S; Object.assign(S, { pengar: 1234567, totKg: 88, omraden: Object.fromEntries(OMRADEN.slice(1).map(o => [o.id, 1])), torka: 3, pokaler: { hemsjon: 5 } }); for (const a of ARTER.slice(0, 101)) S.idx[a.id] = { antal: 2, tyngst: 1, bast: 50, forst: 1, storlek: { normal: 2 }, look: { vanlig: 2 }, orig: { vanlig: 2 }, bastF: null }; S.hink.push({ uid: 7, sp: 'abborre', storlek: 'stor', look: 'mork', orig: 'vild', kg: 1.2, pris: 80, t: 1 }); utrustning.kop('glasfiber'); SPEL.spara(); location.reload(); });
     await s.waitForTimeout(500); await s.waitForFunction(() => window.RESA && window.__bat && window.__bat.klar); const fore = await sparat(), level = await s.evaluate(() => PROFIL.level);
-    assert(fore.pengar === 1234167 && !fore.varldar && !fore.varld, 'i Norden ser det sparade spelet ut som förut');
+    assert(fore.pengar === 1234567 - await s.evaluate(() => UTRUSTNING.spon[1].pris) && !fore.varldar && !fore.varld, 'i Norden ser det sparade spelet ut som förut');
     // köp biljetten på kortet
     await s.evaluate(() => { RESA.visa(); document.querySelector('.resa-kort [data-kop]').click(); }); await s.waitForFunction(() => window.VARLD && VARLD.id === 'nordamerika' && window.RESA && window.__bat && __bat.klar, null, { timeout: 20000 });
     let u = await s.evaluate(() => ({ kr: SPEL.S.pengar, hink: SPEL.S.hink.length, arter: Object.keys(SPEL.S.idx).length, spo: utrustning.spo().id, level: PROFIL.level, antal: ARTER.length, namn: SPEL.S.profil.namn }));
     assert(u.kr === 0 && u.hink === 0 && u.arter === 0 && u.spo.startsWith('na_'), 'en ny värld börjar från noll: ' + JSON.stringify(u)); assert(u.level === level, `leveln följer med (${level}, ${u.level})`); assert(u.namn === fore.profil.namn, 'namnet följer med');
     await s.evaluate(() => { SPEL.S.pengar = 777; SPEL.S.idx[ARTER[0].id] = { antal: 1, tyngst: 1, bast: 50, forst: 1, storlek: { normal: 1 }, look: { vanlig: 1 }, orig: { vanlig: 1 }, bastF: null }; SPEL.spara(); });
-    const borta = await sparat(); assert(borta.varld === 'nordamerika' && borta.pengar === 234167 && borta.idx.abborre && borta.varldar.nordamerika.pengar === 777, 'Norden ligger kvar överst i det sparade spelet');
+    const borta = await sparat(); assert(borta.varld === 'nordamerika' && borta.pengar === fore.pengar - 1e6 && borta.idx.abborre && borta.varldar.nordamerika.pengar === 777, 'Norden ligger kvar överst i det sparade spelet');
     // en gammal version av spelet, som inte känner till världarna, ska kunna läsa samma sparade spel: allt från Norden ligger där det alltid har legat
     for (const k of Object.keys(fore)) if (!['pengar', 'profil', 'varldsinfo', 'biljetter', 'akvTid', 'akvKassa', 'akvTjanat', 'batPlats', 'batUpp', 'batMott'].includes(k)) assert.deepStrictEqual(borta[k], fore[k], `${k} ska vara orört`);
     await s.waitForSelector('.resa-fest button'); await s.click('.resa-fest button');
     // indexet visar båda världarna, sedan hem igen
     await s.click('#flikar [data-v=index]'); assert((await s.$$('#idxVarldar button')).length === 2, 'en knapp per värld i indexet'); await s.click('#flikar [data-v=bat]');
     await s.evaluate(() => { RESA.visa(); document.querySelector('.resa-kort [data-res=norden]').click(); }); await s.waitForFunction(() => window.VARLD && VARLD.id === 'norden' && window.RESA && window.__bat && __bat.klar, null, { timeout: 20000 });
-    const hem = await sparat(); assert(!hem.varld || hem.varld === 'norden'); assert(hem.pengar === 234167 && hem.varldar.nordamerika.pengar === 777, 'pengarna i varje värld');
+    const hem = await sparat(); assert(!hem.varld || hem.varld === 'norden'); assert(hem.pengar === fore.pengar - 1e6 && hem.varldar.nordamerika.pengar === 777, 'pengarna i varje värld');
     for (const k of ['hink', 'idx', 'kombo', 'utr', 'omraden', 'pokaler', 'totKg', 'torka', 'uid']) assert.deepStrictEqual(hem[k], fore[k], `${k} efter resan`);
     u = await s.evaluate(() => ({ level: PROFIL.level, spo: utrustning.spo().id })); assert(u.spo === 'glasfiber' && u.level >= level, 'level och spö hemma igen');
     assert(!sidfel.length, 'fel på sidan:\n' + sidfel.join('\n')); console.log('✓ resan och det sparade spelet');

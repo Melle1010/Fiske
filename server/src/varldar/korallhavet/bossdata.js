@@ -1,11 +1,23 @@
 // Skapad av verktyg/bossar.mjs, ändra inte för hand. Bossarna och tiderna i ../prototyp/boss.js: id, namn och områdena där den kan dyka upp.
 export const BOSSAR = [
-  { id: 'ko_boss1', namn: 'Provbossen', omraden: ['lagunen'] },
+  { id: 'ko_havsjatten', namn: 'Havsjätten', omraden: ['oppnahavet', 'hajpasset', 'blahalet'] },
+  { id: 'ko_revkungen', namn: 'Revkungen', omraden: ['atollen', 'lagunen', 'mangroven', 'yttrerevet'] },
+  { id: 'ko_spjutkungen', namn: 'Spjutkungen', omraden: ['oppnahavet', 'yttrerevet', 'hajpasset'] },
+  { id: 'ko_lyktjatten', namn: 'Lyktjätten', omraden: ['djuphavsgraven', 'djuphavsbranten', 'blahalet'] },
 ];
 export const AUTO = { var: 3, timmar: 1.5 };
 // Sagofiskarna (../prototyp/saga.js) kan också vara boss: chansen varje hel timme, och hur länge den är kvar
 export const SAGOR = [
-  { id: 'ko_saga1', namn: 'Provsagan' },
+  { id: 'ko_korallkungen', namn: 'Korallkungen' },
+  { id: 'ko_parldrottningen', namn: 'Pärldrottningen' },
+  { id: 'ko_spokskutan', namn: 'Spökskutan' },
+  { id: 'ko_jadedraken', namn: 'Jadedraken' },
+  { id: 'ko_solfisken', namn: 'Solfisken' },
+  { id: 'ko_vagfursten', namn: 'Vågfursten' },
+  { id: 'ko_djupensdrottning', namn: 'Djupens drottning' },
+  { id: 'ko_krakfisken', namn: 'Krakfisken' },
+  { id: 'ko_urpansaren', namn: 'Urpansaren' },
+  { id: 'ko_ofisken', namn: 'Öfisken' },
 ];
 export const SAGA = { chans: 0.01, minuter: 10 };
 // Ställena i varje område: x,y i hundratal världsenheter, och efter kolonet numren på bottarnas fiskeställen (rutter.js) som det går att åka

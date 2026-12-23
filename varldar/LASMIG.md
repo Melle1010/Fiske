@@ -116,4 +116,4 @@ Ordningen är den man låser upp dem i. `arter` och `kr` är fiskekortets krav, 
 
 `varde` går från 1 i det första området till 3,2 (Nordamerika), 3,5 (Amazonas), 3,8 (Afrika) och 4,2 (Korallhavet) i det sista, och ändras när balansen provas.
 
-Fiskarna är fördelade så att man alltid kan låsa upp nästa område: räknar man ihop alla olika arter i de områden som är öppna, utom de mycket sällsynta (`m`) och legendariska (`l`), är de minst 1,5 gånger så många som nästa fiskekort kräver.
+Fiskarna är fördelade så att man alltid kan låsa upp nästa område: räknar man ihop alla olika arter i de områden som är öppna, utom de mycket sällsynta (`m`) och legendariska (`l`), är de minst 1,3 gånger så många som nästa fiskekort kräver.

@@ -274,7 +274,7 @@ function lyft(kust, grupp, lista, nu, faktor, chans = () => 1) {
 }
 // Skydd mot otur i de nya världarna: har man fiskat länge utan en ny art blir de man saknar vanligare och vanligare, tills en kommer.
 // S.torka = så många kast sedan den senaste nya arten. Börjar efter ungefär tre kvarts fiske. Syns inte i spelet. I Norden är det som det alltid har varit.
-const otur = () => VARLD.hemma ? 1 : 1 + Math.max(0, (S.torka || 0) - 160) / 26;
+const TORKA = VARLD.data.torka || [160, 26], otur = () => VARLD.hemma ? 1 : 1 + Math.max(0, (S.torka || 0) - TORKA[0]) / TORKA[1];
 // plats (valfri): fiskeplatsens nivå från platser.js, { tur, storlek, napp, kust }
 function rollCatch(omrade, spo, bete, plats) {
   const om = omrade && typeof omrade === 'object' ? omrade : OMRADEN[omrade];

@@ -1,11 +1,23 @@
 // Skapad av verktyg/bossar.mjs, ändra inte för hand. Bossarna och tiderna i ../prototyp/boss.js: id, namn och områdena där den kan dyka upp.
 export const BOSSAR = [
-  { id: 'af_boss1', namn: 'Provbossen', omraden: ['savannsjon'] },
+  { id: 'af_jattenilabborre', namn: 'Jättenilabborren', omraden: ['viktoriasjon', 'nilen', 'flodhastsjon'] },
+  { id: 'af_isgoliaten', namn: 'Isgoliaten', omraden: ['kongofloden'] },
+  { id: 'af_askmalen', namn: 'Åskmalen', omraden: ['nilen', 'flodhastsjon'] },
+  { id: 'af_urvundun', namn: 'Urvundun', omraden: ['zambezi', 'kongofloden'] },
 ];
 export const AUTO = { var: 3, timmar: 1.5 };
 // Sagofiskarna (../prototyp/saga.js) kan också vara boss: chansen varje hel timme, och hur länge den är kvar
 export const SAGOR = [
-  { id: 'af_saga1', namn: 'Provsagan' },
+  { id: 'af_mokele', namn: 'Mokele-mbembe' },
+  { id: 'af_inkanyamba', namn: 'Inkanyamba' },
+  { id: 'af_grootslang', namn: 'Grootslang' },
+  { id: 'af_faraofisken', namn: 'Faraofisken' },
+  { id: 'af_lejonkarpen', namn: 'Lejonkarpen' },
+  { id: 'af_flamingofisken', namn: 'Flamingofisken' },
+  { id: 'af_baobabmalen', namn: 'Baobabmalen' },
+  { id: 'af_lavafisken', namn: 'Lavafisken' },
+  { id: 'af_maskdansaren', namn: 'Maskdansaren' },
+  { id: 'af_anansi', namn: 'Anansi' },
 ];
 export const SAGA = { chans: 0.01, minuter: 10 };
 // Ställena i varje område: x,y i hundratal världsenheter, och efter kolonet numren på bottarnas fiskeställen (rutter.js) som det går att åka

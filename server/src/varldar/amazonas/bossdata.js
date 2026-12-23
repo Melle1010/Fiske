@@ -1,11 +1,23 @@
 // Skapad av verktyg/bossar.mjs, ändra inte för hand. Bossarna och tiderna i ../prototyp/boss.js: id, namn och områdena där den kan dyka upp.
 export const BOSSAR = [
-  { id: 'am_boss1', namn: 'Provbossen', omraden: ['flodbyn'] },
+  { id: 'am_kungsarapaima', namn: 'Kungsarapaiman', omraden: ['nackrossjon', 'flodmotet', 'lillalagunen'] },
+  { id: 'am_storpiraiba', namn: 'Storpiraíban', omraden: ['flodmotet', 'vitafloden', 'deltat'] },
+  { id: 'am_urelal', namn: 'Urelålen', omraden: ['skogen', 'svartafloden', 'flodbyn'] },
+  { id: 'am_jattepiraya', namn: 'Jättepirayan', omraden: ['pirayasjon', 'forsarna', 'vitafloden'] },
 ];
 export const AUTO = { var: 3, timmar: 1.5 };
 // Sagofiskarna (../prototyp/saga.js) kan också vara boss: chansen varje hel timme, och hur länge den är kvar
 export const SAGOR = [
-  { id: 'am_saga1', namn: 'Provsagan' },
+  { id: 'am_eldorado', namn: 'Eldoradofisken' },
+  { id: 'am_yacumama', namn: 'Yacumama' },
+  { id: 'am_curupira', namn: 'Curupiran' },
+  { id: 'am_iara', namn: 'Iaran' },
+  { id: 'am_boto', namn: 'Botofisken' },
+  { id: 'am_jaguar', namn: 'Jaguarfisken' },
+  { id: 'am_morfo', namn: 'Morfofisken' },
+  { id: 'am_ara', namn: 'Arafisken' },
+  { id: 'am_tempel', namn: 'Tempelfisken' },
+  { id: 'am_eldflugemal', namn: 'Eldflugemalen' },
 ];
 export const SAGA = { chans: 0.01, minuter: 10 };
 // Ställena i varje område: x,y i hundratal världsenheter, och efter kolonet numren på bottarnas fiskeställen (rutter.js) som det går att åka

@@ -19,7 +19,7 @@ const oppnaSjoar = () => (window.OMRADEN || []).filter(o => !window.UPPLASNING |
 function gor() {
   if (R.vilar(S(), Date.now()) || R.nej(S(), hjalp)) return null;
   const lista = S().hink.filter(f => R.tar(f, hjalp)), val = R.valj(lista, hjalp), { tagna } = val, bort = new Set(tagna.map(f => f.uid)), fore = S().hink, summa = tagna.reduce((s, f) => s + f.pris, 0);
-  const x = R.fisk(tagna, val.kvot, R.utbud(oppnaSjoar(), SP, T, F.niva), hjalp, lattare(), sp => !!S().idx[sp]?.orig?.kunglig), ny = F.skapaFisk(x.sp, x.storlek, x.look, x.orig);
+  const x = R.fisk(tagna, val.kvot, R.utbud(oppnaSjoar(), SP, T, F.niva, window.OVANLIG), hjalp, lattare(), sp => !!S().idx[sp]?.orig?.kunglig), ny = F.skapaFisk(x.sp, x.storlek, x.look, x.orig);
   ny.pris = x.pris; ny.omrade = x.omrade; ny.byte = 1;
   S().hink = [ny, ...fore.filter(f => !bort.has(f.uid))]; S().bytesTid = Date.now(); S().bytesVila = R.vila(summa, F.PER_MINUT(window.PROFIL ? window.PROFIL.varldslevel : 1));
   const nya = F.registrera(ny, 'byte');      // sparar också spelet

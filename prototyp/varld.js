@@ -74,6 +74,7 @@ V.klar = () => {
   window.dispatchEvent(new Event('varld-klar'));
 };
 // världens egna påhitt (twist.js) laddas sist, när kartan och 3D-vyn finns. index.html anropar den
-V.laddaTwist = () => { if (!hemma) document.write(`<script src="varldar/${nu.id}/twist.js${version}"><\/script>`); };
+// och före dem vattenfallen (data.fall), vraken och vulkanen (data.vrak, data.vulkan), som lägger sig i MARKEN och ritas av bat.js och pov3d.js
+V.laddaTwist = () => { if (!hemma) document.write([...(data.fall ? ['fall'] : []), ...(data.vrak || data.vulkan ? ['vrak'] : []), nu.id + '/twist'].map(f => `<script src="varldar/${f}.js${version}"><\/script>`).join('')); };
 if (dok) document.documentElement.dataset.varld = nu.id;      // så att css kan se skillnad
 })();

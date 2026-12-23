@@ -126,8 +126,7 @@ function finns(Q, i, r6, r7) {      // stimmet går i pulser, och det är glest 
   const g = i / Q.V.tat, p = g / 900, a = floor(p); if (a !== pulsA) { pulsA = a; puls0 = slump(a, Q.n + 7); puls1 = slump(a + 1, Q.n + 7) - puls0; } return r6 < .5 + .7 * (puls0 + puls1 * (p - a)) && r7 < min(1, .06 + g / 1500, .06 + (Q.stim - g) / 1500);
 }
 const djupet = r => r < .42 ? 0 : r < .78 ? 1 : 2, vagor = [], tre = [[], [], []];
-function under(ctx, t, b) {
-  const a = klamp(2 - b.zoom, 0, 1); if (a <= 0 || !b.redo) return; const T = tidNu(); let Q = null, bast = 1e9; for (const q of nuPassen(T)) { const W = vag(q.o), i = narmast(W, b.kam.x, b.kam.y)[2], d = hypot(W.x[i] - b.kam.x, W.y[i] - b.kam.y); if (d < bast) { bast = d; Q = q; } } if (!Q) return;      // den som är närmast
+function stimmet(ctx, t, b, Q, T, a) {
   // hur stor del av vägen syns?
   const V = Q.V, W = vag(Q.o), B = bredd(W, V), sk = b.skala, M = V.bred + 260, x0 = b.kam.x - b.W / 2 / sk - M, x1 = b.kam.x + b.W / 2 / sk + M, y0 = b.kam.y - b.CY / sk - M, y1 = b.kam.y + (b.H - b.CY) / sk + M; let i0 = -1, i1 = -1;
   for (let i = 0; i < W.n; i++) if (W.x[i] > x0 && W.x[i] < x1 && W.y[i] > y0 && W.y[i] < y1) { if (i0 < 0) i0 = i; i1 = i; } if (i0 < 0) return;
@@ -166,6 +165,39 @@ function under(ctx, t, b) {
     ctx.globalAlpha = a * e * .6 * sstep(0, .15, l) * (1 - l) ** 1.5; ctx.drawImage(ringen, q.x - q.ty * d - r, q.y + q.tx * d - r, r * 2, r * 2);
   }
   ctx.restore();
+}
+
+// ---------------- björnarna ----------------
+// När laxarna vandrar kommer björnarna ner till Laxfloden och ställer sig i vattenbrynet. De tittar efter fisk, sticker ner huvudet och får ibland upp en lax. Kommer en båt för nära går
+// de in i skogen, och de kommer tillbaka när den har åkt. bjorn.webp (twist/rita_bjorn.py): åtta bilder när den går, nio när den tittar från höger till vänster, och sju när den tar en lax
+const BJORNAR = [[2820, 20560, -.39, .125], [4713, 20943, -3.05, .154], [4227, 19687, -2.14, .24], [2985, 18822, -.03, .327], [3878, 16719, .55, .51], [5577, 16705, -2.92, .587], [5338, 13914, 3.03, .808], [3823, 13891, -.07, .827], [4525, 12687, 1.24, .894]]      // x, y, åt vilket håll vattnet är, och hur långt fram på vägen (twist/bjornplatser.js)
+  .map(([x, y, h, s], nr) => ({ nr, x, y, h, s, r: h, u: 0, mal: 0, gang: 0, sist: -1, kom: 0 }));
+const BJORN = 212, BW = 160, BH = 90, GANG = 165, SKRAMD = 640; let bjornbild = null, bjornredo = false;      // hur bred bilden är, hur långt de går upp ur skogen, och hur nära en båt får komma, i världsenheter
+function bjornarna(ctx, t, b, Q, T, a) {
+  if (!bjornbild) { bjornbild = new Image(); bjornbild.onload = () => bjornredo = true; bjornbild.src = window.VARLD.bild('twist/bjorn.webp'); } if (!bjornredo || !window.KartNatur.klar) return; if (!moln) smatt();
+  const fram = huvud(Q, T), sk = b.skala, x0 = b.kam.x - b.W / 2 / sk - 200, x1 = b.kam.x + b.W / 2 / sk + 200, y0 = b.kam.y - b.CY / sk - 200, y1 = b.kam.y + (b.H - b.CY) / sk + 200, LJ = window.KartNatur.LJ; ctx.save(); ctx.imageSmoothingQuality = 'high';
+  for (const q of BJORNAR) {
+    if (q.x < x0 || q.x > x1 || q.y < y0 || q.y > y1) continue; const s = q.s * Q.L, har = slump(q.nr * 13 + 5, Q.n) < .6 && fram > s + 300 + 900 * slump(q.nr, Q.n + 1) && fram - Q.stim < s - 500, mal = har && hypot(b.bat.x - q.x, b.bat.y - q.y) > SKRAMD + (q.mal ? 0 : 160) ? 1 : 0, dt = q.sist < 0 || t < q.sist || t - q.sist > 2 ? 99 : min(t - q.sist, .1); q.sist = t; q.mal = mal; let gar = false;
+    if (dt > 1) { q.u = mal; q.r = q.h; q.kom = -99; }      // var den redan där när man kom står den där
+    else if (lugnt) q.u = klamp(q.u + (mal ? dt : -dt) * .7, 0, 1);
+    else if (mal !== q.u) {      // den vänder sig åt rätt håll och går dit
+      const vill = mal ? q.h : q.h + PI, dv = atan2(sin(vill - q.r), cos(vill - q.r)), v = klamp(dv, -1.5 * dt, 1.5 * dt), fart = 62 * max(0, 1 - abs(dv) * 1.1); q.r += v; q.kom = t; gar = true; q.u = klamp(q.u + (mal ? 1 : -1) * fart * dt / GANG, 0, 1); q.gang = (q.gang + (fart * dt + abs(v) * 34) / 84) % 1;
+    } else if (!mal) q.r = q.h;
+    const syn = sstep(.06, .42, q.u); if (syn < .01) continue; const ut = (q.u - 1) * GANG - 34, x = q.x + cos(q.h) * ut, y = q.y + sin(q.h) * ut, c = cos(q.r), si = sin(q.r), tt = T / 1000 + slump(q.nr, 3) * 60, nr = floor(tt / 17), k = min(tt - nr * 17, t - q.kom) - 10, tar = slump(nr * 7 + q.nr, 9) < .55; let i0, i1, f = 0, plums = -1;      // var sjuttonde sekund försöker den ta en lax
+    if (gar) { const g = q.gang * 8; i0 = floor(g) % 8; i1 = (i0 + 1) % 8; f = g % 1; }      // mellan två bilder tonas de ihop
+    else if (lugnt || k < 0) { const g = lugnt ? 4 : klamp(4 + 3.9 * sin(tt * .42 + q.nr) * sstep(0, 1.6, k + 10) * sstep(0, 1.6, -k), 0, 7.99); i0 = 8 + floor(g); i1 = i0 + 1; f = g % 1; }
+    else { const g = k < .7 ? k / .7 * 3 : k < 2 ? 3 : tar ? min(6, 3 + (k - 2) / .3) * sstep(7, 6.4, k) : max(0, 3 - (k - 2) / .25), n = min(5, floor(g)); i0 = 17 + n; i1 = i0 + 1; f = g - n; if (tar && k > 6.4 || !tar && g <= 0) { i0 = i1 = 12; f = 0; } if (k > .45 && k < 2.6) plums = (k - .45) / 2.15; }
+    const hh = BJORN * BH / BW, bild = i => ctx.drawImage(bjornbild, i % 8 * BW, (i >> 3) * BH, BW, BH, -BJORN / 2, -hh / 2, BJORN, hh), ring = (fr, sida, r, al) => { ctx.globalAlpha = a * al; ctx.drawImage(ringen, x + c * fr - si * sida - r, y + si * fr + c * sida - r, r * 2, r * 2); };
+    ctx.save(); ctx.globalAlpha = a * syn * .8 * min(1, .3 + LJ.styrka * .7); ctx.translate(x + LJ.skd[0] * 1.5, y + LJ.skd[1] * 1.5); ctx.rotate(q.r); ctx.drawImage(moln, -BJORN * .54, -hh * .5, BJORN * 1.04, hh); ctx.restore();
+    if (!gar && !lugnt) for (let n = 0; n < 2; n++) { const l = (tt / 3.4 + n * .5) % 1; ring(50, n ? 36 : -36, mix(18, 58, l), .4 * sin(l * PI)); }      // vattnet rör sig runt framtassarna
+    if (plums >= 0) for (const n of [0, .3]) { const l = (plums - n) / .7; if (l > 0 && l < 1) ring(80, 0, mix(14, 95, 1 - (1 - l) ** 1.8), .85 * (1 - l)); }
+    ctx.translate(x, y); ctx.rotate(q.r); ctx.globalAlpha = a * syn; bild(i0); if (f > .02) { ctx.globalAlpha = a * syn * f; bild(i1); } ctx.rotate(-q.r); ctx.translate(-x, -y);
+  }
+  ctx.restore();
+}
+function under(ctx, t, b) {
+  const a = klamp(2 - b.zoom, 0, 1); if (a <= 0 || !b.redo) return; const T = tidNu(); let Q = null, bast = 1e9; for (const q of nuPassen(T)) { const W = vag(q.o), i = narmast(W, b.kam.x, b.kam.y)[2], d = hypot(W.x[i] - b.kam.x, W.y[i] - b.kam.y); if (d < bast) { bast = d; Q = q; } } if (!Q) return;      // den som är närmast
+  stimmet(ctx, t, b, Q, T, a); if (Q.o === 'laxfloden') bjornarna(ctx, t, b, Q, T, a);
 }
 
 // ---------------- fiskarna i 3D-vyn ----------------
@@ -259,5 +291,5 @@ function nu() {
   return { nu: nuPassen(T).map(kort), sedan: sedan.sort((a, b) => a.omMinuter - b.omMinuter) };
 }
 
-window.TWIST = { vikt, plats, under, bygg3D, prova, nu, VANDRINGAR, VAGAR, HALVOR, passet, tidNu, vandringVid, PASS, VARV };
+window.TWIST = { vikt, plats, under, bygg3D, prova, nu, VANDRINGAR, VAGAR, HALVOR, passet, tidNu, vandringVid, PASS, VARV, BJORNAR };
 })();

@@ -9,7 +9,7 @@ omraden: [
     passage: [15500, 20000], lasUpp: { fran: 'flodbyn', arter: 5, kr: 250 } },
   { nr: 3, id: 'svartafloden', varde: 1.15, nyans: '#17120c', namn: 'Svarta floden', vatten: 'söt', kuster: 3,
     beskrivning: 'Vattnet är svart som te men alldeles klart. Hundratals långsmala öar.',
-    passage: [18800, 14800], lasUpp: { fran: 'flodbyn', arter: 10, kr: 2000 } },
+    passage: [19100, 14920], lasUpp: { fran: 'flodbyn', arter: 10, kr: 2000 } },
   { nr: 4, id: 'nackrossjon', varde: 1.35, nyans: '#1d4a38', namn: 'Näckrossjön', vatten: 'söt', kuster: 1,
     beskrivning: 'Grund sjö med jättenäckrosor, stora som bord. Mycket gömmer sig under bladen.',
     passage: [20700, 19600], lasUpp: { fran: 'flodbyn', arter: 17, kr: 7000 } },
@@ -36,7 +36,7 @@ omraden: [
     passage: [32600, 14800], lasUpp: { fran: 'flodmotet', arter: 93, kr: 1100000, bat: 'am_bat5' } },
   { nr: 12, id: 'atlantkusten', varde: 3.5, nyans: '#0c5688', namn: 'Atlantkusten', vatten: 'salt', kuster: 3,
     beskrivning: 'Havet utanför flodens mynning, med palmstränder i norr och söder.',
-    passage: [38000, 14800], lasUpp: { fran: 'deltat', arter: 106, kr: 1900000, bat: 'am_bat5', boj: true } },
+    passage: [38600, 14800], lasUpp: { fran: 'deltat', arter: 106, kr: 1900000, bat: 'am_bat5', boj: true } },
 ],
 start: { x: 17600, y: 17000 },
 // (x, y) = där bryggan möter land, v = åt vilket håll den går ut. Vid den med sista ligger skeppet till nästa värld

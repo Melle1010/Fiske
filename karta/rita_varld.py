@@ -8,7 +8,7 @@
 # Allt räknas i karta.png:s upplösning (1 px = 20 världsenheter). Alla mått som skickas in är i TUSENTAL världsenheter: (14.5, 11.2) är x 14500, y 11200.
 # Vattnet är ett fält F: ungefär hur långt det är till stranden, plus i vattnet och minus på land. Sjöar, floder och hav läggs ihop i fältet, öar tas bort
 # ur det, och bruset som läggs på flyttar strandlinjen så att den får uddar och vikar. Kartan är vatten där F > 0.
-import importlib.util, json, math, os, random, subprocess, sys
+import heapq, importlib.util, json, math, os, random, subprocess, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from scipy import ndimage
@@ -226,7 +226,74 @@ class Varld:
 
     def dela(s, fron):
         """Delar vattnet i områden. fron = { id: (x, y) } en punkt i varje. Gränserna är bommarna och bojlinjerna, så ett område som går att nå en annan
-        väg hänger ihop med något annat och ger ett fel här. Vatten som båten inte når blir land."""
+        väg hänger ihop med något annat och ger ett fel här. Vatten som båten inte når blir land. Där öarna ligger så tätt att båten inte kommer fram till
+        en del av ett område öppnas en farled mellan dem."""
+        for _ in range(5):
+            s.fel = []
+            s._dela(fron)
+            if s.fel or not s._farleder():
+                break
+
+    def _farleder(s):
+        """Öppnar smala ställen (i fältet F) så att båten når allt vatten i varje område. Ger hur många ställen det blev."""
+        R, bred, antal, punkter = 2, KANT + 45, 0, np.ones((s.H, s.W), bool)
+        for i in range(1, len(s.OMR) + 1):
+            mitt = (s.omr == i) & s.vatten_
+            ys, xs = np.nonzero(mitt)
+            if not len(ys):
+                continue
+            y0, y1, x0, x1 = max(0, ys.min() - 20), min(s.H, ys.max() + 20), max(0, xs.min() - 20), min(s.W, xs.max() + 20)
+            q = (slice(y0, y1), slice(x0, x1))
+            D, andra = s.D[q], (s.omr[q] != i) & s.vatten_[q]
+            lab, n = ndimage.label((s.omr[q] == i) & (D >= KANT + 15))
+            if n < 2:
+                continue
+            nrs = np.arange(1, n + 1)
+            stor, djup = ndimage.sum(lab > 0, lab, nrs), ndimage.maximum(D, lab, nrs)
+            hem = int(np.argmax(stor)) + 1
+            olasta = [k for k in nrs if k != hem and (stor[k - 1] > 260 or djup[k - 1] > 230)]
+            if not olasta:
+                continue
+            # billigaste vägen från det stora vattnet: hellre genom smala sund än över öar, och aldrig nära ett annat område
+            forbjudet = ((s.omr[q] != i) | (ndimage.distance_transform_edt(~andra) * VE < 260 if andra.any() else False))[::R, ::R]
+            d, dst = D[::R, ::R], s.Dstor[q][::R, ::R]
+            kost = np.where(d >= KANT + 15, .15, np.where(d > 0, 1 + (KANT - d) / 90, 5 - d / 40)) + np.where((dst < 40), 12, 0)
+            h, w = d.shape
+            avst, fran, ko = np.full(h * w, 1e18), np.full(h * w, -1, np.int64), []
+            kl, fl, lb = kost.ravel(), forbjudet.ravel(), lab[::R, ::R].ravel()
+            for a in np.nonzero(lb == hem)[0]:
+                avst[a] = 0
+            kant = np.nonzero((lb == hem) & (ndimage.minimum_filter((lab[::R, ::R] == hem).astype(np.uint8), 3).ravel() == 0))[0]
+            ko = [(0.0, int(a)) for a in kant]
+            kvar = set(olasta)
+            traff = {}
+            while ko and kvar:
+                a, c = heapq.heappop(ko)
+                if a > avst[c]:
+                    continue
+                if lb[c] in kvar:
+                    kvar.discard(lb[c])
+                    traff[lb[c]] = c
+                y, x = divmod(c, w)
+                for dy, dx, l in ((0, 1, 1), (0, -1, 1), (1, 0, 1), (-1, 0, 1), (1, 1, 1.42), (1, -1, 1.42), (-1, 1, 1.42), (-1, -1, 1.42)):
+                    if 0 <= y + dy < h and 0 <= x + dx < w:
+                        e = c + dy * w + dx
+                        if not fl[e] and a + kl[e] * l < avst[e]:
+                            avst[e], fran[e] = a + kl[e] * l, c
+                            heapq.heappush(ko, (avst[e], e))
+            for c in traff.values():
+                antal += 1
+                while c >= 0:
+                    y, x = divmod(int(c), w)
+                    if d[y, x] < bred:
+                        punkter[y0 + y * R, x0 + x * R] = False
+                    c = fran[c]
+        if antal:
+            print(f"öppnade {antal} farleder")
+            s.F = np.maximum(s.F, (bred + 25 + s.brus(500, 777, 3) * 18 - ndimage.distance_transform_edt(punkter) * VE).astype(np.float32))
+        return antal
+
+    def _dela(s, fron):
         vatten = ndimage.gaussian_filter((s.F > 0).astype(np.float32), 1.1) > .5
         d0, nr = ndimage.distance_transform_edt(vatten), 600 // VE
 

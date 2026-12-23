@@ -36,6 +36,11 @@ export async function iTradar(lista, starta, antal = +process.env.TRADAR || 4) {
   const ut = []; let i = 0; await Promise.all(Array.from({ length: antal }, async () => { while (i < lista.length) { const k = i++; ut[k] = await new Promise((ja, nej) => starta(lista[k]).on('message', ja).on('error', nej)); } })); return ut;
 }
 
+// Bryggorna och skeppen i en annan värld, som spelet räknar dem (batHinder i prototyp/resa.js). SKEPPEN: strecken på kartan där inget annat får ligga
+const BRYGGOR = HEMMA ? [] : VARLDEN.data.bryggor.map(b => ({ ...b, sx: b.x + Math.cos(b.v) * 605, sy: b.y + Math.sin(b.v) * 605, c: Math.cos(b.v), s: Math.sin(b.v) }));
+export const SKEPPEN = BRYGGOR.flatMap(b => [[b.x, b.y, b.sx, b.sy], [b.sx - b.s * 625, b.sy + b.c * 625, b.sx + b.s * 625, b.sy - b.c * 625]]);
+const skepp = (x, y) => { let m = 1e9; for (const b of BRYGGOR) { const dx = x - b.sx, dy = y - b.sy; m = Math.min(m, Math.hypot(Math.max(0, Math.abs(dx * b.s - dy * b.c) - 505), dx * b.c + dy * b.s) - 165); } return m; };
+
 // gråskalebilder med 1 eller 8 bitar per pixel -> { w, h, px }
 export function las(namn) {
   const f = fs.readFileSync(new URL((HEMMA ? 'img/' : `img/varldar/${VARLD}/`) + namn, PROTOTYP)), idat = []; let w, h, bitar;
@@ -83,7 +88,7 @@ export function strandfalt() {
     const gx = Math.max(0, Math.min(w - 1.001, x / VE - .5)), gy = Math.max(0, Math.min(h - 1.001, y / VE - .5)), ix = gx | 0, iy = gy | 0, fx = gx - ix, fy = gy - iy, i = iy * w + ix;
     return (D[i] * (1 - fx) + D[i + 1] * fx) * (1 - fy) + (D[i + w] * (1 - fx) + D[i + w + 1] * fx) * fy;
   };
-  return { bredd: w * VE, hojd: h * VE, strand, fritt: (x, y) => Math.min(strand(x, y), x - BARR, w * VE - BARR - x, y - BARR, h * VE - BARR - y) };
+  return { bredd: w * VE, hojd: h * VE, strand, fritt: (x, y) => Math.min(strand(x, y), x - BARR, w * VE - BARR - x, y - BARR, h * VE - BARR - y, HEMMA ? 1e9 : skepp(x, y)) };
 }
 
 // vilket område en plats ligger i: 0 = Hemsjön … 7 = Havet
@@ -103,7 +108,7 @@ export function nabart(o, fritt, omrade, R = 50) {
     const i = ko.pop(), x = i % GB, y = (i / GB) | 0;
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const a = x + dx, b = y + dy, j = b * GB + a; if (a < 0 || b < 0 || a >= GB || b >= GH || nar[j]) continue;
-      const wx = (a + .5) * R, wy = (b + .5) * R; if (fritt(wx, wy) < 60 || !ok.has(omrade(wx, wy))) continue;
+      const wx = (a + .5) * R, wy = (b + .5) * R; if (fritt(wx, wy) < (HEMMA ? 60 : KANT) || !ok.has(omrade(wx, wy))) continue;
       nar[j] = 1; ko.push(j);
     }
   }

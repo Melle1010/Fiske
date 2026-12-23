@@ -32,7 +32,7 @@ const platser = OMR.map((namn, o) => {
   function letaStallen(OPPET, vag) {
     const kand = [];
     for (let y = KARTKANT; y <= hojd - KARTKANT; y += 100) for (let x = KARTKANT; x <= bredd - KARTKANT; x += 100) {
-      if (omrade(x, y) !== o || !(strand(x, y) > OPPET) || !inne(x, y, OPPET, o)) continue;
+      if (omrade(x, y) !== o || !(strand(x, y) > OPPET) || !HEMMA && fritt(x, y) < OPPET || !inne(x, y, OPPET, o)) continue;
       if (HEMMA ? o >= MED_VAG || vagar([x, y], o).length : nar[Math.floor(y / 50) * bredd / 50 + Math.floor(x / 50)] && (!vag || !nod.length || vagar([x, y], o).length)) kand.push([x, y]);
     }
     return kand;

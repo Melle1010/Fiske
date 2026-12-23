@@ -34,6 +34,8 @@ Varje fil anropar `VARLD.lagg('<id>', { ... })`. De laddas i den här ordningen,
 
 Bilderna ligger i `prototyp/img/varldar/<id>/` (`VARLD.bild('karta.png')`): `karta.png`, `terrang.png`, `vatten.png`, `nyans.png`, `omraden.png` (områdets nr × 15), `kort.webp` (vykortet, 640 × 420), `fisk/<artens id>.webp` (560 bred), `saga/<id>.webp` (560) och `saga/<id>-stor.webp` (1200), `boss/<id>.webp`, `-2`, `-3`, `spon/`, `beten/`, `gubbe/spo/<spöets id>-<siktar|kastar|vantar|drillar>.webp`, `sjo/<område>.webp`, `pokal/<område>.webp`.
 
+Hur kartbilderna ritas, vad kanalerna i dem betyder i varje värld och vad som ska köras när en karta har ändrats står i `karta/LASMIG.md`.
+
 ## Regler
 
 - **Id:n är för alltid.** De ligger i spelarnas sparade spel. Alla nya börjar på världens tecken (`na_`, `am_`, `af_`, `ko_`), med små bokstäver a–z, siffror och `_`. Spön, beten och båtar heter `na_spo1`, `na_bete1`, `na_bat1` och uppåt, i den ordning man köper dem. Ingen art finns i två världar, och ingen finns redan i Norden (kontrolleras på det latinska namnet).

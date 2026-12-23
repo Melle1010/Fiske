@@ -78,7 +78,10 @@ const DEL = {
     // skeppsbiljetten: kommer fram var spelaren än är
     await s.selectOption('#gBil', 'korallhavet'); await tryck('Skeppsbiljett', 'Ge'); await svar('Skickat till Savannfararen'); assert.deepStrictEqual(await fram(vera, 5), { typ: 'biljett', till: 'korallhavet' }); await text('Skeppsbiljett till Korallhavet');
     // spelaren åker till Norden: sidan följer med, och gåvan kommer fram där
+    // det Melvin håller på att skriva finns kvar, men listorna är från den nya världen
+    await varld('Afrika'); await s.fill('#sAnt', 'Vill ha en egen flagga'); await s.fill('#gKr', '4321');
     vera.ws.close(); await vanta(250); const hemma = await spelare('Savannfararen', 24, [11500, 13000, 0, 0, 0, 'fiskebat'], jag(1, 'Savannfararen', iNorden)); assert.deepStrictEqual(await fram(hemma, 1), { typ: 'pengar', antal: 777, varld: 'norden' }); await s.waitForFunction(() => [...document.querySelectorAll('.varldar button')].some(b => b.textContent === 'Norden (är här)'), null, { timeout: 12000 }); assert.strictEqual((await kors('Var där senast'))[0], 'Är där nu'); assert.match(await s.locator('#delkarta').innerText(), /Hemsjön/);
+    assert.deepStrictEqual([await s.inputValue('#sAnt'), await s.inputValue('#gKr')], ['Vill ha en egen flagga', '4321']); assert.match(await s.locator('#gSak').innerText(), /Mahognybåten/); assert((await s.locator('#gOmr').innerText()).includes(SPEL.norden.omr.at(-1)[1]));
     hemma.ws.close(); await vanta(250); await vera.koppla(); await vanta(300);
 
     // ---------- kartan: en värld i taget ----------
@@ -116,6 +119,8 @@ const DEL = {
     await ga('logg'); await text('Fångade Stor fläckig vild gädda'); const L = await vy(); for (const t of ['Startade för alla: Snabbare napp 50 % i Afrika i 60 min', 'Köpte skeppsbiljetten till Afrika för 9 000 kr', 'Åkte från Norden till Afrika', 'Fångade Stor giraffmönstrad ökenfödd', 'i kustområdet Zebraviken', 'Fiskade upp kustområdet Zebraviken (zebrarandig)', 'Köpte ' + namnet('afrika', 'spo', 'af_spo3') + ' för 900 kr', 'Papyruskärret', 'Afrika']) assert(L.includes(t), t + '\n' + L.slice(0, 3000));
     assert.match(await rad('giraffmönstrad ökenfödd').first().innerText(), /Afrika/); assert(!/Norden|Afrika/.test(await rad('fläckig vild gädda').innerText()), 'i Norden står ingen värld'); await bild('logg');
     await s.getByRole('button', { name: 'Bara det viktigaste' }).click(); await text('Fick världspokalen för alla arter i Afrika'); assert.match(await vy(), /Åkte från Norden till Afrika/); await bild('logg-viktigt');
+    // en enda bokstav passar på hundratals arter i alla världar, och hittar ändå det som bara finns i Afrika
+    await s.locator('#vy input[id$=LSok]').fill('r'); await vanta(1500); await text('Papyruskärret'); assert((await rad('giraffmönstrad ökenfödd').count()) > 0); await s.locator('#vy input[id$=LSok]').fill('');
 
     // ---------- statistiken ----------
     await ga('statistik'); await text('Vad spelarna har'); await s.waitForFunction(() => /Bryggpelle/.test(document.getElementById('vy').innerText)); { const t = s.locator('.spalter > div', { has: s.locator('h3:text-is("Värld")') }); assert.deepStrictEqual((await t.locator('tbody tr').allInnerTexts()).map(r => r.split(/\s*\t\s*/)), [['Norden', '2'], ['Nordamerika', '0'], ['Amazonas', '0'], ['Afrika', '1'], ['Korallhavet', '1']]); }
@@ -141,7 +146,14 @@ const DEL = {
     // men det går att titta på dem
     await ga('karta'); await s.getByRole('button', { name: 'Visa världarna som inte är klara' }).click(); assert.deepStrictEqual(await varldar(), ['Norden (1)', 'Nordamerika (0)', 'Amazonas (0)', 'Afrika (0)', 'Korallhavet (0)']); await varld('Korallhavet'); await text('Ingen spelare är i Korallhavet'); assert.strictEqual(await s.locator('.karta .sjo').count(), 16); await vanta(200); await bild('korallhavet');
     await ga('bottar'); await text('Bottar'); assert.strictEqual(await s.locator('.varldar:visible').count(), 1); await ga('karta'); await s.getByRole('button', { name: 'Göm världarna' }).click(); await s.waitForFunction(() => !document.getElementById('vy').inert && [...document.querySelectorAll('.sjo')].some(e => e.textContent === 'Hemsjön')); await inget('bottar');
-    assert(fragor.filter(k => k.gor !== 'lage').every(k => !k.varld)); await H.slut();
+    assert(fragor.filter(k => k.gor !== 'lage').every(k => !k.varld));
+    // en värld kommer till medan Melvin fyller i något: valen finns kvar, listorna hör till världen som är vald, och det som redan är startat kryssas inte i igen
+    const inne = async (namn, v, bat) => { const [x, y] = await plats(v); return spelare(namn, 5, [x, y, 0, 0, 0, bat], jag(20 + namn.length, namn, { kan: 16, version: VERSION, level: 5 }), v); }, dyker = async namn => s.waitForFunction(namn => [...document.querySelectorAll('#mVarld option, #evVarld option')].some(o => o.textContent.includes(namn)), namn, { timeout: 15000 });
+    await inne('Niagaran', 'nordamerika', SPEL.nordamerika.bat[0][0]); await ga('event'); await dyker('Nordamerika'); await s.check('#evnapp'); await s.getByRole('button', { name: 'Starta ikryssade' }).click(); await svar('Startat för alla spelare'); assert(!(await s.isChecked('#evnapp')));
+    const boss = SPEL.nordamerika.boss.at(-1)[0], sjo = SPEL.nordamerika.omr[1][0]; await s.selectOption('#evVarld', 'nordamerika'); await s.selectOption('#evbossB', boss); await s.selectOption('#evbossO', sjo); await s.fill('#evbossT', '45'); await s.check('#evboss');
+    await inne('Zebran', 'afrika', SPEL.afrika.bat[0][0]); await dyker('Afrika'); assert.deepStrictEqual(await s.evaluate(() => ['evVarld', 'evbossB', 'evbossO', 'evbossT'].map(id => document.getElementById(id).value)), ['nordamerika', boss, sjo, '45']); assert.strictEqual(await s.locator('#evbossB optgroup').count(), 2); assert(await s.isChecked('#evboss')); assert(!(await s.isChecked('#evnapp')), 'redan startat');
+    await ga('spelare'); await s.waitForSelector('#mVarld'); await s.selectOption('#mVarld', 'afrika'); await s.selectOption('#mOmr', SPEL.afrika.omr[3][0]); await s.fill('#mKr', '321'); await inne('Pirayan', 'amazonas', SPEL.amazonas.bat[0][0]); await dyker('Amazonas');
+    assert.deepStrictEqual(await s.evaluate(() => ['mVarld', 'mOmr', 'mKr'].map(id => document.getElementById(id).value)), ['afrika', SPEL.afrika.omr[3][0], '321']); assert.match(await s.locator('#mSak').innerText(), /Segeldhow/); await H.slut();
   },
 
   async gammal() {

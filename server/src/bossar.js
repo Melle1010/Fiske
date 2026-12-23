@@ -18,7 +18,7 @@ export const UTAN_NIVA = 2;                        // ett event som saknar nivå
 // bossen som kommer av sig själv i passet som t ligger i, eller null när ingen är framme (auto i boss.js)
 export function auto(t, V = NORDEN) {
   const { BOSSAR } = V, pass = Math.floor(t / VAR), start = pass * VAR, slut = start + TIM; if (t >= slut || !BOSSAR.length) return null;
-  const b = BOSSAR[pass % BOSSAR.length], omrade = b.omraden[Math.floor(pass / BOSSAR.length) % b.omraden.length];
+  const b = BOSSAR[(8 % BOSSAR.length ? pass : pass + Math.floor(pass / 8)) % BOSSAR.length], omrade = b.omraden[Math.floor(pass / BOSSAR.length) % b.omraden.length];
   return { boss: b.id, niva: autoNiva(pass), omrade, start, slut, fro: b.id + new Date(start).toISOString() };
 }
 // sagofisken som har kommit av sig själv, eller null (autoSaga i boss.js). Varje hel timme är chansen 1 %

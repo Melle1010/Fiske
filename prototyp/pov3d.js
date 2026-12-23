@@ -416,7 +416,7 @@ const batNyckel = bn => { const st = egenStil(); return bn.bild + (st ? '|' + st
 const bildTex = im => { const t = new THREE.Texture(im); t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true; return t; };
 const sidor = new Map();                    // bilden av båtens sida, en för varje färg och mönster
 function sidTex(typ, stil) {
-  const malning = (window.BAT3D.sorten(typ) || {}).malning; if (stil.farg === 'original' && stil.monster === 'inget' && !malning) return null;
+  const malning = ((window.UTRUSTNING.hitta('bat', typ) || {}).bygg || {}).malning; if (stil.farg === 'original' && stil.monster === 'inget' && !malning) return null;
   const k = typ + '|' + stil.farg + '|' + stil.monster; let t = sidor.get(k); if (t) return t;
   const c = document.createElement('canvas'), f = BS.FARGER.find(x => x.id === stil.farg); c.width = 1024; c.height = 125; BS.ritaSida(c.getContext('2d'), 1024, 125, f, stil.monster, BS.ORIGINAL_M[typ], malning);
   t = new THREE.CanvasTexture(c); t.premultiplyAlpha = true; t.anisotropy = 4; t.userData.blank = f.yta ? f.yta[0] : 0;

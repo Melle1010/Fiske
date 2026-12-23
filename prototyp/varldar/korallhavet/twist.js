@@ -76,7 +76,7 @@ const rikt = (q, t) => { const [a, b] = plats(q, t - .1), [c, d] = plats(q, t + 
 
 // ---------------- bilderna ----------------
 let ark = null, redo = false, sken = null, svart = null, bla = null; const duk = (farg, styrka, f) => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); for (let k = 0; k <= 10; k++) g.addColorStop(k / 10, `rgba(${farg},${(styrka * (1 - sstep(f, 1, k / 10))).toFixed(3)})`); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return c; };
-function framme() { if (!ark) { ark = new Image(); ark.onload = () => { sken = duk('60,190,255', .5, 0); svart = duk('2,10,34', .62, .1); bla = duk('120,240,255', .85, 0); redo = true; }; ark.src = window.VARLD.bild('twist/ljus.webp'); } return redo; }
+function framme() { if (!ark) { ark = new Image(); ark.onload = () => { sken = duk('60,190,255', .5, 0); svart = duk('2,10,34', .62, .1); bla = duk('120,240,255', .85, 0); redo = true; }; ark.onerror = () => setTimeout(() => { ark = null; }, 5000); ark.src = window.VARLD.bild('twist/ljus.webp'); } return redo; }
 let K = 1, ME = 0, MF = 0;      // skärmen: skala och var kartans nollpunkt är. Att sätta matrisen själv är snabbare än save och restore för varje prick
 const skarm = ctx => { const m = ctx.getTransform(); K = m.a; ME = m.e; MF = m.f; return m; };
 function bild(ctx, namn, i, x, y, h, k, a) { if (a < .012) return; const A = ARK[namn], w = A[0], v = A[1], [sx, sy] = A[2 + i], c = cos(h) * k * 2 * K, s = sin(h) * k * 2 * K; ctx.setTransform(c, s, -s, c, K * x + ME, K * y + MF); ctx.globalAlpha = min(1, a); ctx.drawImage(ark, sx, sy, w, v, -w / 2, -v / 2, w, v); }      // arket har en halv bildpunkt per världsenhet

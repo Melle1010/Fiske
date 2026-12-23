@@ -11,7 +11,7 @@ const NU = 1.79e12;      // provets klocka hos servern
   // snett = så mycket telefonens klocka går fel (ms). Spelet har fått veta det av servern och sparat det (fiske-klocka)
   const spela = async (varld, snett = 0, lugnt = false) => {
     const k = await wb.newContext({ viewport: { width: 390, height: 700 }, serviceWorkers: 'block', reducedMotion: lugnt ? 'reduce' : 'no-preference' }), s = await k.newPage();
-    s.on('pageerror', e => fel.push(varld + ': ' + e.stack)); s.on('console', m => { if (m.type() === 'error' && !/ERR_NAME|Failed to load|WebSocket/.test(m.text())) fel.push(varld + ': ' + m.text()); });
+    s.on('pageerror', e => fel.push(varld + ': ' + e.stack)); s.on('console', m => { if (m.type() === 'error' && !/ERR_NAME|Failed to load|WebSocket|navigator.vibrate/.test(m.text())) fel.push(varld + ': ' + m.text()); });
     await s.routeWebSocket(/.*/, () => {}); await s.route(/^https:/, r => r.abort());
     await s.addInitScript(({ snett, NU }) => { Element.prototype.requestFullscreen = async () => {}; localStorage.setItem('fiske-klocka', String(-snett)); const D0 = Date.now, t0 = D0(); window.__fryst = null; Date.now = () => NU + snett + (window.__fryst === null ? D0() - t0 : window.__fryst); }, { snett, NU });
     await s.goto(`http://localhost:${server.address().port}/?varld=${varld}`); await s.waitForFunction(() => window.__bat && window.__bat.redo && window.UPPLASNING && window.UPPLASNING.sparrar.length && window.TWIST && window.TWIST.klocka, null, { timeout: 60000 });
@@ -62,6 +62,11 @@ const NU = 1.79e12;      // provets klocka hos servern
         let orn = 0, hast = 0; for (const r of TWIST.MOTT) { let f = null; for (let T = 5000; T < 5700; T += .1) { const q = TWIST.flyger(r, T); if (f) orn = Math.max(orn, Math.hypot(q.x - f.x, q.y - f.y) / .1); f = q; } }
         for (const g of TWIST.grupper) for (let i = 0; i < g.n; i++) { let f = null; for (let T = 5000; T < 5900; T += .1) { const q = TWIST.enligt(g, i, T); if (f && q.niva < 5) hast = Math.max(hast, Math.hypot(q.x - f.x, q.y - f.y) / .1); f = q; } } return [orn, hast];
       }); assert(hopp[0] < 1100, `örnens fart ${hopp[0] | 0}`); assert(hopp[1] < 60, `flodhästens fart ovanför vattnet ${hopp[1] | 0}`);
+      // vägen runt grupperna går alltid i vatten, även när bågen runt en grupp inte får plats
+      const vagar = await s.evaluate(() => {
+        const b = __bat, G = TWIST.grupper; let x = 77; const R = () => (x = (x * 48271) % 2147483647) / 2147483647, P = g => { for (let i = 0; i < 900; i++) { const a = R() * 7, d = g.r + 250 + R() * 3200, p = [g.x + Math.cos(a) * d, g.y + Math.sin(a) * d]; if (b.strand(...p) > 170) return p; } }, resor = [[[12047, 24322], [10310, 21029]], [[25689, 23377], [19721, 23965]]]; for (let i = 0; i < 300; i++) resor.push([P(G[i % G.length]), P(G[i % G.length])]);
+        return resor.map(([p, q]) => { Object.assign(b.bat, { x: p[0], y: p[1], v: 0, h: R() * 6 }); b.akTill(...q); const v = b.vag; if (!v) return null; let m = 1e9; for (let i = 1; i < v.n; i++) for (let k = 1, n = Math.max(1, Math.ceil((v.s[i] - v.s[i - 1]) / 15)); k <= n; k++) { const X = v.x[i - 1] + (v.x[i] - v.x[i - 1]) * k / n, Y = v.y[i - 1] + (v.y[i] - v.y[i - 1]) * k / n; if (Math.hypot(X - v.x[0], Y - v.y[0]) > 260) m = Math.min(m, b.strand(X, Y)); } return m; }).filter(m => m !== null);
+      }); assert(vagar.length > 280, `${vagar.length} vägar`); assert(Math.min(...vagar) > 100, `båtens väg går på land eller för nära (${Math.min(...vagar) | 0})`);
       // båtresor bland flodhästarna: med första och snabbaste båten, runt grupperna och rakt in i dem, med en annan spelares båt i vägen
       let langst = 0, narmast = 1e9; for (const bat of ['af_bat1', 'af_bat8']) for (let del = 0; del < 6; del++) {
         const r = await s.evaluate(([bat, del]) => {

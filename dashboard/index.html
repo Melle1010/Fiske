@@ -747,7 +747,7 @@ function handelser(p, nr) {
   const om = () => { omg++; aldre = 0; forsta = true; clearTimeout(klocka); klocka = setTimeout(() => { status('Hämtar loggen …'); uppdatera().then(() => { if ($('fel').hidden) status('Klar.'); }); }, 250); };
   const rutor = grupper.map(([id, text]) => el('input', { type: 'checkbox', id: p + 'L' + id, checked: !v.av.has(id), onchange: e => { e.target.checked ? v.av.delete(id) : v.av.add(id); om(); } })), satt = fn => () => { grupper.forEach(([id], i) => { const pa = rutor[i].checked = fn(id); pa ? v.av.delete(id) : v.av.add(id); }); om(); };
   const vem = !nr && el('select', { id: p + 'LVem', onchange: om }, el('option', { value: '' }, 'Alla spelare')), sokf = el('input', { type: 'text', id: p + 'LSok', maxLength: 30, autocomplete: 'off', placeholder: 'Fisk, båt, område …', oninput: om }), fran = tidsfalt(p + 'LFran', 'Från', { onchange: om }), till = tidsfalt(p + 'LTill', 'Till', { onchange: om });
-  const orden = () => { const s = sokf.value.trim().toLowerCase(); return s ? [...new Set(['arter', 'storlek', 'look', 'orig', 'bat', 'spo', 'bete', 'omr', 'boss'].flatMap(k => (lage.varldar ? VARLDSID : ['norden']).flatMap(v => W[v][k].filter(x => x[1].toLowerCase().includes(s)).map(x => x[0]))))].slice(0, 90).concat('-') : null; };
+  const orden = () => { const s = sokf.value.trim().toLowerCase(); return s ? [...new Set(['arter', 'storlek', 'look', 'orig', 'bat', 'spo', 'bete', 'omr', 'boss'].flatMap(k => (lage.varldar ? VARLDSID : ['norden']).flatMap(v => W[v][k].filter(x => x[1].toLowerCase().includes(s)).map(x => x[0]))))].slice(0, 1999).concat('-') : null; };
   const vid = r => r[2] === 'admin' || !r[0] ? klocktid(r[1]) : el('button', { type: 'button', class: 'lank2', title: 'Visa hinken och akvariet vid den här tiden', onclick: () => { lagerval = { nr: r[0], t: r[1] }; if (nr) { uppdatera(); const f = $('lagret'); if (f) f.scrollIntoView(); } else location.hash = 'spelare-' + r[0]; } }, klocktid(r[1]));
   const id = r => r[0] + '|' + r[1] + '|' + r[2], knappen = r => r[2] !== 'haj' || !(r[3][1] || r[3][3] > 0) ? '' : tillbakagivna.has(id(r)) ? 'Skickad tillbaka' : gorknapp('Ge tillbaka', () => r[3][1] ? aterfisk(r[0], r[3][1], 'akv') : { gor: 'ge', nr: [r[0]], id: slumpid('g'), gava: { typ: 'pengar', antal: r[3][3], ...((r[9] || flera()) && { varld: radV(r) }) } }, r[3][1] ? 'Fisken är skickad till akvariet. Den kommer fram när spelaren är inne och inte fiskar.' : 'Pengarna är skickade. De kommer fram när spelaren är inne och inte fiskar.', () => { tillbakagivna.add(id(r)); rita(); });
   const bara = fn => r => r[4] == null || r[2].startsWith('bott') || r[2] === 'lucka' ? '' : fn(r);
@@ -930,7 +930,7 @@ const VYER = {
     ut.append(el('p', {}, el('a', { href: '#spelare' }, '« Alla spelare')), rubrik, borta, allt); let sagt = '';
     return { rita() {
       const s = lage.spelare.find(s => s.id === id); allt.hidden = !s; borta.hidden = !!s; if (!s) return; if (s.nr) { location.hash = 'spelare-' + s.nr; return; }
-      rubrik.textContent = s.namn || 'Utan namn'; u.rita({ Läge: `Inne i ${lang(s.inne)}. ${syssla(s)}`, Namn: s.namn + (s.dold ? ' (visas som Fiskare för andra)' : ''), Level: String(s.level), Båt: namnet('bat', s.bat), Plats: omrade(s.x, s.y) });
+      rubrik.textContent = s.namn || 'Utan namn'; u.rita({ Läge: `Inne i ${lang(s.inne)}. ${syssla(s)}`, Namn: s.namn + (s.dold ? ' (visas som Fiskare för andra)' : ''), Level: String(s.level), Båt: namnet('bat', s.bat), Plats: omrade(s.x, s.y, dV(s)) });
       if (sagt !== s.dold + s.namn) { sagt = s.dold + s.namn; dolj.replaceChildren(!s.namn || s.namn === 'Fiskare' ? 'Fiskare' : s.dold ? gorknapp('Visa namnet', { gor: 'visa', namn: s.namn }, 'Namnet visas igen.') : gorknapp('Dölj namnet', { gor: 'dolj', namn: s.namn }, 'Namnet är dolt.')); }
     } };
   },
@@ -1078,7 +1078,8 @@ function sidansVarld(typ, id) {
 function visa(om) {
   const [sida, id] = vag(), typ = sida === 'spelare' && id ? 'spelaren' : sida, n = sida + '-' + id; if (!lage) return;
   const enVarld = EN_VARLD.includes(typ), v = valdVarld = sidansVarld(typ, id), finns = varldarna().map(v => v.id).join(); $('vy').inert = byterVarld() && !!vyNamn;
-  if (n === vyNamn && !om) { if (enVarld && vyVarld !== nuV()) om = true; else if (vyVarldar !== finns) { om = true; utkast = { ...skrivet }; } else return; }      // en värld har kommit till: det man höll på att skriva finns kvar
+  // en värld har kommit till, eller spelaren har åkt till en annan: det man höll på att skriva finns kvar, men inte det som bara finns i den förra världen
+  if (n === vyNamn && !om) { if (enVarld && vyVarld !== nuV()) { om = true; if (typ === 'spelaren') utkast = Object.fromEntries(Object.entries(ifyllt()).filter(([k]) => !/^([gt](Sak|Omr)|g(Art|St|Lo|Or)|gFlytta.*|gEvboss.)$/.test(k))); } else if (vyVarldar !== finns) { om = true; utkast = ifyllt(); } else return; }
   if (enVarld && v !== nuV()) { if (n !== vyNamn) { vyNamn = ''; aktivLogg = null; $('vy').inert = false; $('vy').replaceChildren(el('p', {}, 'Hämtar …')); vy = { rita() {} }; menyn(sida); } return; }      // rätt värld är inte hämtad än
   if (vyVarld !== nuV()) valBottar.clear(); vyNamn = n; vyVarld = nuV(); vyVarldar = finns; aktivLogg = null; $('vy').replaceChildren(); vy = VYER[typ]($('vy'), id || null); menyn(sida);
   vy.rita();
@@ -1086,12 +1087,18 @@ function visa(om) {
 function menyn(sida) {
   for (const a of $('meny').children) { const hit = a.hash === '#' + ({ gammal: 'spelare', bott: 'bottar', nybott: 'bottar' }[sida] || sida); hit ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); }
 }
-function rita() { visa(); vy.rita(); if (utkast) { const u = utkast; utkast = null; for (const [id, v] of Object.entries(u)) { const e = $(id); if (e) e.type === 'checkbox' ? e.checked = v : e.value = v; } } }
+function rita() { visa(); vy.rita(); if (utkast) { const u = utkast; utkast = null; fyllI(u); vy.rita(); } }
+// Lägger tillbaka det som var ifyllt. Listorna bestämmer vad som finns i de andra fälten (en vald värld byter spön, områden och fiskar, och ett paket kryssar i event), så de går först, världen och paketet före de andra,
+// och fälten får veta det precis som när Melvin väljer själv. Finns valet inte längre får listan vara som den är
+function fyllI(u) {
+  const satt = (id, v, vet) => { const e = $(id); if (!e) return; if (e.type === 'checkbox') e.checked = v; else if (e.tagName !== 'SELECT') e.value = v; else if ([...e.options].some(o => o.value === v)) e.value = v; else return; if (vet) for (const h of ['input', 'change']) e.dispatchEvent(new Event(h, { bubbles: true })); };
+  const lista = id => { const e = $(id); return e && e.tagName === 'SELECT' ? (/Varld$/.test(id) ? 0 : /Paket$/.test(id) ? 1 : 2) : 3; }, alla = Object.entries(u).sort((a, b) => lista(a[0]) - lista(b[0])); for (const [id, v] of alla) satt(id, v, true); for (const [id, v] of alla) satt(id, v);
+}
 addEventListener('hashchange', () => { if (Date.now() - svarT > 1000) status('Klar.'); visa(); scrollTo(0, 0); const b = behov(); if (b || byterVarld()) uppdatera(); });
 addEventListener('resize', () => vy && vy.rita());
 
 // det man höll på att skriva finns kvar om sidan uppdateras
-const skrivet = {};
+const skrivet = {}, ifyllt = () => Object.fromEntries(Object.keys(skrivet).map($).filter(Boolean).map(e => [e.id, e.type === 'checkbox' ? e.checked : e.value]));      // som det står nu: ett fält kan ha tömts efteråt
 $('vy').addEventListener('input', e => { if (e.target.id) skrivet[e.target.id] = e.target.type === 'checkbox' ? e.target.checked : e.target.value; });
 addEventListener('hashchange', () => { for (const k in skrivet) delete skrivet[k]; });
 function start(sparat) {
@@ -1103,7 +1110,7 @@ function start(sparat) {
   setInterval(() => { if (lage) $('dygn').textContent = dygntext(); }, 1000);
   uppdatera();
 }
-window.claude?.hot?.snapshot?.(() => ({ skrivet: { ...skrivet } }));
+window.claude?.hot?.snapshot?.(() => ({ skrivet: ifyllt() }));
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? null);
 }
 </script>

@@ -183,7 +183,7 @@ export class Register {
   // till dashboarden: händelserna, och det som är gjort där. f = { nr?, fore?, efter?, sorter?, orden?, antal? }, se Dagbok.las
   handelserna(f) {
     const heltal = (x, annars) => Number.isFinite(x) ? Math.round(x) : annars, nr = heltal(f.nr, 0), antal = Math.max(1, Math.min(300, heltal(f.antal, 100))), fore = heltal(f.fore, 9e15), efter = heltal(f.efter, 0);
-    const sorter = Array.isArray(f.sorter) ? f.sorter.filter(ord).slice(0, 60) : null, orden = Array.isArray(f.orden) ? f.orden.filter(ord).slice(0, 90) : null, vill = s => !sorter || sorter.includes(s);
+    const sorter = Array.isArray(f.sorter) ? f.sorter.filter(ord).slice(0, 60) : null, orden = Array.isArray(f.orden) ? f.orden.filter(ord).slice(0, 2000) : null, vill = s => !sorter || sorter.includes(s);
     const senast = nr ? [this.hamta(nr)].filter(Boolean) : this.alla('SELECT nr, namn FROM spelare ORDER BY senast DESC LIMIT ?', SPELARE), vilka = senast.map(p => p.nr); if (!nr && (!sorter || sorter.some(s => s.startsWith('bott')))) vilka.push(0);
     const ut = sorter && !sorter.some(s => s !== 'admin') ? { rader: [], fore: null } : this.dagbok.las(vilka, { fore, efter, sorter, orden, antal });
     const egna = vill('admin') && !orden ? this.alla('SELECT t, spelare, text FROM logg WHERE t < ? AND t >= ?' + (nr ? ' AND spelare = ' + nr : '') + ' ORDER BY logg.nr DESC LIMIT ?', fore, efter, antal) : [];

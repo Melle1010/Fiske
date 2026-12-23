@@ -8,7 +8,7 @@
 // En äldre version av spelet, som inte kan visa filmer, får samma båtar ur samma film, men då måste servern vara vaken och skicka varje besked i tid (Visning).
 import { platserNu } from './platser.js';
 import { bossarna } from './bossar.js';
-import { Bottar, VISA_BOTT } from './bottar.js';
+import { Bottar } from './bottar.js';
 
 export const LANGD = 180e3;       // så lång är en film
 export const FORE = 20e3;         // nästa film skickas så här långt innan den förra är slut
@@ -60,7 +60,7 @@ export class Visning {
   constructor(film) { this.M = new Map(); this.film = film; this.i = 0; for (const r of film.borjan) this.ta(r); }
   ta([t, id, x, y, h, v, f, bat, namn, level, stil]) {
     if (x === undefined) { this.M.delete(id); return; }
-    let b = this.M.get(id); if (!b) this.M.set(id, b = { id, bott: VISA_BOTT, namn: '', level: 0, stil: '' });
+    let b = this.M.get(id); if (!b) this.M.set(id, b = { id, namn: '', level: 0, stil: '' });
     Object.assign(b, { t, x, y, h, v, f, bat, andrad: true }); if (namn) Object.assign(b, { namn, level, stil, nyttNamn: true });
   }
   vid(nu) {

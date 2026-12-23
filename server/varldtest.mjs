@@ -106,6 +106,21 @@ async function iNode(somna) {
   // trångt: då får var och en bara de närmaste, i klump
   const trangt = []; for (let i = 0; i < 45; i++) trangt.push(await spel(S, 20 + i, 'amazonas', { jag: false })); await S.ga(3000); const sist = trangt.at(-1), ser = new Set(); for (const m of sist.hort.filter(Array.isArray)) { if (m[0]) ser.clear(); for (const r of m[1]) ser.add(r[0]); for (const x of m[2]) ser.delete(x); } assert.strictEqual(ser.size, 30); assert.deepStrictEqual(sist.hort.filter(m => m.tatt !== undefined).at(-1), { tatt: 1 });
   while (trangt.length > 38) await trangt.pop().stang(); await S.ga(3000); { const o = S.varld('amazonas'); assert(!o.jag || !o.jag.klocka, 'inte trångt längre: världen får sova'); } assert.deepStrictEqual(trangt[0].hort.filter(m => m.tatt !== undefined).at(-1), { tatt: 0 }); for (const s of trangt) await s.stang(); assert(tyst('amazonas'));
+  // många som ansluter på en gång: alla får veta att det är trångt, hur de än kommer
+  { const alla = []; for (let i = 0; i < 43; i++) alla.push(await S.anslut({ varld: 'amazonas', v: 2, ip: '10.0.1.' + i })); const [x, y] = start(VARLDAR.amazonas), tatta = () => alla.filter(s => s.oppen).map(s => (s.hort.filter(m => m.tatt !== undefined).at(-1) || {}).tatt); for (const s of alla) await s.sag([x, y, 0, 0, 0, 'traeka']);
+    assert.deepStrictEqual([...new Set(tatta())], [1], 'alla vet att det är trångt'); await Promise.all(alla.slice(38).map(s => s.stang())); await S.ga(1000); assert.deepStrictEqual([...new Set(tatta())], [0], 'och att det inte är det längre'); for (const s of alla) await s.stang(); }
+
+  // den sista går medan en ny är på väg in: Norden vet ändå att någon är där
+  { const x = await spel(S, 30, 'korallhavet'), y = await S.anslut({ varld: 'korallhavet', v: 2, ip: '10.0.0.31' }); await x.stang(); await y.sag([...start(VARLDAR.korallhavet), 0, 0, 0, 'traeka']); await y.sag({ jag: jag(31, S.nu) }); await S.ga(1000); l = await S.dashboard({ gor: 'lage' });
+    assert.deepStrictEqual([l.varldar.find(v => v.id === 'korallhavet').vaken, l.spelare.filter(s => s.varld === 'korallhavet').length], [true, 1]); await y.stang(); await S.ga(1000); assert(tyst('korallhavet')); }
+  // tittar man på en värld som sover medan något ändras gäller det när den vaknar, också om objektet har somnat emellan
+  { await S.dashboard({ gor: 'inne', antal: 6 }); await S.dashboard({ gor: 'lage', varld: 'korallhavet' }); assert.strictEqual(S.varld('korallhavet').kv.get('gemensamt').inne, 6, 'sparat'); await S.dashboard({ gor: 'inne', antal: 10 }); }
+  // tappade nätet och kom tillbaka: den gamla båten försvinner direkt för alla, och kommer tillbaka om den ändå lever
+  { const x = await spel(S, 32, 'afrika'), y = await spel(S, 33, 'afrika'); y.hort.length = 0; const x2 = await spel(S, 32, 'afrika'), syns = () => { const M = new Set([x.id]); for (const m of y.hort.filter(Array.isArray)) { if (m[0]) M.clear(); for (const r of m[1]) M.add(r[0]); for (const i of m[2]) M.delete(i); } return [...M].filter(i => [x.id, x2.id].includes(i)); };
+    assert.deepStrictEqual(syns(), [x2.id]); l = await S.dashboard({ gor: 'lage' }); assert.strictEqual(l.spelare.filter(s => s.namn === 'Fiskarn 32').length, 1); y.hort.length = 0; await x.sag([...start(VARLDAR.afrika), 1, 0, 0, 'traeka']); assert(y.hort.some(m => Array.isArray(m) && m[1].some(r => r[0] === x.id && r[7] === 'Fiskarn 32')));
+    // det som tas bort hör till den värld det kommer från, var spelaren än är
+    const n = l.spelare.find(s => s.namn === 'Fiskarn 33').nr; for (const [id, sak, varld] of [['gtaspo001', 'na_spo3', 'nordamerika'], ['gtaspo002', 'af_spo3', 'afrika']]) { l = await S.dashboard({ gor: 'ge', nr: [n], id, gava: { typ: 'ta', vad: 'sak', sak }, visa: { nr: n } }); assert(!l.fel, l.fel); assert.strictEqual(l.spelaren.gavor.find(g => g.id === id).varld, varld); }
+    for (const s of [x, x2, y]) await s.stang(); await S.ga(1000); }
   assert.deepStrictEqual(S.fel, []); S.slut();
 
   // Det som var sparat av servern innan världarna fanns (gammalt-lage.json, sparat med den versionen): allt finns kvar, och ett gammalt spel hamnar där

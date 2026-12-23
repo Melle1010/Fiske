@@ -25,8 +25,8 @@
 //                      {fatt: [id]}             gåvor från dashboarden som har kommit fram
 //                      {dagbok: [rad]}          det som har hänt i spelet (dagbok.js)
 //   servern -> spelet  [allt, båtar, bort]     allt = 1: listan ersätter allt spelet visste, 0: bara det som ändrats
-//                                              båtar = [id, x, y, h, v, f, bat, namn, level, bott, stil], bort = id på båtar som försvann
-//                                              (namn och resten följer bara med när de är nya för mottagaren, bott = 1 för bottarna. Saknas stil är båten vanlig)
+//                                              båtar = [id, x, y, h, v, f, bat, namn, level, 0, stil], bort = id på båtar som försvann
+//                                              (namn och resten följer bara med när de är nya för mottagaren. Saknas stil är båten vanlig)
 //                      {platser, allt, klocka} guld- och diamantplatserna: [id, typ, x, y, antal, sekunder kvar, sjö, sträcka]. allt = 1: hela kartan (när man
 //                                              ansluter), 0: de som just dök upp. Spelet tar själv bort dem när tiden är slut.
 //                      {kuster: […]}            kustområdena som Melvin har lagt ut: [id, sort, sjö, sträcka, antal, sekunder kvar], när man ansluter och när
@@ -104,7 +104,7 @@ export class Varld extends DurableObject {
       const a = ws.deserializeAttachment();
       if (a) this.batar.set(ws, { ...a, andrad: false, nyttNamn: false, ser: null, kvot: TAK, kvotT: 0 });
     }
-    this.klocka = 0; this.vidT = 0; this.larm = null; this.app = null;      // app: spelets senaste version, se hamtaApp
+    this.trangt = this.batar.size > TRANGT; this.klocka = 0; this.vidT = 0; this.larm = null; this.app = null;      // app: spelets senaste version, se hamtaApp
     this.film = null; this.bottarSparade = null; this.utanBottar = false;      // bottarna (film.js): bara medan någon riktig spelare är inne, och det som är sparat om dem
     this.val = tomt(); this.utanVal = false;      // det som är valt i dashboarden (skotsel.js)
     this.platser = null;          // { finns, nasta } från platser.js
@@ -145,7 +145,7 @@ export class Varld extends DurableObject {
     this.ctx.acceptWebSocket(ws);
     // båten syns först när spelet har berättat var den är (t = 0 tills dess)
     const b = { id: crypto.getRandomValues(new Uint32Array(1))[0].toString(36), ip, sedan: Date.now(), x: 0, y: 0, h: 0, v: 0, f: 0, bat: '', t: 0, namn: '', eget: '', level: 0, stil: '', nr: 0, dold: false, v2: +fraga.get('v') >= 2, andrad: false, nyttNamn: false, ser: null, kvot: TAK, kvotT: 0 };
-    this.batar.set(ws, b); this.minns(ws, b);
+    this.batar.set(ws, b); this.minns(ws, b); this.arTrangt(b.sedan);
     return new Response(null, { status: 101, webSocket: klient });
   }
 
@@ -181,7 +181,7 @@ export class Varld extends DurableObject {
   bort(ws) {
     const b = this.batar.get(ws), nu = Date.now(); if (!b) return;
     this.batar.delete(ws); for (const [o, till] of this.batar) if (till.t && this.direkt(till)) sag(o, [0, [], [b.id]]);
-    if (this.batar.size === TRANGT) for (const [o, till] of this.nya()) { till.ser = null; sag(o, { tatt: 0 }); this.allaBatar(o, till, nu); }      // inte trångt längre
+    this.arTrangt(nu);
     this.snart(TAKT);
     const sist = !this.nagonInne() && this.stanna(nu), samma = [...this.batar.values()].some(o => o.nr === b.nr), jag = b.nr && !samma ? { nr: b.nr, plats: [b.x, b.y], ses: b.id } : null;
     if (sist) this.bakom(this.stallKlockan());
@@ -215,11 +215,16 @@ export class Varld extends DurableObject {
   }
   // Ett nytt spel (version 2) har sagt var båten är: hela läget
   valkommen(ws, b, nu) {
-    if (this.direkt(b)) this.allaBatar(ws, b, nu); else for (const [o] of this.batar.size === TRANGT + 1 ? this.nya() : [[ws]]) sag(o, { tatt: 1 });
+    if (this.direkt(b)) this.allaBatar(ws, b, nu); else sag(ws, { tatt: 1 });
     this.skickaFilm([[ws, b]], nu); this.skickaPlatser([[ws, b]], nu); this.skickaEvent([[ws, b]], nu); this.skickaKuster([[ws, b]], nu);
   }
   allaBatar(ws, b, nu) { sag(ws, [1, [...this.batar.values()].filter(o => o !== b && o.t).map(o => this.rad(o, nu, true)), []]); }
   nya() { return [...this.batar].filter(([, b]) => b.v2 && b.t); }
+  // Har det blivit trångt, eller är det inte det längre? Då får alla de nya spelen veta det. Frågas varje gång någon kommer eller går
+  arTrangt(nu) {
+    const trangt = this.batar.size > TRANGT; if (trangt === this.trangt) return; this.trangt = trangt;
+    for (const [ws, b] of this.nya()) { b.ser = null; sag(ws, { tatt: trangt ? 1 : 0 }); if (!trangt) this.allaBatar(ws, b, nu); }
+  }
 
   // ---------------- registret: rapporterna från spelen, och gåvor ----------------
   // Hur långt spelaren har kommit, det som har hänt, och svar på gåvor (prototyp/gavor.js). I de andra världarna frågas Nordens objekt
@@ -230,13 +235,22 @@ export class Varld extends DurableObject {
     if (!svar || !this.batar.has(ws)) return;
     if (svar.dagbok) sag(ws, { dagbok: svar.dagbok });
     if (svar.stangd) { this.bort(ws); ws.close(1008, 'Stängt'); return; }       // spelet fortsätter som single player
+    if (svar.nr && b.nr !== svar.nr) this.sammaSpelare(ws, svar.nr);
     if (svar.nr && (b.nr !== svar.nr || svar.dold !== b.dold)) { b.nr = svar.nr; b.dold = svar.dold; const namn = this.visat(b); if (namn !== b.namn) { b.namn = namn; this.beratta(ws, b, true); } this.minns(ws, b); }
     if (svar.gavor && svar.gavor.length) sag(ws, { gava: svar.gavor });
     if (svar.ofta && b.v2) sag(ws, { ofta: OFTA });
+    this.gallra(nu);
+  }
+  // Tappade spelaren nätet och kom tillbaka kan den gamla anslutningen ligga kvar en stund, och då finns båten två gånger. Den gamla tas bort från kartan direkt.
+  // Lever den ändå (spelet är öppet i två fönster) kommer den tillbaka så fort den säger var den är
+  sammaSpelare(ws, nr) {
+    for (const [gammal, b] of this.batar) if (gammal !== ws && b.nr === nr && b.t) { b.t = 0; this.minns(gammal, b); for (const [o, till] of this.batar) if (till.t && this.direkt(till)) sag(o, [0, [], [b.id]]); this.snart(TAKT); }
   }
   // I Nordens objekt: en rapport från ett spel i en av världarna. Ger { nr, dold, gavor, dagbok, stangd, ofta }
   rapporten(varld, r) {
-    const R = this.reg; if (!R || !finns(varld)) return {}; const nu = Date.now(); return r.mer ? R.samlat(() => this.lasRapport(R, varld, r, nu), nu) : this.lasRapport(R, varld, r, nu);
+    const R = this.reg; if (!R || !finns(varld)) return {}; const nu = Date.now();
+    if (varld !== 'norden' && !(this.varldarna[varld] || {}).vaken) this.vakna(varld, true);      // den kan ha sagt att den sista gick medan en ny var på väg in
+    return r.mer ? R.samlat(() => this.lasRapport(R, varld, r, nu), nu) : this.lasRapport(R, varld, r, nu);
   }
   lasRapport(R, varld, { nr, m, nat, plats, ses, mer }, nu) {
     const svar = {};
@@ -279,7 +293,7 @@ export class Varld extends DurableObject {
     const nu = Date.now(), vakna = Object.keys(this.varldarna).filter(id => finns(id) && this.varldarna[id].vaken), ofta = nu - this.tittar > 45e3; this.tittar = nu;
     if (ofta) this.bottlogg(this.nagonTittar(nu), nu);
     this.andra = new Map((await Promise.all([...new Set([...vakna, ...(valt ? [valt] : [])])].map(async id => {
-      try { const a = await this.env.VARLD.getByName(objekt(id), HAR).laget(id, { k, med: id === valt, ofta, gemensamt: id === valt && !vakna.includes(id) ? gemensamt(this.val) : null }); if (!a.vaken && vakna.includes(id)) this.vakna(id, false, a); this.bottlogg(a.rader, nu); return [id, a]; }
+      try { const a = await this.env.VARLD.getByName(objekt(id), HAR).laget(id, { k, med: id === valt, ofta, gemensamt: id === valt && !vakna.includes(id) ? gemensamt(this.val) : null }); if (a.vaken !== vakna.includes(id)) this.vakna(id, a.vaken, a); this.bottlogg(a.rader, nu); return [id, a]; }
       catch (e) { console.error(e); return null; }
     }))).filter(Boolean));
   }
@@ -287,7 +301,7 @@ export class Varld extends DurableObject {
   nagonTittar(nu) { for (const [ws] of this.nya()) sag(ws, { ofta: OFTA }); this.seTill(nu); if (!this.film) return []; const rader = this.film.hamtaRader(nu); this.sparaFilmen(); return rader; }
   // I en annan värld: vilka som är inne, och bottarna och platserna om den är vald i dashboarden (med)
   async laget(id, { k, med, ofta, gemensamt }) {
-    await this.bli(id); if (gemensamt) this.val = { ...this.val, ...gemensamt };
+    await this.bli(id); if (gemensamt) await this.taGemensamt(gemensamt);
     const ut = med ? await iVarlden(this, k) : {}, nu = Date.now(), rader = ofta ? this.nagonTittar(nu) : [];
     return { ...ut, rader, spelare: spelarnaNu(this, nu), vaken: this.nagonInne(), ...this.antalen() };
   }
@@ -479,7 +493,7 @@ export class Varld extends DurableObject {
       for (const [, b] of nara) {
         ser.add(b.id);
         const okand = !forr || !forr.has(b.id) || b.nyttNamn;
-        if (b.andrad || okand) nytt.push([b.id, b.nx, b.ny, b.h, b.v, b.f, b.bat, ...(okand && b.namn ? [b.namn, b.level, ...(b.bott || b.stil ? [b.bott ? 1 : 0] : []), ...(b.stil ? [b.stil] : [])] : [])]);
+        if (b.andrad || okand) nytt.push([b.id, b.nx, b.ny, b.h, b.v, b.f, b.bat, ...(okand && b.namn ? [b.namn, b.level, ...(b.stil ? [0, b.stil] : [])] : [])]);
       }
       const borta = forr ? [...forr].filter(id => !ser.has(id)) : [];
       jag.ser = ser;

@@ -106,6 +106,8 @@ async function resa() {
     trasig = 'varldar/nordamerika/arter.js'; await s.reload(); assert(await s.evaluate(() => !window.SPEL && !!document.querySelector('.resa-tacke')), 'spelet startar inte utan världens filer');
     await framme('norden'); const nod = await sparat(); assert.deepStrictEqual(eget(nod), eget(bra), 'det i Nordamerika är orört'); for (const k of ['pengar', 'hink', 'idx', 'utr', 'omraden', 'pokaler']) assert.deepStrictEqual(nod[k], bra[k], `${k} när man kom hem utan nät`); assert.strictEqual(await s.evaluate(() => PROFIL.level), lev);
     trasig = null; await s.evaluate(() => { RESA.res('nordamerika'); }); await framme('nordamerika'); assert.deepStrictEqual(eget(await sparat()), eget(bra), 'och finns där när man åker tillbaka');
+    // en stor värld: 199 av 200 arter är inte 100 %
+    await s.goto(`http://localhost:${server.address().port}/?varld=amazonas`); await framme('amazonas'); assert.deepStrictEqual(await s.evaluate(() => { const visar = n => { SPEL.S.idx = Object.fromEntries(ARTER.slice(0, n).map(a => [a.id, { antal: 1, tyngst: 1, bast: 5, forst: 1, storlek: { normal: 1 }, look: { vanlig: 1 }, orig: { vanlig: 1 }, bastF: null }])); SPEL.ritaAllt(); return document.getElementById('idxPct').textContent; }; document.querySelector('#flikar [data-v=index]').click(); return [visar(0), visar(199), visar(200)]; }), ['0 %', '99 %', '100 %'], 'procenten i indexet');
     assert(!sidfel.length, 'fel på sidan:\n' + sidfel.join('\n')); console.log('✓ resan och det sparade spelet');
   } finally { await wb.close(); server.close(); }
 }

@@ -1036,7 +1036,7 @@ function ritaIndex() {
   ritaTrofeer(); ritaVarldar();
   const V = idxSida(), totalt = V ? V.arter.length : VARLD.hitta(idxVarld).arter, antal = V ? Object.keys(V.idx).length : 0;
   $('#idxTal').textContent = `${antal} av ${totalt} arter`;
-  $('#idxPct').textContent = Math.round(antal / totalt * 100) + ' %';
+  $('#idxPct').textContent = Math.min(antal < totalt ? 99 : 100, Math.round(antal / totalt * 100)) + ' %';      // 100 % först när alla är fångade: 199 av 200 blir annars också 100
   $('#idxBar').style.width = antal / totalt * 100 + '%';
   if (!V) { fyll($('#idxGrid'), ''); fyll($('#idxSaga'), ''); return; }
   $('#idxStatistik').hidden = !fiskPoster().length;      // inget att visa innan man har fångat något

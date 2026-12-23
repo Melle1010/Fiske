@@ -177,13 +177,23 @@ Ett dygn i spelet tar 36 minuter (`MINUTER` i `prototyp/dygn.js`): solen är upp
 
 ## Väder och liv på sjön
 
-Vädret räknas ut från samma klocka som dag och natt (`prototyp/vader.js`), så alla spelare har samma väder utan att servern skickar något. Det är bara för ögat: fiskarna nappar precis som vanligt.
+Vädret räknas ut från samma klocka som dag och natt (`prototyp/vader.js`), så alla spelare har samma väder utan att servern skickar något. Fiskarna nappar precis som vanligt, men i regn är de värda mer (se Regnbonusen).
 
 - **Regn:** en skur på fyra minuter i sju dygn av tio (`REGNDAGAR`), alltid på dagen. Himlen blir grå, det blir ringar på vattnet och droppar i luften, både på kartan och i 3D-vyn.
 - **Norrsken:** varannan natt (`NORRNATTER`), men bara vid Fjällsjön. Det syns på himlen i 3D-vyn och speglas i vattnet.
 - **Prova direkt:** `VADER.prova = { regn: 1 }` eller `{ norr: 1 }` i konsolen (norrsken behöver också `DYGN.prova = 0`), och `null` för vanligt väder igen. Test: `node test/vader.js`.
 - **Fåglarna på kartan** (`prototyp/liv.js`) är 3D-modeller fotograferade rakt uppifrån i varje läge av varje rörelse. Varje fågel har en plats, en riktning och en fart och styr sig själv. Svanfamiljer simmar runt med ungarna på rad, dyker med huvudet, putsar sig, flaxar och sover på natten, och den ena föräldern burrar upp sig när båten kommer nära. Svanflockar springer på vattnet, lyfter, flyger i plog och landar någon annanstans. Måsar kretsar, ligger på vattnet och följer efter båten. De är sällsynta med flit, så att de inte stör: ungefär en sjättedel av tiden syns det någon fågel. Hur ofta de kommer står i `OFTA` i `liv.js`. De är inte i vägen för båten och går inte att trycka på. Där finns också skuggor av moln.
 - **Ändra en fågel:** modellerna och rörelserna finns i `faglar/rita_faglar.py` (Blender). Den gör `prototyp/img/faglar.webp` och `prototyp/fagelark.js`. Test: `node test/liv.js`.
+
+## Regnbonusen
+
+Alla fiskar som fångas medan det regnar är värda 20 % mer (`BONUS` i `prototyp/regnbonus.js`), även bossar, sagofiskar och alla fiskar på samma kast.
+
+- Det räcker att det regnade när man kastade eller när fisken kom upp, så ingen missar bonusen för att skuren tog slut medan man väntade på napp.
+- Den läggs på när fisken är uppe (`ge()`, anropas i `bat.js`). `f.regn` på fisken är vad den hade varit värd utan regnet och finns bara på fiskar som är fångade i regn.
+- På fångstkortet räknas priset först upp till värdet utan regn. Sedan faller fyra droppar ner i prisrutan, och varje droppe höjer lappen bredvid ordet Värd med 5 % och lyfter priset en bit, tills det står +20 %. Pengahögen följer med, så dess final kommer efter den sista droppen. Trycker man på Behåll eller Sälj innan dess får man alltid hela värdet.
+- Dashboarden visar när det regnar nästa gång, och loggen vilka fiskar som är fångade i regn.
+- En skur räcker bara till ungefär en fisk av fjorton, så speltiden ändras knappt. Räkna utan: `REGN=0 node balans/simulera.js 15`. Test: `node test/regnbonus.js`.
 
 ## Pengahögen
 

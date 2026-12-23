@@ -105,10 +105,12 @@ const lang = s => s < 60 ? 'mindre än 1 min' : s < 3600 ? Math.floor(s / 60) + 
 const senaste = d => !!(lage.app && d.version && d.version.v === lage.app.v);
 const versionen = d => senaste(d) ? String(lage.app.nr || 'Senaste') : d.version ? `${d.version.nr || '?'} (äldre)` : 'Äldre';
 const apptext = () => { const a = lage.app, har = lage.spelare.filter(senaste).length; return !a ? 'Spelets version gick inte att hämta just nu.' : `Spelet är på version ${a.nr || a.v}${a.t ? ', utlagd ' + nar(a.t * 1000) : ''}.` + (lage.spelare.length ? ` ${har} av ${lage.spelare.length} som är inne har den.` : ''); };
-// dygnet i spelet: spelets egen kod (prototyp/dygn.js) ligger överst i sidan. Spelarna ser det bara på ljuset
+// dygnet och regnet i spelet: spelets egen kod (prototyp/dygn.js och vader.js) ligger överst i sidan. Spelarna ser det bara på ljuset
 const DYGN = window.DYGN, dygnet = h => h >= DYGN.GRYNING[0] && h < DYGN.GRYNING[1] ? 'gryning' : h >= DYGN.GRYNING[1] && h < DYGN.KVALL[0] ? 'dag' : h >= DYGN.KVALL[0] && h < DYGN.KVALL[1] ? 'skymning' : 'natt';
 const klockslag = h => { const m = Math.floor(h * 60 + 1e-6); return `${String(Math.floor(m / 60)).padStart(2, '0')}.${String(m % 60).padStart(2, '0')}`; };
-const dygntext = () => { const h = DYGN.tid, uppe = h >= DYGN.SOLUPP && h < DYGN.SOLNER; return `Klockan i spelet är ${klockslag(h)}, ${dygnet(h)}. Solen går ${uppe ? 'ner' : 'upp'} om ${Math.ceil(DYGN.minuterTill(uppe ? DYGN.SOLNER : DYGN.SOLUPP))} min.`; };
+const dygntext = () => { const h = DYGN.tid, uppe = h >= DYGN.SOLUPP && h < DYGN.SOLNER; return `Klockan i spelet är ${klockslag(h)}, ${dygnet(h)}. Solen går ${uppe ? 'ner' : 'upp'} om ${Math.ceil(DYGN.minuterTill(uppe ? DYGN.SOLNER : DYGN.SOLUPP))} min. ${regntext()}`; };
+// när det regnar är alla fiskar värda mer (prototyp/regnbonus.js)
+const regntext = () => { const [regnar, min] = window.VADER.nasta(); return regnar ? `Det regnar i ${Math.ceil(min)} min till, och då är fiskarna värda 20 % mer.` : `Nästa regn kommer om ${Math.ceil(min)} min.`; };
 const arttid = id => ({ natt: 'Natt', skymning: 'Gryning och skymning', dag: 'Dag' }[DYGN.ARTTID[id]] || '');
 const nar = t => t ? new Date(t).toLocaleString('sv-SE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
 const datum = t => t ? new Date(t).toLocaleDateString('sv-SE') : '';
@@ -435,7 +437,7 @@ const ORDEN = Object.fromEntries([...SORTER.map(e => [e[0], e[1]]), ...['omr', '
 const HAND = {
   in: () => 'Kom in i spelet', ut: d => d[0] ? `Gick ut efter ${sekunder(d[0])}` : 'Gick ut', start: d => 'Öppnade spelet' + (d[0] ? `, version ${d[0]}` : '') + (d[1] ? `. Förra händelsen var för ${sekunder(d[1])} sedan` : ''),
   borta: () => 'Bytte app eller släckte skärmen', tillbaka: d => `Kom tillbaka efter ${sekunder(d[0])}`, laddarom: () => 'Spelet laddade om till en ny version', flik: d => 'Öppnade ' + (FLIK[d[0]] || d[0]),
-  fangst: d => `Fångade ${hela(d[0])}${d[1] === 'boss' && SPEL.saga.some(f => f[0] === d[0][0]) ? ', som var boss på kartan' : PLATS[d[1]] || ''}.${d[4] === 'art' ? ' Ny art.' : d[4] === 'kombo' ? ' Ny kombination.' : ''}` + (d[2] ? ` Väntade ${sek(d[2])}, tryckte efter ${sek(d[3])}.` : '') + (d[5] >= 0 && d[5] !== '' ? ` ${versal(dygnet(d[5]))} i spelet, ${klockslag(d[5])}.` : ''), fick: d => `Fick ${hela(d[0])}`,
+  fangst: d => `Fångade ${hela(d[0])}${d[1] === 'boss' && SPEL.saga.some(f => f[0] === d[0][0]) ? ', som var boss på kartan' : PLATS[d[1]] || ''}.${d[4] === 'art' ? ' Ny art.' : d[4] === 'kombo' ? ' Ny kombination.' : ''}` + (d[2] ? ` Väntade ${sek(d[2])}, tryckte efter ${sek(d[3])}.` : '') + (d[5] >= 0 && d[5] !== '' ? ` ${versal(dygnet(d[5]))} i spelet, ${klockslag(d[5])}.` : '') + (d[6] ? ' Det regnade, så den är värd 20 % mer.' : ''), fick: d => `Fick ${hela(d[0])}`,
   behall: d => `La ${fisken(d[0])} i hinken`, salj: d => `Sålde ${fisken(d[0])} för ${kr(d[0][5])}${d[1] === 'kort' ? ' direkt' : d[1] === 'byte' ? ' direkt efter bytet' : ' ur hinken'}`,
   byte: d => el('details', {}, el('summary', {}, `Bytte ${fiskar(d[1])}, värda ${kr(d[2])}, mot ${hela(d[0])}.${d[3] === 'art' ? ' Ny art.' : d[3] === 'kombo' ? ' Ny kombination.' : ''}`), 'Fiskhandlaren tog: ' + (d[4] || []).filter(Boolean).map(hela).join(' · ')),
   saljalla: d => el('details', {}, el('summary', {}, `Sålde allt i hinken: ${fiskar(d[0])} för ${kr(d[1])}`), (d[2] || []).filter(Boolean).map(hela).join(' · ') + (d[0] > (d[2] || []).length ? ' och fler' : '')),

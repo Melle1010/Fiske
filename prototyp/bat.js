@@ -491,6 +491,7 @@ function hugg() {               // spelaren trycker när det nappar
       .map(x => ({ f: x, n: F.niva(x) })).sort((a, b) => a.n - b.n || a.f.pris - b.f.pris);   // bästa fisken sist
     if (window.Lycka) window.Lycka.ge(fiske.fangster.map(x => x.f));                    // liveeventet Lyckopriser
     if (window.Regnbonus) window.Regnbonus.ge(fiske.fangster.map(x => x.f), fiske.kast);
+    F.exaktVarde(fiske.fangster.map(x => x.f));                                        // en fisk från dashboarden med bestämt värde är värd precis det
     F.S.torka = (F.S.torka || 0) + 1;                                                 // ett kast till utan en ny art, blir 0 igen när det är en (registrera i app.js)
     fiske.fangst = fiske.fangster[fiske.fangster.length - 1].f;
     if (window.Platser && window.Platser.fangat) window.Platser.fangat(fiske.plats);   // guld-/diamantplatsen räcker till 2–7 fångster
@@ -988,6 +989,10 @@ new ResizeObserver(() => { redo = storlek(); }).observe(cv);
 const skarm = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
 let ner = null, hallTimer = 0;
 const startaHall = () => { if (ner) { hall = { sx: ner.sx, sy: ner.sy }; mal = null; vag = null; } };
+// Skeppet till de andra världarna (resa.js). Tryck på det märks alltid: kort eller långt, och även om en annan båt ligger intill.
+const skeppVid = (sx, sy, marg) => { const p = tillVarld(sx, sy); return window.RESA && window.RESA.vid ? window.RESA.vid(p.x, p.y, marg) : null; };
+const slappSkeppet = () => { if (window.RESA && window.RESA.slapp) window.RESA.slapp(); };      // båten ska någon annanstans
+const akTillSkeppet = () => { const p = window.RESA.valj(ner.skepp); ner = null; hall = null; planera(p); vagT = performance.now() / 1000; };
 // reserv om webbläsaren har en äldre vag.js utan mjuka kurvor: raka linjer mellan punkterna
 function rakVag(_, start, pts) {
   const p = [start, ...pts], n = p.length, w = { n, x: p.map(q => q.x), y: p.map(q => q.y), h: [], s: [0], v: p.map(() => 1e9) };
@@ -1013,13 +1018,14 @@ cv.addEventListener('pointerdown', e => {
   e.preventDefault();
   if (hugg()) return;                              // nappar det räcker det att trycka var som helst
   // trycker man på en annan spelares båt visas namnet (online.js), och den egna båten åker inte dit
-  const [sx, sy] = skarm(e), annan = !kortOppet && andrasBat('vid', sx, sy) || null;
-  if (window.POV3D && window.POV3D.aktiv) { if (annan) andrasBat('visaNamn', annan); else window.POV3D.tryck(); return; }  // i 3D-vyn (pov3d.js) åker båten inte när man trycker
+  const [sx, sy] = skarm(e), i3D = window.POV3D && window.POV3D.aktiv, pa = i3D ? null : skeppVid(sx, sy, 0), annan = !kortOppet && !pa && andrasBat('vid', sx, sy) || null;
+  if (i3D) { if (annan) andrasBat('visaNamn', annan); else window.POV3D.tryck(sx, sy); return; }  // i 3D-vyn (pov3d.js) åker båten inte när man trycker
   if (!annan) kastaSen = false;                    // nytt mål: inget kast när båten stannar
   cv.setPointerCapture(e.pointerId);
   if (kortOppet || fiske.fas === 'fangst' || fiske.fas === 'upp' || fiske.fas === 'haj') return;
-  ner = { sx, sy, x0: sx, y0: sy, annan };
-  clearTimeout(hallTimer); if (!annan) hallTimer = setTimeout(startaHall, HALL_MS);
+  ner = { sx, sy, x0: sx, y0: sy, annan, skepp: pa || !annan && skeppVid(sx, sy) };
+  if (!annan && !ner.skepp) slappSkeppet();
+  clearTimeout(hallTimer); if (!annan) hallTimer = setTimeout(ner.skepp ? akTillSkeppet : startaHall, HALL_MS);
 });
 cv.addEventListener('pointermove', e => {
   if (!ner) return;
@@ -1034,7 +1040,9 @@ cv.addEventListener('pointerup', () => {
   if (ner.annan && !hall) { ner = null; return; }
   // både efter ett kort tryck och när man hållit inne: båten åker till punkten där fingret släpptes
   // (ett kort tryck på skylten vid en bom går till bommen, se omraden.js)
-  const U = window.UPPLASNING, p = !hall && U && U.skyltMal && U.skyltMal(ner.sx, ner.sy) || !hall && window.RESA && window.RESA.tryckt(tillVarld(ner.sx, ner.sy).x, tillVarld(ner.sx, ner.sy).y) || tillVarld(ner.sx, ner.sy);
+  const U = window.UPPLASNING, skylt = !hall && U && U.skyltMal && U.skyltMal(ner.sx, ner.sy), p = skylt || tillVarld(ner.sx, ner.sy);
+  if (!skylt && ner.skepp && skeppVid(ner.sx, ner.sy) === ner.skepp) return akTillSkeppet();
+  slappSkeppet();
   hall = null;
   if (strand(p.x, p.y) > 0) splash.push({ x: p.x, y: p.y, t: 0, a: Math.random() * 6.28 });
   planera(p); vagT = performance.now() / 1000;

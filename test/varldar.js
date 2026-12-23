@@ -2,6 +2,7 @@
 //   node test/varldar.js                 allt
 //   node test/varldar.js data [id]       bara innehållet: arter, områden, utrustning, bossar och bilder (några sekunder, ingen webbläsare)
 //   node test/varldar.js resa            bara resan fram och tillbaka och det sparade spelet (behöver Playwright)
+//   node test/varldar.js farja           bara trycken på skeppet i alla världar (behöver Playwright)
 // En fil som börjar med "// PLATSHÅLLARE" är inte klar än och hoppas över, men bara så länge världen har klar: false i varld.js.
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
 const rot = path.join(__dirname, '..', 'prototyp'), las = f => fs.readFileSync(path.join(rot, f), 'utf8'), finns = f => fs.existsSync(path.join(rot, f));
@@ -69,14 +70,55 @@ function data() {
   assert(!fel.length, `${fel.length} fel:\n  ` + fel.slice(0, 40).join('\n  ')); console.log('✓ innehållet');
 }
 
+// en liten webbserver med spelet, och en flik i mobilens storlek utan andra spelare. trasig.fil = filen som inte går att hämta
+async function oppna() {
+  const http = require('http'), { chromium } = require('playwright'), MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', webp: 'image/webp', png: 'image/png' }, trasig = { fil: null }, sidfel = [];
+  const server = http.createServer((q, s) => { const fil = decodeURIComponent(q.url.split('?')[0].slice(1)) || 'index.html'; let d; if (fil === trasig.fil) { s.writeHead(503); s.end(); return; } try { d = fs.readFileSync(path.join(rot, fil)); } catch (e) { s.writeHead(404); s.end(); return; } if (fil === 'varld.js') d = String(d).replace(/klar: false/g, 'klar: true'); s.writeHead(200, { 'content-type': MIME[fil.split('.').pop()] || 'application/octet-stream' }); s.end(d); }); await new Promise(r => server.listen(0, r));
+  const wb = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), c = await wb.newContext({ serviceWorkers: 'block', viewport: { width: 412, height: 860 } }), s = await c.newPage(); await require('./utan-slump.js')(s);
+  s.on('pageerror', e => sidfel.push(e.stack)); await s.routeWebSocket(/.*/, () => {}); await s.route(/^https:/, r => r.abort());
+  const framme = id => s.waitForFunction(id => window.VARLD && VARLD.id === id && window.RESA && window.PROFIL && window.__bat && __bat.klar, id, { timeout: 30000 });
+  return { s, sidfel, trasig, framme, adress: `http://localhost:${server.address().port}/`, stang: async () => { await wb.close(); server.close(); } };
+}
+
+// Trycker man på skeppet ska kortet komma upp direkt, hur man än trycker (Melvin 2026-12-23: "jag klickar på färjan men ingenting händer")
+async function farja() {
+  const { s, sidfel, framme, adress, stang } = await oppna(), KORT = '.resa-kort:not(.borta)', kort = () => s.locator(KORT).count();
+  // båten står still en bit från skeppet, och kortet är borta
+  const stall = (nr, langs, ut, avvisad) => s.evaluate(([nr, langs, ut, avvisad, KORT]) => { const B = __bat, b = RESA.BRYGGOR[nr], c = Math.cos(b.v), n = Math.sin(b.v); const k = document.querySelector(KORT + ' [data-a=stang]'); if (k) k.click(); RESA.slapp(); B.bat.x = B.kam.x = b.sx + c * ut - n * langs; B.bat.y = B.kam.y = b.sy + n * ut + c * langs; B.akTill(B.bat.x, B.bat.y); B.bat.v = 0; b.avvisad = avvisad; }, [nr, langs, ut, avvisad, KORT]);
+  // tryck på en punkt på skeppet: langs = längs med skeppet, ut = från dess mitt och ut från land. Svaret: hur långt från skeppet båten var när kortet kom upp
+  const tryck = async (nr, langs, ut, ms, dra = 0) => {
+    const [x, y] = await s.evaluate(([nr, langs, ut]) => { const B = __bat, b = RESA.BRYGGOR[nr], c = Math.cos(b.v), n = Math.sin(b.v), r = document.getElementById('batCanvas').getBoundingClientRect(); return [r.x + (b.sx + c * ut - n * langs - B.kam.x) * B.skala + B.W / 2, r.y + (b.sy + n * ut + c * langs - B.kam.y) * B.skala + B.CY]; }, [nr, langs, ut]);
+    assert(await s.evaluate(([x, y]) => document.elementFromPoint(x, y) && document.elementFromPoint(x, y).id === 'batCanvas', [x, y]), `skeppet ska synas på skärmen (${x | 0}, ${y | 0})`);
+    await s.mouse.move(x, y); await s.mouse.down(); if (dra) await s.mouse.move(x + dra, y); await s.waitForTimeout(ms); await s.mouse.up(); await s.waitForTimeout(150);
+    return s.evaluate(nr => Math.hypot(RESA.BRYGGOR[nr].sx - __bat.bat.x, RESA.BRYGGOR[nr].sy - __bat.bat.y), nr);
+  };
+  try {
+    await s.goto(adress); await framme('norden'); await s.evaluate(() => { SPEL.S.biljetter = Object.fromEntries(VARLD.LISTA.slice(1).map(v => [v.id, 1])); SPEL.spara(); });
+    for (const id of await s.evaluate(() => VARLD.LISTA.map(v => v.id))) {
+      if (id !== 'norden') { await s.evaluate(id => { RESA.res(id); }, id); await framme(id); await s.click('.resa-fest button'); await s.waitForSelector('.resa-fest', { state: 'detached' }); await s.waitForSelector('#resaTacke', { state: 'detached' }); }
+      for (let nr = 0; nr < await s.evaluate(() => RESA.BRYGGOR.length); nr++) {
+        const var_ = `${id}, skepp ${nr + 1}`; await stall(nr, 0, 1400, true); assert(!await kort(), var_); const d = await tryck(nr, 200, 0, 40);
+        assert(await kort(), `${var_}: ett kort tryck ska visa kortet`); assert(d > 1000, `${var_}: kortet ska inte vänta tills båten är framme (${d | 0})`); assert.strictEqual(await s.locator(KORT + ' [data-res]').count(), 4, var_);
+      }
+      if (id !== 'nordamerika') continue;
+      // båten är på väg dit. Säger man "Inte nu" kommer kortet inte upp igen av sig självt när den är framme, men när man trycker på skeppet
+      await stall(0, 0, 1400, true); await tryck(0, 200, 0, 40); await s.waitForFunction(() => __bat.fiske.fas === 'ror'); await s.click(KORT + ' [data-a=stang]'); await s.evaluate(() => { const b = RESA.BRYGGOR[0]; __bat.bat.x = b.sx + Math.cos(b.v) * 500; __bat.bat.y = b.sy + Math.sin(b.v) * 500; }); await s.waitForTimeout(600); assert(!await kort(), 'Inte nu gäller även när båten är framme');
+      for (const [vad, ...a] of [['ett kort tryck', 0, 0, 40], ['ett långt tryck', 0, 0, 600], ['ett tryck där fingret glider', 0, 0, 40, 20], ['ett tryck i fören', 560, 0, 40], ['ett tryck på bryggan', 0, -350, 40]]) { await stall(0, 0, 900, true); await tryck(0, ...a); assert(await kort(), `${vad} ska visa kortet`); }
+      // en annan spelares båt alldeles intill är inte i vägen
+      await stall(0, 0, 900, true); await s.evaluate(() => { window.__vid = Online.vid; Online.vid = () => ({ id: 1, namn: 'Test', x: 0, y: 0 }); }); await tryck(0, 0, 0, 40); assert(await kort(), 'en annan båt intill skeppet får inte vara i vägen'); await s.evaluate(() => { Online.vid = window.__vid; });
+      // bredvid skeppet åker båten dit man trycker, som vanligt
+      await stall(0, 0, 900, true); await tryck(0, 0, 700, 40); assert(!await kort() && await s.evaluate(() => __bat.fiske.fas === 'ror' || !!__bat.mal), 'på vattnet bredvid åker båten som vanligt');
+      // och så hem
+      await tryck(0, 0, 0, 600); await s.click(KORT + ' [data-res=norden]'); await framme('norden'); assert(!sidfel.length, sidfel.join('\n'));
+    }
+    assert(!sidfel.length, 'fel på sidan:\n' + sidfel.join('\n')); console.log('✓ tryck på skeppet');
+  } finally { await stang(); }
+}
+
 // Ett sparat spel från i dag ska vara exakt likadant efter en resa till en annan värld och tillbaka, och varje värld ska ha sina egna pengar och saker
 async function resa() {
-  const http = require('http'), { chromium } = require('playwright'), MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', webp: 'image/webp', png: 'image/png' };
-  let trasig = null;      // filen som inte går att hämta
-  const server = http.createServer((q, s) => { const fil = decodeURIComponent(q.url.split('?')[0].slice(1)) || 'index.html'; let d; if (fil === trasig) { s.writeHead(503); s.end(); return; } try { d = fs.readFileSync(path.join(rot, fil)); } catch (e) { s.writeHead(404); s.end(); return; } if (fil === 'varld.js') d = String(d).replace(/klar: false/g, 'klar: true'); s.writeHead(200, { 'content-type': MIME[fil.split('.').pop()] || 'application/octet-stream' }); s.end(d); }); await new Promise(r => server.listen(0, r));
-  const wb = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), c = await wb.newContext({ serviceWorkers: 'block', viewport: { width: 412, height: 860 } }), s = await c.newPage(), sidfel = []; await require('./utan-slump.js')(s);
-  s.on('pageerror', e => sidfel.push(e.stack)); await s.routeWebSocket(/.*/, () => {}); await s.route(/^https:/, r => r.abort());
-  const start = async () => { await s.goto(`http://localhost:${server.address().port}/`); await s.waitForFunction(() => window.RESA && window.PROFIL && window.__bat && window.__bat.klar); }, sparat = () => s.evaluate(() => { SPEL.spara(); return JSON.parse(localStorage.getItem('fiske-prototyp-v1')); });
+  const { s, sidfel, trasig, framme, adress, stang } = await oppna();
+  const start = async () => { await s.goto(adress); await s.waitForFunction(() => window.RESA && window.PROFIL && window.__bat && window.__bat.klar); }, sparat = () => s.evaluate(() => { SPEL.spara(); return JSON.parse(localStorage.getItem('fiske-prototyp-v1')); });
   try {
     await start();
     // Norden: sälj hinken, köp ett spö, lite av varje, och pengar till biljetten
@@ -103,12 +145,12 @@ async function resa() {
     assert.deepStrictEqual(await index(), ['Norden', '101 av 124 arter', true, 10], 'indexet hemma igen');
     u = await s.evaluate(() => ({ level: PROFIL.level, spo: utrustning.spo().id })); assert(u.spo === 'glasfiber' && u.level >= level, 'level och spö hemma igen');
     // dåligt nät: kommer en av världens filer inte fram åker man inte, och fattas den när spelet startar får det inte fortsätta med Nordens listor (alla pokaler på en gång)
-    const framme = id => s.waitForFunction(id => window.VARLD && VARLD.id === id && window.RESA && window.__bat && __bat.klar, id, { timeout: 30000 }), eget = x => { const { akvTid, akvKassa, batPlats, ...r } = x.varldar.nordamerika; return r; };
-    trasig = 'varldar/nordamerika/arter.js'; await s.evaluate(() => RESA.res('nordamerika')); assert.deepStrictEqual(await s.evaluate(() => [VARLD.id, SPARNING.last, !!document.querySelector('.resa-tacke')]), ['norden', false, false], 'man stannar kvar när nätet är borta');
-    trasig = null; await s.evaluate(() => { RESA.res('nordamerika'); }); await framme('nordamerika'); const bra = await sparat(), lev = await s.evaluate(() => PROFIL.level);
-    trasig = 'varldar/nordamerika/arter.js'; await s.reload(); assert(await s.evaluate(() => !window.SPEL && !!document.querySelector('.resa-tacke')), 'spelet startar inte utan världens filer');
+    const eget = x => { const { akvTid, akvKassa, batPlats, ...r } = x.varldar.nordamerika; return r; };
+    trasig.fil = 'varldar/nordamerika/arter.js'; await s.evaluate(() => RESA.res('nordamerika')); assert.deepStrictEqual(await s.evaluate(() => [VARLD.id, SPARNING.last, !!document.querySelector('.resa-tacke')]), ['norden', false, false], 'man stannar kvar när nätet är borta');
+    trasig.fil = null; await s.evaluate(() => { RESA.res('nordamerika'); }); await framme('nordamerika'); const bra = await sparat(), lev = await s.evaluate(() => PROFIL.level);
+    trasig.fil = 'varldar/nordamerika/arter.js'; await s.reload(); assert(await s.evaluate(() => !window.SPEL && !!document.querySelector('.resa-tacke')), 'spelet startar inte utan världens filer');
     await framme('norden'); const nod = await sparat(); assert.deepStrictEqual(eget(nod), eget(bra), 'det i Nordamerika är orört'); for (const k of ['pengar', 'hink', 'idx', 'utr', 'omraden', 'pokaler']) assert.deepStrictEqual(nod[k], bra[k], `${k} när man kom hem utan nät`); assert.strictEqual(await s.evaluate(() => PROFIL.level), lev);
-    trasig = null; await s.evaluate(() => { RESA.res('nordamerika'); }); await framme('nordamerika'); assert.deepStrictEqual(eget(await sparat()), eget(bra), 'och finns där när man åker tillbaka');
+    trasig.fil = null; await s.evaluate(() => { RESA.res('nordamerika'); }); await framme('nordamerika'); assert.deepStrictEqual(eget(await sparat()), eget(bra), 'och finns där när man åker tillbaka');
     // rekordfisken på båten är den tyngsta från alla världar, var man än är
     await s.evaluate(() => { const V = SPEL.S.varldar, n = V.norden; V.norden = { ...n, idx: { ...n.idx, gadda: { ...n.idx.gadda, tyngst: 31 } } }; RESA.res('norden'); }); await framme('norden');
     assert.strictEqual(await s.evaluate(() => BATSTIL.rekord()), 'gadda'); const tyngst = await s.evaluate(() => { const I = SPEL.S.varldar.nordamerika.idx, e = I[Object.keys(I)[0]], fore = e.tyngst; e.tyngst = 99; const id = BATSTIL.rekord(); e.tyngst = fore; return id; }); assert(tyngst.startsWith('na_'), tyngst);
@@ -117,8 +159,8 @@ async function resa() {
     // otursskyddet räknar kast, inte fiskar
     assert.deepStrictEqual(await s.evaluate(() => { const S = SPEL.S, a = ARTER[0].id; S.torka = 5; const ut = []; for (let i = 0; i < 3; i++) SPEL.geFisk({ sp: a, storlek: 'normal', look: 'vanlig', orig: 'vanlig' }); ut.push(S.torka); SPEL.geFisk({ sp: ARTER[5].id, storlek: 'normal', look: 'vanlig', orig: 'vanlig' }); ut.push(S.torka); return ut; }), [5, 0]);
     // en stor värld: 199 av 200 arter är inte 100 %
-    await s.goto(`http://localhost:${server.address().port}/?varld=amazonas`); await framme('amazonas'); assert.deepStrictEqual(await s.evaluate(() => { const visar = n => { SPEL.S.idx = Object.fromEntries(ARTER.slice(0, n).map(a => [a.id, { antal: 1, tyngst: 1, bast: 5, forst: 1, storlek: { normal: 1 }, look: { vanlig: 1 }, orig: { vanlig: 1 }, bastF: null }])); SPEL.ritaAllt(); return document.getElementById('idxPct').textContent; }; document.querySelector('#flikar [data-v=index]').click(); return [visar(0), visar(199), visar(200)]; }), ['0 %', '99 %', '100 %'], 'procenten i indexet');
+    await s.goto(adress + '?varld=amazonas'); await framme('amazonas'); assert.deepStrictEqual(await s.evaluate(() => { const visar = n => { SPEL.S.idx = Object.fromEntries(ARTER.slice(0, n).map(a => [a.id, { antal: 1, tyngst: 1, bast: 5, forst: 1, storlek: { normal: 1 }, look: { vanlig: 1 }, orig: { vanlig: 1 }, bastF: null }])); SPEL.ritaAllt(); return document.getElementById('idxPct').textContent; }; document.querySelector('#flikar [data-v=index]').click(); return [visar(0), visar(199), visar(200)]; }), ['0 %', '99 %', '100 %'], 'procenten i indexet');
     assert(!sidfel.length, 'fel på sidan:\n' + sidfel.join('\n')); console.log('✓ resan och det sparade spelet');
-  } finally { await wb.close(); server.close(); }
+  } finally { await stang(); }
 }
-(async () => { if (val !== 'resa') data(); if (val !== 'data') { if (['nordamerika', 'amazonas'].every(v => finns(`varldar/${v}`))) await resa(); else console.log('resan: provas när Nordamerika och Amazonas finns'); } })().catch(e => { console.error(e.message || e); process.exit(1); });
+(async () => { if (['allt', 'data'].includes(val)) data(); if (['allt', 'resa'].includes(val)) await resa(); if (['allt', 'farja'].includes(val)) await farja(); })().catch(e => { console.error(e.message || e); process.exit(1); });

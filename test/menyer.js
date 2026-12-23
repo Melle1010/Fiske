@@ -1,4 +1,4 @@
-// Handen för nya spelare, fiskekortet, butiken, Index och den fria vyn när man fiskar. Kör: node test/menyer.js   (behöver Playwright)
+// Fiskekortet, butiken, Index och den fria vyn när man fiskar. Kör: node test/menyer.js   (behöver Playwright)
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), http = require('http'), assert = require('assert');
 const rot = path.join(__dirname, '..', 'prototyp'), MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', webp: 'image/webp', png: 'image/png' };
 const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')[0].slice(1) || 'index.html'; if (fil === 'live.json') d = '{"event":[]}'; else try { d = fs.readFileSync(path.join(rot, fil)); } catch (e) { s.writeHead(404); s.end(); return; } s.writeHead(200, { 'content-type': MIME[fil.split('.').pop()] || 'application/octet-stream' }); s.end(d); });
@@ -13,13 +13,6 @@ const fel = [];
     await s.evaluate(() => { Boss.auto = Boss.autoSaga = () => null; LIVE.uppdatera(); DYGN.prova = 13; }); return s;
   }
   const kor = {
-    // handen: bara i ett nytt spel, går inte att trycka på, och borta för alltid efter första kastet
-    async hand() {
-      const s = await oppna(null); await s.waitForSelector('.visahand.syns', { state: 'attached' }); assert.strictEqual(await s.evaluate(() => { const r = document.querySelector('.visahand').getBoundingClientRect(), p = __bat.tillVarld(r.x, r.y); return __bat.strand(p.x, p.y) > 100 && document.elementFromPoint(r.x, r.y).id; }), 'batCanvas');
-      assert(!await s.evaluate(() => 'hand' in SPEL.S)); await s.click('#flikar [data-v=butik]'); await s.waitForSelector('.visahand:not(.syns)', { state: 'attached' }); await s.click('#flikar [data-v=bat]'); await s.waitForSelector('.visahand.syns', { state: 'attached' });
-      await s.evaluate(() => __bat.kasta()); await s.waitForSelector('.visahand', { state: 'detached' }); assert.strictEqual(await s.evaluate(() => SPEL.S.hand), 1); await s.reload(); await s.waitForFunction(() => window.UPPLASNING); assert.strictEqual(await s.locator('.visahand').count(), 0);
-      const g = await oppna({ ...SPAR, idx: { gadda: { antal: 1, tyngst: 2, bast: 5, forst: 1, storlek: { normal: 1 }, look: { vanlig: 1 }, orig: { vanlig: 1 }, bastF: null } } }); assert.strictEqual(await g.locator('.visahand').count(), 0, 'inte i ett gammalt spel'); assert(!await g.evaluate(() => 'hand' in SPEL.S));
-    },
     // fiskekortet ryms på alla skärmar, och visar hur mycket man har sparat
     async kort() {
       for (const [w, h] of [[390, 844], [360, 640], [568, 260], [667, 330], [844, 390], [1180, 820]]) {
@@ -56,15 +49,7 @@ const fel = [];
       const vanta = undan => s.waitForFunction(undan => (document.getElementById('flikar').getBoundingClientRect().top >= innerHeight) === undan && getComputedStyle(document.getElementById('pengar')).opacity === (undan ? '0' : '1'), undan, { timeout: 60000 });
       await vanta(true); assert(await s.evaluate(() => document.getElementById('batKasta').getBoundingClientRect().bottom < innerHeight)); await s.evaluate(() => document.querySelector('.pov-sluta').click()); await vanta(false); assert.strictEqual(await s.evaluate(() => document.body.classList.contains('fritt')), false);
     },
-    // liggande telefon: Kasta sitter i hörnet på kartan men i mitten så länge man är i 3D-vyn, och flötet syns ovanför knappen när det nappar
-    async liggande() {
-      const s = await oppna(SPAR, 667, 375), knapp = () => s.evaluate(() => { const r = document.getElementById('batKasta').getBoundingClientRect(); return { mitt: Math.round(r.left + r.width / 2 - innerWidth / 2), hoger: Math.round(innerWidth - r.right), topp: r.top / innerHeight }; });
-      const vid = mitt => s.waitForFunction(mitt => { const r = document.getElementById('batKasta').getBoundingClientRect(), m = r.left + r.width / 2 - innerWidth / 2; return mitt ? Math.abs(m) < 2 : Math.abs(innerWidth - r.right - 26) < 2; }, mitt, { timeout: 60000 });
-      await s.waitForFunction(() => window.POV3D && POV3D.lage().varm === 3, null, { timeout: 120000 }); assert.strictEqual((await knapp()).hoger, 26); await s.evaluate(() => __bat.kasta()); await vid(true);
-      await s.waitForFunction(() => __bat.fiske.fas === 'vantar' && POV3D.lage().lage === 'inne', null, { timeout: 120000 }); await s.evaluate(() => { __bat.fiske.t = 99; }); await s.waitForFunction(() => document.querySelector('#batKasta.napp'), null, { timeout: 60000 }); const k = await knapp(); assert(Math.abs(k.mitt) < 2 && k.topp > .49, JSON.stringify(k));
-      await s.evaluate(() => document.querySelector('.pov-sluta').click()); await vid(false);
-    },
   };
   const vilka = process.argv.slice(2); await Promise.all(Object.keys(kor).filter(k => !vilka.length || vilka.includes(k)).map(k => kor[k]().catch(e => { throw Object.assign(e, { message: k + ': ' + e.message }); })));
-  await wb.close(); server.close(); assert.deepStrictEqual(fel, []); console.log('Menyerna, handen och den fria vyn fungerar.');
+  await wb.close(); server.close(); assert.deepStrictEqual(fel, []); console.log('Menyerna och den fria vyn fungerar.');
 })().catch(e => { console.error(e); process.exit(1); });

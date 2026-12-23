@@ -405,14 +405,18 @@ let kastaSen = false;
 function stannaOchKasta() {
   mal = null; vag = null; hall = null; ner = null; kastaSen = true;   // ner = null: ett finger som hålls inne startar inte båten igen när det släpps
 }
-function kasta() {
-  if (fiske.fas !== 'sitter' || kortOppet || mal || hall || bat.v > 8) return;
-  // kasta bara i vatten: gubben vänder sig åt den sida där flötet hamnar i vattnet
-  // (tät vass ser ut som land, så där kastar han inte heller)
+// kasta bara i vatten: gubben vänder sig åt den sida där flötet hamnar i vattnet (tät vass ser ut som land, så där kastar han inte heller)
+// -> hur han ska sitta, eller null om det är för nära land åt båda hållen
+function kastSida() {
   const oppet = (x, y) => strand(x, y) > 12 && !(window.vassVid && window.vassVid(x, y) > .55);
   const vatten = r => { FISK_POS.r = r; const p = gubbeTillVarld(...FLOTE), q = gubbeTillVarld(215, 118); return oppet(p.x, p.y) && oppet(q.x, q.y); };
-  const forr = FISK_POS.r;
-  if (!vatten(forr) && !vatten(-forr)) { FISK_POS.r = forr; nekaKast(); return; }
+  const forr = FISK_POS.r, sida = vatten(forr) ? forr : vatten(-forr) ? -forr : null;
+  FISK_POS.r = forr; return sida;
+}
+function kasta() {
+  if (fiske.fas !== 'sitter' || kortOppet || mal || hall || bat.v > 8) return;
+  const sida = kastSida(); if (sida === null) { nekaKast(); return; }
+  FISK_POS.r = sida;
   fiske.plats = platsHar();          // platsen gäller hela kastet
   fiske.gast = null;
   fiske.kast = { plats: fiske.plats && fiske.plats.boss ? 'boss' : fiske.plats && fiske.plats.tur > 1 ? fiske.plats.ring ? fiske.plats.niva : 'event' : fiske.plats && fiske.plats.kust ? fiske.plats.kust.sort : '', vantade: 0, tryckte: 0 };      // till dagboken
@@ -1021,7 +1025,7 @@ function akTill(x, y) {
 function klar() {
   return ritadVid >= 0 && !!(window.UPPLASNING && window.UPPLASNING.sparrar.length) && [...Object.values(KARTBILD), ...window.KartNatur.bilder, ...Object.values(GBILD), ...Object.values(HANDER), ...spoBilder(), batIm(batNu(), minStil())].every(i => i.complete);
 }
-window.__bat = { get klar() { return klar(); }, ritaBat, gubbBild, flytta, akTill, ritaNu: n => { if (n !== ritadVid) ritaNu(n); }, bakomKort, bat, kam, fiske, kasta, hugg, slutaFiska, avbrytVanta: () => { zoomKvar = 0; }, vantaOm: () => { if (zoomKvar > 0) zoomKvar = ZOOM_VANTA; }, get zoom() { return zoom; }, get zoomKvar() { return zoomKvar; }, fiskPos: FISK_POS, CM, batNu, VE, get terrBild() { const im = KARTBILD['img/terrang.png']; return im && im.complete && im.naturalWidth ? im : null; }, salt: (x, y) => window.saltVid ? window.saltVid(x, y) : 0, get kortOppet() { return kortOppet; }, strand, fritt, get bojar() { return bojar; }, get spar() { return spar; }, set spar(v) { spar = v; }, get mal() { return mal; }, get vag() { return vag; }, get kastarSnart() { return kastaSen; }, planera, steg: (dt, t) => uppdatera(dt, t), get hall() { return hall; }, get splash() { return splash.length; }, gl: !!prog };
+window.__bat = { get klar() { return klar(); }, ritaBat, gubbBild, flytta, akTill, ritaNu: n => { if (n !== ritadVid) ritaNu(n); }, bakomKort, bat, kam, fiske, kasta, kastSida, hugg, slutaFiska, avbrytVanta: () => { zoomKvar = 0; }, vantaOm: () => { if (zoomKvar > 0) zoomKvar = ZOOM_VANTA; }, get zoom() { return zoom; }, get zoomKvar() { return zoomKvar; }, fiskPos: FISK_POS, CM, batNu, VE, get terrBild() { const im = KARTBILD['img/terrang.png']; return im && im.complete && im.naturalWidth ? im : null; }, salt: (x, y) => window.saltVid ? window.saltVid(x, y) : 0, get kortOppet() { return kortOppet; }, strand, fritt, get bojar() { return bojar; }, get spar() { return spar; }, set spar(v) { spar = v; }, get mal() { return mal; }, get vag() { return vag; }, get kastarSnart() { return kastaSen; }, planera, steg: (dt, t) => uppdatera(dt, t), get hall() { return hall; }, get splash() { return splash.length; }, gl: !!prog };
 // för omraden.js (spärrarna mellan områdena)
 Object.defineProperties(window.__bat, { skala: { get: () => S }, W: { get: () => W }, H: { get: () => H }, CY: { get: () => CY }, vkant: { get: () => VK }, redo: { get: () => !!D }, varld: { get: () => [KW * VE, KH * VE] }, tillVarld: { value: tillVarld } });
 })();

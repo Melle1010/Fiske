@@ -9,7 +9,7 @@
   if (fristaende || !be) return;
   let gjort = false;
   const forsok = () => {
-    if (gjort) return;
+    if (gjort || d.querySelector('.konto')) return;      // inte medan man skriver sitt namn och lösenord: då försvinner tangentbordet (konto.js)
     gjort = true;
     if (d.fullscreenElement || d.webkitFullscreenElement) return;
     try {

@@ -26,7 +26,7 @@ function skriv(sort, ...data) {
     sist = sist > nu + 6e4 ? nu : Math.max(nu, sist + 1);      // varje rad har en egen tid. Har klockan ställts tillbaka gäller den nya tiden
     ko.push([sist, sort, data, Math.round(s.pengar), s.hink.length, (s.akv || []).length, Math.round(p.x) || 0, Math.round(p.y) || 0, ...VARLDEN]);
     if (ko.length > MAX) { const bort = ko.splice(0, 100); ko.unshift([bort[99][0], 'lucka', [bort.reduce((n, r) => n + (r[1] === 'lucka' ? r[2][0] : 1), 0)], 0, 0, 0, 0, 0]); }
-    sparas ||= setTimeout(spara, 1000);
+    sparas ||= setTimeout(spara, 1000); if (window.KONTO) window.KONTO.hant(sort);      // spelet på kontot ska också få veta det (konto.js)
     if (sort !== 'lager' && ++antal % LAGER_EFTER === 0) lager();
   } catch (e) { console.error(e); }
 }
@@ -58,6 +58,10 @@ function framme(t) {
 }
 
 window.Dagbok = {
+  // ett annat spel tar över på den här enheten (konto.js): det som inte har skickats hör inte till den nya spelaren
+  tom() { ko = []; flyg = null; spara(); },
+  // väntar högst ms på att det som har hänt kommer fram till servern
+  async hinn(ms) { for (const t = Date.now(); ko.length && Date.now() - t < ms && window.Online && window.Online.oppen;) { bratt = true; await new Promise(r => setTimeout(r, 100)); } },
   skriv, fisk, lager, attSkicka, nyAnslutning, framme, get ko() { return ko; }, get manga() { return !flyg && ko.length > PER_GANG; },
   // en fångst (app.js registrera). nya = vad som var nytt, fick = den kom från dashboarden och inte på kroken
   fangst(f, nya, fick) {

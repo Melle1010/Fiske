@@ -53,6 +53,8 @@ function behov() {
   if ((['oversikt', 'spelare', 'event', 'logg'].includes(typ) || rutan && rutan.register) && (gammal('register', 60) || !register || register.sok !== vill.toLowerCase())) ut.lista = vill;
   if (aktivLogg) ut.handelser = aktivLogg.fraga();
   if (typ === 'spelaren' && lagerval && lagerval.nr === +id && !lagerval.svar) ut.lager = { nr: +id, t: lagerval.t };
+  if (typ === 'konton' && gammal('konton', 15)) ut.konton = true;
+  if (rutan && rutan.konto && (gammal('kopior', 30) || !kopiorna)) { ut.kopior = rutan.konto; ut.konton = true; }
   if (typ === 'statistik' && gammal('statistik', 60)) ut.statistik = true;
   return Object.keys(ut).length ? ut : undefined;
 }
@@ -73,6 +75,7 @@ function taEmot(l) {
   if (l.register) { register = l.register; hamtat.register = Date.now(); if (!l.register.sok) allaSpelare = l.register.rader; }
   if (l.handelser && aktivLogg) aktivLogg.taEmot(l.handelser);
   if (l.lager && lagerval && l.lager.nr === lagerval.nr && l.lager.t === lagerval.t) lagerval.svar = l.lager;
+  if (l.konton) { kontona = l.konton; hamtat.konton = Date.now(); } if (l.kopior) { kopiorna = l.kopior; hamtat.kopior = Date.now(); }
   if (l.statistik) { statistiken = l.statistik; hamtat.statistik = Date.now(); }
   if (fragade) detaljer.set(fragade, l.spelaren);      // null = servern har svarat att spelaren inte finns
   rita(); if (aktivLogg && !aktivLogg.fragad || byterVarld() || saknasNagot()) setTimeout(uppdatera);      // sidan behöver något som inte kom med: hämta det nu
@@ -90,7 +93,7 @@ const ANGRA = {
 };
 // Gör något på servern och säger hur det gick i en liten ruta längst ner, med Ångra när det går. Ger true om det gick.
 async function gor(k, klar, varld = nuV()) {
-  clearTimeout(klocka); pagar++; document.body.classList.add('hamtar'); let ok = false; hamtaRegister();
+  clearTimeout(klocka); pagar++; document.body.classList.add('hamtar'); let ok = false; hamtaRegister(); hamtat.konton = 0; if (/^konto/.test(k.gor)) hamtat.kopior = 0;
   try {
     // andraevent har ett eget visa, och då får inte sidans läggas ovanpå
     const l = await fraga({ visa: behov(), ...k, ...medVarld(varld) }), bak = !l.fel && Object.hasOwn(ANGRA, k.gor) ? ANGRA[k.gor](k) : []; ok = !l.fel;

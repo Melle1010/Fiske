@@ -333,6 +333,7 @@ function ritaVatten(t) {
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   // kustområdena och guld- och diamantplatserna läggs ovanpå vattnet med egna små program (kuster.js, kustfarg.js), och vassen och träden ovanpå dem
   if (window.Kuster && D) window.Kuster.ritaVatten(gl, { ...v, res: [v.w, v.h], varld: [KW * VE, KH * VE] });
+  if (D) for (const m of window.MARKEN || []) if (m.mark) m.mark(gl, v, [KW * VE, KH * VE]);      // det i MARKEN som ligger på marken under träden (vulkanen, varldar/vrak.js)
   X.rita(v);
 }
 

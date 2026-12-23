@@ -18,15 +18,15 @@ module.exports = async (varld, matt = { width: 920, height: 600 }, tillagg = {})
   await s.goto(`http://localhost:${server.address().port}/${varld ? '?varld=' + varld : ''}`);
   await s.waitForFunction(() => window.__bat && __bat.redo && __bat.klar && KartNatur.klar && (VARLD.hemma || VARLD.data.fagelark), null, { timeout: 90000 });
   await s.evaluate(async () => {
-    window.__stopp = true; Kuster.fast = true; Kuster.glom(); DYGN.prova = 13; if (window.VADER) VADER.prova = { regn: 0, norr: 0 }; await new Promise(r => setTimeout(r, 400));      // det sista: miljökartan (vaxter.js) och bilderna till grafikkortet
+    window.__stopp = true; Kuster.fast = true; Kuster.glom(); DYGN.prova = 13; if (window.VADER) VADER.prova = { regn: 0, norr: 0 }; await Promise.all((window.MARKEN || []).map(m => m.ladda && m.ladda())); await new Promise(r => setTimeout(r, 400));      // det sista: miljökartan (vaxter.js) och bilderna till grafikkortet
     window.__ta = ({ x, y, b, B = innerWidth * 1.5, H = innerHeight * 1.5, klocka = 13, t = 40, ovan = false }) => {
       const A = __bat, gl = document.getElementById('batGL'), sek = t * 1000; DYGN.prova = klocka; window.__syn(4923); window.__syn(4923 * A.skala * b / A.W);
       A.kam.x = x; A.kam.y = y - (A.H / 2 - A.CY) / A.skala; A.bat.x = x; A.bat.y = y; A.bat.v = 0; A.spar = [];
-      A.ritaNu(sek - 1); A.ritaNu(sek);
+      for (let i = 4; i >= 0; i--) A.ritaNu(sek - i);      // några gånger, för det som byggs först när det syns
       const c = document.createElement('canvas'); c.width = B; c.height = H; const k = c.getContext('2d'); k.imageSmoothingQuality = 'high'; const hh = gl.width * H / B; k.drawImage(gl, 0, (gl.height - hh) / 2, gl.width, hh, 0, 0, B, H);
       if (ovan) {
-        const q = B / A.W; k.setTransform(A.skala * q, 0, 0, A.skala * q, B / 2 - x * A.skala * q, H / 2 - y * A.skala * q); const T = window.TWIST || {};
-        if (T.under) T.under(k, t, A); if (window.RESA) RESA.rita(k, t); if (T.rita) T.rita(k, t, A); if (T.over) T.over(k, t, A);
+        const q = B / A.W; k.setTransform(A.skala * q, 0, 0, A.skala * q, B / 2 - x * A.skala * q, H / 2 - y * A.skala * q); const T = [...(window.MARKEN || []), window.TWIST || {}];      // vattenfallen, vraken och vulkanen, och världens påhitt, i samma ordning som i spelet (bat.js)
+        for (const m of T) if (m.under) m.under(k, t, A); if (window.RESA) RESA.rita(k, t); for (const m of T) if (m.rita) m.rita(k, t, A); for (const m of T) if (m.over) m.over(k, t, A);
       }
       return c;
     };

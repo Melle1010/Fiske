@@ -5,6 +5,7 @@
 // Varje rad är kroppen till vec4 omr(...), som ger färgen redan gångrad med täckningen (så att täckning 0 och färg över 0 = ljus som läggs till):
 //   p = plats i världen, s = hur långt längs stranden, d = hur långt ut från stranden, k = hur långt innanför områdets kant (minus = utanför),
 //   ut = avståndet till land just där, uM = mitten av området, uB = blixten (0–1, bara stormen) eller hur många fiskar som är kvar (0–1, guld och diamant)
+// En annan värld kan ha ett eget utseende på en sort: då står samma sorts kropp i vatten i världens varianter.js (kuster), med egna funktioner i hjalp och land om den når upp på land.
 // Båtvyn är långt utzoomad (ungefär 8 världsenheter per skärmpixel), så allt behöver vara minst 20-30 enheter stort, annars blir det brus.
 (() => {
 const VS = `attribute vec4 a;uniform vec2 uRes,uCtr,uCam;uniform float uS;varying vec4 v;
@@ -241,8 +242,9 @@ function bygg(gl, sort) {
   return (program[sort] = { pr, u, a: gl.getAttribLocation(pr, 'a') });
 }
 function starta(gl, sort) {
+  const egen = (window.Kuster && window.Kuster.SORTER[sort] || {}).vatten ? window.Kuster.SORTER[sort] : null;      // en annan världs utseende
   const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; };
-  const v = sh(gl.VERTEX_SHADER, VS), f = sh(gl.FRAGMENT_SHADER, `${GEMENSAMT}#define LAND ${LAND[sort] || '4.'}\n${HJALP[sort] || ''}\nvec4 omr(vec2 p,float s,float d,float k,float ut){${SORT[sort]}\n}${MAIN}`), pr = gl.createProgram();
+  const v = sh(gl.VERTEX_SHADER, VS), f = sh(gl.FRAGMENT_SHADER, `${GEMENSAMT}#define LAND ${(egen ? egen.land : LAND[sort]) || '4.'}\n${(egen ? egen.hjalp : HJALP[sort]) || ''}\nvec4 omr(vec2 p,float s,float d,float k,float ut){${egen ? egen.vatten : SORT[sort]}\n}${MAIN}`), pr = gl.createProgram();
   gl.attachShader(pr, v); gl.attachShader(pr, f); gl.linkProgram(pr); program[sort] = { pr, f };
 }
 // v = { res, ctr, cam, s, t, varld, bat, natt, ton, lyft }, q = området: { sort, ljus, nat: { buf, n }, fro, mitt, bred, halva, c, syn, blixt }

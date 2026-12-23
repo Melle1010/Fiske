@@ -291,7 +291,7 @@ function bygg3D(THREE, h) {
     u.uGap.value = p.gap; u.uBoj.value = p.boj; u.uBage.value = p.bage; u.uFas.value = klocka * p.fart;
     // fisken i munnen
     if (fisk && sp && bild !== sp.img) { bild = sp.img; byte_.material.map = ladda.load(sp.img); }
-    if (fisk) byte_.material.color.setRGB(...(TON[fisk.look] || [1, 1, 1]));
+    if (fisk) { const egen = window.SPEL.lookStil(fisk.look); byte_.material.color.setRGB(...(egen ? egen.ton : TON[fisk.look]) || [1, 1, 1]); }      // egen = en annan världs utseende (varianter.js)
     if (tog && window.Varde) { bild = ''; byte_.material.map = hog || (hog = mynthog()); byte_.material.color.setRGB(1, 1, 1); }
     byte_.visible = (!!fisk || !!(tog && hog)) && t > T.bett + .1 && t < T.bort;
     if (byte_.visible) { const b = fisk ? 1.05 : .82; byte_.scale.set(b, b / (fisk ? sp.ar || 2.5 : 2), 1); byte_.position.set(MUN[0] + .22, MUN[1] - .06, 0); byte_.rotation.set(0, Math.PI / 2, Math.sin(klocka * 21) * .1, 'YXZ'); }

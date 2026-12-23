@@ -35,13 +35,13 @@ const finns = id => !!hitta(id) && (hitta(id).klar || id === prov);
 const sparad = window.SPARNING ? window.SPARNING.varldNu() : 'norden';
 const nu = hitta(prov && finns(prov) ? prov : finns(sparad) ? sparad : 'norden'), hemma = nu.id === 'norden';
 
-const data = {}, andras = {};      // data = världen man är i, tomt i Norden. andras = arterna i världar som har visats i indexet
+const data = {}, andras = {};      // data = världen man är i, tomt i Norden. andras = arterna och varianterna i världar som har visats i indexet
 const V = window.VARLD = {
   LISTA, POKALBONUS, id: nu.id, nu, hemma, data, finns, hitta,
   // finns det mer än Norden? Innan dess syns inget av det här i spelet
   get flera() { return LISTA.some(v => v.id !== 'norden' && finns(v.id)); },
   // en världs fil lägger in sitt innehåll: VARLD.lagg('amazonas', { arter: [...] })
-  lagg(id, d) { if (id === nu.id) Object.assign(data, d); (andras[id] = andras[id] || {}); if (d.arter) andras[id].arter = d.arter; if (d.saga) andras[id].saga = d.saga; },
+  lagg(id, d) { if (id === nu.id) Object.assign(data, d); (andras[id] = andras[id] || {}); if (d.arter) andras[id].arter = d.arter; if (d.saga) andras[id].saga = d.saga; if (d.varianter) andras[id].varianter = d.varianter; },
   // byter innehållet i en lista eller ett objekt mot världens eget, på plats. Finns inget eget är det kvar som det var
   byt(x, namn) {
     const ny = data[namn]; if (!ny) return x;
@@ -55,11 +55,13 @@ const V = window.VARLD = {
   // världspokalerna: så mycket mer är alla fiskar värda (samlingar.js delar ut dem)
   bonus: () => V.flera && window.SPEL ? 1 + POKALBONUS * Object.keys(window.SPEL.S.varldspokaler || {}).filter(id => hitta(id)).length : 1,
   get hem() { return (data.omraden && data.omraden[0] || { id: 'hemsjon' }).id; },      // området man börjar i
-  // arterna i en annan värld, till indexet. Ger { arter, saga }
+  // arterna i en annan värld och hur varianterna heter och ser ut där, till indexet. Ger { arter, saga, varianter }. Världens stil.css hämtas också:
+  // därför får inget i den ändra något utanför världen (allt börjar på världens tecken, .look-am-smaragd, eller på [data-varld=amazonas])
   hamta(id) {
     if (id === 'norden') return Promise.resolve({ arter: window.NORDENS_ARTER || window.ARTER, saga: V.NORDENS_SAGA });
-    if (andras[id]) return Promise.resolve(andras[id]);
-    return new Promise((ok, fel) => { const s = document.createElement('script'); s.src = `varldar/${id}/arter.js${version}`; s.onload = () => andras[id] ? ok(andras[id]) : fel(new Error(id)); s.onerror = () => { s.remove(); fel(new Error(id)); }; document.head.appendChild(s); });
+    if (andras[id] && andras[id].arter && andras[id].varianter) return Promise.resolve(andras[id]);
+    const ladda = (typ, egenskaper) => new Promise((ok, fel) => { const s = Object.assign(document.createElement(typ), egenskaper); s.onload = ok; s.onerror = () => { s.remove(); fel(new Error(id)); }; document.head.appendChild(s); }), fil = f => `varldar/${id}/${f}${version}`;
+    return Promise.all([ladda('script', { src: fil('arter.js') }), ladda('script', { src: fil('varianter.js') }), ladda('link', { rel: 'stylesheet', href: fil('stil.css') }).catch(() => {})]).then(() => andras[id].arter ? andras[id] : Promise.reject(new Error(id)));
   },
 };
 

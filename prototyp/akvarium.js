@@ -86,10 +86,10 @@ function byggSim() {
     let s = finns.get(f.uid);
     if (!s) {
       const el = document.createElement('div');
-      const w = bredd(f), sp = SPEL().SP[f.sp];
-      el.className = `akv-fisk ${f.boss && f.bossNiva > 1 ? 'akv-boss' : 'look-' + f.look}`;
+      const w = bredd(f), sp = SPEL().SP[f.sp], eget = !f.boss && SPEL().lookStil(f.look);      // en annan världs utseenden är mönster, så de behöver lagren från fiskbild
+      el.className = `akv-fisk ${f.boss && f.bossNiva > 1 ? 'akv-boss' : 'look-' + SPEL().lookKlass(f.look)}`;
       el.style.width = w + 'px';
-      el.innerHTML = `<div class="akv-kropp"><div class="akv-skugga"><img src="${SPEL().fiskFil(f)}" alt="" draggable="false"></div></div><span class="akv-namn">${SPEL().esc(SPEL().fiskNamn(f))}</span>`;
+      el.innerHTML = `<div class="akv-kropp"><div class="akv-skugga"${eget ? ` style="--img:url('${SPEL().fiskFil(f)}')"` : ''}><img src="${SPEL().fiskFil(f)}" alt="" draggable="false">${eget ? '<i class="fv-ov"></i><i class="fv-ov2"></i>' : ''}</div></div><span class="akv-namn">${SPEL().esc(SPEL().fiskNamn(f))}</span>`;
       el.addEventListener('click', () => { el.classList.add('visa'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('visa'), 2200); });
       simLager.appendChild(el);
       s = { f, el, kropp: el.firstChild, w, h: w / (sp.ar || 2.5), x: Math.random() * (W - w), y: 20 + Math.random() * (H * .6), vx: 0, vy: 0, dir: 1, fas: Math.random() * 6 };

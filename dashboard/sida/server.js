@@ -55,6 +55,7 @@ function behov() {
   if (typ === 'spelaren' && lagerval && lagerval.nr === +id && !lagerval.svar) ut.lager = { nr: +id, t: lagerval.t };
   if (typ === 'konton' && gammal('konton', 15)) ut.konton = true;
   if (rutan && rutan.konto && (gammal('kopior', 30) || !kopiorna)) { ut.kopior = rutan.konto; ut.konton = true; }
+  if (ut.konton && visarLosen) ut.losen = visarLosen;
   if (typ === 'statistik' && gammal('statistik', 60)) ut.statistik = true;
   return Object.keys(ut).length ? ut : undefined;
 }
@@ -75,6 +76,7 @@ function taEmot(l) {
   if (l.register) { register = l.register; hamtat.register = Date.now(); if (!l.register.sok) allaSpelare = l.register.rader; }
   if (l.handelser && aktivLogg) aktivLogg.taEmot(l.handelser);
   if (l.lager && lagerval && l.lager.nr === lagerval.nr && l.lager.t === lagerval.t) lagerval.svar = l.lager;
+  if (l.losen && visarLosen) losenorden = new Map(l.losen);
   if (l.konton) { kontona = l.konton; hamtat.konton = Date.now(); } if (l.kopior) { kopiorna = l.kopior; hamtat.kopior = Date.now(); }
   if (l.statistik) { statistiken = l.statistik; hamtat.statistik = Date.now(); }
   if (fragade) detaljer.set(fragade, l.spelaren);      // null = servern har svarat att spelaren inte finns

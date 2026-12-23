@@ -2,8 +2,9 @@
 // Ett konto är ett namn och ett lösenord, och det sparade spelet ligger här så att spelaren kan fortsätta på en annan telefon eller dator. Spelets del är
 // prototyp/konto.js. Alla konton ligger i ett eget Durable Object ('alla'), skilt från världarna: går något fel här syns båtarna ändå, och tvärtom.
 //
-// LÖSENORDET kommer aldrig hit. Spelet gör om det till en nyckel (PBKDF2, VARV gånger, med kontots eget salt), och här sparas bara en kontrollsumma av nyckeln.
-// Ingen kan läsa ut lösenordet, inte heller Melvin. Har någon glömt det sätter han ett nytt från dashboarden. Den som är inloggad har en slumpad nyckel per enhet.
+// LÖSENORDET: spelet gör om det till en nyckel (PBKDF2, VARV gånger, med kontots eget salt), och här sparas en kontrollsumma av nyckeln. Det är den som inloggningen
+// använder. Melvin vill också kunna läsa lösenorden i dashboarden, för den som har glömt sitt (2026-12-23). Därför skickas även lösenordet, och det sparas krypterat i
+// en egen tabell (minns). Det går bara att läsa från dashboarden, och får aldrig skrivas i en logg. Den som är inloggad har en slumpad nyckel per enhet.
 //
 // DET SPARADE SPELET får aldrig försvinna:
 //   * Varje uppladdning har ett eget nummer (ver) och säger vilket den bygger på (fran). Bygger den på något annat än det som ligger här sägs det nej, och då
@@ -51,6 +52,8 @@ const packaUpp = async data => 'j' + await new Response(new Blob([Uint8Array.fro
 
 const sag = (ws, m) => { try { ws.send(JSON.stringify(m)); return true; } catch (e) { return false; } };
 
+const bytes = h => Uint8Array.from(h.match(/../g) || [], x => parseInt(x, 16));
+
 class Fel extends Error {}
 const krav = (ok, vad) => { if (!ok) throw new Fel(vad); };
 
@@ -68,6 +71,8 @@ export class Konton extends DurableObject {
     // baser = spel som någon enhet bygger på men som en annan har skrivit över. bygger.har = versionerna som enheten har hämtat (det den själv laddade upp senast står i spel.enhet)
     sql.exec('CREATE TABLE IF NOT EXISTS baser (nr INTEGER PRIMARY KEY, konto INTEGER NOT NULL, ver TEXT NOT NULL, data TEXT NOT NULL)');
     sql.exec("CREATE TABLE IF NOT EXISTS bygger (enhet INTEGER PRIMARY KEY, konto INTEGER NOT NULL, har TEXT NOT NULL)");
+    // lösenorden som Melvin kan läsa, krypterade. Nyckeln till dem ligger i ett annat objekt
+    sql.exec('CREATE TABLE IF NOT EXISTS losenord (konto INTEGER PRIMARY KEY, dolt TEXT NOT NULL)');
     sql.exec('CREATE TABLE IF NOT EXISTS historik (nr INTEGER PRIMARY KEY AUTOINCREMENT, t INTEGER NOT NULL, konto INTEGER NOT NULL, namn TEXT NOT NULL, sort TEXT NOT NULL, enhet TEXT NOT NULL)');
   }
   alla(fraga, ...v) { return this.sql.exec(fraga, ...v).toArray(); }
@@ -99,7 +104,7 @@ export class Konton extends DurableObject {
     this.sql.exec('INSERT INTO historik (t, konto, namn, sort, enhet) VALUES (?, ?, ?, ?, ?)', nu, a.nr, a.namn, sort, enhet || '');
     if (nu - this.stadat > DAG / 4) { this.stadat = nu; this.sql.exec('DELETE FROM historik WHERE t < ? OR nr <= (SELECT MAX(nr) FROM historik) - ?', nu - HISTORIK_TID, HISTORIK); for (const { nr } of this.alla('SELECT nr FROM konton WHERE senast < ?', nu - GLOM)) this.taBort(nr); }
   }
-  taBort(nr) { for (const t of ['spel', 'enheter', 'kopior', 'historik', 'baser', 'bygger']) this.sql.exec(`DELETE FROM ${t} WHERE konto = ?`, nr); this.sql.exec('DELETE FROM konton WHERE nr = ?', nr); }
+  taBort(nr) { for (const t of ['spel', 'enheter', 'kopior', 'historik', 'baser', 'bygger', 'losenord']) this.sql.exec(`DELETE FROM ${t} WHERE konto = ?`, nr); this.sql.exec('DELETE FROM konton WHERE nr = ?', nr); }
   // en inloggad enhet. Ger nyckeln som spelet sparar; här finns bara kontrollsumman
   async enhet(nr, namn, nu) {
     const token = slump(32), nyckel = await summa(token), e = this.en('INSERT INTO enheter (konto, nyckel, namn, skapad, senast) VALUES (?, ?, ?, ?, ?) RETURNING nr', nr, nyckel, text(namn, 40), nu, nu).nr;
@@ -109,7 +114,30 @@ export class Konton extends DurableObject {
   kollaLas(k) { krav(arHex(k.salt, 32) && Number.isInteger(k.varv) && k.varv >= VARV[0] && k.varv <= VARV[1] && arHex(k.nyckel, 64), 'okänt'); }
   kollaSpel(k) { krav(arVer(k.ver) && typeof k.data === 'string' && k.data.length > 1, 'okänt'); krav(k.data.length <= STORST, 'stort'); }
 
-  // { namn, salt, varv, nyckel, enhet, ver, meta, data }: nytt konto med spelet som finns på enheten
+  // ---------------- lösenorden som Melvin kan läsa ----------------
+  // Nyckeln som de krypteras med ligger i ett eget objekt av samma klass ('nyckel') och lämnar det aldrig, så den som ser tabellen här ser inga lösenord. Svarar det
+  // inte fungerar inloggningen ändå, och lösenordet sparas nästa gång spelaren loggar in.
+  gommet() { return this.env.KONTON.getByName('nyckel', { locationHint: 'weur' }); }
+  // nytt = lösenordet är bytt: då gäller inte det gamla längre, även om det nya inte följde med (ett spel från före 2026-12-23)
+  async minns(konto, losenord, nytt) {
+    if (nytt) this.sql.exec('DELETE FROM losenord WHERE konto = ?', konto); if (typeof losenord !== 'string' || !losenord || losenord.length > 200) return;
+    const las = () => (this.en('SELECT las FROM konton WHERE nr = ?', konto) || {}).las, forr = las();
+    try { const dolt = await this.gommet().gom(losenord); if (forr && las() === forr) this.sql.exec('INSERT OR REPLACE INTO losenord (konto, dolt) VALUES (?, ?)', konto, dolt); }      // det kan ha bytts, eller kontot tagits bort, medan vi väntade
+    catch (e) { console.error('lösenordet gick inte att spara'); }
+  }
+  // Melvin vill se dem: [[konto, lösenord]], för ett konto eller alla
+  async losenorden(konto = null) { return this.gommet().oppna(this.alla('SELECT konto, dolt FROM losenord WHERE ? IS NULL OR konto = ?', konto, konto).map(r => [r.konto, r.dolt])); }
+  // de här tre körs i objektet 'nyckel'
+  krypto() {
+    this.sql.exec('CREATE TABLE IF NOT EXISTS hemlig (nr INTEGER PRIMARY KEY, nyckel TEXT NOT NULL)'); this.sql.exec('INSERT OR IGNORE INTO hemlig (nr, nyckel) VALUES (1, ?)', slump(32));
+    return crypto.subtle.importKey('raw', bytes(this.en('SELECT nyckel FROM hemlig').nyckel), 'AES-GCM', false, ['encrypt', 'decrypt']);
+  }
+  async gom(t) { const iv = crypto.getRandomValues(new Uint8Array(12)); return hex(iv) + hex(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await this.krypto(), enc.encode(t))); }
+  async oppna(lista) {
+    const k = await this.krypto(); return (await Promise.all(lista.map(async ([nr, dolt]) => { const b = bytes(dolt); try { return [nr, new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, k, b.slice(12)))]; } catch (e) { return null; } }))).filter(Boolean);
+  }
+
+  // { namn, salt, varv, nyckel, losenord, enhet, ver, meta, data }: nytt konto med spelet som finns på enheten
   async ny(k, ip, nu) {
     krav(giltigt(k.namn), 'namnet'); this.kollaLas(k); this.kollaSpel(k);
     const upptaget = () => { const a = this.konto(k.namn); if (a) return { fel: 'upptaget', salt: a.salt, varv: a.varv }; }, fore = upptaget(); if (fore) return fore;
@@ -118,14 +146,15 @@ export class Konton extends DurableObject {
     const namn = rentNamn(k.namn), { nr } = this.en('INSERT INTO konton (nyckel, namn, salt, varv, eget, las, skapad, senast, aktiv) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0) RETURNING nr', kontonyckel(namn), namn, k.salt, k.varv, eget, las, nu, nu);
     const { token, e } = await this.enhet(nr, k.enhet, nu);
     this.sql.exec('INSERT INTO spel (konto, ver, t, enhet, tvang, kopiaT, meta, data) VALUES (?, ?, ?, ?, 0, ?, ?, ?)', nr, k.ver, nu, e, nu, JSON.stringify(metan(k.meta)), k.data);
-    this.skriv({ nr, namn }, 'ny', text(k.enhet, 40), nu); return { token, namn, ver: k.ver };
+    this.skriv({ nr, namn }, 'ny', text(k.enhet, 40), nu); await this.minns(nr, k.losenord); return { token, namn, ver: k.ver };
   }
-  // { namn, nyckel, enhet }: loggar in och ger spelet
+  // { namn, nyckel, losenord, enhet }: loggar in och ger spelet
   async in(k, ip, nu) {
     krav(arHex(k.nyckel, 64), 'okänt'); this.raknaNat('in ', ip, FORSOK_PER_NAT, nu);
     const a = this.konto(k.namn); krav(a, 'finnsinte');
     const spar = FEL_FORE.find(([n]) => a.fel >= n); krav(!spar || nu - a.felT > spar[1], 'vanta');
     if (!lika(await summa(a.eget + k.nyckel), a.las)) { this.sql.exec('UPDATE konton SET fel = fel + 1, felT = ? WHERE nr = ?', nu, a.nr); this.skriv(a, 'fel', text(k.enhet, 40), nu); krav(false, 'losenordet'); }
+    await this.minns(a.nr, k.losenord);
     await this.slapp(a, 0, text(k.enhet, 40)); const { token, e } = await this.enhet(a.nr, k.enhet, nu); this.skriv(a, 'in', text(k.enhet, 40), nu); this.pausa(a.nr, e, text(k.enhet, 40));
     return { token, namn: a.namn, ...await this.spelet(a.nr, k.platt, e, k.ver) };
   }
@@ -228,7 +257,7 @@ export class Konton extends DurableObject {
   // nytt lösenord. De andra enheterna loggas ut
   async losen(a, e, k, nu) {
     this.kollaLas(k); const eget = slump(16), las = await summa(eget + k.nyckel);
-    this.sql.exec('UPDATE konton SET salt = ?, varv = ?, eget = ?, las = ?, fel = 0, felT = 0 WHERE nr = ?', k.salt, k.varv, eget, las, a.nr); this.loggaUt(a.nr, e.nr); this.skriv(a, 'losen', e.namn, nu); return { ok: 1 };
+    this.sql.exec('UPDATE konton SET salt = ?, varv = ?, eget = ?, las = ?, fel = 0, felT = 0 WHERE nr = ?', k.salt, k.varv, eget, las, a.nr); this.loggaUt(a.nr, e.nr); this.skriv(a, 'losen', e.namn, nu); await this.minns(a.nr, k.losenord, true); return { ok: 1 };
   }
   // loggar ut alla utom enheten e. Spelet som ligger här sparas som bas, för de kan ha spelat vidare på det när de loggar in igen
   loggaUt(konto, e) { this.sparaBas(konto); this.sql.exec('DELETE FROM enheter WHERE konto = ? AND nr <> ?', konto, e); this.sql.exec('DELETE FROM bygger WHERE konto = ? AND enhet <> ?', konto, e); }
@@ -241,7 +270,7 @@ export class Konton extends DurableObject {
   oversikt(spelare = null) {
     const vilka = spelare ? "WHERE json_extract(s.meta, '$.id') = ?" : '', varden = spelare ? [spelare] : [], enheter = Map.groupBy(this.alla('SELECT konto, nr, namn, skapad, senast FROM enheter ORDER BY senast DESC'), e => e.konto), kopior = new Map(this.alla('SELECT konto, COUNT(*) AS n FROM kopior GROUP BY konto').map(r => [r.konto, r.n]));
     return {
-      konton: this.alla('SELECT k.nr, k.namn, k.skapad, k.senast, k.aktiv, k.fel, s.t, s.meta, LENGTH(s.data) AS storlek FROM konton k LEFT JOIN spel s ON s.konto = k.nr ' + vilka + ' ORDER BY MAX(k.senast, COALESCE(s.t, 0)) DESC LIMIT 500', ...varden).map(({ meta, aktiv, ...r }) => ({
+      konton: this.alla('SELECT k.nr, k.namn, k.skapad, k.senast, k.aktiv, k.fel, s.t, s.meta, LENGTH(s.data) AS storlek, l.konto IS NOT NULL AS losen FROM konton k LEFT JOIN spel s ON s.konto = k.nr LEFT JOIN losenord l ON l.konto = k.nr ' + vilka + ' ORDER BY MAX(k.senast, COALESCE(s.t, 0)) DESC LIMIT 500', ...varden).map(({ meta, aktiv, ...r }) => ({
         ...r, senast: Math.max(r.senast, r.t || 0), meta: meta ? JSON.parse(meta) : null, kopior: kopior.get(r.nr) || 0, enheter: (enheter.get(r.nr) || []).map(e => ({ nr: e.nr, namn: e.namn, skapad: e.skapad, senast: e.nr === aktiv ? Math.max(e.senast, r.t || 0) : e.senast, aktiv: e.nr === aktiv })) })),
       historik: spelare ? [] : this.alla('SELECT t, konto, namn, sort, enhet FROM historik ORDER BY nr DESC LIMIT 200'),
     };
@@ -257,7 +286,7 @@ export class Konton extends DurableObject {
       case 'kontolosen': {
         try { this.kollaLas(k); } catch (e) { return { fel: 'Det nya lösenordet gick inte att läsa.' }; }
         const eget = slump(16), las = await summa(eget + k.nyckel); this.sql.exec('UPDATE konton SET salt = ?, varv = ?, eget = ?, las = ?, fel = 0, felT = 0 WHERE nr = ?', k.salt, k.varv, eget, las, a.nr);
-        this.skriv(a, 'nytt', '', nu); return { logg: 'Satte ett nytt lösenord på kontot ' + a.namn, id };
+        this.skriv(a, 'nytt', '', nu); await this.minns(a.nr, k.losenord, true); return { logg: 'Satte ett nytt lösenord på kontot ' + a.namn, id };
       }
       case 'kontout': this.loggaUt(a.nr, 0); this.skriv(a, 'utalla', '', nu); return { logg: `Loggade ut kontot ${a.namn} överallt`, id };
       case 'kontobort': this.taBort(a.nr); return { logg: 'Tog bort kontot ' + a.namn, id };

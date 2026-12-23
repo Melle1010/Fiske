@@ -28,7 +28,7 @@ när något görs om. Ljust och mörkt följer enheten eller det som är valt i 
   En haj eller en sagofisk (en viss, en slumpad eller alla tio) kan bestämmas till nästa kast, och det märks inte för spelaren. Spelaren hamnar i listan första gången hen spelar med en version av spelet från
   den 22 december 2026 eller senare.
 - **Inloggningar** (`sida/konton.js`): alla konton med namn, var de är inloggade och när de användes senast, och de senaste inloggningarna, även fel lösenord. I rutan för ett konto går det att sätta ett nytt
-  lösenord, logga ut överallt, lägga tillbaka en säkerhetskopia av spelet och ta bort kontot. Lösenorden går inte att visa, för de sparas aldrig (`server/LASMIG.md`, Kontona). Samma ruta öppnas från
+  lösenord, logga ut överallt, lägga tillbaka en säkerhetskopia av spelet och ta bort kontot. Lösenorden hämtas när man trycker på Visa, och göms igen när man går till en annan sida (`server/LASMIG.md`, Kontona). Samma ruta öppnas från
   spelarens sida under Hantera.
 - **Bottar:** alla inställningar per bott (level upp till 999, och hur mycket av spelet den har klarat), logga in och ut, flytta, slå av, lägga till, ta bort och ta tillbaka, och några som gäller alla.
 - **Karta:** alla som är inne, guld- och diamantplatser, kustområden och bossar (var de ligger, reservplatsen i Hemsjön och när nästa kommer). Tryck på en båt för att öppna den. Det finns bara en

@@ -11,7 +11,8 @@
 //   * Går de inte att slå ihop, eller loggar man in där det redan finns ett annat spel som har kommit längre, får man välja. Det andra läggs undan, både här
 //     (ENHET och UNDAN i sparning.js) och på servern, där Melvin kan lägga tillbaka det från dashboarden.
 //   * Loggar man in där någon annan har ett spel utan konto kommer det spelet tillbaka när man loggar ut.
-// LÖSENORDET lämnar aldrig enheten. Det görs om till en nyckel (PBKDF2), och det är den som skickas.
+// LÖSENORDET görs om till en nyckel (PBKDF2), och det är den man loggar in med. Lösenordet skickas också, så att Melvin kan läsa det i dashboarden när någon har glömt
+// sitt (2026-12-23). Det står i rutan (SYNS) och i integritetspolicyn. Det sparas aldrig i webbläsaren och får aldrig skrivas i loggen.
 //
 // localStorage fiske-konto = { namn, token (finns bara när man är inloggad), ver (det spelet här bygger på), tid (speltiden då), skickade: [[ver, tid]] (på väg), ihop (spelet är just ihopslaget) }
 // Laddas direkt efter sparning.js: då hinner frågan till servern ofta få svar innan spelet har startat.
@@ -45,7 +46,7 @@ async function nyckeln(losen, salt, varv) {
   const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(losen.normalize('NFC')), 'PBKDF2', false, ['deriveBits']);
   return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: new TextEncoder().encode(salt), iterations: varv }, k, 256));
 }
-const nyttLas = async losen => { const salt = slump(16); return { salt, varv: VARV, nyckel: await nyckeln(losen, salt, VARV) }; };
+const nyttLas = async losen => { const salt = slump(16); return { salt, varv: VARV, losenord: losen, nyckel: await nyckeln(losen, salt, VARV) }; };
 // spelet som text till servern: 'g' = packat med gzip, 'j' = som det är
 async function packa(text) {
   if (PLATT) return 'j' + text;
@@ -231,6 +232,7 @@ const falt = (typ, text, egen) => `<label><span>${text}</span><input ${egen} max
 const losenfalt = (text, nytt) => `<div class="konto-los">${falt('losen', text, `type="${nytt ? 'text' : 'password'}" autocomplete="${nytt ? 'new' : 'current'}-password"`)}<button type="button" class="konto-visa">${nytt ? 'Dölj' : 'Visa'}</button></div>`;      // ett nytt lösenord syns medan man skriver, så att det blir rätt
 function visaKnapp(f) { const b = f.querySelector('.konto-visa'), i = f.losen; if (b) b.onclick = () => { const syns = i.type === 'text'; i.type = syns ? 'password' : 'text'; b.textContent = syns ? 'Visa' : 'Dölj'; }; }
 const FEL = { losenordet: 'Fel lösenord. Försök igen.', vanta: 'Det blev fel för många gånger. Vänta en stund och försök igen.', upptaget: 'Namnet är upptaget. Välj ett annat, eller logga in om det är ditt.', namnet: 'Det namnet går inte att ha. Välj ett annat.', nat: 'Det går inte att nå servern just nu. Försök igen om en stund.' };
+const SYNS = nytt => `<p class="konto-not konto-syns">Vi som gör spelet kan se lösenordet${nytt ? '. Välj ett som du bara har här.' : ' om du glömmer det.'}</p>`;
 const FULLT = `Det får inte plats på ${HAR}. Ta bort något annat och försök igen.`;
 const feltext = (f, t) => { const p = f.querySelector('.konto-fel'); p.textContent = t || ''; };
 const NATFEL = Symbol('nat');
@@ -261,7 +263,7 @@ function visaDorr(sort) {
   const k = las(), in_ = sort === 'in', ny = tomt();
   const f = oppnaRuta(`${FISK}<h3>${in_ ? 'Logga in' : ny ? 'Välkommen!' : 'Välj ett lösenord'}</h3>
     <p>${in_ ? 'Skriv namnet och lösenordet som du har valt.' : ny ? 'Välj ett namn och ett lösenord. Då kan du spela på både telefonen och datorn.' : 'Då kan du spela vidare på en annan telefon eller dator. Allt du har fångat är kvar.'}</p>
-    ${falt('namn', 'Namn', 'type="text" autocomplete="username"')}${losenfalt('Lösenord', !in_)}<p class="konto-fel" role="alert"></p>
+    ${falt('namn', 'Namn', 'type="text" autocomplete="username"')}${losenfalt('Lösenord', !in_)}${SYNS(!in_)}<p class="konto-fel" role="alert"></p>
     <button class="knapp gron monster-gron"><span>${in_ ? 'Logga in' : ny ? 'Börja fiska' : 'Klar'}</span></button><button type="button" class="knapp vit-bla konto-byt"><span>${in_ ? 'Jag har inget konto' : 'Jag har redan ett konto'}</span></button>`, in_ ? 'Logga in' : 'Välj namn och lösenord');
   f.namn.value = in_ ? k.namn || '' : ny ? '' : S().profil.namn; visaKnapp(f);
   if (matchMedia('(pointer:fine)').matches) (f.namn.value ? f.losen : f.namn).focus();
@@ -276,7 +278,7 @@ async function skapa(namn, losen) {
   const p = S().profil, forr = p.namn, l = await nyttLas(losen), ver = nyVer = nyVer || 'v' + slump(8); p.namn = namn; let svar;      // det nya namnet ska vara med i spelet som laddas upp
   try { svar = await fraga({ gor: 'ny', namn, ...l, enhet, ver, meta: meta(), data: await packa(JSON.stringify(SP.allt(S()))) }, { ms: 30000 }); } catch (e) { p.namn = forr; return FEL.nat; }
   if (svar.fel === 'upptaget') {      // är det spelarens eget namn, med rätt lösenord, loggar vi in i stället
-    p.namn = forr; const in_ = await fraga({ gor: 'in', namn, nyckel: await nyckeln(losen, svar.salt, svar.varv), enhet, ver: fran(las()), ...(PLATT && { platt: 1 }) }).catch(() => null);
+    p.namn = forr; const in_ = await fraga({ gor: 'in', namn, nyckel: await nyckeln(losen, svar.salt, svar.varv), losenord: losen, enhet, ver: fran(las()), ...(PLATT && { platt: 1 }) }).catch(() => null);
     return in_ && in_.token ? inloggad(in_) : in_ && in_.fel === 'vanta' ? FEL.vanta : FEL.upptaget;
   }
   if (!svar.token) { p.namn = forr; return FEL[svar.fel] || FEL.nat; }
@@ -285,7 +287,7 @@ async function skapa(namn, losen) {
 }
 async function loggaIn(namn, losen) {
   const s = await fraga({ gor: 'salt', namn }).catch(() => NATFEL); if (s === NATFEL) return FEL.nat; if (s.fel) return `Det finns inget konto som heter ${namn}.`;
-  const svar = await fraga({ gor: 'in', namn, nyckel: await nyckeln(losen, s.salt, s.varv), enhet, ver: fran(las()), ...(PLATT && { platt: 1 }) }, { ms: 30000 }).catch(() => NATFEL);
+  const svar = await fraga({ gor: 'in', namn, nyckel: await nyckeln(losen, s.salt, s.varv), losenord: losen, enhet, ver: fran(las()), ...(PLATT && { platt: 1 }) }, { ms: 30000 }).catch(() => NATFEL);
   return svar === NATFEL ? FEL.nat : svar.token ? inloggad(svar) : FEL[svar.fel] || FEL.nat;
 }
 // Rätt lösenord. Vilket spel gäller: det på kontot eller det som finns här?
@@ -346,7 +348,7 @@ function loggaUtRuta() {
   vidKlar(f, async () => await loggaUt() ? null : 'Det går inte att logga ut just nu. Spelet måste sparas på servern först.', 'Loggar ut …');
 }
 function nyttLosen() {
-  const f = oppnaRuta(`${KRYSS}<h3>Byt lösenord</h3><p>Andra telefoner och datorer behöver sedan det nya lösenordet.</p><input type="text" name="namn" autocomplete="username" value="${esc(las().namn)}" hidden>${losenfalt('Nytt lösenord', true)}<p class="konto-fel" role="alert"></p><button class="knapp gron monster-gron"><span>Spara</span></button>`, 'Byt lösenord');
+  const f = oppnaRuta(`${KRYSS}<h3>Byt lösenord</h3><p>Andra telefoner och datorer behöver sedan det nya lösenordet.</p><input type="text" name="namn" autocomplete="username" value="${esc(las().namn)}" hidden>${losenfalt('Nytt lösenord', true)}${SYNS(true)}<p class="konto-fel" role="alert"></p><button class="knapp gron monster-gron"><span>Spara</span></button>`, 'Byt lösenord');
   f.querySelector('.stang').onclick = stang; visaKnapp(f); if (matchMedia('(pointer:fine)').matches) f.losen.focus();
   vidKlar(f, async () => { const l = f.losen.value; if ([...l].length < MINST) return `Lösenordet måste ha minst ${MINST} tecken.`; const r = await fraga({ gor: 'losen', token: las().token, ...await nyttLas(l) }).catch(() => null); if (!r || !r.ok) return FEL.nat; if (window.Dagbok) window.Dagbok.skriv('konto', 'losen'); stang(); return null; }, 'Sparar …');
 }

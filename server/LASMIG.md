@@ -45,9 +45,11 @@ Första gången man öppnar spelet väljer man ett namn och ett lösenord (Melvi
 loggar man in med samma namn och lösenord, och då kommer spelet dit. Kontona ligger i ett eget Durable Object (`Konton`, objektet `alla`), skilt från världarna: går det ena
 sönder fungerar det andra. Spelet frågar med vanliga anrop, `POST /konto`, inte genom anslutningen till världen.
 
-- **Lösenordet lämnar aldrig enheten.** Spelet räknar om det till en nyckel (PBKDF2, 600 000 varv, eget salt), och här sparas bara en kontrollsumma av nyckeln med ytterligare ett salt. Ingen
-  kan läsa det, inte heller Melvin. Har någon glömt sitt sätter han ett nytt i dashboarden, som räknar likadant (`dashboard/sida/konton.js`). Varje inloggad enhet har en egen slumpad nyckel.
-  Efter 10 fel i rad får man vänta en kvart, efter 20 en timme och efter 50 ett dygn.
+- **Lösenordet.** Spelet räknar om det till en nyckel (PBKDF2, 600 000 varv, eget salt), och inloggningen jämför med en kontrollsumma av nyckeln med ytterligare ett salt. Melvin vill också kunna
+  läsa lösenorden i dashboarden, för den som har glömt sitt (2026-12-23). Därför skickas även lösenordet, och det sparas krypterat (AES-GCM) i tabellen `losenord`. Nyckeln till dem ligger i ett eget
+  objekt av samma klass (`nyckel`) och lämnar det aldrig. De hämtas bara när han trycker på Visa (`visa: { losen: true }` eller kontots nr), och får aldrig skrivas i en logg. Ett konto från före det
+  har inget lösenord här förrän spelaren loggar in nästa gång. Det står i spelets ruta och i integritetspolicyn att vi kan se lösenordet: ändras det ena ska det andra ändras också.
+  Varje inloggad enhet har en egen slumpad nyckel. Efter 10 fel i rad får man vänta en kvart, efter 20 en timme och efter 50 ett dygn.
 - **Inget sparat spel får försvinna.** Spelet i webbläsaren gäller alltid medan man spelar. Varje uppladdning har ett nummer (`ver`) och säger vilket den bygger på (`fran`). Bygger den på något annat
   än det som ligger här säger servern nej. Bara enheten som senast öppnade spelet får ladda upp.
 - **Två enheter samtidigt (Melvin 2026-12-23).** Man spelar på en i taget. Spelet som är öppet har en länk hit (`GET /konto` med WebSocket). Öppnas spelet på datorn säger servern till telefonen

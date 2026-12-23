@@ -1,5 +1,5 @@
 // Kontrollerar pokalerna för hela samlingar (prototyp/samlingar.js): att gamla sparade spel får sina pokaler utan firande, att den sista arten
-// ger pokalen och firandet, att alla fiskar sedan är värda mer i alla sjöar (även bossar och sagofiskar), att pokalerna läggs ihop, och att en pokal aldrig försvinner. Kör: node test/samlingar.js (Playwright, cirka 15 s).
+// ger pokalen och firandet, att alla fiskar sedan är värda mer i alla sjöar (även bossar och sagofiskar), att pokalerna läggs ihop, att en pokal aldrig försvinner, och att Åk dit tar båten till sjön. Kör: node test/samlingar.js (Playwright, cirka 15 s).
 const { chromium } = require('playwright'), assert = require('assert'), fs = require('fs'), path = require('path'), http = require('http');
 const rot = path.join(__dirname, '..', 'prototyp'), MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', png: 'image/png', webp: 'image/webp' };
 const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')[0].slice(1) || 'index.html'; try { d = fs.readFileSync(path.join(rot, fil)); } catch (e) { s.writeHead(404); s.end(); return; } s.writeHead(200, { 'content-type': MIME[fil.split('.').pop()] || 'application/octet-stream' }); s.end(d); });
@@ -46,6 +46,14 @@ const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')
     assert.strictEqual(await s.locator('#lager > *').count(), 0); await s.click('#idxFlikar [data-f=fiskar]'); assert.strictEqual(await s.locator('#idxTrofeer').isVisible(), false); assert.strictEqual(await s.locator('#idxGrid .ruta:visible').count(), 124);
     // mindre rörelse i telefonens inställningar: pokalen kommer direkt
     await s.evaluate(() => { Samlingar.fest('havet'); }); await s.waitForSelector('.saml-fest.fram', { timeout: 15000 });
+  })(), (async () => {                // Åk dit: bara i öppna sjöar utan pokal, och inte i den båten redan är i. Båten hittar till sjön, och stannar på öppet vatten där
+    const s = await oppna(['abborre'], { pokaler: { storsjon: 1000 }, omraden: { skogstjarnen: 1, storsjon: 1, langsjon: 1, skargarden: 1, havet: 1 } }); await s.click('#flikar [data-v=index]'); await s.click('#idxFlikar [data-f=trofeer]');
+    for (const [id, text] of [['hemsjon', 'Du är här'], ['storsjon', ''], ['myrtjarnen', ''], ['langsjon', 'Åk dit']]) { await s.click(`[data-sjo=${id}]`); assert.strictEqual((await s.locator('.sjo-dit').allTextContents()).join(), text, id); await s.click('.sjo-blad .stang'); }
+    await s.click('[data-sjo=skogstjarnen]'); await s.click('[data-a=dit]'); await s.waitForFunction(() => __bat.mal, null, { timeout: 15000 });
+    assert.deepStrictEqual(await s.evaluate(() => [omradeVid(__bat.mal.x, __bat.mal.y).id, document.querySelector('#vy-bat').classList.contains('aktiv'), document.querySelectorAll('#lager > *').length]), ['skogstjarnen', true, 0]);
+    const framme = await s.evaluate(() => { const B = __bat; for (let t = 0; B.mal && t < 300; t += .05) B.steg(.05, t); return [!B.mal, omradeVid(B.bat.x, B.bat.y).id, B.fritt(B.bat.x, B.bat.y) > 400]; }); assert.deepStrictEqual(framme, [true, 'skogstjarnen', true]);
+    await s.click('#flikar [data-v=index]');      // och till Havet, där ett av ställena ligger vid färjan
+    assert.deepStrictEqual(await s.evaluate(() => { const B = __bat; B.akTillSjo('havet'); return [omradeVid(B.mal.x, B.mal.y).id, B.fritt(B.mal.x, B.mal.y) > 400]; }), ['havet', true]);
   })(), (async () => {                // en pokal är för alltid, även om en art skulle saknas, och trasig data stoppar inget
     const s = await oppna(HEM.slice(0, 5), { pokaler: { hemsjon: 1000 } }); assert.strictEqual(await s.evaluate(() => Samlingar.klar('hemsjon')), true);
     const t = await oppna(HEM.slice(0, 5), { pokaler: 'x' }); assert.strictEqual(await t.evaluate(() => Samlingar.klar('hemsjon') || Samlingar.bonus() !== 1), false);

@@ -77,16 +77,20 @@ function varldsRuta() {
   return `<div class="sjo varlden ${k ? 'full' : ''}" style="${farger(o)}"><span class="pokal"><img src="img/pokal/varld.webp" alt="" draggable="false">${n || k ? `<img src="img/pokal/varld.webp" alt="" draggable="false" style="clip-path:inset(${k ? -3 : 92 - 48 * n / m}% 0 0)">` : ''}</span>
     <span class="sjo-info"><b class="sjo-namn">Hela ${esc(V.nu.namn)}</b><span class="sjo-tal">${k ? `Alla ${m} arter fångade` : `${n} av ${m} arter`}</span><span class="minibar"><i style="width:${k ? 100 : n / m * 100}%"></i></span><span class="sjo-text">${k ? `All fisk i alla världar är värd ${varldProcent} mer` : `Alla arter ger ${varldProcent} mer i alla världar`}</span></span></div>`;
 }
+// sjöns blad. Är sjön öppen men pokalen inte klar kan båten åka dit direkt, som till en boss (bat.js).
+// Båtvyn visas först: att räkna ut en lång väg kan ta en stund på en långsam telefon
+function akDit(id) { $('#flikar [data-v=bat]').click(); requestAnimationFrame(() => setTimeout(() => window.__bat.akTillSjo(id))); }
+const arHar = id => window.omradeVid(window.__bat.bat.x, window.__bat.bat.y).id === id;
 function oppna(id) {
-  const o = sjo(id), n = antal(o), k = klar(id), el = document.createElement('div');
+  const o = sjo(id), n = antal(o), k = klar(id), dit = k || !oppen(o) ? '' : arHar(id) ? '<p class="sjo-dit">Du är här</p>' : '<button class="knapp liten sjo-dit" data-a="dit"><span>Åk dit</span></button>', el = document.createElement('div');
   el.className = 'skym';
   el.innerHTML = `<div class="blad sjo-blad ${k ? 'full' : ''}" role="dialog" aria-label="${esc(o.namn)}" style="${farger(o)}">
     <button class="rund stang" aria-label="Stäng"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     ${pokalbild(o)}<h3>${esc(o.namn)}</h3>
     <div class="prog-rad"><span>${n} av ${o.arter.length} arter</span><span>${Math.floor(n / o.arter.length * 100)} %</span></div><div class="prog"><i style="width:${n / o.arter.length * 100}%"></i></div>
-    <p class="sjo-lofte">${k ? `Pokalen gör alla fiskar du fångar värda ${procent()} mer, för alltid.` : `Fånga alla så får du pokalen, och alla fiskar du fångar blir värda ${procent()} mer.`}</p>
+    <p class="sjo-lofte">${k ? `Pokalen gör alla fiskar du fångar värda ${procent()} mer, för alltid.` : `Fånga alla så får du pokalen, och alla fiskar du fångar blir värda ${procent()} mer.`}</p>${dit}
     <div class="sjo-arter">${o.arter.map(a => `<button data-art="${a.id}" class="${har(a) ? '' : 'okand'} ${har(a) && /[^ ]{11}/.test(a.namn) ? 'lang' : ''}"><img src="${a.img}" alt=""><span>${har(a) ? esc(a.namn) : '???'}</span></button>`).join('')}</div></div>`;
-  el.addEventListener('click', e => { const a = e.target.closest('[data-art]'); if (a) window.SPEL.visaArt(a.dataset.art); else if (e.target === el || e.target.closest('.stang')) el.remove(); });
+  el.addEventListener('click', e => { const a = e.target.closest('[data-art]'); if (a) window.SPEL.visaArt(a.dataset.art); else if (e.target.closest('[data-a=dit]')) { el.remove(); akDit(id); } else if (e.target === el || e.target.closest('.stang')) el.remove(); });
   $('#lager').appendChild(el);
 }
 $('#idxTrofeer').addEventListener('click', e => { const b = e.target.closest('[data-sjo]'); if (b) oppna(b.dataset.sjo); });

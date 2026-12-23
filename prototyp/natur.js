@@ -128,7 +128,8 @@ void main(){
  #ifdef VARLD
  // i de andra världarna bestämmer världens färger, och bilderna ger bara gräset, sanden och stenen sin yta
  float yt=mix(mix(dot(gr,vec3(.333))*3.97,dot(sk,vec3(.333))*4.25,smoothstep(.2,.6,vS.z+(v-.5)*.6)),dot(be,vec3(.333))*2.52,berg);
- yt=mix(yt,mix(1.,hg*1.96,uFin),smoothstep(.35,.65,grus+(hg-.5)*.5*uFin));c=vC*yt*(.80+.4*v)*mix(vec3(1.),c/max(dot(c,vec3(.333)),.03),.22);
+ yt=mix(yt,mix(1.,hg*1.96,uFin),smoothstep(.35,.65,grus+(hg-.5)*.5*uFin));c=vC*yt*(.80+.4*v)*mix(vec3(1.),c/max(dot(c,vec3(.333)),.03),.03+.19*smoothstep(-.02,.05,vC.g-vC.r));
+ c*=1.-.24*smoothstep(.28,.48,1.-vC.b/max(vC.r,.05))*smoothstep(.20,.50,dot(vC,vec3(.333)));  // ljus varm jord bränner annars ut i solen och blir citrongul
  #endif
  c=mix(c,vC,smoothstep(.80,.90,min(vC.r,vC.b)));                             // snö
  #else

@@ -15,6 +15,27 @@ Alla ritas av `rita_varianter.py` (`python3 rita_varianter.py A|B|C|D|E|F`). D�
 Träekan och plastbåten är 510 × 200 cm (1530 × 600 px) med båtens mitt 272 cm från vänsterkanten.
 Aluminiumbåten är 538 × 200 cm (1614 × 600 px) eftersom motorn är större; där ligger mitten 300 cm från vänsterkanten.
 
+## Båtarna i de andra världarna
+
+Varje båt finns på två ställen: `bat/varldsbatar.py` ritar det som ligger nere i båten (durk, toftar, däck, bänkar) och hur kanten går, och `prototyp/varldar/<värld>/batar.js` har namn, pris, färger och `delar(D)`, som bygger allt som sticker upp (tak, segel, ratt, motor) med verktygen i `prototyp/varldar/batdelar.js`. Bilderna tas ur 3D-modellen, så att kartan, butiken, vyn Ändra utseende och 3D-vyn visar samma båt.
+
+1. `python3 batdesign/verktyg/rita_ytor.py <värld> [båt ...]` när något i `varldsbatar.py` har ändrats. `virke` i stället för en värld gör om virket till skroven (`img/batstil/virke/`).
+2. `node prototyp/verktyg/rita_batar.js <värld> [båt ...]` efter varje ändring av båten, även i `batar.js`. `lang` och `mitt` ska vara desamma som `w` och `-x0` i `form.json`.
+3. `node test/batstil.js varldar`.
+
+Fält som bara de här båtarna har:
+
+| Fält | Vad |
+| --- | --- |
+| `paddel` | Gubben paddlar vänd framåt i stället för att ro. Behöver bilden `-ror.webp`, där paddeln är borta. |
+| `styr: [x, y]` | Var gubben är medan motorbåten åker, till exempel vid ratten. |
+| `inne` | Han står i styrhytten eller under taket medan båten åker, så då ritas han inte. |
+| `ljus` (i `bygg`) | Båtens egna lampor på natten, utöver dem man köper. |
+| `plats` (i `bygg`) | Var troféer, flagga och prylar står. Ett tal är en plats på relingen (0 = mitt bak, .5 = fören), `[x, z]` är meter från mitten och ställs på det som finns där. |
+| `inneMetall`, `yta` (i `bygg`) | Hur mycket metall insidan har, och originalfärgens yta när den är guld. |
+
+Gubben sitter alltid på samma ställe när han fiskar (x = -9 cm, tittar åt höger), så där behöver varje båt en bänk, och inget högt på höger sida framför honom.
+
 ## Första realistiska båten (för detaljerad)
 
 Realistisk båt sedd rakt uppifrån, med fiskare, spön och mycket smådetaljer. Ersattes av träekan.

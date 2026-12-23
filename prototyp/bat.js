@@ -492,6 +492,7 @@ function hugg() {               // spelaren trycker när det nappar
     if (window.Platsbonus) window.Platsbonus.ge(fiske.fangster.map(x => x.f), fiske.plats);      // områdena med eget vatten
     if (window.Lycka) window.Lycka.ge(fiske.fangster.map(x => x.f));                    // liveeventet Lyckopriser
     if (window.Regnbonus) window.Regnbonus.ge(fiske.fangster.map(x => x.f), fiske.kast);
+    if (window.Summabonus) window.Summabonus.ge(fiske.fangster.map(x => x.f));          // lite till för flera bonusar på samma fisk
     F.exaktVarde(fiske.fangster.map(x => x.f));                                        // en fisk från dashboarden med bestämt värde är värd precis det
     F.S.torka = (F.S.torka || 0) + 1;                                                 // ett kast till utan en ny art, blir 0 igen när det är en (registrera i app.js)
     fiske.fangst = fiske.fangster[fiske.fangster.length - 1].f;
@@ -554,6 +555,7 @@ function uppdateraFiske(dt, t) {
       if (window.Platsbonus) window.Platsbonus.ge([x], f.plats);                        // en sagofisk som nappade i ett område
       if (window.Lycka) window.Lycka.ge([x], window.Boss.slump('lycka' + (b.gast ? F.S.sagaNu && F.S.sagaNu.fro : b.id + (P.id || P.start))));
       if (window.Regnbonus) window.Regnbonus.ge([x], f.kast);
+      if (window.Summabonus) window.Summabonus.ge([x]);
       f.fangst = x; f.fangster = [{ f: x, n: F.niva(x) }]; f.boss = true; byt('sitter'); visaKort();
     } break;
     case 'drillar':

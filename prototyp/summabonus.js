@@ -1,24 +1,35 @@
 // ================= EN ENDA PROCENT: flera bonusar på samma fisk smälter ihop på fångstkortet =================
 // Melvin 2026-12-23: är fisken mer värd av flera skäl (pokaler, område, Lyckopriser, regn) ska alla lapparna, när var och en har spelat klart,
 // förvandlas till en enda som visar den totala procenten, med en snygg animation. Det händer så fort det är två eller fler.
+// Melvin samma kväll: hur många olika saker det är ska ge lika många procent till. Blir tre saker 44 % ska det bli 47 %, och det hoppet ska komma
+// precis när de slås ihop. Fisken blir värd det på riktigt. Alla pokaler räknas som en sak.
 //
 // Lapparna lyfter ur prisrutan och ställer sig i en ring ovanför den, så att man hinner läsa alla. Ringen snurrar fortare och fortare och dras ihop
-// tills de smälter ihop i ett sken. Ur skenet kommer en grön lapp som räknar upp till totalen och slår ner bredvid ordet Värd. Kanten på den har en
-// färg från varje bonus.
+// tills de smälter ihop i ett sken. Ur skenet kommer en grön lapp med totalen, och den hoppar upp en procent för varje bonus, i bonusens färg. Sedan
+// slår den ner bredvid ordet Värd och lyfter priset det sista. Kanten på den har en färg från varje bonus.
 //
-//   folj(el)    till raknaPris i app.js, när alla bonusarna har lagt sina lappar (Regnbonus.lapp). null = färre än två, då händer ingenting
-//     spela()   förvandlingen. Löftet är klart när totalen har landat
-//     klar()    man har tryckt på Behåll eller Sälj, eller vill ha mindre rörelse: totalen direkt. true = den stod inte redan där
-// Totalen räknas ut från procenten på lapparna. Bonusarna läggs på varandra, så +10 %, +20 % och +20 % blir +58 %, precis så mycket som priset har stigit.
-// En ny bonus behöver alltså inte göra något mer än att använda Regnbonus.lapp().
+//   ge(fiskar)   lägger på det extra när fiskarna är uppe, sist av bonusarna (bat.js). f.ihop = { utan } är priset utan det. Det är bara till
+//                animationen: visaFangst tar bort det igen, så det sparas aldrig
+//   folj(el, f)  till raknaPris i app.js, sist i listan, när de andra bonusarna har lagt sina lappar (Regnbonus.lapp)
+//   PER          så mycket mer för varje bonus, som andel av priset utan bonusar. balans/simulera.js läser den
+// Totalen räknas ut från procenten på lapparna. Bonusarna läggs på varandra, så +10 %, +20 % och +20 % blir +58 %, och med tre bonusar +61 %. Det är
+// precis så mycket som priset stiger. En ny bonus behöver använda Regnbonus.lapp(), och läggas till i priserna() här nedanför.
 (() => {
 const LYFT = 340, STEG = 45, LAS = 170, SNURR = 500;       // ms: en lapp flyger till sin plats i ringen, tiden till nästa, ringen står still så att man hinner läsa, och snurren
-const RAKNA = 380, HALL = 150, DYK = 230, VARV = 1.4;      // ms: totalen räknas upp, står still och slår ner. Hur många varv ringen snurrar
+const PER = .01, VANTA = 450;                              // ms: den sista bonusens lapp får studsa klart innan de lyfter
+const FORST = 260, HOPP = 105, HALL = 300, DYK = 230, VARV = 1.4;      // ms: totalen visas, tiden mellan hoppen, sedan står den still och slår ner. Hur många varv ringen snurrar
 const reducera = matchMedia('(prefers-reduced-motion: reduce)');
 const klamp = (x, a, b) => Math.max(a, Math.min(b, x)), mjuk = u => u * u * (3 - 2 * u), over = u => 1 + 2.4 * (u - 1) ** 3 + 1.4 * (u - 1) ** 2;      // over = lite för långt och tillbaka
 const text = p => `+${p.toLocaleString('sv-SE')}\u00a0%`, tal = t => +t.replace(/\D/g, '');
 const ny = (klass, inuti = '') => { const e = document.createElement('div'); e.className = klass; e.setAttribute('aria-hidden', 'true'); e.innerHTML = inuti; return e; };
 
+// priset innan var och en av fiskens bonusar, i den ordning de har lagts på. Det första är alltså priset utan bonusar
+const priserna = f => [f.pokal && f.pokal.utan, f.vatten && f.vatten.utan, f.lycka, f.regn].filter(x => x > 0);
+function ge(fiskar) {
+  for (const f of fiskar) { const p = priserna(f), utan = f.pris; if (p.length > 1) { f.ihop = { utan }; f.pris = Math.max(utan + 1, Math.round(utan + p[0] * PER * p.length)); } }      // minst en krona, även för den billigaste fisken
+}
+
+// ---------------- på fångstkortet ----------------
 // lappens tydligaste färg: den som är både mättad och ljus av alla färger den är ritad med
 function farg(plats) {
   const s = getComputedStyle(plats); let bast = '#ffd75e', mest = 0;
@@ -28,11 +39,11 @@ function farg(plats) {
   return bast;
 }
 
-function folj(el) {
-  const rad = el.querySelector('.rb-rad'), delar = rad ? [...rad.lappar] : []; if (delar.length < 2) return null;
-  const procent = delar.map(l => tal(l.hela)), total = Math.round((procent.reduce((x, p) => x * (1 + p / 100), 1) - 1) * 100);
+function folj(el, f) {
+  const rad = el.querySelector('.rb-rad'), delar = rad ? [...rad.lappar] : []; if (delar.length < 2 || !f.ihop || f.ihop.utan >= f.pris) return null;
+  const forst = Math.round((delar.reduce((x, l) => x * (1 + tal(l.hela) / 100), 1) - 1) * 100), total = forst + Math.round(delar.length * PER * 100);      // först = innan hoppen
   const ruta = el.querySelector('.varde'), farger = delar.map(l => farg(l.firstChild));
-  let L = null, klar = false, slut = null; const flyger = [];
+  let L = null, klar = false, slut = null, vantar = 0; const flyger = [];
 
   // byter ut alla lapparna mot den enda. Den ligger på sin plats direkt men syns inte förrän den har slagit ner
   function byt() {
@@ -52,23 +63,29 @@ function folj(el) {
     const e = el.getBoundingClientRect(), r = ruta.getBoundingClientRect(), stl = klamp(Math.min(e.width, e.height) / 390, .72, 1.45), n = delar.length;
     // varje lapp startar där den är nu. De som inte fick plats kommer fram ur den första som syns
     const mitten = l => { const b = l.firstChild.getBoundingClientRect(); return b.width ? [b.left + b.width / 2 - e.left, b.top + b.height / 2 - e.top, b.height] : null; };
-    const fran = delar.map(mitten), forst = fran.find(Boolean), bitar = delar.map((l, i) => { const d = los(l, l.hela); return { d, b: d.offsetWidth, h: d.offsetHeight, fran: fran[i] || [forst[0], forst[1], 0] }; });
+    const fran = delar.map(mitten), synlig = fran.find(Boolean), bitar = delar.map((l, i) => { const d = los(l, l.hela); return { d, b: d.offsetWidth, h: d.offsetHeight, fran: fran[i] || [synlig[0], synlig[1], 0] }; });
     byt(); const mal = mitten(L.lapp), summan = los(L.lapp, text(total), 'su-summa'), siffran = summan.querySelector('.rb-tal'), sb = summan.offsetWidth, sh = summan.offsetHeight; kant(summan.querySelector('.rb-plats')); siffran.style.minWidth = siffran.offsetWidth + 'px'; summan.style.visibility = 'hidden';
     // ringen: en liggande ellips ovanför prisrutan, stor nog för att lapparna ska få plats bredvid varandra, och inflyttad om den inte ryms på skärmen
     const stor = 30 * stl / bitar[0].h, bredast = Math.max(...bitar.map(x => x.b)) * stor, rx = Math.max(56 * stl, (bredast + 8 * stl) / [2, 1.73, 1.41][Math.min(n, 4) - 2]), ry = (n > 2 ? 34 : 26) * stl;
     const cx = klamp(r.left + r.width / 2 - e.left, rx + bredast / 2 + 4, e.width - rx - bredast / 2 - 4), cy = Math.max(ry + 20 * stl, r.top - e.top - (n > 2 ? ry * .75 : 8 * stl) - 20 * stl), start = Math.PI * (.5 + 1 / n);
     const sken = ny('su-sken'); sken.style.cssText = `left:${cx}px;top:${cy}px;--s:${stl}`; el.append(sken); flyger.push(sken);
-    const SNURRAR = LYFT + STEG * (n - 1) + LAS, SMALTER = SNURRAR + SNURR, DYKER = SMALTER + RAKNA + HALL, SLUT = DYKER + DYK, lagst = Math.max(...procent), stigen = text(lagst);
-    const LJ = window.SPEL.LJ, gnistor = (x, y, antal, o) => window.SPEL.burst(e.left + x, e.top + y, antal, o); let lyfta = 0, spar = 0, snurrat = false, smalt = false, visad = stigen, t0 = 0;
+    const SNURRAR = LYFT + STEG * (n - 1) + LAS, SMALTER = SNURRAR + SNURR, HOPPAR = SMALTER + FORST, DYKER = HOPPAR + HOPP * (n - 1) + HALL, SLUT = DYKER + DYK;
+    const LJ = window.SPEL.LJ, gnistor = (x, y, antal, o) => window.SPEL.burst(e.left + x, e.top + y, antal, o); let lyfta = 0, spar = 0, snurrat = false, smalt = false, hoppat = 0, t0 = 0;
     const lagg = (d, b, h, x, y, k, vrid = 0) => { d.style.transform = `translate(${x - b / 2}px,${y - h / 2}px) rotate(${vrid}deg) scale(${k})`; };
     function smalta() {
-      smalt = true; for (const x of bitar) x.d.remove(); summan.style.visibility = ''; siffran.textContent = visad; LJ.summa('smalter');
+      smalt = true; for (const x of bitar) x.d.remove(); summan.style.visibility = ''; siffran.textContent = text(forst); LJ.summa('smalter');
       sken.animate([{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(2.5)', opacity: 1, offset: .25 }, { transform: 'scale(3)', opacity: 0 }], { duration: 480, easing: 'ease-out', fill: 'forwards' });
       // gnistorna börjar runt om och far utåt, så att de aldrig täcker siffrorna
       for (let i = 0, antal = 10 + 2 * n; i < antal; i++) {
         const v = Math.PI * 2 * (i + Math.random() * .6) / antal, x = cx + Math.cos(v) * 52 * stl, y = cy + Math.sin(v) * 28 * stl, o = { farger: [farger[i % n], farger[i % n], '#ffffff'], vinkel: v, spridning: .5 };
         gnistor(x, y, 2, { ...o, form: 'gnista', fart: 9, upp: .8, g: .12, st: 6.5, liv: 44 }); gnistor(x, y, 1, { ...o, form: 'stjarna', fart: 8, upp: .8, g: .05, st: 9, liv: 58 });
       }
+    }
+    // hopp i: en procent till för bonus i. Siffran trycks upp av den nya, och det sprutar i bonusens färg åt sidorna
+    function hoppa(i) {
+      const sista = i === n - 1; siffran.textContent = text(forst + Math.round((i + 1) * PER * 100)); LJ.summa('hoppar', i, n);
+      siffran.animate([{ transform: 'translateY(.4em) scale(.85)', opacity: .5 }, { transform: 'none', opacity: 1 }], { duration: 95, easing: 'ease-out' });
+      for (const v of [Math.PI, 0]) { gnistor(cx + Math.cos(v) * 48 * stl, cy, sista ? 7 : 5, { farger: [farger[i], farger[i], '#ffffff'], form: 'gnista', vinkel: v, spridning: 1.5, fart: 7 + i, upp: 1.2, g: .12, st: 6.5, liv: 34 }); if (sista) gnistor(cx + Math.cos(v) * 48 * stl, cy, 3 + n, { farger: [...farger, '#ffffff'], form: 'stjarna', vinkel: v, spridning: 2, fart: 8, upp: 1.5, g: .06, st: 9, liv: 54 }); }
     }
     function rita() {
       if (klar) return; if (!el.isConnected) { slut(); return; }
@@ -86,9 +103,9 @@ function folj(el) {
         sken.style.opacity = u; sken.style.transform = `scale(${.2 + .8 * u * u})`;
       } else if (t < SLUT) {
         if (!smalt) smalta();
-        const u = klamp((t - SMALTER) / RAKNA, 0, 1), d = klamp((t - DYKER) / DYK, 0, 1), s = 44 * stl / sh, in_ = over(klamp(u * 1.5, 0, 1)), ner = d * d;
-        const nytt = text(Math.round(lagst + (total - lagst) * (1 - (1 - u) ** 2))); if (nytt !== visad) { visad = nytt; siffran.textContent = nytt; if (nu - spar > 45) { spar = nu; LJ.tick(); } }
-        lagg(summan, sb, sh, cx + (mal[0] - cx) * ner, cy + (mal[1] - cy) * ner - Math.sin(Math.PI * d) * 12 * stl, s * (.25 + .75 * in_) * (1 + .1 * Math.sin(Math.PI * Math.min(1, d * 2))) * (1 - ner) + mal[2] / sh * ner, -5 * Math.sin(Math.PI * d));
+        if (hoppat < n && t >= HOPPAR + HOPP * hoppat) hoppa(hoppat++);      // högst ett hopp per bildruta, så att alla syns även på en långsam telefon
+        const d = klamp((t - DYKER) / DYK, 0, 1), s = 44 * stl / sh, in_ = over(klamp((t - SMALTER) / 190, 0, 1)), ner = d * d, sen = hoppat ? t - HOPPAR - HOPP * (hoppat - 1) : 1e3, stot = Math.exp(-sen / 70) * (hoppat === n ? .34 : .2);      // stöt = lappen slår ut i varje hopp, mest i det sista
+        lagg(summan, sb, sh, cx + (mal[0] - cx) * ner, cy + (mal[1] - cy) * ner - Math.sin(Math.PI * d) * 12 * stl - stot * 16 * stl, s * (.25 + .75 * in_) * (1 + .05 * hoppat / n + stot + .1 * Math.sin(Math.PI * Math.min(1, d * 2))) * (1 - ner) + mal[2] / sh * ner, -5 * Math.sin(Math.PI * d) + stot * (hoppat % 2 ? -14 : 14));
       } else { landa(); return; }
       requestAnimationFrame(rita);
     }
@@ -98,18 +115,19 @@ function folj(el) {
       for (const v of [Math.PI, 0]) gnistor(mal[0] + Math.cos(v) * sb * .4, mal[1], 7, { farger: [...farger, '#ffffff'], form: 'stjarna', vinkel: v, spridning: 1.6, fart: 6, upp: 1.5, g: .12, st: 7, liv: 40 });
       slut();
     }
-    return new Promise(res => { slut = res; t0 = performance.now(); rita(); });
+    t0 = performance.now(); rita();
   }
 
   return {
-    spela,
+    grund: f.ihop.utan, antal: 1,
+    droppe: () => new Promise(res => { slut = res; vantar = setTimeout(() => { if (klar || !el.isConnected) res(); else spela(); }, VANTA); }),
+    // man har tryckt på Behåll eller Sälj, eller vill ha mindre rörelse: totalen direkt
     klar() {
-      if (klar) return false; if (!L) byt(); framme(); if (slut) slut();
+      if (klar) return; clearTimeout(vantar); if (!L) byt(); framme(); if (slut) slut();
       if (!reducera.matches) L.plats.animate([{ transform: 'scale(.5)' }, { transform: 'scale(1.22) rotate(-3deg)', offset: .45 }, { transform: 'none' }], { duration: 340, easing: 'ease-out' });
-      return true;
     },
   };
 }
 
-window.Summabonus = { folj };
+window.Summabonus = { PER, ge, folj };
 })();

@@ -1,4 +1,4 @@
-/* SKUGGAN BAKOM FISKEN: lyfter fisken från bakgrunden på korten (fiskbild i app.js). Fem förslag, data-skugga på html väljer vilket.
+/* LJUSET OCH SKUGGAN BAKOM FISKEN: lyfter fisken från bakgrunden på korten (fiskbild i app.js). Melvin valde strålkastaren och den mjuka skuggan tillsammans (PR 55).
    Skuggan är fiskens egen form (--img som mask), suddig och ritad en gång. Suddet ligger på <i>, aldrig på det som rör sig (.fv-skugga>div följer fisken när den andas eller svävar),
    så telefonen flyttar en färdig bild. --sb = hur stor skuggan är: halv på de små korten. */
 .fv-skugga{position:absolute;inset:0;z-index:1;display:flex;align-items:center;justify-content:center;pointer-events:none;border-radius:20px;--sb:1;transition:opacity .3s}
@@ -10,27 +10,10 @@
 .orig-spoklik .fv-skugga>div{opacity:.6;animation:sva 3s ease-in-out infinite}
 .look-kristall .fv-skugga i{opacity:calc(var(--o)*.6)}      /* man ser rakt igenom kristallen */
 .fv-back:not([style])~.fv-skugga{opacity:.45}      /* utan bild bakom (en vanlig fisk): bara en antydan på det släta kortet */
-.bs-fisk .fv-skugga,[data-skugga="0"] .fv-skugga{display:none}      /* hos fiskhandlaren ligger fisken inte på en bild */
+.bs-fisk .fv-skugga{display:none}      /* hos fiskhandlaren ligger fisken inte på en bild */
 
-/* 1 Mjuk skugga: mörk och suddig, tätt bakom och lite under fisken */
-[data-skugga="1"] .fv-skugga i{--f:#04101c;--o:.85;filter:blur(calc(10px*var(--sb)));transform:translateY(calc(8px*var(--sb)))}
-[data-skugga="1"] .fv-skugga i+i{--o:.55;filter:blur(calc(3px*var(--sb)));transform:translateY(calc(3px*var(--sb)))}
-
-/* 2 Ljust sken: fisken lyser upp bilden bakom sig */
-[data-skugga="2"] .fv-skugga i{--f:#fff;--o:1;filter:blur(calc(18px*var(--sb)))}
-[data-skugga="2"] .fv-skugga i+i{filter:blur(calc(6px*var(--sb)))}
-
-/* 3 Svävande: skuggan faller en bit bort på bilden, som om fisken hänger framför den */
-[data-skugga="3"] .fv-skugga{overflow:hidden}
-[data-skugga="3"] .fv-skugga i{--f:#04101c;--o:.72;filter:blur(calc(6px*var(--sb)));transform:translate(calc(-12px*var(--sb)),calc(28px*var(--sb))) scale(.97)}
-[data-skugga="3"] .fv-skugga i+i{--o:.45;filter:blur(calc(3px*var(--sb)));transform:translateY(calc(2px*var(--sb)))}
-
-/* 4 Ljus kant och skugga: ett smalt mjukt ljus närmast fisken och en mörk skugga utanför, så att den syns på både ljust och mörkt */
-[data-skugga="4"] .fv-skugga i{--f:#04101c;--o:.95;filter:blur(calc(14px*var(--sb)));transform:translateY(calc(7px*var(--sb))) scale(1.04)}
-[data-skugga="4"] .fv-skugga i+i{--f:#fffbe8;--o:.95;filter:blur(calc(4px*var(--sb)));transform:none}
-
-/* 5 Strålkastare: ett mjukt ljus på bilden bakom fisken, och bildens kanter är lite mörkare */
-[data-skugga="5"] .fv-skugga{background:radial-gradient(ellipse 54% 46% at 50% 50%,rgba(255,252,235,.85),rgba(255,252,235,.55) 45%,rgba(255,252,235,.18) 75%,transparent)}
-[data-skugga="5"] .fv-back[style]~.fv-skugga{background:radial-gradient(ellipse 54% 46% at 50% 50%,rgba(255,252,235,.85),rgba(255,252,235,.55) 45%,rgba(255,252,235,.18) 75%,transparent),radial-gradient(ellipse 74% 74% at 50% 50%,transparent 50%,rgba(4,12,24,.55))}
-[data-skugga="5"] .fv-skugga i{--f:#04101c;--o:.4;filter:blur(calc(4px*var(--sb)));transform:translateY(calc(4px*var(--sb)))}
-[data-skugga="5"] .fv-skugga i+i{display:none}
+/* strålkastaren: ett mjukt ljus på bilden bakom fisken, och bildens kanter är lite mörkare */
+.fv-back[style]~.fv-skugga{background:radial-gradient(ellipse 54% 46% at 50% 50%,rgba(255,252,235,.85),rgba(255,252,235,.55) 45%,rgba(255,252,235,.18) 75%,transparent),radial-gradient(ellipse 74% 74% at 50% 50%,transparent 50%,rgba(4,12,24,.55))}
+/* skuggan: en stor suddig och en liten tätare, tätt bakom och lite under fisken */
+.fv-skugga i{--f:#04101c;--o:.85;filter:blur(calc(10px*var(--sb)));transform:translateY(calc(8px*var(--sb)))}
+.fv-skugga i+i{--o:.55;filter:blur(calc(3px*var(--sb)));transform:translateY(calc(3px*var(--sb)))}

@@ -199,8 +199,6 @@ function framfor(o, look, mini) {
   return h;
 }
 const fiskFil = f => bossen(f) && f.bossNiva > 1 ? window.Boss.bildFor(bossen(f), f.bossNiva) : SP[f.sp].img;      // en boss på nivå 2 eller 3 har sin egen bild
-// TILLFÄLLIGT: fem förslag på skuggan bakom fisken (fiskskugga.css). ?skugga=1 till 5 i adressen visar ett av dem. När ett är valt försvinner den här raden och de andra fyra
-{ const n = new URLSearchParams(location.search).get('skugga'); document.documentElement.dataset.skugga = /^[0-5]$/.test(n) ? n : 4; }
 // opt: mini = liten bild
 function fiskbild(f, opt = {}) {
   const sp = SP[f.sp], st = ST[f.storlek] || ST.normal, bild = fiskFil(f), orig = sp.saga ? 'saga' : f.orig;      // sagofiskarna har en egen bakgrund

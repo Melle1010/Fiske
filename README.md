@@ -74,7 +74,7 @@ I ett nytt spel är nästan alla fiskar vanliga, och varje bättre spö och bete
 
 Varje ursprung, Galaktisk, sagofiskarna och de största fiskarna i de andra världarna har en egen bakgrund, byggd och fotograferad i 3D (`bakgrunder/LASMIG.md`). `prototyp/fiskbakgrund.js` har en rad per bakgrund och `prototyp/fiskbakgrund.css` det som rör sig: regn, blixtar, dimma, gnistor och djur. På fångstkortet är bilden 1020 × 618 med lagren var för sig, i hinken och akvariet är allt en enda liten bild (`mini.webp`), så att många kort inte kostar något.
 
-Mellan bilden och fisken ligger en suddig skugga (`prototyp/fiskskugga.css`), så att fisken syns bättre. Den är fiskens egen form och ritas en gång. Suddet ligger aldrig på det som rör sig, bara innanför. Skuggor hör hemma där, inte i filtret på `.fv-fish`: det är till för varianternas färgade sken.
+Mellan bilden och fisken ligger ett mjukt ljus och en suddig skugga (`prototyp/fiskskugga.css`), så att fisken syns bättre (`fiskskugga/fore-efter.jpg`). Skuggan är fiskens egen form och ritas en gång. Suddet ligger aldrig på det som rör sig, bara innanför. Skuggor hör hemma där, inte i filtret på `.fv-fish`: det är till för varianternas färgade sken.
 
 ## Båtens utseende
 

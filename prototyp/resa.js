@@ -132,8 +132,47 @@ if (V.flera) window.batHinder = (x, y) => {
   for (const b of BRYGGOR) { const dx = x - b.sx, dy = y - b.sy, c = Math.cos(b.sv), s = Math.sin(b.sv), u = Math.abs(dx * c + dy * s) - SKEPP.langd / 2 + 120, w = Math.abs(-dx * s + dy * c); m = Math.min(m, Math.hypot(Math.max(0, u), w) - SKEPP.bredd / 2); }
   return m;
 };
-// trycker man på skeppet visas kortet igen
-function tryckt(x, y) { if (!V.flera) return null; const b = BRYGGOR.find(b => Math.hypot(b.sx - x, b.sy - y) < SKEPP.langd / 2); if (!b) return null; b.avvisad = false; return { x: b.sx + Math.cos(b.v) * 420, y: b.sy + Math.sin(b.v) * 420 }; }
+// ---------------- knappen som pekar på skeppet ----------------
+// Säger vart skeppet går, så att man ser det på håll och förstår att det går att trycka på: "Biljett till Nordamerika", och "Åk till Norden" när man redan har
+// biljetten. Den ritas ovanpå kartan och båtarna, lika stor på alla telefoner, och håller sig innanför skärmens kanter så länge skeppet syns.
+const KNAPP = { h: 58, rund: 19, luft: 20, liten: '800 15px Nunito, system-ui, sans-serif', stor: '900 22px Nunito, system-ui, sans-serif' };
+function vart(b) {
+  const v = nasta(b), L = dit(); if (v) return ['Biljett till', v.namn];
+  return L.length ? ['Åk till', L.length > 2 ? `${L.length} andra världar` : L.map(v => v.namn).join(' och ')] : null;
+}
+// en ruta med rundade hörn och en spets från kanten till (sx, sy). upp = spetsen sitter på ovansidan
+function pratbubbla(c, w, h, r, sx, sy, upp) {
+  const m = Math.max(r + 12, Math.min(w - r - 12, sx)), y = upp ? 0 : h, d = upp ? 1 : -1;
+  c.beginPath(); c.moveTo(m + 12 * d, y); c.lineTo(sx, sy); c.lineTo(m - 12 * d, y);
+  if (upp) { c.arcTo(0, 0, 0, h, r); c.arcTo(0, h, w, h, r); c.arcTo(w, h, w, 0, r); c.arcTo(w, 0, 0, 0, r); } else { c.arcTo(w, h, w, 0, r); c.arcTo(w, 0, 0, 0, r); c.arcTo(0, 0, 0, h, r); c.arcTo(0, h, w, h, r); }
+  c.closePath();
+}
+function ritaKnapp(c, w, h, sx, sy, upp, [liten, stor]) {
+  const form = () => pratbubbla(c, w, h, KNAPP.rund, sx, sy, upp); c.lineJoin = 'round';
+  c.save(); c.translate(0, 5); form(); c.fillStyle = c.strokeStyle = '#1c6532'; c.lineWidth = 7; c.stroke(); c.fill(); c.restore();
+  form(); c.strokeStyle = '#fff'; c.lineWidth = 7; c.stroke(); c.fillStyle = '#2a8f48'; c.fill();
+  c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.font = KNAPP.liten; c.fillText(liten, w / 2, 22); c.font = KNAPP.stor; c.fillText(stor, w / 2, 45);
+}
+function ritaVart(ctx) {
+  const syns = V.flera ? Math.min(1, 1 - (B.zoom - 1) / 1.2) : 0, S = B.skala, k = Math.max(.92, Math.min(1.5, S / B.zoom / .117)), dpr = ctx.canvas.width / B.W;      // tonas bort när kameran zoomar in för att fiska, och är lika stor som skyltarna vid bommarna (omraden.js)
+  for (const b of BRYGGOR) {
+    b.knapp = null; const X = B.W / 2 + (b.sx - B.kam.x) * S, Y = B.CY + (b.sy - B.kam.y) * S, R = SKEPP.langd / 2 * S;
+    const T = syns > 0 && X > B.vkant - R && X < B.W + R && Y > -R && Y < B.H + R ? vart(b) : null; if (!T) continue;
+    ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalAlpha = syns;
+    ctx.font = KNAPP.stor; let w = ctx.measureText(T[1]).width; ctx.font = KNAPP.liten; w = Math.ceil(Math.max(w, ctx.measureText(T[0]).width)) + KNAPP.luft * 2;
+    const q = Math.min(k, (B.W - B.vkant - 24) / w), h = KNAPP.h * q, ned = 2 * (B.CY - 10);      // ned = flikarnas överkant (bat.js). 74 = under pengarna
+    // ovanför skeppet, eller under det när båtarna lägger till på ovansidan. langst = hur långt upp skeppet når, mitt = skrovets kant rakt ovanför mitten
+    const upp = Math.sin(b.v) < -.5, c = Math.abs(Math.cos(b.sv)), s = Math.abs(Math.sin(b.sv)), langst = (s * SKEPP.langd + c * SKEPP.bredd) / 2 * S, mitt = Math.min(SKEPP.bredd / 2 / Math.max(c, .01), SKEPP.langd / 2 / Math.max(s, .01)) * S;
+    const x = Math.max(B.vkant + 12, Math.min(B.W - 12 - w * q, X - w * q / 2)), y = Math.max(B.vkant ? 12 : 74, Math.min(ned - h - 16, upp ? Y + langst + 12 * q : Y - langst - 12 * q - h));
+    const sx = Math.max(0, Math.min(w, (X - x) / q)), sy = (Y + (upp ? 1 : -1) * (mitt - 4) - y) / q;
+    ctx.translate(x, y); ctx.scale(q, q); ritaKnapp(ctx, w, KNAPP.h, sx, upp ? Math.min(0, sy) : Math.max(KNAPP.h, sy), upp, T); ctx.restore();
+    b.knapp = { x: x - 8, y: y - 8, w: w * q + 16, h: h + 21 };
+  }
+}
+// ligger punkten (x, y) på kartan på knappen?
+function paKnappen(b, x, y) { const k = b.knapp, px = B.W / 2 + (x - B.kam.x) * B.skala, py = B.CY + (y - B.kam.y) * B.skala; return !!k && px > k.x && px < k.x + k.w && py > k.y && py < k.y + k.h; }
+// trycker man på skeppet eller knappen visas kortet igen
+function tryckt(x, y) { if (!V.flera) return null; const b = BRYGGOR.find(b => paKnappen(b, x, y) || Math.hypot(b.sx - x, b.sy - y) < SKEPP.langd / 2); if (!b) return null; b.avvisad = false; return { x: b.sx + Math.cos(b.v) * 420, y: b.sy + Math.sin(b.v) * 420 }; }
 
 // ---------------- framme ----------------
 function framme() {
@@ -153,5 +192,5 @@ function valkommen(namn) {
 }
 framme();
 
-window.RESA = { rita, res, tryckt, BRYGGOR, SKEPP, UT, BRED, visa: () => visa(BRYGGOR[BRYGGOR.length - 1]), valkommen, info, biljett, get oppet() { return !!kort; } };
+window.RESA = { rita, vart, ritaVart, res, tryckt, BRYGGOR, SKEPP, UT, BRED, visa: () => visa(BRYGGOR[BRYGGOR.length - 1]), valkommen, info, biljett, get oppet() { return !!kort; } };
 })();

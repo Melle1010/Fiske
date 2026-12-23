@@ -1,6 +1,6 @@
 # Världarna
 
-Spelet har fem världar: Norden, som ligger i spelets vanliga filer, och fyra till. När alla områden i en värld är öppna och ungefär fyra av fem arter är fångade kan man köpa en biljett med skeppet i det sista området. I den nya världen börjar man från 0 kr med det sämsta spöet, men namn, level, speltid, båtens utseende och alla index följer med. Man kan alltid åka tillbaka gratis.
+Spelet har fem världar: Norden, som ligger i spelets vanliga filer, och fyra till. När alla områden i en värld är öppna och ungefär fyra av fem arter är fångade kan man köpa en biljett med skeppet i det sista området. I den nya världen börjar man från 0 kr med det sämsta spöet, men namn, level, speltid, båtens utseende och alla index följer med. Man kan alltid åka tillbaka gratis. Vid varje färja sitter en knapp som säger vart den går, se [farjor](../farjor/LASMIG.md).
 
 | | Norden | Nordamerika | Amazonas | Afrika | Korallhavet |
 | --- | --- | --- | --- | --- | --- |

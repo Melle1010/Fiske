@@ -43,6 +43,9 @@ const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')
   f = await kasta(); assert.deepStrictEqual(ar(f), ska); assert(f.lycka > 0 && f.lycka < 69690, 'Lyckopriser'); assert(Math.abs(await s.evaluate(() => utan) - f.lycka / 1.05) < 2, 'pokalen lyfter priset 5 % även när värdet är bestämt'); await s.evaluate(() => regn(1)); f = await kasta(); assert.deepStrictEqual([ar(f), await ko()], [ska, 0]); assert(f.lycka < f.regn && f.regn < f.pris);
   await s.evaluate(() => { regn(0); LIVE.franServern([]); }); await ge(exakt); f = await kasta(); assert.deepStrictEqual([ar(f), await s.evaluate(() => utan), f.pokal], [ska, Math.round(69690 / 1.05), undefined], 'bara pokalen');
 
+  // och på en guldplats, där alla fiskar är värda 5 % mer (platsbonus.js)
+  await s.evaluate(() => { regn(0); LIVE.franServern([]); window.vid = Platser.vid; Platser.vid = () => Platser.NIVAER.guld; }); await ge(exakt); f = await kasta(); assert.deepStrictEqual([ar(f), f.vatten], [ska, undefined]); assert.match(f.lapp, /^\+5/); await s.evaluate(() => { Platser.vid = vid; });
+
   // exakt samma fisk direkt i hinken fungerar som förut
   await s.evaluate(() => { SPEL.S.hink.length = 0; }); await ge({ typ: 'ater', fisk: ska, till: 'hink' }); assert.deepStrictEqual([await hinken(), await ko()], [[ska], 0]);
 

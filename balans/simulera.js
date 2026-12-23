@@ -52,7 +52,7 @@ const SAGOR = ctx.window.Saga, SAGA = process.env.SAGA !== undefined ? +process.
 
 // kustområdena (kuster.js): så stor del av kasten hamnar i ett (uppmätt med node server/kusttest.mjs), och vad de kan ge. KUST=0 räknar utan dem
 ctx.performance = { now: () => 0 }; vm.runInContext(P('kustdata.js'), ctx); vm.runInContext(P('kuster.js'), ctx);
-const KUST = process.env.KUST !== undefined ? +process.env.KUST : .065, KUSTER = Object.entries(ctx.window.Kuster.SORTER).map(([id, x]) => ({ id, ...x }));
+const KUST = process.env.KUST !== undefined ? +process.env.KUST : .043, KUSTER = Object.entries(ctx.window.Kuster.SORTER).map(([id, x]) => ({ id, ...x }));
 const kustsort = om => { let r = Math.random() * KUSTER.reduce((s, x) => s + x.vikt * (x.hem.includes(om.id) ? 3 : 1), 0); return KUSTER.find(x => (r -= x.vikt * (x.hem.includes(om.id) ? 3 : 1)) <= 0) || KUSTER[0]; };
 
 // eventen som är framme just nu, som { typ: styrka }: de slumpade och det som en boss lämnade efter sig (slumpat och lamnar i live.js). Har man ingen
@@ -70,7 +70,7 @@ function handelse(S) {
 // på en guldrush ligger det guldplatser vid ungefär var tredje strand (guldrush i platser.js): så stor del av kasten hamnar där, och så många sekunder går åt till att åka mellan dem
 const RUSH = { guld: .7, diamant: .1, akning: 2.5 };
 const medEvent = (pl, e) => { const r = e.guldrush && pl === PL.vanlig ? Math.random() : 1, p = r < RUSH.diamant ? PL.diamant : r < RUSH.diamant + RUSH.guld ? PL.guld : pl, x = v => 1 + (v || 0);
-  return { ...p, tur: p.tur * x(e.extratur), storlek: p.storlek * x(e.storfisk), napp: p.napp * x(e.napp), art: x(e.arttur), nyart: x(e.nyaarter), variant: x(e.varianter), bonus: x(e.stjarnfall), pris: x(e.fiskpris) }; };
+  return { ...p, eget: p !== PL.vanlig, tur: p.tur * x(e.extratur), storlek: p.storlek * x(e.storfisk), napp: p.napp * x(e.napp), art: x(e.arttur), nyart: x(e.nyaarter), variant: x(e.varianter), bonus: x(e.stjarnfall), pris: x(e.fiskpris) }; };
 const lycka = e => e.lyckopris ? 1 + ctx.window.Lycka.bonus(e.lyckopris) : 1;      // varje fisk får sin egen bonus (lycka.js)
 const rea = (e, kat) => 1 - (e.allrea || e[kat] || 0);
 
@@ -84,6 +84,8 @@ const pokalbonus = S => (1 + POKAL * Object.keys(S.pokaler).length) * BONUS;
 // skyddet mot otur i de andra världarna: har man fiskat länge utan en ny art blir de som saknas vanligare (otur i app.js)
 const TORKA = process.env.TORKA ? JSON.parse(process.env.TORKA) : ctx.window.VARLD.data.torka || [160, 26];
 
+// områdena med eget vatten (platsbonus.js): så mycket mer är fiskarna värda på en guld- eller diamantplats och i ett kustområde. PLATSBONUS=0 räknar utan det
+const PLATSBONUS = process.env.PLATSBONUS !== undefined ? +process.env.PLATSBONUS : +(/const BONUS = ([\d.]+)/.exec(P('platsbonus.js'))[1]);
 // regnet (vader.js): så mycket mer är fiskarna värda medan det regnar (regnbonus.js). Speltiden är spelets klocka, från en slumpad dag. REGN=0 räknar utan det
 vm.runInContext(P('vader.js'), ctx);
 const REGN = process.env.REGN !== undefined ? +process.env.REGN : +(/const BONUS = ([\d.]+)/.exec(P('regnbonus.js'))[1]), SYNS = +(/const SYNS = ([\d.]+)/.exec(P('vader.js'))[1]);
@@ -158,7 +160,7 @@ function fanga(om, spo, bete, plats, arter, tid = DYGN ? DYGN.tidVid(Math.random
 }
 const antalFiskar = (spo, bete) => { let n = 1; const f = spo.fler; if (!f) return 1; while (n < f.max && Math.random() < f.chans + (bete.fler || 0)) n++; return n; };
 // andel av kasten på guld- och diamantplatser (platser.js): en vanlig spelare åker till ringarna när de dyker upp. node server/platstest.mjs mäter den
-const ANDEL = { guld: +(process.env.GULD || .074), diamant: +(process.env.DIAMANT || .02) };
+const ANDEL = { guld: +(process.env.GULD || .051), diamant: +(process.env.DIAMANT || .013) };
 const slumpPlats = () => { const r = Math.random(); return r < ANDEL.diamant ? PL.diamant : r < ANDEL.diamant + ANDEL.guld ? PL.guld : PL.vanlig; };
 // sekunder för ett kast: sikta + kasta + vänta + reagera + drill + siluett + kort(en per fisk)
 const KORT = [2.6, 2.8, 3.2, 3.6, 5.2, 6.2, 7.5];
@@ -261,7 +263,7 @@ function spela(utskrift) {
       continue;
     }
     const har = medEvent(plats, hand); if (VARLD) har.nyart = (har.nyart || 1) * (1 + Math.max(0, (S.torka || 0) - TORKA[0]) / TORKA[1]); const antal = antalFiskar(S.spo, bast.b), fiskar = Array.from({ length: hand.flerfisk ? Math.max(antal, Math.min(5, antal + Math.floor(hand.flerfisk + Math.random()))) : antal }, () => fanga(bast.om, S.spo, bast.b, har, S.arter, DYGN ? DYGN.tidVid(S.t * 1000) : 0, S.otur));
-    for (const f of fiskar) f.pris = Math.round(f.pris * pokalbonus(S) * regnbonus(S) * lycka(hand));
+    for (const f of fiskar) f.pris = Math.round(f.pris * pokalbonus(S) * (f.kust || har.eget ? 1 + PLATSBONUS : 1) * regnbonus(S) * lycka(hand));
     const dt = (kastTid(S.spo, har, fiskar, bast.b) + (hand.guldrush ? RUSH.akning : 0)) * SPILL / (1 + TWISTVINST), hade = S.arter.size; S.t += dt; kast++;
     for (const f of fiskar) {
       S.otur = f.n >= 2 ? 0 : (S.otur || 0) + 1; if (FIL) S.fisk.push([+(S.t / 3600).toFixed(4), f.n, U.SPON.indexOf(S.spo), f.pris]);

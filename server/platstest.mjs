@@ -93,9 +93,9 @@ if (process.env.MATT) process.exit();                    // bara siffrorna
 // Utan server är det glesare i de stora haven, för då dyker de bara upp på stränderna nära båten.
 const [UTAN, SJO] = HEMMA ? [[.8, .75], 1] : [[.5, .5], 1.8];
 assert(alla[0][0] / alla[1][0] > UTAN[0] && alla[1][0] / alla[0][0] > .8, 'guld är lika sällsynt som med egna platser'); assert(alla[0][1] / alla[1][1] > UTAN[1] && alla[1][1] / alla[0][1] > .75, 'diamant är lika sällsynt');
-// ungefär lika ofta i alla sjöar, och 15 % mer sällan än förut (Melvin 2026-12-22: 8,6 % guld och 2,3 % diamant blev 7,4 och 2,0)
+// ungefär lika ofta i alla sjöar, och en tredjedel mer sällan än förut (Melvin 2026-12-23: 7,4 % guld och 2,0 % diamant blev 5,1 och 1,3)
 matt.forEach((m, o) => { for (const [i, t] of [[0, .2], [1, .35], [2, .2]]) assert(Math.abs(m[1][i] / alla[1][i] - 1) < t * SJO, `${OMR[MED[o]]} har lika många som de andra`); });
-assert(Math.abs(alla[1][0] / .074 - 1) < .12, 'andelen guld'); assert(Math.abs(alla[1][1] / .02 - 1) < .2, 'andelen diamant');
+assert(Math.abs(alla[1][0] / .051 - 1) < .12, 'andelen guld'); assert(Math.abs(alla[1][1] / .013 - 1) < .2, 'andelen diamant');
 // ---------- två spelare på samma plats, och omstart ----------
 // fyra stränder som ligger var för sig i samma sjö (Storsjön i Norden). Båten ställs vid kanten av platsen, längst bort från mitten
 const W0 = nyttSpel(), isar = o => { const L = []; W0.GULDDATA[o].forEach((_, i) => { const S = W0.Kuster.stracka(o, i, true); if (L.length < 4 && !L.some(j => W0.Kuster.krockar(S, W0.Kuster.stracka(o, j, true)))) L.push(i); }); return L; };
@@ -121,7 +121,7 @@ const a2 = spel(minne); a2.P.delade(lista, 1); a2.till(0); assert.strictEqual(a2
   assert.deepStrictEqual(syns(), [7, 5, 6, 7]); const stor = s.en('g1-1').del; let forr = 2;
   for (let k = 7; k > 0; k--) { const q = s.en('g1-1'); assert.strictEqual(Math.round(q.syns), k); assert(q.del < forr, 'mindre för varje fångst'); forr = q.del; assert.strictEqual(s.niva(), 'guld', 'båten ligger kvar i den'); if (k === 1) assert(q.del < stor * .5); s.fiska(); s.vanta(); }
   assert.deepStrictEqual(syns(), [undefined, 1, 6, 7], 'bara den vanliga guldplatsen krymper'); s.ta(1, 1);
-  klocka += 401e3; const e = spel(lager); e.P.delade([rad('g3-1', 'guld', 1, 5, 900)], 1); e.vanta(1); assert.strictEqual(e.P.ringar[0].syns, 5, 'och är stora igen när man har vilat');
+  klocka += 601e3; const e = spel(lager); e.P.delade([rad('g3-1', 'guld', 1, 5, 900)], 1); e.vanta(1); assert.strictEqual(e.P.ringar[0].syns, 5, 'och är stora igen när man har vilat');
 }
 // låsta sjöar har inga platser för spelaren
 { const W = nyttSpel({}, [HEM]); W.Platser.delade(lista, 1); assert.strictEqual(W.Platser.synliga().length, 0); assert.strictEqual(W.Platser.ringar.length, 2); }

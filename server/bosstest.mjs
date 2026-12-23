@@ -23,7 +23,7 @@ for (let t = T0; t < T0 + 365 * 864e5; t += 36e5, timmar++) {
     antal++; nivaer[s.niva]++; vilka[s.boss] = (vilka[s.boss] || 0) + 1; const i = OMR.indexOf(s.omrade);
     for (const [ok, omr] of [[ALLT, s.omrade], [1, HEM]]) {          // allt öppet, och bara det första (Hemsjön)
       const p = platsFor(s, ok), q = Boss.platsFor(s.fro, omr, s.par && { fro: s.par.fro, omrade: ok === 1 ? HEM : s.par.omrade }); assert.deepStrictEqual([p.x, p.y], [q.x, q.y], 'samma ställe');
-      assert.strictEqual(omrade(p.x, p.y), ok === 1 ? 0 : i, 'i rätt område'); assert(strand(p.x, p.y) > (HEMMA ? 500 : 400), 'långt från land'); if (!p.noder.length) utan.add(omr + p.x + ',' + p.y);
+      assert.strictEqual(omrade(p.x, p.y), ok === 1 ? 0 : i, 'i rätt område'); assert(strand(p.x, p.y) > (HEMMA ? 500 : 400), 'långt från land'); assert(!HEMMA || Math.hypot(p.x - 27935, p.y - 8200) > 1200, 'inte vid färjan (resa.js)'); if (!p.noder.length) utan.add(omr + p.x + ',' + p.y);
       stallen.add(omr + p.x + ',' + p.y);
     }
   });

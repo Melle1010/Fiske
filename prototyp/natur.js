@@ -433,7 +433,7 @@ window.Natur = { bygg3D(THREE, h) {
         else {
           const sn = p.SANDIG + brus(x * .06 + 8, y * .06) * .9 - .45, s1 = 1 - sstep(.8, 2.6 + n * 3.4 + 4 * Math.max(0, p.SANDIG), L); let sa = bl2(p.SAND2, p.SAND1, klamp(sn, 0, 1)); berg = sstep(.22, .42, T[1] + (n - .5) * .25); skog = sstep(.12, .5, T[0]);
           f = bl2(bl2(p.GRAS1, p.GRAS2, sstep(.3, .7, n)), p.TORRT, sstep(.45, .8, brus(x * .11 + 3, y * .11)) * .5); if (p.OKEN1) f = bl2(f, bl2(p.OKEN1, p.OKEN2, n), X.oknen(T)); f = bl2(f, bl2(p.MYR1, p.MYR2, n), sstep(.15, .6, T[2]) * .8); f = bl2(f, p.SKOG.map(q => q * 1.5), skog * .75);
-          const st = p.STEN.map(q => q * .95 * (.85 + .3 * brus(x * .3, y * .3))); f = bl2(f, st, berg); f = bl2(f, p.SNO3 || [.94, .96, .99], sstep(.72, .82, T[1] + (n - .5) * .15)); f = bl2(f, bl2(sa, st, berg), s1); grus = s1; skog *= (1 - s1) * (1 - berg);
+          const st = p.STEN.map(q => q * .95 * (.85 + .3 * brus(x * .3, y * .3))); f = bl2(f, st, berg); f = bl2(f, p.SNO3 || [.94, .96, .99], sstep(.72, .82, T[1] - (p.SNOGRANS || 0) + (n - .5) * .15)); f = bl2(f, bl2(sa, st, berg), s1); grus = s1; skog *= (1 - s1) * (1 - berg);
         }
         r += f[0] * v; g += f[1] * v; b += f[2] * v; slag[0] += grus * v; slag[1] += berg * v; slag[2] += skog * v;
       }

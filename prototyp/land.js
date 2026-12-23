@@ -12,7 +12,7 @@ ${window.Vaxter.fargkod}
 #else
 const vec3 GRAS1=vec3(.235,.285,.130),GRAS2=vec3(.375,.395,.195),TORRT=vec3(.50,.47,.265),SKOG=vec3(.155,.165,.085);
 const vec3 SAND1=vec3(.70,.64,.52),SAND2=vec3(.60,.565,.50),STEN=vec3(.555,.54,.525),MYR1=vec3(.36,.315,.165),MYR2=vec3(.47,.40,.215),GOL=vec3(.125,.155,.155);
-const vec3 MOSSA1=vec3(.30,.31,.16),MOSSA2=vec3(.40,.31,.25),SNO1=vec3(.53,.595,.69),SNO2=vec3(.66,.695,.745);const float SANDIG=0.;
+const vec3 MOSSA1=vec3(.30,.31,.16),MOSSA2=vec3(.40,.31,.25),SNO1=vec3(.53,.595,.69),SNO2=vec3(.66,.695,.745);const float SANDIG=0.,SNOGRANS=0.;
 #endif
 // e = avståndet till vattnet (negativt på land), F = form-bilden här, k = ljuskartan
 vec3 landFarg(vec2 p,float e,vec3 F,vec4 k){
@@ -44,7 +44,7 @@ vec3 landFarg(vec2 p,float e,vec3 F,vec4 k){
   vec2 sl=(F.rg-.5)*1.7+(F2.rg-.5)*1.5;lj=-dot(sl,uSolR);
   vec3 st=STEN*(.56+.62*mix(M.g,M2.g,.35))*mix(vec3(1.),vec3(1.05,.98,.92),smoothstep(.4,.7,stor));
   st=mix(st,mix(MOSSA1,MOSSA2,smoothstep(.45,.6,F2.b))*(.6+.8*gr),smoothstep(.52,.66,mell*.6+M2.r*.4)*.62*(1.-smoothstep(.62,.75,T.g)));
-  float sn=smoothstep(.70,.79,T.g+(mell-.5)*.16+(M.g-.5)*.18);st=mix(st,mix(SNO1,SNO2,smoothstep(.3,.65,F2.b*.55+mell*.45)),sn);lj*=1.-.66*sn;
+  float sn=smoothstep(.70,.79,T.g-SNOGRANS+(mell-.5)*.16+(M.g-.5)*.18);st=mix(st,mix(SNO1,SNO2,smoothstep(.3,.65,F2.b*.55+mell*.45)),sn);lj*=1.-.66*sn;
   c=mix(c,st,rk);lj*=rk;}
  // stranden: mest sten och grus, ibland en sandstrand i en vik. Gräset når ända ner där det är lugnt
  float sand=smoothstep(.50,.66,F2.b*.7+.3*noise2(p*.0011)+SANDIG*.5),b=mix(16.,58.+SANDIG*40.,sand)+(mell-.5)*46.+(M.r-.5)*30.;b=max(b,7.);

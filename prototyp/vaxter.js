@@ -72,13 +72,13 @@ function tradV(gx, gy, strand, terrang) {
 // Öken: den del av kartan där terrängen är lite berg (grönt runt 50 av 255), om världen har färgerna OKEN1 och OKEN2. Där är marken sand, och nästan inget växer
 const oknen = T => N && N.farg.OKEN1 ? sstep(.07, .16, T[1]) * (1 - sstep(.24, .36, T[1])) : 0;
 // Färgerna till shadern i båtvyn (land.js och bat.js). Varje färg finns i alla miljöer, och miljo(p) blandar dem efter vad det är för miljö i punkten p
-const FARGER = ['GRAS1', 'GRAS2', 'TORRT', 'SKOG', 'SAND1', 'SAND2', 'STEN', 'MOSSA1', 'MOSSA2', 'SNO1', 'SNO2', 'MYR1', 'MYR2', 'GOL', ...N && N.farg.OKEN1 ? ['OKEN1', 'OKEN2'] : []], VATTEN = ['GRUNT', 'BOTTEN', 'GENOM', 'DY', 'KORALL1', 'KORALL2'], TAL = ['SANDIG', 'REV'];
+const FARGER = ['GRAS1', 'GRAS2', 'TORRT', 'SKOG', 'SAND1', 'SAND2', 'STEN', 'MOSSA1', 'MOSSA2', 'SNO1', 'SNO2', 'MYR1', 'MYR2', 'GOL', ...N && N.farg.OKEN1 ? ['OKEN1', 'OKEN2'] : []], VATTEN = ['GRUNT', 'BOTTEN', 'GENOM', 'DY', 'KORALL1', 'KORALL2'], TAL = ['SANDIG', 'SNOGRANS', 'REV'];
 function fargkod() {
-  const f = x => (Math.round(x * 1e4) / 1e4).toFixed(4), M = N.miljoer, varde = (m, n) => n in m.farg ? m.farg[n] : N.farg[n], vek = v => Array.isArray(v) ? `vec3(${v.map(f)})` : f(v);
+  const f = x => (Math.round(x * 1e4) / 1e4).toFixed(4), M = N.miljoer, varde = (m, n) => n in m.farg ? m.farg[n] : N.farg[n] ?? 0, vek = v => Array.isArray(v) ? `vec3(${v.map(f)})` : f(v);
   const rad = n => { const a = M.map(m => vek(varde(m, n))); return `${n}=${a.every(x => x === a[0]) ? a[0] : a.map((x, i) => x + '*gM.' + 'xyzw'[i]).join('+')};`; };
   return `${N.farg.OKEN1 ? '#define OKNEN\n' : ''}uniform sampler2D uMiljo;vec4 gM;float gKlar;vec3 ${[...FARGER, ...VATTEN]};float ${TAL};
 void miljo(vec2 p){vec4 t=texture2D(uMiljo,p/uKS);gM=vec4(1.-t.r-t.g-t.b,t.rgb);gKlar=t.a;}
-void landMiljo(){${FARGER.map(rad).join('')}${rad('SANDIG')}}
+void landMiljo(){${FARGER.map(rad).join('')}${rad('SANDIG')}${rad('SNOGRANS')}}
 void vattenMiljo(){${VATTEN.map(rad).join('')}${rad('REV')}REV*=smoothstep(.45,.85,gKlar);}`;
 }
 // miljökartan ur områdeskartan: den görs liten, och suddas i flera steg

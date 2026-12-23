@@ -17,7 +17,7 @@ Utseendet ska vara enkelt, gammaldags och tråkigt (Melvin 2026-12-22): vit bakg
 - **Bottar:** alla inställningar per bott (level upp till 999, och hur mycket av spelet den har klarat), logga in och ut, flytta, slå av, lägga till, ta bort och ta tillbaka, och några som gäller alla.
 - **Platser:** alla guld- och diamantplatser och kustområden på kartan just nu, och egna som man lägger ut och tar bort själv. Det man
   lägger ut hamnar vid den strand som är närmast där man trycker och där det får plats. Sorterna läses ur `prototyp/kuster.js`.
-- **Event:** 41 sorters liveevent för alla spelare, med styrka, tid, starttid och en ruta för om spelaren ska se eventet. Färdiga paket och egna sparade.
+- **Event:** 42 sorters liveevent för alla spelare, med styrka, tid, starttid och en ruta för om spelaren ska se eventet. Färdiga paket och egna sparade.
   19 av dem är negativa (mindre tur, långsammare napp, fler hajar, dyrare butik, motvind) och startas på samma sätt. De tar aldrig bort något som spelaren har.
   Överst ligger Regn (Melvin 2026-12-23): det börjar regna för alla eller för en spelare, 6 minuter om inget annat väljs, och då är fiskarna värda 20 % mer.
   Sedan Boss, där man väljer vilken, nivån (1 till 3) och i vilket område. Där finns också de tio sagofiskarna, som inte har någon nivå och

@@ -152,6 +152,9 @@ const spelare = (namn, level, plats, rapport) => new Promise(ok => {
   assert.deepStrictEqual(eva.event.map(e => [e[1], e[2], e[3], e[5] > 350 && e[5] <= 360]), [['regn', 100, 0, true]]); await s.waitForFunction(() => /Det regnar i \d+ min till, och då är fiskarna värda 20 % mer\.$/.test(document.getElementById('dygn').innerText), null, { timeout: 5000 }); await bild(s, 'event-regn');
   await pag('Regn').getByRole('button', { name: 'Avsluta' }).click(); await svar('Eventet är avslutat'); await vanta(400); assert.deepStrictEqual(eva.event, []);
   await s.selectOption('#evregnU', ''); await evt('ev', 'regn').getByRole('button').click(); await svar('Startat för alla'); await s.waitForFunction(() => document.getElementById('dygn').innerText.includes('Det regnar tills vidare'), null, { timeout: 5000 }); await pag('Regn').getByRole('button', { name: 'Avsluta' }).click(); await svar('Eventet är avslutat');
+  // Sagofiske: 400 % från början, alltså 5 gånger så stor chans, till alla som är inne
+  await s.waitForFunction(() => document.getElementById('vy').innerText.includes('Inget event pågår')); assert.strictEqual(await s.inputValue('#evsagofiskeP'), '400'); await evt('ev', 'sagofiske').getByRole('button').click(); await svar('Startat för alla'); await text('Fler sagofiskar 400 %'); await vanta(400); assert.deepStrictEqual(eva.event.map(e => [e[1], e[2], e[3]]), [['sagofiske', 400, 1]]); await bild(s, 'event-sagofiske');
+  await pag('Fler sagofiskar').getByRole('button', { name: 'Avsluta' }).click(); await svar('Eventet är avslutat');
   await ga('statistik'); await text('Dag för dag'); await text('Gigantisk guldig vild gädda'); await s.locator('summary', { hasText: 'Alla arter' }).click(); await text('Ingen har fångat'); assert.match(await s.locator('.spalter > div', { hasText: 'Mest pengar' }).innerText(), /1\s+Farfar Bo\s+48\s200 kr/); await bild(s, 'statistik', { fullPage: true });
 
   // ---------- dygnet ----------

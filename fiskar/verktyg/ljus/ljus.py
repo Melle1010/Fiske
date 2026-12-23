@@ -21,6 +21,11 @@ def lum(c): return c[..., 0] * .3 + c[..., 1] * .59 + c[..., 2] * .11
 def matta(c, k): g = lum(c)[..., None]; return np.clip(g + (c - g) * k, 0, 1)
 
 
+def rund(P, r):
+    """en sluten form med mjukt rundade hörn, som hajarnas fenor"""
+    P = np.vstack([P, P[:1]]); d = np.r_[0, np.cumsum(np.hypot(*np.diff(P, axis=0).T))]; q = np.arange(0, d[-1], 1.5); K = np.stack([np.interp(q, d, P[:, j]) for j in (0, 1)], 1).astype(np.float32); m = min(len(K), int(4 * r)); return np.stack([cv2.GaussianBlur(np.r_[K[-m:, j], K[:, j], K[:m, j]][None], (0, 0), r / 1.5)[0, m:m + len(K)] for j in (0, 1)], 1)
+
+
 class Malare:
     def __init__(s, scen, bilder, W):
         s.S, s.B, s.p = scen, bilder, scen['p']; s.F = scen['F']; x0, y0, w, h = scen['vy']; s.k = W / w; s.W, s.H = W, max(2, round(h * s.k)); s.x0, s.y0 = x0, y0; s.X = (x0 + (np.arange(s.W, dtype=np.float32) + .5) / s.k)[None].repeat(s.H, 0); s.Y = (y0 + (np.arange(s.H, dtype=np.float32) + .5) / s.k)[:, None].repeat(s.W, 1)
@@ -53,12 +58,12 @@ class Malare:
         varm = np.stack([1 + .05 * (dif / d0 - 1), np.ones_like(I), 1 - .06 * (dif / d0 - 1)], -1); ut = c * I[..., None] * varm
         nh = np.clip(nx * HALV[0] + ny * HALV[1] + nz * HALV[2], 0, 1)
         if metall is not None:                    # silversidor speglar himlen, horisonten och det mörka vattnet
-            ry = 2 * nz * ny; env = .80 + .36 * trappa(.05, -.75, ry) - .08 * np.exp(-((ry - .10) / .18) ** 2) + .06 * trappa(.25, .9, ry); sil = (c * .78 + .22 * lum(c)[..., None]) * env[..., None] * 1.28 * np.array([.985, 1., 1.02], np.float32); mm = metall[..., None]; ut = ut * (1 - mm) + (ut * .45 + sil * .62) * mm
+            ry = 2 * nz * ny; env = .80 + .36 * trappa(.05, -.75, ry) - .05 * np.exp(-((ry - .10) / .22) ** 2) + .06 * trappa(.25, .9, ry); sil = (c * .78 + .22 * lum(c)[..., None]) * env[..., None] * 1.28 * np.array([.985, 1., 1.02], np.float32); mm = metall[..., None]; ut = ut * (1 - mm) + (ut * .45 + sil * .62) * mm
         g = glans * nh ** m1 + tight * nh ** m2; g = g if ao is None else g * ao; return ut + (1 - np.clip(ut, 0, 1) * .75) * np.asarray(g)[..., None] * np.array([1., .985, .95], np.float32)
 
     # ================= fenor =================
     def fena(s, i, l):
-        A = s.B[i]; f = l['form']; tail = l['slag'] == 'stjart'; e = s.e
+        A = s.B[i]; f = l['form']; tail = l['slag'] == 'stjart'; bakst = tail or l.get('sida') == 'stjart'; e = s.e
         if tail: O, N, Y = f['ovan'], f['ned'], f['yt']; n = 0
         else:
             bas, Y = f['bas'], f['yt']; O = f.get('ovan'); N = f.get('ned'); n = f['n']
@@ -79,9 +84,16 @@ class Malare:
             P = P - nor[:, None] * lang * e['bage'] * mjuk * (v * (1 - v)) * 4 * .5 * np.where(np.abs(d[:, :1])[:, None] > 0, 1, 1)
         G = s.pix(P); dl = np.hypot(np.gradient(G[..., 0], axis=0), np.gradient(G[..., 1], axis=0)) * (nu - 1); ll = np.hypot(np.gradient(G[..., 0], axis=1), np.gradient(G[..., 1], axis=1)) * (m - 1)
         att = np.stack([np.repeat(U[:, None], m, 1), np.repeat(V[None], nu, 0), dl, ll], -1); r, tr = rutnat(G[..., 0] - .5, G[..., 1] - .5, att, s.H, s.W)
-        kant = np.concatenate([P[:, -1], P[-1, ::-1], P[::-1, 0], P[0]]); mk = s.mask(kant)
-        if tail or l.get('sida') == 'stjart': mk = np.maximum(mk, s.mask(np.concatenate([O, Y, N[::-1]])))
-        mk = mk.astype(np.float32) / 255
+        hajfena = bool(l.get('haj') or s.p.get('hajhud')); kant = np.concatenate([P[:, -1], P[-1, ::-1], P[::-1, 0], P[0]]); kant = rund(kant, 13) if hajfena else kant; mk = s.mask(kant)
+        if tail or l.get('sida') == 'stjart': q = np.concatenate([O, Y, N[::-1]]); mk = np.maximum(mk, s.mask(rund(q, 13) if hajfena else q))
+        # där fenan smalnar av till en tråd (bukfenor, långa fenstrålar) får den en minsta bredd, annars blir spetsen streckad
+        el = lambda d: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (int(d * s.k) | 1,) * 2); tra = np.zeros_like(mk); cv2.polylines(tra, [np.round(s.pix(kant) * 16).astype(np.int32).reshape(-1, 1, 2)], True, 255, max(1, round(2.6 * s.k)), cv2.LINE_AA, 4); smal = sudd((cv2.dilate(cv2.erode((mk > 127).astype(np.uint8), el(7)), el(15)) == 0).astype(np.float32), 2.5 * s.k)
+        mk = np.maximum(mk.astype(np.float32), tra * smal) / 255
+        # trådar och annat i ritningen som sticker ut långt utanför fenan: ritas som egna delar
+        ute = ((A[..., 3] > 60) & (cv2.dilate((mk > .02).astype(np.uint8), el(7)) == 0)).astype(np.uint8)
+        if ute.any():
+            bort = cv2.distanceTransform((mk <= .02).astype(np.uint8), cv2.DIST_L2, 5); antal, nr = cv2.connectedComponents(ute, connectivity=8); langst = np.zeros(antal); np.maximum.at(langst, nr.ravel(), bort.ravel()); med = cv2.dilate(np.isin(nr, np.nonzero(langst > 34 * s.k)[0][1 if langst[0] > 34 * s.k else 0:]).astype(np.uint8), el(13))
+            if med.any(): R = A.copy(); R[..., 3] = (R[..., 3] * sudd(med.astype(np.float32), 1.5 * s.k)).astype(np.uint8); s.del_(None, l, R)
         if (mk[tr == 0] > .02).any() and tr.any():
             _, L = cv2.distanceTransformWithLabels((tr == 0).astype(np.uint8), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL); yy, xx = np.nonzero(tr); lut = np.zeros((L.max() + 1, 4), np.float32); lut[L[yy, xx]] = r[yy, xx]; fyll = (tr == 0) & (mk > .02); r[fyll] = lut[L[fyll]]
         yy, xx = np.nonzero(mk > .003)
@@ -92,7 +104,7 @@ class Malare:
         if e['farg_fena'] != 1: alb = matta(alb, e['farg_fena'])
         # ---- strålarna
         nt = l.get('taggar') or 0; bred = float(np.median(dl[mk > .5])) if (mk > .5).any() else 100
-        lb = float(np.hypot(*np.diff(s.pix(B0), axis=0).T).sum()) if not tail else ly * s.k * .5; h = np.zeros_like(u); str_ = np.zeros_like(u); slat = l.get('slat') or l.get('haj')
+        lb = float(np.hypot(*np.diff(s.pix(B0), axis=0).T).sum()) if not tail else ly * s.k * .5; h = np.zeros_like(u); str_ = np.zeros_like(u); slat = l.get('slat') or hajfena
         if not slat:
             nn = (n - 1) if n else 17
             if nt < n or not n:
@@ -104,24 +116,27 @@ class Malare:
                 frans = np.clip((v - .93) / .07, 0, 1) * (1 - ragg) * ok; mk = mk * (1 - .5 * trappa(.35, 1, frans))
             if nt:
                 K = u * (n - 1); kk = np.abs(K - np.round(K)); inne = (np.round(K) < nt) | (nt >= n); av = kk * dl / (n - 1); rr = np.maximum(.9, (3.7 * (1 - .82 * v) + .7) * s.k * e['tagg']); q = np.clip(1 - (av / rr) ** 2, 0, 1) * inne; h = np.maximum(h, np.sqrt(q) * rr * 1.3); str_ = np.maximum(str_, trappa(0, .5, q))
+        sm = smal[Z]; h, str_ = h * (1 - .85 * sm), str_ * (1 - .75 * sm)
         # ---- veck i huden mellan strålarna, och hur fenan buktar
         b1 = brus(*u.shape, 70 * s.k, s.fro + i, 2); vag = np.sin(u * (5 if rygg else 7) * math.pi + b1 * .9 + i) * v * 5.5 * s.k * e['bukt']; fin = np.sin(v * ll / (7 * s.k) + b1 * 2) * .22 * s.k * (1 - str_) * (0 if slat else 1)
         n_ = s.normal((h * .85 + vag + fin).astype(np.float32)); op = np.clip(aa, 0, 1)
-        if slat: z, _ = svall((mk * 255).astype(np.uint8), 200); n_ = s.normal((22 * s.k * (1 - np.exp(-z / (22 * s.k))) * .8 + vag * (.12 if l.get('haj') or s.p.get('hajhud') else .4)).astype(np.float32)); op = np.maximum(op, .97 if l.get('haj') else op)
-        mork = e['stralmork']; L0 = lum(alb); ljusstral = np.clip((.42 - L0) / .3, 0, 1); sf = alb * (1 - mork) * (1 - ljusstral[..., None] * .0) + ljusstral[..., None] * .10 * np.sqrt(np.clip(alb, 0, 1)); hud = matta(alb, 1.10) * (1.03 + .04 * brus(*u.shape, 9 * s.k, s.fro + 3 + i, 2)[..., None]); c = hud * (1 - str_[..., None]) + sf * str_[..., None]
+        if slat: z, _ = svall(((np.maximum(mk, s.kmask[Z]) if hajfena and bakst and s.kmask is not None else mk) * 255).astype(np.uint8), 200); z = sudd(z, 2.6 * s.k); n_ = s.normal((22 * s.k * (1 - np.exp(-z / (22 * s.k))) * .8 + vag * (.0 if hajfena else .4)).astype(np.float32)); op = np.maximum(op, .97 if l.get('haj') else op)
+        mork = e['stralmork']; L0 = lum(alb); ljusstral = np.clip((.42 - L0) / .3, 0, 1); sf = alb * (1 - mork) * (1 - ljusstral[..., None] * .0) + ljusstral[..., None] * .10 * np.sqrt(np.clip(alb, 0, 1)); hud = matta(alb, 1.10) * (1.03 + (.012 if hajfena else .04) * brus(*u.shape, 9 * s.k, s.fro + 3 + i, 2)[..., None]);
+        if hajfena and not bakst: hud = hud * (.84 + .22 * trappa(.0, .9, v))[..., None]      # mörkast vid roten
+        c = hud * (1 - str_[..., None]) + sf * str_[..., None]
         tun = np.clip(op * (1 - e['tunn'] * trappa(.1, .7, v) * (1 - op * .45)), 0, 1) if not slat else op; al = tun * (1 - str_) + np.clip(op * .55 + .42, op, 1) * str_
-        rot = 1 - trappa(0, .16, v); al = np.maximum(al, np.clip(op + .3, 0, .96) * rot * (.8 if not slat else 1)); c = c * (1 - .22 * rot[..., None])
+        rot = 1 - trappa(0, .16, v); al = np.maximum(al, np.clip(op + .3, 0, .96) * rot * (.8 if not slat else 1)); c = c * (1 - (0 if hajfena and bakst else .22) * rot[..., None])
         # fenan är tunn: ljuset bakifrån gör den varmare och ljusare mot kanten
         c = c * (1 + .13 * trappa(.35, 1, v) * (1 - str_))[..., None]; ut = s.lys(c, n_, glans=.10, tight=.16, m1=10, m2=60, botten=.6)
-        if s.kmask is not None and not l.get('fram') and l.get('sida') != 'brost': ut *= (1 - .38 * s.kskugga[Z])[..., None]      # kroppens skugga
-        al = al * mk
+        if s.kmask is not None and not l.get('fram') and l.get('sida') != 'brost' and not (hajfena and bakst): ut *= (1 - .38 * s.kskugga[Z])[..., None]      # kroppens skugga
+        al = np.maximum(al, .9 * sm * np.minimum(1, op * 1.6)) * mk
         if l.get('fram') or l.get('sida') == 'brost':
             hel = np.zeros((s.H, s.W), np.float32); hel[Z] = al; s.skugga(hel, -3, 7, 6, .42)
         full = np.zeros((s.H, s.W), np.float32); full[Z] = al; fc = np.zeros((s.H, s.W, 3), np.float32); fc[Z] = np.clip(ut, 0, 1.3); s.lagg(fc, full * s.e['fenop'])
 
     # ================= allt annat: skägg, tänder, horn, hattar ... =================
-    def del_(s, i, l):
-        A = s.B[i].astype(np.float32) / 255; a, c = A[..., 3], A[..., :3]
+    def del_(s, i, l, A=None):
+        A = (s.B[i] if A is None else A).astype(np.float32) / 255; a, c = A[..., 3], A[..., :3]
         if a.max() < .02: return
         yy, xx = np.nonzero(a > .01); Z = (slice(max(0, yy.min() - 8), yy.max() + 9), slice(max(0, xx.min() - 8), xx.max() + 9)); a, c = a[Z], c[Z]; z, _ = svall((np.clip(a * 1.6, 0, 1) * 255).astype(np.uint8), 260); hog = l.get('hog', .55); L = lum(c); k = s.k
         rel = (sudd(L, 1.0 * k) - sudd(L, 9 * k)) * 7 * k; n = s.normal((34 * k * (1 - np.exp(-z / (34 * k))) * hog * 1.15 + rel * .55).astype(np.float32)); ut = s.lys(c, n, glans=.10, tight=.2, botten=.55); st = s.e['delar']; ut = c * (1 - st) + ut * st
@@ -167,7 +182,9 @@ class Malare:
         # ---- naturlig variation: molniga skiftningar och små pigmentprickar på ryggen
         alb = alb * (1 + e['moln'] * (.045 * brus(h, w, 48 * k, s.fro + 21, 3) + .03 * brus(h, w, 8 * k, s.fro + 22, 2)))[..., None]; pig = trappa(1.2, 2.3, brus(h, w, 3.4 * k, s.fro + 23, 1)) * trappa(.35, -.8, V); alb = alb * (1 - .24 * e['pigment'] * pig)[..., None]
         ks = (.36 + .9 * np.exp(-fig * 4.2)) * e['tjock']; zt = z * ks; det = np.zeros((h, w), np.float32); ao = np.ones((h, w), np.float32); huvud = np.zeros((h, w), np.float32); lum0 = lum(grund); mx, mn = grund.max(-1), grund.min(-1); matt = (mx - mn) / np.maximum(mx, .05); met = np.clip((lum0 - .42) / .3, 0, 1) * np.clip((.34 - matt) / .24, 0, 1) if e['metall'] is None else np.full((h, w), float(e['metall'])); met = sudd(met.astype(np.float32), 6 * k) * e['silver']
-        jx = jy = np.zeros((h, w), np.float32); gl = np.ones((h, w), np.float32)
+        jx = jy = np.zeros((h, w), np.float32); haj = bool(p.get('hajhud'))
+        if haj:                                    # hajar: mörk rygg som tonar mjukt mot en ljus buk, och en sträv hud med fina korn längs kroppen
+            ry, bu = trappa(-.05, -.95, V), trappa(.30, .78, V) * e['buk']; alb = alb * (1 - .30 * ry)[..., None]; alb = alb * (1 - .34 * bu)[..., None] + np.array([.95, .955, .95], np.float32) * (.34 * bu)[..., None]; kn = brus(h, w, 1.7 * k, s.fro + 25, 1); kn = cv2.GaussianBlur(kn, (0, 0), 1.6 * k, sigmaY=.4 * k); alb = alb * (1 + .05 * kn)[..., None]
         # ---- gällocket
         G = S['gal']; kg = G.get('kant'); st = G.get('styrka', 1) if G else 1
         if kg is not None:
@@ -187,7 +204,7 @@ class Malare:
             if G.get('rod'): alb = alb * (1 - .16 * skimmer * e['rodnad']) + rgb(G['rod']) * .16 * skimmer * e['rodnad']
         s.huvud = huvud
         for x, y0, y1 in G.get('spring', []) if G else []:      # hajarnas gälspringor
-            P = [(x - 8 * math.sin(math.pi * u), y0 + (y1 - y0) * u) for u in np.linspace(0, 1, 14)]; ln = np.zeros((h, w), np.uint8); cv2.polylines(ln, [np.round((s.pix(P) - [Z[1].start, Z[0].start]) * 16).astype(np.int32).reshape(-1, 1, 2)], False, 255, 1, cv2.LINE_8, 4); av = cv2.distanceTransform((ln == 0).astype(np.uint8), cv2.DIST_L2, 5); xs = np.arange(w)[None] - np.interp(np.arange(h), *(s.pix(P) - [Z[1].start, Z[0].start])[:, ::-1].T)[:, None]; det += 2.6 * k * trappa(-1, 1, xs / (2 * k)) * np.exp(-av / (6 * k)); ao *= 1 - .72 * np.exp(-(av / (2.1 * k)) ** 2) - .18 * np.exp(-av / (6 * k)) * (xs < 0)
+            P = [(x - 8 * math.sin(math.pi * u), y0 + (y1 - y0) * u) for u in np.linspace(0, 1, 14)]; ln = np.zeros((h, w), np.uint8); cv2.polylines(ln, [np.round((s.pix(P) - [Z[1].start, Z[0].start]) * 16).astype(np.int32).reshape(-1, 1, 2)], False, 255, 1, cv2.LINE_8, 4); av = cv2.distanceTransform((ln == 0).astype(np.uint8), cv2.DIST_L2, 5); xs = np.arange(w)[None] - np.interp(np.arange(h), *(s.pix(P) - [Z[1].start, Z[0].start])[:, ::-1].T)[:, None]; q = s.pix(P) - [Z[1].start, Z[0].start]; iy = np.arange(h, dtype=np.float32)[:, None]; iy = trappa(q[0, 1], q[0, 1] + 14 * k, iy) * (1 - trappa(q[-1, 1] - 14 * k, q[-1, 1], iy)); det += 2.6 * k * trappa(-1, 1, xs / (2 * k)) * np.exp(-av / (6 * k)) * iy; ao *= 1 - .62 * np.exp(-(av / (1.5 * k)) ** 2) - .20 * np.exp(-av / (6 * k)) * (xs < 0)
         for x, y in G.get('hal', []) if G else []: q = s.pix((x, y)) - [Z[1].start, Z[0].start]; av = np.hypot(np.arange(w)[None] - q[0], np.arange(h)[:, None] - q[1]) / k; ao *= 1 - .8 * np.exp(-(av / 4) ** 4); det -= 2.4 * k * np.exp(-(av / 5) ** 2)
         # ---- fjällen
         fj = l.get('fjall'); har_fj = bool(fj and fj['op'] > 0 and e['fjall'] > 0)
@@ -201,7 +218,7 @@ class Malare:
             Wk = bage * rader / 2 / 1.31; r, du, dw, nr = fjallnat(U.astype(np.float32), Wk.astype(np.float32), m, fj.get('ru', .74), fj.get('rw', .56), 0., s.fro); fi = nr >= 0; idx = np.where(fi, nr, 0); avst = s.sd if kg is not None else -(T - tg) * s.L * k; _n = idx.max() + 1; mitt = (np.bincount(idx.ravel(), (avst - 2 * (du * lok * k)).ravel() * fi.ravel(), _n) / np.maximum(np.bincount(idx.ravel(), fi.ravel(), _n), 1))[idx]; fl = fi * (mitt < -1.5 * k) * trappa(-1 * k, 2.5 * k, -avst) * s.dar(fj, G, T, V); px = lok * k      # bara hela fjäll, så att de inte slutar i ett rakt streck
             nmax = idx.max() + 1; cnt = np.maximum(np.bincount(idx.ravel(), minlength=nmax), 1); med = np.stack([np.bincount(idx.ravel(), alb[..., j].ravel(), nmax) / cnt for j in range(3)], -1)[idx]; q = (e['fjallfarg'] * fl)[..., None]; alb = alb * (1 - q) + med.astype(np.float32) * q      # mönstret stannar på hela fjäll
             R = np.random.default_rng(s.fro); r1, r2, r3 = (R.standard_normal(nmax).astype(np.float32)[idx] for _ in range(3)); bak = np.clip(du / fj.get('ru', .74), 0, 1); amp = px * .20 * (.55 + .7 * op) * e['fjallhojd']; hs = amp * (bak * 1.0 - .55 * trappa(.80, 1, r)) ; det += hs * fl
-            stor = np.clip(px / (15 * k), .25, 1); jx, jy = r1 * .055 * fl * e['glitter'] * stor, r2 * .085 * fl * e['glitter'] * stor; ton = 1 + (.045 * r3 * (1 + .6 * met) * stor) * fl; kantm = trappa(.72, .95, r) * fl; tyg = np.clip(op * 1.15, 0, 1) * (1 - .45 * trappa(.25, 1, V)); alb = alb * (ton * (1 - .42 * tyg * kantm) * (1 + .10 * tyg * np.exp(-((r - .62) / .14) ** 2) * fl * (bak > .25)))[..., None]
+            stor = np.clip(px / (15 * k), .25, 1); jx, jy = r1 * .055 * fl * e['glitter'] * stor, r2 * .085 * fl * e['glitter'] * stor; ton = 1 + (.045 * r3 * (1 - .25 * met) * stor) * fl; kantm = trappa(.72, .95, r) * fl; tyg = np.clip(op * 1.15, 0, 1) * (1 - .45 * trappa(.25, 1, V)); alb = alb * (ton * (1 - .42 * tyg * kantm) * (1 + .10 * tyg * np.exp(-((r - .62) / .14) ** 2) * fl * (bak > .25)))[..., None]
             if fj.get('ring'): alb = alb * (1 - .05 * np.sin(r * px * 1.4 / k) * fl * trappa(16, 30, px / k))[..., None]
             for c, a0, tt, vv, typ in fj.get('farg', []):
                 f_ = fl * trappa(tt[0] - .02, tt[0] + .06, T) * (1 - trappa(tt[1] - .04, tt[1] + .02, T)) * trappa(vv[0] - .1, vv[0] + .1, V) * (1 - trappa(vv[1] - .1, vv[1] + .1, V)); f_ = f_ * a0 * ((1 - trappa(.10, .34, np.hypot(du - .30, dw))) if typ == 'prick' else trappa(.60, .80, r)); alb = alb * (1 - f_[..., None]) + rgb(c) * f_[..., None]
@@ -216,10 +233,10 @@ class Malare:
         for q in S['lager']:
             if q['slag'] == 'oga' and q['r'] > 1: c = s.pix((q['x'], q['y'])) - [Z[1].start, Z[0].start]; r = np.hypot(np.arange(w)[None] - c[0], np.arange(h)[:, None] - c[1]) / (q['r'] * k); det += q['r'] * k * .16 * np.exp(-((r - 1.22) / .20) ** 2) * e['ogonkant']; ao *= 1 - .30 * np.exp(-((r - 1.05) / .13) ** 2)
         N = s.normal((zt + det).astype(np.float32)); nx, ny, nz = N; nx, ny = nx + jx, ny + jy; q = 1 / np.sqrt(nx * nx + ny * ny + nz * nz); n = (nx * q, ny * q, nz * q); blank = 1 + (.30 if har_fj else .07) * brus(h, w, 34 * k, s.fro + 41, 3); alb = matta(alb, e['farg'])
-        ut = s.lys(np.clip(alb, 0, 1), n, glans=e['glans'] * blank, tight=e['blank'] * blank, m1=e['m1'], m2=e['m2'], metall=met * mk, ao=ao); ut *= (1 - .30 * np.exp(-(kd / (3.2 * k)) ** 1.3))[..., None]      # allra ytterst
+        ut = s.lys(np.clip(alb, 0, 1), n, glans=e['glans'] * blank, tight=e['blank'] * blank, m1=e['m1'], m2=e['m2'], metall=met * mk, ao=ao, botten=1. if haj else .60); ut *= (1 - (.22 if haj else .30) * np.exp(-(kd / (3.2 * k)) ** 1.3))[..., None]      # allra ytterst
         al = mk.copy()
         if s.svans and not p.get('kamp'):          # fjällen slutar i en mjuk båge på stjärtfenan
-            x1, cp, hp = s.svans; q = (x1 - X) + 4 * brus(h, w, 7 * k, s.fro + 51, 2); al *= 1 - trappa(.10 * hp, .60 * hp, q)
+            x1, cp, hp = s.svans; q = (x1 - X) + (0 if haj else 4) * brus(h, w, 7 * k, s.fro + 51, 2); al *= 1 - (trappa(-1.6 * hp, .55 * hp, q) * np.where(q < .1 * hp, np.clip(s.a[Z] * 1.02, 0, 1), 1) if haj else trappa(.10 * hp, .60 * hp, q))      # bara där stjärten syns igenom
         fc = np.zeros((s.H, s.W, 3), np.float32); fc[Z] = np.clip(ut, 0, 1.25); full = np.zeros((s.H, s.W), np.float32); full[Z] = al; s.lagg(fc, full); s.Z = Z; s.n = n
 
     def mun(s, M, alb, det, ao, mk, Z):
@@ -286,7 +303,7 @@ class Malare:
 
 
 STANDARD = dict(mjukt=.35, bage=.16, stral=1., tagg=1., gren=(.38, .70), bukt=1., tunn=.42, stralmork=.26, fenop=1., farg_fena=1.08, delar=.75, folj=.8, skev=1.5, moln=1., pigment=1., tjock=1., metall=None, silver=1., gal=1., rodnad=1., fjall=1., fjallmin=1., fjallfarg=.30, fjallhojd=1., glitter=1., hud=1.,
-                ogonkant=1., ogonstorlek=1., farg=1.10, glans=.20, blank=.34, m1=12, m2=70, lapp=1., gap=1., kake=1.)
+                ogonkant=1., ogonstorlek=1., buk=1., farg=1.10, glans=.20, blank=.34, m1=12, m2=70, lapp=1., gap=1., kake=1.)
 NOSE = 1150.
 
 

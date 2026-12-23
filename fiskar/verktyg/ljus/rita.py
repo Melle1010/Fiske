@@ -60,7 +60,7 @@ def fyll(sc, varld):
     if not q: return
     l = q[0]; far = p.get('ljus', {})
     if p.get('kamp') == 'saga': p['ljus'] = far = {**dict(fjallfarg=.04, skev=.3, silver=.8), **far}      # stjärnor, blixtar och annat fint på kroppen ska synas skarpt
-    if p.get('slits') or p.get('galspringor') or p.get('springor'): p['hajhud'] = True; p['ljus'] = far = {**dict(glans=.13, blank=.12, metall=0., m1=7, m2=40, linje=False), **far}      # hajar och rockor: sträv, matt hud
+    if p.get('slits') or p.get('galspringor') or p.get('springor') or any('hajstjart' in getattr(f, '__qualname__', '') for f in (p.get('bak') if isinstance(p.get('bak'), list) else [])): p['hajhud'] = True; p['ljus'] = far = {**dict(glans=.20, blank=.16, metall=0., m1=9, m2=46, linje=False, moln=.35, pigment=.2, hud=.6), **far}      # hajar och rockor: sträv, matt hud
     if varld == 'amazonas': st, op = (p.get('fjall') or (0, 0))[:2]; o = p['farg']; o = o if isinstance(o[0], tuple) else [(i / (len(o) - 1), c) for i, c in enumerate(o)]; ton = p.get('toning', (min(F.yt(t / 40) for t in range(41)), max(F.yb(t / 40) for t in range(41))))
     elif varld == 'korallhavet':
         o = None; fj = getattr(F, 'fj', []); st, op = (fj[0]['storlek'] * F.L * .95, min(1, fj[0]['op'] * 1.1)) if fj else (0, 0)

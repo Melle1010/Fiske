@@ -60,8 +60,11 @@ function val(lista, k, x, y) {
   return lista[0];
 }
 const TON = [1, 1, 1], VT = N && N.ton || TON;      // VT = hela världens färgton på växterna
+// där ett vattenfall rinner över land (fall i världens karta.js, ritas av varldar/fall.js) står inga träd och inget gräs
+const FALL = N && window.VARLD.data.fall || [], iFallet = (x, y) => FALL.some(({ fran: [ax, ay], till: [bx, by], bredd }) => { const l = Math.hypot(bx - ax, by - ay), c = (bx - ax) / l, s = (by - ay) / l, p = (x / U - ax) * c + (y / U - ay) * s, q = (y / U - ay) * c - (x / U - ax) * s; return p > -150 && p < l + 150 && Math.abs(q) < bredd / 2 + 130; });
 function tradV(gx, gy, strand, terrang) {
   const [x, y] = plats(gx, gy), land = -strand(x, y), m = miljoVid(x, y, hash(gx + 61, gy * 3 + 13)); if (land <= 2.2 && !(m.ivatten && land > -(m.ut || 2.6))) return null;
+  if (iFallet(x, y)) return null;
   const T = terrang(x, y), vat = land <= 2.2, tat = vat ? T[0] * (m.vattentat || .5) : T[0] * (1 - sstep(.7, .8, T[1])) * m.tat + m.glesa * (1 - sstep(.3, .6, T[1]) * .8) * (1 - .75 * oknen(T));
   if (hash(gx * 3 + 1, gy * 5 + 2) > tat) return null;
   const a = hash(gx, gy + 31), v = .88 + .22 * hash(gx + 9, gy + 3), djup = sstep(5, 16, land) * sstep(.25, .7, T[0]) * .9;
@@ -98,7 +101,7 @@ if (N) { const im = new Image(); im.onload = () => { byggKarta(im); for (const f
 
 window.Vaxter = {
   STEG, hash, brus, plats, trad: N ? tradV : trad,
-  natur: N, ton: VT, vikterVid, miljoVid, oknen, val, fargkod: N ? fargkod() : '',      // natur = null i Norden
+  natur: N, ton: VT, vikterVid, miljoVid, oknen, iFallet, val, fargkod: N ? fargkod() : '',      // natur = null i Norden
   get redo() { return !N || !!KARTA; },
   // miljökartan som bild till grafikkortet, när den är klar
   bild(f) { const g = () => f(pixlar, KARTA.w, KARTA.h); if (KARTA) g(); else vantar.push(g); },

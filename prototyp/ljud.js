@@ -133,8 +133,20 @@
     }
   }
 
+  // vattenfallen (varldar/fall.js): ett lågt, dovt brus. Anropas några gånger i sekunden med styrkan 0-1 så länge båten är nära, och tystnar av sig självt när anropen slutar
+  let fallet = null;
+  function brusaFall(v) {
+    const t = AC.currentTime; if (!v) { if (fallet) { fallet.g.gain.cancelScheduledValues(t); fallet.g.gain.setTargetAtTime(0, t, .5); for (const s of fallet.s) s.stop(t + 4); fallet = null; } return; }
+    if (!fallet) {
+      const g = AC.createGain(); g.gain.value = 0; g.connect(ut); fallet = { g, s: [] };
+      for (const [typ, f, q, vol, fart] of [['lowpass', 480, .5, .12, .71], ['bandpass', 1250, .45, .034, .93]]) { const s = AC.createBufferSource(), fi = AC.createBiquadFilter(), k = AC.createGain(); s.buffer = brus; s.loop = true; s.playbackRate.value = fart; fi.type = typ; fi.frequency.value = f; fi.Q.value = q; k.gain.value = vol; s.connect(fi).connect(k).connect(g); s.start(t, Math.random()); fallet.s.push(s); }
+    }
+    fallet.g.gain.cancelScheduledValues(t); fallet.g.gain.setTargetAtTime(v, t, .5); fallet.g.gain.setTargetAtTime(0, t + 1, .5);
+  }
+
   const LJUD = {
     ctx,
+    fall: kor(brusaFall),
     bossMusik: kor((niva, trott, bossNiva) => musik(niva, trott || 0, bossNiva || 1)),
     // bossarna på nivå 2 och 3 (bosseffekter.js): elden flammar till, isen spricker, strömmen slår. s = styrka
     bossEffekt: kor((sort, s) => {

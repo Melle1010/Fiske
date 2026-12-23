@@ -416,7 +416,7 @@ window.Natur = { bygg3D(THREE, h) {
   function markenV(L, gx, gy, STEG) {
     for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) {
       const u = gx * 3 + i, w = gy * 3 + j, x = (u + .15 + .7 * hash(u + 5, w)) * STEG / 3, y = (w + .15 + .7 * hash(w + 5, u)) * STEG / 3, land = -strand(x / U, y / U) * U;
-      if (land < -1.3 || land > 16) continue;
+      if (land < -1.3 || land > 16 || X.iFallet(x, y)) continue;
       const m = X.miljoVid(x, y, hash(u + 27, w + 91)), k = hash(u * 3 + 7, w * 5 + 1), z = Math.max(-.12, hojdVid(x, y)) - .05, v = .86 + .26 * hash(w, u + 2), sten = brus(x * .09 + 20, y * .09), T = karta('terrang', x / U, y / U);
       if (land < 2.4 && m.sten.length && k < (.02 + .55 * sstep(.52, .8, sten)) * m.stentat) { sattV(L, X.val(m.sten, hash(u, w + 9), x, y), x, y, z - .06, hash(u + 9, w) ** 2 * (land < 0 ? .7 : 1), v); if (hash(w, u) < .5) continue; }
       if (land < .15) { if (k > .72 && m.vattenkant.length) sattV(L, X.val(m.vattenkant, hash(w, u + 9), x, y), x, y, -.08, hash(u + 1, w + 1), v); continue; }

@@ -2,7 +2,7 @@
 // bild tas först när kartan, träden, marken och vattnet har laddats. Alltid klart väder. Behöver Playwright.
 //   const { s, ta, stang } = await require('./kartvy.js')('amazonas')       '' = Norden
 //   await ta({ x, y, b, B, H, klocka, ovan })     -> en bild (png i base64) av kartan med (x, y) i mitten, b världsenheter bred och B x H punkter stor.
-//                                             klocka = tiden på dygnet, ovan = även det som ritas ovanpå vattnet: bryggan med skeppet och världens egna påhitt (twist.js)
+//                                             klocka = tiden på dygnet, ovan = även det som ritas ovanpå vattnet: bryggan med skeppet, vattenfallen och vraken (varldar/fall.js, vrak.js) och världens egna påhitt (twist.js)
 // matt = sidans storlek, tillagg = { fil: text => ny text } för den som behöver komma åt mer i spelet (rita_kort.js)
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), http = require('http');
 const rot = path.join(__dirname, '..'), MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', webp: 'image/webp', png: 'image/png' };
@@ -25,8 +25,8 @@ module.exports = async (varld, matt = { width: 920, height: 600 }, tillagg = {})
       A.ritaNu(sek - 1); A.ritaNu(sek);
       const c = document.createElement('canvas'); c.width = B; c.height = H; const k = c.getContext('2d'); k.imageSmoothingQuality = 'high'; const hh = gl.width * H / B; k.drawImage(gl, 0, (gl.height - hh) / 2, gl.width, hh, 0, 0, B, H);
       if (ovan) {
-        const q = B / A.W; k.setTransform(A.skala * q, 0, 0, A.skala * q, B / 2 - x * A.skala * q, H / 2 - y * A.skala * q); const T = window.TWIST || {};
-        if (T.under) T.under(k, t, A); if (window.RESA) RESA.rita(k, t); if (T.rita) T.rita(k, t, A); if (T.over) T.over(k, t, A);
+        const q = B / A.W; k.setTransform(A.skala * q, 0, 0, A.skala * q, B / 2 - x * A.skala * q, H / 2 - y * A.skala * q); const L = [...(window.MARKEN || []), window.TWIST || {}], alla = f => { for (const T of L) if (T[f]) T[f](k, t, A); };
+        alla('under'); if (window.RESA) RESA.rita(k, t); alla('rita'); alla('over');
       }
       return c;
     };

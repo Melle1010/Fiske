@@ -62,7 +62,7 @@ I ett nytt spel är nästan alla fiskar vanliga, och varje bättre spö och bete
 - **Otur**: efter 30 fiskar i rad utan något sällsynt ökar turen lite för varje fisk (`OTUR`, `S.otur`). Det syns inte i spelet.
 - **Gamla sparade spel har kvar sina gamla chanser.** Bara nya spel har `S.balans = 2`. Saknas fältet och något är fångat räknas spelet som gammalt. Ta aldrig bort den regeln: en spelare med Havsspöet skulle tjäna drygt 60 % mindre.
 - **Priserna** i `utrustning.js` och `omraden.js` är satta så att allt är köpt efter ungefär 28 timmar i ett nytt spel. De får sänkas men inte höjas, så att det aldrig blir dyrare för dem som redan spelar.
-- Simulera: `node balans/simulera.js 40` (nytt spel) och `GAMMAL=1 node balans/simulera.js 40` (gammalt sparat spel). `OTUR=0` räknar utan hjälpen vid otur, `BORJAN='{"sallsynt":0.1}'` provar andra tal och `FIL=namn.json` sparar allt som spelarna fångade och köpte. Spelaren går till fiskhandlaren när det ligger tio fiskar i hinken; `BYTE=0` räknar utan honom och `BYTE=24 BYTE_ALLT=1` byter allt som går.
+- Simulera: `node balans/simulera.js 40` (nytt spel) och `GAMMAL=1 node balans/simulera.js 40` (gammalt sparat spel). `OTUR=0` räknar utan hjälpen vid otur, `BORJAN='{"sallsynt":0.1}'` provar andra tal och `FIL=namn.json` sparar allt som spelarna fångade och köpte. Spelaren går till fiskhandlaren när det ligger tio fiskar i hinken och han har vilat klart; `BYTE=0` räknar utan honom och `BYTE=24 BYTE_ALLT=1` sparar alltid till en full hink.
 - Test: `node test/sallsynt.js`. Det provar också att spelet och simuleringen räknar lika. Film och bilder: `balans/bilder/`.
 
 ## Båtens utseende
@@ -92,14 +92,19 @@ Priset på fångstkortet räknas upp i hopp, och varje hopp är större än det 
 
 ## Fiskhandlaren
 
-Knappen **Byte** i Hinken, bredvid Sälj alla (`prototyp/byte.js` och `byte.css`). En fiskhandlare kommer fram över hela skärmen, väljer några av fiskarna och ger en bättre fisk tillbaka. Knappen går att trycka på när det finns minst två fiskar som han vill ha.
+Knappen **Byte** i Hinken, bredvid Sälj alla. En fiskhandlare kommer fram över hela skärmen, väljer några av fiskarna och ger en annan fisk tillbaka. Reglerna står i `prototyp/bytesregler.js`, och knappen och scenen i `prototyp/byte.js` och `byte.css`.
 
-* **Hur många han tar** bestämmer han själv: oftast många (hälften till nio av tio), en gång av fyra alla och en gång av sju bara några. Högst 24 åt gången.
-* **Man förlorar aldrig.** Den nya fisken är alltid värd mer än allt han tog tillsammans, i snitt 1,4 gånger så mycket, och minst lika sällsynt som den finaste av dem. Ju enklare fiskar han får, desto större är chansen att den nya är en nivå finare.
-* **Det här tar han aldrig:** legendariska fiskar, sagofiskar, bossar, och fiskar som han själv har gett. Annars skulle det gå att byta samma fisk om och om igen.
-* **Arten** lever alltid i en sjö som är upplåst, och räknas i Index som en fångad fisk.
-* **Animationen** har fyra delar: han kommer, han väljer, han skakar lådan och han ger. Ett tryck hoppar till nästa del. Trycker man inte spelas alla i rad, på ungefär tolv sekunder. Sedan kommer det vanliga fångstkortet med Behåll och Sälj.
+* **Fisken kan bli värd mindre.** Det är meningen, och ett undantag från principen att spelaren aldrig kan göra dåliga val. Ungefär vart tredje byte blir sämre. I snitt blir fisken lika mycket värd som det han tog om man bara har två fiskar, 10 % mer med åtta och 20 % mer med en full hink på 24 (`PASLAG`). Det lönar sig alltså att spara ihop fiskar.
+* **Han väljer själv**, på sjutton olika sätt (`INFALL`): alla, bara småfisken, varannan, en av varje sort, de tyngsta, alla abborrar och så vidare. Oftast blir det många, högst 24.
+* **Humöret** (`HUMOR`) lottas varje gång. Det styr vad han säger, hur han helst väljer och hur mycket värdet kan svänga, men inte snittet.
+* **Legendariska fiskar** tar han en i taget, och då får man oftast en legendarisk tillbaka. Fiskar som han själv har gett tar han aldrig. Annars gick det att byta sig uppåt i kedja och lägga en hur dyr fisk som helst i akvariet. Bossar och sagofiskar rör han inte.
+* **Två minuters vila** efter varje byte (`VILA`, `S.bytesTid`). Den går även när spelet är stängt.
+* **Knappen är aldrig grå.** Går det inte att byta kommer han fram och säger varför i pratbubblan (`nej`).
+* **Arten** lever alltid i en sjö som är upplåst, och räknas i Index som en fångad fisk. I nya spel är det svårare att få finare fiskar i början, precis som på kroken.
+* **Animationen** har fyra delar: han kommer, han väljer, han skakar lådan och han ger. Den lottas varje gång (`regi`): han kan titta upp över disken, komma från sidan eller gäspa, ångra sig om en fisk, och ibland hoppar lådan till och ljuset blir finare när man trodde att det var klart. Ett tryck hoppar till nästa del. Trycker man inte spelas alla i rad, på ungefär femton sekunder. Prova en viss variant med `Byte.prova = { in: 'titt', angrar: 'inte', extra: true, kika: true }`.
 * **Sparat direkt.** Bytet är klart när man trycker på knappen, så inget försvinner om spelet stängs mitt i.
+
+Speltiden för att köpa allt i ett nytt spel, simulerad med 20 spelare: ungefär 30 timmar utan honom, 31 om man byter vid varje tionde fisk och ser hela animationen, och 27 om man alltid sparar till en full hink. Hade han tagit sina egna fiskar igen hade det blivit 26.
 
 Bilderna görs av `byte/rita_handlare.py` och `byte/rita_stand.py` (Blender via `pip install bpy`, och `scikit-image`). Armarna har egna bilder (`h-…`), så att de kan ligga ovanpå lådan: det som lådan skymmer är genomskinligt i dem, och skuggan faller bara på lådan. Kör därför `rita_stand.py` först. Testet är `node test/byte.js`.
 
@@ -171,6 +176,7 @@ Tio stora fantasifiskar som bara går att få när man fiskar: Drakgäddan, Enh�
 - **Som boss på kartan:** varje hel timme är det 1 procents chans att en av dem ligger på kartan, och den är bara kvar i 10 minuter (`SAGA` och `autoSaga` i `prototyp/boss.js`). I snitt blir det var fjärde dygn. Fisken, sjön och tiden är samma för alla spelare och räknas ut ur klockan, precis som för bossarna. Var och en fångar sin egen, en gång. Den går före alla andra bossar, som kommer tillbaka efteråt. En fisk som spelaren har kvar på kroken rörs inte.
 - **Från dashboarden:** bestäm nästa kast för en spelare (Sagofisk på nästa kast), eller starta en som boss (eventet Boss).
 - **Kampen** är densamma som mot en boss (`prototyp/boss.js`), men en sagofisk orkar bara tre drag (`ORK`). Det går inte att förlora. Slutar man mitt i, eller stänger spelet, är samma fisk kvar på nästa kast och lika trött. Pågår ett boss-event är bossen orörd efteråt.
+- **När kampen börjar** har alla tio samma entré, i sina egna färger (`entre` och `entren` i `prototyp/sagaeffekter.js`): något som lyser simmar runt i djupet tills vattnet virvlar, det blir stilla, och så kommer fisken upp i ett språng. Först är den bara ljus, och högst upp rinner ljuset av den från nosen. Sedan landar den, och mätaren och knappen kommer fram. Den tar drygt fyra sekunder (`ENTRE`). Har man redan dragit i fisken, eller valt mindre rörelse i telefonen, är den kort (`ENTRE_KORT`). De vanliga bossarna börjar som förut.
 - **När den kommer upp** har var och en av de tio sin egen animation (`prototyp/sagaeffekter.js`): Drakgäddan sprutar eld, Fenixfisken brinner upp och föds igen, månen går upp bakom Månkarpen och så vidare. Första gången man får en art är den längre, drygt sex sekunder, och sedan tar den drygt tre. Den stannar i luften och flyger därifrån rakt in i fångstkortet (`sagaInkomst` i `prototyp/app.js`), så att inget poppar fram. Konfettin har fiskens färger. De är mindre än bossarna (`langd` i `FISKAR`), men fortfarande stora.
 - **Värdet** följer spelarens level: i snitt tre gånger så mycket som en boss på nivå 2 (`VARDE`), alltså mer än en boss på nivå 3. Det är lika mycket på kroken som på kartan.
 - De har inga varianter och räknas för sig, längst ner i Index. De 124 arterna, kombinationerna och kraven för fiskekorten är desamma som förut. Fältet i det sparade spelet är `S.saga`, och saknas i äldre sparade spel.

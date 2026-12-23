@@ -400,10 +400,11 @@ async function fanga(f) {
 }
 
 // en fisk från fiskhandlaren (byte.js). Den ligger redan i hinken och är räknad i indexet, så kortet visar den bara. scen = animationen före kortet
+// f = null: han ville inte byta, och då finns det inget kort att visa
 async function bytt(f, nya, scen) {
   if (upptagen) return; upptagen = true;
   try {
-    await scen();
+    await scen(); if (!f) return;
     if (nya.art) await nyArt(f);
     await visaFangst(f, niva(f), nya, true);
     if (window.Samlingar) await window.Samlingar.fira();
@@ -912,7 +913,6 @@ function ritaHink() {
   $('#hinkInfo').textContent = n ? `${n} ${n === 1 ? 'fisk' : 'fiskar'} · värda ${kr(tot)}` : 'Inga fiskar än';
   const b = $('#saljAlla'); b.disabled = !n;
   b.classList.toggle('monster-guld', !!n);
-  $('#byteKnapp').disabled = !(window.Byte && window.Byte.gar());      // fiskhandlaren vill ha minst två fiskar (byte.js)
   const lista = [...S.hink].sort((a, b) => b.pris - a.pris);
   const el = $('#hinkLista');
   if (!n) { el.innerHTML = '<div class="tom"><b>Hinken är tom</b>Här hamnar fiskarna du behåller.<br>Åk ut med båten och tryck&nbsp;på&nbsp;Kasta.</div>'; return; }

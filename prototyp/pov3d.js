@@ -641,7 +641,7 @@ let hajen = null;
 const byggHaj = () => hajen || (hajen = window.Haj ? window.Haj.bygg3D(THREE, { scene, kamera, speglad, plaska, prick, SOL, OGA, tona }) : null);
 // bossen (boss.js), byggs på samma sätt när ett boss-event är igång
 let bossen = null;
-const byggBoss = () => bossen || (bossen = window.Boss.bygg3D(THREE, { scene, kamera, speglad, plaska, prick, SOL, OGA, tona }));
+const byggBoss = () => bossen || (bossen = window.Boss.bygg3D(THREE, { scene, kamera, speglad, plaska, prick, SOL, OGA, tona, skicka: bild => R.initTexture(bild) }));
 function plaska(x, y, z, n, kraft) {
   for (let k = 0; k < n; k++) { const a = Math.random() * 6.28, r = Math.random() * kraft; droppar.ny(x, y, z, Math.cos(a) * r, kraft * (1.2 + Math.random() * 1.6), Math.sin(a) * r, dropp(.009, .03) * (.85 + kraft * .2)); }
 }
@@ -990,7 +990,7 @@ function uppdateraSpo(t, dt, fas, ft, bort, ner) {       // bort: hur långt fr�
   }
   else if (fas === 'boss') ({ lyft, bojd, sid } = window.Boss.spo(t));
   ryck = fas === 'upp' ? ryckVid(ft) * (1 - .14 * mjuk(klamp(ft - .6, 0, 1))) : ryck < .002 ? 0 : ryck * Math.exp(-dt * 3.5);      // efteråt sänks det lugnt igen
-  if (fas === 'boss' && window.Boss.strid && window.Boss.strid.saga) spoRest = [lyft - .55, sid + .12];      // en sagofisk hänger i luften och spöet är ur vägen: det lyfts lugnt igen när den är uppe
+  if (fas === 'boss' && window.Boss.strid && (window.Boss.strid.saga || window.Boss.strid.lage === 'entre')) spoRest = [lyft - .55, sid + .12];      // en sagofisk hänger i luften och spöet är ur vägen: det lyfts lugnt igen när den är uppe
   else if (spoRest) { const k = Math.exp(-dt * 2.4); spoRest = spoRest.map(x => x * k); lyft += spoRest[0]; sid += spoRest[1]; if (Math.abs(spoRest[0]) < .002) spoRest = null; }
   // draget bakåt: spöet vrids uppåt och förbi lodrätt, och handen följer med upp till axeln
   const v0 = Math.atan(lyft), vrid = ryck * (RYCK.vinkel - v0 + (fas === 'upp' ? Math.sin(t * 5.3) * .012 : 0)), m = Math.hypot(1, lyft), [hx, hk, hy, hz] = kamera.aspect < 1 ? RYCK.staende : RYCK.hand;
@@ -1323,7 +1323,7 @@ function slinga(n) {
   const dt = Math.min(.05, (n - fore) / 1000), irad = ritadVid === fore; fore = n;      // irad: även förra bilden ritades
   const b = B();
   if (!b || !b.redo || !document.getElementById('vy-bat').classList.contains('aktiv')) { if (lage !== 'av') { alfa = 0; lage = 'av'; p = 0; cv.style.visibility = 'hidden'; POV.aktiv = POV.tacker = false; sluta.classList.remove('syns'); fritt(false); if (window.GYRO) window.GYRO.pa(false); } return; }
-  if (uppdatera(n / 1000, dt)) { if (!b.bakomKort(n, ritadVid)) { ritadVid = n; rita(); if (film && film.igang) film.matt(n, irad); } }
+  if (uppdatera(n / 1000, dt)) { if (!b.bakomKort(n, ritadVid)) { ritadVid = n; if (film && film.igang) film.matt(n, irad); rita(); } }      // mäts före ritningen: sänks skärpan töms bilden, och ritas den inte efteråt blinkar det till
   else if (lage === 'av') forbered(b);
 }
 requestAnimationFrame(slinga);

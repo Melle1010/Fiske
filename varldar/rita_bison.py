@@ -1,12 +1,11 @@
 # Bakgrunden till Bisonstor i Nordamerika (prototyp/varldar/nordamerika/varianter.js och stil.css): en bison byggd av runda former som smälts ihop,
 # med päls av hårstrån som klumpar ihop sig till lockar, fotograferad i Blender. Varje bild ligger för sig, så att de kan röra sig var för sig bakom fisken.
-#   sol    en bison på prärien i solnedgången:       sol-bison.webp, sol-bak.webp (himlen, kullarna och hjorden) och sol-fram.webp (gräset längst fram)
-#   snö    en bison på nära håll i snöfall:          sno-bison.webp, sno-bak.webp och sno-fram.webp (snödrivan längst fram)
-# Kör:  python varldar/rita_bison.py [sol-bison sol-bak sol-fram sno-bison sno-bak sno-fram] [snabb]      (behöver bpy, numpy, scipy, scikit-image och Pillow)
+# Bisonen står på prärien i solnedgången: bison.webp, bak.webp (himlen, kullarna och hjorden) och fram.webp (gräset längst fram).
+# Kör:  python varldar/rita_bison.py [bison bak fram] [snabb]      (behöver bpy, numpy, scipy, scikit-image och Pillow)
 #       Utan namn ritas alla. snabb = liten och kornig, för att prova. Bilderna hamnar i prototyp/img/varldar/nordamerika/bison/
 import math, os, sys, tempfile
 import numpy as np
-from scipy.ndimage import gaussian_filter, map_coordinates, zoom
+from scipy.ndimage import gaussian_filter, map_coordinates
 from scipy.spatial import cKDTree
 HAR = os.path.dirname(os.path.abspath(__file__)); UT = os.environ.get('BISON_UT') or os.path.join(HAR, '..', 'prototyp', 'img', 'varldar', 'nordamerika', 'bison'); TMP = os.path.join(tempfile.gettempdir(), 'bison')
 SNABB = 'snabb' in sys.argv; B, H = 1020, 618      # bilden bakom fisken på fångstkortet är 340 × 206
@@ -60,7 +59,7 @@ PALS = {
     'klov':     (.003, .10, .000, .00, (.006, .005, .004), (.010, .008, .007)),
     'svans':    (.060, .25, .003, .50, (.014, .007, .004), (.050, .025, .012)),
 }
-def pals(K, lo, steg, f, nack, ogon, antal, sno=0., fro=3):      # strån: (antal, 6 punkter, 3), tjocklek och färg
+def pals(K, lo, steg, f, nack, ogon, antal, fro=3):      # strån: (antal, 6 punkter, 3), tjocklek och färg
     rng = np.random.default_rng(fro); g = np.stack(np.gradient(f, steg), -1); las = lambda A, P: map_coordinates(A, ((P - lo) / steg).T, order=1, mode='nearest')
     normal = lambda P: enh(np.stack([las(g[..., i], P) for i in range(3)], 1)); hi = lo + V(*f.shape) * steg; P = np.zeros((0, 3))
     while len(P) < antal:
@@ -87,8 +86,6 @@ def pals(K, lo, steg, f, nack, ogon, antal, sno=0., fro=3):      # strån: (anta
     a = fas[:, None] + varv[:, None] * t; S = S + (si[:, None] * np.cos(a)[..., None] + up[:, None] * np.sin(a)[..., None] - si[:, None] * np.cos(fas)[:, None, None] - up[:, None] * np.sin(fas)[:, None, None]) * (T[:, 2:3] * t)[..., None]
     S = S + (S[led] - S) * (T[:, 3:4] * sstep(.05, .9, t) * rng.uniform(.6, 1, (len(P), 1)))[..., None]
     ljus = rng.uniform(.72, 1.28, len(P)) * rng.uniform(.80, 1.20, len(P))[led]; F = mix(T[:, None, 4:7], T[:, None, 7:10], (t ** 1.4)[None, :, None]) * ljus[:, None, None]
-    if sno:      # snö som har lagt sig ovanpå ryggen, pannan och nosen
-        brus = np.sin(P[:, 0] * 23 + 2 * np.sin(P[:, 1] * 17)) * np.sin(P[:, 1] * 21 + P[:, 2] * 13); m = sstep(.50, .86, n[:, 2] + .15 * brus + rng.normal(0, .10, len(P))) * sno * ~np.isin(D, ['mule', 'ora']); F = mix(F, np.array([.93, .95, .98]), (m[:, None] * sstep(.35, .95, t))[..., None])
     kvar = np.min([np.linalg.norm(S - o, axis=2).min(1) for o in ogon], axis=0) > .052; return S[kvar], F[kvar], D[kvar]
 
 # ---------------- Blender ----------------
@@ -124,10 +121,10 @@ def ror(M, R, n=20):      # ett avsmalnande rör genom punkterna: hornen
     M = np.array(M); u = np.linspace(0, len(M) - 1, 40); i = np.clip(u.astype(int), 0, len(M) - 2); q = np.concatenate([[2 * M[0] - M[1]], M, [2 * M[-1] - M[-2]]]); t = (u - i)[:, None]; a, b, c, d = q[i], q[i + 1], q[i + 2], q[i + 3]
     P = .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t ** 2 + (3 * b - a - 3 * c + d) * t ** 3); T = enh(np.gradient(P, axis=0)); A = enh(np.cross(T, V(1, .2, .1))); C = np.cross(A, T); v = np.linspace(0, 2 * math.pi, n, endpoint=False); r = np.interp(u / u[-1], np.linspace(0, 1, len(R)), R)
     X = (P[:, None] + (A[:, None] * np.cos(v)[:, None] + C[:, None] * np.sin(v)[:, None]) * r[:, None, None]).reshape(-1, 3); return X, [(i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j) for i in range(39) for j in range(n)] + [tuple(range(39 * n, 40 * n))], np.repeat(u / u[-1], n)
-def stall_bison(bpy, sc, huvud, antal, tjock=.0011, sno=0., plats=(0, 0, 0), skala=1., vridning=0., glans=.35, fro=3):
+def stall_bison(bpy, sc, huvud, antal, tjock=.0011, plats=(0, 0, 0), skala=1., vridning=0., glans=.35, fro=3):
     from skimage.measure import marching_cubes
     if SNABB: antal, tjock = antal // 3, tjock * 1.7
-    steg = .02; K, horn, ogon, nack = bison(huvud); lo, f = falt(K, steg); ogon = [i_ytan(lo, steg, f, *o) - o[1] * .004 for o in ogon]; S, F, D = pals(K, lo, steg, f, nack, ogon, antal, sno, fro); X, Y, _, _ = marching_cubes(f, -.006); X = X * steg + lo; ob = []
+    steg = .02; K, horn, ogon, nack = bison(huvud); lo, f = falt(K, steg); ogon = [i_ytan(lo, steg, f, *o) - o[1] * .004 for o in ogon]; S, F, D = pals(K, lo, steg, f, nack, ogon, antal, fro); X, Y, _, _ = marching_cubes(f, -.006); X = X * steg + lo; ob = []
     ob.append(nat(bpy, sc, X, Y, (.014, .008, .005), 'hud', .9, .1)); ob.append(har(bpy, sc, S, F, np.where(np.isin(D, ['mule', 'klov']), tjock * .6, tjock), 'pals', glans))
     for M in horn: X, Y, u = ror(M, (.056, .056, .052, .044, .033, .019, .004)); r = .5 + .5 * np.sin(u * 60 + np.sin(u * 23)); ob.append(nat(bpy, sc, X, Y, mix(V(.085, .070, .055), V(.022, .018, .016), sstep(.15, .85, u)[:, None]) * (.75 + .4 * r * (1 - u))[:, None], 'horn', .32, .55))
     for p in ogon:
@@ -159,10 +156,10 @@ def gras(antal, nara, langt, syn, hojd, fro, mark, kam=0.):      # grässtrån f
     lut = rng.normal(.16, .20, antal); lut2 = rng.normal(0, .14, antal); S = np.stack([x[:, None] + (h * lut)[:, None] * t ** 2, y[:, None] + (h * lut2)[:, None] * t ** 2, mark(x, y)[:, None] + h[:, None] * (t - .10 * t ** 3)], 2)
     torr = rng.random(antal)[:, None]; F = mix(mix(V(.16, .13, .025), V(.42, .27, .07), torr)[:, None] * .45, mix(V(.40, .30, .07), V(.80, .55, .20), torr)[:, None], (t ** .8)[None, :, None]) * rng.uniform(.6, 1.25, (antal, 1, 1)); return S, F, np.maximum(.0016, y * .00042)
 MARK = lambda x, y: .16 * np.sin(x * .23 + 1) * np.sin(y * .11) * sstep(4, 14, y)
-def sol_bison():
+def rita_bisonen():
     bpy, sc = scen(900, 560, 64); himmel(bpy, sc, (.62, .50, .52), .55); lampa(bpy, sc, SOL, (1., .66, .34), 11., .03); lampa(bpy, sc, (.35, -1, .55), (1., .80, .62), 2.6, .6)
-    stall_bison(bpy, sc, ((.98, 0, 1.47), math.radians(50), math.radians(-42)), 620_000); kamera(bpy, sc, (.12, -11, .75), (.12, 0, .98), 110); spara(beskar(ta_bild(sc, 'sol-bison')), 'sol-bison')
-def sol_bak():
+    stall_bison(bpy, sc, ((.98, 0, 1.47), math.radians(50), math.radians(-42)), 620_000); kamera(bpy, sc, (.12, -11, .75), (.12, 0, .98), 110); spara(beskar(ta_bild(sc, 'bison')), 'bison')
+def rita_bak():
     hor = .44; y, x = np.meshgrid(np.linspace(0, 1, H), np.linspace(0, 1, B), indexing='ij'); u = np.clip(y / hor, 0, 1)[..., None]; r = np.hypot((x - .27) * B / H, y - .30)[..., None]      # solen
     A = np.stack([np.interp(u[..., 0], (0, .45, .8, 1), k) for k in ((.40, .86, 1., 1.), (.50, .66, .74, .82), (.68, .56, .42, .48))], -1)
     m = brus((H, B), (7, 3), 4); m2 = brus((H, B), (13, 4), 8); w = sstep(.50, .74, m * .7 + m2 * .3)[..., None] * (1 - sstep(.72, 1., u)); A = mix(A, mix(V(.62, .40, .50), V(1., .80, .58), np.clip(1.15 - r * 1.3, 0, 1)), w * .80)
@@ -170,35 +167,15 @@ def sol_bak():
     for i, (hojd, farg, tat) in enumerate((((.135, V(.70, .47, .52), 2.2)), (.085, V(.62, .37, .34), 3.4), (.045, V(.50, .29, .17), 5.))):      # kullarna, ljusare och disigare längre bort
         k = hor - hojd * (.25 + 1.1 * brus((1, B), (1, tat), 20 + i, 4)[0]); m = sstep(-.0016, .0016, y - k[None])[..., None]; ned = sstep(0, .10, y - k[None])[..., None]; A = mix(A, mix(mix(farg, dis, .30 * np.exp(-r * 1.8)), dis, .55 * ned), m)
     bpy, sc = scen(B, H, 64); himmel(bpy, sc, (.75, .60, .50), .7); lampa(bpy, sc, SOL, (1., .70, .36), 9., .03); kamera(bpy, sc, (0, 0, .95), (0, 10, .95), 38, (0, (hor - .5) * H / B)); syn = 18 / 38; g = np.linspace(0, 1, 90); Y = 1.5 * (260 / 1.5) ** g; X = np.array([V(a * syn * d * 1.3, d, MARK(a * syn * d * 1.3, d)) for d in Y for a in np.linspace(-1, 1, 60)])
-    nat(bpy, sc, X, [(i * 60 + j, i * 60 + j + 1, i * 60 + j + 61, i * 60 + j + 60) for i in range(89) for j in range(59)], (.20, .13, .045), 'mark', 1., 0.); S, F, w = gras(160_000 if SNABB else 420_000, 2.2, 150, syn, .36, 2, MARK); har(bpy, sc, S, F, w, 'gras', genom=.6); G = som_tal(ta_bild(sc, 'sol-gras'), (B, H))
+    nat(bpy, sc, X, [(i * 60 + j, i * 60 + j + 1, i * 60 + j + 61, i * 60 + j + 60) for i in range(89) for j in range(59)], (.20, .13, .045), 'mark', 1., 0.); S, F, w = gras(160_000 if SNABB else 420_000, 2.2, 150, syn, .36, 2, MARK); har(bpy, sc, S, F, w, 'gras', genom=.6); G = som_tal(ta_bild(sc, 'gras'), (B, H))
     djup = .95 / np.maximum((y - hor) * 2 * syn * H / B, 1e-4); G[..., :3] = mix(G[..., :3], dis, (.82 * (1 - np.exp(-djup / 34)))[..., None]); A = over(A, G)
     bpy, sc = scen(B, H, 64); himmel(bpy, sc, (.62, .50, .52), .6); lampa(bpy, sc, SOL, (1., .66, .34), 11., .03); kamera(bpy, sc, (0, 0, .95), (0, 10, .95), 38, (0, (hor - .5) * H / B))      # hjorden långt bort
     for i, (a, d, v) in enumerate(((-.44, 21, 12), (-.27, 27, 170), (-.63, 30, 25), (-.14, 38, -8), (-.80, 40, 160))): stall_bison(bpy, sc, ((1.00, 0, (1.2, .85, 1.2, 1.0, 1.2)[i]), math.radians((56, 74, 56, 66, 56)[i]), 0), 60_000, .0042, plats=(a * syn * d, d, float(MARK(a * syn * d, d))), vridning=math.radians(v), fro=i)
-    Q = som_tal(ta_bild(sc, 'sol-hjord'), (B, H)); Q[..., :3] = mix(Q[..., :3], V(.92, .62, .38), .40); Q[..., 3] *= 1 - sstep(hor + .035, hor + .07, y) * .85; spara(som_bild(over(A, Q)), 'sol-bak', 80)
-def sol_fram():
+    Q = som_tal(ta_bild(sc, 'hjord'), (B, H)); Q[..., :3] = mix(Q[..., :3], V(.92, .62, .38), .40); Q[..., 3] *= 1 - sstep(hor + .035, hor + .07, y) * .85; spara(som_bild(over(A, Q)), 'bak', 80)
+def rita_fram():
     bpy, sc = scen(B, 260, 64); himmel(bpy, sc, (.75, .60, .50), .7); lampa(bpy, sc, SOL, (1., .70, .36), 10., .03); kamera(bpy, sc, (0, 0, .34), (0, 10, .34), 38, (0, -.03)); platt = lambda x, y: 0 * x - .06
-    S, F, w = gras(9_000 if SNABB else 16_000, .95, 2.4, 18 / 38, .24, 7, platt); har(bpy, sc, S, F, w * 1.1, 'gras', genom=.6); spara(ta_bild(sc, 'sol-fram').resize((816, 208), 1), 'sol-fram', 42)      # mycket detaljer som mest syns som en färg: hårdare packad
-def sno_bison():
-    bpy, sc = scen(1020, 700, 64); himmel(bpy, sc, (.66, .80, 1.), .50); lampa(bpy, sc, (-.7, .5, 1.1), (1., .95, .88), 2.6, .35); lampa(bpy, sc, (-.35, -1, .45), (1., .95, .9), 1.7, .5)
-    stall_bison(bpy, sc, ((1.02, 0, 1.60), math.radians(54), math.radians(-17)), 620_000, sno=1., vridning=math.radians(-90 + 24)); kamera(bpy, sc, (0, -8, 1.45), (0, 0, 1.25), 110); spara(beskar(ta_bild(sc, 'sno-bison')), 'sno-bison')
-def gran(rita, x, bas, h, farg, rng):      # en gran med hängande grenar
-    n = int(9 + h / 26); P, Q = [], []
-    for i in range(n):
-        t = (i + 1) / n; y = bas - h * (1 - t * .94); w = h * .21 * t ** .85 * rng.uniform(.8, 1.15); P += [(x - w, y + h * .035), (x - w * .52, y)]; Q += [(x + w * rng.uniform(.85, 1.1), y + h * .035), (x + w * .52, y)]
-    rita.polygon([(x, bas - h)] + P + [(x - h * .015, bas), (x + h * .015, bas)] + Q[::-1], fill=farg)
-def sno_bak():
-    from PIL import Image, ImageDraw
-    y, x = np.meshgrid(np.linspace(0, 1, H), np.linspace(0, 1, B), indexing='ij'); u = y[..., None]; A = np.stack([np.interp(y, (0, .35, .62, 1), k) for k in ((.50, .74, .90, .93), (.65, .80, .88, .95), (.80, .88, .91, .99))], -1); A += (brus((H, B), (4, 3), 5) - .5)[..., None] * .10 * (1 - sstep(.4, .7, u)); r = np.hypot((x - .24) * B / H, y - .30)[..., None]; A += V(.22, .15, .05) * np.exp(-r * 2.6); rng = np.random.default_rng(11)
-    for i, (bas, h, farg, dis, sudd, antal) in enumerate(((.60, .26, V(.56, .67, .77), .5, 3., 60), (.66, .40, V(.38, .50, .61), .34, 4., 34), (.74, .62, V(.20, .31, .41), .16, 5.5, 13))):      # tre rader granar, disigare längre bort
-        L = Image.new('L', (B, H)); d = ImageDraw.Draw(L); k = bas + .05 * (brus((1, B), (1, 3), 30 + i, 3)[0] - .5) * 2
-        for a in np.sort(rng.uniform(-.04, 1.04, antal)): gran(d, a * B, H * k[min(B - 1, max(0, int(a * B)))] + 6, H * h * rng.uniform(.55, 1.1), 255, rng)
-        m = gaussian_filter(np.asarray(L, float) / 255, sudd)[..., None]; pa = gaussian_filter(sstep(.50, .72, brus((H, B), (75, 42), 40 + i, 3)), (sudd * .7, sudd))[..., None] * .42; A = mix(A, mix(mix(farg, V(.90, .94, 1.), pa), V(.86, .90, .94), dis * sstep(bas - h, bas, u)), m)
-        s = sstep(-.004, .010, y - k[None])[..., None]; A = mix(A, mix(V(.90, .93, .98), V(.80, .87, .96), sstep(.0, .20, y - k[None])[..., None] * brus((H, B), (6, 4), 50 + i)[..., None] * 1.3), s)
-    A += (brus((H, B), (5, 3), 60) - .4)[..., None] * .22 * np.exp(-((u - .55) / .16) ** 2); spara(som_bild(A), 'sno-bak', 80)
-def sno_fram():
-    h = 200; S = 2; y, x = np.meshgrid(np.linspace(0, 1, h * S), np.linspace(0, 1, B * S), indexing='ij'); k = .30 + .34 * brus((1, B * S), (1, 3), 71, 3)[0] + .012 * brus((1, B * S), (1, 120), 72, 2)[0]; d = y - k[None]; m = sstep(-.010, .014, d); n = brus((h * S, B * S), (6, 14), 73)
-    A = mix(V(.99, .995, 1.), V(.74, .83, .94), (sstep(0, .55, d) * (.55 + .6 * n))[..., None]) + (np.random.default_rng(5).random(d.shape)[..., None] > .9975) * .10; spara(som_bild(np.concatenate([A, m[..., None]], 2)).resize((B, h), 1), 'sno-fram', 82)
+    S, F, w = gras(9_000 if SNABB else 16_000, .95, 2.4, 18 / 38, .24, 7, platt); har(bpy, sc, S, F, w * 1.1, 'gras', genom=.6); spara(ta_bild(sc, 'fram').resize((816, 208), 1), 'fram', 42)      # mycket detaljer som mest syns som en färg: hårdare packad
 
-BILDER = {'sol-bison': sol_bison, 'sol-bak': sol_bak, 'sol-fram': sol_fram, 'sno-bison': sno_bison, 'sno-bak': sno_bak, 'sno-fram': sno_fram}
+BILDER = {'bison': rita_bisonen, 'bak': rita_bak, 'fram': rita_fram}
 if __name__ == '__main__':
     for namn in [a for a in sys.argv[1:] if a in BILDER] or BILDER: BILDER[namn]()

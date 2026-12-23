@@ -1183,7 +1183,7 @@ $('#idxFlikar').onclick = e => {
 $('#idxStatistik').onclick = visaStatistik;
 const tryckt = visa => e => { const b = e.target.closest('[data-art]'); if (b) visa(b.dataset.art); };
 $('#idxGrid').onclick = tryckt(visaArt); $('#idxSaga').onclick = tryckt(visaSaga);
-addEventListener('keydown', e => { if (e.key === 'Escape') { const s = [...document.querySelectorAll('#lager .skym')].pop(); if (s && s.querySelector('.blad')) s.remove(); } });
+addEventListener('keydown', e => { if (e.key === 'Escape') { const s = [...document.querySelectorAll('#lager .skym')].pop(); if (s && s.querySelector('.blad') && !s.querySelector('.konto')) s.remove(); } });      // inte inloggningen (konto.js)
 
 // ================= ÖPPET FÖR ANDRA FILER (bat.js m.fl.) =================
 window.Fiske = {

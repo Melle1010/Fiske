@@ -168,7 +168,8 @@ def gles(gor):      # bygger formen med färre punkter
     finally: Form.fjader, Form.rutnat = fj, rn
 def tredim():
     n0 = ORNVINGE['n']; ORNVINGE['n'] = 12; ut = {}
-    ut['orn'] = [gles(lambda v=v: orn(v)) for v in (dict(sl=5, sh=2, flex=.05), dict(sl=40, sh=44, flex=-.02), dict(sl=-24, sh=-34, flex=.10))]      # glider, och vingarna uppe och nere; F = Form(); gles(lambda: fisken(F)); ut['fisk'] = [F]; ORNVINGE['n'] = n0; ut['hast'] = [gles(lambda: flodhast(gap=.001)), gles(lambda: flodhast(gap=1, oron=(-25, -25)))]
+    ut['orn'] = [gles(lambda v=v: orn(v)) for v in (dict(sl=5, sh=2, flex=.05), dict(sl=40, sh=44, flex=-.02), dict(sl=-24, sh=-34, flex=.10))]      # glider, och vingarna uppe och nere
+    F = Form(); gles(lambda: fisken(F)); ut['fisk'] = [F]; ORNVINGE['n'] = n0; ut['hast'] = [gles(lambda: flodhast(gap=.001)), gles(lambda: flodhast(gap=1, oron=(-25, -25)))]
     huvud, data = {}, b''
     for namn, former in ut.items():
         F = former[0]; idx = np.array([t for a, b_, c, d in F.f for t in ((a, b_, c), (a, c, d))], np.uint16); P = [np.round(np.array(G.v) * 1000).astype(np.int16) for G in former]; C = np.clip(np.array(F.c) ** (1 / 2.2) * 255, 0, 255).astype(np.uint8)

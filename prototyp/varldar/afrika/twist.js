@@ -106,7 +106,8 @@ function enligt(g, i, T) {
   const v = T * .9 + rad(8) * 20, vf = v - floor(v / 5.3) * 5.3, ora = vf < .5 ? 1 + floor(vf * 9) % 3 : 0;      // öronen viftar till då och då
   return { x: x + sin(T * .23 + rad(1) * 9) * 7, y: y + cos(T * .19 + rad(2) * 9) * 7, h: h + sin(T * .17 + rad(3) * 9) * .05, niva, gap, sedan, kraft, ora };
 }
-const batar = b => { const ut = [{ x: b.bat.x, y: b.bat.y, v: b.bat.v, h: b.bat.h, min: true }]; if (window.Online) for (const o of window.Online.andra.values()) { const p = o.plats || o; if (!o.borta && Number.isFinite(p.x)) ut.push({ x: p.x, y: p.y, v: o.v || 0, h: p.h || 0 }); } return ut; };
+const batar = b => { const ut = [{ x: b.bat.x, y: b.bat.y, v: b.bat.v, h: b.bat.h, min: true }], f = b.fiske; if (f && f.fas !== 'sitter' && f.fas !== 'ror') { const a = b.bat.h + b.fiskPos.r; for (const d of [170, 350]) ut.push({ x: b.bat.x + cos(a) * d, y: b.bat.y + sin(a) * d, v: 0, h: 0 }); }      // och de håller sig borta från flötet
+  if (window.Online) for (const o of window.Online.andra.values()) { const p = o.plats || o; if (!o.borta && Number.isFinite(p.x)) ut.push({ x: p.x, y: p.y, v: o.v || 0, h: p.h || 0 }); } return ut; };
 const narmast = (q, x, y, tid) => { const c = cos(q.h), s = sin(q.h), t = klamp((x - q.x) * c + (y - q.y) * s, 0, q.v * tid); return hypot(x - q.x - c * t, y - q.y - s * t); };      // så nära (x, y) kommer båten den närmaste tiden om den fortsätter rakt fram
 const SKRAM = 178, FRITT = 400;      // så nära huvudet eller rumpan får en båt komma innan de dyker, och så långt bort ska den vara innan de kommer upp
 const avstand = (q, x, y, h, tid) => min(narmast(q, x + LANG * cos(h), y + LANG * sin(h), tid), narmast(q, x - LANG * cos(h), y - LANG * sin(h), tid));
@@ -203,16 +204,24 @@ function plask(ctx, x, y, h, t, n, kraft, vid, fro, a, dim) {
 
 // ---------------- stimmet ----------------
 const ANTAL = 44;
-function fisken(r, q, i, T) {      // var fisk nummer i är. De simmar runt varandra i en kvarn, några innanför och några utanför
-  const s = k => slump(r.i, q.n, i, k), rad = 34 + 215 * Math.sqrt(s(1)), w = (.62 - .30 * rad / 250) * r.hall, a = s(2) * TAU + w * (T % 1e5), v = T * .05 + r.i, u = rad * (1 + .16 * sin(T * .43 + s(3) * TAU)), px = cos(a) * u, py = sin(a) * u * .74; let x = q.x + cos(v) * px - sin(v) * py + 16 * sin(T * .9 + s(4) * TAU), y = q.y + sin(v) * px + cos(v) * py + 16 * cos(T * .8 + s(5) * TAU);
-  if (q.tog && q.tog.t > 0) { const dx = x - q.tog.x, dy = y - q.tog.y, d = hypot(dx, dy) || 1, k = 150 * Math.exp(-d / 150) * min(1, q.tog.t * 5) * (1 - sstep(.6, 5, q.tog.t)); x += dx / d * k; y += dy / d * k; } return [x, y, s(6)];
+const stimtal = new Map(); let fx = 0, fy = 0;
+function slumpen(r, n) {      // varje fisks egna tal: banans radie, fart, vinkel och hur den vinglar. Räknas ut en gång för varje plats
+  const id = r.i + '|' + n; let t = stimtal.get(id); if (t) return t; if (stimtal.size > 40) stimtal.clear();
+  t = Array.from({ length: ANTAL }, (_, i) => { const s = k => slump(r.i, n, i, k), rad = 34 + 215 * Math.sqrt(s(1)); return { rad, w: (.62 - .30 * rad / 250) * r.hall, a: s(2) * TAU, b: s(3) * TAU, c: s(4) * TAU, d: s(5) * TAU, djup: s(6), f: s(9) }; }); stimtal.set(id, t); return t;
+}
+function fisken(q, o, T, cv, sv) {      // var en fisk är (fx, fy). De simmar runt varandra i en kvarn, några innanför och några utanför
+  const a = o.a + o.w * T, u = o.rad * (1 + .16 * sin(T * .43 + o.b)), px = cos(a) * u, py = sin(a) * u * .74; fx = q.x + cv * px - sv * py + 16 * sin(T * .9 + o.c); fy = q.y + sv * px + cv * py + 16 * cos(T * .8 + o.d);
+  if (q.tog && q.tog.t > 0) { const dx = fx - q.tog.x, dy = fy - q.tog.y, d = hypot(dx, dy) || 1, k = 150 * Math.exp(-d / 150) * min(1, q.tog.t * 5) * (1 - sstep(.6, 5, q.tog.t)); fx += dx / d * k; fy += dy / d * k; }
 }
 function ritaStim(ctx, r, q, T, a, natt, glans) {      // glans = bara blänken, som läggs ovanpå nattens mörker
-  if (!glans) { ctx.save(); ctx.globalAlpha = .30 * a; ctx.translate(q.x, q.y); ctx.rotate(T * .05 + r.i); ctx.drawImage(moln, -340, -260, 680, 520); ctx.restore(); }
-  for (let i = 0; i < ANTAL; i++) {
-    const f = slump(r.i, q.n, i, 9), bl = mod(T * .21 + f * 7, 1) * 7 / .21 * .21, blank = sstep(0, .12, bl) * (1 - sstep(.12, .42, bl)); if (glans && blank < .05) continue; const [x, y, d] = fisken(r, q, i, T), [x2, y2] = fisken(r, q, i, T + .06), h = atan2(y2 - y, x2 - x), k = (.86 + .62 * f) * (1 - .22 * d), c = cos(h) * k, s = sin(h) * k, m = ctx.getTransform(), bild = floor(mod(T * (2.1 + f) + f * 8, 1) * 8); ctx.transform(c, s, -s, c, x, y);
-    if (!glans) { ctx.globalAlpha = a * (.68 - .38 * d); ctx.drawImage(fiskar, bild * 72, 0, 72, 30, -36, -15, 72, 30); } if (blank > .05 && (glans || natt < .5)) { ctx.globalAlpha = a * blank * (glans ? .55 : .7) * (1 - .6 * d); ctx.drawImage(fiskar, bild * 72, 30, 72, 30, -36, -15, 72, 30); } ctx.setTransform(m);
+  const v = T % 1e5 * .05 + r.i, cv = cos(v), sv = sin(v), m = ctx.getTransform(), K = m.a; T = T % 1e5;
+  if (!glans) { ctx.save(); ctx.globalAlpha = .30 * a; ctx.translate(q.x, q.y); ctx.rotate(v); ctx.drawImage(moln, -340, -260, 680, 520); ctx.restore(); }
+  for (const o of slumpen(r, q.n)) {
+    const bl = mod(T * .21 + o.f * 7, 1) * 7, blank = sstep(0, .12, bl) * (1 - sstep(.12, .42, bl)); if (glans && blank < .05) continue;
+    fisken(q, o, T, cv, sv); const x = fx, y = fy; fisken(q, o, T + .06, cv, sv); const dx = fx - x, dy = fy - y, k = (.86 + .62 * o.f) * (1 - .22 * o.djup) * K / (hypot(dx, dy) || 1), c = dx * k, s = dy * k, bild = floor(mod(T * (2.1 + o.f) + o.f * 8, 1) * 8); ctx.setTransform(c, s, -s, c, K * x + m.e, K * y + m.f);
+    if (!glans) { ctx.globalAlpha = a * (.68 - .38 * o.djup); ctx.drawImage(fiskar, bild * 72, 0, 72, 30, -36, -15, 72, 30); } if (blank > .05 && (glans || natt < .5)) { ctx.globalAlpha = a * blank * (glans ? .55 : .7) * (1 - .6 * o.djup); ctx.drawImage(fiskar, bild * 72, 30, 72, 30, -36, -15, 72, 30); }
   }
+  ctx.setTransform(m);
   if (!glans && !lugnt) for (let i = 0; i < 3; i++) { const p = 2.6 + i * .7, n = floor(T / p), t = T / p - n, v = slump(r.i, n, i) * TAU, d = 230 * Math.sqrt(slump(r.i, n, i, 2)); ring(ctx, q.x + cos(v) * d, q.y + sin(v) * d, 8 + 58 * (1 - (1 - t) ** 1.6), a * .5 * (1 - t) ** 1.3); }      // de nosar mot ytan
 }
 function ritaHast(ctx, p, T, a) {
@@ -222,11 +231,14 @@ function ritaHast(ctx, p, T, a) {
 
 // ---------------- varje bild ----------------
 let fore = 0, T = 0, dt = 0, synliga = [], stim = [], ornar = [];
+function stega(t, b, nar) {      // nar(g) = är gruppen i närheten?
+  if (t === fore) return; dt = klamp(t - fore, 0, .1); fore = t; T = klocka(); synliga = []; const B = batar(b);
+  for (const g of grupper) if (nar(g) && oppen(g)) { uppdateraGrupp(g, T, dt, b, B); synliga.push(g); } else g.F = null;
+}
 const TWIST = window.TWIST = {
   under(ctx, t, b) {
-    dt = klamp(t - fore, 0, .1); fore = t; T = klocka(); synliga = []; stim = []; ornar = []; const inne = b.zoom >= 2 && !(window.POV3D && window.POV3D.aktiv), a = nara(b), B = batar(b), natt = morker();
-    for (const g of grupper) if (syns(b, g.x, g.y, g.r + 700) && oppen(g)) { uppdateraGrupp(g, T, dt, b, B); synliga.push(g); } else g.F = null;
-    if (inne || b.zoom >= 2) return; for (const r of MOTT) if (oppet(r.o)) { for (const q of stimmet(r, T)) if (syns(b, q.x, q.y, 420)) stim.push([r, q]); if (vaken() > .01) { const [n, s] = lagetNu(r, T), q = passet(r, n), nar = syns(b, ...(s < q.resa ? [(q.A[0] + q.B[0]) / 2, (q.A[1] + q.B[1]) / 2] : q.B), s < q.resa ? q.D / 2 + 1400 : 1200); if (nar) ornar.push([r, flyger(r, T)]); } }
+    if (b.zoom >= 2) return; stega(t, b, g => syns(b, g.x, g.y, g.r + 700)); stim = []; ornar = []; const a = nara(b), natt = morker();
+    for (const r of MOTT) if (oppet(r.o)) { for (const q of stimmet(r, T)) if (syns(b, q.x, q.y, 420)) stim.push([r, q]); if (vaken() > .01) { const [n, s] = lagetNu(r, T), q = passet(r, n), nar = syns(b, ...(s < q.resa ? [(q.A[0] + q.B[0]) / 2, (q.A[1] + q.B[1]) / 2] : q.B), s < q.resa ? q.D / 2 + 1400 : 1200); if (nar) ornar.push([r, flyger(r, T)]); } }
     if (!synliga.length && !stim.length && !stank.length && !ornar.length || !framme()) return; if (!ringen) smabilder(); ljuset(); ctx.save();
     for (const [r, q] of stim) ritaStim(ctx, r, q, T, a * q.a * (1 - .35 * natt), natt, false);
     for (const g of synliga) for (const f of g.F) { const p = f.plats, t = p.sedan; if (t < 2.4 && p.niva < 5) { const n = p.k * 9.6; ring(ctx, p.x + cos(p.h) * n * .3, p.y + sin(p.h) * n * .3, (60 + 150 * (1 - (1 - t / 2.4) ** 1.6)) * p.k / KNAPP, a * .30 * p.kraft * (1 - t / 2.4) ** 1.3); } }
@@ -251,6 +263,44 @@ const TWIST = window.TWIST = {
   // under örnen nappar det snabbare och lite finare. Platsen gäller hela kastet, även om örnen flyger vidare
   plats(p, x, y) { return under_orn(x, y) ? { niva: 'vanlig', namn: 'Vanlig plats', ...p, napp: (p && p.napp || 1) * BONUS.napp, storlek: (p && p.storlek || 1) * BONUS.storlek, orn: true } : p; },
   vikt(om, pl) { if (!pl || !pl.orn || !om || !om.lista) return () => 1; const r = Object.fromEntries(om.lista.map(x => [x.art.id, x.r])); return id => BONUS.art[r[id]] || 1; },
+  // i 3D-vyn: örnen kretsar framför en och dyker som på kartan, stimmet syns som mörka skuggor runt flötet, och flodhästarna ligger där de ligger på kartan
+  bygg3D(THREE, w) {
+    const { scene, speglad, plaska, tona, U } = w, grupp = new THREE.Group(); scene.add(grupp); let klart = false, orn = null, fisk = null; const hastar = [], dimma = [], V = Math.exp;
+    const puffa = (x, z, v, k) => { const m = dimma.find(m => m.t > 2); if (m) Object.assign(m, { t: 0, x, z, v, k }); };
+    const bygg = (lista, hel, data, former) => {      // punkterna i filen är x framåt, y åt sidan och z upp
+      const { n, i, vid } = hel, jamn = x => x + 3 & ~3, P = (k) => { const q = new Int16Array(data, lista + vid + k * jamn(n * 6), n * 3), ut = new Float32Array(n * 3); for (let j = 0; j < n * 3; j += 3) { ut[j] = q[j] / 1000; ut[j + 1] = q[j + 2] / 1000; ut[j + 2] = -q[j + 1] / 1000; } return new THREE.BufferAttribute(ut, 3); }, start = lista + vid + former * jamn(n * 6);
+      const g = new THREE.BufferGeometry(), f = new Uint8Array(data, start, n * 3), c = new Float32Array(n * 3); for (let j = 0; j < c.length; j++) c[j] = f[j] / 255; g.setAttribute('position', P(0)); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(data, start + jamn(n * 3), i), 1)); g.computeVertexNormals(); if (former > 1) g.morphAttributes.position = Array.from({ length: former - 1 }, (_, k) => P(k + 1)); g.computeBoundingSphere(); g.boundingSphere.radius *= 1.5; return g;
+    };
+    fetch(window.VARLD.bild('twist/djur.bin')).then(r => r.ok ? r.arrayBuffer() : null).then(d => {
+      if (!d) return; const n = new Uint32Array(d, 0, 1)[0], L = JSON.parse(new TextDecoder().decode(new Uint8Array(d, 4, n))), mat = f => new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, color: new THREE.Color(f, f, f) }), M = [mat(1.35), mat(1.5)], ny = (g, m) => { const o = speglad(new THREE.Mesh(g, m)); o.rotation.order = 'YZX'; o.visible = false; grupp.add(o); return o; };
+      orn = ny(bygg(4 + n, L.orn, d, 3), M[0]); orn.scale.setScalar(.17); fisk = speglad(new THREE.Mesh(bygg(4 + n, L.fisk, d, 1), M[0])); orn.add(fisk); const g = bygg(4 + n, L.hast, d, 2); for (let i = 0; i < 8; i++) hastar.push(ny(g, M[1])); klart = true;
+    }).catch(() => {});
+    const ringTex = new THREE.CanvasTexture((ringen || smabilder(), ringen)), ringar = [], ringa = (x, z, r, a) => { const q = ringar.find(q => q.t > q.lang); if (q) Object.assign(q, { t: 0, x, z, r, a, lang: 2.2 }); };
+    for (let i = 0; i < 6; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-PI / 2), tona(new THREE.MeshBasicMaterial({ map: ringTex, transparent: true, depthWrite: false, opacity: 0 }))); m.visible = false; m.renderOrder = 1; grupp.add(m); ringar.push({ m, t: 9, lang: 1 }); }
+    for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), tona(new THREE.MeshBasicMaterial({ map: w.prick, transparent: true, depthWrite: false, opacity: 0 }))); m.visible = false; grupp.add(m); dimma.push({ m, t: 9 }); }
+    const fiskTex = new THREE.CanvasTexture(duk(72, 30, x => x.drawImage(fiskar, 0, 0, 72, 30, 0, 0, 72, 30))), SKUGGOR = 18, sk = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, .42).rotateX(-PI / 2), tona(new THREE.MeshBasicMaterial({ map: fiskTex, transparent: true, depthWrite: false, opacity: .5 })), SKUGGOR); sk.renderOrder = 1; sk.frustumCulled = false; sk.visible = false; grupp.add(sk); const Mx = new THREE.Matrix4(), Q = new THREE.Quaternion(), P0 = new THREE.Vector3(), S0 = new THREE.Vector3(), UPP = new THREE.Vector3(0, 1, 0);
+    let vidStod = null, mitt = null, bort = 19, nick = 0, vik = 1, z0 = 1, tog = 99, dju = 0;
+    return { get orn() { return orn; }, hastar, sk, uppdatera(t, { p, stod, fas }) {
+      const b = window.__bat, inne = p > .3 && !!stod; grupp.visible = inne; if (!inne) { vidStod = null; dju = 0; return; } stega(t, b, g => hypot(g.x - b.bat.x, g.y - b.bat.y) < g.r + 2600); const ca = cos(stod.a), sa = sin(stod.a), natt = morker(), pl = b.fiske.plats;
+      if (vidStod !== stod) { vidStod = stod; const u = under_orn(b.bat.x, b.bat.y, T); mitt = u && { x: u.s.x, y: u.s.y }; bort = 19; while (bort > 11 && b.strand((stod.x + ca * bort) / U, (stod.y + sa * bort) / U) * U < 4) bort--; }      // ligger man under örnen kretsar den rakt framför, i lite mindre cirklar, så att den syns
+      // örnen
+      const v = vaken(); if (klart) {
+        let bast = null; if (v > .02) for (const r of MOTT) if (oppet(r.o) && r.L.some(q => hypot(q[0] - b.bat.x, q[1] - b.bat.y) < 5000)) { const f = flyger(r, T); f.X = f.x * U; f.Z = f.y * U; if (mitt) { const dx = f.x - mitt.x, dy = f.y - mitt.y, q = U * mix(.52, 1, sstep(R, R * 6, hypot(dx, dy))); f.X = stod.x + ca * bort + dx * q; f.Z = stod.y + sa * bort + dy * q; } const d = hypot(f.X - stod.x, f.Z - stod.y); if (d < 120 && (!bast || d < bast.d)) bast = { f, d }; }
+        orn.visible = !!bast; if (bast) {
+          const { f } = bast, y = .35 + 5.8 * f.z + (1 - v) * 30 + .25 * sin(T * .7), k = 1 - V(-dt * 7), mot = f.bild[0] === 'otar' ? .35 : klamp((f.z - z0) / max(dt, .008) * .55, -1, .5); if (dt > 0) z0 = f.z; nick += (mot - nick) * k; vik += (1 - .42 * f.vikt - vik) * k; orn.position.set(f.X, y, f.Z); orn.rotation.set(f.lut, -f.h, nick); orn.scale.set(.17, .17, .17 * vik);
+          const s = f.slag < 0 ? .12 * sin(T * 1.3) : cos(f.slag * TAU); orn.morphTargetInfluences[0] = max(0, s); orn.morphTargetInfluences[1] = max(0, -s); fisk.visible = f.fisk; if (f.sedan < .4 && tog > 1) { tog = 0; const { x, z } = orn.position; plaska(x, .05, z, 60, 1.5); plaska(x, .05, z, 40, 2.3); puffa(x, z, f.h, 1.1); ringa(x, z, 4.6, .8); ringa(x, z, 2.8, .7); } if (f.sedan > 1) tog = 9;
+        }
+        // flodhästarna
+        let i = 0; for (const g of synliga) for (const [j, q] of g.F.entries()) { const e = q.plats, x = e.x * U, z = e.y * U, d = hypot(x - stod.x, z - stod.y), framfor = (x - stod.x) * ca + (z - stod.y) * sa; if (e.niva > 5.7 || d > 75 || framfor < -6 || i >= hastar.length) continue; const o = hastar[i++], s = .245 * e.k / KNAPP; o.visible = true; o.scale.setScalar(s); o.position.set(x, (-min(e.niva, 5) * .24 - max(0, e.niva - 5) * 3 + .06 * sin(T * 1.1 + j * 2)) * s, z); o.rotation.set(.015 * sin(T * .8 + j), -(e.h + e.blick * .25), .02 * sin(T * .9 + j * 3)); o.morphTargetInfluences[0] = e.gap;
+          if (e.sedan < .12 && !(q.frust > T - 1)) { q.frust = T; const nx = x + cos(e.h) * 9.6 * s, nz = z + sin(e.h) * 9.6 * s; plaska(nx, .35, nz, 16, 1.1 * e.kraft); puffa(nx, nz, e.h, e.kraft); ringa(x, z, 6 * s / .245, .35); } }
+        for (; i < hastar.length; i++) hastar[i].visible = false;
+      }
+      for (const q of dimma) { q.t += dt; q.m.visible = q.t < 1.8; if (!q.m.visible) continue; const u = q.t / 1.8, r = (.5 + 1.9 * (1 - (1 - u) ** 2)) * q.k; q.m.position.set(q.x + cos(q.v) * u * .9, .55 + u * .7, q.z + sin(q.v) * u * .9); q.m.scale.set(r, r * .8, 1); q.m.quaternion.copy(w.kamera.quaternion); q.m.material.opacity = .30 * (1 - u) ** 1.4 * sstep(0, .12, u); }
+      for (const q of ringar) { q.t += dt; q.m.visible = q.t < q.lang; if (!q.m.visible) continue; const u = q.t / q.lang; q.m.position.set(q.x, .014, q.z); q.m.scale.setScalar(.3 + q.r * (1 - (1 - u) ** 1.8)); q.m.material.opacity = q.a * (1 - u) ** 1.4; }
+      // stimmet runt flötet
+      const mal = pl && pl.orn && fas !== 'upp' && fas !== 'fangst' ? 1 : 0; dju += (mal - dju) * (1 - V(-dt * 1.4)); sk.visible = dju > .02 && p > .7; if (sk.visible) { sk.material.opacity = .55 * dju * (1 - .3 * natt); const cx = stod.x + ca * 8.6, cz = stod.y + sa * 8.6, Tk = T % 1e5; for (let i = 0; i < SKUGGOR; i++) { const s = k => slump(i, k, 5), r = 1.1 + 4.6 * s(1), v = (.5 - .055 * r) * (s(2) < .85 ? 1 : -1), a = s(3) * TAU + v * Tk, R1 = r * (1 + .18 * sin(Tk * .5 + s(4) * TAU)), l = .62 + .5 * s(5); P0.set(cx + cos(a) * R1, .016 + i * .0006, cz + sin(a) * R1); Q.setFromAxisAngle(UPP, -(a + (v > 0 ? PI / 2 : -PI / 2) + .16 * sin(Tk * 5 + i))); S0.set(l, 1, l * (1 + .1 * sin(Tk * 6 + i))); sk.setMatrixAt(i, Mx.compose(P0, Q, S0)); } sk.instanceMatrix.needsUpdate = true; }
+    } };
+  },
   // i konsolen: prova('orn') flyttar båten till närmaste örn, prova('flodhast') till närmaste grupp. sekunder = hoppa framåt i tiden
   prova(vad, sekunder = 0) {
     flytt += sekunder; const b = window.__bat, T = klocka(), alla = vad === 'flodhast' ? grupper.map(g => [g.x + g.r + 330, g.y]) : MOTT.filter(r => oppet(r.o)).map(r => { const [n, s] = lagetNu(r, T), q = passet(r, n), L = Array.from({ length: 12 }, (_, k) => [q.B[0] + 330 * cos(k * PI / 6), q.B[1] + 330 * sin(k * PI / 6)]).sort((a, c) => b.strand(...c) - b.strand(...a))[0]; return [...L, q.resa - s]; });

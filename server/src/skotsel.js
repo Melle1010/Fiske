@@ -321,7 +321,7 @@ function spelarna(v, k, nu) {
 }
 
 // ---------------- kontona (konton.js) ----------------
-//            { gor: 'kontolosen', konto, salt, varv, nyckel }        nytt lösenord. Sidan räknar om det till en nyckel, så lösenordet skickas aldrig
+//            { gor: 'kontolosen', konto, salt, varv, nyckel, losenord }        nytt lösenord. Sidan räknar om det till en nyckel, som spelet gör
 //            { gor: 'kontout' | 'kontobort', konto }                 loggar ut överallt, eller tar bort kontot med sitt sparade spel
 //            { gor: 'kontokopia', konto, kopia }                     lägger tillbaka en säkerhetskopia av spelet
 const KONTON = ['kontolosen', 'kontout', 'kontobort', 'kontokopia'], konton = v => v.env && v.env.KONTON ? v.env.KONTON.getByName('alla', { locationHint: 'weur' }) : null;
@@ -367,10 +367,11 @@ export async function skotsel(v, k) {
     if (vad.lager) ut.lager = v.reg.dagbok.vid(vad.lager.nr, vad.lager.t) || { nr: vad.lager.nr, t: vad.lager.t, saknas: true };
     if (vad.logg) ut.logg = v.reg.logg();
     // kontona (konton.js): alla med de senaste inloggningarna, säkerhetskopiorna av ett, och kontot för spelaren som visas
-    const K = vad.konton || vad.kopior || ut.spelaren ? konton(v) : null, utan = l => l.map(({ meta, ...a }) => { const { id, ...m } = meta || {}; return { ...a, meta: meta ? m : null, spelare: v.reg.nrFor(id) }; });
+    const K = vad.konton || vad.kopior || vad.losen || ut.spelaren ? konton(v) : null, utan = l => l.map(({ meta, ...a }) => { const { id, ...m } = meta || {}; return { ...a, meta: meta ? m : null, spelare: v.reg.nrFor(id) }; });
     if (K) try {
       if (vad.konton) { const o = await K.oversikt(); ut.konton = { konton: utan(o.konton), historik: o.historik }; }
       if (vad.kopior) ut.kopior = { konto: vad.kopior, rader: utan(await K.kopiorna(vad.kopior)) };
+      if (vad.losen) ut.losen = await K.losenorden(vad.losen === true ? null : vad.losen);      // lösenorden, bara när Melvin har tryckt på Visa: true = alla, annars kontots nr
       if (ut.spelaren) ut.spelaren.konto = utan((await K.oversikt(v.reg.hemligt(vad.nr))).konton)[0] || null;
     } catch (e) { console.error(e); }
     if (vad.statistik) ut.statistik = v.reg.statistik();

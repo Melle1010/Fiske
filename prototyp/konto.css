@@ -33,9 +33,16 @@
 .konto-spel span{font-size:17px;font-weight:800}
 .konto-spel small{font-size:16px;font-weight:700;line-height:1.35}
 .konto .konto-not{margin:0;font-size:16px}
+.konto .konto-syns{margin:-4px 0 16px}
 /* låga skärmar: liggande telefon, eller tangentbordet uppe */
-@media (max-height:640px){.konto-fisk{display:none}.konto h3{font-size:27px}.konto p{margin:4px 0 10px;font-size:17px}.konto input{height:52px}.konto-visa{bottom:6px}.konto label,.konto-los{margin-bottom:10px}.konto .knapp{min-height:56px}}
+@media (max-height:680px){.konto-fisk{display:none}.konto .konto-syns{margin:-4px 0 10px;font-size:15px}.konto h3{font-size:27px}.konto p{margin:4px 0 10px;font-size:17px}.konto input{height:52px}.konto-visa{bottom:6px}.konto label,.konto-los{margin-bottom:10px}.konto .knapp{min-height:56px}}
 @media (max-height:480px) and (min-width:560px){.blad.konto{width:min(620px,100%);padding:12px 18px 18px}.konto:has([name=namn]:not([hidden])){display:grid;grid-template-columns:1fr 1fr;column-gap:16px;align-items:start}.konto:has([name=namn]:not([hidden]))>:is(h3,p){grid-column:1/-1}.konto:has([name=namn]:not([hidden]))>.knapp{margin-top:0}.konto .knapp,.konto .vit-bla{min-height:52px;font-size:20px}}
+@media (max-width:340px){.konto .konto-syns{margin-bottom:6px}.konto label,.konto-los{margin-bottom:8px}}
 @media (max-width:400px){.konto .stang~h3{font-size:25px}}
 @media (max-width:460px){.konto-val{grid-template-columns:1fr}}
 @media (max-width:380px){.konto .vit-bla{font-size:18px;padding-left:8px;padding-right:8px}}
+/* man spelar på en annan enhet, eller i ett annat fönster: ett litet kort */
+.konto-paus{width:min(380px,100%)!important;padding:20px 20px 24px}
+.konto-paus h3{font-size:26px;text-wrap:balance}
+.konto-paus p{font-size:18px}
+.konto-paus .knapp{min-height:58px;font-size:21px}

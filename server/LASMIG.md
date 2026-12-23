@@ -45,12 +45,21 @@ Första gången man öppnar spelet väljer man ett namn och ett lösenord (Melvi
 loggar man in med samma namn och lösenord, och då kommer spelet dit. Kontona ligger i ett eget Durable Object (`Konton`, objektet `alla`), skilt från världarna: går det ena
 sönder fungerar det andra. Spelet frågar med vanliga anrop, `POST /konto`, inte genom anslutningen till världen.
 
-- **Lösenordet lämnar aldrig enheten.** Spelet räknar om det till en nyckel (PBKDF2, 600 000 varv, eget salt), och här sparas bara en kontrollsumma av nyckeln med ytterligare ett salt. Ingen
-  kan läsa det, inte heller Melvin. Har någon glömt sitt sätter han ett nytt i dashboarden, som räknar likadant (`dashboard/sida/konton.js`). Varje inloggad enhet har en egen slumpad nyckel.
-  Efter 10 fel i rad får man vänta en kvart, efter 20 en timme och efter 50 ett dygn.
+- **Lösenordet.** Spelet räknar om det till en nyckel (PBKDF2, 600 000 varv, eget salt), och inloggningen jämför med en kontrollsumma av nyckeln med ytterligare ett salt. Melvin vill också kunna
+  läsa lösenorden i dashboarden, för den som har glömt sitt (2026-12-23). Därför skickas även lösenordet, och det sparas krypterat (AES-GCM) i tabellen `losenord`. Nyckeln till dem ligger i ett eget
+  objekt av samma klass (`nyckel`) och lämnar det aldrig. De hämtas bara när han trycker på Visa (`visa: { losen: true }` eller kontots nr), och får aldrig skrivas i en logg. Ett konto från före det
+  har inget lösenord här förrän spelaren loggar in nästa gång. Det står i spelets ruta och i integritetspolicyn att vi kan se lösenordet: ändras det ena ska det andra ändras också.
+  Varje inloggad enhet har en egen slumpad nyckel. Efter 10 fel i rad får man vänta en kvart, efter 20 en timme och efter 50 ett dygn.
 - **Inget sparat spel får försvinna.** Spelet i webbläsaren gäller alltid medan man spelar. Varje uppladdning har ett nummer (`ver`) och säger vilket den bygger på (`fran`). Bygger den på något annat
-  än det som ligger här säger servern nej, och då hämtar spelet det nya eller låter spelaren välja. Bara enheten som senast öppnade spelet får ladda upp. Det bortvalda spelet läggs undan både
-  på servern och i webbläsaren (`-undan` och `-enhet` i `../prototyp/sparning.js`).
+  än det som ligger här säger servern nej. Bara enheten som senast öppnade spelet får ladda upp.
+- **Två enheter samtidigt (Melvin 2026-12-23).** Man spelar på en i taget. Spelet som är öppet har en länk hit (`GET /konto` med WebSocket). Öppnas spelet på datorn säger servern till telefonen
+  (`slapp`), som direkt laddar upp det allra sista och pausar, och först då får datorn spelet. Telefonen visar ett litet kort: "Du spelar på din Windows-dator. Fortsätt här". Svarar den inte inom
+  4 sekunder tar datorn över ändå. En telefon som ingen rör tar aldrig över av sig själv när nätet kommer tillbaka (`vill: 0`). Två fönster i samma webbläsare fungerar likadant, utan servern
+  (`fiske-fonster` i localStorage), och ett gammalt fönster kan aldrig skriva över det sparade spelet (`skrevAnnat` i `../prototyp/sparning.js`).
+- **Spelat på båda när den ena var utan nät:** spelen slås ihop (`../prototyp/slaihop.js`). Fångster, pengar och köp från båda räknas, en gång. Till det behövs spelet som båda byggde på. Därför sparas
+  varje spel som en enhet har kvar när en annan skriver över det (tabellen `baser`, och `bygger` säger vilken enhet som har vad). Båda spelen läggs också undan som säkerhetskopior. Finns basen inte
+  kvar, eller är det två olika spel, får spelaren välja, och det bortvalda läggs undan både på servern och i webbläsaren (`-undan` och `-enhet` i `../prototyp/sparning.js`).
+  Nytt fält i det sparade spelet? Läs listan överst i `slaihop.js`: ett tal som ska räknas ihop från båda enheterna måste läggas till där. Test: `node test/slaihop.js`.
 - **Säkerhetskopior:** en om dagen i sju dagar, och de tio senaste gångerna något byttes ut. De går att lägga tillbaka i dashboarden, och det går också att ångra.
 - Går servern inte att nå syns ingen ruta. Man spelar som vanligt, och det laddas upp sedan. Laddar spelet om sig självt mitt i (`uppdatering.js`) väntar rutan till nästa gång man kommer in.
 - Loggar man in där någon annan har ett spel utan konto kommer det spelet tillbaka när man loggar ut.

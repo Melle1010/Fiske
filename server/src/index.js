@@ -87,6 +87,7 @@ export default {
 // Inloggningen och det sparade spelet (konton.js). Spelet skickar JSON som vanlig text, för då behöver webbläsaren inte fråga om lov först
 async function konto(req, env, origin) {
   if (!TILLATNA.includes(origin) && !LOKALT.test(origin)) return new Response('Nej', { status: 403 });
+  if (req.headers.get('Upgrade') === 'websocket') return env.KONTON.getByName('alla', HAR).fetch(req);      // länken till spelet som är öppet, så att två enheter inte spelar samtidigt
   const huvud = { 'access-control-allow-origin': origin, vary: 'Origin', 'cache-control': 'no-store', 'content-type': 'application/json; charset=utf-8' };
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...huvud, 'access-control-allow-methods': 'POST', 'access-control-allow-headers': 'content-type' } });
   if (req.method !== 'POST') return new Response('{"fel":"okänt"}', { status: 405, headers: huvud });

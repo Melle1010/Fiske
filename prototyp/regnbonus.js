@@ -28,16 +28,17 @@ const ny = (klass, stil = '') => { const e = document.createElement('i'); e.clas
 // Lapparna bredvid ordet Värd i prisrutan. De ligger där från början men syns inte förrän visa(). Är fisken mer värd av flera skäl (pokalbonus.js,
 // lycka.js) kallas lapp() en gång för varje, i den ordning de ska spelas: när nästa lapp visas krymper den förra till bara sin ikon, så att allt ryms.
 //   visa()  tar fram lappen      klar()  ljuset som sveper över den när hela bonusen är framme
+// text = hela bonusen, som +20 %. När alla är framme byts lapparna ut mot en enda med summan av dem (summabonus.js), som läser det i lappen.hela.
 const LUFT = 7, TATT = 4, MINST = .8;      // luften efter ordet och mellan lapparna, och hur mycket lappen får krympa innan ikonerna får ge plats
 function lapp(el, text, beskrivning, klass = '') {
   const rad = el.querySelector('.varde small');
   if (!rad.lappar) { rad.lappar = []; rad.classList.add('rb-rad'); rad.innerHTML = `<span class="rb-ord">${rad.textContent}</span>`; }
   rad.insertAdjacentHTML('beforeend', `<span class="rb-lapp ${klass}" role="img" aria-label="${beskrivning}"><span class="rb-plats"><span class="rb-tal">${text}</span></span></span>`);
-  const L = rad.lappar, ord = rad.firstChild, lappen = rad.lastChild, plats = lappen.firstChild, nr = L.push(lappen) - 1;
+  const L = rad.lappar, ord = rad.firstChild, lappen = rad.lastChild, plats = lappen.firstChild, nr = L.push(lappen) - 1; lappen.hela = text;
   let bredast = 0, vid = 0;      // lappens största bredd så länge skärmen är lika bred. Procenten räknas upp, och ikonerna bredvid ska inte komma och gå för att en siffra är smalare
   // Ordet glider åt vänster så att det och lapparna tillsammans står mitt i rutan. Bara flyttat, inget läggs om, så priset under står still
   const mat = () => {
-    if (!el.isConnected) { removeEventListener('resize', mat); return; }
+    if (!lappen.isConnected) { removeEventListener('resize', mat); return; }
     const sist = L.filter(l => l.classList.contains('rb-pa')).length - 1; if (sist > nr) return;      // en senare lapp har tagit över
     const o = ord.offsetWidth, ryms = rad.clientWidth - o - LUFT, b = lappen.offsetWidth; if (vid !== rad.clientWidth) { vid = rad.clientWidth; bredast = 0; } bredast = Math.max(bredast, b);
     const fore = L.slice(0, nr), bredd = () => fore.reduce((s, l) => s + (l.smal ||= smalna(l)) + TATT, 0); while (fore.length && ryms < (bredd() + bredast) * MINST) fore.shift();      // den äldsta får ge plats först

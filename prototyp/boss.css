@@ -30,7 +30,7 @@
 @media (max-height:300px) and (min-width:560px){.live-blad.live-boss p{line-height:1.15}.live-blad.live-boss .live-slut{margin-bottom:6px}.live-blad.live-boss .knapp{margin-bottom:14px}}
 
 /* Kasta-knappen när båten ligger vid bossen: bossens färg med vågor */
-.bat-kasta.kasta.plats-boss{background-color:var(--bf);color:#fff;text-shadow:0 2px 0 rgba(20,4,40,.6);box-shadow:0 7px 0 var(--bm),0 0 34px var(--bs),0 12px 30px rgba(0,20,40,.3);animation:platsStuds 1.2s ease-in-out infinite;
+.bat-kasta.kasta.plats-boss{background-color:var(--bf);color:#fff;text-shadow:0 2px 0 rgba(20,4,40,.6);box-shadow:var(--svart),0 7px 0 var(--bm),0 0 34px var(--bs),0 12px 30px rgba(0,20,40,.3);animation:platsStuds 1.2s ease-in-out infinite;
   background-image:radial-gradient(circle at 30% 24%,rgba(255,255,255,.3),transparent 48%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 150 150'%3E%3Cg fill='none' stroke='%23fff' stroke-opacity='.2' stroke-width='4' stroke-linecap='round'%3E%3Cpath d='M22 38 q9 -8 18 0 t18 0 t18 0 t18 0 t18 0 t18 0'/%3E%3Cpath d='M16 112 q9 -8 18 0 t18 0 t18 0 t18 0 t18 0 t18 0'/%3E%3Cpath d='M44 131 q8 -7 16 0 t16 0 t16 0 t16 0'/%3E%3C/g%3E%3C/svg%3E"),var(--bk);background-size:100% 100%}
 .bat-kasta.kasta.plats-boss::before{inset:-22px;opacity:1;border:5px solid var(--br);animation:bossRing 1.8s ease-out infinite}
 @keyframes bossRing{0%{transform:scale(.84);opacity:.9}100%{transform:scale(1.12);opacity:0}}

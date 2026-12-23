@@ -51,19 +51,18 @@
 
 /* ---------- ursprung (bakgrunderna finns i fiskbakgrund.js) ---------- */
 /* Vildmark */
-.orig-na-vildmark .fv-fish{filter:drop-shadow(0 5px 5px rgba(10,35,30,.45))}
 
 /* Präriespöke: fisken är genomskinlig */
 .orig-na-prarie .fv-fish{opacity:.74;filter:drop-shadow(0 0 5px rgba(225,255,246,.95)) drop-shadow(0 0 18px rgba(130,255,226,.85));animation:na-sva 3.2s ease-in-out infinite}
+.orig-na-prarie .fv-skugga>div{opacity:.74;animation:na-sva 3.2s ease-in-out infinite}
 @keyframes na-sva{50%{transform:translateY(-9px) scale(var(--s,1));opacity:.46}}
 
 /* Fossil (dammet svävar också runt bisonen) */
 .na-damm{position:absolute;width:var(--b);height:var(--b);border-radius:50%;background:#fff1cf;opacity:0;animation:na-damm var(--t) ease-in-out infinite}
 @keyframes na-damm{50%{opacity:.85}100%{transform:translate(14px,-26px)}}
-.orig-na-fossil .fv-fish{filter:drop-shadow(0 5px 4px rgba(55,26,6,.65))}
 
 /* Tornadofödd */
-.orig-na-tornado .fv-fish{filter:drop-shadow(0 0 9px rgba(240,250,225,.6)) drop-shadow(0 5px 5px rgba(10,16,10,.5))}
+.orig-na-tornado .fv-fish{filter:drop-shadow(0 0 9px rgba(240,250,225,.6))}
 
 /* Sheriff: cowboyhatten i stället för kronan */
 .na-hatt{position:absolute;left:50%;top:-12px;width:112px;margin-left:-56px;filter:drop-shadow(0 4px 3px rgba(30,12,0,.6));animation:krona 2.6s ease-in-out infinite;z-index:3}

@@ -42,6 +42,6 @@ VARLD.lagg('korallhavet', { natur: {
     },
   ],
   // områdets miljö, och hur klart vattnet är (0-1). Fyra tal: en del av en annan miljö blandas in, [miljö, klart, den andra, så mycket]
-  omraden: { lagunen: [0, .92, 3, .4], sandrevlan: [3, 1], mangroven: [1, .42], clownrevet: [0, 1], sjograsangen: [3, .88], atollen: [0, 1, 3, .25], koralltorget: [0, 1], vulkanon: [2, .82], skeppsvraket: [0, .85, 3, .5], yttrerevet: [0, 1], hajpasset: [0, .95], storabarriaren: [0, 1], blahalet: [0, 1], oppnahavet: [3, 1], djuphavsbranten: [0, 1], djuphavsgraven: [2, 1] },
+  omraden: { lagunen: [3, .90, 0, .3], sandrevlan: [3, 1], mangroven: [1, .42], clownrevet: [0, 1], sjograsangen: [3, .88], atollen: [0, 1, 3, .25], koralltorget: [0, 1], vulkanon: [2, .82], skeppsvraket: [0, .85, 3, .5], yttrerevet: [0, 1], hajpasset: [0, .95], storabarriaren: [0, 1], blahalet: [0, 1], oppnahavet: [3, 1], djuphavsbranten: [0, 1], djuphavsgraven: [2, 1] },
 } });
 })();

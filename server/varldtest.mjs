@@ -117,7 +117,7 @@ async function iNode(somna) {
 async function motServern() {
   const vanta = ms => new Promise(r => setTimeout(r, ms)), S = { get nu() { return Date.now(); }, anslut: ({ varld, v } = {}) => new Promise(ok => {
     const ws = new WebSocket(ADRESS + '?' + new URLSearchParams({ ...(varld !== undefined && { varld }), ...(v && { v }) }), { headers: { origin: 'https://melle1010.github.io' } }), s = { status: 0, hort: [], oppen: true, sag: async m => { ws.send(JSON.stringify(m)); await vanta(60); }, stang: () => { ws.close(1000); return vanta(400); } };
-    ws.onopen = () => { s.status = 101; ok(s); }; ws.onmessage = e => { if (e.data !== 'o') s.hort.push(JSON.parse(e.data)); }; ws.onclose = e => { s.oppen = false; s.kod = e.code; ok(s); }; ws.onerror = () => ok(s);
+    ws.onopen = () => { s.status = 101; ok(s); const liv = setInterval(() => ws.readyState === 1 ? ws.send('p') : clearInterval(liv), 20e3); }; ws.onmessage = e => { if (e.data !== 'o') s.hort.push(JSON.parse(e.data)); }; ws.onclose = e => { s.oppen = false; s.kod = e.code; ok(s); }; ws.onerror = () => ok(s);
   }) };
   assert.strictEqual((await S.anslut({ varld: 'mars' })).status, 0, 'okänd värld nekas');
   const a = await spel(S, 1), b = await spel(S, 2, 'afrika'), c = await spel(S, 3, 'afrika'), d = await spel(S, 4, undefined, { v2: true }); await vanta(3000);

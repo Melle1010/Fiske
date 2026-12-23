@@ -12,9 +12,10 @@ const runt = (x, y, r) => [0, 1, 2, 3, 4, 5, 6, 7].map(k => omrade(x + Math.cos(
 
 // Områden som låses upp senare än de två platserna räknas som land, så att ingen rutt behöver gå genom dem
 const spar = (o, x, y) => { const f = fritt(x, y); return f > 0 && runt(x, y, 150).some(q => q > o) ? -20 : f; };
-// Mitten av varje ruta räknas ut en gång per område och minns, för där frågar vägsökningen (samma rutor som i vag.js)
+// Mitten av varje ruta räknas ut en gång och minns, för där frågar vägsökningen (samma rutor som i vag.js). HOGST = det område intill som låses upp senast
 const GB = Math.ceil(bredd / VE), GH = Math.ceil(hojd / VE), N = GB * GH, mitt = i => [(i % GB + .5) * VE, ((i / GB | 0) + .5) * VE]; let rutor = null;
-const ruta = o => { if (!rutor || rutor.o !== o) { const F = new Float32Array(N); for (let i = 0; i < N; i++) F[i] = spar(o, ...mitt(i)); rutor = { o, F, nas: null }; } return rutor; };
+const LAND = new Float32Array(N), HOGST = new Uint8Array(N); for (let i = 0; i < N; i++) { const [x, y] = mitt(i); LAND[i] = fritt(x, y); if (LAND[i] > 0) HOGST[i] = Math.max(...runt(x, y, 150)); }
+const ruta = o => { if (!rutor || rutor.o !== o) rutor = { o, F: LAND.map((f, i) => f > 0 && HOGST[i] > o ? -20 : f), nas: null }; return rutor; };
 const sparrad = OMR.map((_, o) => (x, y) => { const a = x / VE - .5, b = y / VE - .5; return Number.isInteger(a) && Number.isInteger(b) && a >= 0 && b >= 0 && a < GB && b < GH ? ruta(o).F[b * GB + a] : spar(o, x, y); });
 // platsen ska gå att nå från starten utan att passera ett område som låses upp senare. nas[i] = 1: båten kommer till rutan
 function nas(x, y, o) {

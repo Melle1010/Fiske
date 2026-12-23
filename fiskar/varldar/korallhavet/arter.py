@@ -1,5 +1,5 @@
 """Korallhavets fiskar för ../rita.py. Namn, vikter, områden och tider står i tabell.py, utseendet i omg1.py till omg8.py (i samma ordning) och sagofiskarna i sagor.py."""
-import os, sys
+import os, sys; sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import importlib, former
 from tabell import OMRADEN, tabell

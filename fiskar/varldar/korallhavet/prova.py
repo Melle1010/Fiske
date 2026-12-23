@@ -1,5 +1,5 @@
 """python3 prova.py <omgång> [id utan ko_ ...]: ritar några fiskar till en kontaktkarta i UT (utan att röra spelets bilder)"""
-import sys, os, json, subprocess, importlib, time
+import sys, os, json, subprocess, importlib, time; sys.dont_write_bytecode = True
 from concurrent.futures import ProcessPoolExecutor
 UT = os.environ.get('FISKUT', '/tmp/fiskar-korallhavet'); os.makedirs(UT, exist_ok=True)
 from tabell import tabell

@@ -263,7 +263,7 @@ async function byggBat(id) {
   const g = new THREE.Group(), skuggar = o => { o.castShadow = o.receiveShadow = true; return o; };
   const metall = sort.metall || 0;
   // insidan
-  const inneMat = new THREE.MeshPhysicalMaterial({ map: tex(id + '-farg', true, vantar, mapp), normalMap: tex(id + '-norm', false, vantar, mapp), normalScale: sort.virke ? new THREE.Vector2(.6, -.6) : new THREE.Vector2(.9, -.9), roughness: 1, metalness: metall * .8, clearcoat: sort.virke ? sort.lack.coat * .5 : 0, clearcoatRoughness: .25 });
+  const inneMat = new THREE.MeshPhysicalMaterial({ map: tex(id + '-farg', true, vantar, mapp), normalMap: tex(id + '-norm', false, vantar, mapp), normalScale: sort.virke ? new THREE.Vector2(.6, -.6) : new THREE.Vector2(.9, -.9), roughness: 1, metalness: sort.inneMetall ?? metall * .8, clearcoat: sort.virke ? sort.lack.coat * .5 : 0, clearcoatRoughness: .25 });
   inneMat.userData.yta = tex(id + '-yta', false, vantar, mapp);
   g.add(skuggar(new THREE.Mesh(insida(hk, form, 2), malbar(inneMat, 'inne'))));
   // utsidan

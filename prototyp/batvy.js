@@ -53,7 +53,7 @@ function mala(direkt) {
   if (svepT < 1) svepT = FARG.svep.value = 1;
   byt(FARG.gammal, FARG.ny); FARG.ger.value.copy(FARG.ner.value); FARG.gyta.value.copy(FARG.nyta.value);
   const t = FARG.ny.value, c = t.image; ritaSida(c.getContext('2d'), c.width, c.height, f, stil.monster, ORIGINAL_M[batId], sorten(batId).malning); t.needsUpdate = true;
-  const k = linj(f.hex || '#ffffff'), [me, ma, sk] = f.yta || [0, .3, 0]; FARG.ner.value.set(k.r, k.g, k.b, f.hex ? 1 : 0); FARG.nyta.value.set(me, ma, sk, 0);
+  const k = linj(f.hex || '#ffffff'), [me, ma, sk] = f.yta || !f.hex && sorten(batId).yta || [0, .3, 0]; FARG.ner.value.set(k.r, k.g, k.b, f.hex ? 1 : 0); FARG.nyta.value.set(me, ma, sk, 0);
   svepT = FARG.svep.value = direkt ? 1 : 0;
 }
 async function stallIn(id) {                // bygger båten (och flyttar över allt som sitter på den)

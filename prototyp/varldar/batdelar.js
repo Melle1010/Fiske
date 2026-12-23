@@ -145,6 +145,25 @@ export function verkstad({ fin = 1, malbar = null, stil = null, bat = null, sort
     soltak(x0, x1, z0, z1, h, buk, m, kant = 8, vag = 0) {
       const o = M(natet(28, 22, (u, v) => { const q = v * 2 - 1, p = u * 2 - 1, ut = Math.max(0, Math.abs(q) - .9) / .1, z = lerp(z0, z1, klamp((q / .9 + 1) / 2, 0, 1)); return [lerp(x0, x1, u), h + buk * (1 - Math.min(1, Math.abs(q / .9)) ** 2.2) * (1 - .25 * p * p) - ut * (kant - vag * (.5 - .5 * Math.cos(u * 6.2832 * Math.round((x1 - x0) / 14)))), z]; }, (u, v) => [u * (x1 - x0) / 40, v * (z1 - z0) / 40]), m); o.material.side = THREE.DoubleSide; return o;
     },
+    // sadeltak av palmblad längs båten, i rader som ligger omlott: zb = halva bredden, h0 = takfoten, h1 = nocken
+    palmtak(x0, x1, zb, h0, h1, { rader = 5, m = mat('palm'), under = mat('matt', 0x6e5228), z = 0 } = {}) {
+      const L = x1 - x0, lut = (h1 - h0) / zb;
+      for (const s of [-1, 1]) {
+        const o = M(natet(1, 1, (u, v) => [s > 0 ? lerp(x0 + 3, x1 - 3, u) : lerp(x1 - 3, x0 + 3, u), lerp(h1 - 2, h0 + 3, v), z + s * lerp(0, zb - 5, v)]), under); o.material.side = THREE.DoubleSide;
+        for (let r = rader - 1; r >= 0; r--) { const a = r / rader, b = Math.min(1.12, (r + 1.75) / rader), n = Math.max(8, Math.round(28 * fin)); M(natet(n, 2, (u, v) => { const k = lerp(a, b, v), x = s > 0 ? lerp(x0 - 4, x1 + 4, u) : lerp(x1 + 4, x0 - 4, u), t = 1.6 + 3.4 * v + 1.3 * Math.sin(x * .21 + r * 2 + s) * v; return [x, h1 - lut * zb * k + t, z + s * (zb * k + t * lut * .5)]; }, (u, v) => [u * L / 150 + r * .37 + (s > 0 ? .2 : 0), 1 - v]), m); }
+      }
+      // gavlarna, och nocken som binder ihop taket
+      for (const e of [0, 1]) for (const f of [-1, 1]) M(natet(6, 2, (u, v) => { const k = (e === (f > 0 ? 1 : 0) ? 1 - u : u) * f; return [e ? x1 + 1 + 5 * v : x0 - 1 - 5 * v, h1 - lut * zb * Math.abs(k) * .96 - v * 19 + 1, z + k * zb * .96]; }, (u, v) => [u * zb / 150 + e * .3, 1 - v]), m);
+      M(natet(Math.max(8, Math.round(24 * fin)), 10, (u, v) => { const a = (v - .5) * 2, x = lerp(x0 - 6, x1 + 6, u); return [x, h1 + 5.5 - Math.abs(a) * 15 * (.35 + .65 * lut) + 1.2 * Math.sin(x * .5) * Math.abs(a), z + a * 15]; }, (u, v) => [u * L / 150, v < .5 ? 1 - Math.abs(v - .5) * 1.7 : 1 - Math.abs(v - .5) * 1.7]), m);
+      for (let x = x0 + 10; x < x1; x += 26) D.slang([[x, h1 - 6 * lut, z - 13], [x, h1 + 6, z], [x, h1 - 6 * lut, z + 13]], 1, mat('rep'), 10);
+    },
+    // en fjäder: rot i (x, h, z), längd L, bredd b, v = lutning i sidled, lut = lutning bakåt
+    fjader(x, h, z, L, b, v, lut, m, skaft = mat('malat', 0xf2ead0)) {
+      const p = (k, t) => { const l = L * k, q = l * (1 - .12 * k); return [x - Math.sin(lut) * l * Math.cos(v) - 6 * k * k, h + Math.cos(lut) * Math.cos(v) * q + t * -Math.sin(v), z + Math.sin(v) * q + t * Math.cos(v)]; };
+      const o = M(natet(4, 14, (u, k) => p(k, (u - .5) * b * Math.sin(Math.PI * Math.min(1, .12 + k * .9)) ** .7)), m); o.material.side = THREE.DoubleSide; D.slang([p(0, 0), p(.5, 0), p(.92, 0)], b * .05 + .25, skaft, 10);
+    },
+    // något som hänger på utsidan av skrovet: t = var på relingen (0 bak, .5 fören), h = höjd, ut = cm utanför kanten. I f är z utåt
+    utanpa(t, h, ut, f) { const K = bat.K, n = K.length, p = K[((Math.round(t * n) % n) + n) % n]; return D.grupp(f, { x: p.x + p.nx * ut, h: h + p.lyft * 100, z: p.z + p.nz * ut, r: Math.atan2(p.nx, p.nz) }); },
     // en hoprullad tross
     tross(x, h, z, R, varv = 3, m = mat('rep')) { for (let i = 0; i < varv; i++) D.ring(x, h + 1.5 + i * 2.6, z, R - (i % 2) * 1.6, 1.7, m); D.ring(x, h + 1.4, z, R * .6, 1.6, m); },
     // boj: en boll med ögla

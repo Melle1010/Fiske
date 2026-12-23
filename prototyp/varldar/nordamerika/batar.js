@@ -109,7 +109,7 @@ VARLD.lagg('nordamerika', { batar: [
         D.lada(-70.5, -67.6, 38, 96, -13, 13, ek, 1.5); D.lada(-68, -66.6, 62, 90, -8, 8, ruta, 1); D.klot(-66.4, 58, 9, 1.6, guld);
         // räcket på övre däcket, stolpar med snickarglädje, och trappan
         D.racke([[-146, -58], [-70, -58], [-64, -48], [-64, 48], [-70, 58], [-146, 58]], 113, 136, vit, { mellan: 13, r: 1, rader: 2, topp: rott, rt: 1.8 });
-        for (const s of [-1, 1]) for (const x of [-56, -154]) { D.ror([x + 2, 36, s * 70], [x + 2, 106, s * 70], 2.3, undefined, vit, 10); for (const k of [-1, 1]) D.slang([[x + 2, 84, s * 70], [x + 2 + k * 3, 97, s * 70], [x + 2 + k * 14, 105, s * 70]], 1.3, vit, 10); }
+        for (const s of [-1, 1]) for (const x of [-56, -154]) { D.ror([x + 2, 36, s * 70], [x + 2, 106, s * 70], 2.3, undefined, vit, 10); for (const k of [x > -100 ? -1 : 1]) D.slang([[x + 2, 84, s * 70], [x + 2 + k * 3, 97, s * 70], [x + 2 + k * 14, 105, s * 70]], 1.3, vit, 10); }
         // styrhytten högst upp, med spetsigt tak
         D.platta(D.rundad(-126, -92, -20, 20, 6), 212, 37, vit, 1.5); for (const s of [-1, 1]) D.fonster(s > 0 ? [-124, 20] : [-94, -20], s > 0 ? [-94, 20] : [-124, -20], 188, 206, 2, { ...ram, mellan: 4, karm: 1.6 }); D.fonster([-92, 17], [-92, -17], 188, 206, 2, { ...ram, mellan: 4, karm: 1.6 });
         D.svarv(-109, 212, 0, [[29, 0], [29, 3], [22, 7], [11, 15], [3, 24], [0, 25]], rod, 8); D.klot(-109, 239, 0, 3.4, guld);

@@ -2,7 +2,8 @@
 // spelens anslutningar. Klockan är låtsas, så att en timme går på några sekunder.
 //   const S = await server({ somna: true });  const a = await S.anslut({ varld: 'afrika', ip: '1.2.3.4' }); a.sag([x, y, 0, 0, 0, 'traeka']); await S.ga(5000); a.hort
 // somna: objekten tappar sitt minne så fort de får, som på riktigt efter några sekunder. Allt måste då gå att läsa tillbaka.
-// S.kostar(): vad som skulle ha räknats av gratisnivån. Raderna räknas som Cloudflare gör: varje ändrad rad, och en till för varje index som ändras.
+// S.kostar(): vad som skulle ha räknats av gratisnivån. Raderna räknas som Cloudflare gör (jämfört med rowsWritten i wrangler dev): varje ändrad rad, och en till
+// för varje index som ändras.
 import { registerHooks } from 'node:module';
 import { DatabaseSync } from 'node:sqlite';
 registerHooks({
@@ -45,7 +46,7 @@ export async function server({ somna = false, start = Date.parse('2026-12-23T12:
     const sql = {
       databaseSize: 0, exec(q, ...v) {
         const innan = andrade(), rader = db.prepare(q).all(...v), n = andrade() - innan, tabell = (q.match(/^\s*(?:INSERT(?: OR REPLACE)? INTO|UPDATE|DELETE FROM)\s+(\w+)/i) || [])[1];
-        if (tabell && n) { index[tabell] ??= db.prepare('SELECT COUNT(*) AS n FROM pragma_index_list(?) WHERE origin <> \'pk\'').get(tabell).n; skriv(n * (1 + (/^\s*UPDATE/i.test(q) ? Math.min(1, index[tabell]) : index[tabell]))); }
+        if (tabell && n) { index[tabell] ??= db.prepare('SELECT COUNT(*) AS n FROM pragma_index_list(?) WHERE origin <> \'pk\'').get(tabell).n; skriv(n * (1 + (/^\s*UPDATE/i.test(q) ? Math.min(1, index[tabell]) : index[tabell]))); if (/^\s*INSERT/i.test(q) && ['spelare', 'logg'].includes(tabell)) skriv(n); }      // AUTOINCREMENT räknar i en egen tabell
         o.kostar.lasta += rader.length; const ut = rader.map(r => ({ ...r })); return { toArray: () => ut, one: () => ut[0], [Symbol.iterator]: () => ut[Symbol.iterator]() };
       },
     };

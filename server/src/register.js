@@ -55,10 +55,17 @@ export class Register {
     const [r] = this.alla('SELECT senast FROM spelare ORDER BY senast LIMIT 1'); return r ? r.senast + GLOM : null;
   }
   tolka(r) { return r ? { nr: r.nr, namn: r.namn, forst: r.forst, senast: r.senast, kort: JSON.parse(r.kort), stor: JSON.parse(r.stor), admin: { gavor: [], fatt: [], ...JSON.parse(r.admin) }, sparadT: r.senast } : null; }
-  hamta(nr) { return this.inne.get(nr) || this.tolka(this.alla('SELECT * FROM spelare WHERE nr = ?', nr)[0]); }
+  hamta(nr) {
+    const har = this.inne.get(nr) || (this.vantar && this.vantar.last.get(nr)); if (har) return har;
+    const p = this.tolka(this.alla('SELECT * FROM spelare WHERE nr = ?', nr)[0]); if (p && this.vantar) this.vantar.last.set(nr, p); return p;
+  }
   spara(p, nu) {
-    p.sparadT = nu;
+    if (this.vantar) { this.vantar.spara.add(p); return; } p.sparadT = nu;
     this.sql.exec('UPDATE spelare SET namn = ?, senast = ?, kort = ?, stor = ?, admin = ? WHERE nr = ?', p.namn, p.senast, JSON.stringify(p.kort), JSON.stringify(p.stor), JSON.stringify(p.admin), p.nr);
+  }
+  // gör flera saker med en spelare men skriver raden bara en gång, efteråt. Efteråt är inget kvar bara i minnet: objektet kan somna när som helst
+  samlat(fn, nu) {
+    this.vantar = { last: new Map(), spara: new Set() }; try { return fn(); } finally { const { spara } = this.vantar; this.vantar = null; for (const p of spara) this.spara(p, nu); }
   }
   logga(text, spelare, nu) {
     this.sql.exec('INSERT INTO logg (t, spelare, text) VALUES (?, ?, ?)', nu, spelare, text);

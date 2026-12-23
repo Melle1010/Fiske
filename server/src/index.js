@@ -60,7 +60,7 @@ const TAKT = 250;                 // ändringar samlas ihop och skickas högst s
 const TAKT_FARD = 1000;           // åker någon rakt fram räknas det ändå om så här ofta vilka som är nära varandra
 const HOR_AV = 120e3;              // så ofta hör spelet minst något om guld- och diamantplatserna. Efter fem tysta minuter gör det egna (platser.js)
 const TAKT_BOTTAR = 2000;         // så ofta räknas bottarna fram när ingen är nära dem
-const SPARA_BOTTAR = 300000;      // det som händer bland bottarna skrivs ner i dagboken så här ofta, och när den sista spelaren går
+const SPARA_BOTTAR = 900000;      // det som händer bland bottarna skrivs ner i dagboken så här ofta, när den sista spelaren går och när dashboarden öppnas
 const GISSA_MAX = 6;              // sekunder en båt räknas framåt utan nya besked
 const TYST_MAX = 90000;           // inga livstecken på så här länge: telefonen är borta
 const TAK = 20, PER_SEK = 5;      // högst 20 meddelanden i en klump och 5 per sekund i längden
@@ -235,8 +235,11 @@ export class Varld extends DurableObject {
     if (svar.ofta && b.v2) sag(ws, { ofta: OFTA });
   }
   // I Nordens objekt: en rapport från ett spel i en av världarna. Ger { nr, dold, gavor, dagbok, stangd, ofta }
-  rapporten(varld, { nr, m, nat, plats, ses, mer }) {
-    const R = this.reg, nu = Date.now(), svar = {}; if (!R || !finns(varld)) return svar;
+  rapporten(varld, r) {
+    const R = this.reg; if (!R || !finns(varld)) return {}; const nu = Date.now(); return r.mer ? R.samlat(() => this.lasRapport(R, varld, r, nu), nu) : this.lasRapport(R, varld, r, nu);
+  }
+  lasRapport(R, varld, { nr, m, nat, plats, ses, mer }, nu) {
+    const svar = {};
     if (m.fatt && nr) R.fatt(nr, m.fatt, nu);      // är anslutningen ny vet vi inte vem det är förrän rapporten är läst
     if (m.dagbok && nr) svar.dagbok = R.handelser(nr, m.dagbok, nu);
     if (!m.jag) return svar;
@@ -245,6 +248,7 @@ export class Varld extends DurableObject {
     Object.assign(svar, { nr: p.nr, dold: !!p.admin.dold, ofta: nu - this.tittar < 60e3 });
     if (nr !== p.nr) { R.kom(p, nu); if (m.fatt && !nr) R.fatt(p.nr, m.fatt, nu); if (m.dagbok && !nr) svar.dagbok = R.handelser(p.nr, m.dagbok, nu); svar.gavor = R.attGe(p); }
     else if (mer) svar.gavor = R.attGe(p);      // om någon inte kom fram förra gången
+    if (mer) R.spara(p, nu);
     return svar;
   }
   // I Nordens objekt: någon har gått. varlden = { rader (det som har hänt bland bottarna), antal }, om det var den sista i världen
@@ -273,17 +277,19 @@ export class Varld extends DurableObject {
   // I Nordens objekt: hur det är i de andra världarna, till dashboarden. valt = den som visas (får veta allt även när den sover), k = ett kommando till den
   async fragaVarldarna(valt, k) {
     const nu = Date.now(), vakna = Object.keys(this.varldarna).filter(id => finns(id) && this.varldarna[id].vaken), ofta = nu - this.tittar > 45e3; this.tittar = nu;
-    if (ofta) for (const [ws] of this.nya()) sag(ws, { ofta: OFTA });
+    if (ofta) this.bottlogg(this.nagonTittar(nu), nu);
     this.andra = new Map((await Promise.all([...new Set([...vakna, ...(valt ? [valt] : [])])].map(async id => {
-      try { const a = await this.env.VARLD.getByName(objekt(id), HAR).laget(id, { k, med: id === valt, ofta, gemensamt: id === valt && !vakna.includes(id) ? gemensamt(this.val) : null }); if (!a.vaken && vakna.includes(id)) this.vakna(id, false, a); return [id, a]; }
+      try { const a = await this.env.VARLD.getByName(objekt(id), HAR).laget(id, { k, med: id === valt, ofta, gemensamt: id === valt && !vakna.includes(id) ? gemensamt(this.val) : null }); if (!a.vaken && vakna.includes(id)) this.vakna(id, false, a); this.bottlogg(a.rader, nu); return [id, a]; }
       catch (e) { console.error(e); return null; }
     }))).filter(Boolean));
   }
+  // Dashboarden har öppnats: spelen berättar oftare en stund. Ger det som har hänt bland bottarna, så att loggen är ny
+  nagonTittar(nu) { for (const [ws] of this.nya()) sag(ws, { ofta: OFTA }); this.seTill(nu); if (!this.film) return []; const rader = this.film.hamtaRader(nu); this.sparaFilmen(); return rader; }
   // I en annan värld: vilka som är inne, och bottarna och platserna om den är vald i dashboarden (med)
   async laget(id, { k, med, ofta, gemensamt }) {
     await this.bli(id); if (gemensamt) this.val = { ...this.val, ...gemensamt };
-    const ut = med ? await iVarlden(this, k) : {}, nu = Date.now(); if (ofta) for (const [ws] of this.nya()) sag(ws, { ofta: OFTA });
-    return { ...ut, spelare: spelarnaNu(this, nu), vaken: this.nagonInne(), ...this.antalen() };
+    const ut = med ? await iVarlden(this, k) : {}, nu = Date.now(), rader = ofta ? this.nagonTittar(nu) : [];
+    return { ...ut, rader, spelare: spelarnaNu(this, nu), vaken: this.nagonInne(), ...this.antalen() };
   }
   // hur många bottar världen har, och hur många av dem som inte är avstängda
   antalen() { const l = bottlista(this.val, this.V); return { antal: l.length, pa: l.filter(B => !B.av).length }; }
@@ -363,7 +369,6 @@ export class Varld extends DurableObject {
     const nu = Date.now(); this.larm = null;
     if (this.hemma && stada(this.val, nu)) await this.ctx.storage.put('skotsel', this.val);
     this.gallra(nu); this.seTill(nu);
-    if (this.film && this.film.rader.length && nu - this.film.radT > SPARA_BOTTAR) this.bakom(this.tillNorden('bottlogg', this.film.hamtaRader(nu), nu));
     await this.stallKlockan(); await this.hunnit();
   }
 
@@ -380,9 +385,11 @@ export class Varld extends DurableObject {
       else { const skickat = this.bottarSparade && this.bottarSparade.film ? this.bottarSparade.film.till : 0; this.film = new Filmare(this.bottarSparade, nu, this.val, this.V); hel = !this.film.mitt; nya = this.film.filmer.filter(f => hel || f.till > skickat); }
       if (!nya.length) return;
       const tittar = this.nya().filter(([, b]) => b !== ny); if (hel) this.skickaFilm(tittar, nu); else for (const f of nya) this.skickaFilm(tittar, nu, f);
-      this.sparaFilmen(); this.bakom(this.stallKlockan());
+      if (nu - this.film.radT > SPARA_BOTTAR) this.skrivBottlogg(nu); this.sparaFilmen(); this.bakom(this.stallKlockan());
     } catch (e) { console.error(e); this.film = null; this.utanBottar = true; }
   }
+  // det som har hänt bland bottarna, till registret. Läget måste sparas efteråt, annars skrivs samma sak en gång till när objektet har sovit
+  skrivBottlogg(nu) { const rader = this.film.hamtaRader(nu); if (rader.length) this.bakom(this.tillNorden('bottlogg', rader, nu)); }
   sparaFilmen() { this.bottarSparade = this.film.spara(); this.bakom(this.ctx.storage.put('bottar', structuredClone(this.bottarSparade))); }
   // Den sista har gått: bottarna sparas där de är. Ger det som Norden ska veta, eller null om de inte var igång
   stanna(nu) {

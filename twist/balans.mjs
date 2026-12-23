@@ -1,0 +1,27 @@
+// Hur mycket tjänar man på världens eget påhitt? Räknar ut vad ett kast är värt i varje område, med och utan vandringen (Nordamerika) eller frukten (Amazonas).
+// vikt flyttar bara chansen mellan arterna, så det som ändras är artens grundpris (ART_RAR i app.js). Allt annat (storlek, utseende, ursprung, områdets värde) är detsamma.
+// Räknar för tre spelare i varje område: med sämsta spöet, med det man brukar ha där, och med det bästa. Kör:  node twist/balans.mjs [värld]
+import fs from 'fs'; import vm from 'vm'; import path from 'path'; import { fileURLToPath } from 'url';
+const rot = path.join(path.dirname(fileURLToPath(import.meta.url)), '../prototyp'), las = f => fs.readFileSync(path.join(rot, f), 'utf8');
+export function ladda(varld) {
+  const data = {}, window = { VARLD: { data, lagg: (id, d) => Object.assign(data, d) } }, c = vm.createContext({ window, VARLD: window.VARLD, console }); for (const f of ['arter', 'karta', 'utrustning', 'twist']) vm.runInContext(las(`varldar/${varld}/${f}.js`), c, { filename: `${varld}/${f}.js` }); vm.runInContext(las('sallsynt.js'), c); return { data, TWIST: window.TWIST, Sallsynt: window.Sallsynt };
+}
+const PRIS = Object.fromEntries([...las('app.js').match(/const ART_RAR = \{([\s\S]*?)\n\};/)[1].matchAll(/(\w): \{[^}]*?\bp: (\d+)/g)].map(m => [m[1], +m[2]])), VIKT = Function('return ' + las('karta.js').match(/const VIKT = (\{[^}]*\})/)[1])();
+const KAST = napp => .7 + .55 + 4.75 / napp + .9 + 1.8 + 2 + 3.1;      // sekunder för ett kast, som kastTid i balans/simulera.js
+export function rakna(varld) {
+  const { data, TWIST, Sallsynt } = ladda(varld), art = Object.fromEntries(data.arter.map(a => [a.id, a])), S = data.utrustning ? data.utrustning.spon : data.spon, B = data.utrustning ? data.utrustning.beten : data.beten, U = { spon: S, beten: B }, max = Math.max(...S.map(s => s.sallsynt)) * Math.max(...B.map(b => b.sallsynt)), ut = [];
+  data.omraden.forEach((o, i) => {
+    const V = TWIST.VANDRINGAR ? TWIST.VANDRINGAR[o.id] : TWIST.TRAD[o.id] && { arter: TWIST.FRUKTATARE, napp: TWIST.NAPP }; if (!V) return; const L = Object.entries(data.fiskar[o.id]), rad = { omrade: o.id, varde: o.varde, med: L.filter(([id]) => V.arter[id]).map(([id]) => id.slice(3)) };
+    const E = (tur, twist) => { const ch = Sallsynt.chans(tur, false, U); let s = 0, n = 0, m = 0; for (const [id, r] of L) { const w = VIKT[r] * (r === 'v' ? 1 : tur * ch(r)) * (twist ? V.arter[id] || 1 : 1); s += w; n += w * PRIS[art[id].r]; if (V.arter[id]) m += w; } return [n / s, m / s]; };
+    const brukar = max ** (i / (data.omraden.length - 1) * .85), napp = 1 / (1 - .55 * i / (data.omraden.length - 1));
+    for (const [namn, tur] of [['samst', 1], ['brukar', brukar], ['bast', max]]) { const [a, fa] = E(tur, false), [b, fb] = E(tur, true); rad[namn] = { kast: b / a, minut: b / a * KAST(napp) / KAST(napp * V.napp), andel: [fa, fb], kr: a * o.varde }; } ut.push(rad);
+  }); return { ut, TWIST, data };
+}
+if (process.argv[1] === fileURLToPath(import.meta.url)) for (const v of process.argv[2] ? [process.argv[2]] : ['nordamerika', 'amazonas']) {
+  const { ut, TWIST } = rakna(v), pr = x => ((x - 1) * 100).toFixed(1).padStart(6) + ' %'; console.log(`\n${v}: så mycket mer är ett kast värt i ${v === 'nordamerika' ? 'vandringen' : 'frukten'} (sämsta utrustningen / den man brukar ha / bästa), per minut, och de arternas andel av fångsten`);
+  for (const r of ut) console.log(r.omrade.padEnd(15), pr(r.samst.kast), pr(r.brukar.kast), pr(r.bast.kast), ' per minut', pr(r.brukar.minut), ' andel', r.brukar.andel.map(a => Math.round(a * 100) + ' %').join(' till '), ' ', r.med.join(' '));
+  if (TWIST.VANDRINGAR) {      // hur mycket det blir totalt för den som alltid åker till vandringen när det lönar sig
+    const N = ut.length, tid = .8, resa = 1.6, P = TWIST.PASS / 6e4; console.log('\ntotalt för den som har öppnat så här många områden och alltid åker till vandringen när det lönar sig (upptäcker den efter en minut i samma område, två och en halv annars, och åker tillbaka):');
+    for (let k = 0; k < N; k++) { const hem = ut.slice(0, k + 1).reduce((a, b) => b.varde * b.brukar.kr / b.varde > a.brukar.kr ? b : a), bas = hem.brukar.kr; let s = 0; for (let j = 0; j <= k; j++) { const r = ut[j], del = TWIST.VANDRINGAR[r.omrade].ofta / TWIST.VARV, bort = r !== hem, mot = Math.max(0, 7.4 - (bort ? 2.5 : 1)) / P, vinst = r.brukar.kr / bas * r.brukar.minut - 1 - (bort ? resa * 2 / (mot * P) : 0); if (vinst > 0) s += del * mot * tid * vinst; } console.log(String(k + 1).padStart(2), hem.omrade.padEnd(15), '+' + (s * 100).toFixed(1) + ' %'); }
+  } else for (const andel of [.4, .6, .8]) console.log(`ligger man under träden ${andel * 100} % av tiden blir det +${(ut.reduce((s, r) => s + (r.brukar.minut - 1), 0) / ut.length * andel * 100).toFixed(1)} % i snitt i de tio områdena som har fruktträd`);
+}

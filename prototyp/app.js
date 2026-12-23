@@ -118,7 +118,7 @@ const LJ = window.LJUD || {};
 
 // ================= PARTIKLAR =================
 const cv = $('#fx'), cx = cv.getContext('2d');
-let P = [], loopar = false, dpr = 1;
+let P = [], loopar = false, dpr = 1, ritadP = 0;
 cv.style.display = 'none';   // syns bara medan det finns partiklar: ett tomt lager över hela skärmen kostar också på mobiler
 function anpassa() { dpr = Math.min(2, devicePixelRatio || 1); cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; }
 anpassa(); addEventListener('resize', anpassa);
@@ -132,15 +132,30 @@ function burst(x, y, n, o = {}) {
     P.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - (o.upp || 0), g: o.g ?? 0.22, liv: 0, max: (o.liv || 70) * (0.7 + Math.random() * 0.6),
       c: f[(Math.random() * f.length) | 0], form: o.form || 'konf', st: (o.st || 8) * (0.6 + Math.random() * 0.8), rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.4, drag: o.drag ?? 0.985 });
   }
-  if (!loopar) { loopar = true; cv.style.display = ''; requestAnimationFrame(rita); }
+  if (!loopar) { loopar = true; ritadP = 0; cv.style.display = ''; requestAnimationFrame(rita); }
 }
-function rita() {
+// mynten är tre ellipser. Dem är det tungt att räkna fram för varje mynt i varje bildruta, så de ritas en gång i tre bredder och trycks sedan ihop
+const MYNTR = 14, MYNTB = [.22, .5, 1]; let myntB = null;
+function myntbild(w, st) {
+  if (!myntB || myntB.dpr !== dpr) {
+    myntB = MYNTB.map(b => {
+      const c = document.createElement('canvas'), x = c.getContext('2d'), r = MYNTR, w = r * b; c.b = 2 * w + 2; c.h = 2 * r + 6; c.width = Math.ceil(c.b * dpr); c.height = Math.ceil(c.h * dpr); c.r = w;
+      x.scale(c.width / c.b, c.height / c.h); x.translate(c.b / 2, c.h / 2);
+      for (const [f, cx0, cy0, rx, ry] of [['#b9851a', 0, 2.1, w, r], ['#f7c948', 0, 0, w, r], ['#fff1a8', -w * .3, -r * .3, w * .3, r * .25]]) { x.fillStyle = f; x.beginPath(); x.ellipse(cx0, cy0, rx, ry, 0, 0, 7); x.fill(); }
+      return c;
+    }); myntB.dpr = dpr;
+  }
+  return myntB[w <= st * MYNTB[0] ? 0 : w <= st * MYNTB[1] ? 1 : 2];
+}
+function rita(nu) {
+  // k = hur många sextiondels sekunder som har gått: tappar telefonen bildrutor går det inte i slow motion
+  const k = ritadP ? Math.max(0, Math.min(3, (nu - ritadP) * .06)) : 1; ritadP = nu;
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
   cx.clearRect(0, 0, innerWidth, innerHeight);
   P = P.filter(p => p.liv < p.max);
   for (const p of P) {
-    p.liv++; p.vx *= p.drag; p.vy = p.vy * p.drag + p.g; p.x += p.vx; p.y += p.vy; p.rot += p.vr;
-    const a = Math.min(1, (p.max - p.liv) / 20);
+    const d = p.drag ** k; p.liv += k; p.vx *= d; p.vy = p.vy * d + p.g * k; p.x += p.vx * k; p.y += p.vy * k; p.rot += p.vr * k;
+    const a = Math.max(0, Math.min(1, (p.max - p.liv) / 20));
     cx.globalAlpha = a; cx.save(); cx.translate(p.x, p.y); cx.rotate(p.rot);
     if (p.form === 'konf') { cx.fillStyle = p.c; cx.fillRect(-p.st / 2, -p.st / 4, p.st, p.st / 2 * (0.4 + Math.abs(Math.cos(p.rot * 2)))); }
     else if (p.form === 'gnista') { cx.globalCompositeOperation = 'lighter'; cx.fillStyle = p.c; cx.beginPath(); cx.arc(0, 0, p.st / 2, 0, 7); cx.fill(); }
@@ -149,10 +164,8 @@ function rita() {
       for (let i = 0; i < 8; i++) { const rr = i % 2 ? r * 0.28 : r; const aa = i * Math.PI / 4; cx.lineTo(Math.cos(aa) * rr, Math.sin(aa) * rr); }
       cx.fill();
     } else if (p.form === 'mynt') {
-      const w = Math.abs(Math.cos(p.rot * 1.5)) * p.st + 1;
-      cx.fillStyle = '#b9851a'; cx.beginPath(); cx.ellipse(0, 1.5, w, p.st, 0, 0, 7); cx.fill();
-      cx.fillStyle = '#f7c948'; cx.beginPath(); cx.ellipse(0, 0, w, p.st, 0, 0, 7); cx.fill();
-      cx.fillStyle = '#fff1a8'; cx.beginPath(); cx.ellipse(-w * 0.3, -p.st * 0.3, w * 0.3, p.st * 0.25, 0, 0, 7); cx.fill();
+      const w = Math.abs(Math.cos(p.rot * 1.5)) * p.st + 1, b = myntbild(w, p.st), sx = w / b.r, sy = p.st / MYNTR;
+      cx.drawImage(b, -b.b / 2 * sx, -b.h / 2 * sy, b.b * sx, b.h * sy);
     } else if (p.form === 'droppe') { cx.fillStyle = p.c; cx.beginPath(); cx.arc(0, 0, p.st / 2, 0, 7); cx.fill(); }
     cx.restore(); cx.globalCompositeOperation = 'source-over';
   }
@@ -1198,7 +1211,7 @@ function likadanFisk([sp, storlek, look, orig, kg, pris], boss, niva) {
   if (!kandFisk({ sp, storlek, look, orig }) || !(kg > 0) || !(pris > 0)) return null;
   return { ...skapaFisk(sp, storlek, look, orig), kg, pris, ...(boss && window.Boss && window.Boss.BOSSAR[boss] && { boss, ...(niva > 1 && window.Boss.NIVAER[niva] && { bossNiva: niva }) }) };
 }
-window.SPEL = { get S() { return S; }, spara, geFisk, likadanFisk, saljEffekt, tappaEffekt, fiskbild, fiskFil, fiskNamn, chips, postKlass, lookKlass: id => klassAv(UT, id), lookStil: id => (UT[id] || {}).stil, ritaPengar, ritaHink, ritaAllt, visaArt, toast, kr, vikt, esc, SP, LJ, burst, centrum, passa };
+window.SPEL = { get S() { return S; }, spara, geFisk, likadanFisk, saljEffekt, tappaEffekt, fiskbild, fiskFil, fiskNamn, chips, postKlass, lookKlass: id => klassAv(UT, id), lookStil: id => (UT[id] || {}).stil, ritaPengar, ritaHink, ritaAllt, visaArt, toast, kr, vikt, esc, SP, LJ, burst, get sprakar() { return loopar; }, centrum, passa };
 
 ritaAllt();
 }

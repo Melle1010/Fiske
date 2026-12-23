@@ -238,7 +238,8 @@ Färgerna, strålarna och konfettin på fångstkortet visar hur sällsynt fisken
 - Gränserna är `GRANS` högst upp i `varde.js`. Högen växer steglöst mellan dem, så en dyrare fisk ger alltid minst lika hög hög.
 - Högen följer talet som står i prisrutan (`.vtal`) medan det räknas upp, och finalen kommer när talet når priset. Knapparna går att trycka på hela tiden.
 - Inget sparas, och priserna är desamma som förut.
-- `node test/varde.js` provar gränserna, knapparna, vridning av skärmen och att inget blir kvar (behöver Playwright).
+- Så här hålls den snabb: se "Prestanda". Film med före och efter: `pengahog/utan-lagg.mp4`.
+- `node test/varde.js` provar gränserna, knapparna, vridning av skärmen, att 3D-vyn vilar medan mynten faller och att inget blir kvar (behöver Playwright).
 
 ## Liveevent
 
@@ -413,4 +414,6 @@ Båtvyn ser ut som ett flygfoto av samma värld som 3D-vyn. Allt är bara utseen
 - `prototyp/tre.js` är three.js med bara de delar som används. Använder `pov3d.js` något nytt ur `THREE`: kör `sh prototyp/verktyg/bygg_tre.sh`.
 - `prototyp/stod.js` lägger till sådant som saknas i äldre webbläsare (t.ex. iOS 15).
 - Akvariet: det som rör sig flyttas med `transform` i egna lager, och filter ligger innanför på sådant som står still. Medan man rullar pausas korteffekterna (klassen `rullar`).
+- Fångstkortet: bakom det suddiga ritas båtvyn eller 3D-vyn bara ungefär 20 gånger per sekund, och inte alls medan mynt faller eller konfetti sprakar (`bakomKort()` i `prototyp/bat.js`). En enda bild av 3D-vyn kan ta längre tid än två bildrutor på en telefon, så annars hackar det som rör sig framför. Lägger du till något nytt som rör sig mycket på kortet: låt `bakomKort()` känna till det.
+- Mynten ritas från färdiga små bilder, aldrig som former i varje bildruta. Landade mynt läggs in i högen 24 åt gången, för högens bild är stor och måste skickas om till skärmen varje gång den ändras.
 - Flikarnas bakgrund ligger i `html::before`. Använd inte `background-attachment: fixed`, för då ritas hela sidan om när man rullar.

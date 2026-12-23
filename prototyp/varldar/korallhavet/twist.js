@@ -59,9 +59,9 @@ function vikterna(om, d, q, natt) {
 // Havet är delat i rutor med tre platser i varje. På varje plats simmar ett djur runt i några minuter och tonas sedan bort, och ett nytt kommer. krav = så långt ner måste
 // spöet nå för att man ska se det (annars syns bara några prickar), plats = så långt bort i världen måste man vara (områdets nummer, 0-15)
 const SORT = [
-  { n: 'moln', krav: 0, omr: 0, antal: 3 }, { n: 'stim', krav: 0, omr: 0, antal: 3, bild: 'lykta', av: 11 }, { n: 'manet', krav: 0, omr: 0, antal: 3, k: 1 }, { n: 'band', krav: .05, omr: 0, antal: 2, av: 30 }, { n: 'stim', krav: .12, omr: 4, antal: 2, bild: 'yxfisk', av: 13 },
+  { n: 'moln', krav: 0, omr: 0, antal: 3 }, { n: 'stim', krav: 0, omr: 0, antal: 3, bild: 'lykta', av: 10 }, { n: 'manet', krav: 0, omr: 0, antal: 3, k: 1 }, { n: 'band', krav: .05, omr: 0, antal: 2, av: 30 }, { n: 'stim', krav: .12, omr: 4, antal: 2, bild: 'yxfisk', av: 11 },
   { n: 'manet', krav: .2, omr: 5, antal: 1, k: 1.9 }, { n: 'fisk', krav: .2, omr: 3, antal: 2, bild: 'blackfisk', k: .85 }, { n: 'fisk', krav: .4, omr: 8, antal: 2, bild: 'huggorm', k: 1 }, { n: 'fisk', krav: .5, omr: 9, antal: 2, bild: 'drakfisk', k: 1.05 },
-  { n: 'fisk', krav: .55, omr: 11, antal: 2, bild: 'marulk', k: .95 }, { n: 'band', krav: .6, omr: 9, antal: 2, av: 54 }, { n: 'fisk', krav: .8, omr: 12, antal: 1, bild: 'blackfisk', k: 2.1 },
+  { n: 'fisk', krav: .55, omr: 11, antal: 2, bild: 'marulk', k: .95 }, { n: 'band', krav: .6, omr: 9, antal: 2, av: 46 }, { n: 'fisk', krav: .8, omr: 12, antal: 1, bild: 'blackfisk', k: 2.1 },
 ];
 const RUTA = 1350, LIV = 210, djuren = new Map();
 const valj = SORT.map((_, i) => i).flatMap(i => Array(SORT[i].antal).fill(i));      // vanligare djur ligger flera gånger i listan
@@ -83,12 +83,13 @@ function bild(ctx, namn, i, x, y, h, k, a) { if (a < .012) return; const A = ARK
 function prick(ctx, x, y, r, a) { if (a < .015) return; const [sx, sy] = ARK.prick[2]; ctx.globalAlpha = min(1, a); ctx.drawImage(ark, sx, sy, 32, 32, x - r, y - r, r * 2, r * 2); }      // r = hela skenets radie
 const blink = (t, fart, f) => { const u = mod(t * fart + f, 1); return u < .08 ? u / .08 : Math.exp(-(u - .08) * 7); };      // tänds snabbt och slocknar långsamt, som mareld
 
-function ritaMoln(ctx, q, x, y, t, a, n) { for (let i = 0; i < n; i++) { const s = k => slump(q.fro, i, k), b = .16 + .84 * blink(t, .10 + .16 * s(1), s(2)), v = s(3) * TAU + t * .03, r = 210 * Math.sqrt(s(4)); prick(ctx, x + cos(v) * r * 1.3, y + sin(v) * r, 13 + 17 * s(5), a * b); } }
+const tal = q => q.tal || (q.tal = Float32Array.from({ length: 200 }, (_, i) => slump(q.fro, i / 10 | 0, i % 10)));      // djurets egna slumptal, tio för varje prick eller fisk
+function ritaMoln(ctx, q, x, y, t, a, n) { const L = tal(q); for (let i = 0; i < n; i++) { const s = k => L[i * 10 + k], b = .16 + .84 * blink(t, .10 + .16 * s(1), s(2)), v = s(3) * TAU + t * .03, r = 210 * Math.sqrt(s(4)); prick(ctx, x + cos(v) * r * 1.3, y + sin(v) * r, 13 + 17 * s(5), a * b); } }
 function ritaBand(ctx, q, x, y, t, a, n) {      // en kolonimanet: ett långt band av ljus som slingrar sig, med en ljus klocka främst. Ljuset vandrar längs bandet
   const h = rikt(q, t), steg = 21, lat = q.fro % 7; let px = x, py = y, v = h + PI; ctx.setTransform(K, 0, 0, K, ME, MF); ctx.globalAlpha = a * .5; ctx.drawImage(sken, x - 60, y - 60, 120, 120); for (const i of [0, 1, 2]) prick(ctx, x + cos(h + i * 2.1) * 15, y + sin(h + i * 2.1) * 15, 30, a * .9);
   for (let i = 1; i < n; i++) { v = h + PI + .75 * sin(i * .16 - t * .42 + lat) + .35 * sin(i * .37 - t * .3); px += cos(v) * steg; py += sin(v) * steg; const g = .34 + .66 * sstep(.55, 1, .5 + .5 * sin(i * .33 - t * 1.5 + lat)), sida = (i % 2 ? 1 : -1) * 6; prick(ctx, px - sin(v) * sida, py + cos(v) * sida, i % 5 ? 19 : 30, a * g * (1 - .55 * i / n)); }
 }
-function ritaStim(ctx, q, x, y, t, a, sort, n) { const h = rikt(q, t), c = cos(h), s = sin(h); for (let i = 0; i < n; i++) { const r = k => slump(q.fro, i, k), u = (r(1) - .5) * 330 + 22 * sin(t * .5 + r(2) * TAU), v = (r(3) - .5) * 190 + 16 * cos(t * .6 + r(4) * TAU), ll = .55 + .45 * blink(t, .16, r(5)); bild(ctx, sort.bild, floor(mod(t * (1.5 + r(6)) + r(7) * 8, 1) * 8), x + c * u - s * v, y + s * u + c * v, h + .12 * sin(t * .7 + r(8) * 9), .72 + .4 * r(9), a * ll); } }
+function ritaStim(ctx, q, x, y, t, a, sort, n) { const L = tal(q), h = rikt(q, t), c = cos(h), s = sin(h); for (let i = 0; i < n; i++) { const r = k => L[i * 10 + k], u = (r(1) - .5) * 330 + 22 * sin(t * .5 + r(2) * TAU), v = (r(3) - .5) * 190 + 16 * cos(t * .6 + r(4) * TAU), ll = .55 + .45 * blink(t, .16, r(5)); bild(ctx, sort.bild, floor(mod(t * (1.5 + r(6)) + r(7) * 8, 1) * 8), x + c * u - s * v, y + s * u + c * v, h + .12 * sin(t * .7 + r(8) * 9), .72 + .4 * r(9), a * ll); } }
 const HALO = { moln: [0, 0, 0], stim: [250, .34, 1.45], manet: [190, .55, 1], band: [0, 0, 0], fisk: [300, .42, 1.3] };      // skenet runt djuret: [radie, styrka, hur långsträckt]
 function halo(ctx, q, t, a, r, lang, bild) { const [x, y] = plats(q, t), h = rikt(q, t), c = cos(h), s = sin(h); ctx.setTransform(c * K * lang, s * K * lang, -s * K, c * K, K * x + ME, K * y + MF); ctx.globalAlpha = min(1, a); ctx.drawImage(bild, -r, -r, r * 2, r * 2); }
 function ritaDjur(ctx, q, t, a, full) {      // full: når spöet ner till det? Annars syns bara några svaga prickar där det är

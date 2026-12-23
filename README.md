@@ -271,7 +271,7 @@ Eventet `sagofiske` gör det lättare att få en sagofisk på kroken (`LIVE.mer(
 ### Guldrush och Lyckopriser
 
 - **Guldrush** (`guldrush`): ungefär var tredje strand i alla sjöar får en guldplats, och en och annan en diamantplats, så länge eventet varar (`guldrush()` i `prototyp/platser.js`). Stränderna lottas av eventets id, så alla spelare ser samma utan servern. Bottarna åker inte till dem.
-- **Lyckopriser** (`lyckopris`): varje fisk får sin egen bonus, minst 5 % och ibland över 1 000 %. Styrkan är hur mycket det blir i genomsnitt. En guldlapp på fångstkortet visar bonusen (`prototyp/lycka.js`). Är fisken också fångad i regn visas den bonus som gav mest.
+- **Lyckopriser** (`lyckopris`): varje fisk får sin egen bonus, minst 5 % och någon gång dubbelt upp. Styrkan är hur mycket det blir i genomsnitt, 10 till 25 % när eventet kommer av sig självt. En guldlapp på fångstkortet visar bonusen (`prototyp/lycka.js`). Är fisken också fångad i regn visas den bonus som gav mest.
 
 ### Event som kommer av sig själva
 

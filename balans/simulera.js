@@ -71,7 +71,7 @@ function handelse(S) {
 const RUSH = { guld: .7, diamant: .1, akning: 2.5 };
 const medEvent = (pl, e) => { const r = e.guldrush && pl === PL.vanlig ? Math.random() : 1, p = r < RUSH.diamant ? PL.diamant : r < RUSH.diamant + RUSH.guld ? PL.guld : pl, x = v => 1 + (v || 0);
   return { ...p, tur: p.tur * x(e.extratur), storlek: p.storlek * x(e.storfisk), napp: p.napp * x(e.napp), art: x(e.arttur), nyart: x(e.nyaarter), variant: x(e.varianter), bonus: x(e.stjarnfall), pris: x(e.fiskpris) }; };
-const lycka = e => e.lyckopris ? 1 + Math.max(.05, e.lyckopris * ctx.window.Lycka.lott()) : 1;      // varje fisk får sin egen bonus (lycka.js)
+const lycka = e => e.lyckopris ? 1 + ctx.window.Lycka.bonus(e.lyckopris) : 1;      // varje fisk får sin egen bonus (lycka.js)
 const rea = (e, kat) => 1 - (e.allrea || e[kat] || 0);
 
 // dygnet (dygn.js): arterna är olika vanliga olika tider. DYGN=0 räknar utan det

@@ -1,10 +1,10 @@
-// Akvariet i helskärm när man vilar (akvarievila.js). Kör: node test/akvarievila.js [delar]   (behöver Playwright, cirka en halv minut)
+// Akvariet i helskärm när man vilar (akvarievila.js). Kör: node test/akvarievila.js [delar]   (behöver Playwright, cirka två minuter)
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), http = require('http'), assert = require('assert');
 const rot = path.join(__dirname, '..', 'prototyp'), MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', webp: 'image/webp', png: 'image/png' };
 const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')[0].slice(1) || 'index.html'; if (fil === 'live.json') d = '{"event":[]}'; else try { d = fs.readFileSync(path.join(rot, fil)); } catch (e) { s.writeHead(404); s.end(); return; } s.writeHead(200, { 'content-type': MIME[fil.split('.').pop()] || 'application/octet-stream' }); s.end(d); });
 const fisk = (uid, sp, look = 'vanlig', mer = {}) => ({ uid, sp, storlek: 'normal', look, orig: 'vanlig', kg: 2, pris: 1000 + uid, ...mer });
 const SPAR = { pengar: 500, idx: {}, kombo: {}, uid: 50, hink: [fisk(9, 'abborre')], akvKassa: 120.5, akv: [fisk(1, 'gadda'), fisk(2, 'karp', 'guldig', { storlek: 'gigantisk' }), fisk(3, 'al'), fisk(4, 'mort'), fisk(5, 'lax')], utr: { ager: ['bambu', 'mask', 'traeka'], spo: 'bambu', bete: 'mask', bat: 'traeka' } };
-const fel = [];
+const fel = [], stang = s => s.context().close();
 (async () => {
   await new Promise(r => server.listen(0, r)); const wb = await chromium.launch({ args: ['--no-proxy-server', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   async function oppna({ w = 390, h = 844, spar = SPAR, fore = null, lugn = false, flik = 'akvarium' } = {}) {
@@ -33,38 +33,39 @@ const fel = [];
         if (w < 1000) await s.touchscreen.tap(...f); else await s.mouse.click(...f); assert.strictEqual(await lage(s), 'ut'); assert.strictEqual(await s.evaluate(() => las[0].slappt), true);
         lugnt(await mat(30), Math.max(w, h) * .16, `ut ${w}x${h}`); await hemma(s); assert.deepStrictEqual(await s.evaluate(() => [klick, document.querySelector('.vy.aktiv').id]), [[], 'vy-akvarium'], 'det första trycket ska bara väcka');
         await s.click('#flikar [data-v=hinken]'); assert.strictEqual(await s.evaluate(() => document.querySelector('.vy.aktiv').id), 'vy-hinken', 'sedan fungerar knapparna som vanligt');
-        assert.deepStrictEqual(await s.evaluate(() => { const S = JSON.parse(localStorage.getItem('fiske-prototyp-v1')); return [S.akv.length, S.hink.length, S.pengar]; }), [5, 1, 500]); assert(innan > 0); await s.context().close();
+        assert.deepStrictEqual(await s.evaluate(() => { const S = JSON.parse(localStorage.getItem('fiske-prototyp-v1')); return [S.akv.length, S.hink.length, S.pengar]; }), [5, 1, 500]); assert(innan > 0); await stang(s);
       }
     },
     // det som väcker: mus, tangent, rullning. Ett darrande bord gör det inte
     async vacker() {
       const s = await oppna({ w: 1280, h: 720 }); await s.mouse.move(600, 300); await helt(s); await s.mouse.move(603, 302); assert.strictEqual(await lage(s), 'hel', 'ett litet darr väcker inte'); await s.mouse.move(640, 330); assert.strictEqual(await lage(s), 'ut'); await hemma(s);
       await helt(s); await s.keyboard.press('Space'); assert.strictEqual(await lage(s), 'ut'); await hemma(s); await helt(s); await s.mouse.wheel(0, 200); await s.waitForFunction(() => AkvarieVila.lage === 'ut'); await hemma(s);
-      assert.deepStrictEqual(await s.evaluate(() => klick), []); await s.click('.akv-hamta', { force: true }); assert.strictEqual(await s.evaluate(() => klick.length), 1, 'efter en mus eller tangent räknas nästa klick');
+      assert.deepStrictEqual(await s.evaluate(() => klick), []); await s.click('.akv-hamta', { force: true }); assert.strictEqual(await s.evaluate(() => klick.length), 1, 'efter en mus eller tangent räknas nästa klick'); await stang(s);
     },
     // händer inte i en annan flik, med tomt akvarium, medan ett kort är öppet eller medan man håller fingret kvar
     async inte() {
       const nej = async (s, t) => { await s.evaluate(() => { AkvarieVila.efter = 1; }); await s.waitForTimeout(1300); assert.strictEqual(await lage(s), '', t); };
-      await Promise.all([oppna({ flik: 'hinken' }).then(s => nej(s, 'annan flik')), oppna({ spar: { ...SPAR, akv: [] } }).then(s => nej(s, 'tomt akvarium')), oppna().then(async s => { await s.evaluate(() => { const d = document.createElement('div'); d.className = 'skym'; document.getElementById('lager').appendChild(d); }); await nej(s, 'öppet kort'); }),
-        oppna().then(async s => { await s.mouse.move(200, 300); await s.mouse.down(); await nej(s, 'finger på skärmen'); await s.mouse.up(); await vantaIn(s); })]);
+      await Promise.all([oppna({ flik: 'hinken' }).then(s => nej(s, 'annan flik').then(() => stang(s))), oppna({ spar: { ...SPAR, akv: [] } }).then(s => nej(s, 'tomt akvarium').then(() => stang(s))), oppna().then(async s => { await s.evaluate(() => { const d = document.createElement('div'); d.className = 'skym'; document.getElementById('lager').appendChild(d); }); await nej(s, 'öppet kort'); await stang(s); }),
+        oppna().then(async s => { await s.mouse.move(200, 300); await s.mouse.down(); await nej(s, 'finger på skärmen'); await s.mouse.up(); await vantaIn(s); await stang(s); })]);
     },
     // avbryter man mitt i vänder det där det är. Kommer ett kort upp, eller byter spelet flik, går akvariet hem av sig självt
     async avbryt() {
       const s = await oppna(); await vantaIn(s); const kant = () => s.evaluate(() => +document.querySelector('.av-ruta').style.clipPath.match(/[\d.]+(?=px)/g)[2]); await s.evaluate(() => ga(24)); const a = await kant(); await s.touchscreen.tap(200, 400); await s.evaluate(() => ga(1)); const b = await kant(); assert(a > 5 && b > a && b - a < 90, `${a} -> ${b}`); await hemma(s);
       await helt(s); await s.evaluate(() => { const d = document.createElement('div'); d.className = 'skym'; document.getElementById('lager').appendChild(d); }); await s.waitForFunction(() => AkvarieVila.lage === 'ut'); await s.evaluate(() => document.querySelector('.skym').remove()); await hemma(s);
-      await helt(s); await s.evaluate(() => document.querySelector('#flikar [data-v=bat]').click()); await s.evaluate(() => ga(1)); assert.deepStrictEqual(await s.evaluate(() => [AkvarieVila.lage, !!document.getElementById('akvVila')]), ['', false]);
+      await helt(s); await s.evaluate(() => document.querySelector('#flikar [data-v=bat]').click()); await s.evaluate(() => ga(1)); assert.deepStrictEqual(await s.evaluate(() => [AkvarieVila.lage, !!document.getElementById('akvVila')]), ['', false]); await stang(s);
     },
     // vrider man telefonen fyller det ändå skärmen, och har man rullat ner till korten växer det in uppifrån
     async vrida() {
       const s = await oppna(); await s.evaluate(() => { document.body.scrollTop = 1e4; }); await s.waitForTimeout(300); assert(await s.evaluate(() => document.getElementById('akvTank').getBoundingClientRect().bottom < 0), 'tanken är utanför bild'); await helt(s);
-      await s.setViewportSize({ width: 844, height: 390 }); await s.waitForFunction(() => innerWidth === 844); await s.evaluate(() => ga(3)); const m = await s.evaluate(() => { const c = document.getElementById('akvDuk'); return [c.width, c.height, Akvarium.tank.prov.akt.every(q => q.x < 844 && q.y < 390)]; }); assert.deepStrictEqual(m, [844, 390, true]); await s.setViewportSize({ width: 390, height: 844 }); await s.waitForFunction(() => innerWidth === 390); await s.evaluate(() => ga(3)); await s.touchscreen.tap(200, 400); await hemma(s);
+      await s.setViewportSize({ width: 844, height: 390 }); await s.waitForFunction(() => innerWidth === 844); await s.evaluate(() => ga(3)); const m = await s.evaluate(() => { const c = document.getElementById('akvDuk'); return [c.width, c.height, Akvarium.tank.prov.akt.every(q => q.x < 844 && q.y < 390)]; }); assert.deepStrictEqual(m, [844, 390, true]); await s.setViewportSize({ width: 390, height: 844 }); await s.waitForFunction(() => innerWidth === 390); await s.evaluate(() => ga(3)); await s.touchscreen.tap(200, 400); await hemma(s); await stang(s);
     },
     // telefoner utan WebGL, och den som har valt mindre rörelse
     async andra() {
       const utan = () => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...a) { return this.id === 'akvDuk' && /webgl/.test(t) ? null : g.call(this, t, ...a); }; };
-      for (const val of [{ fore: utan }, { lugn: true }]) { const s = await oppna(val); await helt(s); assert.deepStrictEqual(await s.evaluate(() => { const c = document.getElementById('akvDuk'); return [c.width, c.height]; }), [390, 844]); await s.touchscreen.tap(200, 400); await s.evaluate(() => ga(30)); assert.deepStrictEqual(await s.evaluate(() => [AkvarieVila.lage, document.getElementById('akvDuk').parentNode.id]), ['', 'akvTank']); }
+      for (const val of [{ fore: utan }, { lugn: true }]) { const s = await oppna(val); await helt(s); assert.deepStrictEqual(await s.evaluate(() => { const c = document.getElementById('akvDuk'); return [c.width, c.height]; }), [390, 844]); await s.touchscreen.tap(200, 400); await s.evaluate(() => ga(30)); assert.deepStrictEqual(await s.evaluate(() => [AkvarieVila.lage, document.getElementById('akvDuk').parentNode.id]), ['', 'akvTank']); await stang(s); }
     },
   };
-  const vilka = process.argv.slice(2); await Promise.all(Object.keys(kor).filter(k => !vilka.length || vilka.includes(k)).map(k => kor[k]().catch(e => { throw Object.assign(e, { message: k + ': ' + e.message }); })));
+  const vilka = process.argv.slice(2), ko = Object.keys(kor).filter(k => !vilka.length || vilka.includes(k));
+  await Promise.all([0, 1].map(async () => { for (let k; (k = ko.shift());) await kor[k]().catch(e => { throw Object.assign(e, { message: k + ': ' + e.message }); }); }));      // två åt gången, annars räcker inte datorn till
   await wb.close(); server.close(); assert.deepStrictEqual(fel, []); console.log('Akvariet i helskärm fungerar.');
 })().catch(e => { console.error(e); process.exit(1); });

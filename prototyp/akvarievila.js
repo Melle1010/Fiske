@@ -83,8 +83,9 @@ addEventListener('pointerdown', x => { if (x.isPrimary) nere.clear(); nere.add(x
 for (const typ of ['pointerup', 'pointercancel']) addEventListener(typ, x => { nere.delete(x.pointerId); rord = performance.now(); }, { capture: true, passive: true });
 addEventListener('pointermove', x => {
   if (x.pointerType === 'touch') { rord = performance.now(); return; }
-  const nu = performance.now(); if (!mus || nu - mus.t > 1000) { mus = { x: x.screenX, y: x.screenY, t: nu }; return; }
+  const nu = performance.now(); if (!mus) { mus = { x: x.screenX, y: x.screenY, t: nu }; return; }
   if (Math.hypot(x.screenX - mus.x, x.screenY - mus.y) > MUS) { mus = null; const s = sval; ror(); sval = s; }      // musen har inget klick som ska sväljas
+  else if (nu - mus.t > 1000) mus = { x: x.screenX, y: x.screenY, t: nu };
 }, { capture: true, passive: true });
 addEventListener('keydown', x => { const vilar = lage === 'in' || lage === 'hel'; ror(); sval = false; if (vilar && !x.ctrlKey && !x.metaKey && !x.altKey && !/^F\d/.test(x.key)) { x.preventDefault(); x.stopPropagation(); } }, true);
 addEventListener('wheel', x => { if (lage && lage !== 'tona') x.preventDefault(); ror(); sval = false; }, { capture: true, passive: false });

@@ -4,6 +4,7 @@
 //   * Knappen är grå bara medan han vilar, och då räknar den ner. Går det inte att byta av något annat skäl kommer han ändå fram och säger varför.
 //   * Arten är alltid en som lever i en sjö som man har låst upp. Den räknas i indexet, precis som en fångad fisk.
 //   * Allt är klart och sparat redan när man trycker på knappen. Stängs spelet mitt i animationen ligger den nya fisken i hinken.
+//   * Ibland är bytet ett fynd eller en skatt (TUR i bytesregler.js), och det har egna animationer (ger och skatten). Skatten märks inte på strecken längst ner.
 //   * Efter väldigt många byten går han upp i nivå (NIVAER i bytesregler.js), och då spelas en egen animation före bytet (UPPGANG). Inget i spelet får visa att den är på väg.
 // Animationen är fyra delar (DELAR längre ner), och den blir inte likadan två gånger (regi). Ett tryck hoppar till nästa del, och gör man inget spelas
 // alla i rad. Sist kommer fångstkortet (app.js bytt). Bilderna ritas av byte/rita_handlare.py och byte/rita_stand.py.
@@ -20,11 +21,11 @@ const oppnaSjoar = () => (window.OMRADEN || []).filter(o => !window.UPPLASNING |
 function gor() {
   if (R.vilar(S(), Date.now()) || R.nej(S(), hjalp)) return null;
   const H = R.handlare(S()), upp = R.uppgang(H), lista = S().hink.filter(f => R.tar(f, hjalp)), val = R.valj(lista, hjalp, H.niva), { tagna } = val, bort = new Set(tagna.map(f => f.uid)), fore = S().hink, summa = tagna.reduce((s, f) => s + f.pris, 0), perMinut = F.PER_MINUT(window.PROFIL ? window.PROFIL.level : 1);
-  const x = R.fisk(tagna, val.kvot, R.utbud(oppnaSjoar(), SP, T, F.niva), hjalp, lattare() * R.NIVAER[H.niva].finare, sp => !!S().idx[sp]?.orig?.kunglig), ny = F.skapaFisk(x.sp, x.storlek, x.look, x.orig);
+  const x = R.fisk(tagna, val, R.utbud(oppnaSjoar(), SP, T, F.niva), hjalp, lattare() * R.NIVAER[H.niva].finare, sp => !!S().idx[sp]?.orig?.kunglig), ny = F.skapaFisk(x.sp, x.storlek, x.look, x.orig);
   ny.pris = x.pris; ny.omrade = x.omrade; ny.byte = 1;
   S().hink = [ny, ...fore.filter(f => !bort.has(f.uid))]; S().bytesTid = Date.now(); S().bytesVila = R.vila(summa, perMinut); H.poang += R.poang(R.vila(summa * R.farskt(tagna), perMinut));
   const nya = F.registrera(ny, 'byte');      // sparar också spelet
-  if (window.Dagbok) window.Dagbok.skriv('byte', window.Dagbok.fisk(ny), tagna.length, Math.round(summa), nya.art ? 'art' : nya.kombo ? 'kombo' : '', tagna.map(window.Dagbok.fisk));
+  if (window.Dagbok) window.Dagbok.skriv('byte', window.Dagbok.fisk(ny), tagna.length, Math.round(summa), nya.art ? 'art' : nya.kombo ? 'kombo' : '', tagna.map(window.Dagbok.fisk), ...(val.tur ? [val.tur] : []));
   if (upp && window.Dagbok) window.Dagbok.skriv('handlare', upp);
   return { ...val, kvar: fore.filter(f => !bort.has(f.uid)), ny, nya };
 }
@@ -32,7 +33,8 @@ function gor() {
 // ---------------- regin: så att han aldrig gör likadant två gånger ----------------
 // Vad han säger när fisken är framme, efter hur bra bytet blev för spelaren
 const GER = [[.9, ['Så kan det gå!', 'Bättre tur nästa gång!', 'Hehe, tack för affären!', 'Den luktar lite!']], [1.25, ['Varsågod!', 'Den här blir din!', 'Så där, nu är vi kvitt!', 'Hoppas den smakar!']],
-  [1.9, ['Den är du värd!', 'Den sparade jag åt dig!', 'Idag är jag snäll!', 'Den blir du glad åt!']], [Infinity, ['Oj oj oj! Titta på den!', 'Dagens finaste fisk!', 'Den hade jag gömt!', 'Vilken tur du har!']]];
+  [Infinity, ['Den är du värd!', 'Den sparade jag åt dig!', 'Idag är jag snäll!', 'Den blir du glad åt!']]];
+const TURTEXT = { fynd: ['Oj! Vilket fynd!', 'Dagens finaste fisk!', 'Den hade jag gömt!', 'Vilken tur du har!', 'Titta vad jag hittade!'], skatt: ['Oj oj oj! En skatt!', 'Jag tror inte mina ögon!', 'Den har jag aldrig sett!', 'Hurra! Hurra! Hurra!'], ror: ['Vad var det?', 'Den rör sig!', 'Hörde du?', 'Va? Den lever!'] };
 function halsning(humor) {
   const D = window.DYGN, egna = R.NIVAER[R.handlare(S()).sedd].hej, natt = D && (D.tid >= D.SOLNER || D.tid < D.SOLUPP), r = Math.random();
   return r < .12 && natt ? en(['God kväll!', 'Är du också vaken?']) : r < .2 && S().hink.length > 20 ? 'Oj, vad mycket fisk!' : en(egna.length && r > .7 ? egna : humor.hej);
@@ -40,9 +42,9 @@ function halsning(humor) {
 function regi(b) {
   const n = F.niva(b.ny), finast = Math.max(...b.tagna.map(F.niva)), r = Math.random(), bra = b.kvot >= 1.25 || n > finast && b.kvot > 1;
   // hur han skakar: ljuset blir finare för varje gång. Överraskningen: han tror att det är klart, men så hoppar lådan till och ljuset blir ännu finare
-  const steg = [Math.min(n, 1), Math.ceil(n / 2), n], extra = bra && n > 0 && Math.random() < .5; if (extra) steg.splice(1, 2, Math.floor(n / 2), n - 1);
-  return { hej: halsning(b.humor), in: b.humor.id === 'trott' ? 'gasp' : en(['upp', 'upp', 'titt', 'sida']), vink: en([1, 2, 3]), steg: !extra && r < .18 ? steg.slice(1) : steg, extra,
-    kika: Math.random() < (bra || n > 2 ? .4 : .12), angrar: b.tagna.length > 2 && r > .8 ? 'till' : b.kvar.length && r > .62 ? 'inte' : '', ger: en(GER.find(x => b.kvot < x[0])[1]) };
+  const steg = [Math.min(n, 1), Math.ceil(n / 2), n], skatt = b.tur === 'skatt', extra = !skatt && bra && n > 0 && Math.random() < (b.tur ? .65 : .5); if (skatt) steg.splice(0, 3, 0, Math.min(1, n), Math.min(2, n)); /* det finaste avslöjas först i skatten() */ if (extra) steg.splice(1, 2, Math.floor(n / 2), n - 1);
+  return { hej: halsning(b.humor), in: b.humor.id === 'trott' ? 'gasp' : en(['upp', 'upp', 'titt', 'sida']), vink: en([1, 2, 3]), tur: b.tur, steg: !extra && !skatt && r < .18 ? steg.slice(1) : steg, extra,
+    kika: !skatt && Math.random() < (bra || n > 2 ? .4 : .12), angrar: b.tagna.length > 2 && r > .8 ? 'till' : b.kvar.length && r > .62 ? 'inte' : '', ger: en(TURTEXT[b.tur] || GER.find(x => b.kvot < x[0])[1]) };
 }
 
 // ---------------- bilderna ----------------
@@ -66,18 +68,18 @@ let igang = false;
 
 // byte = från gor(), eller { nej } när han bara ska säga varför det inte går
 function scen(byte) {
-  const { tagna = [], kvar = [], ny = null, nej = null, upp = 0 } = byte, delar = nej ? NEJ : upp ? [DELAR[0], ...UPPGANG, ...DELAR.slice(1)] : DELAR, val = nej ? { hej: '', in: en(['upp', 'titt', 'sida']), vink: 0, ...window.Byte.prova } : { ...regi(byte), ...(upp ? { hej: '', in: en(['upp', 'sida']) } : {}), ...window.Byte.prova }, el = document.createElement('div'), n = ny ? F.niva(ny) : 0; el.className = 'byte-scen' + (nej ? ' nej' : ''); el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Fiskhandlaren');
+  const { tagna = [], kvar = [], ny = null, nej = null, upp = 0, tur = '' } = byte, skatt = tur === 'skatt', delar = nej ? NEJ : [DELAR[0], ...(upp ? UPPGANG : []), ...DELAR.slice(1, 3), ...(skatt ? [SKATT] : []), DELAR[3]], val = nej ? { hej: '', in: en(['upp', 'titt', 'sida']), vink: 0, ...window.Byte.prova } : { ...regi(byte), ...(upp ? { hej: '', in: en(['upp', 'sida']) } : {}), ...window.Byte.prova }, el = document.createElement('div'), n = ny ? F.niva(ny) : 0; el.className = 'byte-scen' + (nej ? ' nej' : ''); el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Fiskhandlaren');
   const visade = [...tagna, ...kvar.slice(0, Math.max(0, 14 - tagna.length))].sort(() => Math.random() - .5);      // på disken: alla han tar, och några av dem som blir kvar
   const bild = (namn, klass) => `<img class="${klass}" src="img/byte/${namn}.webp" alt="" draggable="false">`;
-  el.innerHTML = `<div class="bs-allt">${bild('bak', 'bs-bak')}<div class="bs-ljus"></div><div class="bs-stralar"></div>${upp ? '<div class="bs-natt"></div><div class="bs-gloria"></div><div class="bs-pelare"></div><div class="bs-orbar bak"></div>' : ''}
+  el.innerHTML = `<div class="bs-allt">${bild('bak', 'bs-bak')}<div class="bs-ljus"></div><div class="bs-stralar"></div>${upp || skatt ? '<div class="bs-natt"></div><div class="bs-gloria"></div><div class="bs-pelare"></div>' : ''}${upp ? '<div class="bs-orbar bak"></div>' : ''}
     <canvas class="bs-gubbe" width="${BB}" height="${BH}"></canvas>${upp ? `<canvas class="bs-vit" width="${BB}" height="${BH}"></canvas><i class="bs-blank" style="--img:url('img/byte/${fil('stolt', upp)}.webp')"></i>` : ''}
     <div class="bs-disk"></div>
     <div class="bs-lada">${bild('lada-bak', '')}<i class="bs-sken"></i><div class="bs-i"></div>${bild('lada-fram', 'bs-fram')}<i class="bs-springor"></i>${bild('lock', 'bs-lock')}</div>
     <canvas class="bs-hander" width="${BB}" height="${BH}"></canvas>
     <div class="bs-fiskar">${visade.map(f => `<div class="bs-fisk" data-uid="${f.uid}">${SPEL.fiskbild(f, { mini: true })}</div>`).join('')}</div>
     <div class="bs-ny"><i class="bs-glod"></i><i class="bs-form"><b${ny ? ` style="--img:url('${SPEL.fiskFil(ny)}')"` : ''}></b></i></div>
-    ${upp ? '<div class="bs-orbar"></div><i class="bs-ring"></i><i class="bs-ring"></i>' : ''}<div class="bs-markis"></div></div>
-    ${upp ? '<div class="bs-blixt"></div>' : ''}
+    ${upp ? '<div class="bs-orbar"></div>' : ''}${upp || tur ? '<i class="bs-ring"></i><i class="bs-ring"></i>' : ''}<div class="bs-markis"></div></div>
+    ${upp || skatt ? '<div class="bs-blixt"></div>' : ''}
     <div class="bs-bubbla"><span></span></div>
     <div class="bs-morker"></div>
     <div class="bs-delar">${delar.filter(d => !d[3]).map(() => '<i><b></b></i>').join('')}</div>`;
@@ -129,7 +131,7 @@ function scen(byte) {
   function sag(text) { skriv(text); an(bubbla, [{ opacity: 0, transform: 'scale(.3) rotate(-6deg)' }, { opacity: 1, transform: 'scale(1.08) rotate(1deg)', offset: .6 }, { opacity: 1, transform: 'none' }], { duration: 320 }); }
   const tyst = () => an(bubbla, [{ opacity: 1 }, { opacity: 0 }], { duration: 140 });
 
-  const H = { el, $, v, an, lat, spraj, serie, knuff, visa, sag, skriv, tyst, allt, gubbe, hander, lada, lock, nya, bubbla, stralar, tagna, kvar, ny, n, val, nej, vill: byte.vill, blundar: byte.infall === 'blundar', upp, klader: niva => { kladd = niva; }, get M() { return M; }, get hopp() { return del.hopp; } };
+  const H = { el, $, v, an, lat, spraj, serie, knuff, visa, sag, skriv, tyst, allt, gubbe, hander, lada, lock, nya, bubbla, stralar, tagna, kvar, ny, n, val, nej, vill: byte.vill, blundar: byte.infall === 'blundar', upp, tur, klader: niva => { kladd = niva; }, get M() { return M; }, get hopp() { return del.hopp; } };
   matt(); addEventListener('resize', matt); document.getElementById('lager').appendChild(el); window.Byte.scen = H;
 
   return { el, async spela() {
@@ -149,7 +151,8 @@ function scen(byte) {
 
 // ---------------- delarna: [animationen, ungefär hur lång den är i ms, hur länge den inte går att hoppa över] ----------------
 const INGANG = { upp: 900, titt: 1950, sida: 1150, gasp: 2150 }, OVERRASKNING = 950;
-const DELAR = [[kommer, v => INGANG[v.in] + 1050 + v.vink * 320], [valjer, v => 5000 + (v.angrar ? 1000 : 0)], [skakar, v => 900 + v.steg.length * 750 + (v.extra ? OVERRASKNING + 560 : 0)], [ger, v => 2450 + (v.kika ? 1050 : 0)]];
+const DELAR = [[kommer, v => INGANG[v.in] + 1050 + v.vink * 320], [valjer, v => 5000 + (v.angrar ? 1000 : 0)], [skakar, v => 900 + v.steg.length * 750 + (v.extra ? OVERRASKNING + 560 : 0)], [ger, v => 2450 + (v.kika ? 1050 : 0) + (v.tur === 'skatt' ? 1100 : 0)]];
+const SKATT = [skatten, 4300, 700, true];      // mellan skakar och ger
 const NEJ = [[kommer, v => INGANG[v.in]], [vagrar, 6000, 700]];      // när det inte går att byta. 700 = så länge går det inte att trycka bort det han säger, om man trycker snabbt
 
 // 1. Ståndet fälls upp och fiskhandlaren kommer fram: han reser sig, tittar upp över disken först, går in från sidan, eller vaknar och gäspar
@@ -243,8 +246,8 @@ async function avslojar({ el, $, v, an, lat, spraj, visa, sag, skriv, tyst, gubb
   for (const x of el.querySelectorAll('.bs-orbar')) x.remove();
   lat('byteNyNiva', upp);
   an($('.bs-blixt'), [{ opacity: lugn.matches ? .3 : .95 }, { opacity: 0 }], { duration: 620, easing: 'ease-out' });
-  an(vit, [{ transform: `translateY(${lyft}px) scale(.8)`, opacity: 1 }, { transform: `translateY(${lyft}px) scale(1.08)`, opacity: 1, offset: .3 }, { transform: `translateY(${lyft}px)`, opacity: 0 }], { duration: 620 });
-  const landa = [{ transform: `translateY(${lyft}px) scale(.8)` }, { transform: `translateY(${lyft}px) scale(1.08)`, offset: .13 }, { transform: `translateY(${lyft}px)`, offset: .27 }, { transform: `translateY(${lyft * 1.04}px)`, offset: .6, easing: 'ease-in' }, { transform: 'translateY(0) scale(1.05,.94)', offset: .8 }, { transform: 'translateY(-1.2%) scale(.985,1.015)', offset: .9 }, { transform: 'none' }];
+  an(vit, [{ transform: `translateY(${lyft}px) scale(.8)`, opacity: 1 }, { transform: `translateY(${lyft}px) scale(1.05)`, opacity: 1, offset: .3 }, { transform: `translateY(${lyft}px)`, opacity: 0 }], { duration: 620 });
+  const landa = [{ transform: `translateY(${lyft}px) scale(.8)` }, { transform: `translateY(${lyft}px) scale(1.05)`, offset: .13 }, { transform: `translateY(${lyft}px)`, offset: .27 }, { transform: `translateY(${lyft * 1.04}px)`, offset: .6, easing: 'ease-in' }, { transform: 'translateY(0) scale(1.05,.94)', offset: .8 }, { transform: 'translateY(-1.2%) scale(.985,1.015)', offset: .9 }, { transform: 'none' }];
   an(gubbe, landa, { duration: 1400 }); v(1120).then(() => lat('byteDuns', 1));
   [...el.querySelectorAll('.bs-ring')].forEach((x, i) => an(x, [{ transform: 'scale(.12)', opacity: 1 }, { opacity: .8, offset: .5 }, { transform: 'scale(1)', opacity: 0 }], { duration: 800 + i * 260, delay: i * 110, fill: 'both', easing: 'cubic-bezier(.1,.6,.3,1)' }));
   an($('.bs-pelare'), [{ opacity: 1, transform: 'scaleX(1.5)' }, { opacity: 0, transform: 'scaleX(.6)' }], { duration: 900 }); an($('.bs-gloria'), [{ opacity: 1, transform: 'scale(.6)' }, { opacity: 1, transform: 'scale(1.06)', offset: .5 }, { opacity: 1, transform: 'none' }], { duration: 700 });
@@ -344,8 +347,28 @@ async function skakar({ el, $, v, an, lat, spraj, serie, knuff, visa, sag, tyst,
   await v(130); sag('Oj! Vänta!'); await v(400); visa('lock2', 'h-lock2'); knuff(.6); await v(60); tyst(); await skaka(2, n, true);
 }
 
+// Skatten: han tror att det är klart, men då rör sig lådan av sig själv. Det mörknar, lådan hoppar högre och högre medan ljuset byter färg ända upp till fiskens
+// nivå, allt blir tyst ett ögonblick, och sedan flyger locket av (ger)
+async function skatten({ el, $, v, an, lat, spraj, visa, sag, tyst, gubbe, hander, lada, allt, n, M }) {
+  const ljus = [$('.bs-sken'), $('.bs-springor')], lys = (niva, till, ms) => { for (const k of ['--ljus', '--uf']) el.style.setProperty(k, FARG[niva]); for (const x of ljus) an(x, [{ opacity: .5 }, { opacity: till }], { duration: ms }); };
+  const hopp = (hojd, vr, ms) => an(lada, [{ transform: 'none' }, { transform: `translateY(${-hojd}%) rotate(${vr}deg)`, offset: .36 }, { transform: 'translateY(0) scale(1.05,.93)', offset: .74, easing: 'ease-out' }, { transform: 'none' }], { duration: ms, fill: 'none' });
+  const gnistor = (niva, antal, kraft) => { const r = lada.getBoundingClientRect(); spraj(r.left + r.width / 2, r.top + r.height * .34, antal, { farger: [FARG[niva], '#ffffff'], form: 'gnista', fart: 6 + kraft * 2, upp: 4, g: .08, st: 5 + kraft / 2, liv: 52 }); };
+  visa('lock1'); sag('Klart!'); await v(620);
+  hopp(4, -2, 300); lat('byteDuns', .5); await v(180); visa('titta3'); tyst(); await v(420);
+  hopp(7, 3, 330); lat('byteDuns', .8); gnistor(1, 5, 0); await v(120); visa('lyft1'); await v(70); visa('lyft2'); sag(en(TURTEXT.ror)); await v(560);
+  an($('.bs-natt'), [{ opacity: 0 }, { opacity: 1 }], { duration: 520 }); for (const x of ['.bs-disk', '.bs-markis']) an($(x), [{ filter: 'brightness(1)' }, { filter: 'brightness(.42)' }], { duration: 520 });
+  an($('.bs-gloria'), [{ opacity: 0, transform: 'scale(.3)' }, { opacity: .75, transform: 'scale(.95)' }], { duration: 1900 }); an($('.bs-pelare'), [{ opacity: 0, transform: 'scaleX(.1)' }, { opacity: .8, transform: 'none' }], { duration: 1900, easing: 'ease-in' }); await v(260); tyst();
+  if (!lugn.matches) an(allt, Array.from({ length: 37 }, (_, k) => { const a = k === 36 ? 0 : k / 36; return { transform: `translate(${(k % 2 ? 1 : -1) * a * M.g * .008}px,${(k % 4 < 2 ? 1 : -1) * a * M.g * .007}px)` }; }), { duration: 1750, easing: 'linear', fill: 'none' });
+  const slag = 6; for (let i = 0; i < slag; i++) {
+    const niva = Math.round(1 + (n - 1) * i / (slag - 1)), ms = 400 - i * 38; lys(niva, .6 + i * .08, ms * .6); hopp(8 + i * 2.6, (i % 2 ? 1 : -1) * (2 + i * .7), ms); lat('byteLaddar', i * 2 + 1, n); lat('byteDuns', .4 + i * .1); gnistor(niva, 7 + i * 3, i);
+    visa(i % 2 ? 'ge2' : 'lyft2'); await v(ms);
+  }
+  // tyst ett ögonblick
+  visa('ge3'); an(lada, [{ transform: 'none' }, { transform: 'scale(1.07,.84)' }], { duration: 300 }); an($('.bs-pelare'), [{ opacity: .8, transform: 'none' }, { opacity: .5, transform: 'scaleX(.1)' }], { duration: 300 }); await v(430);
+}
+
 // 4. Locket flyger av och den nya fisken stiger upp framför honom, som en skugga i nivåns färg. Den växer sakta medan scenen tonas bort, och så kommer kortet
-async function ger({ el, $, v, an, lat, spraj, serie, visa, sag, tyst, allt, lada, lock, nya, stralar, bubbla, n, val, M }) {
+async function ger({ el, $, v, an, lat, spraj, serie, visa, sag, tyst, allt, lada, lock, nya, stralar, bubbla, n, val, tur, M }) {
   if (val.kika) {      // han lyfter lite på locket och kikar själv först
     visa('lock1'); await v(60); an(lock, [{ transform: 'none' }, { transform: 'translate(1.5%,-9%) rotate(5deg)' }], { duration: 200 }); lat('byteFisk', .3); await v(200);
     visa('titta3'); sag(n > 2 ? en(['Oj oj oj!', 'Nej, men titta!', 'Jösses!']) : en(['Hm, jaha!', 'Aha!', 'Ser man på!'])); lat('byteHm'); await v(560); an(lock, [{ transform: 'translate(1.5%,-9%) rotate(5deg)' }, { transform: 'none' }], { duration: 110, easing: 'ease-in' }); await v(110); lat('byteDuns', .6); tyst(); await v(120);
@@ -354,12 +377,23 @@ async function ger({ el, $, v, an, lat, spraj, serie, visa, sag, tyst, allt, lad
   an(lock, [{ transform: 'none' }, { transform: `translate(${M.g * .40}px,${-M.g * .46}px) rotate(64deg)`, offset: .42, easing: 'ease-in' }, { transform: `translate(${M.w * .5 + M.g * .55}px,${M.h * .5}px) rotate(210deg)` }], { duration: 800, easing: 'ease-out' });
   lat('byteUpp', n); spraj(x, y, 26 + n * 8, { farger: [FARG[n], '#ffffff', '#fff3c4'], form: 'gnista', fart: 12, upp: 6, st: 7, liv: 70 });
   an(stralar, [{ opacity: 0, transform: 'scale(.3)' }, { opacity: 1, transform: 'none' }], { duration: 620 });
+  if (tur) {      // ett fynd: en ring och guldregn. En skatt: det smäller, och sedan blir det fyrverkeri
+    const stor = tur === 'skatt'; el.style.setProperty('--uf', FARG[n]); if (!stor) lat('byteBlank');
+    [...el.querySelectorAll('.bs-ring')].slice(0, stor ? 2 : 1).forEach((q, i) => { q.style.top = `calc(var(--disk) - var(--g)*.16)`; an(q, [{ transform: 'scale(.1)', opacity: 1 }, { opacity: .8, offset: .5 }, { transform: 'scale(1)', opacity: 0 }], { duration: 800 + i * 260, delay: i * 110, fill: 'both', easing: 'cubic-bezier(.1,.6,.3,1)' }); });
+    spraj(x, y, stor ? 100 : 34, { farger: [FARG[n], '#ffffff', '#ffd84a', ...(stor ? ['#ff7ad9', '#7cc4ff'] : [])], fart: stor ? 16 : 12, upp: 6, liv: stor ? 120 : 90 }); spraj(x, y, stor ? 34 : 12, { farger: ['#fff7c2', '#ffffff'], form: 'stjarna', fart: 11, upp: 3, g: .05, st: 10, liv: 90 });
+    if (stor) {
+      lat('byteNyNiva', 2); an(lada, [{ transform: 'scale(1.07,.84)' }, { transform: 'scale(.95,1.1)', offset: .3 }, { transform: 'none' }], { duration: 420 }); an($('.bs-blixt'), [{ opacity: lugn.matches ? .3 : .95 }, { opacity: 0 }], { duration: 620 });
+      an($('.bs-pelare'), [{ opacity: 1, transform: 'scaleX(1.4)' }, { opacity: 0, transform: 'scaleX(.6)' }], { duration: 900 }); an($('.bs-gloria'), [{ opacity: .75, transform: 'scale(.95)' }, { opacity: 0, transform: 'scale(1.3)' }], { duration: 700 }); an($('.bs-natt'), [{ opacity: 1 }, { opacity: .45 }], { duration: 900 }); for (const q of ['.bs-disk', '.bs-markis']) an($(q), [{ filter: 'brightness(.42)' }, { filter: 'brightness(.85)' }], { duration: 900 });
+      if (!lugn.matches) an(allt, Array.from({ length: 13 }, (_, k) => { const a = (1 - k / 12) ** 2; return { transform: `translate(${(k % 2 ? 1 : -1) * a * M.g * .022}px,${(k % 4 < 2 ? 1 : -1) * a * M.g * .018}px)` }; }), { duration: 520, easing: 'linear', fill: 'none' });
+      for (let i = 0; i < 4; i++) v(450 + i * 380).then(() => { spraj(M.w * [.18, .82, .3, .7][i], M.h * [.2, .16, .1, .24][i], 40, { farger: [[FARG[n], '#ff7ad9', '#7cc4ff', '#8ff0ab'][i], '#fff'], form: 'gnista', fart: 8, g: .08, st: 5, liv: 65, drag: .96 }); lat('fyrverkeri'); });
+    }
+  }
   visa('ge1'); nya.style.visibility = 'visible';
   const upp = -M.g * .15, lage = (dy, s, v = 0) => `translate(-50%,-50%) translateY(${dy}px) scale(${s}) rotate(${v}deg)`;
   an(nya, [{ transform: lage(-M.g * .02, .3, -10), opacity: 0 }, { transform: lage(upp * .5, .7, 3), opacity: 1, offset: .35 }, { transform: lage(upp * 1.08, 1.03, -2), offset: .78 }, { transform: lage(upp, 1) }], { duration: 820, easing: 'ease-in-out' });
   await v(150); visa('ge2'); await v(330); visa('ge3'); await v(200);
   sag(val.ger); lat('byteHej', 1);
-  await serie([['ge4'], ['ge4'], ['ge3'], ['ge4'], ['ge4']], 130); await v(400);
+  await serie([['ge4'], ['ge4'], ['ge3'], ['ge4'], ['ge4']], 130); if (tur === 'skatt') await serie([['ge3'], ['ge4'], ['ge2'], ['ge4'], ['ge3'], ['ge4']], 180); await v(400);
   an(bubbla, [{ opacity: 1 }, { opacity: 0 }], { duration: 160 }); an($('.bs-delar'), [{ opacity: 1 }, { opacity: 0 }], { duration: 200 });
   // den växer bara lite och mjukt, och tonas bort innan kortet kommer
   an(nya, [{ transform: lage(upp, 1), opacity: 1 }, { transform: lage(upp - M.g * .015, 1.09), opacity: 1, offset: .55 }, { transform: lage(upp - M.g * .03, 1.18), opacity: 0 }], { duration: 560, easing: 'ease-in-out' });
@@ -396,6 +430,6 @@ knapp.addEventListener('click', oppna);
 document.querySelector('#flikar [data-v=hinken]').addEventListener('click', hamta);
 
 // scen = det som visas just nu (testet läser det). prova = bestäm regin själv, till exempel Byte.prova = { in: 'titt', angrar: 'inte', extra: true, kika: true }
-window.Byte = { gor, oppna, ritaKnapp, regi, GER, UPPTEXT: [...UPPFORE, ...UPPTEXT.flat(), ...UPPEFTER], hjalp, prova: null, scen: null, get igang() { return igang; } };
+window.Byte = { gor, oppna, ritaKnapp, regi, GER, TURTEXT: Object.values(TURTEXT).flat(), UPPTEXT: [...UPPFORE, ...UPPTEXT.flat(), ...UPPEFTER], hjalp, prova: null, scen: null, get igang() { return igang; } };
 ritaKnapp();
 })();

@@ -38,7 +38,8 @@ if (isMainThread) {
   const stallen = new Map([...sedda.values()].map(p => [p.o + p.str, p]));
   for (const p of sedda.values()) { assert(p.antal >= 2 && p.antal <= 7); const l = (p.till - p.fran) / 1000, T = p.typ === 'guld' ? GULD : DIAMANT; assert(l >= T.liv[0] - 1 && l <= T.liv[1] + 1); }
   for (const p of stallen.values()) {
-    const s = S(p), o = OMR.indexOf(p.o), [x, y] = K.punkt(s, s.mitt, 280), [langs] = K.narmast(s, p.x, p.y), namn = p.o + ' ' + p.str; assert(K.innanfor({ S: s, c: s.mitt, del: .34, fro: 0 }, p.x, p.y) > 0 && Math.cos(K.punkt(s, langs, 0)[2] - p.v) > .7, namn + ': servern och spelet är överens (kör verktyg/kuster.mjs, platser.mjs och platsvagar.mjs)');
+    // (i de andra världarna är stränderna krokigare: där är det platsen själv som båten ska nå)
+    const s = S(p), o = OMR.indexOf(p.o), [x, y] = HEMMA ? K.punkt(s, s.mitt, 280) : [p.x, p.y], [langs] = K.narmast(s, p.x, p.y), namn = p.o + ' ' + p.str; assert(K.innanfor({ S: s, c: s.mitt, del: .34, fro: 0 }, p.x, p.y) > 0 && Math.cos(K.punkt(s, langs, 0)[2] - p.v) > (HEMMA ? .7 : .3), namn + ': servern och spelet är överens (kör verktyg/kuster.mjs, platser.mjs och platsvagar.mjs)');
     assert(fritt(x, y) > 150 && NAR[o][Math.floor(y / 50) * bredd / 50 + Math.floor(x / 50)], namn + ': båten kommer dit'); assert.deepStrictEqual(narmasteStrand(p.x, p.y), { o: p.o, str: p.str, x: p.x, y: p.y, v: p.v });
     let n = 0, vatten = 0;
     for (let i = s.mitt - s.halv; i <= s.mitt + s.halv; i += 100, n++) { assert(Math.abs(fritt(...K.punkt(s, i, 0))) < 130, namn + ': följer stranden'); const u = K.punkt(s, i, 300); vatten += fritt(...u) > 0; assert.strictEqual(omrade(...u), o, namn + ': rätt sjö'); }

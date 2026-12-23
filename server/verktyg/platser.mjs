@@ -2,7 +2,7 @@
 // Sträckorna de kan ligga på står i GULDDATA i ../prototyp/kustdata.js, skapad av kuster.mjs. Kör efter kuster.mjs när kartan har ändrats:
 // node verktyg/platser.mjs   och sedan node verktyg/platsvagar.mjs och node platstest.mjs. En annan värld: --varld amazonas (se karta.mjs)
 import fs from 'node:fs';
-import { strandfalt, omradesfalt, nabart, spelKuster, serverfil, perOmrade, OMR, KANT } from './karta.mjs';
+import { strandfalt, omradesfalt, nabart, spelKuster, serverfil, perOmrade, OMR, KANT, HEMMA } from './karta.mjs';
 const { bredd, fritt } = strandfalt(), omrade = omradesfalt();
 const { K, KUSTDATA, GULDDATA } = spelKuster();
 
@@ -23,6 +23,7 @@ OMR.forEach((namn, o) => {
     const S = K.stracka(namn, str, true); let bast = null;
     for (let d = 200; d <= 440; d += 10) for (let ds = -120; ds <= 120; ds += 40) {
       const [x, y, v] = K.punkt(S, S.mitt + ds, d), rum = Math.min(...[-1, -.5, 0, .5, 1].map(k => fritt(x + Math.cos(v) * k * BREDVID, y + Math.sin(v) * k * BREDVID))); if (!nar[Math.floor(y / 50) * bredd / 50 + Math.floor(x / 50)]) continue;
+      if (!HEMMA && !(K.innanfor({ S, c: S.mitt, del: .34, fro: 0 }, x, y) > 0)) continue;       // på en krokig strand kan mitten hamna utanför platsen
       const bra = Math.min(rum, KANT + 60) - Math.abs(d - 280) * .2 - Math.abs(ds) * .1; if (!bast || bra > bast.bra) bast = { bra, rum, x: Math.round(x), y: Math.round(y), v: Math.round(v * 100) / 100 };
     }
     if (!bast) throw new Error(`${namn} ${str}: båten kommer inte dit`);

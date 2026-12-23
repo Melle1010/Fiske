@@ -48,9 +48,10 @@ const djupet = (x, y, o = omr(x, y)) => o ? klamp((window.djupVid(x, y) - o.a) /
 let provspo = 0; function racker() { if (provspo) return klamp((provspo - 1) / 15, 0, 1); const u = window.Fiske && window.Fiske.utrustning ? window.Fiske.utrustning().spo : '', m = /^ko_spo(\d+)$/.exec(u); return m ? klamp((m[1] - 1) / 15, 0, 1) : 0; }
 // Fisket: de djupa arterna blir vanligare ju djupare det är och ju längre ner spöet når, mest på natten. Varje sällsynthet för sig hålls minst lika vanlig som förut, så att
 // de vanliga djupa arterna aldrig tränger undan de fina. Inget tal är under 1
-const LYFT = { v: 1, o: 1.05, s: 1.10, m: 1.10, l: 1.10 }, NAPP = .05;
+const LYFT = { v: 1, o: 1.15, s: 1.32, m: 1.32, l: 1.32 }, NAPP = .09;
 function vikterna(om, d, q, natt) {
-  const D = DJUPT[om.id]; if (!D || !(d > 0)) return () => 1; const djup = 1 + d * (.45 + 1.0 * q) * mix(.7, 1, natt), kraft = d * (.55 + .45 * q), S = {}, N = {}; for (const x of om.lista) { const f = D.arter.includes(x.art.id) ? djup : 1; S[x.r] = (S[x.r] || 0) + x.vikt; N[x.r] = (N[x.r] || 0) + x.vikt * f; }
+  const D = DJUPT[om.id]; if (!D || !(d > 0)) return () => 1; const djup = 1 + d * (.45 + 1.0 * q) * mix(.7, 1, natt), kraft = d * (.55 + .45 * q), S = {}, N = {}, dygn = window.DYGN ? window.DYGN.vikt(om.lista) : () => 1, F = window.Fiske, bete = F && F.utrustning && (F.BETEN[F.utrustning().bete] || {}).arter || {};
+  for (const x of om.lista) { const f = D.arter.includes(x.art.id) ? djup : 1, p = x.vikt * dygn(x.art.id) * (bete[x.art.id] || 1); S[x.r] = (S[x.r] || 0) + p; N[x.r] = (N[x.r] || 0) + p * f; }
   const rad = 'vosml'.split('').filter(r => S[r] > 0), hojd = r => N[r] / S[r], bas = max(...rad.map(r => hojd(r) / (1 + (LYFT[r] - 1) * kraft))), ut = {}; for (const x of om.lista) ut[x.art.id] = (D.arter.includes(x.art.id) ? djup : 1) * bas * (1 + (LYFT[x.r] - 1) * kraft) / hojd(x.r); return id => max(1, ut[id] || 1);
 }
 

@@ -31,7 +31,7 @@ function klocka() {
 // ================= FISKÖRNARNA =================
 const PASS = 280, R = 470, FART = 262, STORLEK = 21, HOJD = 330;      // sekunder på varje plats, cirkelns radie, fart, världsenheter per mått i modellen, och hur högt den flyger
 const NARA = 560;                // så nära mitten av stimmet ska båten ligga
-const BONUS = { napp: 1.42, storlek: 1.12, art: { v: 1, o: 1.12, s: 1.22, m: 1.22, l: 1.22 } };      // snabbare napp, lite större och lite ovanligare fisk. Aldrig under 1
+const BONUS = { napp: 1.5, storlek: 1.12, art: { v: 1, o: 1.12, s: 1.22, m: 1.22, l: 1.22 } };      // snabbare napp, lite större och lite ovanligare fisk. Aldrig under 1
 const DYK = 5, MOTT = ORNAR.map(([o, L], i) => ({ o, L, i, hall: i % 2 ? 1 : -1, fas: slump(i, 77) }));      // DYK = så lång tid tar ett dyk, hall = åt vilket håll den cirklar
 const ordningar = new Map();
 function ordning(r, varv) {      // platserna i ny ordning varje varv, aldrig samma två gånger i rad

@@ -30,7 +30,7 @@ omraden: [
     passage: [26000, 19700], lasUpp: { fran: 'trasket', arter: 72, kr: 450000, bat: 'na_bat4' } },
   { nr: 10, id: 'golfen', varde: 3.2, nyans: '#092a62', namn: 'Golfen', vatten: 'salt', kuster: 3,
     beskrivning: 'Öppet, djupt och varmt hav. Här simmar de största fiskarna i Nordamerika.',
-    passage: [25000, 22900], lasUpp: { fran: 'floridakusten', arter: 88, kr: 900000, bat: 'na_bat4', boj: true } },
+    passage: [24950, 23250], lasUpp: { fran: 'floridakusten', arter: 88, kr: 900000, bat: 'na_bat4', boj: true } },
 ],
 start: { x: 14400, y: 11300 },
 // (x, y) = där bryggan möter land, v = åt vilket håll den går ut. Vid den med sista ligger skeppet till nästa värld

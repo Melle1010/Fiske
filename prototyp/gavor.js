@@ -8,13 +8,13 @@
 //   * Allt sparas i samma stund som gåvans nummer (S.fatt), så samma gåva kan aldrig komma två gånger.
 // Spelaren känns igen på ett slumpat nummer, S.profil.id. Det sägs i integritetspolicyn vad som skickas: ändra den om mer skickas.
 (() => {
-const SPEL = window.SPEL, S = () => SPEL.S;
+const SPEL = window.SPEL, S = () => SPEL.S, VARLDEN = window.VARLD ? window.VARLD.id : 'norden';
 const TATAST = 8, GLEST = 120;       // sekunder mellan rapporterna när något har ändrats, och när bara tiden har gått
 const p0 = S().profil;
 if (!/^[a-z0-9]{20}$/.test(p0.id || '')) { p0.id = Array.from(crypto.getRandomValues(new Uint8Array(20)), x => (x % 36).toString(36)).join(''); SPEL.spara(); }
 
 // ---------------- rapporten ----------------
-const KAN = 15;                      // vilka gåvor den här versionen förstår (NYARE i server/src/register.js). Servern väntar med de andra.
+const KAN = 16;                      // vilka gåvor den här versionen förstår (NYARE i server/src/register.js). Servern väntar med de andra.
 const undan = window.SPARNING.undanlagt(), fore = undan ? [undan.t, undan.level] : null;      // spelet som las undan när spelaren började om från noll. Byts bara när spelet laddas om
 const fangster = [];                 // de senaste sedan spelet startade
 const kort = f => [f.sp, f.storlek, f.look, f.orig, Math.round(f.kg * 1000) / 1000, Math.round(f.pris)];
@@ -32,8 +32,9 @@ function rapport() {
   };
 }
 let sagt = '', sagtT = -1e9, fatt = [];
-// det som ska skickas till servern just nu. forst = anslutningen är ny
-function attSkicka(forst) {
+// det som ska skickas till servern just nu. forst = anslutningen är ny, samlat = servern sover mellan rapporterna (online.js)
+function attSkicka(forst, samlat) {
+  if (samlat) return samla(forst, samlat);
   const ut = [], nu = performance.now() / 1000, D = window.Dagbok, hant = D && (forst ? D.nyAnslutning() : D.attSkicka());      // det som har hänt skickas först när servern vet vem det är
   if (fatt.length) { ut.push(JSON.stringify({ fatt })); fatt = []; }
   if (hant) ut.push(hant);
@@ -45,7 +46,26 @@ function attSkicka(forst) {
   return ut;
 }
 
+// Allt i ett meddelande varannan minut, i stället för flera och var åttonde sekund: varje gång vaknar servern och skriver i registret. Inget går förlorat, för
+// det som har hänt ligger kvar i dagboken tills servern har svarat. Oftare bara när det behövs: en gåva har kommit fram (Melvin ser det då direkt), Melvin
+// tittar i dashboarden (ofta), spelet stängs eller läggs undan (sist), eller det finns så mycket att berätta att det inte får plats på en gång.
+function samla(forst, { sist, ofta }) {
+  const nu = performance.now() / 1000, D = window.Dagbok, sedan = nu - sagtT;
+  if (!forst && !sist && !fatt.length && sedan < (ofta || (D && D.manga) ? TATAST : GLEST)) return [];
+  if (forst && D) D.nyAnslutning(); const hant = D && D.attSkicka(true);
+  const ut = { jag: { ...rapport(), tid: Math.round(S().profil.tid), kassa: Math.floor(S().akvKassa || 0) }, ...(fatt.length && { fatt }), ...(hant && JSON.parse(hant)) }; fatt = []; sagtT = nu;
+  return [JSON.stringify(ut)];
+}
+
 // ---------------- gåvorna ----------------
+// Hör gåvan till världen som spelaren är i? Servern skickar bara sådana, men spelaren kan just ha åkt, och en fisk eller sak med ett id från en annan värld finns
+// inte här. Då får den vänta: den ligger kvar på servern, och kommer igen när spelaren är där.
+const TECKEN = { nordamerika: 'na_', amazonas: 'am_', afrika: 'af_', korallhavet: 'ko_' }, dess = id => (Object.entries(TECKEN).find(([, t]) => id.startsWith(t)) || ['norden'])[0];
+function harhemma(g) {
+  if (g.varld) return g.varld === VARLDEN; const U = window.UPPLASNING;
+  if (g.typ === 'omrade' || g.vad === 'omrade') return !U || U.lista.some(o => o.id === g.omrade);
+  const id = g.typ === 'batsak' ? null : g.sak || g.sp || (g.fisk && g.fisk[0]) || g.boss || (['slump', 'alla', 'ingen'].includes(g.saga) ? null : g.saga); return !id || dess(String(id)) === VARLDEN;
+}
 const heltal = (x, max) => Number.isFinite(x) ? Math.min(max, Math.floor(x)) : 0;
 // ett eget liveevent. g.start = när det börjar (ms), saknas = nu. Kommer spelaren in senare är bara resten kvar.
 function event(typ, g) {
@@ -107,6 +127,7 @@ const GOR = {
   rea: g => event('batrea', g),
   flytta: g => Date.now() - oppnat < 6000 ? false : window.__bat && Number.isFinite(g.x) && Number.isFinite(g.y) ? window.__bat.flytta(g.x, g.y) : true,
   omladdning: () => { if (window.Uppdatering) window.Uppdatering.bedd(); },              // laddar om spelet vid nästa lugna läge (uppdatering.js)
+  biljett: g => { const V = window.VARLD, v = V && V.hitta(g.till); if (v && v.biljett) { S().biljetter = { ...S().biljetter, [v.id]: (S().biljetter || {})[v.id] || Date.now() }; rita(); } },      // får åka dit med skeppet (resa.js)
   namn: g => { const n = window.PROFIL.stada(g.namn || ''); if (n) S().profil.namn = n; },
 };
 let ko = [], oppnat = 0;                 // oppnat: när ett område senast öppnades. Bommen ska hinna upp innan båten flyttas dit.
@@ -116,10 +137,11 @@ function taEmot(lista) {
     if ((S().fatt || []).includes(g.id)) fatt.push(g.id); else ko.push(g);
   }
 }
-const lugnt = () => { const B = window.__bat; return !document.hidden && !window.Fiske.upptagen && !(window.BATSTIL && window.BATSTIL.oppen) && !document.querySelector('#lager .skym') && (!B || (!B.kortOppet && ['sitter', 'ror'].includes(B.fiske.fas))); };
+const lugnt = () => { const B = window.__bat; return !document.hidden && !document.querySelector('.resa-tacke') && !window.Fiske.upptagen && !(window.BATSTIL && window.BATSTIL.oppen) && !document.querySelector('#lager .skym') && (!B || (!B.kortOppet && ['sitter', 'ror'].includes(B.fiske.fas))); };
 setInterval(() => {
   if (!ko.length || window.SPARNING.last || !lugnt()) return;
   for (const g of [...ko]) {
+    if (!harhemma(g)) { ko = ko.filter(x => x !== g); continue; }
     const s = S(), innan = s.fatt || [];
     s.fatt = [...innan, g.id].slice(-200);
     try { if (Object.hasOwn(GOR, g.typ) && GOR[g.typ](g) === false) { s.fatt = innan; if (window.SPARNING.last) return; continue; } } catch (e) { console.error(e); }

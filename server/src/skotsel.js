@@ -40,14 +40,17 @@
 //            { gor: 'glom', nr }                                     tar bort det som är sparat om spelaren på servern
 //            { gor: 'dolj' | 'visa', namn }                          alla som heter så syns som "Fiskare" för andra
 //            { gor: 'stang', id, minuter } | { gor: 'slapp', id }    samma sak för den som har en äldre version av spelet (utan nr)
+// Världarna (varldar.js): varje värld är ett eget objekt, men Workflowet frågar alltid Nordens, som skickar vidare. varld: 'afrika' i kommandot = den världen.
+// Det gäller bottarna, guld- och diamantplatserna och kustområdena, och läget som kommer tillbaka visar dem därifrån. Utan varld är det Norden.
+// inne, pass och dygn är samma för alla världar. event, nyttevent, ge: varld i eventet eller gåvan = bara där (se event() och gava() i register.js).
 // Varje kommando kan ha visa: { lista: sökord } | { nr } | { logg: true } | { statistik: true }, och då följer det med i svaret.
 // Svaret är alltid läget (se lage() längst ner), med { fel: text } om det inte gick.
 import { rentNamn, RESERV } from './namn.js';
 import { bottstil } from './bottstil.js';
-import { bottlista, levelVid, timVid, xpVid, oppnaVid, Bottar, BATTYPER, INNE, PASSTID, DYGN, KLART, LEVEL_MAX, OMRADEN } from './bottar.js';
+import { NORDEN, VARLDAR, ALLA, finns, gavansVarld } from './varldar.js';
+import { bottlista, levelVid, timVid, xpFor, xpVid, oppnaVid, Bottar, INNE, PASSTID, DYGN, LEVEL_MAX } from './bottar.js';
 import { gava, event, bossdel, EVENT, MAX_GAVOR } from './register.js';
 import { framme, kommande } from './bossar.js';
-import { BOSSAR, SAGOR } from './bossdata.js';
 import { platserNu, narmasteStrand, tackta } from './platser.js';
 import { kusterNu, kustmitt, narmasteKust, kustnamn } from './kuster.js';
 
@@ -59,6 +62,11 @@ const MAX_BOTTAR = 40, MAX_INNE = 20, MAX_DOLDA = 500, MAX_STANGDA = 200, MAX_MI
 // egnaKuster = kustområden som Melvin har lagt ut, som i kuster.js. Deras id börjar också på m.
 // event = liveevent för alla: { id, typ, procent, visa, start, slut, boss?, niva?, omrade? } (slut: null = tills vidare), paket = { namn, event: [{ event, procent, minuter, visa }] }
 // stangda = [{ id, nat, namn, till }], nat = spelarens nätadress. Den tas bort när tiden är slut (alarm i index.js) och visas aldrig.
+// Det här är valt för varje värld för sig, och sparas i världens eget objekt. Resten är gemensamt, sparas i Nordens och skickas ut till de andra (gemensamt).
+export const EGET = ['bottar', 'egna', 'egnaPlatser', 'egnaKuster'];
+export const gemensamt = ({ inne, pass, dygn, dolda, stangda, event }) => ({ inne, pass, dygn, dolda, stangda, event });
+// eventen som gäller i världen V
+export const eventI = (val, V) => val.event.filter(e => !e.varld || e.varld === V.id);
 export const tomt = () => ({ bottar: {}, egna: [], inne: INNE, dolda: [], stangda: [], pass: PASSTID, dygn: DYGN, egnaPlatser: [], egnaKuster: [], event: [], paket: [] });
 
 const nyckel = namn => namn.toLowerCase();
@@ -77,21 +85,22 @@ export const stada = (val, nu) => { const fore = val.stangda.length; val.stangda
 class Fel extends Error {}
 const krav = (ok, text) => { if (!ok) throw new Fel(text); };
 
-function bottensNamn(val, namn, id) {
+function bottensNamn(val, namn, id, V) {
   krav(typeof namn === 'string' && namn.trim().length > 1, 'Skriv ett namn med minst två tecken.');
   const rent = rentNamn(namn);
   krav(rent !== RESERV, 'Det namnet går inte att använda.');
-  krav(!bottlista(val).some(B => B.id !== id && nyckel(B.namn) === nyckel(rent)), 'Det finns redan en bott som heter så.');
+  krav(!bottlista(val, V).some(B => B.id !== id && nyckel(B.namn) === nyckel(rent)), 'Det finns redan en bott som heter så.');
   return rent;
 }
-function egenskaper(val, k, id) {
-  const ut = {};
-  if (k.namn !== undefined) ut.namn = bottensNamn(val, k.namn, id);
+function egenskaper(val, k, id, V) {
+  const ut = {}, B = bottlista(val, V).find(b => b.id === id), OMRADEN = V.OMR.length; let fore = B ? B.fore : V.FORE[0];
+  if (k.namn !== undefined) ut.namn = bottensNamn(val, k.namn, id, V);
   if (k.level !== undefined) {
     krav(Number.isInteger(k.level) && k.level >= 1 && k.level <= LEVEL_MAX, `Välj en level mellan 1 och ${LEVEL_MAX}.`);
-    ut.start = timVid(k.level);
+    if (k.level < levelVid(0, V, fore)) ut.fore = fore = xpFor(k.level);      // lägre än den kom till världen med
+    ut.start = timVid(k.level, V, fore);
   }
-  if (k.bat !== undefined) { krav(k.bat === null || BATTYPER.includes(k.bat), 'Den båten finns inte.'); ut.bat = k.bat; }
+  if (k.bat !== undefined) { krav(k.bat === null || V.BATAR.some(b => b[0] === k.bat), 'Den båten finns inte.'); ut.bat = k.bat; }
   if (k.gillar !== undefined) {
     krav(Array.isArray(k.gillar) && k.gillar.length && k.gillar.every(o => Number.isInteger(o) && o >= 0 && o < OMRADEN), 'Välj minst ett område.');
     ut.gillar = [...new Set(k.gillar)];
@@ -108,10 +117,10 @@ function egenskaper(val, k, id) {
   return ut;
 }
 
-// Gör ett kommando. v = världen (index.js). Ger { val, sparade, forst, sist, logg } när något ska sparas, annars null.
+// Gör ett kommando. v = världens objekt (index.js), v.V = världen. Ger { val, sparade, forst, sist, logg } när något ska sparas, annars null.
 function gor(v, k, nu) {
-  const val = structuredClone(v.val), sparade = v.bottar ? structuredClone(v.bottar.spara()) : structuredClone(v.bottarSparade);
-  const B = bottlista(val).find(b => b.id === k.id), nuTim = B && (sparade && sparade.b[B.id] ? sparade.b[B.id].tim : B.start);
+  const V = v.V || NORDEN, val = structuredClone(v.val), sparade = v.bottar ? structuredClone(v.bottar.spara()) : structuredClone(v.bottarSparade);
+  const B = bottlista(val, V).find(b => b.id === k.id), nuTim = B && (sparade && sparade.b[B.id] ? sparade.b[B.id].tim : B.start);
   let forst = null, sist = null, logg = null;      // en bott som ska synas direkt i stället för att vänta på sin tur, och en som inte ska det
   const pagar = () => val.event.filter(e => e.slut === null || e.slut > nu);
   const vaken = () => { krav(B, 'Den botten finns inte längre.'); krav(v.bottar, 'Ingen riktig spelare är inne, så bottarna vilar. Det här går bara när någon spelar.'); };
@@ -119,8 +128,8 @@ function gor(v, k, nu) {
     case 'lage': return null;
     case 'bott': {
       krav(B, 'Den botten finns inte längre.');
-      const e = egenskaper(val, k, B.id);
-      if (e.start !== undefined && levelVid(nuTim) === k.level) delete e.start;       // samma level: den behåller det den har spelat
+      const e = egenskaper(val, k, B.id, V);
+      if (e.start !== undefined && levelVid(nuTim, V, B.fore) === k.level) { delete e.start; delete e.fore; }       // samma level: den behåller det den har spelat
       if (e.start !== undefined && sparade && sparade.b[B.id]) sparade.b[B.id].tim = e.start;
       val.bottar[B.id] = { ...val.bottar[B.id], ...e };
       if (e.av === false && B.av) forst = B.id;
@@ -130,8 +139,8 @@ function gor(v, k, nu) {
     case 'nybott': {
       krav(typeof k.id === 'string' && /^bottx[a-z0-9]{6,12}$/.test(k.id), 'Fel id.');
       if (val.egna.some(b => b.id === k.id)) return null;
-      krav(bottlista(val).length < MAX_BOTTAR, `Det går att ha högst ${MAX_BOTTAR} bottar.`);
-      const e = egenskaper(val, { level: 1, gillar: [0], ...k }, k.id), r = (a, b) => Math.round((a + Math.random() * (b - a)) * 100) / 100, lugn = r(.7, 1.5);
+      krav(bottlista(val, V).length < MAX_BOTTAR, `Det går att ha högst ${MAX_BOTTAR} bottar.`);
+      const e = egenskaper(val, { level: Math.max(1, levelVid(0, V, V.FORE[0])), gillar: [0], ...k }, k.id, V), r = (a, b) => Math.round((a + Math.random() * (b - a)) * 100) / 100, lugn = r(.7, 1.5);
       krav(e.namn, 'Skriv ett namn.');
       // vanorna slumpas, så att den inte spelar likadant som någon annan
       val.egna.push({ id: k.id, takt: r(.5, 1), kast: lugn > 1.1 ? [3, 6] : [1, 4], lugn, paus: r(.02, .08), langt: r(.25, .7), ...e }); forst = k.id; logg = 'Ny bott: ' + e.namn;
@@ -144,10 +153,10 @@ function gor(v, k, nu) {
       break;
     case 'aterstall': {
       const e = val.bottar[k.id]; krav(e && e.borta, 'Den botten finns redan.');
-      krav(bottlista(val).length < MAX_BOTTAR, `Det går att ha högst ${MAX_BOTTAR} bottar.`);
+      krav(bottlista(val, V).length < MAX_BOTTAR, `Det går att ha högst ${MAX_BOTTAR} bottar.`);
       delete e.borta; forst = k.id;
-      const namn = bottlista(val).find(b => b.id === k.id)?.namn; krav(namn, 'Den botten finns inte.');
-      krav(bottlista(val).filter(b => nyckel(b.namn) === nyckel(namn)).length < 2, 'En annan bott heter så nu. Byt namn på den först.');
+      const namn = bottlista(val, V).find(b => b.id === k.id)?.namn; krav(namn, 'Den botten finns inte.');
+      krav(bottlista(val, V).filter(b => nyckel(b.namn) === nyckel(namn)).length < 2, 'En annan bott heter så nu. Byt namn på den först.');
       logg = 'Tog tillbaka botten ' + namn;
       break;
     }
@@ -161,7 +170,7 @@ function gor(v, k, nu) {
       krav(Number.isFinite(k.timmar) && k.timmar >= 0 && k.timmar <= 24, 'Skriv ett antal timmar mellan 0 och 24.');
       val.dygn = k.timmar; logg = `Bottarna spelar ${String(k.timmar).replace('.', ',')} timmar per dygn när ingen är inne`; break;
     case 'bottgrupp': {
-      const ids = Array.isArray(k.ids) ? bottlista(val).filter(b => k.ids.includes(b.id)) : [];
+      const ids = Array.isArray(k.ids) ? bottlista(val, V).filter(b => k.ids.includes(b.id)) : [];
       krav(ids.length, 'Markera minst en bott.'); krav(['pa', 'av', 'tabort'].includes(k.vad), 'Välj vad som ska göras.');
       if (k.vad === 'tabort') { let r; const spar = v.val; try { for (const { id } of ids) { r = gor(v, { gor: 'tabort', id }, nu); v.val = r.val; } } finally { v.val = spar; } return { ...r, logg: 'Tog bort ' + ids.map(b => b.namn).join(', ') }; }
       for (const { id } of ids) val.bottar[id] = { ...val.bottar[id], av: k.vad === 'av' };
@@ -169,14 +178,14 @@ function gor(v, k, nu) {
     }
     case 'bottoriginal':
       krav(B && !val.egna.some(b => b.id === B.id), 'Den botten har inget original.'); delete val.bottar[B.id];
-      krav(bottlista(val).filter(b => nyckel(b.namn) === nyckel(bottlista(val).find(x => x.id === B.id).namn)).length < 2, 'En annan bott heter så nu. Byt namn på den först.');
-      if (sparade && sparade.b[B.id]) sparade.b[B.id].tim = bottlista(val).find(b => b.id === B.id).start;
+      krav(bottlista(val, V).filter(b => nyckel(b.namn) === nyckel(bottlista(val, V).find(x => x.id === B.id).namn)).length < 2, 'En annan bott heter så nu. Byt namn på den först.');
+      if (sparade && sparade.b[B.id]) sparade.b[B.id].tim = bottlista(val, V).find(b => b.id === B.id).start;
       logg = 'Återställde botten ' + B.namn; break;
     case 'bottin': vaken(); krav(!B.av, 'Den botten är avstängd. Slå på den först.'); krav(val.inne > 0, 'Inga bottar får vara inne just nu.'); forst = B.id; logg = 'Loggade in botten ' + B.namn; break;
     case 'bottut': vaken(); sparade.b[B.id].inne = false; sparade.b[B.id].ut = nu; sist = B.id; logg = 'Loggade ut botten ' + B.namn; break;
     case 'bottflytta': {
       vaken(); krav(Number.isFinite(k.x) && Number.isFinite(k.y), 'Välj en plats på kartan.');
-      const w = new Bottar(sparade, nu, val); w.flytta(B.id, k.x, k.y);
+      const w = new Bottar(sparade, nu, val, null, null, V); w.flytta(B.id, k.x, k.y);
       return { val, sparade: structuredClone(w.spara()), forst: null, sist: null, logg: 'Flyttade botten ' + B.namn };
     }
     case 'nyplats': {
@@ -186,7 +195,8 @@ function gor(v, k, nu) {
       krav(Number.isInteger(k.antal) && k.antal >= 1 && k.antal <= 50, 'Skriv ett antal fångster mellan 1 och 50.');
       krav(Number.isInteger(k.minuter) && k.minuter >= 1 && k.minuter <= 10080, 'Skriv en tid mellan 1 minut och 7 dygn.');
       val.egnaPlatser = val.egnaPlatser.filter(p => p.till > nu); krav(val.egnaPlatser.length < MAX_PLATSER, `Det går att ha högst ${MAX_PLATSER} egna platser samtidigt.`);
-      val.egnaPlatser.push({ id: k.id, typ: k.typ, ...narmasteStrand(k.x, k.y, platserNu(nu, val.egnaPlatser, val.egnaKuster).finns, val.egnaKuster.filter(p => p.till > nu)), antal: k.antal, fran: nu, till: nu + k.minuter * 60e3 });
+      const strand = narmasteStrand(k.x, k.y, platserNu(nu, val.egnaPlatser, val.egnaKuster, V).finns, val.egnaKuster.filter(p => p.till > nu), V); krav(strand, 'Den världen har inga stränder för det än.');
+      val.egnaPlatser.push({ id: k.id, typ: k.typ, ...strand, antal: k.antal, fran: nu, till: nu + k.minuter * 60e3 });
       logg = `La ut en ${k.typ}plats: ${k.antal} fångster, ${k.minuter} minuter`; break;
     }
     case 'tabortplats': {
@@ -196,23 +206,23 @@ function gor(v, k, nu) {
     case 'nykust': {
       krav(typeof k.id === 'string' && /^m[a-z0-9]{6,14}$/.test(k.id), 'Fel id.');
       if (val.egnaKuster.some(p => p.id === k.id)) return null;
-      krav(kustnamn(k.sort), 'Välj vilken sorts kustområde det ska vara.'); krav(Number.isFinite(k.x) && Number.isFinite(k.y), 'Välj en plats på kartan.');
+      krav(kustnamn(k.sort, V), 'Välj vilken sorts kustområde det ska vara.'); krav(Number.isFinite(k.x) && Number.isFinite(k.y), 'Välj en plats på kartan.');
       krav(Number.isInteger(k.antal) && k.antal >= 1 && k.antal <= 50, 'Skriv ett antal fångster mellan 1 och 50.');
       krav(Number.isInteger(k.minuter) && k.minuter >= 1 && k.minuter <= 10080, 'Skriv en tid mellan 1 minut och 7 dygn.');
       val.egnaKuster = val.egnaKuster.filter(p => p.till > nu); krav(val.egnaKuster.length < MAX_KUSTER, `Det går att ha högst ${MAX_KUSTER} egna kustområden samtidigt.`);
-      const dar = narmasteKust(k.x, k.y); krav(!val.egnaKuster.some(p => p.o === dar.o && p.str === dar.str), 'Det ligger redan ett eget område vid den stranden. Välj en annan eller ta bort det först.');
-      krav(!tackta(platserNu(nu, val.egnaPlatser).finns.filter(p => p.id[0] === 'm')).has(dar.o + '.' + dar.str), 'Det ligger redan en egen guld- eller diamantplats vid den stranden. Välj en annan eller ta bort den först.');
+      const dar = narmasteKust(k.x, k.y, V); krav(dar, 'Den världen har inga stränder för det än.'); krav(!val.egnaKuster.some(p => p.o === dar.o && p.str === dar.str), 'Det ligger redan ett eget område vid den stranden. Välj en annan eller ta bort det först.');
+      krav(!tackta(platserNu(nu, val.egnaPlatser, [], V).finns.filter(p => p.id[0] === 'm'), V).has(dar.o + '.' + dar.str), 'Det ligger redan en egen guld- eller diamantplats vid den stranden. Välj en annan eller ta bort den först.');
       val.egnaKuster.push({ id: k.id, sort: k.sort, ...dar, antal: k.antal, fran: nu, till: nu + k.minuter * 60e3 });
-      logg = `La ut kustområdet ${kustnamn(k.sort)}: ${k.antal} fångster, ${k.minuter} minuter`; break;
+      logg = `La ut kustområdet ${kustnamn(k.sort, V)}: ${k.antal} fångster, ${k.minuter} minuter`; break;
     }
     case 'tabortkust': {
       const p = val.egnaKuster.find(p => p.id === k.id && p.till > nu); krav(p, 'Det området har redan försvunnit.');
-      val.egnaKuster = val.egnaKuster.filter(q => q !== p); logg = `Tog bort kustområdet ${kustnamn(p.sort)}`; break;
+      val.egnaKuster = val.egnaKuster.filter(q => q !== p); logg = `Tog bort kustområdet ${kustnamn(p.sort, V)}`; break;
     }
     case 'nyttevent': {
       krav(typeof k.id === 'string' && /^e[a-z0-9]{6,14}$/.test(k.id), 'Fel id.'); krav(Array.isArray(k.event) && k.event.length && k.event.length <= 30, 'Kryssa i minst ett event.');
       if (val.event.some(e => e.id.startsWith(k.id))) return null;
-      const nya = k.event.map((x, i) => { const vidare = x && x.minuter === null, e = event(vidare ? { ...x, minuter: 1 } : x, krav), start = Math.max(e.start || 0, nu); krav(!e.start || e.start + e.minuter * 60e3 > nu, 'Den tiden har redan varit.'); return { id: k.id + 'x' + i, typ: e.typ, procent: e.procent, visa: e.visa, ...bossdel(e), start: e.start || start, slut: vidare ? null : (e.start || start) + e.minuter * 60e3, vidare }; });
+      const nya = k.event.map((x, i) => { const vidare = x && x.minuter === null, e = event(vidare ? { ...x, minuter: 1 } : x, krav), start = Math.max(e.start || 0, nu); krav(!e.start || e.start + e.minuter * 60e3 > nu, 'Den tiden har redan varit.'); return { id: k.id + 'x' + i, typ: e.typ, procent: e.procent, visa: e.visa, ...bossdel(e), ...(e.varld && { varld: e.varld }), start: e.start || start, slut: vidare ? null : (e.start || start) + e.minuter * 60e3, vidare }; });
       val.event = [...pagar(), ...nya.map(({ vidare, ...e }) => e)]; krav(val.event.length <= MAX_EVENT, `Det går att ha högst ${MAX_EVENT} event samtidigt.`);
       logg = 'Startade för alla: ' + nya.map(e => eventtext(e, e.vidare ? null : Math.round((e.slut - e.start) / 60e3))).join(', '); break;
     }
@@ -229,7 +239,7 @@ function gor(v, k, nu) {
     }
     case 'sparapaket': {
       const namn = String(k.namn ?? '').replace(/\s+/g, ' ').trim().slice(0, 30); krav(namn, 'Skriv ett namn på paketet.'); krav(Array.isArray(k.event) && k.event.length && k.event.length <= 30, 'Kryssa i minst ett event.');
-      const rader = k.event.map(x => { const vidare = x && x.minuter === null, e = event(vidare ? { ...x, minuter: 1, start: undefined } : { ...x, start: undefined }, krav); return { event: e.typ, procent: e.procent, minuter: vidare ? null : e.minuter, visa: e.visa, ...bossdel(e) }; });
+      const rader = k.event.map(x => { const vidare = x && x.minuter === null, e = event(vidare ? { ...x, minuter: 1, start: undefined } : { ...x, start: undefined }, krav); return { event: e.typ, procent: e.procent, minuter: vidare ? null : e.minuter, visa: e.visa, ...bossdel(e), ...(e.varld && { varld: e.varld }) }; });
       val.paket = [...val.paket.filter(p => nyckel(p.namn) !== nyckel(namn)), { namn, event: rader }]; krav(val.paket.length <= MAX_PAKET, `Det går att ha högst ${MAX_PAKET} paket.`); break;
     }
     case 'tabortpaket': val.paket = val.paket.filter(p => p.namn !== k.namn); break;
@@ -254,10 +264,18 @@ function gor(v, k, nu) {
   return { val, sparade, forst, sist, logg };
 }
 
-const eventtext = (e, minuter) => (e.boss ? 'bossen ' + ([...BOSSAR, ...SAGOR].find(b => b.id === e.boss) || { namn: e.boss }).namn + (e.niva ? ` nivå ${e.niva}` : '') + (e.omrade ? ` (${e.omrade})` : '') : `${e.typ} ${e.procent} %`) + (minuter === undefined ? '' : minuter === null ? ' tills vidare' : ` i ${minuter} min`);
+const eventtext = (e, minuter) => (e.boss ? 'bossen ' + (ALLA.flatMap(V => [...V.BOSSAR, ...V.SAGOR]).find(b => b.id === e.boss) || { namn: e.boss }).namn + (e.niva ? ` nivå ${e.niva}` : '') + (e.omrade ? ` (${e.omrade})` : '') : `${e.typ} ${e.procent} %`) + (e.varld ? ' i ' + VARLDAR[e.varld].namn : '') + (minuter === undefined ? '' : minuter === null ? ' tills vidare' : ` i ${minuter} min`);
 const gavotext = g => ({ ater: () => `${g.fisk[0]} (${g.fisk[5]} kr) i ${g.till === 'akv' ? 'akvariet' : 'hinken'}`, satt: () => 'exakt ' + g.antal.toLocaleString('sv-SE') + ' kr', xp: () => g.level ? 'level ' + g.level : g.antal + ' xp', rensa: () => 'inga bestämda fångster', nollstall: () => 'allt från noll' + (g.namn ? '' : ', med ett nytt namn'), aterta: () => 'spelet som var före återställningen', handlare: () => 'fiskhandlaren på nivå ' + g.till, event: () => 'liveevent: ' + eventtext({ ...g, typ: g.event }, g.minuter) + (g.visa ? '' : ', dolt'), avsluta: () => 'slut på liveevent', nasta: () => 'nästa fångst: ' + g.sp, haj: () => ({ vit: 'vit haj på nästa kast', mork: 'mörk haj på nästa kast', guld: 'guldhaj på nästa kast', ingen: 'ingen haj på nästa kast' })[g.haj], saga: () => ({ ingen: 'inga sagofiskar på kroken', alla: 'alla sagofiskar på kroken', slump: 'slumpad sagofisk på kroken' }[g.saga] || 'sagofisk på kroken: ' + g.saga) + (g.antal ? ` (${g.antal} st)` : ''), lamna: () => 'tillbaka det som togs',
   ta: () => ({ pengar: () => g.antal === undefined ? 'alla pengar' : g.antal.toLocaleString('sv-SE') + ' kr', sak: () => 'utrustning: ' + g.sak, omrade: () => 'område: ' + g.omrade, hink: () => g.fisk ? 'en fisk i hinken: ' + g.fisk[0] : 'allt i hinken', akv: () => g.fisk ? 'en fisk i akvariet: ' + g.fisk[0] : 'allt i akvariet' })[g.vad](), pengar: () => g.antal.toLocaleString('sv-SE') + ' kr', sak: () => 'utrustning: ' + g.sak, omrade: () => 'område: ' + g.omrade, batsak: () => g.sak === '*' ? 'alla saker till båtens utseende' : 'till båtens utseende: ' + g.sak, fisk: () => 'en fisk: ' + g.sp, tur: () => `${g.procent} % extra tur i ${g.minuter} min`,
-  rea: () => `${g.procent} % rabatt på båtar i ${g.minuter} min`, flytta: () => 'flyttad båt', namn: () => 'nytt namn', omladdning: () => 'en omladdning av spelet' })[g.typ]();
+  rea: () => `${g.procent} % rabatt på båtar i ${g.minuter} min`, flytta: () => 'flyttad båt', namn: () => 'nytt namn', biljett: () => 'biljett till ' + VARLDAR[g.till].namn, omladdning: () => 'en omladdning av spelet' })[g.typ]();
+// Det som bara är rätt i den världen spelaren är i just nu: exakt så mycket pengar, det som ska tas bort, en viss fisk och en plats på kartan. Åker hen
+// till en annan värld innan det har kommit fram väntar det tills hen är tillbaka. Spel från före KAN 13 har bara Norden.
+const bunden = (g, p) => {
+  if (!['satt', 'ta', 'flytta', 'lamna'].includes(g.typ) || g.varld || (p.kort.kan || 0) < 13) return g;
+  const togs = g.typ === 'lamna' && [...p.admin.fatt, ...p.admin.gavor].find(x => x.id === g.av); return { ...g, varld: togs ? togs.varld || 'norden' : p.kort.varld || 'norden' };      // det som togs ska tillbaka till samma värld
+};
+// spelarna i de andra världarna just nu (index.js)
+const andras = v => [...(v.andra || new Map()).values()].flatMap(a => a.spelare || []);
 // Kommandona för en eller flera spelare i registret. Ger false om kommandot är ett annat.
 function spelarna(v, k, nu) {
   if (!['ge', 'angragava', 'anteckna', 'doljspelare', 'stangspelare', 'slappspelare', 'glom', 'rensadagbok'].includes(k.gor)) return false;
@@ -271,8 +289,8 @@ function spelarna(v, k, nu) {
     krav(!lista.some(x => x.typ === 'ta') || (nr.length === 1 && lista.every(x => x.typ === 'ta')), 'Det går bara att ta bort från en spelare i taget.');
     krav(!lista.some(x => x.typ === 'nollstall' || x.typ === 'aterta') || (nr.length === 1 && lista.length === 1), 'Det går bara att återställa en spelare i taget.');
     krav(alla.every(p => p.admin.gavor.length + lista.length <= MAX_GAVOR), `En spelare har redan ${MAX_GAVOR} gåvor som väntar.`);
-    if (g.typ === 'omladdning') krav(alla.every(p => [...v.batar.values()].some(b => b.nr === p.nr)), 'Spelaren är inte inne. Den senaste versionen kommer ändå nästa gång spelet öppnas.');
-    for (const p of alla) { if ([...p.admin.gavor, ...p.admin.fatt].some(x => x.id === k.id)) continue; p.admin.gavor.push(...lista); klar(p, ({ ta: 'Tog bort ', nollstall: 'Återställde ', aterta: 'Tog tillbaka ' }[g.typ] || 'Gav ') + lista.map(gavotext).join(', ')); }
+    if (g.typ === 'omladdning') krav(alla.every(p => [...v.batar.values(), ...andras(v)].some(b => b.nr === p.nr)), 'Spelaren är inte inne. Den senaste versionen kommer ändå nästa gång spelet öppnas.');
+    for (const p of alla) { if ([...p.admin.gavor, ...p.admin.fatt].some(x => x.id === k.id)) continue; p.admin.gavor.push(...lista.map(g => bunden(g, p))); klar(p, ({ ta: 'Tog bort ', nollstall: 'Återställde ', aterta: 'Tog tillbaka ' }[g.typ] || 'Gav ') + lista.map(gavotext).join(', ') + (gavansVarld(g) && gavansVarld(g) !== 'norden' && !(g.typ === 'event' && g.varld) ? ' i ' + VARLDAR[gavansVarld(g)].namn : '')); }
     return true;
   }
   const p = R.hamta(k.nr); krav(p, 'Spelaren finns inte längre.');
@@ -291,18 +309,33 @@ function spelarna(v, k, nu) {
   return true;
 }
 
+// Kommandona som gäller en världs egna bottar och platser. De görs i världens eget objekt.
+const VARLDENS = ['bott', 'nybott', 'tabort', 'aterstall', 'bottgrupp', 'bottoriginal', 'bottin', 'bottut', 'bottflytta', 'nyplats', 'tabortplats', 'nykust', 'tabortkust'];
+// I objektet för en annan värld än Norden: gör kommandot där och berättar hur det blev { fel?, logg?, lage }. k = null: bara titta
+export async function iVarlden(v, k) {
+  const nu = Date.now(), ut = {};
+  try {
+    if (k && VARLDENS.includes(k.gor)) { krav(!v.utanVal, 'Servern kunde inte läsa inställningarna. Försök igen om en stund.'); const nytt = gor(v, k, nu); if (nytt) { await v.taIBruk(nytt, null, nu); ut.logg = nytt.logg; } }
+  } catch (e) { if (!(e instanceof Fel)) throw e; ut.fel = e.message; }
+  return { ...ut, lage: varldsdel(v, nu) };
+}
 export async function skotsel(v, k) {
   if (v.hamtaApp) await v.hamtaApp();
-  const nu = Date.now(); let fel = null;
+  const varld = k && typeof k === 'object' && k.varld && k.varld !== 'norden' ? k.varld : null, dar = finns(varld) && v.fragaVarldarna;      // en annan värld än Norden är vald
+  if (v.fragaVarldarna) await v.fragaVarldarna(dar ? varld : null, dar && VARLDENS.includes(k.gor) ? k : null);
+  const nu = Date.now(), svar = dar && v.andra.get(varld); let fel = svar && svar.fel || null;
   try {
     krav(k && typeof k === 'object', 'Okänt kommando.');
     krav(!v.utanVal || k.gor === 'lage', 'Servern kunde inte läsa inställningarna. Försök igen om en stund.');
-    if (!spelarna(v, k, nu)) {
+    krav(!varld || dar, 'Välj en värld.');
+    if (dar && VARLDENS.includes(k.gor)) { krav(svar, 'Den världen svarar inte just nu. Försök igen om en stund.'); if (svar.logg && v.reg) v.reg.logga(`${VARLDAR[varld].namn}: ${svar.logg}`, null, nu); }
+    else if (!spelarna(v, k, nu)) {
       const nytt = gor(v, k, nu);
       if (nytt) { await v.taIBruk(nytt, k.gor === 'stang' ? k.id : null, nu); if (nytt.logg && v.reg) v.reg.logga(nytt.logg, null, nu); }
     }
   } catch (e) { if (!(e instanceof Fel)) throw e; fel = e.message; }
-  const ut = { ...lage(v, nu), ...(fel && { fel }) }, vad = k && k.visa;
+  if (v.hunnit) await v.hunnit();
+  const ut = { ...lage(v, nu, dar ? varld : null), ...(fel && { fel }) }, vad = k && k.visa;
   if (v.reg && vad) {
     if (vad.lista !== undefined) ut.register = v.reg.lista(vad.lista, nu);
     if (vad.nr) ut.spelaren = v.reg.detalj(vad.nr);
@@ -314,32 +347,51 @@ export async function skotsel(v, k) {
   return ut;
 }
 
-function lage(v, nu) {
-  const val = v.val, spelare = [], gissa = (b, s) => [Math.round(b.x + Math.cos(b.h) * b.v * s), Math.round(b.y + Math.sin(b.h) * b.v * s)];
-  for (const b of v.batar.values()) {
-    if (!b.t) continue;                            // spelet har inte berättat var båten är än
-    const [x, y] = gissa(b, Math.min(6, (nu - b.t) / 1000));
-    spelare.push({ id: b.id, nr: b.nr || 0, namn: b.eget || '', dold: visatNamn(val, b.eget, b.dold) !== b.eget, level: b.level, bat: b.bat, x, y, h: b.h, v: b.v, f: b.f, inne: Math.round((nu - b.sedan) / 1000), version: v.reg && b.nr && v.reg.inne.has(b.nr) ? v.reg.inne.get(b.nr).kort.version || null : null });
-  }
-  const platser = platserNu(nu, val.egnaPlatser, val.egnaKuster).finns, under = tackta(platser);      // under en guldplats syns inget kustområde
-  const vaken = !!v.bottar, sparade = v.bottarSparade;
-  const bottar = bottlista(val).map(B => {
-    const b = vaken ? v.bottar.lista.find(b => b.id === B.id) : null, s = b || (sparade && sparade.b[B.id]) || null, tim = s ? s.tim : B.start, sim = s && s.sim;
-    return { id: B.id, namn: B.namn, level: levelVid(tim), bat: B.bat || (sim ? sim.bat : null), egenBat: !!B.bat, stil: bottstil(B.smak, B.bat || (sim ? sim.bat : '')), gillar: B.gillar, av: !!B.av, inne: !!(b && b.inne),
-      tim: Math.round(tim * 100) / 100, xp: Math.round(xpVid(tim)), oppna: oppnaVid(tim), klart: Math.min(1, Math.round(tim / KLART * 100) / 100), hogst: B.hogst ?? null, takt: B.takt, kast: B.kast, lugn: B.lugn, paus: B.paus, langt: B.langt,
+// Världens egna del av läget: bottarna, guld- och diamantplatserna och kustområdena. v = världens objekt
+export function varldsdel(v, nu) {
+  const V = v.V || NORDEN, val = v.val, platser = platserNu(nu, val.egnaPlatser, val.egnaKuster, V).finns, under = tackta(platser, V);      // under en guldplats syns inget kustområde
+  const igang = v.bottar, vaken = !!igang, sparade = v.bottarSparade;
+  const bottar = bottlista(val, V).map(B => {
+    const b = vaken ? igang.lista.find(b => b.id === B.id) : null, s = b || (sparade && sparade.b[B.id]) || null, tim = s ? s.tim : B.start, sim = s && s.sim, bat = B.bat || (sim ? sim.bat : null);
+    return { id: B.id, varld: V.id, namn: B.namn, level: levelVid(tim, V, B.fore), bat, egenBat: !!B.bat, stil: bottstil(B.smak, bat || ''), gillar: B.gillar, av: !!B.av, inne: !!(b && b.inne),
+      tim: Math.round(tim * 100) / 100, xp: Math.round(xpVid(tim, V, B.fore)), oppna: oppnaVid(tim, V), klart: Math.min(1, Math.round(tim / V.KLART * 100) / 100), hogst: B.hogst ?? null, takt: B.takt, kast: B.kast, lugn: B.lugn, paus: B.paus, langt: B.langt,
       egen: val.egna.some(e => e.id === B.id), andrad: !!val.bottar[B.id], ut: b && b.inne ? Math.round((b.ut - nu) / 1000) : null,
       ...(sim && { x: Math.round(sim.x), y: Math.round(sim.y), h: Math.round(sim.h * 100) / 100, v: sim.v > 8 ? Math.round(sim.v) : 0, f: sim.f }) };
   });
-  const alla = bottlista({ egna: val.egna, bottar: Object.fromEntries(Object.entries(val.bottar).map(([id, e]) => [id, { ...e, borta: false }])) });
+  const alla = bottlista({ egna: val.egna, bottar: Object.fromEntries(Object.entries(val.bottar).map(([id, e]) => [id, { ...e, borta: false }])) }, V);
+  return {
+    vaken, bottar, borttagna: alla.filter(B => val.bottar[B.id] && val.bottar[B.id].borta).map(B => ({ id: B.id, namn: B.namn, level: levelVid(B.start, V, B.fore) })),
+    platser: platser.map(p => ({ id: p.id, typ: p.typ, x: p.x, y: p.y, antal: p.antal, fran: Math.round(p.fran), till: Math.round(p.till), egen: p.id[0] === 'm' })),
+    kuster: kusterNu(nu, val.egnaKuster, V).filter(p => !under.has(p.o + '.' + p.str)).map(p => { const [x, y] = kustmitt(p, V); return { id: p.id, sort: p.sort, x, y, antal: p.antal, fran: Math.round(p.fran), till: Math.round(p.till), egen: p.id[0] === 'm' }; }),
+  };
+}
+// Spelarna som är inne i världen just nu, och var deras båtar är
+export function spelarnaNu(v, nu) {
+  const val = v.val, gissa = (b, s) => [Math.round(b.x + Math.cos(b.h) * b.v * s), Math.round(b.y + Math.sin(b.h) * b.v * s)], ut = [];
+  for (const b of v.batar.values()) {
+    if (!b.t) continue;                            // spelet har inte berättat var båten är än
+    const [x, y] = gissa(b, Math.min(6, (nu - b.t) / 1000));
+    ut.push({ id: b.id, nr: b.nr || 0, varld: (v.V || NORDEN).id, namn: b.eget || '', dold: visatNamn(val, b.eget, b.dold) !== b.eget, level: b.level, bat: b.bat, x, y, h: b.h, v: b.v, f: b.f, inne: Math.round((nu - b.sedan) / 1000) });
+  }
+  return ut;
+}
+
+// Läget till dashboarden. varld = en annan värld än Norden, om en sådan är vald: då är bottar, platser, kuster, bossar och framme därifrån
+function lage(v, nu, varld) {
+  const val = v.val, andra = v.andra || new Map(), V = varld ? VARLDAR[varld] : NORDEN, hemma = varldsdel(v, nu), del = varld ? (andra.get(varld) || {}).lage || { vaken: false, bottar: [], borttagna: [], platser: [], kuster: [] } : hemma;
+  const spelare = [...spelarnaNu(v, nu), ...andras(v)].map(b => ({ ...b, p: v.reg && b.nr ? v.reg.hamta(b.nr) : null })), i = (V, l) => l.filter(b => b.varld === V.id), undan = v.varldarna || {};
   return {
     nu, app: v.app && v.app.v ? { v: v.app.v, nr: v.app.nr, t: v.app.t } : null,      // den senaste versionen av spelet
-    vaken, spelare, bottar, inne: val.inne, pass: val.pass, dygn: val.dygn,
-    borttagna: alla.filter(B => val.bottar[B.id] && val.bottar[B.id].borta).map(B => ({ id: B.id, namn: B.namn, level: levelVid(B.start) })),
-    event: val.event.filter(e => e.slut === null || e.slut > nu), paket: val.paket, bossar: kommande(nu, 4),
-    framme: framme(nu, val.event, v.reg ? [...v.reg.inne.values()].flatMap(p => (p.kort.event || []).filter(e => e.typ === 'boss' && e.boss && e.fran <= nu).map(e => ({ ...e, nr: p.nr, namn: p.namn }))) : []),
-    platser: platser.map(p => ({ id: p.id, typ: p.typ, x: p.x, y: p.y, antal: p.antal, fran: Math.round(p.fran), till: Math.round(p.till), egen: p.id[0] === 'm' })),
-    kuster: kusterNu(nu, val.egnaKuster).filter(p => !under.has(p.o + '.' + p.str)).map(p => { const [x, y] = kustmitt(p); return { id: p.id, sort: p.sort, x, y, antal: p.antal, fran: Math.round(p.fran), till: Math.round(p.till), egen: p.id[0] === 'm' }; }),
+    varld: V.id, varldar: ALLA.map(W => {
+      const a = andra.get(W.id), s = undan[W.id] || {}, l = W === NORDEN ? hemma : a && a.lage, inne = W === NORDEN ? hemma.bottar.filter(b => b.inne).length : a && a.vaken ? Math.min(a.pa, val.inne) : 0;
+      return { id: W.id, namn: W.namn, klar: W.klar, b: W.B, h: W.H, omraden: W.OMR, spelare: i(W, spelare).length, vaken: W === NORDEN ? hemma.vaken : !!(a && a.vaken), bottar: { antal: l ? l.bottar.length : a ? a.antal : s.antal ?? bottlista({}, W).length, inne }, senast: s.senast || null };
+    }),
+    vaken: del.vaken, spelare: spelare.map(({ p, ...b }) => ({ ...b, version: p ? p.kort.version || null : null })), bottar: del.bottar, inne: val.inne, pass: val.pass, dygn: val.dygn,
+    borttagna: del.borttagna,
+    event: val.event.filter(e => e.slut === null || e.slut > nu), paket: val.paket, bossar: kommande(nu, 4, 2, V),
+    framme: framme(nu, val.event, i(V, spelare).flatMap(({ p }) => p ? (p.kort.event || []).filter(e => e.typ === 'boss' && e.boss && e.fran <= nu).map(e => ({ ...e, nr: p.nr, namn: p.namn })) : []), V),
+    platser: del.platser, kuster: del.kuster,
     dolda: val.dolda, stangda: val.stangda.filter(s => s.till > nu).map(({ id, namn, till }) => ({ id, namn, till })),
-    granser: { level: LEVEL_MAX, bottar: MAX_BOTTAR, inne: MAX_INNE, omraden: OMRADEN, batar: BATTYPER, event: EVENT },
+    granser: { level: LEVEL_MAX, bottar: MAX_BOTTAR, inne: MAX_INNE, omraden: V.OMR.length, batar: V.BATAR.map(b => b[0]), event: EVENT },
   };
 }

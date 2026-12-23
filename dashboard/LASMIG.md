@@ -36,6 +36,34 @@ Utseendet ska vara enkelt, gammaldags och tråkigt (Melvin 2026-12-22): vit bakg
   Ge tillbaka, som lämnar exakt den fisken. Samma logg finns på varje spelares sida, med besök, sammanräknat och Töm loggen.
   Spelare som inte har laddat om spelet sedan loggen kom (den 22 december 2026) har bara det som servern själv ser.
 
+## Världarna
+
+Spelet har fem världar, och servern ett eget objekt för varje (`server/LASMIG.md`). Dashboarden visar en värld i taget. På Karta, Platser, Bottar och Event finns en rad med
+knappar, en för varje värld med hur många som spelar där. Den valda världen följer med mellan sidorna.
+
+- **Spelare:** överst hur många spelare och bottar som är inne i varje värld. Listan säger var varje spelare är. Ger man något till flera gäller det världen de är i, eller den man väljer.
+- **En spelares sida** visar världen som spelaren är i. En tabell har en spalt för varje värld hen har varit i: pengar, level där, arter, områden, spö, bete, båt, hink och akvarium, och
+  allt tillsammans. Servern får inte veta leveln i varje värld, så sidan räknar ut den som spelet gör (`XP` i `sida.html`, `varldsXp` i `prototyp/profil.js`: ändra på båda ställena).
+  Ge, Ta bort och listorna gäller den värld som är vald på sidan. En gåva till en annan värld än den spelaren är i väntar tills hen är där. Skeppsbiljett ger en resa till en värld.
+- **Bottar:** varje värld har sina femton. Hur många som är inne, hur länge och dygnet gäller alla världar.
+- **Event** gäller alla världar eller en. En boss hör till sin värld, och en slumpad sagofisk till den man väljer.
+- **Loggen** skriver världen i grått efter det som inte hände i Norden, och varianter och kustområden har den världens namn. Resor, biljetter och världspokaler har en egen ruta.
+- **Statistik:** hur många som är i varje värld. Båtar, spön, beten och områden visas för en värld i taget.
+
+Så länge bara Norden är `klar` i `prototyp/varld.js` syns inget av det här. Längst ner på Karta finns knappen Visa världarna som inte är klara, så att det går att titta på dem.
+Det gäller också om servern är äldre än världarna: då skickar sidan heller inget om dem.
+
+Namnen på allt i världarna kommer ur spelet genom `speldata.cjs`, och kartorna är små bilder (10 till 20 kB var) som `bygg.py` ritar ur `karta.json`. Hela sidan är ungefär 290 kB.
+
+### När världarna släpps
+
+1. Sätt `klar: true` i `prototyp/varld.js`, och gör om serverns uppgifter: `node server/verktyg/varld.mjs` (allt, eller minst `kuster bossar takt guldtakt prov` om kartorna är desamma).
+   Annars vet servern inte vad bossarna och kustområdena heter, och nekar bossarna man startar här.
+2. Kör `python3 bygg.py` och testerna nedan.
+3. Lägg ut servern. De som spelar då märker inget.
+4. Publicera `index.html` på samma artifact. Den fungerar mot båda servrarna, så det gör inget om den kommer före. Den gamla sidan visar däremot inte de andra världarna.
+5. Lägg ut spelet sist. En server från före världarna släpper in alla i Norden.
+
 ## Så hänger det ihop
 
 En artifact får inte prata med andra servrar direkt. Sidan använder därför Melvins egen Cloudflare-koppling på claude.ai: den startar
@@ -49,6 +77,9 @@ anrop av gratisnivåns 100 000 per dag.
 ## Ändra sidan
 
 1. Ändra `sida.html` och kör `python3 bygg.py`. Den lägger in kartan och namnen på allt i spelet (`speldata.cjs`) och skriver
-   `index.html`. Kör den också om kartan, dygnet eller regnet har ändrats eller om det finns nya arter, båtar, spön, beten, områden eller bossar.
-2. Testa: `npx wrangler dev --persist-to /tmp/ny-mapp --var VERSION_JSON:http://127.0.0.1:8799/version.json` i `server/` (tom databas varje gång), sedan `node test.cjs /tmp/bilder` här (behöver Playwright).
+   `index.html` (behöver Pillow, numpy och scipy). Kör den också om kartan, dygnet eller regnet har ändrats eller om det finns nya arter, båtar, spön, beten, områden eller bossar.
+2. Testa (behöver Playwright, inget nät och ingen wrangler): `node test.cjs /tmp/bilder` provar allt som fanns före världarna och tar ungefär tre minuter, `node test-varldar.cjs /tmp/bilder` världarna,
+   en halv minut. Servern körs i node (`lokalserver.mjs` och `server/verktyg/lokalt.mjs`), med tom databas varje gång. `prov.cjs` är det som testerna har gemensamt.
+   `GAMMAL=<mapp> node test-varldar.cjs /tmp/bilder gammal` provar mot en server från före världarna: kopiera `server/` och `prototyp/` från den versionen till en egen mapp, och lägg dit
+   `server/verktyg/lokalt.mjs` och `dashboard/lokalserver.mjs` härifrån. Kör också `node ../test/live.js`, som kollar att eventen är samma som i spelet.
 3. Publicera `index.html` som en ny version av samma artifact. Kopplingen som sidan får använda är `mcp: Cloudflare, execute`.

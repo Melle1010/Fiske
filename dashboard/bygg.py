@@ -1,23 +1,46 @@
 #!/usr/bin/env python3
-"""Bygger dashboarden: lägger in kartan (från prototyp/img), dag och natt och regnet (prototyp/dygn.js och vader.js) och namnen på allt i spelet (speldata.cjs) i sida.html och skriver index.html.
-Kör det igen om kartan har ändrats, om något nytt finns i spelet (arter, båtar, spön, områden) eller sida.html har redigerats, och publicera sedan index.html på samma artifact (se LASMIG.md)."""
-import base64, io, itertools, pathlib, subprocess
+"""Bygger dashboarden: lägger in kartorna över alla världar (från prototyp/img), dag och natt och regnet (prototyp/dygn.js och vader.js) och namnen på allt i spelet (speldata.cjs) i sida.html och skriver index.html.
+Kör det igen om en karta har ändrats, om något nytt finns i spelet (arter, båtar, spön, områden) eller sida.html har redigerats, och publicera sedan index.html på samma artifact (se LASMIG.md)."""
+import base64, io, itertools, json, pathlib, subprocess
+import numpy as np
 from PIL import Image
-HAR = pathlib.Path(__file__).parent; IMG = HAR.parent / 'prototyp' / 'img'
+from scipy.ndimage import distance_transform_edt
+HAR = pathlib.Path(__file__).parent; SPELET = HAR.parent / 'prototyp'
+# var områdenas namn står på Nordens karta. I de andra världarna räknas det ut
+SJOAR = [[.22, .845], [.13, .34], [.43, .735], [.47, .945], [.42, .15], [.185, .03], [.72, .7], [.94, .36]]
+BRED = 1200        # så breda är kartorna i pixlar. Bara två färger, så varje karta är 7 till 15 kB
 
-vatten = Image.open(IMG / 'karta.png').convert('L')
-mask = Image.new('RGBA', vatten.size); mask.putalpha(vatten)
-b = io.BytesIO(); mask.save(b, 'WEBP', lossless=True, exact=False)
-
-omr = Image.open(IMG / 'omraden.png'); GW, GH = 160, 110          # 30, 60 … 240 = Hemsjön … Havet
-rutor = ''.join(str(p // 30 - 1) for p in omr.resize((GW, GH), Image.NEAREST).tobytes())
 def bas36(n):
     s = ''
     while n: n, r = divmod(n, 36); s = '0123456789abcdefghijklmnopqrstuvwxyz'[r] + s
     return s
-rle = ' '.join(k + bas36(len(list(g))) for k, g in itertools.groupby(rutor))
+def karta(id, namn):
+    antal = len(namn)
+    mapp, steg = (SPELET / 'img', 30) if id == 'norden' else (SPELET / 'img' / 'varldar' / id, 15)
+    vatten = Image.open(mapp / 'karta.png').convert('L'); B, H = vatten.width * 20, vatten.height * 20      # en pixel är 20 av kartans mått
+    liten = vatten.resize((BRED, round(BRED * H / B)), Image.LANCZOS).point(lambda p: 255 if p > 127 else 0)
+    bild = Image.new('RGB', liten.size, '#e4e4d8'); bild.paste('#c3d6e4', mask=liten); b = io.BytesIO(); bild.save(b, 'WEBP', lossless=True, quality=100, method=6)
+    # områdena i ett grovt rutnät: ett tecken för området (0 = det första) och hur många rutor i rad, båda i bas 36
+    omr = Image.open(mapp / 'omraden.png'); gw = 160; gh = round(gw * H / B); rutor = [p // steg - 1 for p in omr.resize((gw, gh), Image.NEAREST).tobytes()]
+    assert min(rutor) == 0 and max(rutor) == antal - 1, id
+    rle = ' '.join((bas36(k) or '0') + bas36(len(list(g))) for k, g in itertools.groupby(rutor))
+    if id == 'norden': return dict(b=B, h=H, gw=gw, gh=gh, rutor=rle, sjoar=SJOAR, bild=base64.b64encode(b.getvalue()).decode())
+    # namnet står mitt i områdets största vatten, men inte utanför kartan och inte ovanpå ett annat namn, inte ens på en telefon. De minsta områdena väljer först
+    o = np.pad(np.array(omr) // steg - 1, 1, constant_values=-1); v = np.pad(np.array(vatten.resize(omr.size)) > 127, 1)
+    langt = [distance_transform_edt(o == i) * .35 + distance_transform_edt((o == i) & v) for i in range(antal)]; Y, X = [m / n for m, n in zip(np.indices(o.shape), (omr.height, omr.width))]; satta = {}
+    for i in sorted(range(antal), key=lambda i: langt[i].max()):
+        b2 = len(namn[i]) * .0085 + .006; plats = (X > b2) & (X < 1 - b2) & (Y > .03) & (Y < .97)
+        for x, y, b3 in satta.values(): plats &= (abs(X - x) >= b2 + b3) | (abs(Y - y) >= .056)
+        d = np.where(plats, langt[i], 0)
+        if not d.max(): y, x = np.unravel_index(langt[i].argmax(), d.shape); d = plats / (1 + (X - X[y, x]) ** 2 + (Y - Y[y, x]) ** 2)      # området är för smalt: så nära det går
+        y, x = np.unravel_index(d.argmax(), d.shape); satta[i] = (x / omr.width, y / omr.height, b2)
+    sjoar = [[round(float(x), 3) for x in satta[i][:2]] for i in range(antal)]
+    return dict(b=B, h=H, gw=gw, gh=gh, rutor=rle, sjoar=sjoar, bild=base64.b64encode(b.getvalue()).decode())
 
+spel = json.loads(subprocess.check_output(['node', HAR / 'speldata.cjs'], text=True))
+for id, v in spel['varldar'].items(): v['karta'] = karta(id, [o[1] for o in v['omr']])
+def js(x): return json.dumps(x, ensure_ascii=False, separators=(',', ':'))
 ut = (HAR / 'sida.html').read_text()
-for namn, v in {'KARTA': base64.b64encode(b.getvalue()).decode(), 'GW': GW, 'GH': GH, 'RUTOR': rle, 'DYGN': '\n'.join((HAR.parent / 'prototyp' / f).read_text().strip() for f in ('dygn.js', 'vader.js')), 'SPEL': subprocess.check_output(['node', HAR / 'speldata.cjs'], text=True).strip()}.items(): ut = ut.replace(f'@@{namn}@@', str(v))
+for namn, v in {'DYGN': (SPELET / 'dygn.js').read_text().strip(), 'VADER': (SPELET / 'vader.js').read_text().strip(), 'SPEL': js(spel)}.items(): ut = ut.replace(f'@@{namn}@@', v)
 assert '@@' not in ut
-(HAR / 'index.html').write_text(ut); print('index.html', len(ut) // 1024, 'kB')
+(HAR / 'index.html').write_text(ut); print('index.html', len(ut.encode()) // 1024, 'kB')

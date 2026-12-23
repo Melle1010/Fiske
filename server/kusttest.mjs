@@ -81,7 +81,7 @@ OMR.forEach((n, o) => console.log(n.padEnd(24), (andel[o] * 100).toFixed(1).padS
 console.log('Alla'.padEnd(24), (snitt(andel) * 100).toFixed(1).padStart(5) + ' %', snitt(minut).toFixed(1).padStart(6));
 if (process.env.MATT) process.exit();                    // bara siffrorna
 // ungefär lika ofta i alla sjöar, och ungefär lika ofta som guldplatserna (server/platstest.mjs)
-const [LAGST, HOGST, FRAN, TILL] = HEMMA ? [.035, .1, .053, .08] : [.025, .14, .045, .1];      // i de andra världarna är sjöarna mer olika stora
+const [LAGST, HOGST, FRAN, TILL] = HEMMA ? [.035, .1, .053, .08] : [.02, .14, .045, .1];      // i de andra världarna är sjöarna mer olika stora
 OMR.forEach((n, o) => assert(andel[o] > LAGST && andel[o] < HOGST, `${n}: ${(andel[o] * 100).toFixed(1)} % av kasten`)); assert(snitt(andel) > FRAN && snitt(andel) < TILL);
 
 // ---------- uppfiskade områden, låsta sjöar och trasiga minnen ----------

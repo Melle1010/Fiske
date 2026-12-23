@@ -72,7 +72,8 @@ lämnar spelet och när Melvin har dashboarden öppen (`ofta`). Båtens plats sk
     node server/verktyg/varld.mjs amazonas
 
 Ett kommando gör allt som servern behöver ur världens karta, arter, utrustning, båtar och bossar i `../prototyp/varldar/<id>/` och `../prototyp/img/varldar/<id>/`: rutterna, kusterna,
-guldplatserna, bottarnas vägar dit, bossplatserna, takten och hur sällsynt guldet ska vara, och sedan kör det testerna. Flera världar går bra på en gång, och utan namn tas alla utom Norden.
+hur många kustområden varje sjö ska ha, guldplatserna, bottarnas vägar dit, bossplatserna, takten och hur sällsynt guldet ska vara, och sedan kör det testerna. Kustområdena
+(`kusttakt`) och guldet (`guldtakt`) provfiskas fram, så att man hittar dem ungefär lika ofta i alla sjöar, hur stora de än är. Talet `kuster` i `karta.js` är bara var det börjar. Flera världar går bra på en gång, och utan namn tas alla utom Norden.
 Det skriver `src/varldar/<id>/` och `../prototyp/varldar/<id>/kustdata.js`, aldrig något i Norden. Siffror, namn och bossar hämtas alltid ur spelets filer, så de kan inte komma i otakt.
 
 | Ändrat i spelet | Kör |

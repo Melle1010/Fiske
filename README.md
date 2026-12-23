@@ -335,7 +335,7 @@ Bakom Båt, Butik, Hinken, Akvarium och Index syns ett litet landskap ur världe
 
 - `python3 flikrad/rita_flikrad.py [värld ...]` ritar bilderna (Pillow och numpy). Träden är formerna av spelets egna träd i 3D-vyn. Det blir två bilder per värld: `flikrad.webp` till stående läge och `flikrad-hog.webp` till liggande. Spelet hämtar bara den som behövs.
 - `prototyp/flikrad.css` väljer bilden efter världen och har färgen på kanten. En ny värld behöver en rad där och en i `VARLDAR` i skriptet.
-- `node test/flikrad.js` provar alla världar på nio skärmar: att texten och ikonerna går att läsa (kontrasten räknas i den sämsta punkten), att inget sticker ut och att Kasta ligger fritt.
+- `node test/flikrad.js` provar alla världar på nio skärmar: att texten och ikonerna går att läsa (kontrasten räknas i den sämsta punkten), och att raden, knapparna och Kasta har exakt samma form och plats som utan landskapet.
 
 ![Flikraden i de fem världarna](flikrad/varldarna.jpg)
 

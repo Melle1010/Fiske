@@ -4,10 +4,14 @@
 .fv.orig-saga .fv-fish{filter:drop-shadow(0 6px 10px rgba(10,6,50,.55))}
 
 /* fångstkortet */
-.fangst.n6.saga{background:repeating-conic-gradient(from var(--v) at 50% 30%,rgba(255,255,255,.05) 0 8deg,transparent 8deg 18deg) padding-box,linear-gradient(170deg,#3a2f9e,#1b1960 55%,#0e0d3c) padding-box,conic-gradient(from var(--v),#8ff0e0,#b69cff,#ffd9f2,#ffe9a8,#8ff0e0) border-box;animation:kant 5s linear infinite}
+.saga>.kbotten{background:linear-gradient(170deg,#3a2f9e,#1b1960 55%,#0e0d3c)}.fangst.saga>.kbotten::before{display:none}
+.fangst.saga>.kbotten i{background:repeating-conic-gradient(rgba(255,255,255,.05) 0 8deg,transparent 8deg 18deg);animation-duration:5s}
+.fangst.saga>.kant i{background:conic-gradient(#8ff0e0,#b69cff,#ffd9f2,#ffe9a8,#8ff0e0);animation-duration:5s}
 .fangst.n6.saga::before{display:none}
 .fangst-skym .fangst.n6.saga{box-shadow:0 8px 0 #090829,0 0 70px rgba(150,130,255,.85)}
-.fangst.saga .band.regn{background:linear-gradient(100deg,#5a45d6,#16a89a 35%,#c86bd6 68%,#5a45d6);background-size:250% 100%}
+.fangst.saga .band.regn{--sken:linear-gradient(100deg,#5a45d6,#16a89a 35%,#c86bd6 68%,#5a45d6)}
+.fangst.saga .band.regn::before{width:350%;background-size:71.4286% 100%;animation:sagaband 1.6667s linear infinite}
+@keyframes sagaband{to{transform:translateX(-71.4286%)}}
 
 /* fisken flyger från 3D-vyn in i kortet, och världen bakom tonas ner lugnt */
 #lager .skym.saga-in{background:rgba(9,7,36,.78);-webkit-backdrop-filter:none;backdrop-filter:none;animation:sagain 1s ease-out}
@@ -18,7 +22,7 @@
 /* hinken och akvariet */
 .tema-saga{--txt:#dcd3ff;--ring:#5a4bc4;background:linear-gradient(170deg,#5747c4 0%,#2b2482 50%,#141250 100%);--bgk:#0f0d3f}
 .tema-saga::before{opacity:.4;background:radial-gradient(circle,#fff 0 1.2px,transparent 2px) 0 0/34px 30px,radial-gradient(circle,rgba(255,240,190,.8) 0 .8px,transparent 1.6px) 17px 11px/23px 27px}
-.post.tema-saga{--glow:0 0 26px rgba(150,130,255,.7);animation:none}
+.post.tema-saga{--glow:0 0 26px rgba(150,130,255,.7)}
 
 /* indexet */
 #idxSaga .smal{display:flex;justify-content:space-between;margin-top:26px}

@@ -24,7 +24,7 @@ function tillAkvariet(uid, knapp) {
   if (lista().length >= PLATSER) { SPEL().toast(`Akvariet är fullt (${PLATSER} fiskar)`); dagbok('fullt', rad(f)); return; }
   S.hink = S.hink.filter(x => x.uid !== uid);
   lista().push(f); SPEL().spara(); dagbok('tillakv', rad(f));
-  const post = knapp && knapp.closest('.post');
+  const post = knapp && (knapp.closest('.post-ram') || knapp.closest('.post'));
   if (post) post.classList.add('ut');
   const flik = document.querySelector('[data-v=akvarium]');
   flik.classList.remove('studs'); void flik.offsetWidth; flik.classList.add('studs');
@@ -58,16 +58,16 @@ vy.addEventListener('click', e => {
 // ---------- rita listan ----------
 let sim = [];   // simmande fiskar: { f, el, x, y, vx, vy, mal... }
 function rita() {
-  const { esc, vikt, kr, fiskbild, fiskNamn, chips, postKlass } = SPEL(), L = lista(), n = L.length;
+  const { esc, vikt, kr, fiskbild, fiskNamn, chips, postKlass, kortRam } = SPEL(), L = lista(), n = L.length;
   $('#akvInfo').textContent = `${n} av ${PLATSER} platser · ${krMin(totalPerMin())} per minut`;
-  $('#akvLista').innerHTML = n ? [...L].sort((a, b) => b.pris - a.pris).map(f => `<div class="post ${postKlass(f)}">
+  $('#akvLista').innerHTML = n ? [...L].sort((a, b) => b.pris - a.pris).map(f => kortRam(f, `<div class="post ${postKlass(f)}">
       ${fiskbild(f, { mini: true })}
       <h3>${esc(fiskNamn(f))}</h3>
       <div class="chips">${chips(f)}</div>
       <div class="rad"><span>${vikt(f.kg)}</span><strong>${kr(f.pris)}</strong></div>
       <div class="akv-ger">Ger ${krMin(perMin(f))} per minut</div>
       <button class="knapp vit-bla liten" data-hink="${f.uid}"><span>Till hinken</span></button>
-    </div>`).join('') : '<div class="tom"><b>Akvariet är tomt</b>Gå till Hinken och tryck på<br>"Till akvariet" på en fisk du vill spara.</div>';
+    </div>`)).join('') : '<div class="tom"><b>Akvariet är tomt</b>Gå till Hinken och tryck på<br>"Till akvariet" på en fisk du vill spara.</div>';
   byggSim();
 }
 
@@ -107,17 +107,18 @@ function nyttMal(s, W, H) {
   s.vila = Math.random() < .3 ? 1 + Math.random() * 2 : 0;
 }
 // Fiskarna simmar bara när tanken syns på skärmen, och måtten läses bara när de ändras (att läsa dem varje bild är dyrt).
-let senast = 0, synlig = false, tankW = 600, tankH = 320;
+let senast = 0, synlig = false, simmar = false, tankW = 600, tankH = 320;
 new IntersectionObserver(l => {
-  synlig = l[l.length - 1].isIntersecting;
+  synlig = l[l.length - 1].isIntersecting; if (synlig && !simmar) { simmar = true; requestAnimationFrame(simma); }
   if (synlig) { tankW = tank.clientWidth; tankH = tank.clientHeight; }
   tank.classList.toggle('vilar', !synlig);
 }).observe(tank);
 addEventListener('resize', () => { if (synlig) { tankW = tank.clientWidth; tankH = tank.clientHeight; } });
 function simma(t) {
+  simmar = synlig; if (!synlig) return;
   requestAnimationFrame(simma);
   const dt = Math.min(.05, (t - senast) / 1000 || 0); senast = t;
-  if (!synlig || !sim.length) return;
+  if (!sim.length) return;
   const W = tankW, H = tankH;
   for (const s of sim) {
     s.fas += dt * 3;
@@ -132,7 +133,6 @@ function simma(t) {
     s.kropp.style.transform = `scaleX(${s.dir}) rotate(${Math.sin(s.fas * .7) * 2}deg)`;
   }
 }
-requestAnimationFrame(simma);
 
 // ---------- pengar över tid ----------
 function mynt(belopp) {
@@ -218,6 +218,13 @@ addEventListener('scroll', e => {
   clearTimeout(rullT);
   rullT = setTimeout(() => { rullT = 0; listor.forEach(l => l.classList.remove('rullar')); }, 140);
 }, { capture: true, passive: true });
+// Kort utanför skärmen vilar också. Chrome räknar annars ut deras effekter i varje bild, fast ingen ser dem.
+const syns = new IntersectionObserver(l => { for (const x of l) x.target.classList.toggle('utom', !x.isIntersecting); }, { rootMargin: '40px' });
+const nyaKort = new MutationObserver(l => { for (const x of l) { x.removedNodes.forEach(k => { if (k.nodeType === 1) syns.unobserve(k); }); x.addedNodes.forEach(k => { if (k.nodeType === 1) syns.observe(k); }); } });
+listor.forEach(l => { [...l.children].forEach(k => syns.observe(k)); nyaKort.observe(l, { childList: true }); });
+// Detsamma medan ett fångstkort eller fiskhandlaren ligger över: då är fliken bakom kraftigt suddig, och att den står still syns inte.
+const lager = document.getElementById('lager');
+new MutationObserver(() => { const over = !!lager.querySelector('.skym'); listor.forEach(l => l.classList.toggle('vilar', over)); }).observe(lager, { childList: true });
 
 window.Akvarium = { rita, slumpad, dyrast, ta, antal: () => lista().length, PLATSER, RANTA };
 rita();

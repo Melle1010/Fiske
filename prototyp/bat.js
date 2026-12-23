@@ -40,8 +40,8 @@ uniform vec4 uVr[3],uVrA[3],uVrB[3];uniform sampler2D uVrT;vec4 vrU,vrO;float vr
 void vraket(vec2 p,vec2 n){vrU=vrO=vec4(0.);vrG=vrS=vrK=0.;
  for(int i=0;i<3;i++){vec4 q=uVr[i],a=uVrA[i],b=uVrB[i];if(q.z<=0.)continue;vec2 d=p-q.xy,s=uSkd*1.3;d=vec2(a.x*d.x+a.y*d.y,a.x*d.y-a.y*d.x);s=vec2(a.x*s.x+a.y*s.y,a.x*s.y-a.y*s.x);
   vrG=max(vrG,1.-smoothstep(.30,1.22,length(d/q.zw*vec2(.96,.74))+(noise(p*.0052)-.5)*.55+(noise(p*.017)-.5)*.16));      // de ligger på ett grund
-  vec2 u=d/q.zw,v=(d+n*11.)/q.zw,w=(d-s)/q.zw;if(max(abs(u.x),abs(u.y))>=1.)continue;if(b.z>.5){u=vec2(-u.y,u.x);v=vec2(-v.y,v.x);w=vec2(-w.y,w.x);}
-  vrU=texture2D(uVrT,clamp(v,-1.,1.)*b.xy+a.zw);u=clamp(u,-1.,1.)*b.xy+a.zw+vec2(.5,0.);vrO=texture2D(uVrT,u);vrK=max(texture2D(uVrT,u,2.5).a,texture2D(uVrT,u,3.5).a);vrS=texture2D(uVrT,clamp(w,-1.,1.)*b.xy+a.zw+vec2(.5,0.),1.).a;}
+  vec2 u=d/q.zw,v=(d+n*11.)/q.zw,w=(d-s)/q.zw;float e=smoothstep(1.,.97,max(abs(u.x),abs(u.y)));if(e<=0.)continue;if(b.z>.5){u=vec2(-u.y,u.x);v=vec2(-v.y,v.x);w=vec2(-w.y,w.x);}
+  vrU=texture2D(uVrT,clamp(v,-1.,1.)*b.xy+a.zw);u=clamp(u,-1.,1.)*b.xy+a.zw+vec2(.5,0.);vrO=texture2D(uVrT,u);vrK=max(texture2D(uVrT,u,2.5).a,texture2D(uVrT,u,3.5).a);vrS=texture2D(uVrT,clamp(w,-1.,1.)*b.xy+a.zw+vec2(.5,0.),1.).a;vrU*=e;vrO*=e;vrK*=e;vrS*=e;}      // e: i bildens kant är det tomt, men där blir skärpan fel på grafikkortet
  vrO*=smoothstep(130.,270.,length(p-uBoat.xy));}      // det som sticker upp sjunker undan när båten åker över det
 #endif
 `, `

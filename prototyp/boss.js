@@ -116,8 +116,9 @@ function hash(text) {
   let h = 2166136261; for (const c of text) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
   h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return (h ^ (h >>> 16)) >>> 0;
 }
+const stallen = omrade => window.BOSSPLATSER[omrade].split(' ').map(q => { const [x, y] = q.split(',').map(n => n * 100); return { x, y }; });
 function platsFor(fro, omrade, par) {
-  const L = window.BOSSPLATSER[omrade].split(' ').map(q => { const [x, y] = q.split(',').map(n => n * 100); return { x, y }; });
+  const L = stallen(omrade);
   if (!par || par.omrade !== omrade) return L[hash(fro) % L.length];
   const p = platsFor(par.fro, omrade), langt = q => Math.hypot(q.x - p.x, q.y - p.y); return L.reduce((a, q) => langt(q) > langt(a) ? q : a);
 }
@@ -607,5 +608,5 @@ function bygg3D(THREE, h) {
   return { uppdatera, gom, nytt, ladda, get nya() { const n = nya; nya = false; return n; }, boss, kropp, get effekt() { return effekt; }, get klar() { return !!modell; } };
 }
 
-window.Boss = { filtrera, BOSSAR, NIVAER, auto, SAGA, autoSaga, slumpOmrade, bildFor, klass, platsFor, slump, typ, uppdatera, rita, vid, borja, steg, tryck, tagen, avsluta, ivagen, spo, bygg3D, get nu() { return nu; }, get framme() { return framme; }, get strid() { return strid; } };
+window.Boss = { filtrera, BOSSAR, NIVAER, auto, SAGA, autoSaga, slumpOmrade, bildFor, klass, platsFor, stallen, slump, typ, uppdatera, rita, vid, borja, steg, tryck, tagen, avsluta, ivagen, spo, bygg3D, get nu() { return nu; }, get framme() { return framme; }, get strid() { return strid; } };
 })();

@@ -1115,13 +1115,27 @@ function slutaFiska() {
 // båten åker till (x, y), som när man trycker där (knappen Åk dit på en boss kort, boss.js)
 function akTill(x, y) {
   if (kortOppet || (fiske.fas !== 'sitter' && fiske.fas !== 'ror')) return;
-  hall = null; ner = null; kastaSen = false; planera({ x, y }); vagT = performance.now() / 1000;
+  slappSkeppet(); hall = null; ner = null; kastaSen = false; planera({ x, y }); vagT = performance.now() / 1000;
+}
+// båten åker till en sjö (knappen Åk dit på en trofé, samlingar.js). Den siktar på det närmaste av sjöns ställen med gott om plats (bossplatser.js),
+// men stannar redan när den är en bit in i sjön och har öppet vatten omkring sig, så att resan inte blir längre än den behöver
+const INNE = 700, OPPET = 450;
+function akTillSjo(id) {
+  const fore = vag, langt = q => Math.hypot(q.x - bat.x, q.y - bat.y), alla = window.Boss.stallen(id), fria = alla.filter(q => fritt(q.x, q.y) > OPPET);      // ett kan ligga vid färjan
+  const p = (fria.length ? fria : alla).reduce((a, q) => langt(q) < langt(a) ? q : a);
+  akTill(p.x, p.y); if (!vag || vag === fore) return;
+  for (let i = 0, in_ = -1; i < vag.n; i++) {
+    const x = vag.x[i], y = vag.y[i];
+    if (window.omradeVid(x, y).id !== id) in_ = -1;
+    else if (in_ < 0) in_ = i;
+    else if (vag.s[i] - vag.s[in_] > INNE && fritt(x, y) > OPPET) { vag.n = i + 1; vag.langd = vag.s[i]; mal = { x, y }; return; }
+  }
 }
 // har allt laddats, så att en ny bild av båtvyn blir komplett? (uppdatering.js)
 function klar() {
   return ritadVid >= 0 && !!(window.UPPLASNING && window.UPPLASNING.sparrar.length) && [...Object.values(KARTBILD), ...window.KartNatur.bilder, ...Object.values(GBILD), ...Object.values(HANDER), ...spoBilder(), batIm(batNu(), minStil())].every(i => i.complete);
 }
-window.__bat = { start: START, akPos, get klar() { return klar(); }, ritaBat, gubbBild, flytta, akTill, ritaNu: n => { if (n !== ritadVid) ritaNu(n); }, bakomKort, vackSlinga, bat, kam, fiske, fragetecken, kasta, kastSida, hugg, slutaFiska, avbrytVanta: () => { zoomKvar = 0; }, vantaOm: () => { if (zoomKvar > 0) zoomKvar = ZOOM_VANTA; }, get zoom() { return zoom; }, get zoomKvar() { return zoomKvar; }, fiskPos: FISK_POS, CM, batNu, VE, get terrBild() { const im = KARTBILD[VARLD.bild('terrang.png')]; return im && im.complete && im.naturalWidth ? im : null; }, salt: (x, y) => window.saltVid ? window.saltVid(x, y) : 0, get kortOppet() { return kortOppet; }, strand, fritt, get bojar() { return bojar; }, get spar() { return spar; }, set spar(v) { spar = v; }, get mal() { return mal; }, get vag() { return vag; }, get kastarSnart() { return kastaSen; }, planera, steg: (dt, t) => uppdatera(dt, t), get hall() { return hall; }, get splash() { return splash.length; }, gl: !!prog };
+window.__bat = { start: START, akPos, get klar() { return klar(); }, ritaBat, gubbBild, flytta, akTill, akTillSjo, ritaNu: n => { if (n !== ritadVid) ritaNu(n); }, bakomKort, vackSlinga, bat, kam, fiske, fragetecken, kasta, kastSida, hugg, slutaFiska, avbrytVanta: () => { zoomKvar = 0; }, vantaOm: () => { if (zoomKvar > 0) zoomKvar = ZOOM_VANTA; }, get zoom() { return zoom; }, get zoomKvar() { return zoomKvar; }, fiskPos: FISK_POS, CM, batNu, VE, get terrBild() { const im = KARTBILD[VARLD.bild('terrang.png')]; return im && im.complete && im.naturalWidth ? im : null; }, salt: (x, y) => window.saltVid ? window.saltVid(x, y) : 0, get kortOppet() { return kortOppet; }, strand, fritt, get bojar() { return bojar; }, get spar() { return spar; }, set spar(v) { spar = v; }, get mal() { return mal; }, get vag() { return vag; }, get kastarSnart() { return kastaSen; }, planera, steg: (dt, t) => uppdatera(dt, t), get hall() { return hall; }, get splash() { return splash.length; }, gl: !!prog };
 // för omraden.js (spärrarna mellan områdena)
 Object.defineProperties(window.__bat, { skala: { get: () => S }, W: { get: () => W }, H: { get: () => H }, CY: { get: () => CY }, vkant: { get: () => VK }, redo: { get: () => !!D }, varld: { get: () => [KW * VE, KH * VE] }, tillVarld: { value: tillVarld } });
 })();

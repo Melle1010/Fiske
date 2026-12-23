@@ -72,11 +72,11 @@ const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')
           if (vem === 'tärning' && q('.pb-pokal')) fel.push('en pokal flyger när tärningen har landat');
           await bild();
         }
-        while (q('.vtal').style.transform) await bild();
-        document.querySelector('#lager [data-a=behall]').click(); const f = SPEL.S.hink[0]; return { ordning, ikoner: [...ikoner], fel, visas: +q('.vtal').dataset.varde, f, procent: [...document.querySelectorAll('.rb-tal')].map(t => parseInt(t.textContent.slice(1))) };
+        const tal = () => [...document.querySelectorAll('.fakta .rb-tal')].map(t => parseInt(t.textContent.slice(1))), procent = tal(); while (!q('.su-lapp.rb-klar') || q('.vtal').style.transform) await bild();      // till sist smälter de ihop till en enda (summabonus.js)
+        const summan = tal(); document.querySelector('#lager [data-a=behall]').click(); const f = SPEL.S.hink[0]; return { ordning, ikoner: [...ikoner], fel, visas: +q('.vtal').dataset.varde, f, procent, summan };
       }), vad = `${width}x${height}: ${JSON.stringify(r)}`;
       assert.deepStrictEqual([r.ordning, r.fel], [['pokal', 'tärning', 'regn'], []], vad); assert.strictEqual(r.visas, r.f.pris, vad); assert.strictEqual(r.f.pris, Math.max(r.f.regn + 1, Math.round(r.f.regn * 1.2)), vad);
-      assert(r.f.regn > r.f.lycka && !('pokal' in r.f), vad); assert.deepStrictEqual([r.procent[0], r.procent[1], r.procent[2]], [10, Math.round((r.f.regn / r.f.lycka - 1) * 100), 20], vad);
+      assert(r.f.regn > r.f.lycka && !('pokal' in r.f), vad); assert.deepStrictEqual([r.procent[0], r.procent[1], r.procent[2]], [10, Math.round((r.f.regn / r.f.lycka - 1) * 100), 20], vad); assert.deepStrictEqual(r.summan, [Math.round((1.1 * (1 + r.procent[1] / 100) * 1.2 - 1) * 100)], vad);
       assert.deepStrictEqual(r.ikoner, [{ 390: 1, 430: 2, 320: 0 }[width]], 'ikonerna bredvid regnets lapp är lika många hela tiden ' + vad); await s.context().close();
     }));
   }
@@ -88,7 +88,7 @@ const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')
         const hela = await s.evaluate(async ms => {
           const bild = () => new Promise(requestAnimationFrame), t0 = performance.now(); while (performance.now() - t0 < ms) await bild(); const kort = document.querySelector('.fangst'), bredd = kort.getBoundingClientRect().width; document.querySelector('#lager [data-a=behall]').click(); let hela = sparat().join() + ' ';
           let sist = ''; while (kort.isConnected && kort.getBoundingClientRect().width > bredd * .97) { sist = document.querySelector('.vtal').dataset.varde + [...document.querySelectorAll('.rb-pa')].map(l => l.textContent).join('') + document.querySelectorAll('.pb-pokal,.ly-tarning,.rb-droppe').length; await bild(); } while (!klar) await bild(); return (hela + sist).replace(/\u00a0/g, ' ');
-        }, ms); assert.strictEqual(hela, '475,0 475+10 %+20 %+20 %0', `tryck efter ${ms} ms`); assert.strictEqual(await s.evaluate(() => document.querySelectorAll('[class*=ly-],[class*=pb-],[class*=rb-]').length), 0, 'inget blir kvar');
+        }, ms); assert.strictEqual(hela, '475,0 475+58 %0', `tryck efter ${ms} ms`); assert.strictEqual(await s.evaluate(() => document.querySelectorAll('[class*=ly-],[class*=pb-],[class*=rb-]').length), 0, 'inget blir kvar');
       } await s.context().close();
     }));
   }

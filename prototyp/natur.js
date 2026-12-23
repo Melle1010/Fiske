@@ -250,11 +250,13 @@ void main(){
  #else
  // vattnets egen färg: mörkt och klart ute på djupet, brunt och ljusare där det är grunt
  #ifdef VARLD
- vec3 grund=uBotten*.5;float klart=exp(-dj*4.*uAbs.g);grund=mix(uDjupF*.62,grund,.35+.65*klart);float dj0=mix(.10,.85,klart);
+ // så mycket av botten som syns igenom, färgat av vattnet. Reven är mörkare fläckar på den
+ float D=dj*4.;vec3 T=exp(-D*1.9*uAbs),bo=uBotten;if(uRev>0.){float dy1=texture2D(uVag,p*.031).b*.6+texture2D(uVag,p.yx*.093+.4).b*.4;bo=mix(bo,(uKor1+uKor2)*.5,smoothstep(.58-.18*uRev,.66-.16*uRev,dy1)*smoothstep(.5,1.3,D));}
+ vec3 kropp=mix(mix(uDjupF*.62+vec3(.04,.05,.03),uDjupF*.50+vec3(.0,.012,.02),smoothstep(.1,.8,dj)),bo*.80,T);
  #else
  const vec3 grund=vec3(.40,.37,.26);const float dj0=.30;
- #endif
  vec3 kropp=mix(grund,mix(uDjupF*.62+vec3(.04,.05,.03),uDjupF*.50+vec3(.0,.012,.02),smoothstep(.1,.8,dj)),smoothstep(.0,dj0,dj));
+ #endif
  kropp=mix(kropp,uKust.rgb*1.3,ku);kropp*=(.66+.42*max(dot(n,uSol),0.)+g.y*.5)*uTon;
  vec3 c=mix(kropp,sp,clamp(fr*1.25+.035,0.,.95));
  vec3 r=reflect(-v,n);float s=max(dot(r,uSol),0.);c+=uSolV*(pow(s,900.)*2.6+pow(s,90.)*.14);

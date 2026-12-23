@@ -489,6 +489,7 @@ function hugg() {               // spelaren trycker när det nappar
     const om = F.omradeVid(bat.x, bat.y), antal = F.antalFiskar ? F.antalFiskar(u.spo, u.bete) : 1;
     fiske.fangster = Array.from({ length: antal }, () => F.rollCatch(om, u.spo, u.bete, fiske.plats))
       .map(x => ({ f: x, n: F.niva(x), okand: !F.S.idx[x.sp] })).sort((a, b) => a.n - b.n || a.f.pris - b.f.pris);   // bästa fisken sist. okand = arten finns inte i indexet än: siluetten blir svart med ett frågetecken
+    fiske.fangster.forEach(x => window.SPEL.hamtaBakgrund(x.f));
     if (window.Platsbonus) window.Platsbonus.ge(fiske.fangster.map(x => x.f), fiske.plats);      // områdena med eget vatten
     if (window.Lycka) window.Lycka.ge(fiske.fangster.map(x => x.f));                    // liveeventet Lyckopriser
     if (window.Regnbonus) window.Regnbonus.ge(fiske.fangster.map(x => x.f), fiske.kast);

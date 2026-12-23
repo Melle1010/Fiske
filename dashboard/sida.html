@@ -110,7 +110,10 @@ const DYGN = window.DYGN, dygnet = h => h >= DYGN.GRYNING[0] && h < DYGN.GRYNING
 const klockslag = h => { const m = Math.floor(h * 60 + 1e-6); return `${String(Math.floor(m / 60)).padStart(2, '0')}.${String(m % 60).padStart(2, '0')}`; };
 const dygntext = () => { const h = DYGN.tid, uppe = h >= DYGN.SOLUPP && h < DYGN.SOLNER; return `Klockan i spelet är ${klockslag(h)}, ${dygnet(h)}. Solen går ${uppe ? 'ner' : 'upp'} om ${Math.ceil(DYGN.minuterTill(uppe ? DYGN.SOLNER : DYGN.SOLUPP))} min. ${regntext()}`; };
 // när det regnar är alla fiskar värda mer (prototyp/regnbonus.js)
-const regntext = () => { const [regnar, min] = window.VADER.nasta(); return regnar ? `Det regnar i ${Math.ceil(min)} min till, och då är fiskarna värda 20 % mer.` : `Nästa regn kommer om ${Math.ceil(min)} min.`; };
+const regntext = () => {
+  const om = t => t === null ? Infinity : (t - lage.nu) / 6e4, [regnar, min] = window.VADER.nasta(lage.event.filter(e => e.typ === 'regn').map(e => [om(e.start), om(e.slut)]));
+  return regnar ? `Det regnar ${min > 1440 ? 'tills vidare' : `i ${Math.ceil(min)} min till`}, och då är fiskarna värda 20 % mer.` : `Nästa regn kommer om ${Math.ceil(min)} min.`;
+};
 const arttid = id => ({ natt: 'Natt', skymning: 'Gryning och skymning', dag: 'Dag' }[DYGN.ARTTID[id]] || '');
 const nar = t => t ? new Date(t).toLocaleString('sv-SE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
 const datum = t => t ? new Date(t).toLocaleDateString('sv-SE') : '';
@@ -288,8 +291,10 @@ function flyttkarta(id, kommando, klar) {
 }
 
 // ---------------- liveevent ----------------
-// [id, namn, förklaring, styrka från början (saknas = eventet har ingen styrka)]. Samma event som i prototyp/live.js, test/live.js kollar det.
+// [id, namn, förklaring, styrka från början (saknas = eventet har ingen styrka), { tid i minuter, visa } från början om de inte är 60 och ja]. Samma event som i prototyp/live.js, test/live.js kollar det.
 const EVENT = [
+  ['Väder'],
+  ['regn', 'Regn', 'Det börjar regna, och alla fiskar är värda 20 % mer så länge det regnar. Regnet syns i spelet även utan kryss i Visa', undefined, { tid: 6, visa: false }],
   ['Boss'],
   ['boss', 'Boss', 'En jättefisk på kartan. Nivå 1 är värd minst, nivå 3 orkar längst och är värd mest. En sagofisk har ingen nivå. Den som inte har öppnat området hittar den i Hemsjön'],
   ['Fiske'],
@@ -322,8 +327,8 @@ const bossval = (id, onchange) => { const v = l => l.map(([v, t]) => el('option'
 // Tabellen med alla event: styrka, tid och om spelaren ska se det. kommando(lista) gör om de valda till ett kommando, vidare = de får gälla tills vidare.
 function eventval(p, kommando, klar, vidare) {
   const ord = vidare ? 'Starta' : 'Ge';
-  const rader = SORTER.map(([id, namn, text, styrka]) => {
-    const r = { id, val: el('input', { type: 'checkbox', id: p + id, 'aria-label': 'Kryssa i ' + namn }), styrka: styrka !== undefined && nummer(p + id + 'P', styrka, { min: 1, 'aria-label': 'Styrka för ' + namn }), boss: id === 'boss' && [bossval(p + id + 'B', () => r.sattboss(true)), val(p + id + 'N', [[1, 'Nivå 1'], [2, 'Nivå 2'], [3, 'Nivå 3']], { 'aria-label': 'Bossens nivå' }), val(p + id + 'O', [['', 'Där den brukar vara'], ...SPEL.omr], { 'aria-label': 'Var bossen är' })], tid: nummer(p + id + 'T', id === 'boss' ? 90 : 60, { min: 1, 'aria-label': 'Tid för ' + namn }), enhet: val(p + id + 'U', [...ENHET, ...(vidare ? [['', 'tills vidare']] : [])], { 'aria-label': 'Enhet för tiden', onchange: () => { r.tid.disabled = !r.enhet.value; } }), visa: el('input', { type: 'checkbox', id: p + id + 'V', checked: true }) };
+  const rader = SORTER.map(([id, namn, text, styrka, { tid = 60, visa = true } = {}]) => {
+    const r = { id, val: el('input', { type: 'checkbox', id: p + id, 'aria-label': 'Kryssa i ' + namn }), styrka: styrka !== undefined && nummer(p + id + 'P', styrka, { min: 1, 'aria-label': 'Styrka för ' + namn }), boss: id === 'boss' && [bossval(p + id + 'B', () => r.sattboss(true)), val(p + id + 'N', [[1, 'Nivå 1'], [2, 'Nivå 2'], [3, 'Nivå 3']], { 'aria-label': 'Bossens nivå' }), val(p + id + 'O', [['', 'Där den brukar vara'], ...SPEL.omr], { 'aria-label': 'Var bossen är' })], tid: nummer(p + id + 'T', id === 'boss' ? 90 : tid, { min: 1, 'aria-label': 'Tid för ' + namn }), enhet: val(p + id + 'U', [...ENHET, ...(vidare ? [['', 'tills vidare']] : [])], { 'aria-label': 'Enhet för tiden', onchange: () => { r.tid.disabled = !r.enhet.value; } }), visa: el('input', { type: 'checkbox', id: p + id + 'V', checked: visa }) };
     r.las = () => ({ event: id, procent: r.styrka ? +r.styrka.value : 100, minuter: r.enhet.value ? Math.round(+r.tid.value * r.enhet.value) : null, visa: r.visa.checked, ...(r.boss && { boss: r.boss[0].value === 'slump' ? SPEL.saga[Math.floor(Math.random() * SPEL.saga.length)][0] : r.boss[0].value, ...(!r.boss[1].hidden && { niva: +r.boss[1].value }), ...(r.boss[2].value && { omrade: r.boss[2].value }) }), ...(borjar.value && { start: new Date(start.value).getTime() }) });
     r.satt = e => { if (r.styrka) r.styrka.value = e.procent; if (r.boss) { r.boss[0].value = e.boss; r.boss[1].value = e.niva || 2; r.boss[2].value = e.omrade || ''; r.sattboss(); } satttid(r, e.minuter); r.visa.checked = e.visa; };
     // en sagofisk har ingen nivå och ingen egen sjö, och är annars bara kvar i 10 minuter. ny = Melvin valde nyss: sätt den vanliga tiden

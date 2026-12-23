@@ -67,6 +67,8 @@ assert.deepStrictEqual(Array.from(ut('server/src/register.js', /export const NEG
 assert.deepStrictEqual(Array.from(ut('dashboard/sida.html', /const EVENT = (\[[\s\S]*?\n\]);/).filter(e => e.length > 1), e => e[0]).sort(), Object.keys(iSpelet).sort(), 'EVENT i dashboard/sida.html');
 for (const t of Object.values(LIVE.TYPER)) if (t.id !== 'boss') for (const p of [1, 50, t.hogst]) for (const x of [t.namn, t.marke(p), t.text(p), t.knapp, t.bild, t.vy, t.klass]) assert(typeof x === 'string' && x && !/undefined|NaN/.test(x), t.id);
 
+assert(LIVE.TYPER.regn.marke() === `+${+/const BONUS = ([\d.]+)/.exec(las('regnbonus.js'))[1] * 100} %` && LIVE.TYPER.regn.text().includes(LIVE.TYPER.regn.marke().slice(1)) && !LIVE.AUTO.sorter.regn, 'regnet säger rätt bonus, och startas bara från dashboarden');
+
 // 6. Bossar: raden behöver en boss som finns (och ett område som finns), men ingen procent
 const boss = o => LIVE.tolka({ event: [{ typ: 'boss', boss: 'storgadda', start: '2026-12-27T18:00', timmar: 2, ...o }] });
 assert.strictEqual(boss({}).length, 1); assert.strictEqual(boss({ omrade: 'storsjon' }).length, 1);

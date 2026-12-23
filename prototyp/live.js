@@ -59,6 +59,8 @@ const TYPER = {
     bild: yta('M8 12 H40 L74 46 L46 74 L8 40Z') + '<circle cx="22" cy="26" r="5.5" fill="var(--lc)"/><path d="M37 53 L51 37" stroke="var(--lc)" stroke-width="4.5" stroke-linecap="round"/><circle cx="37" cy="40" r="4.5" fill="var(--lc)"/><circle cx="51" cy="51" r="4.5" fill="var(--lc)"/>' },
   merxp: { namn: 'Snabbare level', klass: 'lila', ger: 'xp', hogst: 1000, ...FISKA, marke: plus,         // sparas i S.profil.bonusXp (app.js, profil.js)
     text: p => `Allt du fångar höjer din level ${p} % mer.`, bild: stig('M14 40 L40 16 L66 40 M14 66 L40 42 L66 66', 9) },
+  regn: { namn: 'Regn', klass: 'sjo', ger: 'regn', utan: true, ...FISKA, marke: () => '+20 %',             // det börjar regna (vader.js), och då är fiskarna värda mer (BONUS i regnbonus.js). Bara från dashboarden, vanliga skurar kommer av sig själva
+    text: () => 'Alla fiskar som du fångar i regnet är värda 20 % mer.', bild: yta('M22 46 a14 14 0 0 1 1 -28 a18 18 0 0 1 34 3 a12.5 12.5 0 0 1 2 25Z') + stig('M26 55 L21 70 M42 55 L37 70 M58 55 L53 70', 6) },
   medvind: { namn: 'Medvind', klass: 'sjo', ger: 'fart', hogst: 100, marke: plus, knapp: 'Ut på sjön', knappKlass: 'gron', vy: 'bat',      // (bat.js)
     text: p => `Båten åker ${p} % snabbare.`, bild: stig('M8 28 H46 a10 10 0 1 0 -10 -10') + stig('M8 42 H62 a10 10 0 1 1 -10 10') + stig('M8 56 H32 a8 8 0 1 1 -8 8') },
   // ---------- negativa event: minus = vad det som eventet ändrar gångras med ----------

@@ -1,39 +1,47 @@
 // ================= VÄDRET: regnskurar och norrsken (Melvin 2026-12-22) =================
 // Räknas ut från serverns klocka (dygn.js), så att det regnar samtidigt för alla spelare.
 // Fiskarna nappar som vanligt, men de som fångas i regn är värda 20 % mer (regnbonus.js).
-//   regn       0-1, hur mycket det regnar nu. En skur på dagen i ungefär sju dygn av tio, fyra minuter lång
+//   regn       0-1, hur mycket det regnar nu. Skurar på ungefär sex minuter, dag som natt, sammanlagt 15 % av tiden (Melvin 2026-12-23).
+//              Melvin kan också starta regn från sin dashboard: eventet regn i live.js
 //   regnar     sant när det syns att det regnar. Det är då fiskarna är värda mer
-//   nasta()    [regnar det nu, minuter tills det slutar eller börjar], till dashboarden
+//   nasta(l)   [regnar det nu, minuter tills det slutar eller börjar], till dashboarden. l = regn som är startat därifrån: [[börjar om, slutar om]] i minuter
 //   norr       0-1, hur starkt norrskenet är nu. Ungefär varannan natt. Syns bara i 3D-vyn vid Fjällsjön (se norrVid)
 //   prova      sätt till { regn, norr } för att bestämma vädret i ett test, null = vanligt väder
 //   rita(ctx, t, b)       regnet på kartan (bat.js)
 //   bygg3D(THREE, scene)  regnet i 3D-vyn (pov3d.js). Himlen, ljuset och ringarna på vattnet ligger i natur.js
 (() => {
 const DY = window.DYGN; if (!DY) return;
-const SKUR = 4, INTONING = .7, REGNDAGAR = .7, NORRNATTER = .5;      // minuter, minuter, och andelen av dygnen
+const PASS = 30, SKURAR = .75, SKUR = [5, 7.4], INTONING = .7;      // i tre av fyra pass på 30 minuter kommer en skur. Så många minuter är den, med tiden då den börjar och slutar
+const NORRNATTER = .5;                           // andelen av nätterna
 const SYNS = .05;                                // så mycket behöver det regna för att räknas
 const NORRPLATS = [5900, 3100, 3800, 6200];      // Fjällsjöns mitt på kartan: fullt norrsken inom det första avståndet, inget bortom det andra
 const klamp = (x, a, b) => Math.max(a, Math.min(b, x)), sstep = (a, b, x) => { const t = klamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const slump = (n, k) => { let h = Math.imul(n ^ 0x5bd1e995, 374761393) + Math.imul(k + 1, 668265263) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
 
-// dag = dygnets nummer, m = minuter sedan solen gick upp. Skuren är slut innan det blir mörkt
+// dag = dygnets nummer, m = minuter sedan solen gick upp. Passen följer inte dygnet, så skurarna kommer när som helst på dagen och natten
 function regnVid(dag, m) {
-  if (slump(dag, 1) >= REGNDAGAR) return 0;
-  const start = 1.5 + slump(dag, 2) * (DY.MINUTER - DY.NATTEN - SKUR - 3), x = m - start;
-  return sstep(0, INTONING, x) * (1 - sstep(SKUR - INTONING, SKUR, x)) * (.7 + .3 * slump(dag, 3));
+  const t = dag * DY.MINUTER + m, i = Math.floor(t / PASS); if (slump(i, 1) >= SKURAR) return 0;
+  const langd = SKUR[0] + slump(i, 2) * (SKUR[1] - SKUR[0]), x = t - i * PASS - 1 - slump(i, 3) * (PASS - langd - 2);      // minst två minuter mellan två skurar
+  return sstep(0, INTONING, x) * (1 - sstep(langd - INTONING, langd, x)) * (.7 + .3 * slump(i, 4));
 }
 const norrVid = (dag, m) => slump(dag, 4) >= NORRNATTER ? 0 : DY.morkerVid(DY.tidVid(m * 6e4)) ** 2 * (.75 + .25 * Math.sin(m * 2.1 + dag));
 
 const VARV = DY.MINUTER * 6e4;
+// regn som är startat från dashboarden. Det börjar och slutar lika mjukt, även när Melvin stoppar det i förtid
+let lagt = 0, lagtT = 0;
+function startat(nu) {
+  let r = 0; for (const e of window.LIVE ? window.LIVE.aktiva : []) if (e.typ.ger === 'regn') r = Math.max(r, sstep(0, INTONING, (nu - e.start) / 6e4) * sstep(0, INTONING, (e.slut - nu) / 6e4));
+  lagt = Math.max(r, lagt - Math.abs(nu - lagtT) / (INTONING * 6e4)); lagtT = nu; return lagt;
+}
 let raknat = 0, regn = 0, norr = 0;
 function rakna() {
   const nu = Date.now(); if (nu === raknat) return; raknat = nu;
   const m = DY.minuterTill(DY.tid, DY.SOLUPP), dag = Math.round((nu - m * 6e4) / VARV);      // DYGN rättar telefonens klocka efter servern
-  regn = regnVid(dag, m); norr = norrVid(dag, m);
+  regn = Math.max(regnVid(dag, m), startat(nu)); norr = norrVid(dag, m);
 }
 
-function nasta() {
-  const m0 = DY.minuterTill(DY.tid, DY.SOLUPP), dag = Math.round((Date.now() - m0 * 6e4) / VARV), syns = x => { const m = m0 + x, d = Math.floor(m / DY.MINUTER); return regnVid(dag + d, m - d * DY.MINUTER) > SYNS; }, nu = syns(0);
+function nasta(lagda = []) {
+  const m0 = DY.minuterTill(DY.tid, DY.SOLUPP), dag = Math.round((Date.now() - m0 * 6e4) / VARV), syns = x => { const m = m0 + x, d = Math.floor(m / DY.MINUTER); return regnVid(dag + d, m - d * DY.MINUTER) > SYNS || lagda.some(([a, b]) => x >= a && x < b); }, nu = syns(0);
   let x = 0; while (syns(x) === nu && x < 60 * DY.MINUTER) x += .05;
   return [nu, x];
 }
@@ -83,11 +91,11 @@ void main(){vec3 s=position;float fart=8.5+3.*fract(s.x*37.+s.z*11.);
 }
 
 const V = window.VADER = {
-  prova: null, SKUR, REGNDAGAR, NORRNATTER, regnVid, norrVid, nasta, rita, bygg3D,
+  prova: null, NORRNATTER, regnVid, norrVid, nasta, rita, bygg3D,
   get regn() { rakna(); return V.prova ? V.prova.regn || 0 : regn; },
   get regnar() { return V.regn > SYNS; },
   get norr() { rakna(); return V.prova ? V.prova.norr || 0 : norr; },
-  // norrskenet där båten är (x, y på kartan)
-  norrPa: (x, y) => V.norr * (1 - sstep(NORRPLATS[2], NORRPLATS[3], Math.hypot(x - NORRPLATS[0], y - NORRPLATS[1]))),
+  // norrskenet där båten är (x, y på kartan). Regnmolnen skymmer det
+  norrPa: (x, y) => V.norr * (1 - V.regn) * (1 - sstep(NORRPLATS[2], NORRPLATS[3], Math.hypot(x - NORRPLATS[0], y - NORRPLATS[1]))),
 };
 })();

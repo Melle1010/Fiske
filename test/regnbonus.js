@@ -36,6 +36,9 @@ const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')
     const torr = f => { assert.deepStrictEqual([f.regn, f.lapp], [undefined, null], 'ingen bonus utan regn'); }, blot = f => { assert.strictEqual(f.pris, Math.max(f.regn + 1, Math.round(f.regn * 1.2))); assert.match(f.lapp, /^\+\d+ %$/); };
     (await kasta(0, 0)).forEach(torr); (await kasta(1, 1)).forEach(blot); (await kasta(.8, 0)).forEach(blot); (await kasta(0, .8)).forEach(blot); const tre = await kasta(1, 1, 3); assert.strictEqual(tre.length, 3); tre.forEach(blot);
     const rader = await s.evaluate(() => Dagbok.ko.filter(r => r[1] === 'fangst').map(r => r[2][6] || 0)); assert.deepStrictEqual(rader, [0, 1, 1, 1, 1, 1, 1], 'loggen vet vilka fiskar som är fångade i regn');
+    // regn som är startat från dashboarden (vädret i sig provas i test/vader.js) ger samma bonus
+    await s.evaluate(() => { LIVE.franServern([['eregn', 'regn', 100, 0, -60, 300]]); window.regn = () => { VADER.prova = null; }; regn(); }); assert(await s.evaluate(() => Regnbonus.regnar() && !LIVE.synliga.some(e => e.typ.ger === 'regn')));
+    (await kasta(0, 0)).forEach(blot); await s.evaluate(() => { LIVE.franServern([]); window.regn = r => { VADER.prova = { regn: r }; }; });
     // en sagofisk och en boss går samma väg när de är uppe
     for (const saga of [true, false]) {
       await s.evaluate(saga => {

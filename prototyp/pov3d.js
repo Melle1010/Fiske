@@ -889,7 +889,7 @@ const LJUS = {
 const blanda = (ut, [d, s, n], sk, mo) => ut.copy(d).lerp(s, sk).lerp(n, mo);
 const SJALVLJUS = [JACKA, ...arm.children.map(o => o.material).filter(m => m !== JACKA)].map(m => [m, m.emissive.clone()]);
 let ljusVid = '';
-const REGNGRA = { uTopp: new THREE.Color(.36, .41, .47), uHor: new THREE.Color(.60, .65, .69), uMoln: new THREE.Color(.62, .66, .70), uMolnS: new THREE.Color(.34, .38, .43) }, grann = new THREE.Color();
+const REGNGRA = { uTopp: new THREE.Color(.36, .41, .47), uHor: new THREE.Color(.60, .65, .69), uMoln: new THREE.Color(.62, .66, .70), uMolnS: new THREE.Color(.34, .38, .43) }, REGNNATT = [.22, .29, .44], grann = new THREE.Color();      // REGNNATT: molnen är mörkblå på natten, inte svarta
 const regnet = window.VADER && window.VADER.bygg3D(THREE, scene);
 function uppdateraLjus() {
   const N = window.DYGN; if (!N) return;
@@ -898,7 +898,7 @@ function uppdateraLjus() {
   ljusVid = nyckel;
   const u = himmel.material.uniforms, v = vatten.material.uniforms, natt = N.sol[1] < 0 && N.manljus > 0, styrka = natt ? N.manljus : N.solljus;
   for (const [a, b] of [['uTopp', 'topp'], ['uHor', 'hor'], ['uUnder', 'under'], ['uMoln', 'moln'], ['uMolnS', 'molnS']]) blanda(u[a].value, LJUS[b], sk, mo);
-  if (regn > 0) for (const a in REGNGRA) u[a].value.lerp(grann.copy(REGNGRA[a]).multiplyScalar(1 - .85 * mo), regn);      // grå himmel när det regnar (vader.js)
+  if (regn > 0) for (const a in REGNGRA) { const c = REGNGRA[a]; u[a].value.lerp(grann.setRGB(c.r * lerp(1, REGNNATT[0], mo), c.g * lerp(1, REGNNATT[1], mo), c.b * lerp(1, REGNNATT[2], mo)), regn); }      // grå himmel när det regnar (vader.js)
   scene.fog.color.copy(HORISONT);                         // uHor och vattnets dimma är samma färg som HORISONT
   u.uSol.value.fromArray(N.sol); u.uMane.value.fromArray(N.mane); u.uNatt.value = mo; u.uKant.value = sk;
   u.uSolF.value.set(1, .93 - .30 * sk, .78 - .50 * sk).multiplyScalar(sstep(-.12, .02, N.sol[1]) * (1 - .45 * sk) * (1 - regn));

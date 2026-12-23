@@ -17,16 +17,17 @@ Utseendet ska vara enkelt, gammaldags och tråkigt (Melvin 2026-12-22): vit bakg
 - **Bottar:** alla inställningar per bott (level upp till 999, och hur mycket av spelet den har klarat), logga in och ut, flytta, slå av, lägga till, ta bort och ta tillbaka, och några som gäller alla.
 - **Platser:** alla guld- och diamantplatser och kustområden på kartan just nu, och egna som man lägger ut och tar bort själv. Det man
   lägger ut hamnar vid den strand som är närmast där man trycker och där det får plats. Sorterna läses ur `prototyp/kuster.js`.
-- **Event:** 40 sorters liveevent för alla spelare, med styrka, tid, starttid och en ruta för om spelaren ska se eventet. Färdiga paket och egna sparade.
+- **Event:** 41 sorters liveevent för alla spelare, med styrka, tid, starttid och en ruta för om spelaren ska se eventet. Färdiga paket och egna sparade.
   19 av dem är negativa (mindre tur, långsammare napp, fler hajar, dyrare butik, motvind) och startas på samma sätt. De tar aldrig bort något som spelaren har.
-  Överst ligger Boss, där man väljer vilken, nivån (1 till 3) och i vilket område. Där finns också de tio sagofiskarna, som inte har någon nivå och
+  Överst ligger Regn (Melvin 2026-12-23): det börjar regna för alla eller för en spelare, 6 minuter om inget annat väljs, och då är fiskarna värda 20 % mer.
+  Sedan Boss, där man väljer vilken, nivån (1 till 3) och i vilket område. Där finns också de tio sagofiskarna, som inte har någon nivå och
   är kvar i 10 minuter om inget annat väljs. Längre ner står de fyra bossar och de två sagofiskar som kommer av sig själva härnäst.
   Samma lista finns på varje spelares sida och när man ger något till flera.
 - **Statistik:** dag för dag, topplistor, senaste fångster och hur långt spelarna har kommit. Bara riktiga spelare räknas.
 - **Version:** överst står vilken version av spelet som är utlagd, och hur många av dem som är inne som har den. Spelarnas versioner står i listan,
   på deras sidor och i Statistik. Numret är hur många gånger spelet har lagts ut (`test/version.js`). "Äldre" är spel från före versionsnumren.
 - **Dygnet:** under versionen står vad klockan är i spelet (`prototyp/dygn.js`) när solen går ner eller upp härnäst, och när det regnar
-  (`prototyp/vader.js`, då är alla fiskar värda 20 % mer). Loggen säger om det regnade och vilken tid på
+  (`prototyp/vader.js`, då är alla fiskar värda 20 % mer), även regn som är startat härifrån. Loggen säger om det regnade och vilken tid på
   dygnet varje fisk fångades, och listorna Alla arter visar när arten är som vanligast. Spelarna får inte se något av det i spelet.
 - **Karta** med alla som är inne, guld- och diamantplatser, kustområden och bossar (var de ligger, reservplatsen i Hemsjön och när nästa kommer). Det finns bara en
   sorts karta (`karta()` i `sida.html`), med samma rutor för vad som ska synas på alla sidor: Karta, Platser och varje spelares och botts sida.

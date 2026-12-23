@@ -42,9 +42,16 @@ if (require.main !== module) return;
   assert.deepStrictEqual(await S(), fore);
 
   // 2. Chansen är 1 på 1000 per kast, och de man inte har kommer först
+  await s.evaluate(() => { window.LIVE.AUTO.minuter = 0; window.LIVE.uppdatera(); });      // det slumpade eventet kan vara Sagofiske
   const lott = await s.evaluate(() => { const S = window.SPEL.S, G = window.Saga, N = 400000; let n = 0; const alla = new Set(); for (let i = 0; i < N; i++) { const f = G.slump(); if (f) { n++; alla.add(f.id); } }
     S.saga = Object.fromEntries(G.FISKAR.slice(1).map(f => [f.id, { antal: 1 }])); const sista = new Set(); for (let i = 0; i < N / 4; i++) { const f = G.slump(); if (f) sista.add(f.id); } delete S.saga; return { p: n / N, alla: alla.size, sista: [...sista], forsta: G.FISKAR[0].id }; });
   assert(Math.abs(lott.p * 1000 - 1) < .25, 'chansen: ' + lott.p); assert.strictEqual(lott.alla, 10); assert.deepStrictEqual(lott.sista, [lott.forsta]);
+  // eventet Sagofiske: 5 gånger så stor chans medan det pågår, och kortet säger det. En dold rad gäller också, och efteråt är allt som vanligt
+  const under = rader => s.evaluate(rader => { window.LIVE.franServern(rader); const N = 200000; let n = 0; for (let i = 0; i < N; i++) if (window.Saga.slump()) n++; return n / N * 1000; }, rader);
+  const fem = await under([['esaga', 'sagofiske', 400, 1, -60, 600]]); assert(Math.abs(fem - 5) < .8, 'chansen under eventet: ' + fem);
+  await s.click('.live-ikon.live-saga'); const sagoblad = await s.evaluate(() => { const b = document.querySelector('.live-blad'), t = b.innerText; b.querySelector('.stang').click(); return t; }); assert(/5 gånger/.test(sagoblad) && /Sagofiske!/.test(sagoblad) && /Det är 5 gånger så stor chans att en sagofisk nappar\./.test(sagoblad) && !/undefined|NaN|×/.test(sagoblad), sagoblad);
+  const dolt = await under([['esaga', 'sagofiske', 400, 0, -60, 600]]); assert(Math.abs(dolt - 5) < .8, 'dolt: ' + dolt); assert.strictEqual(await s.evaluate(() => document.querySelectorAll('.live-ikon.live-saga').length), 0);
+  const efter = await under([]); assert(Math.abs(efter - 1) < .35, 'efteråt: ' + efter); await s.evaluate(() => { delete window.SPEL.S.saga; });
 
   // 3. Kampen: tre plupparna, sluta mitt i och ladda om spelet, och fisken är kvar och lika trött
   await s.evaluate(() => { window.Saga.nasta = 'drakgaddan'; });

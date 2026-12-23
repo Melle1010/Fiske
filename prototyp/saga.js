@@ -4,7 +4,8 @@
 // Nappar en blir det samma kamp som mot en boss (boss.js), men den orkar bara tre drag. Man kan inte förlora: slutar man mitt i,
 // eller stänger spelet, är samma fisk kvar på nästa kast och lika trött.
 //
-// Utrustning, platser och liveevent påverkar inte chansen. De man inte har fångat kommer först, så att alla tio går att få.
+// Utrustning och platser påverkar inte chansen, bara liveeventet Sagofiske (5 gånger så stor, live.js). De man inte har fångat kommer först,
+// så att alla tio går att få.
 // De räknas för sig (S.saga) och inte bland de 124 arterna, så "Komplett", fiskekorten och gamla sparade spel tappar ingenting.
 //   S.saga   = { id: { antal, tyngst, bast, forst } }   de man har fångat
 //   S.sagaNu = { id, kraft, fro }                       den man slåss mot just nu. fro bestämmer vikten och värdet
@@ -39,7 +40,7 @@ const S = () => window.SPEL.S;
 function slump() {
   const s = S(), kvar = s.sagaNu && FISK[s.sagaNu.id], bestamd = FISK[Saga.nasta] || FISK[s.nasta && s.nasta[0] && s.nasta[0].sp];      // s.nasta = Melvin har bestämt nästa fångst (gavor.js)
   let f = kvar || bestamd || null;
-  if (!f && Math.random() < CHANS) {
+  if (!f && Math.random() < CHANS * (window.LIVE ? window.LIVE.mer('saga') : 1)) {
     const nya = FISKAR.filter(x => !(s.saga && s.saga[x.id])), lista = nya.length ? nya : FISKAR;
     f = lista[Math.floor(Math.random() * lista.length)];
   }

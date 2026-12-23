@@ -69,6 +69,9 @@ for (const t of Object.values(LIVE.TYPER)) if (t.id !== 'boss') for (const p of 
 
 assert(LIVE.TYPER.regn.marke() === `+${+/const BONUS = ([\d.]+)/.exec(las('regnbonus.js'))[1] * 100} %` && LIVE.TYPER.regn.text().includes(LIVE.TYPER.regn.marke().slice(1)) && !LIVE.AUTO.sorter.regn, 'regnet säger rätt bonus, och startas bara från dashboarden');
 
+// Sagofiske: 400 % är 5 gånger så stor chans, och kortet säger samma sak som gäller. Det kommer också av sig själv, med den styrkan
+{ const t = LIVE.TYPER.sagofiske; LIVE.schema = { event: [dag('sagofiske', 400)] }; kl('18:30'); assert.deepStrictEqual([LIVE.mer('saga'), LIVE.tur(), t.marke(400), t.text(400), t.marke(57), LIVE.AUTO.sorter.sagofiske], [5, 1, '5 gånger', 'Det är 5 gånger så stor chans att en sagofisk nappar.', '1,57 gånger', 400]); kl('20:00'); assert.strictEqual(LIVE.mer('saga'), 1); LIVE.schema = null; }
+
 // 6. Bossar: raden behöver en boss som finns (och ett område som finns), men ingen procent
 const boss = o => LIVE.tolka({ event: [{ typ: 'boss', boss: 'storgadda', start: '2026-12-27T18:00', timmar: 2, ...o }] });
 assert.strictEqual(boss({}).length, 1); assert.strictEqual(boss({ omrade: 'storsjon' }).length, 1);

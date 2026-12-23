@@ -16,7 +16,7 @@
 const stig = (d, bredd = 5) => `<path d="${d}" fill="none" stroke="#fff" stroke-width="${bredd}" stroke-linecap="round" stroke-linejoin="round"/>`, yta = d => `<path d="${d}" fill="#fff"/>`;
 const fisk = (x, y, s, v = 0) => `<g transform="translate(${x} ${y}) rotate(${v}) scale(${s})"><path d="M-27 0 C-16 -17 9 -17 19 -2 L32 -13 C29 -4 29 4 32 13 L19 2 C9 17 -16 17 -27 0Z" fill="#fff"/><circle cx="-15" cy="-3" r="2.8" fill="var(--lc)"/></g>`;
 const glans = (x, y, s) => yta(`M${x} ${y - s} L${x + s * .24} ${y - s * .24} L${x + s} ${y} L${x + s * .24} ${y + s * .24} L${x} ${y + s} L${x - s * .24} ${y + s * .24} L${x - s} ${y} L${x - s * .24} ${y - s * .24}Z`);
-const FISKA = { knapp: 'Ut och fiska', knappKlass: 'gron', vy: 'bat' }, HANDLA = { klass: 'rea', knapp: 'Till butiken', knappKlass: 'guld', vy: 'butik', marke: p => `−${p} %` }, plus = p => `+${p} %`;
+const FISKA = { knapp: 'Ut och fiska', knappKlass: 'gron', vy: 'bat' }, HANDLA = { klass: 'rea', knapp: 'Till butiken', knappKlass: 'guld', vy: 'butik', marke: p => `−${p} %` }, plus = p => `+${p} %`, gg = p => `${String((100 + p) / 100).replace('.', ',')} gånger`;
 const NEGATIV = { negativ: true, klass: 'minus', knappKlass: 'gron' }, struken = bild => bild + '<path d="M12 12 L68 62" stroke="var(--lc)" stroke-width="13"/>' + stig('M14 10 L68 60', 6);
 const MINUS = { ...FISKA, ...NEGATIV, hogst: 95, minus: p => 1 - p / 100, marke: p => `−${p} %` }, DYRT = { ...HANDLA, ...NEGATIV, hogst: 500, minus: p => 1 / (1 + p / 100), marke: plus };      // dyrare = en rea åt andra hållet
 // ger = det eventet ändrar: LIVE.mer(ger) är 1,5 vid 50 %. Där det används står i filen inom parentes.
@@ -35,6 +35,8 @@ const TYPER = {
     text: () => 'Det är lättare att få fiskar som ser ovanliga ut.', bild: fisk(38, 42, 1.1) + glans(16, 18, 10) + glans(62, 16, 13) + glans(58, 66, 9) },
   stjarnfall: { namn: 'Stjärnfall', klass: 'lila', ger: 'bonus', hogst: 10000, ...FISKA, marke: plus,    // de nästan omöjliga varianterna (app.js)
     text: () => 'Det är lättare att få de allra mest sällsynta fiskarna.', bild: yta('M52 8 L58 22 L73 23 L61 33 L65 48 L52 40 L39 48 L43 33 L31 23 L46 22Z') + stig('M34 46 L10 70 M24 36 L10 50 M46 54 L32 68') },
+  sagofiske: { namn: 'Sagofiske', klass: 'saga', ger: 'saga', hogst: 10000, ...FISKA, marke: p => gg(p),       // sagofiskarna på kroken (slump() i saga.js). 400 % = 5 gånger så stor chans. Dem som ligger på kartan ändrar det inte
+    text: p => `Det är ${gg(p)} så stor chans att en sagofisk nappar.`, bild: fisk(38, 52, 1.15) + yta('M9 33 L5 11 L16 20 L25 6 L34 20 L45 11 L41 33Z') + glans(63, 20, 12) },
   napp: { namn: 'Snabba napp', klass: 'sjo', ger: 'napp', ...FISKA, marke: plus,                         // väntetiden (app.js)
     text: p => `Fiskarna nappar ${p} % snabbare.`, bild: yta('M46 6 L18 44 H36 L30 74 L62 32 H43Z') },
   flerfisk: { namn: 'Flera på kroken', klass: 'sjo', ger: 'fler', hogst: 300, ...FISKA, marke: p => p >= 100 ? `+${Math.floor(p / 100)} fisk${p >= 200 ? 'ar' : ''}` : plus(p),      // 100 = alltid en fisk till (app.js)
@@ -125,7 +127,7 @@ function uppdatera(nu = Date.now()) {
 // världen, som för bossarna, så alla spelare får samma event samtidigt utan att spelet behöver fråga servern. På svensk vintertid börjar
 // de 00, 02, 04 och så vidare, på sommartid en timme senare. Bara sorterna här kan komma av sig själva, med den styrkan.
 const AUTO = { var: 2, minuter: 15, forsta: 1, sorter: {      // forsta = när passen börjar räknas (timmar efter midnatt UTC)
-  extratur: 50, arttur: 100, nyaarter: 200, storfisk: 100, varianter: 100, stjarnfall: 1000, napp: 50, flerfisk: 100, guldfiske: 100, diamantfiske: 100, hajfri: 100,
+  extratur: 50, arttur: 100, nyaarter: 200, storfisk: 100, varianter: 100, stjarnfall: 1000, sagofiske: 400, napp: 50, flerfisk: 100, guldfiske: 100, diamantfiske: 100, hajfri: 100,
   fiskpris: 50, akvarium: 100, batrea: 20, sporea: 20, betesrea: 20, kortrea: 20, allrea: 20, merxp: 100, medvind: 50 } };
 const SORTER = Object.keys(AUTO.sorter), TIM = 3600e3;
 const passet = t => Math.floor((t / TIM - AUTO.forsta) / AUTO.var);

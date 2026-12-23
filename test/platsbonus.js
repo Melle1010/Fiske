@@ -1,7 +1,7 @@
 // Kontrollerar områdesbonusen (prototyp/platsbonus.js): riktiga kast i ett kustområde och på en guldplats ger 5 % mer värda fiskar, även flera på samma
-// kast och en sagofisk, men inte i vanligt vatten eller från en boss. Kortet visar bonusen, även tillsammans med pokalerna, Lyckopriser och regn (i tur och ordning), knapparna ger
+// kast och en sagofisk, men inte i vanligt vatten eller från en boss. Kortet visar bonusen, även tillsammans med pokalerna, Lyckopriser och regn (i alla 16 kombinationer, i tur och ordning), knapparna ger
 // alltid hela värdet när man än trycker, och inget extra sparas. Alla världarnas områden har egna färger på dropparna.
-// Kör: node test/platsbonus.js (behöver Playwright, cirka 2 min), eller bara en del, till exempel node test/platsbonus.js skarmar.
+// Kör: node test/platsbonus.js (behöver Playwright, cirka 3 min), eller bara en del, till exempel node test/platsbonus.js skarmar.
 const { chromium } = require('playwright'), assert = require('assert'), fs = require('fs'), path = require('path'), http = require('http');
 const rot = path.join(__dirname, '..', 'prototyp'), MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', png: 'image/png', webp: 'image/webp' };
 const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')[0].slice(1) || 'index.html'; try { d = fs.readFileSync(path.join(rot, fil)); } catch (e) { s.writeHead(404); s.end(); return; } s.writeHead(200, { 'content-type': MIME[fil.split('.').pop()] || 'application/octet-stream' }); s.end(d); });
@@ -96,6 +96,38 @@ const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')
     return [fore, mitt, efter];
   }
 
+  async function ihop() {        // alla 16 sätt som pokalerna, området, Lyckopriser och regn kan gälla på samma fisk: var och en räknas på värdet efter de förra, i den ordningen
+    await Promise.all([0, 1, 2, 3].map(async del => {
+      const s = await oppna(); await s.evaluate(() => {
+        const mer = LIVE.mer; window.lycka = false; LIVE.mer = k => k === 'lycka' && lycka ? 1.2 : mer(k);
+        // en fisk från kroken till hinken, som i bat.js: rollCatch, området, Lyckopriser, regnet
+        window.fanga = ([pokal, vatten, tur, blott]) => {
+          SPEL.S.pokaler = pokal ? { [Samlingar.SJOAR[0].id]: 1, [Samlingar.SJOAR[1].id]: 2 } : {}; lycka = tur; regn(+blott); const f = Fiske.rollCatch(), steg = [f.pokal ? f.pokal.utan : f.pris]; if (pokal) steg.push(f.pris);
+          for (const ge of [() => Platsbonus.ge([f], vatten ? { niva: 'guld' } : null), () => Lycka.ge([f]), () => Regnbonus.ge([f], {})]) { const fore = f.pris; ge(); if (f.pris !== fore) steg.push(f.pris); } return { f, steg };
+        };
+      });
+      for (let i = del; i < 16; i += 4) {
+        const val = [1, 2, 4, 8].map(b => !!(i & b)), namn = ['pokal', 'område', 'tärning', 'regn'].filter((_, j) => val[j]);
+        const tal = await s.evaluate(val => Array.from({ length: 400 }, () => { const { f, steg } = fanga(val); return { steg, pris: f.pris }; }), val);
+        for (const { steg, pris } of tal) {
+          assert.strictEqual(steg.length, namn.length + 1, `${namn}: ${steg}`); assert.strictEqual(steg.at(-1), pris);
+          namn.forEach((n, j) => { const [a, b] = [steg[j], steg[j + 1]], ggr = { pokal: 1.1, område: 1.05, regn: 1.2 }[n]; assert(ggr ? b === Math.max(a + 1, Math.round(a * ggr)) : b > a && b >= Math.round(a * 1.05), `${namn}, ${n}: ${steg}`); });
+        }
+        const { steg } = await s.evaluate(val => { let x; do x = fanga(val); while (x.steg[0] < 100); SPEL.S.hink.length = 0; window.klar = false; Fiske.visaFangst(x.f).then(() => { window.klar = true; }); return { steg: x.steg }; }, val); await kortet(s);
+        const r = await s.evaluate(async ([n, pris]) => {
+          const bild = () => new Promise(requestAnimationFrame), v = document.querySelector('.vtal'), ordning = []; let fore = 0, sjonk = false;
+          while (n ? !document.querySelector('.rb-lapp:last-child.rb-klar') || v.style.transform || +v.dataset.varde !== pris : +v.dataset.varde !== pris) {
+            const nu = +v.dataset.varde, sist = [...document.querySelectorAll('.rb-pa')].at(-1), vem = sist && (sist.matches('.pb-lapp') ? 'pokal' : sist.matches('.pt-lapp') ? 'område' : sist.matches('.ly-lapp') ? 'tärning' : 'regn');
+            if (vem && ordning.at(-1) !== vem) ordning.push(vem); sjonk ||= nu < fore; fore = nu; await bild();
+          }
+          const tal = [...document.querySelectorAll('.rb-tal')].map(t => parseInt(t.textContent.slice(1))); document.querySelector('#lager [data-a=behall]').click(); while (!klar) await bild(); const f = SPEL.S.hink[0];
+          return { ordning, sjonk, tal, pris: f.pris, extra: ['pokal', 'vatten'].filter(k => k in f) };
+        }, [namn.length, steg.at(-1)]), vad = `${namn}: ${steg} ${JSON.stringify(r)}`;
+        assert.deepStrictEqual([r.ordning, r.sjonk, r.pris, r.extra], [namn, false, steg.at(-1), []], vad); assert.deepStrictEqual(r.tal, namn.map((n, j) => ({ pokal: 10, område: 5, regn: 20 }[n] ?? Math.round((steg[j + 1] / steg[j] - 1) * 100))), vad);
+      } await s.context().close();
+    }));
+  }
+
   async function allaFyra() {    // ett riktigt kast i ett område i regn, med två pokaler och Lyckopriser: pokalerna, dropparna, tärningen och sist regnet, en i taget
     for (const tva of [[[390, 760], [320, 568]], [[430, 900], [844, 390]]]) await Promise.all(tva.map(async ([width, height]) => {      // två i taget: kartan i regn är tung att rita utan grafikkort
       const s = await oppna({ viewport: { width, height } }, { kartan: true });
@@ -171,7 +203,7 @@ const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')
     await s.waitForFunction(() => +document.querySelector('.vtal').dataset.varde === 24, null, { timeout: 4000 }); assert.deepStrictEqual(await s.evaluate(() => [document.querySelector('.pt-lapp.rb-pa')?.textContent.replace(/\u00a0/g, ' '), document.querySelectorAll('.pt-droppe,.pt-vata').length]), ['+5 %', 0]);
   }
 
-  const DELAR = { kasten, kort, trycken: async () => { const [a, b] = await Promise.all([trycken(0), trycken(1)]), [fore, mitt, efter] = a.map((x, i) => x + b[i]); assert(fore > 1 && mitt > 1 && efter > 0, `${fore} tryck före dropparna, ${mitt} under och ${efter} efter`); }, lugnt, skarmar, varldar, allaFyra, trycktAllaFyra }, bara = process.argv[2];
-  if (bara) await DELAR[bara](); else { await Promise.all([kasten(), kort(), DELAR.trycken(), lugnt()]); await allaFyra(); await Promise.all([trycktAllaFyra(), skarmar()]); await varldar(); }
+  const DELAR = { kasten, kort, trycken: async () => { const [a, b] = await Promise.all([trycken(0), trycken(1)]), [fore, mitt, efter] = a.map((x, i) => x + b[i]); assert(fore > 1 && mitt > 1 && efter > 0, `${fore} tryck före dropparna, ${mitt} under och ${efter} efter`); }, lugnt, skarmar, varldar, ihop, allaFyra, trycktAllaFyra }, bara = process.argv[2];
+  if (bara) await DELAR[bara](); else { await Promise.all([kasten(), kort(), DELAR.trycken(), lugnt()]); await ihop(); await allaFyra(); await Promise.all([trycktAllaFyra(), skarmar()]); await varldar(); }
   assert.deepStrictEqual(fel, []); await wb.close(); server.close(); console.log('Områdesbonusen: alla prov går igenom');
 })().catch(e => { console.error(e); process.exit(1); });

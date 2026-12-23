@@ -1,8 +1,10 @@
 // ================= BOTTARNAS BÅTAR: UTSEENDET =================
 // Alla bottar har gjort om sin båt, precis som spelarna kan (prototyp/batstil.js), och ingen båt ser ut som en annan (Melvin 2026-12-22). Utseendet följer av
 // vilken bott det är och vilken båt den har, så det är likadant varje gång, och den har bara saker som en spelare hade hunnit låsa upp när den köpte den
-// båten. Därför går det att räkna upp alla utseenden, och bilderna av dem är ritade i förväg (prototyp/img/batstil/fardiga/), så att telefonerna slipper rita dem.
+// båten. Därför går det att räkna upp alla utseenden, och bilderna av dem är ritade i förväg (prototyp/img/batstil/fardiga/, och img/varldar/<id>/batstil/fardiga/ i de
+// andra världarna), så att telefonerna slipper rita dem.
 // Ändras något här, eller båtarna och sakerna i spelet: kör node prototyp/verktyg/rita_bottbatar.js och lägg ut spelet före servern.
+import { BOTTAR } from './botterna.js';
 
 // vad botten helst vill ha: färg / mönster / flagga / tre troféer / prylar / fisken på rekordtavlan. a>b = b tills a är upplåst.
 // Prylarna står i samma ordning som i PRYLAR i prototyp/batstil.js. x1 och framåt är till bottarna som är tillagda i dashboarden.
@@ -120,5 +122,9 @@ export function smaker(egna) {
   for (const { id } of egna) { let i = [...id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % EXTRA.length; for (let n = 0; n < EXTRA.length && tagna.has(i); n++) i = (i + 1) % EXTRA.length; tagna.add(i); ut[id] = EXTRA[i]; }
   return ut;
 }
-// Alla utseenden i Norden: [[båt, text, smak]]. De andra världarnas båtar har inga bilder ritade i förväg, dem ritar telefonen själv
-export const allaStilar = () => Object.keys(KOPT).flatMap(b => Object.keys(VILL).map(smak => [b, bottstil(smak, b), smak]));
+// Alla utseenden i en värld: [[båt, text, smak]]. V är världen (varldar.js), och utan V menas Norden. I de andra världarna är det bottarna som bor där, och de från
+// dashboarden, på världens egna båtar
+export function allaStilar(V) {
+  const hemma = !V || V.id === 'norden', smak = hemma ? Object.keys(VILL) : [...BOTTAR[V.id].map(b => b.id), ...EXTRA];
+  return (hemma ? Object.keys(KOPT) : V.BATAR.map(b => b[0])).flatMap(b => smak.map(s => [b, bottstil(s, b), s]));
+}

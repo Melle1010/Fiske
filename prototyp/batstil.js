@@ -286,12 +286,13 @@ async function urLagret(k, egen) {
     return nagot && ut.bild ? ut : null;
   } catch (e) { return null; }
 }
-// Bottarnas båtar är ritade i förväg (verktyg/rita_bottbatar.js), i img/batstil/fardiga/. lista.json: filnamn -> vilka av DELAR som finns
+// Bottarnas båtar är ritade i förväg (verktyg/rita_bottbatar.js), i img/batstil/fardiga/, och i de andra världarna i världens egen bildmapp (varld.js). lista.json: filnamn -> vilka av DELAR som finns
 const filnamn = k => { let h = 2166136261; for (const c of LAGER + '|' + k) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h.toString(36); };
-let listan = null; const fardigaLista = () => listan || (listan = fetch('img/batstil/fardiga/lista.json').then(r => r.json()).catch(() => { listan = null; return {}; }));
+const FARDIGA = window.VARLD ? window.VARLD.bild('batstil/fardiga/') : 'img/batstil/fardiga/';
+let listan = null; const fardigaLista = () => listan || (listan = fetch(FARDIGA + 'lista.json').then(r => r.json()).catch(() => { listan = null; return {}; }));
 async function fardig(k) {
   const namn = filnamn(k), delar = (await fardigaLista())[namn]; if (!delar) return null;
-  try { const ut = {}; for (const del of delar) { const i = new Image(); i.src = `img/batstil/fardiga/${namn}-${del}.webp`; await i.decode(); ut[del] = i; } return ut; } catch (e) { return null; }
+  try { const ut = {}; for (const del of delar) { const i = new Image(); i.src = `${FARDIGA}${namn}-${del}.webp`; await i.decode(); ut[del] = i; } return ut; } catch (e) { return null; }
 }
 async function tillLagret(k, blobbar) {
   try {

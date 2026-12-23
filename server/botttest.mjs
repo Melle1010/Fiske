@@ -28,6 +28,7 @@ if (HEMMA) { const alla = allaStilar(), ritade = JSON.parse(readFileSync(new URL
   assert.strictEqual(bottstil('bott11', 'plast').split('/')[0], 'gron', 'solgul är inte upplåst än');
   // de tillagda i dashboarden får var sin, och den ändras inte när det kommer fler
   const egna = Array.from({ length: 10 }, (_, i) => ({ id: 'bottx' + (i * 7919 + 1e6).toString(36) })), s = smaker(egna); assert.strictEqual(new Set(Object.values(s)).size, 10); for (let n = 1; n < 10; n++) for (const [id, x] of Object.entries(smaker(egna.slice(0, n)))) assert.strictEqual(x, s[id]); }
+else { const alla = allaStilar(V), ritade = JSON.parse(readFileSync(new URL(`../prototyp/img/varldar/${V.id}/batstil/fardiga/lista.json`, import.meta.url))); assert.strictEqual(Object.keys(ritade).length, alla.length, `kör rita_bottbatar.js ${V.id}`); assert.strictEqual(new Set(alla.map(([bat, kod]) => bat + kod)).size, alla.length, 'två bottar har likadana båtar'); }
 // bottarna i en annan värld: egna namn och nummer, och giltiga utseenden som skiljer sig åt
 { const alla = Object.values(BOTTAR).flat(); assert.strictEqual(new Set(alla.map(b => b.id)).size, alla.length); assert.strictEqual(new Set(alla.map(b => b.namn.toLowerCase())).size, alla.length, 'två bottar heter likadant'); const s = new Bottar(null, nu).lista.map(b => bottstil(b.B.smak, FINAST)); assert(s.every(k => HEMMA && !k || STIL.test(k))); assert.strictEqual(new Set(s).size, 15); }
 for (const s of ORD[1] ? [ORD[1]] : HEMMA ? ['bara', '12', '30'] : ['bara', (KLART * .4).toFixed(), Math.ceil(KLART + 1)]) prova(+s || 0);

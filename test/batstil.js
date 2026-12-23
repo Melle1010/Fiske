@@ -26,9 +26,9 @@ const spel = (o = {}) => ({ pengar: 41250, hink: [], idx: {}, kombo: {}, ljud: f
   // ---------- båtarna i de andra världarna ----------
   const FILER = ['', '-skrov', '-farg', '-yta', '-norm'].map(x => x + '.webp').concat('-hojd.png');
   async function varldarna() {
-    const kod = 'guld/rand/sverige/gadda,haj,/slinga,vatten,fyr,livboj,mas/'; let t = null;
+    const kod = 'guld/rand/sverige/gadda,pokal-hemsjon,rekord/slinga,vatten,fyr,livboj,mas/'; let t = null; const { allaStilar } = await import('../server/src/bottstil.js'), { VARLDAR } = await import('../server/src/varldar.js'), bottar = Object.fromEntries(Object.values(VARLDAR).map(v => [v.id, allaStilar(v)]));
     for (const [varld, bat, andras] of [['nordamerika', 'na_bat6', ['na_bat1', 'na_bat4']], ['amazonas', 'am_bat4', ['am_bat3', 'am_bat7']], ['afrika', 'af_bat3', ['af_bat8', 'af_bat5']], ['korallhavet', 'ko_bat3', ['ko_bat1', 'ko_bat9']]]) {
-      if (t) await t.till(varld); else t = await oppna(spel({ batstil: { farg: 'guld', monster: 'rand', flagga: 'sverige', trofeer: ['gadda', 'haj', null], prylar: ['slinga', 'vatten', 'fyr', 'livboj', 'mas'] } }), varld);
+      if (t) await t.till(varld); else t = await oppna(spel({ batstil: { farg: 'guld', monster: 'rand', flagga: 'sverige', trofeer: ['gadda', 'pokal-hemsjon', 'rekord'], prylar: ['slinga', 'vatten', 'fyr', 'livboj', 'mas'] } }), varld);
       const { s, tills } = t; assert.strictEqual(await s.evaluate(() => BATSTIL.kod), kod, `${varld}: utseendet följer med mellan världarna`);
       // varje båt: bilderna finns, och formen är inte mycket bredare än mahognybåten (kollisionen på kartan är densamma för alla) och aldrig längre än bilden
       const batar = await s.evaluate(() => VARLD.data.batar.map(b => ({ id: b.id, paddel: !!b.paddel, motor: !!b.motor, lang: b.lang, mitt: b.mitt, bild: b.bild }))), mapp = path.join(rot, 'img', 'varldar', varld, 'bat'), form = JSON.parse(fs.readFileSync(path.join(mapp, 'form.json'), 'utf8'));
@@ -38,9 +38,12 @@ const spel = (o = {}) => ({ pengar: 41250, hink: [], idx: {}, kombo: {}, ljud: f
       }
       const matt = await s.evaluate(async () => { const { Box3 } = await import('./tre.js'), ut = {}; for (const b of VARLD.data.batar) { const g = await BAT3D.delar(b.id, { fin: .3 }), l = new Box3().setFromObject(g), f = await BAT3D.matt(b.id), k = Math.max(...f.form.kontur.map(p => Math.abs(p[1]))) / 100; ut[b.id] = [g.children.length, l.min.x, l.max.x, Math.max(k, -l.min.z, l.max.z), l.max.y, f.yta(-.09, 0), Object.entries(f.plats).flatMap(([id, p]) => id === 'trofe' ? p.map(q => [id, ...q]) : id !== 'hav' && p.length ? [[id, ...p]] : []).filter(([, x, z]) => !(f.yta(x, z) > .02)).map(p => p[0])]; } return ut; });
       for (const [id, [n, x0, x1, bredd, hojd, sits, utanfor]] of Object.entries(matt)) { const { lang, mitt } = batar.find(b => b.id === id); assert(n > 0 && [x0, x1, bredd, hojd].every(Number.isFinite), `${id}: delarna`); assert(x0 * 100 >= -mitt - 3 && x1 * 100 <= lang - mitt + 3, `${id}: något sticker utanför bilden (${x0.toFixed(2)} till ${x1.toFixed(2)})`); assert(bredd <= (id === 'ko_bat1' ? 1.2 : 1), `${id}: för bred (${bredd.toFixed(2)})`); assert(sits > .26 && sits < .42, `${id}: gubbens plats är på fel höjd (${sits.toFixed(2)})`); assert.deepStrictEqual(utanfor, [], `${id}: står utanför båten`); }
-      // en av dem med färg, mönster, flagga, troféer, prylar och lampor. Båten i en annan värld (plast) ska inte synas
+      // en av dem med färg, mönster, flagga, troféer, prylar och lampor. Varje värld är sin egen server (online.js), så bara båtar härifrån kommer hit
       await s.evaluate(b => { SPEL.S.utr.ager.push(b); SPEL.S.utr.bat = b; BATSTIL.satt(BATSTIL.tolka(BATSTIL.kod)); }, bat); await tills(() => BATSTIL.min() && BATSTIL.min().kod === BATSTIL.kod, `bilden av ${bat}`); assert(await s.evaluate(() => !!BATSTIL.min().skrov), `${bat}: bilden till 3D-vyn`);
-      await andra(s, andras, [['c3', 'plast'], ['d4', varld === 'amazonas' ? 'af_bat2' : 'am_bat2']]); assert.deepStrictEqual(await s.evaluate(() => [...Online.andra.keys()]), ['a1', 'b2'], `${varld}: bara båtar i samma värld`); await tills(() => [...Online.andra.values()].every(o => !o.stil || o.utseende), 'de andras båtar');
+      await andra(s, andras); await tills(() => [...Online.andra.values()].every(o => !o.stil || o.utseende), 'de andras båtar');
+      // bottarnas båtar är ritade i förväg, med Nordens pokaler på, och ligger i världens egen mapp
+      await s.evaluate(b => { window.__bott = b.slice(0, 2); }, bottar[varld].find(([b, k]) => b === andras[0] && k.includes('pokal-'))); await tills(() => { const b = BATSTIL.bilden(...__bott); return b && b.bild; }, 'en botts båt');
+      assert((await s.evaluate(() => BATSTIL.bilden(...__bott).bild.src)).includes(`/img/varldar/${varld}/batstil/fardiga/`), `${varld}: bottens båt ska vara ritad i förväg`);
       if (varld === 'korallhavet') { await tills(() => POV3D.lage().varm === 3, '3D-vyn'); await fiska(t); }
       assert.deepStrictEqual(fel, [], varld);
     }

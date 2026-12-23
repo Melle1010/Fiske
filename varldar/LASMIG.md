@@ -77,6 +77,20 @@ Hur kartbilderna ritas, vad kanalerna i dem betyder i varje värld och vad som s
 - **Talen** kommer ur `stege.json`. Har den ändrats: `node varldar/satt-priser.mjs` (alla världar) eller `node varldar/satt-priser.mjs afrika`. Namn, färger och texter rörs inte.
 - `node test/spon.js` och `node test/beten.js` kontrollerar alla världar, eller en: `node test/spon.js afrika`.
 
+## Bilderna som tas i spelet
+
+Alla tas av verktyg som öppnar spelet i en webbläsare (Playwright), och utan värld är det Norden. `node test/varldar.js data <id>` säger vilka som fattas.
+
+| Bilder | Kör | Välj |
+| --- | --- | --- |
+| Bossarna på nivå 2 och 3, `boss/<id>-2.webp` | `node boss/bilder.cjs <id> [boss ...]` | I `bossar.js`: `dov` (0–1) gör isen mörkare på en ljus fisk, och `lykta: [x, y, storlek]` är något på fisken som ska lysa |
+| Pokalerna, `pokal/<område>.webp` | `node prototyp/verktyg/rita_pokaler.js <id> [område ...]` | Fisken och färgen: `pokaler` i `bossar.js`. Världspokalen (`img/pokal/varld.webp`) är densamma i alla världar |
+| Platserna till fiskekortet och Index, `sjo/<område>.webp` | `node prototyp/verktyg/rita_sjobilder.js <id> [område ...]` | Utsnittet räknas ut ur områdets form. Blir det tråkigt skrivs ett eget i `EGNA` |
+| Vykortet till resan, `kort.webp` (även `img/varldar/norden/`) | `node prototyp/verktyg/rita_kort.js <id>` (`norden` är Norden, utan värld alla) | Platsen, ljuset och båten: `KORT` i verktyget |
+| Bottarnas båtar, `batstil/fardiga/` | `node prototyp/verktyg/rita_bottbatar.js <id>`, flera minuter | Utseendena: `server/src/bottstil.js`, se `batdesign/LASMIG.md` |
+
+Platserna och vykorten visar naturen och världens påhitt (`twist.js`), så de tas om när det har ändrats.
+
 ## Områdena
 
 Ordningen är den man låser upp dem i. `arter` och `kr` är fiskekortets krav, `bat` vilken båt i ordningen som krävs.

@@ -1,7 +1,9 @@
 // ================= SKEPPSVRAKEN OCH VULKANEN I KORALLHAVET =================
 // Bara till för att titta på: det påverkar inte fisket, är inget hinder och går inte att trycka på. Platserna står i världens karta.js (data.vrak och data.vulkan).
+//   vraken     ritas av kartans eget vatten (VRAK i bat.js), så att de har samma färger, vågor och ljus som botten runt om. Små fiskstim simmar in i dem och ut igen
 //   vulkanen   ligger på marken under träden och ritas i kartans egen grafik (mark, anropas av bat.js), så att solen, månen och skuggorna stämmer. Lavan rör sig långsamt.
 //              Röken är moln som stiger, driver med vinden och kastar skugga
+//   3D-vyn     vulkanen reser sig på ön med rök, och vrakens master och stävar sticker upp ur vattnet (bygg3D)
 // Bilderna görs av karta/varldar/marken/ och hämtas först när man är i närheten.
 (() => {
 const DATA = window.VARLD.data, V = DATA.vulkan, { PI, cos, sin, hypot, min, max, floor, abs, exp } = Math, TAU = PI * 2, U = .0255;      // U = meter per världsenhet
@@ -159,15 +161,61 @@ function roken(ctx, t, b, a) {
   }); ctx.restore(); ctx.setTransform(m);
 }
 let sken = null;
+function skenbild() { if (sken) return sken; sken = document.createElement('canvas'); sken.width = sken.height = 128; const x = sken.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64); for (let i = 0; i <= 12; i++) { const k = i / 12; g.addColorStop(k, `rgba(255,${100 - 45 * k | 0},${24 - 14 * k | 0},${(.62 * (1 - sstep(0, 1, k)) ** 1.5).toFixed(3)})`); } x.fillStyle = g; x.fillRect(0, 0, 128, 128); return sken; }
 function skenet(ctx, t, a) {      // ljuset ur kratern när det är mörkt
-  if (a < .02) return; if (!sken) { sken = document.createElement('canvas'); sken.width = sken.height = 128; const x = sken.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64); for (let i = 0; i <= 12; i++) { const k = i / 12; g.addColorStop(k, `rgba(255,${100 - 45 * k | 0},${24 - 14 * k | 0},${(.62 * (1 - sstep(0, 1, k)) ** 1.5).toFixed(3)})`); } x.fillStyle = g; x.fillRect(0, 0, 128, 128); }
-  const x = V.x + LAVA[0] / U, y = V.y + LAVA[1] / U, f = lugnt ? 1 : .93 + .05 * sin(t * .8) + .03 * sin(t * 1.93 + 1); ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (const [r, s] of [[1150, .55], [430, .55]]) { ctx.globalAlpha = min(1, a * s * f); ctx.drawImage(sken, x - r, y - r, r * 2, r * 2); } ctx.restore();
+  if (a < .02) return; skenbild(); const x = V.x + LAVA[0] / U, y = V.y + LAVA[1] / U, f = lugnt ? 1 : .93 + .05 * sin(t * .8) + .03 * sin(t * 1.93 + 1); ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (const [r, s] of [[1150, .55], [430, .55]]) { ctx.globalAlpha = min(1, a * s * f); ctx.drawImage(sken, x - r, y - r, r * 2, r * 2); } ctx.restore();
+}
+
+// ================= I 3D-VYN, NÄR MAN FISKAR =================
+// Vulkanens kon läggs ovanpå marken och går ner i den runt om. Den får sin form och färg av samma bild som på kartan. Av vraken syns det som sticker upp ur vattnet (modellerna
+// ligger i vrak.bin, gjorda av vrak.py). Allt byggs när båten är i närheten och ritas bara medan man fiskar
+const LUFT = 'uniform vec3 uKam,uDisF;uniform float uDis;', DIS = 'exp(-pow(distance(uKam,w)*uDis,1.25))';      // luften mellan ögat och det man ser, samma som natur.js
+let forbered3D = null;
+function bygg3D(THREE, h) {
+  const { scene, speglad, natur, hojdVid } = h, G = natur.G, b = window.__bat, grupp = new THREE.Group(); grupp.visible = false; scene.add(grupp); const VX = V ? V.x * U : 0, VZ = V ? V.y * U : 0; let kon = null, rok = null, skot = null, vrak = null, startat = {};
+  const bara = (namn, f) => { if (startat[namn]) return; startat[namn] = 1; f().catch(() => { setTimeout(() => { startat[namn] = 0; }, 8000); }); };      // en gång. Gick det inte att hämta försöker den igen om en stund
+  const bilden = async namn => { hamta(namn); await bilder[namn].decode(); return bilder[namn]; };
+  async function byggVulkan() {
+    const im = await bilden('vulkan'), S = 512, c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }); c.width = S; c.height = S * 2; x.drawImage(im, 0, 0, S, S * 2); const d = x.getImageData(0, S, S, S).data, sida = HALV * 2 * U, hojd = (a, o) => { const i = klamp((a / sida + .5) * S - .5, 0, S - 1.01), j = klamp((o / sida + .5) * S - .5, 0, S - 1.01), k = i | 0, l = j | 0, f = i - k, g = j - l, q = (m, n) => d[(n * S + m) * 4 + 2]; return mix(mix(q(k, l), q(k + 1, l), f), mix(q(k, l + 1), q(k + 1, l + 1), f), g) / 255 * 40; };
+    const R = [0, 4, 7, 9, 11, 12.5, 13.5, 14.3, 15, 15.7, 16.5, 17.6, 19, 21, 23.5, 26.5, 30, 34, 38, 42, 46, 50], N = 88, P = new Float32Array(R.length * N * 3), I = [];
+    R.forEach((r, j) => { for (let i = 0; i < N; i++) { const v = i / N * TAU, a = r * cos(v), o = r * sin(v), m = hojdVid(VX + a, VZ + o), u = sstep(34, 47, r + 3 * sin(v * 3 + 1) + 2 * sin(v * 7)), k = (j * N + i) * 3; P[k] = VX + a; P[k + 1] = j === R.length - 1 ? m - 3 : mix(max(hojd(a, o), r > 16 ? m + .3 : 0), m - 1.2, u); P[k + 2] = VZ + o; if (j) { const q = (j - 1) * N, n = (i + 1) % N; I.push(q + i, q + n, j * N + i, q + n, j * N + n, j * N + i); } } });
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); g.computeBoundingSphere(); const t = new THREE.CanvasTexture(c); t.flipY = false; t.anisotropy = 4;
+    const mat = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { ...G, uMark: natur.markU.uMark, uB: { value: t }, uNatt: { value: 0 } },
+      vertexShader: `${LUFT}varying vec3 w,n;varying float vD;void main(){w=position;n=normal;vD=${DIS};gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+      fragmentShader: `uniform vec3 uSol,uSolF,uHimF,uDisF;uniform float uNatt,uT;uniform sampler2D uB,uMark;varying vec3 w,n;varying float vD;void main(){vec2 q=(w.xz-vec2(${VX.toFixed(3)},${VZ.toFixed(3)})),m=clamp(q/${sida.toFixed(3)}+.5,.002,.998);
+       vec3 c=texture2D(uB,vec2(m.x,m.y*.5)).rgb,l=texture2D(uB,vec2(m.x,m.y*.5+.5)).rgb,a=texture2D(uMark,w.xz*.21+w.y*.13).rgb,s=texture2D(uMark,w.zx*.047).rgb;c=mix(c,vec3(.175,.170,.178),smoothstep(-.12,.12,length(q)/34.-.74+(s.r-.5)*.9+(a.g-.5)*.25));c*=(.55+.5*a.b+.45*s.g);      // längre ner är det samma mörka lavasten som i marken runt om
+
+       vec2 g=(l.rg-.5)*6.;vec3 k=normalize(mix(normalize(vec3(-g.x,1.,-g.y)),normalize(n)*sign(n.y+.0001),.35));float r=length(q),sol=max(dot(k,uSol),0.),inne=smoothstep(15.6,13.,r);
+       c*=sqrt(uSolF*sol+uHimF*(.55+.45*k.y));c+=vec3(1.,.25,.04)*(inne*(.25+.9*uNatt)+.20*uNatt*exp(-max(r-14.5,0.)*.55))*(.92+.08*sin(uT*.8));gl_FragColor=vec4(mix(uDisF,c,vD),1.);}` });
+    mat.userData.spegel = mat; kon = speglad(new THREE.Mesh(g, mat)); kon.renderOrder = 190; grupp.add(kon);
+    // röken: en platta per moln, alltid vänd mot ögat, i ett enda anrop till grafikkortet
+    const rt = new THREE.Texture(await bilden('rok')); rt.premultiplyAlpha = true; rt.flipY = false; rt.needsUpdate = true; const n = 28, A = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4), B = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4), rg = new THREE.InstancedBufferGeometry(); rg.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); rg.setIndex([0, 1, 2, 0, 2, 3]); rg.setAttribute('aA', A); rg.setAttribute('aB', B); A.usage = B.usage = 35048;
+    const rm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: 201, blendDst: 205, uniforms: { ...G, uR: { value: rt } },
+      vertexShader: `${LUFT}attribute vec4 aA,aB;varying vec2 v;varying vec3 vP;varying float vD;void main(){vec3 w=aA.xyz;vD=${DIS};float c=cos(aB.z),s=sin(aB.z);vec2 p=vec2(c*position.x-s*position.y,s*position.x+c*position.y)*aA.w;vec4 q=modelViewMatrix*vec4(w,1.);p.y*=sign(modelMatrix[1][1]);
+       v=vec2((aB.y+position.x*.49+.5)/6.,.5-position.y*.49);vP=vec3(aB.x,aB.w,position.y);gl_Position=projectionMatrix*(q+vec4(p,0.,0.));}`,
+      fragmentShader: `uniform sampler2D uR;uniform vec3 uSolF,uHimF,uDisF;varying vec2 v;varying vec3 vP;varying float vD;void main(){vec4 t=texture2D(uR,v)*vP.x;vec3 l=sqrt(uSolF*(.24+.14*vP.z)+uHimF*(.72+.14*vP.z));gl_FragColor=vec4(mix(uDisF*t.a,t.rgb*l+vec3(1.,.30,.06)*t.a*vP.y*(.75-.25*vP.z),vD),t.a);}` });
+    rok = new THREE.Mesh(rg, rm); rok.frustumCulled = false; rok.renderOrder = 2; rok.userData = { A, B, n }; grupp.add(rok);
+    skot = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(skenbild()), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, opacity: 0 })); skot.position.set(VX + LAVA[0], 37, VZ + LAVA[1]); skot.scale.set(74, 52, 1); skot.renderOrder = 1; grupp.add(skot);
+  }
+  async function byggVrak() {      // filen: hur lång listan är, listan ({ namn: { v: punkter, f: trianglar } }), och så punkterna i millimeter, färgerna och trianglarna för ett vrak i taget
+    const r = await fetch(window.VARLD.bild('marken/vrak.bin')); if (!r.ok) throw Error(r.status); const d = await r.arrayBuffer(), n = new Uint32Array(d, 0, 1)[0], L = Object.values(JSON.parse(new TextDecoder().decode(new Uint8Array(d, 4, n)))), jamn = x => x + 3 & ~3; let i = 4 + n;
+    const mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide, color: new THREE.Color(1.5, 1.48, 1.45) });
+    vrak = VRAK.map((q, k) => { const { v, f } = L[k], g = new THREE.BufferGeometry(), P = new Float32Array(new Int16Array(d, i, v * 3)).map(x => x / 1000); i += jamn(v * 6); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(d, i, v * 3), 3, true)); i += jamn(v * 3); g.setIndex(new THREE.BufferAttribute(new Uint16Array(d, i, f * 3), 1)); i += jamn(f * 6);
+      g.computeVertexNormals(); const m = speglad(new THREE.Mesh(g, mat)); m.position.set(q.x * U, 0, q.y * U); m.rotation.y = -q.v; grupp.add(m); return m; });
+  }
+  const avst = (q, x, y) => hypot(q.x * U - x, q.y * U - y);
+  forbered3D = (x, y, marg) => { if (V && avst(V, x, y) < 340 + marg) bara('vulkan', byggVulkan); if (VRAK.some(q => avst(q, x, y) < 150 + marg)) bara('vrak', byggVrak); };
+  return { uppdatera(t, { p, stod }) {
+    const inne = p > .02 && !!stod; grupp.visible = inne; if (!inne) return; forbered3D(stod.x, stod.y, 450); if (vrak) VRAK.forEach((q, i) => { vrak[i].visible = avst(q, stod.x, stod.y) < 420; });
+    if (!skot) return; const a = avst(V, stod.x, stod.y), natt = morker(); kon.visible = rok.visible = a < 1100; skot.visible = kon.visible && natt > .02; if (!kon.visible) return; kon.material.uniforms.uNatt.value = natt; skot.material.opacity = natt * .8 * exp(-a / 520) * (lugnt ? 1 : .94 + .06 * sin(t * .8));
+    const { A, B, n } = rok.userData; let i = 0; molnen(tid(t), (nr, u, x, y, z, r, st, al) => { if (i >= n) return; A.setXYZW(i, VX + x * U, 22 + z, VZ + y * U, r * U * 1.4); B.setXYZW(i, min(1, .62 * st), floor(slump(nr, 11) * 6), (slump(nr, 12) - .5) * .5, (.08 + .55 * natt) * exp(-al / 5)); i++; }); rok.geometry.instanceCount = i; A.needsUpdate = B.needsUpdate = true;
+  } };
 }
 
 // ================= VARJE BILD =================
 (window.MARKEN = window.MARKEN || []).push({
-  vatten, mark, ladda: () => Promise.all([...(V ? ['vulkan', 'rok'] : []), ...(VRAK.length ? ['vrak'] : [])].map(n => { hamta(n); return bilder[n].decode().catch(() => {}); })),      // ladda: hämta allt direkt, för verktygen som tar bilder av kartan
-  under(ctx, t, b) { const a = nara(b); if (a < .01) return; if (vraktex && vatten.var) stimmen(ctx, t, b, a); if (roksyns(b)) { const im = hamta('rok'); if (im) { arken(im); rokskugga(ctx, t, b, a); } } },
+  vatten, mark, bygg3D, ladda: () => Promise.all([...(V ? ['vulkan', 'rok'] : []), ...(VRAK.length ? ['vrak'] : [])].map(n => { hamta(n); return bilder[n].decode().catch(() => {}); })),      // ladda: hämta allt direkt, för verktygen som tar bilder av kartan
+  under(ctx, t, b) { if (forbered3D) forbered3D(b.bat.x * U, b.bat.y * U, 0); const a = nara(b); if (a < .01) return; if (vraktex && vatten.var) stimmen(ctx, t, b, a); if (roksyns(b)) { const im = hamta('rok'); if (im) { arken(im); rokskugga(ctx, t, b, a); } } },
   rita(ctx, t, b) { if (V && syns(b, V.x, V.y, 1200)) skenet(ctx, t, nara(b) * morker()); },
   over(ctx, t, b) { const a = nara(b); if (a > .01 && ark && roksyns(b)) roken(ctx, t, b, a); },
 });

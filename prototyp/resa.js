@@ -26,6 +26,9 @@ const kan = v => { const [n, m] = oppna(); return n >= m && antalArter() >= v.bi
 // { xp, arter ... } om världen man lämnar, till leveln, indexet och kortet vid bryggan
 const info = () => ({ xp: window.PROFIL.varldsXp, arter: antalArter(), sagor: Object.keys(S().saga || {}).length, omraden: oppna()[0], klar: antalArter() >= window.ARTER.length, t: Date.now() });
 
+// Skrivs också medan man är borta: hamnar man hemma utan att åka (världens filer går inte att hämta, se varld.js) är leveln ändå densamma
+if (!V.hemma) { const minns = () => { S().varldsinfo = { ...S().varldsinfo, [V.id]: info() }; }; addEventListener('load', minns); setInterval(minns, 30e3); }
+
 // ---------------- åka ----------------
 let pagar = false;
 function tacke(v) {      // havet och skeppet som täcker skärmen medan sidan laddas om. Samma sak ritas av index.html när den nya världen startar
@@ -36,11 +39,11 @@ async function res(id) {
   pagar = true; stang();
   if (window.LJUD) [196, 147].forEach((f, i) => window.LJUD.not(f, i * .5, .9, .16));      // skeppets tuta
   if (window.Dagbok) window.Dagbok.skriv('varld', id);
-  const d = tacke(v); await new Promise(ok => setTimeout(ok, 1100));
+  const d = tacke(v), [hamtat] = await Promise.all([V.forbered(id).then(() => true, () => false), new Promise(ok => setTimeout(ok, 1100))]);
   const forsta = !(S().varldar && S().varldar[id]);
   try { sessionStorage.setItem(FLAGGA, JSON.stringify([id, v.namn, forsta && id !== 'norden' ? 1 : 0])); } catch (e) {}
-  if (window.SPARNING.bytVarld(S(), id, info())) location.reload();
-  else { d.remove(); pagar = false; try { sessionStorage.removeItem(FLAGGA); } catch (e) {} }      // gick inte att spara: stanna kvar
+  if (hamtat && window.SPARNING.bytVarld(S(), id, info())) location.reload();
+  else { d.remove(); pagar = false; try { sessionStorage.removeItem(FLAGGA); } catch (e) {} }      // gick inte att spara, eller inget nät: stanna kvar
   return true;
 }
 function kop(v) {

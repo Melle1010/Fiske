@@ -50,7 +50,7 @@ async function webblasare() {
   // sidan utan kartan, 3D-vyn och nätet: de behövs inte här och tar lång tid att starta
   const oppna = async id => {
     const s = await (await wb.newContext({ viewport: { width: 420, height: 800 }, serviceWorkers: 'block' })).newPage(); s.on('pageerror', e => fel.push(`${id}: ${e.message}`)); s.on('console', m => { if (m.type() === 'error' && !/Failed to load|ERR_/.test(m.text())) fel.push(`${id}: ${m.text()}`); });
-    await s.routeWebSocket(/.*/, () => {}); await s.route(u => u.hostname !== 'localhost' || /\/(pov3d|pokal3d|bat3d|batsaker|batscen|batvy|tre|bat|natur|haj|boss|liv|resa|live|butik|omraden|film|gyro|uppdatering|kartnatur|online|hand|gavor)\.js/.test(u.pathname), r => r.abort());
+    await s.routeWebSocket(/.*/, () => {}); await s.route(u => u.hostname !== 'localhost' || /^\/(pov3d|pokal3d|bat3d|batsaker|batscen|batvy|tre|bat|natur|haj|boss|liv|resa|live|butik|omraden|film|gyro|uppdatering|kartnatur|online|hand|gavor)\.js/.test(u.pathname), r => r.abort());
     await s.goto(`http://localhost:${server.address().port}/?varld=${id}`); await s.waitForFunction(() => window.SPEL && window.Kuster && window.KustFarg); return s;
   };
   for (const id of Object.keys(TECKEN)) {

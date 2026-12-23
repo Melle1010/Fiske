@@ -33,7 +33,10 @@ const hitta = id => LISTA.find(v => v.id === id), dok = typeof document !== 'und
 const prov = lokal ? new URLSearchParams(location.search).get('varld') : null;
 const finns = id => !!hitta(id) && (hitta(id).klar || id === prov);
 const sparad = window.SPARNING ? window.SPARNING.varldNu() : 'norden';
-const nu = hitta(prov && finns(prov) ? prov : finns(sparad) ? sparad : 'norden'), hemma = nu.id === 'norden';
+const FORSOK = 'fiske-varldsforsok', minns = n => { try { if (n) sessionStorage.setItem(FORSOK, n); else sessionStorage.removeItem(FORSOK); } catch (e) {} };      // så många gånger världens filer inte har kommit fram, se V.klar
+let forsok = 0; try { forsok = +sessionStorage.getItem(FORSOK) || 0; } catch (e) {}
+const nu = hitta(prov && finns(prov) ? prov : finns(sparad) && forsok < 3 ? sparad : 'norden'), hemma = nu.id === 'norden';
+if (hemma) minns(0);
 
 const data = {}, andras = {};      // data = världen man är i, tomt i Norden. andras = arterna och varianterna i världar som har visats i indexet
 const V = window.VARLD = {
@@ -55,6 +58,8 @@ const V = window.VARLD = {
   // världspokalerna: så mycket mer är alla fiskar värda (samlingar.js delar ut dem)
   bonus: () => V.flera && window.SPEL ? 1 + POKALBONUS * Object.keys(window.SPEL.S.varldspokaler || {}).filter(id => hitta(id)).length : 1,
   get hem() { return (data.omraden && data.omraden[0] || { id: 'hemsjon' }).id; },      // området man börjar i
+  // hämtar världens filer innan man åker dit (resa.js), så att de ligger i telefonen när sidan laddas om. Går det inte stannar man kvar
+  forbered: id => id === 'norden' ? Promise.resolve() : Promise.race([Promise.all(FILER.map(f => fetch(`varldar/${id}/${f}.js${version}`).then(r => r.ok ? r.blob() : Promise.reject(new Error(f))))), new Promise((_, fel) => setTimeout(fel, 40e3, new Error('långsamt')))]),
   // arterna i en annan värld och hur varianterna heter och ser ut där, till indexet. Ger { arter, saga, varianter }. Världens stil.css hämtas också:
   // därför får inget i den ändra något utanför världen (allt börjar på världens tecken, .look-am-smaragd, eller på [data-varld=amazonas])
   hamta(id) {
@@ -67,9 +72,18 @@ const V = window.VARLD = {
 
 // världens egna filer. document.write gör att de körs direkt efter den här, före nästa skript i index.html. Versionen är den som den här filen har (test/version.js)
 const version = dok && document.currentScript ? new URL(document.currentScript.src).search : '';
-if (!hemma && dok) document.write(`<link rel="stylesheet" href="varldar/${nu.id}/stil.css${version}">` + FILER.map(f => `<script src="varldar/${nu.id}/${f}.js${version}"><\/script>`).join('') + '<script>VARLD.klar()<\/script>');
+if (!hemma && dok) document.write(`<link rel="stylesheet" href="varldar/${nu.id}/stil.css${version}">` + FILER.map(f => `<script src="varldar/${nu.id}/${f}.js${version}" onerror="VARLD.fattas=1"><\/script>`).join('') + '<script>VARLD.klar()<\/script>');
+// Kom en av filerna inte fram (dåligt nät) får spelet inte starta: då hade Nordens lista gällt i stället, och man hade fått världens alla pokaler på en gång,
+// fångat Nordens fiskar här eller köpt Nordens saker. Skeppet visas medan vi försöker igen, och går det inte efter tre gånger är man hemma i Norden, som finns i
+// telefonen. <plaintext> gör att resten av index.html inte körs.
+function igen() {
+  minns(forsok + 1); setTimeout(() => location.reload(), 2500);
+  if (!document.getElementById('resaTacke')) document.write(`<div class="resa-tacke redan"><div class="resa-hav"><img src="img/resa/skepp-sida.webp" alt=""></div><b>${nu.namn}</b></div>`);
+  document.write('<plaintext style="display:none">');
+}
 // alla filer är inne: lägg ihop områdena (karta.js) med vilka arter som finns i dem (arter.js), och lås ändringar
 V.klar = () => {
+  if (dok) { if (V.fattas || !data.arter || !data.omraden) return igen(); minns(0); }
   for (const o of data.omraden || []) o.arter = (data.fiskar || {})[o.id] || {};
   window.dispatchEvent(new Event('varld-klar'));
 };

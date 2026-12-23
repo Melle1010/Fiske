@@ -74,6 +74,9 @@ async function iNode(somna) {
   { const n = [a, b].map(s => s.hort.length); l = await S.dashboard({ gor: 'nyttevent', id: 'eabc1234', event: [{ event: 'extratur', procent: 20, minuter: 60, visa: true }] }); assert(!l.fel, l.fel); l = await S.dashboard({ gor: 'nyttevent', id: 'eabc1235', event: [{ event: 'extratur', procent: 30, minuter: 60, visa: true, varld: 'afrika' }] }); assert(!l.fel, l.fel); await S.ga(1e3);
     const e = (s, i) => s.hort.slice(n[i]).filter(m => m.event).at(-1).event.map(e => e[2]); assert.deepStrictEqual([e(a, 0), e(b, 1)], [[20], [20, 30]]); await S.dashboard({ gor: 'avslutaevent', id: '*' }); }
 
+  // något ändras i dashboarden medan världen sover men Norden är vaken: larmet för nästa film finns kvar, annars stannar bottarna för alla i världen
+  { await S.ga(20e3); const n = filmen(b).length; await S.dashboard({ gor: 'dolj', namn: 'Ingen Alls' }); await S.ga(2 * LANGD); assert(filmen(b).length >= n + 2, `${filmen(b).length - n} nya filmer efter ändringen`); await S.dashboard({ gor: 'visa', namn: 'Ingen Alls' }); }
+
   // gåvor: pengar direkt, ett område i Nordamerika först när spelaren är där
   const gavor = s => s.hort.filter(m => m && m.gava).flatMap(m => m.gava), nr = l.spelare.find(s => s.namn === 'Fiskarn 2').nr;
   l = await S.dashboard({ gor: 'ge', nr: [nr], id: 'gpengar01', gava: { typ: 'pengar', antal: 500 } }); assert(!l.fel, l.fel); assert.deepStrictEqual(gavor(b).map(g => g.id), ['gpengar01'], 'gåvan når spelaren i Afrika'); assert.strictEqual(gavor(c).length, 0); await b.sag({ fatt: ['gpengar01'], jag: jag(2, S.nu) });

@@ -329,6 +329,7 @@ export class Varld extends DurableObject {
     if (platser) { this.platser = null; for (const b of this.batar.values()) b.platsT = 0; }
     if (event) for (const b of this.batar.values()) b.eventT = 0;
     if (kuster) for (const b of this.batar.values()) b.kustT = 0;
+    if (!this.film) this.seTill(nu);      // objektet kan ha sovit: utan filmen skulle larmet för nästa film försvinna, och bottarna stå stilla för alla i världen
     this.val = val; if (sparade) this.bottarSparade = sparade;
     if (film && this.film) { this.film.andra(sparade, nu, val, forst, sist); this.sparaFilmen(); this.skickaFilm(nya, nu); }
     if (platser) this.skickaPlatser(nya, nu); if (event) this.skickaEvent(nya, nu); if (kuster) this.skickaKuster(nya, nu);

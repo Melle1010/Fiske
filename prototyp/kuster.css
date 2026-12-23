@@ -1,6 +1,6 @@
 /* KUSTOMRÅDEN (kuster.js): Kasta-knappen får samma färger och mönster som vattnet i området. Lugnare än guld och diamant: ingen ring och inga strålar.
    --kf färg, --km den mörka kanten under, --kt text, --kg textens kant, --ks skenet runt, --kb mönstret */
-.bat-kasta.kasta.plats-kust{background:radial-gradient(circle at 30% 22%,rgba(255,255,255,.34),transparent 46%),var(--kb),var(--kf);color:var(--kt);text-shadow:0 0 5px var(--kg),0 0 5px var(--kg),0 2px 0 var(--kg);box-shadow:0 7px 0 var(--km),0 0 26px var(--ks),0 12px 30px rgba(0,20,40,.32)}
+.bat-kasta.kasta.plats-kust{background:radial-gradient(circle at 30% 22%,rgba(255,255,255,.34),transparent 46%),var(--kb),var(--kf);color:var(--kt);text-shadow:0 0 5px var(--kg),0 0 5px var(--kg),0 2px 0 var(--kg);box-shadow:var(--svart),0 7px 0 var(--km),0 0 26px var(--ks),0 12px 30px rgba(0,20,40,.32)}
 .plats-jatte{--kf:#0c3c66;--km:#041a33;--kt:#fff;--kg:#04203f;--ks:rgba(40,130,200,.7);--kb:radial-gradient(ellipse at 50% 58%,#041430 0 26%,#07264a 27% 44%,#0b3a63 45% 62%,transparent 63%)}
 .plats-vild{--kf:#2f7d2b;--km:#174a17;--kt:#fff;--kg:#12400f;--ks:rgba(110,210,80,.65);--kb:repeating-linear-gradient(97deg,transparent 0 9px,rgba(170,225,90,.5) 10px 14px,transparent 15px 21px)}
 .plats-mork{--kf:#1b1526;--km:#07050d;--kt:#f0eaff;--kg:#0a0612;--ks:rgba(110,80,180,.75);--kb:radial-gradient(circle at 72% 74%,#45336b,transparent 38%),radial-gradient(circle at 18% 62%,#33264f,transparent 34%)}

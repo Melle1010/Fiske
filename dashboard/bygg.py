@@ -11,7 +11,7 @@ HAR = pathlib.Path(__file__).parent; SPELET = HAR.parent / 'prototyp'
 # var områdenas namn står på Nordens karta. I de andra världarna räknas det ut
 SJOAR = [[.22, .845], [.13, .34], [.43, .735], [.47, .945], [.42, .15], [.185, .03], [.72, .7], [.94, .36]]
 # koden i den ordning den läggs in: varje fil får bara använda det som står i filerna före när sidan startar
-FILER = ['ikoner', 'grund', 'ord', 'delar', 'server', 'karta', 'event', 'ge', 'logg', 'oversikt', 'spelare', 'spelaren', 'bottar', 'kartsidan', 'eventsidan', 'statistik', 'start']
+FILER = ['ikoner', 'grund', 'ord', 'delar', 'server', 'karta', 'event', 'ge', 'logg', 'oversikt', 'spelare', 'spelaren', 'konton', 'bottar', 'kartsidan', 'eventsidan', 'statistik', 'start']
 BRED = 1200        # så breda är kartorna i pixlar. Bara två färger, så varje karta är 7 till 15 kB
 
 def bas36(n):

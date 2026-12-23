@@ -8,6 +8,12 @@ const HATT = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 74' class
 const STJARNA = `<svg viewBox='0 0 44 44'><path d='M22 4L26.7 13.9L37.6 13L31.4 22L37.6 31L26.7 30.1L22 40L17.3 30.1L6.4 31L12.6 22L6.4 13L17.3 13.9Z' fill='#ffd34d' stroke='#8a5206' stroke-width='1.8' stroke-linejoin='round'/><circle cx='22' cy='4' r='2.7' fill='#ffd34d' stroke='#8a5206' stroke-width='1.4'/><circle cx='37.6' cy='13' r='2.7' fill='#ffd34d' stroke='#8a5206' stroke-width='1.4'/><circle cx='37.6' cy='31' r='2.7' fill='#ffd34d' stroke='#8a5206' stroke-width='1.4'/><circle cx='22' cy='40' r='2.7' fill='#ffd34d' stroke='#8a5206' stroke-width='1.4'/><circle cx='6.4' cy='31' r='2.7' fill='#ffd34d' stroke='#8a5206' stroke-width='1.4'/><circle cx='6.4' cy='13' r='2.7' fill='#ffd34d' stroke='#8a5206' stroke-width='1.4'/><circle cx='22' cy='22' r='7' fill='none' stroke='#8a5206' stroke-width='1.6'/></svg>`;
 const LOV = `<svg viewBox='0 0 44 44'><path d='M22 2L25.2 8.8L29.6 6.4L27.6 18L33.2 12.4L34.4 15.6L40.8 14.4L38.4 20.8L41.2 22.8L32 30.4L33.2 34L23.2 32.4L23 42L21 42L20.8 32.4L10.8 34L12 30.4L2.8 22.8L5.6 20.8L3.2 14.4L9.6 15.6L10.8 12.4L16.4 18L14.4 6.4L18.8 8.8Z' fill='#e2380c' stroke='#fff' stroke-width='1.6' stroke-linejoin='round'/></svg>`;
 
+// Bisonstor: prärien i solnedgången. Himlen med hjorden, bisonen och gräset längst fram är var sin bild (varldar/rita_bison.py)
+const bisonfil = del => `img/varldar/nordamerika/bison/${del}.webp`, bisondel = (klass, del) => `<i class="${klass}" style="background-image:url(${bisonfil(del)})"></i>`;
+const bison = (mini, slump) => `<i class="na-bison">${bisondel('bak', 'bak')}${bisondel('djur', 'bison')}` + strö(mini ? 3 : 10, () => `<i class="na-damm" style="left:${slump(3, 95)}%;top:${slump(20, 90)}%;--b:${slump(1.5, 3.5)}px;--t:${slump(3, 6)}s;animation-delay:${-slump(0, 6)}s"></i>`) + bisondel('fram', 'fram') + '</i>';
+// bilderna hämtas i lugn och ro efter starten, så att de redan finns när man får sin första
+if (window.addEventListener) window.addEventListener('load', () => setTimeout(() => ['bak', 'bison', 'fram'].forEach(del => { new Image().src = bisonfil(del); }), 6000));
+
 // ritas i vattnet i kustområdena (kuster.js)
 const LOV_FORM = [0, -1, .16, -.62, .36, -.72, .32, -.36, .62, -.58, .68, -.40, .98, -.42, .84, -.18, 1, -.06, .60, .22, .64, .40, .22, .34, .05, .40, .05, .92, -.05, .92];
 const lov = (ctx, x, y, r, v, farg) => { ctx.save(); ctx.translate(x, y); ctx.rotate(v); ctx.scale(r, r); ctx.beginPath(); for (let i = 0; i < 28; i += 2) ctx.lineTo(LOV_FORM[i], LOV_FORM[i + 1]); for (let i = 26; i >= 0; i -= 2) ctx.lineTo(-LOV_FORM[i], LOV_FORM[i + 1]); ctx.closePath(); ctx.fillStyle = farg; ctx.fill(); ctx.restore(); };
@@ -37,7 +43,7 @@ VARLD.lagg('nordamerika', {
         bak: (mini, slump) => BLIXT + '<i class="na-tratt"></i><i class="na-stoft"></i><i class="na-tak"></i>' + strö(mini ? 2 : 6, i => `<i class="na-brate" style="top:${[30, 72, 50, 18, 84, 62][i]}%;--t:${slump(.9, 1.7)}s;animation-delay:${-slump(0, 2)}s"></i>`) },
       kunglig: { n: 'Sheriff', klass: 'na-sheriff', mork: true, ikoner: [['egen', STJARNA], ['egen', STJARNA]], bak: () => '<i class="stralar2"></i><i class="na-stjarna"></i>', fram: () => HATT },
     },
-    storlek: { kolossal: { n: 'Bisonstor', klass: 'na-bison', bak: () => '<i class="na-bison"></i>' } },
+    storlek: { kolossal: { n: 'Bisonstor', klass: 'na-bison', bak: bison } },
   },
   kuster: {
     // Kustområdena (kuster.js). hem = områdena där sorten är tre gånger så vanlig. De med vatten hör till en variant som har bytts ut

@@ -167,3 +167,6 @@ dialog.ruta{border:0;padding:0;margin:auto;background:var(--kort);color:var(--te
 @media(forced-colors:active){.kort,.siffra,.chip,.kn{border:1px solid}}
 @media(max-width:639px){.valjer .spelarlista td.dragen{display:none}}
 @media(max-width:359px){.spelhuvud .knappar .kn:not(.bara) .ik{display:none}.spelhuvud .knappar{gap:6px}}
+/* inloggningarna (konton.js) */
+button.vem{display:inline-flex;align-items:center;gap:10px;border:0;padding:0;background:none;color:inherit;font:inherit;font-weight:800;text-align:left;cursor:pointer;overflow-wrap:anywhere}button.vem:hover b,.loggrad button.vem:hover{text-decoration:underline}.loggrad button.vem{color:var(--bla)}
+.losenord{display:flex;align-items:center;gap:12px;margin:12px 0;padding:14px 16px;border-radius:14px;background:var(--svag)}.losenord b{flex:1;font-size:24px;overflow-wrap:anywhere;user-select:all}

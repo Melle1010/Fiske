@@ -104,7 +104,7 @@ function packa(S) {
   const norden = Object.entries(andra.norden || {}).map(([k, x]) => [k, x && typeof x === 'object' ? textAv(x) : JSON.stringify(x)]);
   return rad([...norden, ...delat, ['varldar', rad([...resten, [id, rad(eget)]])]]);
 }
-// Byter värld. info = det som indexet och leveln behöver veta om världen man lämnar (resa.js). Laddar inte om sidan, det gör den som anropar.
+// Byter värld. info = det som leveln och kortet vid bryggan behöver veta om världen man lämnar (resa.js). Laddar inte om sidan, det gör den som anropar.
 function bytVarld(S, id, info) {
   const fran = varldAv(S); if (last || id === fran) return false;
   S.varldsinfo = { ...(arObjekt(S.varldsinfo) ? S.varldsinfo : {}), [fran]: info };

@@ -30,9 +30,9 @@
 .rb-vag{position:absolute;left:0;width:calc(100% + 120px);top:-7px;height:calc(100% + 40px);background:var(--vatten);-webkit-mask:var(--vm) 0 0/60px 8px repeat-x,linear-gradient(#000 0 0) 0 7px/100% 100% no-repeat;mask:var(--vm) 0 0/60px 8px repeat-x,linear-gradient(#000 0 0) 0 7px/100% 100% no-repeat;--vm:url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 60 8%22 preserveAspectRatio=%22none%22%3E%3Cpath d=%22M0 4C10 4 10 0 20 0S35 8 45 8 52 4 60 4V8H0z%22/%3E%3C/svg%3E');animation:rb-vag 1.5s linear infinite}
 .rb-bak{background:var(--topp);top:-11px;animation:rb-vag 2.3s linear infinite reverse}
 @keyframes rb-vag{to{transform:translate3d(-60px,0,0)}}
-.fangst .fakta .rb-ruta small{position:relative;z-index:1}
 
 /* lapparna. --ord och --lapp är hur långt ordet och en lapp flyttas från mitten, --k krymper lappen på mycket smala telefoner (mat i regnbonus.js) */
+.fangst .fakta .rb-rad{position:relative;z-index:1}      /* lapparna placeras efter raden, även när fisken är billig och det inte regnar */
 .rb-ord{display:inline-block;transform:translateX(var(--ord,0));transition:transform .32s cubic-bezier(.3,1.5,.5,1)}
 .rb-lapp{position:absolute;left:50%;top:50%;translate:-50% -50%;transform:translateX(var(--lapp)) scale(var(--k,1));visibility:hidden;font-size:.86em}
 .rb-lapp.rb-pa{visibility:visible}

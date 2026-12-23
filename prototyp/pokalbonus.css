@@ -13,7 +13,6 @@
 .fangst.ljus .pb-ljus>i>i{background:radial-gradient(closest-side,rgba(255,214,92,.55),rgba(255,200,60,.22) 34%,transparent 60%),repeating-conic-gradient(rgba(255,205,70,.42) 0 11deg,rgba(255,236,160,.08) 11deg 22.5deg)}
 .fangst .vd-p3 .pb-ljus>i>i,.fangst .vd-p4 .pb-ljus>i>i,.fangst .vd-p5 .pb-ljus>i>i{background:repeating-conic-gradient(rgba(255,255,235,.62) 0 11deg,transparent 11deg 22.5deg)}      /* guldrutan (varde.css) */
 @keyframes pb-snurr{to{transform:rotate(1turn)}}
-.fangst .fakta .pb-ruta small{position:relative;z-index:1}
 
 /* lappen ser ut som skylten på pokalens träfot: mörkt trä, guldkant och guldtext */
 .pb-lapp .rb-plats{color:#ffe58c;text-shadow:0 1px 1px rgba(30,12,0,.75);background:linear-gradient(180deg,#8a5424,#55290c);box-shadow:inset 0 0 0 1.5px #e0a92e,0 1.5px 0 #3a1a05}

@@ -31,7 +31,7 @@ const ny = (klass, stil = '') => { const e = document.createElement('i'); e.clas
 const LUFT = 7, TATT = 4, MINST = .8;      // luften efter ordet och mellan lapparna, och hur mycket lappen får krympa innan ikonerna får ge plats
 function lapp(el, text, beskrivning, klass = '') {
   const rad = el.querySelector('.varde small');
-  if (!rad.lappar) { rad.lappar = []; rad.innerHTML = `<span class="rb-ord">${rad.textContent}</span>`; }
+  if (!rad.lappar) { rad.lappar = []; rad.classList.add('rb-rad'); rad.innerHTML = `<span class="rb-ord">${rad.textContent}</span>`; }
   rad.insertAdjacentHTML('beforeend', `<span class="rb-lapp ${klass}" role="img" aria-label="${beskrivning}"><span class="rb-plats"><span class="rb-tal">${text}</span></span></span>`);
   const L = rad.lappar, ord = rad.firstChild, lappen = rad.lastChild, plats = lappen.firstChild, nr = L.push(lappen) - 1;
   // Ordet glider åt vänster så att det och lapparna tillsammans står mitt i rutan. Bara flyttat, inget läggs om, så priset under står still

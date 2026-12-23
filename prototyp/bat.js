@@ -481,7 +481,7 @@ function hugg() {               // spelaren trycker när det nappar
     if (F.LJ) F.LJ.hugg();
     window.Boss.borja(fiske.gast); return true;
   }
-  fiske.haj = F && window.Haj ? window.Haj.slump() : '';   // 'vit' (1 gång av 400), 'mork' (1 av 2400), 'guld' (1 av 600) eller '' (haj.js). En haj räknas inte av från guld-/diamantplatsen
+  fiske.haj = F && window.Haj ? window.Haj.slump() : '';   // 'vit' (1 gång av 500), 'mork' (1 av 3000), 'guld' (1 av 750) eller '' (haj.js). En haj räknas inte av från guld-/diamantplatsen
   if (fiske.haj) { fiske.fangst = null; fiske.fangster = null; }
   else if (F) {
     const u = F.utrustning();
@@ -1052,10 +1052,12 @@ const lager = document.getElementById('lager');
 function ritaNu(n) { ritadVid = n; const t = n / 1000; ritaVatten(t); ritaOverlay(t); }
 // Medan ett fångstkort är öppet är allt bakom det kraftigt suddigt. Då räcker det att rita bakgrunden ungefär 20 gånger per
 // sekund (det syns inte), och telefonen kan lägga kraften på kortets animationer. Används även av 3D-vyn (pov3d.js).
+// Medan mynt faller (varde.js) eller konfetti sprakar (app.js) står bakgrunden helt still: en enda bild av 3D-vyn kan ta längre tid
+// än två bildrutor på en telefon, och då hackade mynten varje gång den ritades.
 function bakomKort(n, senast) {
   if (!lager || !lager.firstElementChild) { kortSedan = 0; return false; }
   if (!kortSedan) kortSedan = n;
-  return n - kortSedan > 400 && n - senast < 45;
+  return n - kortSedan > 400 && (n - senast < 45 || !!(window.Varde && window.Varde.igang) || !!(window.SPEL && window.SPEL.sprakar));
 }
 function slinga(n) {
   requestAnimationFrame(slinga);       // först, så att spelet rullar vidare även om något går fel i en bild

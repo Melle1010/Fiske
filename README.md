@@ -166,12 +166,12 @@ Guld och diamant ligger också längs stränderna och följer kusten, och de är
 
 ## Hajarna
 
-1 kast av 400 (`CHANS` i `prototyp/haj.js`) slutar med en vit haj i stället för en fisk. Fenan cirklar runt båten, hajen hoppar upp och biter mot kameran, och simmar iväg med en slumpmässig fisk från akvariet. Den dyraste fisken är alltid skyddad. Är akvariet tomt, eller finns bara en fisk där, händer inget mer än skrämseln.
+1 kast av 500 (`CHANS` i `prototyp/haj.js`) slutar med en vit haj i stället för en fisk. Fenan cirklar runt båten, hajen hoppar upp och biter mot kameran, och simmar iväg med en slumpmässig fisk från akvariet. Den dyraste fisken är alltid skyddad. Är akvariet tomt, eller finns bara en fisk där, händer inget mer än skrämseln.
 
 - Fisken försvinner i själva bettet, och då sparas spelet. Pengarna den redan har tjänat, indexet och hinken är orörda.
 - Kastet räknas inte av från en guld- eller diamantplats.
-- **Den mörka hajen** är ovanligare: 1 kast av 2400 (`MORK_CHANS`). Den tar alltid den dyraste fisken i akvariet, även när det bara finns en.
-- **Guldhajen** kommer 1 kast av 600 (`GULD_CHANS`). Den rör inte akvariet utan tar 8–12 % av pengarna man har just då (`GULD_TAR`), i hela kronor. Kortet visar hur mycket den tog. Har man under 9 kr tar den inget.
+- **Den mörka hajen** är ovanligare: 1 kast av 3000 (`MORK_CHANS`). Den tar alltid den dyraste fisken i akvariet, även när det bara finns en.
+- **Guldhajen** kommer 1 kast av 750 (`GULD_CHANS`). Den rör inte akvariet utan tar 8–12 % av pengarna man har just då (`GULD_TAR`), i hela kronor. Kortet visar hur mycket den tog. Har man under 9 kr tar den inget.
 - Prova dem direkt: skriv `Haj.nasta = 'vit'`, `'mork'` eller `'guld'` i webbläsarens konsol, så slutar nästa kast med den hajen. Den väntar om akvariet inte har någon fisk som hajen får ta (den vita behöver minst två, den mörka en, och guldhajen minst 9 kr), sparas tills den har bitit och går före eventet `hajfri`.
 - Speltiden med och utan hajar: `node balans/simulera.js 100`, `GULDHAJ=0 node balans/simulera.js 100` (utan guldhajen), `MORK=0 node balans/simulera.js 100` (utan den mörka) och `HAJ=0 node balans/simulera.js 100` (inga).
 
@@ -238,7 +238,8 @@ Färgerna, strålarna och konfettin på fångstkortet visar hur sällsynt fisken
 - Gränserna är `GRANS` högst upp i `varde.js`. Högen växer steglöst mellan dem, så en dyrare fisk ger alltid minst lika hög hög.
 - Högen följer talet som står i prisrutan (`.vtal`) medan det räknas upp, och finalen kommer när talet når priset. Knapparna går att trycka på hela tiden.
 - Inget sparas, och priserna är desamma som förut.
-- `node test/varde.js` provar gränserna, knapparna, vridning av skärmen och att inget blir kvar (behöver Playwright).
+- Så här hålls den snabb: se "Prestanda". Film med före och efter: `pengahog/utan-lagg.mp4`.
+- `node test/varde.js` provar gränserna, knapparna, vridning av skärmen, att 3D-vyn vilar medan mynten faller och att inget blir kvar (behöver Playwright).
 
 ## Liveevent
 
@@ -431,4 +432,6 @@ Båtvyn ser ut som ett flygfoto av samma värld som 3D-vyn. Allt är bara utseen
 - `prototyp/tre.js` är three.js med bara de delar som används. Använder `pov3d.js` något nytt ur `THREE`: kör `sh prototyp/verktyg/bygg_tre.sh`.
 - `prototyp/stod.js` lägger till sådant som saknas i äldre webbläsare (t.ex. iOS 15).
 - Akvariet: det som rör sig flyttas med `transform` i egna lager, och filter ligger innanför på sådant som står still. Medan man rullar pausas korteffekterna (klassen `rullar`).
+- Fångstkortet: bakom det suddiga ritas båtvyn eller 3D-vyn bara ungefär 20 gånger per sekund, och inte alls medan mynt faller eller konfetti sprakar (`bakomKort()` i `prototyp/bat.js`). En enda bild av 3D-vyn kan ta längre tid än två bildrutor på en telefon, så annars hackar det som rör sig framför. Lägger du till något nytt som rör sig mycket på kortet: låt `bakomKort()` känna till det.
+- Mynten ritas från färdiga små bilder, aldrig som former i varje bildruta. Landade mynt läggs in i högen 24 åt gången, för högens bild är stor och måste skickas om till skärmen varje gång den ändras.
 - Flikarnas bakgrund ligger i `html::before`. Använd inte `background-attachment: fixed`, för då ritas hela sidan om när man rullar.

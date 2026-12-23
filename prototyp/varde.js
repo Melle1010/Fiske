@@ -65,7 +65,10 @@ function hamtaBilder(stl) {                        // stl = storlek: lite störr
     stenar: [['#ff9aa8', '#e0213f', '#8d0c22'], ['#9df5c0', '#16a85a', '#07592d'], ['#a9d4ff', '#2374e1', '#0d3c86'], ['#e2b8ff', '#9436dd', '#4d1183']].map(f => duk(34, 33, x => sten(x, f), stl)) };
   return bilder;
 }
-const lagg = (x, b, cx, cy, vr, s = 1) => { x.save(); x.translate(cx, cy); x.rotate(vr); x.drawImage(b, -b.b / 2 * s, -b.h / 2 * s, b.b * s, b.h * s); x.restore(); };
+// (setTransform i stället för save och restore: det här körs för varje mynt i varje bildruta)
+const lagg = (x, b, cx, cy, vr, s = 1) => { const t = TATT(), c = Math.cos(vr) * t * s, d = Math.sin(vr) * t * s; x.setTransform(c, d, -d, c, cx * t, cy * t); x.drawImage(b, -b.b / 2, -b.h / 2, b.b, b.h); x.setTransform(t, 0, 0, t, 0, 0); };
+const SAMLA = 24;                                  // så många landade mynt ritas in i högen på en gång
+let ritadVid = -1e9;                               // när ett myntregn senast ritades (Varde.igang)
 
 // ---------------- högen runt ett kort ----------------
 function folj(el, pris) {
@@ -91,7 +94,7 @@ function folj(el, pris) {
     bredd = y.width; golv = y.height; const s = getComputedStyle(el), po = parseFloat(s.paddingTop) || 0, pn = parseFloat(s.paddingBottom) || 0;
     const mittY = po + (golv - po - pn) / 2;
     tak = { left: (bredd - b) / 2, right: (bredd + b) / 2, top: mittY - h / 2, bottom: mittY + h / 2, height: h };
-    B = hamtaBilder(Math.min(bredd, golv) > 600 ? 1.35 : 1); H = hojd(slutGrad); regn.width = bredd * t; regn.height = golv * t; rx.setTransform(t, 0, 0, t, 0, 0);
+    B = hamtaBilder(Math.min(bredd, golv) > 600 ? 1.35 : 1); H = hojd(slutGrad); regn.style.cssText = ''; regn.width = bredd * t; regn.height = golv * t; rx.setTransform(t, 0, 0, t, 0, 0);
     hc.width = bredd * t; hc.height = (H + 40 + EXTRA) * t; hc.style.width = bredd + 'px'; hc.style.height = H + 40 + EXTRA + 'px'; hog.style.height = hc.style.height; hog.style.bottom = -EXTRA + 'px';
     hx.setTransform(t, 0, 0, t, 0, 0);
     // högens överkant: några mjuka kullar. På nivå 1 går dalarna ner under skärmen, så att det blir små högar med luft emellan
@@ -134,8 +137,8 @@ function folj(el, pris) {
 
   mat(); byggRader();
   let nu = 0, fart = 0, mal = 0, visat = 0, spr = 0, sattUt = 0, nasta = 0, sist = 0, finalen = false, klart = false, senast = 0, ljudVid = 0;
-  const fall = [], ligger = [], kantH = new Float32Array(Math.ceil(bredd / 8) + 2);
-  const plats = () => { hog.style.transform = `translate3d(0,${Math.max(-30, H - nu)}px,0)`; };
+  const fall = [], ligger = [], landat = [], kantH = new Float32Array(Math.ceil(bredd / 8) + 2);
+  const sjunkit = () => Math.max(-30, H - nu), plats = () => { hog.style.transform = `translate3d(0,${sjunkit()}px,0)`; };
   plats();
 
   function slappMynt() {
@@ -143,10 +146,20 @@ function folj(el, pris) {
     let x = slump(6, bredd - 6); for (let i = 0; i < 12 && yta(x) > 40 + H; i++) x = slump(6, bredd - 6);
     fall.push({ x, y: slump(-70, -20), vx: slump(-25, 25), vy: slump(120, 420), r: slump(0, 6), vr: slump(-9, 9), k: slump(0, 6), vk: slump(6, 15), s: slump(.9, 1.1), st: 0 });
   }
+  // Högens bild är stor, och varje gång den ändras måste hela skickas till skärmen igen. Därför ritas landade mynt först i regnets bild,
+  // på sin plats i högen, och läggs in i högen många på en gång
+  function tillHogen() { for (const [b, x, y, r] of landat) lagg(hx, b, x, y, r); landat.length = 0; }
+  // allt ligger still: bilden för regnet krymps till remsan med mynten på kortets överkant, eller göms om det inte ligger några där
+  function krymp() {
+    if (!ligger.length) { regn.style.display = 'none'; return; }
+    const t = TATT(), m = 24 * B.stl, y0 = Math.floor(Math.min(...ligger.map(l => l.y)) - m), h = Math.ceil(Math.max(...ligger.map(l => l.y)) + m) - y0;
+    regn.height = h * t; regn.style.cssText = `top:${y0}px;height:${h}px`;
+    for (const l of ligger) { l.y -= y0; rita(l); }
+  }
   function rita(m) { lagg(rx, B.mynt[Math.min(LUT - 1, Math.abs(Math.cos(m.k)) * LUT | 0)], m.x, m.y, m.r, m.s); }
   function steg(t) {
     if (!el.isConnected || dod) { sluta(); return; }
-    const dt = Math.min(.033, (t - (sist || t)) / 1000); sist = t;
+    const dt = Math.min(.033, (t - (sist || t)) / 1000); sist = t; ritadVid = performance.now();
     if (koVid < ko.length) ritaRader(260);
     // högen reser sig med en liten studs när priset hoppar upp
     fart += ((mal - nu) * 95 - fart * 15) * dt; nu += fart * dt; plats();
@@ -154,6 +167,7 @@ function folj(el, pris) {
     nasta -= dt; const lov = Math.round(REGN[slutNiva] * (visat ? grad(visat) / slutGrad : 0));
     while (nasta <= 0 && sattUt < lov) { slappMynt(); sattUt++; nasta += TID[slutNiva] / REGN[slutNiva]; } if (nasta < 0) nasta = 0;
     rx.clearRect(0, 0, bredd, golv);
+    const hogY = golv - H - 40 + sjunkit(); for (const [b, x, y, r] of landat) lagg(rx, b, x, y + hogY, r);
     for (const m of ligger) rita(m);
     for (let i = fall.length - 1; i >= 0; i--) {
       const m = fall[i], fore = m.y; m.vy += 1500 * dt; m.x += m.vx * dt; m.y += m.vy * dt; m.r += m.vr * dt; m.k += m.vk * dt;
@@ -166,12 +180,13 @@ function folj(el, pris) {
       const y0 = golv - Math.min(H, nu) + yta(m.x) - 40;
       if (m.vy > 0 && m.y > y0) {
         if (!m.st && m.vy > 260) { m.st = 1; m.y = y0; m.vy *= -slump(.18, .32); m.vx = slump(-70, 70); kling(t); }           // en liten studs
-        else { fall.splice(i, 1); if (y0 < golv) lagg(hx, B.hogar[0][Math.random() * 4 | 0], m.x, Math.max(yta(m.x), 40) + 2, slump(-.4, .4)); continue; }   // och så är det en del av högen
+        else { fall.splice(i, 1); if (y0 < golv) landat.push([B.hogar[0][Math.random() * 4 | 0], m.x, Math.max(yta(m.x), 40) + 2, slump(-.4, .4)]); continue; }   // och så är det en del av högen
       }
       if (m.y > golv + 40) { fall.splice(i, 1); continue; }
       rita(m);
     }
-    if (finalen && !fall.length && koVid >= ko.length && sattUt >= lov && Math.abs(mal - nu) < .4 && Math.abs(fart) < 2) { nu = mal; plats(); klart = true; return; }   // allt ligger still: ritar inget mer
+    if (landat.length >= SAMLA) tillHogen();
+    if (finalen && !fall.length && koVid >= ko.length && sattUt >= lov && Math.abs(mal - nu) < .4 && Math.abs(fart) < 2) { nu = mal; plats(); tillHogen(); krymp(); klart = true; return; }   // allt ligger still: ritar inget mer
     requestAnimationFrame(steg);
   }
   const kling = t => { if (t - ljudVid > 75) { ljudVid = t; SPEL.LJ.mynt(Math.random() * 4 | 0); } };
@@ -180,7 +195,7 @@ function folj(el, pris) {
   const spruta = n => { const r = (tal.closest('.varde') || tal).getBoundingClientRect(); SPEL.burst(r.left + r.width / 2, r.top + 4, n, { form: 'mynt', vinkel: -Math.PI / 2, spridning: 1.9, fart: 9 + slutNiva * 1.7, upp: 2 + slutNiva * .5, st: 7 + slutNiva * .6, liv: 85, g: .32 }); };
   function final() {
     if (finalen) return; finalen = true;
-    const ruta = tal.closest('.varde'); if (ruta) ruta.classList.add('vd-pris', 'vd-p' + slutNiva);
+    const ruta = tal.closest('.varde'); if (ruta) { ruta.classList.add('vd-pris', 'vd-p' + slutNiva); ruta.insertAdjacentHTML('beforeend', '<i class="vd-svep"><i></i></i>'); }
     lager.classList.add('vd-klar', 'vd-n' + slutNiva);
     SPEL.LJ.skatt(slutNiva);
     if (!lugn) { spruta(SPRUT[slutNiva]); fart += Math.min(420, H * 1.6); }
@@ -206,11 +221,12 @@ function folj(el, pris) {
   };
   el.addEventListener('click', tryck, true);
   // skärmen vrids: allt läggs om efter kortets nya plats, utan nytt regn. (passa() i app.js lyssnar först, så kortet är redan ändrat)
-  const vrid = () => { if (!el.isConnected || dod) { sluta(); return; } fall.length = ligger.length = 0; kantH.fill(0); hog.querySelectorAll('.vd-glim').forEach(x => x.remove()); rx.clearRect(0, 0, bredd, golv); mat(); byggRader(); ritaRader(1e5); mal = hojd(grad(visat)); nu = mal; fart = 0; plats(); };
+  const vrid = () => { if (!el.isConnected || dod) { sluta(); return; } fall.length = ligger.length = landat.length = 0; kantH.fill(0); hog.querySelectorAll('.vd-glim').forEach(x => x.remove()); rx.clearRect(0, 0, bredd, golv); mat(); byggRader(); ritaRader(1e5); mal = hojd(grad(visat)); nu = mal; fart = 0; plats(); };
   addEventListener('resize', vrid);
   function sluta() { vakt.disconnect(); removeEventListener('resize', vrid); }
   if (!lugn) requestAnimationFrame(steg);
 }
 
-window.Varde = { folj, niva, GRANS, mynt };
+// igang: mynten faller just nu. Under tiden ritas inte 3D-vyn bakom kortet om (bakomKort i bat.js)
+window.Varde = { folj, niva, GRANS, mynt, get igang() { return performance.now() - ritadVid < 150; } };
 })();

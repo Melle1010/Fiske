@@ -41,7 +41,7 @@ VARLD.lagg('afrika', { batar: [
         const A = [216, 104, 3], T = [22, 352, 8], S = [48, 112, 36], p = k => [D.lerp(A[0] + 5, T[0] - 5, k), D.lerp(A[1] - 6, T[1] + 6, k) + 5 * Math.sin(k * 3.14), D.lerp(A[2], T[2], k) - 3]; D.slang([0, .2, .4, .6, .8, 1].map(p), 2.7, ljus, 40); for (let i = 1; i < 12; i++) { const q = p(i / 12); D.ring(q[0], q[1], q[2], 3.2, .8, rep, 'x'); } D.ring(102, 258, 2, 6, 1.4, rep);
         D.segel(A, T, S, 26, [duk, duk, rand, duk, duk, duk]);
         // skot och stag
-        D.ror(S, [-150, 74, 56], .7, undefined, rep, 5); D.ror([104, 268, 0], [-190, 74, -46], .7, undefined, rep, 5); D.ror([104, 268, 0], [66, 58, -70], .7, undefined, rep, 5); D.ror([104, 268, 0], [66, 58, 70], .7, undefined, rep, 5); D.ror(A, [240, 86, 0], .8, undefined, rep, 5);
+        D.ror(S, [46, 60, 70], .7, undefined, rep, 5); D.ror([104, 268, 0], [-190, 74, -46], .7, undefined, rep, 5); D.ror([104, 268, 0], [66, 58, -70], .7, undefined, rep, 5); D.ror([104, 268, 0], [66, 58, 70], .7, undefined, rep, 5); D.ror(A, [240, 86, 0], .8, undefined, rep, 5);
         // rodret med en lång rorkult, och bogsprötet
         D.vagg([[-205, 80], [-216, 80], [-228, 10], [-226, -10], [-206, -10]], -2.4, 2.4, tra, 1); D.slang([[-212, 82, 0], [-186, 88, 0], [-150, 84, 0]], 2.4, ljus, 20); D.ror([214, 84, 0], [264, 104, 0], 4, 2.6, tra, 10);
         // lådor, krukor och en hög med rep

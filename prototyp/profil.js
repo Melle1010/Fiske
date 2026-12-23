@@ -74,7 +74,7 @@ function visa() {
     <div class="prog-rad"><span>Nivå ${l}</span><span>${procent} %</span></div>
     <div class="prog"><i style="width:${procent}%"></i></div>
     <div class="idx-stat">${ruta('Speltid', tidText(p.tid))}${ruta('Började spela', new Date(p.start).toLocaleDateString('sv-SE', { day: 'numeric', month: 'short', year: 'numeric' }).replace('.', ''))}${ruta('Områden', `${oppna} av ${alla}`)}${ruta('Båt', window.utrustning ? window.utrustning.bat().namn : 'Träeka')}</div>
-    ${window.KONTO && window.KONTO.inloggad ? '<button class="knapp liten profil-konto" type="button"><span>Konto</span></button>' : ''}
+    ${window.KONTO && window.KONTO.inloggad ? '<div class="profil-konto"><button class="knapp liten" type="button" data-k="kontot"><span>Konto</span></button><button class="knapp liten" type="button" data-k="loggaUt"><span>Logga ut</span></button></div>' : ''}
   </div>`;
   const topp = el.querySelector('.profil-topp');
   const visaNamn = () => {
@@ -108,7 +108,7 @@ function visa() {
   const stang = () => { sparaNamn(); el.remove(); };   // stänger man mitt i sparas det man skrivit
   document.getElementById('lager').appendChild(el);
   visaNamn();
-  el.querySelector('.stang').onclick = stang; const konto = el.querySelector('.profil-konto'); if (konto) konto.onclick = () => { stang(); window.KONTO.kontot(); };
+  el.querySelector('.stang').onclick = stang; for (const b of el.querySelectorAll('[data-k]')) b.onclick = () => { stang(); window.KONTO[b.dataset.k](); };
   el.addEventListener('click', e => { if (e.target === el) stang(); });
 }
 document.getElementById('idxProfil').addEventListener('click', visa);

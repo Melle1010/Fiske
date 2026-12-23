@@ -142,7 +142,7 @@ export class Konton extends DurableObject {
     }
     if (s) this.sql.exec('UPDATE spel SET ver = ?, t = ?, enhet = ?, tvang = 0, kopiaT = ?, meta = ?, data = ? WHERE konto = ?', k.ver, nu, e.nr, kopiaT, JSON.stringify(meta), k.data, a.nr);
     else this.sql.exec('INSERT INTO spel (konto, ver, t, enhet, tvang, kopiaT, meta, data) VALUES (?, ?, ?, ?, 0, ?, ?, ?)', a.nr, k.ver, nu, e.nr, kopiaT, JSON.stringify(meta), k.data);
-    if (meta.namn && kontonyckel(meta.namn) !== a.nyckel && !this.konto(meta.namn)) return { ok: k.ver, namn: this.byt(a, meta.namn, nu) };      // Melvin har gett spelaren ett nytt namn: det är det man loggar in med
+    if (s && !k.tvinga && meta.namn && meta.namn !== JSON.parse(s.meta).namn && kontonyckel(meta.namn) !== a.nyckel && !this.konto(meta.namn)) return { ok: k.ver, namn: this.byt(a, meta.namn, nu) };      // namnet har ändrats i spelet: Melvin har gett spelaren ett nytt namn, och då är det det man loggar in med
     return { ok: k.ver };
   }
   // lägger en kopia av spelet som ligger här åt sidan

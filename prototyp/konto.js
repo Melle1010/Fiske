@@ -122,7 +122,7 @@ async function hamta(svar, undan, maste = false) {
   const delar = await packaUpp(svar.data), nytt = SP.tolka(delar[SP.NYCKEL]); if (!nytt) { stopp = true; return false; }
   try { if (sessionStorage.getItem(BYTT) === svar.ver) { stopp = true; return false; } } catch (e) {}      // gick det inte förra gången heller spelar vi vidare med det som finns här, i stället för att ladda om för alltid
   if (redo()) await lugn(true); if (SP.last) return false;
-  const samma = !!nytt.profil && nytt.profil.id === profilen().id;
+  const samma = !!nytt.profil && nytt.profil.id === profilen().id, namn = las().namn; if (nytt.profil && namn && nytt.profil.namn !== namn) { nytt.profil.namn = namn; delar[SP.NYCKEL] = JSON.stringify(nytt); }      // bytte man namn på en annan enhet, eller är det en äldre kopia, är det ändå kontots namn som gäller
   const ok = SP.bytAllt(delar, { S: redo() ? S() : null, undan, maste, efter: () => spar({ ...las(), ver: svar.ver, tid: (nytt.profil && nytt.profil.tid) || 0, skickade: [] }) });
   if (!ok) { stopp = true; return false; }
   try { sessionStorage.setItem(BYTT, svar.ver); } catch (e) {}
@@ -167,6 +167,7 @@ const falt = (typ, text, egen) => `<label><span>${text}</span><input ${egen} max
 const losenfalt = (text, nytt) => `<div class="konto-los">${falt('losen', text, `type="${nytt ? 'text' : 'password'}" autocomplete="${nytt ? 'new' : 'current'}-password"`)}<button type="button" class="konto-visa">${nytt ? 'Dölj' : 'Visa'}</button></div>`;      // ett nytt lösenord syns medan man skriver, så att det blir rätt
 function visaKnapp(f) { const b = f.querySelector('.konto-visa'), i = f.losen; if (b) b.onclick = () => { const syns = i.type === 'text'; i.type = syns ? 'password' : 'text'; b.textContent = syns ? 'Visa' : 'Dölj'; }; }
 const FEL = { losenordet: 'Fel lösenord. Försök igen.', vanta: 'Det blev fel för många gånger. Vänta en stund och försök igen.', upptaget: 'Namnet är upptaget. Välj ett annat, eller logga in om det är ditt.', namnet: 'Det namnet går inte att ha. Välj ett annat.', nat: 'Det går inte att nå servern just nu. Försök igen om en stund.' };
+const FULLT = `Det får inte plats på ${HAR}. Ta bort något annat och försök igen.`;
 const feltext = (f, t) => { const p = f.querySelector('.konto-fel'); p.textContent = t || ''; };
 const NATFEL = Symbol('nat');
 // kör något när man trycker på den gröna knappen, och visar att det pågår
@@ -225,21 +226,21 @@ async function loggaIn(namn, losen) {
 }
 // Rätt lösenord. Vilket spel gäller: det på kontot eller det som finns här?
 async function inloggad(svar) {
-  const forr = las(), samma = !!forr.ver && (fran(forr).includes(svar.ver) || (forr.namn || '').toLowerCase() === svar.namn.toLowerCase()), k = { namn: svar.namn, token: svar.token, ...(samma && { ver: forr.ver, tid: forr.tid, skickade: forr.skickade }) };
-  try { spar(k); sessionStorage.setItem(NYSS, enhet); sessionStorage.removeItem(BYTT); } catch (e) { return FEL.nat; }
+  const forr = las(), samma = !!forr.ver && (fran(forr).includes(svar.ver) || (forr.namn || '').toLowerCase() === svar.namn.toLowerCase() || (!!svar.meta && !!svar.meta.id && svar.meta.id === S().profil.id)), k = { namn: svar.namn, token: svar.token, ...(samma && { ver: forr.ver, tid: forr.tid, skickade: forr.skickade }) };
+  try { spar(k); sessionStorage.setItem(NYSS, enhet); sessionStorage.removeItem(BYTT); } catch (e) { return FULLT; }
   if (samma && fran(k).includes(svar.ver)) { bekrafta(svar.ver); if (forr.namn !== svar.namn) await sammaNamn(forr.namn); klar = hande = true; nyss(); stang(); return null; }      // man var utloggad, men spelet här är detsamma
   if (svar.ver === nyVer) { andra({ ver: nyVer, tid: 0 }); await sammaNamn(); klar = hande = true; stang(); return null; }      // kontot skapades förra gången, men svaret kom aldrig fram
   if (!svar.data) { stang(); await skicka({ tvinga: true }); klar = true; return null; }
   if (samma) { stang(); await nyare(svar); return null; }
   let undan = null; if (!tomt()) { try { undan = localStorage.getItem(SP.ENHET) || svar.meta.id === S().profil.id ? SP.UNDAN : SP.ENHET; } catch (e) {} if (window.PROFIL.xp > (svar.meta.xp || 0)) { valj(svar, 'Det finns redan ett spel här. Vilket vill du fortsätta med?', undan); return null; } }
-  return await hamta(svar, undan, !!undan) ? null : 'Spelet gick inte att hämta. Försök igen om en stund.';
+  return await hamta(svar, undan, !!undan) ? null : FULLT;
 }
 // skriver upp inloggningen i loggen, efter omladdningen
 function nyss() { try { const e = sessionStorage.getItem(NYSS); sessionStorage.removeItem(NYSS); if (e && window.Dagbok) window.Dagbok.skriv('konto', 'in', e); } catch (e) {} }
 
 // ---------------- två spel: välj ett ----------------
 function valj(svar, text, undan = SP.UNDAN) {
-  const har = meta(), rad = (m, namn, nar, typ) => `<button type="button" class="konto-spel" data-v="${typ}"><b>${namn}</b><span>${esc(m.namn || 'Ditt spel')}, level ${m.level}</span><small>${window.SPEL.kr(m.pengar)}, ${m.fiskar.toLocaleString('sv-SE')} ${m.fiskar === 1 ? 'fisk' : 'fiskar'}${nar ? '<br>' + nar : ''}</small></button>`;
+  const har = meta(), rad = (m, namn, nar, typ) => `<button type="button" class="konto-spel" data-v="${typ}"><b>${namn}</b><span>${esc(m.namn || 'Ditt spel')}, nivå ${m.level}</span><small>${window.SPEL.kr(m.pengar)}, ${m.fiskar.toLocaleString('sv-SE')} ${m.fiskar === 1 ? 'fisk' : 'fiskar'}${nar ? '<br>' + nar : ''}</small></button>`;
   const nar = t => { const d = new Date(t), idag = d.toDateString() === new Date().toDateString(); return `Spelades ${idag ? 'i dag' : d.toLocaleDateString('sv-SE', { day: 'numeric', month: 'long' })} ${d.toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' })}`; };
   const f = oppnaRuta(`<h3>Välj spel</h3><p>${text}</p><div class="konto-val">${rad(svar.meta, 'Ditt konto', nar(svar.t), 'konto')}${rad(har, HAR[0].toUpperCase() + HAR.slice(1), '', 'har')}</div><p class="konto-fel" role="alert"></p><p class="konto-not">Det andra spelet läggs undan. Det försvinner inte.</p>`, 'Välj spel');
   f.querySelector('.konto-val').onclick = async e => {
@@ -262,7 +263,7 @@ function annanEnhet(namn) {
 // Nyckeln gäller inte längre: lösenordet är bytt på en annan enhet, eller Melvin har loggat ut kontot. Spelet här är kvar.
 function utloggad() { klar = false; const { token, ...k } = las(); try { spar(k); } catch (e) {} dorren(); }
 
-// ---------------- kontot i profilen (profil.js) ----------------
+// ---------------- kontot i profilen (profil.js): Logga ut och Konto ----------------
 // Byter namnet man loggar in med. Ger { namn } eller { fel }. Utan konto är det bara att byta
 async function bytNamn(namn) {
   const k = las(); if (!FINNS || !k.token) return { namn }; let svar; try { svar = await fraga({ gor: 'namn', token: k.token, namn }); } catch (e) { return { fel: 'Det går inte att byta namn utan internet.' }; }
@@ -271,10 +272,14 @@ async function bytNamn(namn) {
 const KRYSS = '<button type="button" class="rund stang" aria-label="Stäng"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
 function kontot() {
   const f = oppnaRuta(`${KRYSS}<h3>Konto</h3><p>Du loggar in med namnet <b>${esc(las().namn)}</b>.</p><p class="konto-fel" role="alert"></p>
-    <button type="button" class="knapp vit-bla" data-a="losen"><span>Byt lösenord</span></button><button type="button" class="knapp vit-bla" data-a="ut"><span>Logga ut</span></button><button type="button" class="knapp vit-bla konto-bort" data-a="bort"><span>Ta bort kontot</span></button>`, 'Konto');
+    <button type="button" class="knapp vit-bla" data-a="losen"><span>Byt lösenord</span></button><button type="button" class="knapp vit-bla konto-bort" data-a="bort"><span>Ta bort kontot</span></button>`, 'Konto');
   f.querySelector('.stang').onclick = stang;
   f.querySelector('[data-a=losen]').onclick = nyttLosen; f.querySelector('[data-a=bort]').onclick = taBort;
-  f.querySelector('[data-a=ut]').onclick = async e => { const b = e.currentTarget; if (b.disabled) return; b.disabled = true; b.firstElementChild.textContent = 'Loggar ut …'; if (await loggaUt()) return; b.disabled = false; b.firstElementChild.textContent = 'Logga ut'; feltext(f, 'Det går inte att logga ut just nu. Spelet måste sparas på servern först.'); };
+}
+function loggaUtRuta() {
+  const f = oppnaRuta(`${KRYSS}<h3>Logga ut?</h3><p>Allt är sparat på kontot <b>${esc(las().namn)}</b>. Du behöver lösenordet för att logga in igen.</p><p class="konto-fel" role="alert"></p><button class="knapp rod"><span>Logga ut</span></button><button type="button" class="knapp vit-bla" data-a="nej"><span>Fortsätt spela</span></button>`, 'Logga ut');
+  f.querySelector('.stang').onclick = f.querySelector('[data-a=nej]').onclick = stang;
+  vidKlar(f, async () => await loggaUt() ? null : 'Det går inte att logga ut just nu. Spelet måste sparas på servern först.', 'Loggar ut …');
 }
 function nyttLosen() {
   const f = oppnaRuta(`${KRYSS}<h3>Byt lösenord</h3><p>Andra telefoner och datorer behöver sedan det nya lösenordet.</p><input type="text" name="namn" autocomplete="username" value="${esc(las().namn)}" hidden>${losenfalt('Nytt lösenord', true)}<p class="konto-fel" role="alert"></p><button class="knapp gron monster-gron"><span>Spara</span></button>`, 'Byt lösenord');
@@ -288,7 +293,8 @@ function taBort() {
 }
 // Loggar ut: allt måste ligga på servern först. Spelet som fanns här innan man loggade in kommer tillbaka, annars börjar nästa spelare från noll
 async function loggaUt() {
-  if (!klar) { forsokT = 0; await oppna(); } if (window.Dagbok) window.Dagbok.skriv('konto', 'ut'); const r = await skicka(); if (!r || !r.ok) return false;
+  if (!klar) { forsokT = 0; await oppna(); } let r = await skicka(); if (!r || !r.ok) return false;
+  if (window.Dagbok) { window.Dagbok.skriv('konto', 'ut'); await window.Dagbok.hinn(2500); } r = await skicka(); if (!r || !r.ok) return false;      // det som hände medan loggen skickades
   const k = las(); await fraga({ gor: 'ut', token: k.token }).catch(() => {}); klar = false;
   let delar = {}, fanns = false; try { const e = SP.tolka(localStorage.getItem(SP.ENHET)); if (e && e.delar && SP.tolka(e.delar[SP.NYCKEL])) { delar = e.delar; fanns = true; } } catch (e) {}
   const ok = SP.bytAllt(delar, { S: S(), undan: SP.UNDAN, efter: () => { localStorage.removeItem(SP.ENHET); if (fanns) localStorage.removeItem(NYCKEL); else spar({ namn: k.namn, ut: 1 }); } });
@@ -305,5 +311,5 @@ function borja() {
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', borja); else borja();
 
-window.KONTO = { hant, bytNamn, kontot, skicka, dorren, get vantar() { return vantar || (FINNS && !las().token && !skjutUpp && navigator.onLine !== false && !!window.SPEL && dorrPagar && tomt()); }, get inloggad() { return FINNS && !!las().token; }, get namn() { return las().namn || ''; }, get klar() { return klar; } };
+window.KONTO = { hant, bytNamn, kontot, loggaUt: loggaUtRuta, skicka, dorren, get vantar() { return vantar || (FINNS && !las().token && !skjutUpp && navigator.onLine !== false && !!window.SPEL && dorrPagar && tomt()); }, get inloggad() { return FINNS && !!las().token; }, get namn() { return las().namn || ''; }, get klar() { return klar; } };
 })();

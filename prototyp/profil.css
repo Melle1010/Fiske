@@ -10,7 +10,8 @@
 /* raden bredvid Spara */
 .profil-topp form small.fel{color:#a3242f;font-weight:800}
 /* det man loggar in med (konto.js) */
-.profil-konto{width:100%!important;margin-top:14px;background:#fff;color:#7a3fb0;border:3px solid #7a3fb0;box-shadow:0 5px 0 #bfa3da}
+.profil-konto{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.profil-konto .knapp{width:100%;padding-left:6px;padding-right:6px;white-space:nowrap;background:#fff;color:#7a3fb0;border:3px solid #7a3fb0;box-shadow:0 5px 0 #bfa3da}
 .profil-topp form{display:flex;flex-wrap:wrap;align-items:center}
 .profil-topp form small{flex:1;min-width:0;padding-left:14px;color:#5f4a78;font-size:16px;font-weight:700;line-height:1.25}
 .profil .prog{background:#d9c8ea}
@@ -19,3 +20,5 @@
 .profil .idx-stat div{background:#f1e9f9}
 .profil .idx-stat small{color:#5f4a78}
 .profil .idx-stat b,.profil .prog-rad{color:#3d1d5c}
+/* liggande telefon: allt ryms utan att man behöver rulla */
+@media (max-height:480px) and (min-width:560px){.blad.profil{width:min(640px,100%);padding:12px 18px 16px}.profil-topp{min-height:0;margin-bottom:12px}.profil-topp h3{margin-bottom:6px}.profil .idx-stat{grid-template-columns:repeat(4,1fr)}.profil .idx-stat div{padding:8px 10px}.profil .idx-stat b{font-size:17px}.profil-konto{margin-top:12px}}

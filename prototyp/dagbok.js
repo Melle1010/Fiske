@@ -60,6 +60,8 @@ function framme(t) {
 window.Dagbok = {
   // ett annat spel tar över på den här enheten (konto.js): det som inte har skickats hör inte till den nya spelaren
   tom() { ko = []; flyg = null; spara(); },
+  // väntar högst ms på att det som har hänt kommer fram till servern
+  async hinn(ms) { for (const t = Date.now(); ko.length && Date.now() - t < ms && window.Online && window.Online.oppen;) { bratt = true; await new Promise(r => setTimeout(r, 100)); } },
   skriv, fisk, lager, attSkicka, nyAnslutning, framme, get ko() { return ko; }, get manga() { return !flyg && ko.length > PER_GANG; },
   // en fångst (app.js registrera). nya = vad som var nytt, fick = den kom från dashboarden och inte på kroken
   fangst(f, nya, fick) {

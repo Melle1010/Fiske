@@ -1,6 +1,7 @@
-// Skapad av server/verktyg/kuster.mjs och bossar.mjs (--varld afrika), ändra inte för hand.
+// Skapad av server/verktyg/kuster.mjs, kusttakt.mjs och bossar.mjs (--varld afrika), ändra inte för hand.
 // kustdata och gulddata: sträckor längs stränderna där kustområdena (kuster.js) och guld- och diamantplatserna (platser.js) kan dyka upp, som i ../../kustdata.js.
 // bossplatser: var bossarna kan vara i varje område (boss.js), x,y i hundratal världsenheter.
+// samtidigt: så många kustområden kan finnas på en gång i varje område, så att man hittar dem ungefär lika ofta överallt (kuster.js).
 VARLD.lagg('afrika', {
 kustdata: {
   savannsjon: [
@@ -409,4 +410,5 @@ bossplatser: {
   zanzibar: '444,136 438,191 443,224 425,200 410,194 426,239 411,238 434,172 442,156 446,240',
   godahoppsudden: '81,292 116,300 437,301 421,251 26,283 189,299 392,300 26,249 60,297 303,301',
 },
+samtidigt: { savannsjon: 1, papyruskarret: 1, viktoriasjon: 1, nilen: 3, flodhastsjon: 1, okavango: 1, zambezi: 1, victoriafallen: 1, malawisjon: 1, tanganyikasjon: 1, kongofloden: 5, rodahavet: 2, zanzibar: 2, godahoppsudden: 6 },
 });

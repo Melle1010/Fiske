@@ -1,6 +1,7 @@
-// Skapad av server/verktyg/kuster.mjs och bossar.mjs (--varld amazonas), ändra inte för hand.
+// Skapad av server/verktyg/kuster.mjs, kusttakt.mjs och bossar.mjs (--varld amazonas), ändra inte för hand.
 // kustdata och gulddata: sträckor längs stränderna där kustområdena (kuster.js) och guld- och diamantplatserna (platser.js) kan dyka upp, som i ../../kustdata.js.
 // bossplatser: var bossarna kan vara i varje område (boss.js), x,y i hundratal världsenheter.
+// samtidigt: så många kustområden kan finnas på en gång i varje område, så att man hittar dem ungefär lika ofta överallt (kuster.js).
 VARLD.lagg('amazonas', {
 kustdata: {
   flodbyn: [
@@ -333,4 +334,5 @@ bossplatser: {
   deltat: '342,142 343,151 342,146 339,152 338,146 356,108 335,151 332,148 334,144 382,124',
   atlantkusten: '382,242 367,57 378,81 386,211 390,52 361,241 352,259 390,32 390,98 390,188',
 },
+samtidigt: { flodbyn: 2, lillalagunen: 2, svartafloden: 3, nackrossjon: 1, skogen: 2, vitafloden: 2, pirayasjon: 1, forsarna: 1, andersjon: 1, flodmotet: 3, deltat: 2, atlantkusten: 4 },
 });

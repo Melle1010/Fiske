@@ -1,6 +1,7 @@
-// Skapad av server/verktyg/kuster.mjs och bossar.mjs (--varld nordamerika), ändra inte för hand.
+// Skapad av server/verktyg/kuster.mjs, kusttakt.mjs och bossar.mjs (--varld nordamerika), ändra inte för hand.
 // kustdata och gulddata: sträckor längs stränderna där kustområdena (kuster.js) och guld- och diamantplatserna (platser.js) kan dyka upp, som i ../../kustdata.js.
 // bossplatser: var bossarna kan vara i varje område (boss.js), x,y i hundratal världsenheter.
+// samtidigt: så många kustområden kan finnas på en gång i varje område, så att man hittar dem ungefär lika ofta överallt (kuster.js).
 VARLD.lagg('nordamerika', {
 kustdata: {
   lonnsjon: [
@@ -284,4 +285,5 @@ bossplatser: {
   floridakusten: '335,207 280,223 301,226 324,220 282,185 342,189 272,206 263,225 342,225 335,173',
   golfen: '120,206 205,226 145,204 142,221 117,225 104,213 159,225 131,193 177,226 222,226',
 },
+samtidigt: { lonnsjon: 2, baverdammen: 2, storasjoarna: 3, fallen: 1, klippigabergen: 1, laxfloden: 2, mississippi: 2, trasket: 2, floridakusten: 3, golfen: 3 },
 });

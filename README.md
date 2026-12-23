@@ -112,6 +112,10 @@ Bilderna görs av `byte/rita_handlare.py` och `byte/rita_stand.py` (Blender via 
 
 ![Bytet från knappen till kortet](byte/delar.jpg)
 
+Kläderna i de fem nivåerna, och hur det ser ut när han blir kung. Filmen är `byte/nivaer.mp4`.
+
+![Nivåerna och animationen](byte/nivaer.jpg)
+
 ## Kustområden
 
 Då och då växer det fram ett område längs en strand där en viss sorts fisk är vanligare. Formen följer stranden och rör sig hela tiden, och utseendet visar vad som finns där. Ingenting står i text. Kasta-knappen och vattnet i 3D-vyn får områdets färger.

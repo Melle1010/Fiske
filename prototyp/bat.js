@@ -546,7 +546,7 @@ function uppdateraFiske(dt, t) {
     case 'sitter': if (kastaSen) { kastaSen = false; kasta(); } break;
     case 'siktar': if (f.t > f.langd) { byt('kastar', .55); const p = gubbeTillVarld(...FLOTE); f.flote = { x: p.x, y: p.y, t0: t, landat: false }; const F = API(); if (F && F.LJ) F.LJ.kast(); } break;
     case 'kastar': if (f.t > f.langd) { byt('vantar', nappVantan()); f.flote.landat = true; f.flote.t0 = t; const F = API(); if (F && F.LJ) F.LJ.plopp(); if (window.Saga && window.Boss && !(f.plats && f.plats.boss)) f.gast = window.Saga.slump(); } break;
-    case 'vantar': if (f.t > f.langd) { if (f.kast) f.kast.vantade += f.t; byt('napp', NAPP_TID * (window.LIVE ? window.LIVE.mer('tryck') : 1)); const F = API(); if (F && F.LJ) F.LJ.napp(); if (navigator.vibrate) navigator.vibrate(150); } break;
+    case 'vantar': if (f.t > f.langd) { if (f.kast) f.kast.vantade += f.t; byt('napp', NAPP_TID * (window.LIVE ? window.LIVE.mer('tryck') : 1)); const F = API(); if (F && F.LJ) F.LJ.napp(); if (navigator.vibrate) navigator.vibrate(75); } break;
     case 'napp': if (f.t > f.langd) {     // för sent: fisken slapp, men flötet ligger kvar och det nappar snart igen
       byt('vantar', nappVantan()); f.flote.t0 = t; dagbok('miss'); const F = API(); if (F && F.LJ && F.LJ.slapp) F.LJ.slapp(); } break;
     case 'upp': if (f.t > f.langd) { f.upp = null; byt('sitter'); const F = API(); if (F && F.LJ && F.LJ.landar) F.LJ.landar(); visaKort(); } break;

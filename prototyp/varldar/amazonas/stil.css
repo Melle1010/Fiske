@@ -32,7 +32,7 @@
 .look-am-smaragd .fv-fish{filter:drop-shadow(0 0 11px rgba(20,215,130,.9)) drop-shadow(0 0 3px rgba(215,255,235,.95))}
 
 /* Jaguarfläckig: guldgul päls med svarta rosetter */
-.look-am-jaguar img{filter:grayscale(.35) sepia(.85) saturate(2.5) hue-rotate(-9deg) brightness(1.12) contrast(1.05)}
+.look-am-jaguar img{filter:contrast(.85) grayscale(.35) sepia(.85) saturate(2.5) hue-rotate(-9deg) contrast(.95)}
 .look-am-jaguar .fv-ov{opacity:.9;background:var(--am-jaguar) 0 0/36% auto;mix-blend-mode:multiply}
 .look-am-jaguar .fv-ov2{opacity:.6;mix-blend-mode:soft-light}
 .look-am-jaguar .fv-ov2::before{content:"";position:absolute;left:0;top:0;width:300%;height:100%;background:linear-gradient(110deg,transparent 36%,rgba(255,236,170,.9) 48%,transparent 60%);animation:svep 1.9s linear infinite}

@@ -19,9 +19,9 @@ const server = http.createServer((q, s) => {
   const br = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   for (const boss of BOSSAR.filter(b => !bara.length || bara.includes(b))) for (const niva of [2, 3]) {
     rad = { typ: 'boss', boss, niva, omrade: HEM, start: new Date(Date.now() - 6e4).toISOString(), timmar: 1 };
-    const sida = await br.newPage(); sida.on('pageerror', e => console.error(e.message)); await sida.route(/fonts\./, r => r.abort()); await sida.routeWebSocket(/.*/, () => {});
+    const sida = await br.newPage(); sida.on('pageerror', e => console.error(e.message)); await sida.route(/fonts\./, r => r.abort()); await sida.routeWebSocket(/.*/, () => {}); await require('../test/utan-slump.js')(sida);      // annars kan en boss från schemat vara framme i stället
     await sida.addInitScript(() => { const r = window.requestAnimationFrame; window.__stopp = false; window.requestAnimationFrame = f => window.__stopp ? 0 : r(f); });
-    await sida.goto(`http://localhost:${server.address().port}/${VARLD ? '?varld=' + VARLD : ''}`); await sida.waitForFunction(() => window.Boss && Boss.nu);
+    await sida.goto(`http://localhost:${server.address().port}/${VARLD ? '?varld=' + VARLD : ''}`); await sida.waitForFunction(() => window.Boss && window.LIVE); await sida.evaluate(() => { Boss.auto = Boss.autoSaga = () => null; LIVE.uppdatera(); }); await sida.waitForFunction(([b, n]) => Boss.nu && Boss.nu.boss === Boss.BOSSAR[b] && Boss.nu.niva === n, [boss, niva]);
     const ut = await sida.evaluate(async () => {
       window.__stopp = true;
       let fro = 7; Math.random = () => { fro = (fro * 48271) % 2147483647; return fro / 2147483647; };      // samma bild varje gång

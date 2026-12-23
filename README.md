@@ -97,7 +97,8 @@ Priset på fångstkortet räknas upp i hopp, och varje hopp är större än det 
 - Pausen efter varje hopp är 62 % av den förra, så det går fortare och fortare. Hur stora hoppen är ställs in i `HOPP`.
 - Stoppen varierar lite från gång till gång. De räknas ut från slutpriset, så de avslöjar inget om hur mycket varje egenskap är värd.
 - Behåll och Sälj går att trycka på hela tiden. Fisken sparas eller betalas i samma ögonblick med hela sitt pris (`f.pris`), aldrig med talet som står på kortet just då. Räknas priset fortfarande upp rusar det till hela summan och står stilla drygt en halv sekund innan kortet försvinner, så att man ser vad man fick.
-- `node test/prishopp.js` trycker på båda knapparna vid olika tidpunkter och kontrollerar priset (behöver Playwright).
+- Vikten bredvid räknas upp samtidigt med samma hjul (`raknaVikt()`), men rakt från noll till hela vikten, utan hopp och utan eget ljud. Den är alltid klar senast när priset är det, och rusar till hela vikten om man trycker på en knapp.
+- `node test/prishopp.js` trycker på båda knapparna vid olika tidpunkter och kontrollerar priset och vikten (behöver Playwright).
 
 ## Fiskhandlaren
 

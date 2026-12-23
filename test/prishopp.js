@@ -1,6 +1,7 @@
 // Kontrollerar priset på fångstkortet (raknaPris i prototyp/app.js): när man än trycker på Behåll eller Sälj ska fisken sparas och
-// betalas med hela sitt pris, och hela priset ska synas en stund på kortet innan det försvinner.
-// Kör: node test/prishopp.js (behöver Playwright, cirka 2 min).
+// betalas med hela sitt pris, och hela priset ska synas en stund på kortet innan det försvinner. Vikten bredvid (raknaVikt) räknas upp
+// rakt från noll och ska också vara framme innan kortet försvinner.
+// Kör: node test/prishopp.js (behöver Playwright, cirka 4 min).
 const { chromium } = require('playwright'), assert = require('assert'), fs = require('fs'), path = require('path'), http = require('http');
 const rot = path.join(__dirname, '..', 'prototyp'), MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', png: 'image/png', webp: 'image/webp' };
 const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')[0].slice(1) || 'index.html'; try { d = fs.readFileSync(path.join(rot, fil)); } catch (e) { s.writeHead(404); s.end(); return; } s.writeHead(200, { 'content-type': MIME[fil.split('.').pop()] || 'application/octet-stream' }); s.end(d); });
@@ -11,46 +12,49 @@ const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')
   async function oppna(o = {}) {
     const s = await (await wb.newContext({ viewport: { width: 390, height: 760 }, hasTouch: true, isMobile: true, serviceWorkers: 'block', ...o })).newPage(); await require('./utan-slump.js')(s); s.on('pageerror', e => fel.push(e.stack));
     await s.addInitScript(() => { Element.prototype.requestFullscreen = async () => {}; });      // annars går spelet till helskärm vid första trycket (helskarm.js)
+    await s.route('**/pov3d.js*', r => r.fulfill({ contentType: 'text/javascript', body: '' }));      // kortet är detsamma utan 3D-vyn, men går mycket fortare här
     await s.goto(`http://localhost:${server.address().port}/`); await s.waitForFunction(() => window.Varde && window.__bat && window.__bat.redo, null, { timeout: 30000 });
     await s.click('#flikar [data-v=hinken]');      // kartan ritas inte i den här fliken, så proven går fortare
     await s.evaluate(() => {
       for (const a of window.ARTER) SPEL.S.idx[a.id] = { antal: 1, tyngst: 1, bast: 1, forst: 1, storlek: {}, look: {}, orig: {} };
       // talet som hjulen visar just nu, och hela tal bara när alla hjul står stilla
-      window.visat = () => { const h = [...document.querySelectorAll('.vtal .siffra')].map(x => +x.style.getPropertyValue('--y')); return h.length && h.every(y => Math.abs(y - Math.round(y)) < .001) ? +h.map(y => Math.round(y) % 10).join('') : null; };
+      window.visat = (vad = '.vtal') => { const h = [...document.querySelectorAll(vad + ' .siffra')].map(x => +x.style.getPropertyValue('--y')); return h.length && h.every(y => Math.abs(y - Math.round(y)) < .001) ? +h.map(y => Math.round(y) % 10).join('') : null; };
       window.sparat = () => { const d = JSON.parse(localStorage['fiske-prototyp-v1']); return [d.hink.map(f => f.pris).join(), d.pengar]; };
     });
     return s;
   }
   // visar kortet, trycker på knappen `ms` efter att priset har börjat räknas och följer kortet tills det är borta
   async function prova(s, pris, knapp, ms, extra = '') {
-    await s.evaluate(pris => { SPEL.S.hink.length = 0; SPEL.S.pengar = 0; SPEL.spara(); window.klar = false; Fiske.visaFangst({ uid: Date.now(), sp: 'mort', storlek: 'normal', look: 'vanlig', orig: 'vanlig', kg: 1, t: 1, pris }).then(() => { window.klar = true; }); }, pris);
+    await s.evaluate(pris => { SPEL.S.hink.length = 0; SPEL.S.pengar = 0; SPEL.spara(); window.klar = false; Fiske.visaFangst({ uid: Date.now(), sp: 'mort', storlek: 'normal', look: 'vanlig', orig: 'vanlig', kg: 3.4, t: 1, pris }).then(() => { window.klar = true; }); }, pris);
     await s.waitForFunction(() => document.querySelector('#lager [data-a=behall]')?.onclick, null, { timeout: 8000, polling: 'raf' });
     const r = await s.evaluate(async ([knapp, ms, extra, pris]) => {
       const bild = () => new Promise(requestAnimationFrame), t0 = performance.now(); while (performance.now() - t0 < ms) await bild();
       const kort = document.querySelector('.fangst'), bredd = kort.getBoundingClientRect().width, varde = +document.querySelector('.vtal').dataset.varde;
-      document.querySelector(`#lager [data-a=${knapp}]`).click(); const direkt = sparat(), t1 = performance.now(); let syntes = 0, forra = t1;      // kortet krymper när det flyger till hinken
+      document.querySelector(`#lager [data-a=${knapp}]`).click(); const direkt = sparat(), t1 = performance.now(); let syntes = 0, forra = t1, vikten = visat('.vikttal');      // kortet krymper när det flyger till hinken
       if (extra) document.querySelector(`#lager [data-a=${extra}]`).click();
-      while (kort.isConnected && kort.getBoundingClientRect().width > bredd * .97) { await bild(); const t = performance.now(); if (visat() === pris && kort.isConnected) syntes += t - forra; forra = t; }
+      while (kort.isConnected && kort.getBoundingClientRect().width > bredd * .97) { await bild(); const t = performance.now(); if (visat() === pris && kort.isConnected) syntes += t - forra; forra = t; if (kort.isConnected) vikten = visat('.vikttal'); }
       const lamnar = performance.now() - t1; while (!klar) await bild();
-      return { varde, direkt, syntes, lamnar, sedan: sparat(), pengar: SPEL.S.pengar };
+      return { varde, vikten, direkt, syntes, lamnar, sedan: sparat(), pengar: SPEL.S.pengar };
     }, [knapp, ms, extra, pris]);
     const ratt = knapp === 'behall' ? [String(pris), 0] : ['', pris], vad = `${pris} kr, ${knapp} efter ${ms} ms (kortet visade ${r.varde})`;
     assert.deepStrictEqual(r.direkt, ratt, vad + ': sparas med hela priset i samma ögonblick'); assert.deepStrictEqual(r.sedan, ratt, vad + ': rätt även efteråt');
     if (r.varde < pris) assert(r.syntes > 350, `${vad}: hela priset syntes bara ${Math.round(r.syntes)} ms`); else if (knapp === 'salj') assert(r.lamnar < 400, `${vad}: kortet väntade ${Math.round(r.lamnar)} ms i onödan`);
+    assert.strictEqual(r.vikten, 34, vad + ': hela vikten syns när kortet försvinner');
     assert(r.lamnar < 1500, `${vad}: kortet låg kvar ${Math.round(r.lamnar)} ms`);
     return r;
   }
 
   let mitt = 0, efter = 0;
-  await Promise.all([[340, 'behall'], [2000, 'salj'], [24600, 'behall'], [640000, 'salj']].map(async ([pris, forst]) => {
+  const priser = async par => { for (const [pris, forst] of par) {
     const s = await oppna(), andra = forst === 'behall' ? 'salj' : 'behall';
     for (const ms of [0, 300, 600, 1000, 1500, 2100, 2800, 4200]) for (const k of [forst, andra]) { const r = await prova(s, pris, k, ms); r.varde < pris ? mitt++ : efter++; }
     // bara det första trycket räknas, även medan kortet väntar på att priset ska bli klart
     await prova(s, pris, 'behall', 600, 'behall'); await prova(s, pris, 'behall', 600, 'salj'); await prova(s, pris, 'salj', 600, 'behall'); await prova(s, pris, 'salj', 600, 'salj');
     // pengabrickan och hinken visar samma sak
     await s.waitForFunction(p => +document.querySelector('#pengarTal').textContent.replace(/\D/g, '') === p, pris, { timeout: 6000 });
-    await prova(s, pris, 'behall', 600); assert.strictEqual(await s.evaluate(() => +document.querySelector('#hinkLista .post strong').textContent.replace(/\D/g, '')), pris, 'hinken visar hela priset');
-  }));
+    await prova(s, pris, 'behall', 600); assert.strictEqual(await s.evaluate(() => +document.querySelector('#hinkLista .post strong').textContent.replace(/\D/g, '')), pris, 'hinken visar hela priset'); await s.context().close();
+  } };
+  await Promise.all([priser([[340, 'behall'], [24600, 'behall']]), priser([[2000, 'salj'], [640000, 'salj']])]);      // två åt gången: är datorn överlastad ligger kortet kvar för länge
   assert(mitt > 30 && efter > 8, `${mitt} tryck medan priset räknades och ${efter} efteråt`);
   { // riktiga tryck med fingret, billig fisk och mindre rörelse i telefonens inställningar
     const s = await oppna({ reducedMotion: 'reduce' }); for (const k of ['behall', 'salj']) { await prova(s, 9, k, 0); await prova(s, 24600, k, 700); }
@@ -61,5 +65,17 @@ const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')
       assert.deepStrictEqual(await m.evaluate(() => sparat()), [hink, pengar]);
     }
   }
-  assert.deepStrictEqual(fel, []); await wb.close(); server.close(); console.log(`Priset på fångstkortet: alla prov går igenom (${mitt} tryck medan det räknades, ${efter} efteråt)`);
+  // vikten räknas från noll till rätt text i gram, kilo och ton, sjunker aldrig och är framme senast när priset är det
+  await Promise.all([undefined, 'reduce'].map(async reducedMotion => {
+    const s = await oppna({ reducedMotion }); for (const [kg, pris, text] of [[.043, 9, '43 g'], [.42, 60, '420 g'], [3.4, 2300, '3,4 kg'], [7, 340, '7 kg'], [241, 24600, '241 kg'], [1250, 640000, '1,25 ton'], [12000, 99, '12 ton']]) {
+      const r = await s.evaluate(async ([kg, pris]) => {
+        window.klar = false; Fiske.visaFangst({ uid: Date.now(), sp: 'mort', storlek: 'normal', look: 'vanlig', orig: 'vanlig', kg, t: 1, pris }).then(() => { window.klar = true; });
+        const v = document.querySelector('.vikttal'), p = document.querySelector('.vtal'), forst = visat('.vikttal'), tal = []; let sen = false;
+        while (+p.dataset.varde !== pris || !document.querySelector('#lager [data-a=behall]').onclick) { await new Promise(requestAnimationFrame); const n = +v.dataset.varde; if (n !== tal[tal.length - 1]) tal.push(n); sen = +p.dataset.varde === pris && visat('.vikttal') === null; }
+        const ut = { forst, tal, sen, sist: visat('.vikttal'), text: v.textContent, skal: v.getAttribute('aria-label') }; document.querySelector('#lager [data-a=behall]').click(); while (!klar) await new Promise(requestAnimationFrame); return ut;
+      }, [kg, pris]), vad = `${text}, ${pris} kr${reducedMotion ? ', mindre rörelse' : ''}: ${JSON.stringify(r)}`;
+      assert.deepStrictEqual([r.forst, r.sen, r.sist, r.text, r.skal], [0, false, +text.replace(/\D/g, ''), text, text], vad); assert(r.tal.every((n, i) => !i || n > r.tal[i - 1]), vad); assert(reducedMotion || r.tal.length > 3, vad);
+    }
+  }));
+  assert.deepStrictEqual(fel, []); await wb.close(); server.close(); console.log(`Priset och vikten på fångstkortet: alla prov går igenom (${mitt} tryck medan det räknades, ${efter} efteråt)`);
 })().catch(e => { console.error(e); process.exit(1); });

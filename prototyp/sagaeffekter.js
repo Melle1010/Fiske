@@ -8,6 +8,8 @@
 //   Månkarpen       månen går upp, och den simmar framför       Storsjöodjuret  pucklar i dimman, sedan reser det sig
 // Första gången man får en art är allt längre och större (TID), sedan går det fortare (IGEN).
 //
+// När kampen börjar kommer alla tio fram på samma sätt, i sina egna färger (Melvin 2026-12-23): entrén, längre ner.
+//
 // boss.js äger kampen och frågar härifrån hur fisken rör sig (borja, steg) och vad som ska synas (bygg, som bosseffekter.js).
 // Lägg till en: en rad i TEMA, en i RORELSE och en i SHOW, och bilderna i BILDER.
 (() => {
@@ -63,6 +65,33 @@ function steg(k, dt) {
   if (F.upp >= 1) P.y += Math.sin(F.tv * 1.9) * .06;
   const h = F.hem; if (F.id === 'nackrosfisken') P.r = PI / 2 + ((P.r - PI / 2) % (2 * PI));
   k.f = lerp(P.f, F.D, h); k.s = lerp(P.s, 0, h); k.y = lerp(P.y, HOJD, h); k.r = lerp(P.r, PI / 2, h); k.l = lerp(P.l, 0, h); k.rull = lerp(P.rull, 0, h); k.boj = lerp(P.boj, .1, h); k.fart = P.fart;
+}
+
+// ---------------- entrén: när kampen börjar ----------------
+// Samma för alla tio. Något som lyser simmar runt i djupet, fortare och fortare, och vattnet börjar virvla. Det blir stilla en kort stund. Sedan
+// kommer fisken upp i ett språng, först bara som ljus, och högst upp rinner ljuset av den från nosen, så att man ser vem det är.
+// cirklar = den simmar runt, stilla = virveln dras ihop, sprang = språnget, efter = den är nere igen innan den rusar
+const ENTRE = { cirklar: 1.7, stilla: .38, sprang: 2, efter: .2, varv: 2.1 }, ENTRE_KORT = { cirklar: .4, stilla: .2, sprang: 1.4, efter: .15, varv: .5 };
+const BOTTEN = -2.7, TOPP = HOJD + .3, DJUP = 1.45;                      // DJUP: ringen är längre bortåt än åt sidorna, annars ser man den bara från kanten
+// hel = den riktiga entrén. Annars den korta: när man har dragit i fisken förut, eller vill ha mindre rörelse
+function entre(k, b, hel) {
+  const T = hel && !lugn.matches ? ENTRE : ENTRE_KORT, a = innerWidth / innerHeight, th = Math.tan((a < 1 ? 34 : 26) * PI / 180), tw = th * a;
+  const D = klamp(b.langd / (2 * tw * .8), 7, 12), W = tw * D;
+  k.entre = { T, t: 0, t1: T.cirklar, t2: T.cirklar + T.stilla, t3: T.cirklar + T.stilla + T.sprang, D, W, H: th * D, L: b.langd, R: klamp(W * .8, 1.7, 3), S: klamp(W * .5, 1.2, 3.4), sida: -k.sida, r0: Math.hypot((k.f - D) / DJUP, k.s), v0: Math.atan2(k.s, (k.f - D) / DJUP), gjort: {}, d: T.cirklar + T.stilla + T.sprang + T.efter };
+}
+// var fisken är t sekunder in i entrén: [f, s, y] som i boss.js
+const hang = u => u + .62 * Math.sin(2 * PI * u) / (2 * PI);                  // språnget går långsammast högst upp
+function vagen(E, t) {
+  if (t < E.t2) { const q = mellan(t, 0, E.t1), r = lerp(E.r0, E.R, sstep(0, .3, q)) * (1 - sstep(.4, 1, q)), v = E.v0 + E.sida * E.T.varv * 2 * PI * (.4 * q + .6 * q * q); return [E.D + Math.cos(v) * r * DJUP, Math.sin(v) * r, -1.3]; }
+  const p = hang(mellan(t, E.t2, E.t3)); return [E.D, lerp(-.25, 1.6, p) * E.S * E.sida, lerp(BOTTEN, TOPP, Math.sin(p * PI))];
+}
+// Ett steg. Ger 'ut' när den bryter ytan, 'in' när den landar, annars null
+function entreSteg(k) {
+  const E = k.entre, t = E.t, u = mellan(t, E.t2, E.t3), p = hang(u); [k.f, k.s, k.y] = vagen(E, t); let hant = null; const en = n => !E.gjort[n] && (E.gjort[n] = true);
+  if (t < E.t2) { const [f, s] = vagen(E, t + .03); if (t < E.t1 && Math.hypot(f - k.f, s - k.s) > .01) k.r = Math.atan2(s - k.s, f - k.f); k.l = k.rull = 0; k.boj = .5; k.fart = 12; return null; }
+  k.r = E.sida * PI / 2; k.l = 1.2 * Math.cos(p * PI); k.rull = E.sida * (E.T === ENTRE ? -2 * PI * (1 - sstep(.04, .5, p)) : 0) - E.sida * .3 * Math.sin(p * PI); k.boj = .3; k.fart = lerp(15, 5, Math.sin(p * PI));
+  if (en('ut')) hant = 'ut'; else if (p > .5 && k.y - E.L * .4 * Math.sin(-k.l) < 0 && en('in')) hant = 'in';
+  return hant;
 }
 
 // ---------------- hur de ser ut ----------------
@@ -162,6 +191,29 @@ function runring(n, r, st) {
   });
 }
 const dimma = fro => duk(512, 256, x => { const s = tal(fro); for (let i = 0; i < 46; i++) { const u = s() * 2 - 1; x.save(); x.translate(u * 200, (s() - .5) * 110 * (1 - Math.abs(u) * .6)); x.scale(1.9, 1); const a = (.1 + s() * .16) * (1 - Math.abs(u) * .4); rund(x, 26 + s() * 38, [[0, `rgba(206,226,226,${a})`], [1, 'rgba(206,226,226,0)']]); x.restore(); } });
+
+// Entréns bilder är vita och färgas av fisken. De är samma för alla och ritas en gång
+const ENTREBILDER = {
+  virvel: () => duk(512, 512, x => {
+    const s = tal(27); x.lineCap = 'round'; x.strokeStyle = '#fff';
+    for (let i = 0; i < 26; i++) {             // skummet dras inåt i långa bågar
+      const v0 = i * 2.4 + s() * .5, r0 = 246 * (.45 + .55 * s()), langd = 1.1 + s() * 1.5, b = 2 + s() * 6;
+      for (let k = 0; k < 30; k++) { const q = k / 30, R = u => r0 * Math.exp(-u * langd * .62), P = u => [Math.cos(v0 + u * langd) * R(u), Math.sin(v0 + u * langd) * R(u)]; x.globalAlpha = Math.sin(q * PI) * (.25 + .5 * (i % 3 ? .4 : 1)); x.lineWidth = b * (.4 + .6 * R(q) / 246) * Math.sin(q * PI) + .6; x.beginPath(); x.moveTo(...P(q)); x.lineTo(...P(q + 1 / 28)); x.stroke(); }
+    }
+    x.globalAlpha = 1; rund(x, 250, [[0, 'rgba(255,255,255,.5)'], [.16, 'rgba(255,255,255,.24)'], [.6, 'rgba(255,255,255,.12)'], [1, 'rgba(255,255,255,0)']]);
+    x.globalCompositeOperation = 'destination-in'; rund(x, 256, [[0, '#000'], [.7, 'rgba(0,0,0,.95)'], [1, 'rgba(0,0,0,0)']]);
+  }),
+  ring: () => duk(256, 256, x => { const s = tal(41); rund(x, 128, [[0, 'rgba(255,255,255,0)'], [.62, 'rgba(255,255,255,.05)'], [.86, 'rgba(255,255,255,.85)'], [.93, '#fff'], [1, 'rgba(255,255,255,0)']]); x.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 70; i++) { x.save(); x.rotate(s() * 7); x.translate(0, -84 - s() * 36); x.scale(1.8, 1); rund(x, 4 + s() * 9, [[0, 'rgba(0,0,0,.6)'], [1, 'rgba(0,0,0,0)']]); x.restore(); } }),
+  pelare: () => duk(128, 512, (x, b, h) => {
+    const s = tal(9), g = x.createLinearGradient(-60, 0, 60, 0); [[0, 0], [.3, .22], [.44, .75], [.5, 1], [.56, .75], [.7, .22], [1, 0]].forEach(([p, a]) => g.addColorStop(p, `rgba(255,255,255,${a})`)); x.fillStyle = g; x.fillRect(-64, -h / 2, b, h);
+    for (let i = 0; i < 26; i++) { const X = (s() - .5) * 84, L = 90 + s() * 260, y = (s() - .5) * h, v = x.createLinearGradient(0, y - L / 2, 0, y + L / 2); v.addColorStop(0, 'rgba(255,255,255,0)'); v.addColorStop(.5, `rgba(255,255,255,${.5 - Math.abs(X) / 110})`); v.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = v; x.fillRect(X, y - L / 2, 1 + s() * 3, L); }
+    x.globalCompositeOperation = 'destination-in'; const n = x.createLinearGradient(0, -h / 2, 0, h / 2); n.addColorStop(0, 'rgba(0,0,0,0)'); n.addColorStop(.45, 'rgba(0,0,0,.6)'); n.addColorStop(1, '#000'); x.fillStyle = n; x.fillRect(-64, -h / 2, b, h);
+  }),
+  svans: () => duk(256, 64, (x, b, h) => {
+    for (const [d, a] of [[1, .28], [.55, .4], [.2, 1]]) { x.fillStyle = `rgba(255,255,255,${a})`; for (let i = 0; i < 16; i++) { const q = (1 - i / 16) * d; x.globalAlpha = .16; x.beginPath(); x.moveTo(-b / 2, 0); x.quadraticCurveTo(b * .1, -h / 2 * q, b / 2, -h / 2 * q); x.lineTo(b / 2, h / 2 * q); x.quadraticCurveTo(b * .1, h / 2 * q, -b / 2, 0); x.fill(); } }
+    x.globalAlpha = 1; x.globalCompositeOperation = 'destination-in'; const g = x.createLinearGradient(b * .3, 0, b / 2, 0); g.addColorStop(0, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(-b / 2, -h / 2, b, h);      // mjuk längst fram
+  }),
+};
 
 // ---------------- vad som händer runt var och en ----------------
 // F = som i RORELSE, o = var fisken är (från boss.js), v = verktygen från bygg(). sida = sekunder sedan förra bilden
@@ -278,11 +330,11 @@ const SHOW = {
 // ---------------- allt tillsammans ----------------
 const PLAN_V = `varying vec2 vUv;varying vec3 vW;void main(){vUv=uv;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
 // uFram = hur mycket som är framme (1 = allt): uSatt 0 = allt på en gång, 1 = runt som en visare från vänster till höger, 2 = från mitten och ut
-const PLAN_F = `uniform sampler2D map;uniform float uK,uKlar,uFram,uSatt,uMjuk;varying vec2 vUv;varying vec3 vW;
+const PLAN_F = `uniform sampler2D map;uniform vec3 uTon;uniform float uK,uKlar,uFram,uSatt,uMjuk;varying vec2 vUv;varying vec3 vW;
 void main(){vec4 t=texture2D(map,vUv);vec2 p=vUv-.5;float a=t.a*uK;
  if(uSatt>1.5)a*=1.-smoothstep(uFram-.12,uFram,length(p)*1.9+(t.r-.5)*.12);
  else if(uSatt>.5)a*=1.-smoothstep(uFram-.06,uFram,atan(p.y+.117,-p.x)/3.1416*.98+.01);
- a*=smoothstep(-.02,uMjuk,vW.y+uSatt);gl_FragColor=vec4(t.rgb*a,a*uKlar);}`;
+ a*=smoothstep(-.02,uMjuk,vW.y+uSatt);gl_FragColor=vec4(t.rgb*uTon*a,a*uKlar);}`;
 // h och u = samma som till bosseffekter.js. boss = gruppen som kroppen sitter i
 function bygg(THREE, h, u, boss) {
   const lagg = (o, ordning, var_ = h.scene) => { o.renderOrder = ordning; o.visible = false; o.frustumCulled = false; var_.add(o); return o; };
@@ -290,11 +342,17 @@ function bygg(THREE, h, u, boss) {
   const sprite = (karta, ordning, var_) => lagg(new THREE.Sprite(new THREE.SpriteMaterial({ map: karta, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })), ordning, var_);
   let morker = 0, blixtrar = 0, ljusare = 0; const { mesh: duken, uN } = nattduk(THREE, () => morker * (1 - .85 * blixtrar) * (1 - ljusare)), natt = lagg(duken, -10);
   const plan = new THREE.PlaneGeometry(1, 1), platt = new THREE.PlaneGeometry(1, 1).rotateX(-PI / 2), fot = new THREE.PlaneGeometry(1, 1).translate(0, .5, 0);
-  const mat = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, premultipliedAlpha: true, side: THREE.DoubleSide, vertexShader: PLAN_V, fragmentShader: PLAN_F, uniforms: { map: { value: h.prick }, uK: { value: 0 }, uKlar: { value: 0 }, uFram: { value: 1 }, uSatt: { value: 0 }, uMjuk: { value: .12 } } });
+  const mat = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, premultipliedAlpha: true, side: THREE.DoubleSide, vertexShader: PLAN_V, fragmentShader: PLAN_F, uniforms: { map: { value: h.prick }, uTon: { value: [1, 1, 1] }, uK: { value: 0 }, uKlar: { value: 0 }, uFram: { value: 1 }, uSatt: { value: 0 }, uMjuk: { value: .12 } } });
   const bak = [lagg(new THREE.Mesh(plan, mat()), -8), lagg(new THREE.Mesh(plan, mat()), -7)], yta = lagg(new THREE.Mesh(platt, mat()), -9), rMat = mat(), RUNT = 10, runt = Array.from({ length: RUNT }, () => lagg(new THREE.Mesh(fot, rMat), -6));
   const aura = sprite(sken, -7), ljus = lagg(new THREE.Mesh(platt, new THREE.MeshBasicMaterial({ map: sken, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })), -8), gnistan = sprite(new THREE.CanvasTexture(duk(128, 128, x => { rund(x, 40, [[0, '#fff'], [1, 'rgba(255,255,255,0)']]); x.fillStyle = '#fff'; for (let i = 0; i < 8; i++) { x.rotate(PI / 4); const L = i % 2 ? 34 : 63; x.beginPath(); x.moveTo(-3.5, 0); x.quadraticCurveTo(-1, -12, 0, -L); x.quadraticCurveTo(1, -12, 3.5, 0); x.fill(); } })), 5);
   ogonen.push(sprite(sken, 4), sprite(sken, 4));
   const BLIXT = 7, band = blixtband(THREE, h, u.uF1, BLIXT), blixtar = lagg(band.mesh, 4), bl = Array.from({ length: BLIXT }, () => ({ liv: 0, ny: 0, vanta: S(), a: new THREE.Vector3(), b: new THREE.Vector3(), bred: .1 }));
+
+  // entrén: virveln, ringarna och svansen på vattnet, och ljuspelaren där den kommer upp
+  const nyMat = () => { const m = mat(); m.uniforms.uMjuk.value = .01; return m; }, virvel = lagg(new THREE.Mesh(platt, nyMat()), -9), ringar = [0, 1].map(() => lagg(new THREE.Mesh(platt, nyMat()), -8)), pelare = lagg(new THREE.Mesh(fot, nyMat()), -7);
+  const LED = 40, sP = new Float32Array(LED * 6), sG = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(sP, 3)).setAttribute('uv', new THREE.Float32BufferAttribute(Array.from({ length: LED * 2 }, (_, i) => [1 - (i >> 1) / (LED - 1), i % 2]).flat(), 2)), svans = lagg(new THREE.Mesh(sG, nyMat()), -6);
+  sG.setIndex(Array.from({ length: LED - 1 }, (_, i) => [0, 1, 2, 1, 3, 2].map(k => i * 2 + k)).flat());
+  const ENTREMESH = [virvel, ...ringar, pelare, svans], ENTREKARTA = { virvel: [virvel], ring: ringar, pelare: [pelare], svans: [svans] };
 
   // kornen: som i bosseffekter.js, men med egna former som snurrar, och de kan gå runt fisken (virvel)
   const N = 380, P = new Float32Array(N * 3), C = new Float32Array(N * 4), D = new Float32Array(N * 4), V = new Float32Array(N * 3), L = new Float32Array(N), O = Array.from({ length: N }, () => ({})), mitt = { x: 0, z: 0 };
@@ -321,7 +379,7 @@ function bygg(THREE, h, u, boss) {
     for (const n of ['position', 'aF', 'aD']) kG.attributes[n].needsUpdate = true; korn.visible = lever;
   }
 
-  let T = null, id = '', modell = null, langd = 1, rest = {}, bilder = {}, o = null, F = null, tid = 0, yaw = 0, ritad = '', kvar = [];
+  let T = null, id = '', modell = null, langd = 1, rest = {}, bilder = {}, o = null, F = null, tid = 0, svepet = 2, yaw = 0, ritad = '', kvar = [], delade = Object.entries(ENTREBILDER), E = null, eK = 0;
   const KARTOR = { bak: bak[0].material.uniforms.map, bak2: bak[1].material.uniforms.map, vatten: yta.material.uniforms.map, runt: rMat.uniforms.map };
   const v1 = new THREE.Vector3(), v2 = new THREE.Vector3();
   const pa = (i, dy, ut) => { const R = modell.rygg, [x, y, hh] = R[klamp(Math.round(i), 0, R.length - 1)], a = klamp(.5 - x / langd, 0, 1); return ut.set(x, y + hh * dy, u.uBoj.value * a * a * Math.sin(u.uFas.value - a * 2.6)).applyMatrix4(boss.matrixWorld); };
@@ -355,8 +413,8 @@ function bygg(THREE, h, u, boss) {
 
   function slack() {
     L.fill(0); for (let i = 0; i < N; i++) C[i * 4 + 3] = 0; bl.forEach((b, i) => { b.liv = 0; band.slack(i); });
-    for (const m of [korn, blixtar, aura, ljus, natt, yta, gnistan, ...bak, ...runt, ...ogonen]) m.visible = false;
-    morker = blixtrar = ljusare = 0; v.ton = 1; F = null; u.uAsk.value = 0; u.uSkugga.value = [0, 0, 0, 0]; u.uKant.value = [0, 0, 0];
+    for (const m of [korn, blixtar, aura, ljus, natt, yta, gnistan, ...bak, ...runt, ...ogonen, ...ENTREMESH]) m.visible = false;
+    morker = blixtrar = ljusare = 0; v.ton = 1; F = E = null; u.uAsk.value = 0; u.uSvep.value = 2; u.uSkugga.value = [0, 0, 0, 0]; u.uKant.value = [0, 0, 0];
   }
   // bilderna till just den här fisken ritas medan man väntar på att den ska hugga
   function stall(b, n, m) {
@@ -364,22 +422,68 @@ function bygg(THREE, h, u, boss) {
     if (ritad === b.id) return; ritad = b.id;
     for (const k in KARTOR) KARTOR[k].value = h.prick; for (const k in bilder) bilder[k].dispose(); bilder = {}; kvar = Object.entries(BILDER[b.id] || {});
   }
-  function forbered() { if (!kvar.length) return; const [k, rita] = kvar.pop(); bilder[k] = KARTOR[k].value = new THREE.CanvasTexture(rita()); bilder[k].anisotropy = 4; }      // en bild åt gången, så att det inte hackar
-  // o_ = som i bosseffekter.js, och saga = uppstigningen (F) när den har börjat
+  function forbered() {
+    if (delade.length) { const [k, rita] = delade.pop(), b = new THREE.CanvasTexture(rita()); b.anisotropy = 4; for (const m of ENTREKARTA[k]) m.material.uniforms.map.value = b; h.skicka(b); return; }      // entréns bilder först, den kommer före allt annat
+    if (!kvar.length) return; const [k, rita] = kvar.pop(); bilder[k] = KARTOR[k].value = new THREE.CanvasTexture(rita()); bilder[k].anisotropy = 4; h.skicka(bilder[k]);      // en bild åt gången, så att det inte hackar
+  }
+  // Entrén, i fiskens egna färger och med dess korn. Den går av sig själv på E.t, så att det som är kvar tonar ut medan fisken redan rusar
+  const farg = (vitt, i = -1) => (i < 0 ? T.kant : T.farger[i]).map(x => lerp(x, 1, vitt)), visa = (m, k, ton) => { m.visible = k > .01; m.material.uniforms.uK.value = k; m.material.uniforms.uTon.value = ton; };
+  function entren(dt) {
+    const { t, t1, t2, t3, D, sida } = E, hel = E.T === ENTRE, q = mellan(t, 0, t1), still = mellan(t, t1, t2), u = mellan(t, t2, t3), p = hang(u), cirklar = t < t1, luft = t >= t2 && t < t3, en = n => !E.gjort['e' + n] && (E.gjort['e' + n] = true);
+    const [mx, , mz] = v.plats(D, 0, 0); if (t < t2) { mitt.x = mx; mitt.z = mz; }
+    // virveln växer, snurrar fortare och dras ihop till en punkt
+    E.vrid = (E.vrid || 0) + dt * (1.4 + 7 * q * q + 15 * still) * sida; visa(virvel, eK * sstep(0, .5, q) * (1 - mellan(t, t2, t2 + .25)) * (hel ? 1 : .7), farg(.35));
+    virvel.position.set(mx, .024, mz); virvel.rotation.y = -E.vrid; virvel.scale.set(1, 1, 1).multiplyScalar(E.R * lerp(1.6, 3.3, sstep(0, .9, q)) * (1 - .88 * still * still)); virvel.material.uniforms.uKlar.value = .25;
+    // två ringar breder ut sig när den kommer upp, och två när den landar
+    const [us, ls] = [0, 1.45 * E.S * sida], landat = E.tIn === undefined ? -1 : t - E.tIn;
+    ringar.forEach((m, i) => { const ner = landat >= 0, a = mellan((ner ? landat : t - t2) - i * .16, 0, 1.15), [x, , z] = v.plats(D, ner ? ls : us, 0), st = 1 + (ner ? 11 : 13) * (1 - (1 - a) ** 2.4) * (1 - i * .25); visa(m, eK * (a > 0 ? (1 - a) ** 1.4 : 0), farg(.45)); m.position.set(x, .03 + i * .002, z); m.rotation.y = i * 2 + E.vrid * .05; m.scale.set(st, 1, st); });
+    // ljuspelaren: en smal strimma medan det är stilla, som slår ut när den kommer
+    const a = t - t2, pk = a < 0 ? still * still * .8 : Math.exp(-a * 2.6) * (hel ? 1 : .8), [px, , pz] = v.plats(D + .5, us, 0); visa(pelare, eK * pk, farg(.4)); pelare.position.set(px, 0, pz); pelare.rotation.y = yaw; pelare.scale.set(a < 0 ? .12 + .3 * still : lerp(4.6, 1.2, sstep(0, .8, a)), a < 0 ? 5 * still : 13, 1);
+    if (still > 0 && a < .15) { v2.set(px, .15, pz); v.gnista(v2, (a < 0 ? still * 1.6 : 3.4) * eK, t * 3, farg(.6)); }
+    // svansen av ljus efter den, på vattnet och i luften
+    const fran = cirklar ? 0 : t2, bred = cirklar ? .5 * sstep(0, .3, q) + .25 : .95, steg = (cirklar ? .7 : .55) / LED, sk = cirklar ? sstep(.05, .35, q) * (1 - sstep(.86, 1, q)) : luft ? 1 - sstep(.55, .95, p) : 0; visa(svans, eK * sk, farg(.3)); svans.renderOrder = cirklar ? 2 : -6;      // skuggan i vattnet ritas som nummer 1
+    if (svans.visible) {
+      let fx = 0, fy = 0, fz = 0; for (let i = 0; i < LED; i++) {
+        const tt = Math.max(fran, t + (cirklar ? .1 : 0) - i * steg), P0 = vagen(E, tt), P1 = vagen(E, tt + .02), A = v.plats(P0[0] + (luft ? .15 : 0), P0[1], cirklar ? .035 : P0[2]), B = v.plats(P1[0], P1[1], cirklar ? .035 : P1[2]), dx = B[0] - A[0], dy = B[1] - A[1], dz = B[2] - A[2];
+        if (cirklar) { fx = -dz; fy = 0; fz = dx; } else { v1.set(A[0], A[1], A[2]).sub(h.kamera.position); fx = dy * v1.z - dz * v1.y; fy = dz * v1.x - dx * v1.z; fz = dx * v1.y - dy * v1.x; }
+        const l = bred * (1 - .75 * i / LED) / (Math.hypot(fx, fy, fz) || 1), j = i * 6; sP[j] = A[0] + fx * l; sP[j + 1] = A[1] + fy * l; sP[j + 2] = A[2] + fz * l; sP[j + 3] = A[0] - fx * l; sP[j + 4] = A[1] - fy * l; sP[j + 5] = A[2] - fz * l;
+      }
+      sG.attributes.position.needsUpdate = true;
+    }
+    // kornen: stänk och gnistor där den simmar, allt sugs in i virveln, och de regnar av den i luften
+    const m = { form: T.form, klar: T.klar ?? .2, snurr: 2 };
+    if (cirklar) {
+      v.strom('ea', 70 * sstep(0, .3, q), dt, () => nytt(o.x + spann(-.3, .3), .08, o.z + spann(-.3, .3), spann(-.7, .7), spann(.7, 2.8), spann(-.7, .7), v.valj(), spann(.1, .3), spann(.6, 1.3), { ...m, g: Math.max(.6, T.g) }));
+      v.strom('eb', 46 * q, dt, () => { const b = spann(0, 7), r = E.R * spann(.4, 1.3); nytt(mx + Math.cos(b) * r, .06, mz + Math.sin(b) * r, 0, spann(.3, 1.6 + 2 * q), 0, v.valj(), spann(.09, .24), spann(.7, 1.4), { ...m, virvel: -sida * (2 + 4 * q) }); });
+      v.strom('ec', 16 * q, dt, () => h.plaska(o.x, .03, o.z, 2, .8));
+    }
+    if (a >= 0 && en('upp')) { v.blixtra(hel ? .75 : .4); LJ('sagaLjud', 'dan', 1); if (/^(eld|is|blixt)$/.test(T.ljud)) LJ('bossEffekt', T.ljud, .7); for (let i = 0; i < (hel ? 110 : 50); i++) { const b = spann(0, 7), r = spann(.4, 3.2); nytt(px, .1, pz, Math.cos(b) * r, spann(2.5, 9.5), Math.sin(b) * r, v.valj(), spann(.12, .34), spann(.8, 1.7), { ...m, g: Math.max(5, T.g), snurr: 4 }); } }
+    // först är den bara ljus. Högst upp rinner ljuset av den, från nosen till stjärten
+    const svep = sstep(.36, .62, p);
+    if (t < t3) {
+      v.kropp.farg = [...farg(.36), .94]; svepet = 1.12 - svep * 1.3; v.kropp.kant = lerp(1.7, .5, svep);
+      if (luft && svep < 1) v.strom('ed', svep > 0 ? 190 : 80, dt, () => v.kropp(P => nytt(P.x, P.y, P.z, spann(-1, 1), spann(-.8, 1.2), spann(-1, 1), v.valj(), spann(.1, .32), spann(.6, 1.5), { ...m, g: Math.max(1.2, T.g), snurr: 3 })));
+      if (svep > .02 && en('svep')) LJ('sagaLjud', 'glitter', 1);
+      if (svep > 0 && luft) { const n = v.nos(), g = fonster(p, .38, .66, .1); v.gnista(n, g * 2.8 * eK, t * 1.4, farg(.7)); }
+    }
+  }
+  // o_ = som i bosseffekter.js, saga = uppstigningen (F) och entre = entrén (E) när de har börjat
   function uppdatera(dt, t, o_) {
     o = o_; tid = t; if (!T || !modell) return; forbered();
-    const slut = !o.kamp; if (o.saga) F = o.saga; mitt.x = o.x; mitt.z = o.z; yaw = Math.atan2(-Math.cos(o.stod.a), -Math.sin(o.stod.a));
+    const slut = !o.kamp; if (o.saga) F = o.saga; if (o.entre && o.entre !== E) { E = o.entre; eK = 1; } if (E && !(o.entre && o.kamp)) eK *= Math.exp(-dt * 5);      // man slutade fiska: det som är framme tonar bort
+    svepet = 2; const kommer = !!E && o.kamp && E.t < E.t3 && !o.saga, djup = kommer ? sstep(E.t1, E.t2, E.t) : 0; mitt.x = o.x; mitt.z = o.z; yaw = Math.atan2(-Math.cos(o.stod.a), -Math.sin(o.stod.a));
     const uppe = o.kamp && o.y > -1.3, visar = F && !slut, hl = langd / 2, puls = .86 + .14 * Math.sin(t * 3.1);
-    morker += ((slut ? 0 : visar && F.for > 0 ? 1 : .34) - morker) * (1 - Math.exp(-dt * (slut ? 1.1 : 2.6))); natt.visible = morker > .01; blixtrar = Math.max(0, blixtrar - dt * 2.4);
+    morker += ((slut ? 0 : visar && F.for > 0 || kommer ? 1 : .34) - morker) * (1 - Math.exp(-dt * (slut ? 1.1 : 2.6))); natt.visible = morker > .01; blixtrar = Math.max(0, blixtrar - dt * 2.4);
     if (slut) v.ton *= Math.exp(-dt * 2.2);      // fisken är inne i kortet: allt runt om tonar bort
     v.ljusare = 0; Object.assign(v.kropp, { ask: 0, farg: [0, 0, 0, 0], kant: .45 }); gnistan.visible = false; for (const m of ogonen) m.visible = false;
-    if (visar) SHOW[id] && SHOW[id](F, o, dt, v);
-    else if (slut) { for (const m of [bak[0], bak[1], yta, runt[0]]) m.material.uniforms.uK.value *= Math.exp(-dt * 2.2); if (v.ton < .02) for (const m of [...bak, yta, ...runt]) m.visible = false; }
+    if (visar) { SHOW[id] && SHOW[id](F, o, dt, v); if (E) for (const m of ENTREMESH) m.visible = false; }
+    else if (E && E.t < E.t3 + 2) entren(dt);
+    if (slut) { for (const m of [bak[0], bak[1], yta, runt[0]]) m.material.uniforms.uK.value *= Math.exp(-dt * 2.2); if (v.ton < .02) for (const m of [...bak, yta, ...runt]) m.visible = false; }
     ljusare += (v.ljusare - ljusare) * Math.min(1, dt * 8);
-    u.uAsk.value = v.kropp.ask; u.uSkugga.value = v.kropp.farg; u.uKant.value = T.kant.map(x => x * v.kropp.kant * (visar ? 1 - .7 * F.hem : 1));
-    aura.visible = uppe && v.kropp.ask < .9; if (aura.visible) { v1.set(o.x, o.y, o.z).sub(h.kamera.position).normalize(); aura.position.set(o.x, o.y + .2, o.z).addScaledVector(v1, .9); aura.scale.set(hl * 4, hl * 2.4, 1); aura.material.opacity = (visar && F.upp > 0 ? .5 : .24) * puls * (visar ? 1 - .8 * F.hem : 1); }
-    ljus.visible = o.syns > 0 && !visar; if (ljus.visible) { ljus.position.set(o.x, .02, o.z); ljus.rotation.y = -o.r; ljus.scale.set(hl * 3.6, 1, hl * 2); ljus.material.opacity = o.syns * puls * (o.kamp ? .55 : .4); }
-    if (uppe && !visar) v.strom('k', 15, dt, () => v.kropp(p => nytt(p.x, Math.max(.05, p.y), p.z, spann(-.5, .5), spann(.3, 1.6), spann(-.5, .5), v.valj(), spann(.09, .24), spann(.7, 1.5), { form: T.form, g: T.g * .6, klar: T.klar ?? .2, snurr: 2 })));      // under kampen: bara lite av det som kommer sedan
+    u.uAsk.value = v.kropp.ask; u.uSvep.value = svepet; u.uSkugga.value = v.kropp.farg; u.uKant.value = T.kant.map(x => x * v.kropp.kant * (visar ? 1 - .7 * F.hem : 1));
+    aura.visible = uppe && v.kropp.ask < .9; if (aura.visible) { v1.set(o.x, o.y, o.z).sub(h.kamera.position).normalize(); aura.position.set(o.x, o.y + .2, o.z).addScaledVector(v1, .9); aura.scale.set(hl * 4, hl * 2.4, 1); aura.material.opacity = (visar && F.upp > 0 ? .5 : kommer ? .8 : .24) * puls * (visar ? 1 - .8 * F.hem : 1); }
+    ljus.visible = o.syns > 0 && !visar; if (ljus.visible) { ljus.position.set(o.x, .02, o.z); ljus.rotation.y = -o.r; ljus.scale.set(hl * 3.6, 1, hl * 2); ljus.material.opacity = o.syns * puls * (kommer ? 1 - djup : o.kamp ? .55 : .4); }
+    if (uppe && !visar && !kommer) v.strom('k', 15, dt, () => v.kropp(p => nytt(p.x, Math.max(.05, p.y), p.z, spann(-.5, .5), spann(.3, 1.6), spann(-.5, .5), v.valj(), spann(.09, .24), spann(.7, 1.5), { form: T.form, g: T.g * .6, klar: T.klar ?? .2, snurr: 2 })));      // under kampen: bara lite av det som kommer sedan
     let nagon = false; bl.forEach((b, i) => { if (b.liv <= 0) return; b.liv -= dt; nagon = true; if (b.liv <= 0) return band.slack(i); if (t > b.ny) { b.ny = t + .055; band.rita(i, b.a, b.b, b.bred, b.tagg, 1, 0); } }); if (nagon) band.klar(); blixtar.visible = nagon;
     flyg(dt, t);
   }
@@ -391,5 +495,5 @@ function bygg(THREE, h, u, boss) {
   return { stall, forbered, uppdatera, handelse, gom: slack, slapp: slack };
 }
 const css = f => `rgb(${f.map(x => Math.round(x * 255)).join(',')})`;
-window.SagaEffekter = { borja, steg, bygg, TID, IGEN, delar: { TEMA, RORELSE, SHOW, BILDER }, farger: id => (TEMA[id] || TEMA.sjokungen).farger.map(css) };
+window.SagaEffekter = { borja, steg, entre, entreSteg, bygg, TID, IGEN, ENTRE, ENTRE_KORT, delar: { TEMA, RORELSE, SHOW, BILDER, ENTREBILDER }, farger: id => (TEMA[id] || TEMA.sjokungen).farger.map(css) };
 })();

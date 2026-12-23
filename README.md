@@ -13,6 +13,7 @@ Designen är inte spikad än. Just nu finns en prototyp för att prova fiskarna,
 | `server/` | Servern (Cloudflare) som gör att spelare ser varandras båtar och samma guld- och diamantplatser. Se `server/LASMIG.md`. |
 | `kuster/` | Skärmbilder av kustområdena, se nedan. |
 | `dashboard/` | Melvins privata sida för att se och hantera spelare och bottar. Se `dashboard/LASMIG.md`. |
+| `byte/` | Fiskhandlaren: programmen som bygger honom och ståndet i 3D och tar bilderna till spelet, samt film och skärmbilder. Se "Fiskhandlaren". |
 | `fiskdesign/` | De allra första fiskdesignerna. |
 | `live/` | Skärmbilder på hur liveeventen ser ut. |
 | `prishopp/` | Rörlig bild på hur priset hoppar uppåt på fångstkortet. |
@@ -23,6 +24,7 @@ Designen är inte spikad än. Just nu finns en prototyp för att prova fiskarna,
 | `batdesign/` | Båtens utseende: hur det fungerar, vilka filer det är och hur man lägger till något. Film och skärmbilder. Se `batdesign/LASMIG.md`. |
 | `samlingar/` | Film och skärmbilder på pokalerna för hela samlingar. |
 | `pengahog/` | Film och skärmbilder på pengahögen som visar vad en fisk är värd. |
+| `balans/` | Simuleringen som räknar ut speltiden och hur ofta man får sällsynta fiskar (`simulera.js`), samt film och bilder på den nya balansen, se "Från början till slut". |
 | `akvarium/` | Programmet som gör bilderna till akvariet (`rita_tank.py`, körs i Blender): väggen bakom, gräset på var sida och stenarna framför, var för sig så att fiskarna simmar mellan dem. Bilderna ligger i `prototyp/img/tank/`. |
 | `faglar/` | Programmet som bygger svanen, svanungen och måsen i 3D och tar bilderna av dem till kartan, se "Väder och liv på sjön". |
 | `butik/` | 3D-modellerna av betena (`beten.js`) och skriptet som tar deras bilder till butiken (`bilder.cjs`), samt skärmbilder. |
@@ -36,10 +38,10 @@ Designen är inte spikad än. Just nu finns en prototyp för att prova fiskarna,
 - **Hinken**: behåll eller sälj det du fångat. En fisk per rad, så att flera syns på en gång.
 - **Index**: alla 124 arter och vilka varianter du har hittat. Det lila kortet Profil öppnar profilen med namn, level och speltid (`profil.js`), som i spelet bara visas där. Andra spelare ser namn och level om de trycker på ens båt (`online.js`). Statistiken ligger bakom en egen knapp bredvid. Trycker man på en fisk som saknas står det i vilka vatten den finns (`finnsHar` i `app.js`), med de öppna sjöarna först. Bilderna på sjöarna är tagna ur kartan: kör `node prototyp/verktyg/rita_sjobilder.js` när en sjö ändras.
 - **Testa**: välj exakt vilken fisk och variant du vill se.
-- **Båt**: sjön sedd uppifrån, tryck på vattnet så åker båten dit. Vid en låst sjö visar fiskekortet en bild av sjön, fiskarna som man inte har än och vad som krävs (`omraden.js`). I ett helt nytt spel visar en hand var man ska trycka, först på vattnet och sedan på Kasta. Efter första kastet är den borta för alltid (`hand.js`, `S.hand`).
+- **Båt**: sjön sedd uppifrån, tryck på vattnet så åker båten dit. Vid en låst sjö visar fiskekortet en bild av sjön, fiskarna som man inte har än och vad som krävs (`omraden.js`). I ett helt nytt spel visar en hand var man ska trycka: på vattnet, på Kasta och på den gula knappen när det nappar. När den första fisken är på väg upp är den borta för alltid (`hand.js`, `S.hand`). Handen är en 3D-bild med skuggan för sig: ändra formen i `prototyp/verktyg/rita_hand.js` och kör den. Test: `node test/hand.js`.
 - **Medan man fiskar** är flikarna och pengarna undan och Vänta är en genomskinlig knapp, så att hela vyn syns (`fritt()` i `pov3d.js`).
 
-`node test/menyer.js` provar fiskekortet på alla skärmar, butiken, Index, handen och den fria vyn.
+`node test/menyer.js` provar fiskekortet på alla skärmar, butiken, Index och den fria vyn.
 
 ## Sällsynthet
 
@@ -50,6 +52,18 @@ Varje fisk kan få upp till tre sorters modifieringar, som multiplicerar priset:
 - **Ursprung**: Vild, Djuphavs, Frusen, Spöklik, Uråldrig, Månfisk, Stormfödd, Mytisk, Kunglig, Gudomlig.
 
 Den sista i varje grupp är nästan omöjlig att få (1 på 25 000 fiskar med startutrustningen, som bäst ungefär 1 på 3 000). De är en bonus: de visas som ??? i indexet tills man fångat en och räknas inte in i kombinationerna eller det som krävs för ett guldigt artkort.
+
+### Från början till slut (balansen)
+
+I ett nytt spel är nästan alla fiskar vanliga, och varje bättre spö och bete gör det sällsynta vanligare. Med det bästa spöet och betet är chanserna precis de som står i tabellerna i `app.js`. Allt finns i `prototyp/sallsynt.js`.
+
+- **Kurvan**: `BORJAN` säger hur mycket ovanligare varje sort är med startutrustningen. Med Bambuspöet är ungefär var 30:e fisk "Sällsynt fångst!" eller finare, med Haspelspöet var 10:e, med Havsspöet var fjärde och med Legendspöet fyra av fem. Kurvan räknas ut från spönas och betenas egna tal, så en värld med andra spön får samma kurva. Arterna och kustområdena följer med, men mindre.
+- **Guld- och diamantplatser** gångrar turen som förut och är därför värda mest i början.
+- **Otur**: efter 30 fiskar i rad utan något sällsynt ökar turen lite för varje fisk (`OTUR`, `S.otur`). Det syns inte i spelet.
+- **Gamla sparade spel har kvar sina gamla chanser.** Bara nya spel har `S.balans = 2`. Saknas fältet och något är fångat räknas spelet som gammalt. Ta aldrig bort den regeln: en spelare med Havsspöet skulle tjäna drygt 60 % mindre.
+- **Priserna** i `utrustning.js` och `omraden.js` är satta så att allt är köpt efter ungefär 28 timmar i ett nytt spel. De får sänkas men inte höjas, så att det aldrig blir dyrare för dem som redan spelar.
+- Simulera: `node balans/simulera.js 40` (nytt spel) och `GAMMAL=1 node balans/simulera.js 40` (gammalt sparat spel). `OTUR=0` räknar utan hjälpen vid otur, `BORJAN='{"sallsynt":0.1}'` provar andra tal och `FIL=namn.json` sparar allt som spelarna fångade och köpte. Spelaren går till fiskhandlaren när det ligger tio fiskar i hinken och han har vilat klart; `BYTE=0` räknar utan honom och `BYTE=24 BYTE_ALLT=1` sparar alltid till en full hink.
+- Test: `node test/sallsynt.js`. Det provar också att spelet och simuleringen räknar lika. Film och bilder: `balans/bilder/`.
 
 ## Båtens utseende
 
@@ -75,6 +89,26 @@ Priset på fångstkortet räknas upp i hopp, och varje hopp är större än det 
 - Stoppen varierar lite från gång till gång. De räknas ut från slutpriset, så de avslöjar inget om hur mycket varje egenskap är värd.
 - Behåll och Sälj går att trycka på hela tiden. Fisken sparas eller betalas i samma ögonblick med hela sitt pris (`f.pris`), aldrig med talet som står på kortet just då. Räknas priset fortfarande upp rusar det till hela summan och står stilla drygt en halv sekund innan kortet försvinner, så att man ser vad man fick.
 - `node test/prishopp.js` trycker på båda knapparna vid olika tidpunkter och kontrollerar priset (behöver Playwright).
+
+## Fiskhandlaren
+
+Knappen **Byte** i Hinken, bredvid Sälj alla. En fiskhandlare kommer fram över hela skärmen, väljer några av fiskarna och ger en annan fisk tillbaka. Reglerna står i `prototyp/bytesregler.js`, och knappen och scenen i `prototyp/byte.js` och `byte.css`.
+
+* **Fisken kan bli värd mindre.** Det är meningen, och ett undantag från principen att spelaren aldrig kan göra dåliga val. Ungefär vart tredje byte blir sämre. I snitt blir fisken lika mycket värd som det han tog om man bara har två fiskar, 10 % mer med åtta och 20 % mer med en full hink på 24 (`PASLAG`). Det lönar sig alltså att spara ihop fiskar.
+* **Han väljer själv**, på sjutton olika sätt (`INFALL`): alla, bara småfisken, varannan, en av varje sort, de tyngsta, alla abborrar och så vidare. Oftast blir det många, högst 24.
+* **Humöret** (`HUMOR`) lottas varje gång. Det styr vad han säger, hur han helst väljer och hur mycket värdet kan svänga, men inte snittet.
+* **Legendariska fiskar** tar han en i taget, och då får man oftast en legendarisk tillbaka. Fiskar som han själv har gett tar han aldrig. Annars gick det att byta sig uppåt i kedja och lägga en hur dyr fisk som helst i akvariet. Bossar och sagofiskar rör han inte.
+* **Vila** efter varje byte, mellan 20 sekunder och 2 minuter (`VILA`, `S.bytesTid`, `S.bytesVila`). Längden följer hur mycket fiskarna han tog är värda jämfört med vad spelaren brukar fånga på en minut på sin level (`PER_MINUT` i `app.js`): tog han fisk för 1,5 minuters fiske eller mer blir det hela 2 minuter. Fisken får man direkt, det är nästa byte som får vänta. Så länge är knappen grå och räknar ner (`ritaKnapp`), och tiden går även när spelet är stängt.
+* **Annars går knappen alltid att trycka på.** Går det inte att byta, till exempel för att hinken är tom, kommer han fram och säger varför i pratbubblan (`nej`).
+* **Arten** lever alltid i en sjö som är upplåst, och räknas i Index som en fångad fisk. I nya spel är det svårare att få finare fiskar i början, precis som på kroken.
+* **Animationen** har fyra delar: han kommer, han väljer, han skakar lådan och han ger. Den lottas varje gång (`regi`): han kan titta upp över disken, komma från sidan eller gäspa, ångra sig om en fisk, och ibland hoppar lådan till och ljuset blir finare när man trodde att det var klart. Ett tryck hoppar till nästa del. Trycker man inte spelas alla i rad, på ungefär femton sekunder. Prova en viss variant med `Byte.prova = { in: 'titt', angrar: 'inte', extra: true, kika: true }`.
+* **Sparat direkt.** Bytet är klart när man trycker på knappen, så inget försvinner om spelet stängs mitt i.
+
+Speltiden för att köpa allt i ett nytt spel, simulerad med 16 till 20 spelare: ungefär 28 till 30 timmar utan honom, 30 om man byter vid varje tionde fisk och ser hela animationen, och 26 till 28 om man alltid sparar till en full hink. Många små byten med kort vila lönar sig inte mer än att sälja. Hade han tagit sina egna fiskar igen hade det gått ungefär 6 % fortare till.
+
+Bilderna görs av `byte/rita_handlare.py` och `byte/rita_stand.py` (Blender via `pip install bpy`, och `scikit-image`). Armarna har egna bilder (`h-…`), så att de kan ligga ovanpå lådan: det som lådan skymmer är genomskinligt i dem, och skuggan faller bara på lådan. Kör därför `rita_stand.py` först. Testet är `node test/byte.js`.
+
+![Bytet från knappen till kortet](byte/delar.jpg)
 
 ## Kustområden
 
@@ -138,10 +172,11 @@ Guld och diamant ligger också längs stränderna och följer kusten, och de är
 
 Tio stora fantasifiskar som bara går att få när man fiskar: Drakgäddan, Enhörningslaxen, Fenixfisken, Isdrottningen, Månkarpen, Trollmalen, Näckrosfisken, Åskhajen, Sjökungen och Storsjöodjuret. Allt om dem står i `prototyp/saga.js`.
 
-- **Chansen** är 1 på 1000 per kast för någon av de tio (`CHANS`), ungefär var femte timme man fiskar. Utrustning, platser och event ändrar den inte. De man inte har fångat kommer först.
+- **Chansen** är 1 på 1000 per kast för någon av de tio (`CHANS`), ungefär var femte timme man fiskar. Utrustning och platser ändrar den inte. Under eventet Sagofiske är den 5 gånger så stor (1 på 200). De man inte har fångat kommer först.
 - **Som boss på kartan:** varje hel timme är det 1 procents chans att en av dem ligger på kartan, och den är bara kvar i 10 minuter (`SAGA` och `autoSaga` i `prototyp/boss.js`). I snitt blir det var fjärde dygn. Fisken, sjön och tiden är samma för alla spelare och räknas ut ur klockan, precis som för bossarna. Var och en fångar sin egen, en gång. Den går före alla andra bossar, som kommer tillbaka efteråt. En fisk som spelaren har kvar på kroken rörs inte.
 - **Från dashboarden:** bestäm nästa kast för en spelare (Sagofisk på nästa kast), eller starta en som boss (eventet Boss).
 - **Kampen** är densamma som mot en boss (`prototyp/boss.js`), men en sagofisk orkar bara tre drag (`ORK`). Det går inte att förlora. Slutar man mitt i, eller stänger spelet, är samma fisk kvar på nästa kast och lika trött. Pågår ett boss-event är bossen orörd efteråt.
+- **När kampen börjar** har alla tio samma entré, i sina egna färger (`entre` och `entren` i `prototyp/sagaeffekter.js`): något som lyser simmar runt i djupet tills vattnet virvlar, det blir stilla, och så kommer fisken upp i ett språng. Först är den bara ljus, och högst upp rinner ljuset av den från nosen. Sedan landar den, och mätaren och knappen kommer fram. Den tar drygt fyra sekunder (`ENTRE`). Har man redan dragit i fisken, eller valt mindre rörelse i telefonen, är den kort (`ENTRE_KORT`). De vanliga bossarna börjar som förut.
 - **När den kommer upp** har var och en av de tio sin egen animation (`prototyp/sagaeffekter.js`): Drakgäddan sprutar eld, Fenixfisken brinner upp och föds igen, månen går upp bakom Månkarpen och så vidare. Första gången man får en art är den längre, drygt sex sekunder, och sedan tar den drygt tre. Den stannar i luften och flyger därifrån rakt in i fångstkortet (`sagaInkomst` i `prototyp/app.js`), så att inget poppar fram. Konfettin har fiskens färger. De är mindre än bossarna (`langd` i `FISKAR`), men fortfarande stora.
 - **Värdet** följer spelarens level: i snitt tre gånger så mycket som en boss på nivå 2 (`VARDE`), alltså mer än en boss på nivå 3. Det är lika mycket på kroken som på kartan.
 - De har inga varianter och räknas för sig, längst ner i Index. De 124 arterna, kombinationerna och kraven för fiskekorten är desamma som förut. Fältet i det sparade spelet är `S.saga`, och saknas i äldre sparade spel.
@@ -161,13 +196,24 @@ Ett dygn i spelet tar 36 minuter (`MINUTER` i `prototyp/dygn.js`): solen är upp
 
 ## Väder och liv på sjön
 
-Vädret räknas ut från samma klocka som dag och natt (`prototyp/vader.js`), så alla spelare har samma väder utan att servern skickar något. Det är bara för ögat: fiskarna nappar precis som vanligt.
+Vädret räknas ut från samma klocka som dag och natt (`prototyp/vader.js`), så alla spelare har samma väder utan att servern skickar något. Det enda undantaget är regn som är startat från dashboarden. Fiskarna nappar precis som vanligt, men i regn är de värda mer (se Regnbonusen).
 
-- **Regn:** en skur på fyra minuter i sju dygn av tio (`REGNDAGAR`), alltid på dagen. Himlen blir grå, det blir ringar på vattnet och droppar i luften, både på kartan och i 3D-vyn.
-- **Norrsken:** varannan natt (`NORRNATTER`), men bara vid Fjällsjön. Det syns på himlen i 3D-vyn och speglas i vattnet.
+- **Regn:** ungefär 15 % av tiden, lika ofta på natten som på dagen, i skurar på ungefär sex minuter (`SKUR`). Tiden är delad i pass på 30 minuter, och i tre av fyra kommer en skur (`PASS`, `SKURAR`), i snitt var 40:e minut. Himlen blir grå, eller mörkblå på natten, det blir ringar på vattnet och droppar i luften, både på kartan och i 3D-vyn.
+- **Norrsken:** varannan natt (`NORRNATTER`), men bara vid Fjällsjön. Det syns på himlen i 3D-vyn och speglas i vattnet. Regnmoln skymmer det.
+- **Regn från dashboarden:** eventet Regn på sidan Event, för alla eller för en spelare, så länge man väljer. Det börjar synas efter några sekunder och slutar mjukt. Bonusen gäller precis som i en vanlig skur.
 - **Prova direkt:** `VADER.prova = { regn: 1 }` eller `{ norr: 1 }` i konsolen (norrsken behöver också `DYGN.prova = 0`), och `null` för vanligt väder igen. Test: `node test/vader.js`.
 - **Fåglarna på kartan** (`prototyp/liv.js`) är 3D-modeller fotograferade rakt uppifrån i varje läge av varje rörelse. Varje fågel har en plats, en riktning och en fart och styr sig själv. Svanfamiljer simmar runt med ungarna på rad, dyker med huvudet, putsar sig, flaxar och sover på natten, och den ena föräldern burrar upp sig när båten kommer nära. Svanflockar springer på vattnet, lyfter, flyger i plog och landar någon annanstans. Måsar kretsar, ligger på vattnet och följer efter båten. De är sällsynta med flit, så att de inte stör: ungefär en sjättedel av tiden syns det någon fågel. Hur ofta de kommer står i `OFTA` i `liv.js`. De är inte i vägen för båten och går inte att trycka på. Där finns också skuggor av moln.
 - **Ändra en fågel:** modellerna och rörelserna finns i `faglar/rita_faglar.py` (Blender). Den gör `prototyp/img/faglar.webp` och `prototyp/fagelark.js`. Test: `node test/liv.js`.
+
+## Regnbonusen
+
+Alla fiskar som fångas medan det regnar är värda 20 % mer (`BONUS` i `prototyp/regnbonus.js`), även bossar, sagofiskar och alla fiskar på samma kast.
+
+- Det räcker att det regnade när man kastade eller när fisken kom upp, så ingen missar bonusen för att skuren tog slut medan man väntade på napp.
+- Den läggs på när fisken är uppe (`ge()`, anropas i `bat.js`). `f.regn` på fisken är vad den hade varit värd utan regnet och finns bara på fiskar som är fångade i regn.
+- På fångstkortet räknas priset först upp till värdet utan regn. Sedan faller fyra droppar ner i prisrutan, och varje droppe höjer lappen bredvid ordet Värd med 5 % och lyfter priset en bit, tills det står +20 %. Pengahögen följer med, så dess final kommer efter den sista droppen. Trycker man på Behåll eller Sälj innan dess får man alltid hela värdet.
+- Dashboarden visar när det regnar nästa gång, och loggen vilka fiskar som är fångade i regn.
+- Ungefär en fisk av sju fångas i regn, så i längden ger bonusen ungefär 3 % mer pengar. Räkna utan: `REGN=0 node balans/simulera.js 15`. Test: `node test/regnbonus.js`.
 
 ## Pengahögen
 
@@ -205,10 +251,14 @@ Ett liveevent gäller för alla spelare under en bestämd tid, t.ex. båtrea, ex
 - Öppna spel hämtar schemat var femte minut och när man kommer tillbaka till spelet. Lägg därför in eventet minst en kvart i förväg.
 - Eventet börjar och slutar av sig självt. Gamla rader gör ingen skada, men kan tas bort.
 - `node test/live.js` kontrollerar schemat och körs innan spelet läggs ut, så ett skrivfel stoppas i stället för att eventet tyst uteblir.
-- `"visa": false` på en rad gör att eventet gäller utan att något syns i spelet. Sorterna utan styrka (`boss`, `guldfiske`, `diamantfiske`, `hajfri`) skrivs utan `procent`.
-- Det finns 40 sorter, till exempel fler fiskar per kast, mer betalt för fisken, snabbare napp, mer level och rea på en eller alla saker. Alla står i `TYPER` i `prototyp/live.js` med högsta tillåtna styrka. En ny sort ska också in i `EVENT` i `server/src/register.js` och `dashboard/sida.html`; `test/live.js` kontrollerar att de är lika.
+- `"visa": false` på en rad gör att eventet gäller utan att något syns i spelet. Sorterna utan styrka (`boss`, `regn`, `guldfiske`, `diamantfiske`, `hajfri`) skrivs utan `procent`.
+- Det finns 42 sorter, till exempel fler fiskar per kast, mer betalt för fisken, snabbare napp, mer level och rea på en eller alla saker. Alla står i `TYPER` i `prototyp/live.js` med högsta tillåtna styrka. En ny sort ska också in i `EVENT` i `server/src/register.js` och `dashboard/sida.html`; `test/live.js` kontrollerar att de är lika.
 - Event kan också startas från dashboarden (`dashboard/LASMIG.md`), för alla eller för en enda spelare, utan att något läggs ut. Då säger servern till de spel som är öppna direkt.
 - De negativa eventen är motsatser till de vanliga: mindre tur, långsammare napp, fler hajar, dyrare butik, långsammare båt. De startas på samma sätt, gäller bara en tid och tar aldrig bort något som spelaren har. Event för alla sparas inte i spelarnas sparade spel.
+
+### Sagofiske
+
+Eventet `sagofiske` gör det lättare att få en sagofisk på kroken (`LIVE.mer('saga')` i `slump()` i `prototyp/saga.js`). Styrkan är från början 400 %, alltså 5 gånger så stor chans: 1 på 200 per kast i stället för 1 på 1000. Kortet i spelet säger hur många gånger större chansen är. Den startas från dashboarden eller `live.json`, och är en av sorterna som kommer av sig själva varannan timme. Sagofisken som ibland ligger som boss på kartan har sin egen chans och påverkas inte.
 
 ### Slumpat event varannan timme
 
@@ -216,7 +266,7 @@ Varannan timme kommer ett slumpat event av sig självt, och det varar i en kvart
 
 - Alla spelare får samma event samtidigt. Det räknas ut ur klockan, som bossarna, så det fungerar även när servern inte går att nå.
 - Hur ofta, hur länge och vilka sorter med vilken styrka står i `AUTO` i `prototyp/live.js`. Bara sorterna i den listan kan komma av sig själva. Bossen är inte med, den har ett eget schema.
-- De 20 sorterna blandas som en kortlek: alla kommer en gång innan någon kommer igen, och aldrig samma två gånger i rad.
+- De 21 sorterna blandas som en kortlek: alla kommer en gång innan någon kommer igen, och aldrig samma två gånger i rad.
 - Den som inte har nytta av eventet, till exempel båtrea för den som har alla båtar, får ett annat event i stället.
 - Ett event från dashboarden eller `live.json` går före ett slumpat som ändrar samma sak, även om det är svagare. Då kommer ett annat slumpat event. Ändrar de olika saker gäller båda.
 

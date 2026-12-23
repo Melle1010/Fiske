@@ -1,22 +1,33 @@
 // Vädret (prototyp/vader.js): regn och norrsken räknas ut från klockan, lika för alla. Kör: node test/vader.js
 const assert = require('assert'); global.window = {}; global.localStorage = { getItem() { return null; }, setItem() {} };
 require('../prototyp/dygn.js'); require('../prototyp/vader.js');
-const V = window.VADER, D = window.DYGN, DAGAR = 3000, STEG = .1; let regndagar = 0, minuter = 0, natter = 0, hopp = 0;
+const V = window.VADER, D = window.DYGN, DAGAR = 3000, STEG = .1, SYNS = .05; let natter = 0, hopp = 0, fore = 0, nu = 0; const regn = [0, 0], tid = [0, 0], skurar = [];      // [dag, natt] i minuter
 for (let d = 20600; d < 20600 + DAGAR; d++) {
-  let r = 0, n = 0, fore = 0;
-  for (let m = 0; m < D.MINUTER; m += STEG) {
-    const x = V.regnVid(d, m), y = V.norrVid(d, m); assert(x >= 0 && x <= 1 && y >= 0 && y <= 1);
-    if (x > 0) { minuter += STEG; r = 1; assert(m < D.MINUTER - D.NATTEN, 'det regnar inte på natten'); } if (y > .3) { n = 1; assert(D.morkerVid(D.tidVid(m * 6e4)) > .4, 'norrsken bara när det är mörkt'); }
-    hopp = Math.max(hopp, Math.abs(x - fore)); fore = x;
+  let n = 0;
+  for (let i = 0; i < Math.round(D.MINUTER / STEG); i++) {
+    const m = i * STEG, x = V.regnVid(d, m), y = V.norrVid(d, m), natt = +(m >= D.MINUTER - D.NATTEN); assert(x >= 0 && x <= 1 && y >= 0 && y <= 1);
+    tid[natt] += STEG; if (x > SYNS) { regn[natt] += STEG; nu += STEG; } else if (nu) { skurar.push(nu); nu = 0; }
+    if (y > .3) { n = 1; assert(D.morkerVid(D.tidVid(m * 6e4)) > .4, 'norrsken bara när det är mörkt'); }
+    hopp = Math.max(hopp, Math.abs(x - fore)); fore = x;      // även från ett dygn till nästa
   }
-  assert.strictEqual(V.regnVid(d, 0), 0); assert.strictEqual(V.regnVid(d, D.MINUTER - .01), 0); regndagar += r; natter += n;
+  natter += n;
 }
-assert(Math.abs(regndagar / DAGAR - V.REGNDAGAR) < .03, `regn ${regndagar / DAGAR} av dygnen`); assert(Math.abs(natter / DAGAR - V.NORRNATTER) < .03, `norrsken ${natter / DAGAR} av nätterna`);
-assert(Math.abs(minuter / regndagar - V.SKUR) < .25, 'en skur är fyra minuter'); assert(hopp < .25, 'regnet kommer och går mjukt');
+// Melvin 2026-12-23: regn ungefär 15 % av tiden, även på natten, i skurar på ungefär sex minuter
+const andel = (regn[0] + regn[1]) / (tid[0] + tid[1]), snitt = skurar.reduce((a, b) => a + b, 0) / skurar.length;
+assert(Math.abs(andel - .15) < .01, `regn ${andel} av tiden`); assert(Math.abs(regn[0] / tid[0] - regn[1] / tid[1]) < .015, 'lika mycket på natten som på dagen'); assert(Math.abs(snitt - 6) < .2, `en skur är ${snitt} minuter`);
+assert(skurar.every(x => x > 4.4 && x < 7.6)); assert(Math.abs(natter / DAGAR - V.NORRNATTER) < .03, `norrsken ${natter / DAGAR} av nätterna`); assert(hopp < .25, 'regnet kommer och går mjukt');
 // samma väder fast telefonens klocka går några minuter fel, när servern har sagt vad den är
 const riktig = Date.now, svar = fel => { Date.now = () => T + fel; D.synka(T); Date.now = () => T + fel + 6000; T += 6000; const s = [V.regn, V.norr]; T -= 6000; return s; }; let T = 0, provade = 0;
 for (let i = 0; i < 400; i++) { T = 1.8e12 + i * 47 * 6e4; const a = svar(0), b = svar(7 * 6e4), c = svar(-11 * 6e4); for (const x of [b, c]) x.forEach((v, k) => assert(Math.abs(v - a[k]) < .03, `lika för alla: ${a} ${x}`)); if (a[0] > 0 || a[1] > 0) provade++; }
 Date.now = riktig; assert(provade > 40);
-// norrskenet syns bara vid Fjällsjön
-V.prova = { norr: 1 }; assert.strictEqual(V.norrPa(5900, 3100), 1); assert.strictEqual(V.norrPa(7000, 15600), 0); assert.strictEqual(V.norrPa(29700, 9200), 0);
-console.log(`Vädret fungerar. Regn i ${(regndagar / DAGAR * 100).toFixed(0)} % av dygnen, norrsken ${(natter / DAGAR * 100).toFixed(0)} % av nätterna`);
+// nasta() säger rätt minut när regnet börjar eller slutar (dashboarden)
+{ const klocka = Date.now; for (let i = 0; i < 60; i++) { T = 1.8e12 + i * 13 * 6e4; Date.now = () => T; D.synka(T); T += 6000; const nu = V.regnar, [r, min] = V.nasta(); assert.strictEqual(r, nu); T += (min - .1) * 6e4; assert.strictEqual(V.regnar, nu); T += .2 * 6e4; assert.strictEqual(V.regnar, !nu, 'regnet byter när det ska'); } Date.now = klocka; }
+// regn från dashboarden (eventet regn i live.js) börjar mjukt, håller på så länge det ska, slutar mjukt även när det avslutas i förtid, och räknas som regn
+{ const klocka = Date.now; T = 1.8e12; Date.now = () => T; D.synka(T); T += 6000;
+  while ((() => { const [r, min] = V.nasta(); return r || min < 12; })()) T += 6e4;      // tolv minuter utan någon egen skur
+  const start = T, e = { typ: { ger: 'regn' }, start, slut: start + 6 * 6e4 }, vid = min => { T = start + min * 6e4; return V.regn; }; window.LIVE = { aktiva: [e] };
+  assert.strictEqual(vid(0), 0); assert(vid(.2) > SYNS && V.regnar); assert.strictEqual(vid(1), 1); assert.strictEqual(vid(5), 1); assert(vid(5.7) < .8 && V.regn > 0); assert.strictEqual(vid(6), 0);
+  assert.strictEqual(vid(2), 1); window.LIVE.aktiva = []; assert(vid(2.2) > .5 && V.regn < 1, 'slutar mjukt'); assert.strictEqual(vid(3), 0); assert(!V.regnar); assert.deepStrictEqual(V.nasta([[0, 6]]).map(x => +(+x).toFixed(1)), [1, 6]); assert.deepStrictEqual(V.nasta([[2, 8]]).map(x => +(+x).toFixed(1)), [0, 2]); Date.now = klocka; delete window.LIVE; }
+// norrskenet syns bara vid Fjällsjön, och inte när det regnar
+V.prova = { norr: 1 }; assert.strictEqual(V.norrPa(5900, 3100), 1); assert.strictEqual(V.norrPa(7000, 15600), 0); assert.strictEqual(V.norrPa(29700, 9200), 0); V.prova = { norr: 1, regn: 1 }; assert.strictEqual(V.norrPa(5900, 3100), 0);
+console.log(`Vädret fungerar. Regn ${(andel * 100).toFixed(1)} % av tiden i skurar på ${snitt.toFixed(1)} minuter, norrsken ${(natter / DAGAR * 100).toFixed(0)} % av nätterna`);

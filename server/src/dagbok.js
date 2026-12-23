@@ -101,6 +101,7 @@ export class Dagbok {
       const [, sort, d] = r, f = d[0]; sist = r;
       if (sort === 'behall' || sort === 'fick') hink.set(f[6], f);
       else if (sort === 'salj') hink.delete(f[6]);
+      else if (sort === 'byte') { for (const x of d[4] || []) hink.delete(x[6]); hink.set(f[6], f); }      // fiskhandlaren tog d[4] och gav f
       else if (sort === 'saljalla') { hink.clear(); fler = [0, 0]; }
       else if (sort === 'tillakv') { hink.delete(f[6]); akv.set(f[6], f); }
       else if (sort === 'franakv') { akv.delete(f[6]); hink.set(f[6], f); }

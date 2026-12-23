@@ -445,12 +445,12 @@ window.Natur = { bygg3D(THREE, h) {
   const F = (r, g, b) => V3(r, g, b);
   const DAG = { sol: F(2.15, 1.98, 1.66), him: F(.50, .60, .74), mark: F(.20, .22, .13), dis: F(.70, .80, .90) }, SKYM = { sol: F(2.3, 1.02, .42), him: F(.42, .34, .40), mark: F(.14, .10, .09), dis: F(.88, .62, .50) }, NATT = { sol: F(.20, .29, .50), him: F(.050, .080, .165), mark: F(.012, .018, .034), dis: F(.13, .19, .33) };
   const bl = (ut, k, sk, mo) => ut.copy(DAG[k]).lerp(SKYM[k], sk).lerp(NATT[k], mo);
-  const RHIM = F(.44, .50, .58), RDIS = F(.50, .56, .62), NHIM = F(.040, .100, .150), NDIS = F(.085, .165, .265), tmpF = V3();      // under regnmolnen, och under norrskenet
+  const RHIM = F(.44, .50, .58), RDIS = F(.50, .56, .62), RHIMN = F(.050, .086, .172), RDISN = F(.105, .158, .265), NHIM = F(.040, .100, .150), NDIS = F(.085, .165, .265), tmpF = V3();      // under regnmolnen på dagen och natten, och under norrskenet
   // sk = skymning, mo = mörker (0-1), styrka = solens eller månens ljus, natt = det är månen som lyser, tid = klockslag, regn och norr = vädret (0-1)
   N.ljus = (sk, mo, styrka, natt, tid, regn = 0, norr = 0) => {
     G.uRegn.value = regn; G.uNorr.value = norr;
     bl(G.uSolF.value, 'sol', sk, natt ? 1 : 0).multiplyScalar(styrka); bl(G.uHimF.value, 'him', sk, mo); bl(G.uMarkF.value, 'mark', sk, mo); bl(G.uDisF.value, 'dis', sk, mo);
-    if (regn > 0) { const g = 1 - .8 * mo; G.uSolF.value.multiplyScalar(1 - .9 * regn); G.uHimF.value.lerp(tmpF.copy(RHIM).multiplyScalar(g), regn); G.uDisF.value.lerp(tmpF.copy(RDIS).multiplyScalar(g), regn); }
+    if (regn > 0) { G.uSolF.value.multiplyScalar(1 - .9 * regn); G.uHimF.value.lerp(tmpF.copy(RHIM).lerp(RHIMN, mo), regn); G.uDisF.value.lerp(tmpF.copy(RDIS).lerp(RDISN, mo), regn); }
     if (norr > 0) { G.uHimF.value.lerp(NHIM, norr * mo); G.uDisF.value.lerp(NDIS, norr * mo); }
     // dimman är tätast strax efter soluppgången
     G.uDim.value = .0008 + .030 * sstep(4, 5.6, tid) * (1 - sstep(6.4, 9, tid)) + .006 * mo + .004 * sk + .0062 * regn;

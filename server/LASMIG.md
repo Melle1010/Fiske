@@ -111,7 +111,7 @@ ger tillbaka exakt det. Inget annat går att ta bort: `gava()` stoppar resten, o
 
 Spelet talar om vad det klarar (`kan` i `{ jag }`, `KAN` i `../prototyp/gavor.js`). En gåva som den versionen inte förstår, se `NYARE` i `src/register.js`,
 ligger kvar tills spelaren har laddat om till en nyare. Kommer det en ny sorts gåva: höj `KAN` och lägg till sorten i `NYARE`.
-En boss till en enda spelare kräver 4, en boss med nivå 6 och en sagofisk som boss 10 (`attGe`).
+Regn till en enda spelare kräver 13 och Sagofiske 14 (`NYA_EVENT`), en boss till en enda spelare 4, en boss med nivå 6 och en sagofisk som boss 10 (`attGe`).
 
 **Liveevent för alla** ligger i `val.event` och skickas till alla spel när de ansluter och när något ändras:
 `{ event: [[id, typ, procent, visa 1/0, börjar om (s), slutar om (s) eller null, {boss, niva, omrade}]] }` (det sista bara för bossar). Listan ersätter den förra. Tiderna är sekunder från nu, eftersom

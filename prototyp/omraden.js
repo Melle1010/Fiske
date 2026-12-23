@@ -11,13 +11,13 @@ if (!B || !SPEL || !scen || !cv) return;
 // fran = området man kommer ifrån; spärren ritas där gränsen mellan områdena går över vattnet.
 const OMR = [
   { id: 'hemsjon', namn: 'Hemsjön' },
-  { id: 'skogstjarnen', fran: 'hemsjon', namn: 'Skogstjärnen', arter: 5, kr: 250 },
-  { id: 'storsjon', fran: 'hemsjon', namn: 'Storsjön', arter: 10, kr: 2000 },
-  { id: 'myrtjarnen', fran: 'storsjon', namn: 'Myrtjärnen', arter: 18, kr: 8000 },
-  { id: 'langsjon', fran: 'storsjon', namn: 'Långsjön', arter: 24, kr: 20000, bat: 'plast' },
-  { id: 'fjallsjon', fran: 'langsjon', namn: 'Fjällsjön', arter: 32, kr: 60000, bat: 'alu' },
-  { id: 'skargarden', fran: 'storsjon', namn: 'Skärgården', arter: 38, kr: 120000, bat: 'alu' },
-  { id: 'havet', fran: 'skargarden', namn: 'Havet', boj: true, arter: 55, kr: 390000, bat: 'snabb' },
+  { id: 'skogstjarnen', fran: 'hemsjon', namn: 'Skogstjärnen', arter: 5, kr: 200 },
+  { id: 'storsjon', fran: 'hemsjon', namn: 'Storsjön', arter: 10, kr: 1400 },
+  { id: 'myrtjarnen', fran: 'storsjon', namn: 'Myrtjärnen', arter: 18, kr: 5500 },
+  { id: 'langsjon', fran: 'storsjon', namn: 'Långsjön', arter: 24, kr: 14000, bat: 'plast' },
+  { id: 'fjallsjon', fran: 'langsjon', namn: 'Fjällsjön', arter: 32, kr: 42000, bat: 'alu' },
+  { id: 'skargarden', fran: 'storsjon', namn: 'Skärgården', arter: 38, kr: 90000, bat: 'alu' },
+  { id: 'havet', fran: 'skargarden', namn: 'Havet', boj: true, arter: 55, kr: 300000, bat: 'snabb' },
 ];
 if (window.VARLD && window.VARLD.data.omraden) OMR.splice(0, OMR.length, ...window.VARLD.data.omraden.map(o => ({ id: o.id, namn: o.namn, ...o.lasUpp })));      // en annan värld (varld.js)
 const NARA = 430;         // så nära spärren båten ska vara för att kortet ska visas av sig självt

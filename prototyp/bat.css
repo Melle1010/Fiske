@@ -77,17 +77,9 @@ body.fritt .bat-kasta.napp{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 2
 .annan-namn small:empty{display:none}
 .annan-namn.borta{opacity:0}
 
-/* handen som visar en ny spelare hur man gör (hand.js) */
-.visahand{position:fixed;left:0;top:0;z-index:21;width:0;height:0;opacity:0;pointer-events:none;transition:opacity .35s}
-.visahand.syns{opacity:1}
-.visahand:not(.syns) *{animation:none!important}
-.visahand i{position:absolute;left:-60px;top:-60px;width:120px;height:120px;border:5px solid #fff;border-radius:50%;opacity:0;animation:handRing 1.8s ease-out infinite}
-.visahand i+i{animation-delay:.28s}
-.visahand svg{position:absolute;left:-19px;top:-8px;width:96px;height:auto;transform-origin:20% 8%;animation:handTryck 1.8s ease-in-out infinite}
-.visahand.vand svg{left:auto;right:-19px;animation-name:handTryckVand;transform-origin:80% 8%}
-.visahand.lag svg{width:78px}
-.visahand.lag i{left:-45px;top:-45px;width:90px;height:90px}
-@keyframes handTryck{0%,100%{transform:translate(12px,16px)}22%{transform:translate(0,0) scale(.93)}38%{transform:translate(0,0) scale(.93)}62%{transform:translate(12px,16px)}}
-@keyframes handTryckVand{0%,100%{transform:translate(-12px,16px) scaleX(-1)}22%{transform:translate(0,0) scale(-.93,.93)}38%{transform:translate(0,0) scale(-.93,.93)}62%{transform:translate(-12px,16px) scaleX(-1)}}
-@keyframes handRing{0%,18%{transform:scale(.15);opacity:0}24%{opacity:.95}70%,100%{transform:scale(1);opacity:0}}
-@media (prefers-reduced-motion:reduce){.visahand *{animation:none!important}.visahand i{opacity:.7;transform:scale(.5)}.visahand.vand svg{transform:scaleX(-1)}}
+/* handen som visar en ny spelare hur man gör (hand.js, som också sköter rörelsen och storleken). Elementet ligger i fingertoppen */
+.visahand{position:fixed;left:0;top:0;z-index:21;width:0;height:0;opacity:0;pointer-events:none;transition:opacity .22s}
+.visahand.syns{opacity:1;transition-duration:.45s}
+.visahand img{position:absolute;max-width:none}
+.visahand i{position:absolute;left:calc(var(--ring)/-2);top:calc(var(--ring)/-2);width:var(--ring);height:var(--ring);border:3px solid #fff;border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,255,0) 55%,rgba(255,255,255,.28));box-shadow:0 0 8px rgba(4,22,42,.25);opacity:0}
+@media (prefers-reduced-motion:reduce){.visahand i:first-child{opacity:.8;transform:scale(.6)}}

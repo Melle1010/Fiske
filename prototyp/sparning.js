@@ -3,14 +3,18 @@
 // REGLER när spelet ändras (test/sparfiler.js kontrollerar dem innan spelet läggs ut):
 //   * Byt aldrig namn på NYCKEL och ta aldrig bort eller byt namn på ett id (arter, varianter, spön, beten, båtar, områden).
 //   * Nya fält i S måste klara att de saknas i gamla sparade spel.
+// Melvin kan låta en spelare börja om från noll i sin dashboard (borjaOm). Då läggs det gamla spelet undan i FORE, så att det går att ta tillbaka.
 // Går det sparade spelet inte att läsa används säkerhetskopian från förra starten. Det trasiga sparas undan, inget raderas.
 //
 // Världarna (varld.js): EGET är det som är eget för varje värld. I webbläsaren ligger Nordens överst, precis som innan det fanns fler världar, och
 // de andras i varldar: { amazonas: { pengar, idx, ... } }. varld = den man är i. När spelet läses in byter de plats, så att den värld man är i alltid
 // ligger överst i S, och Norden i S.varldar.norden medan man är borta. Då behöver ingen annan fil veta om det. En äldre version av spelet ser bara Norden.
 (() => {
-const NYCKEL = 'fiske-prototyp-v1', KOPIA = NYCKEL + '-kopia', TRASIG = NYCKEL + '-trasig';
-const EGET = ['pengar', 'hink', 'undanlagda', 'idx', 'kombo', 'uid', 'totKg', 'akv', 'akvKassa', 'akvTid', 'akvTjanat', 'utr', 'spo', 'bete', 'omraden', 'pokaler', 'batPlats', 'saga', 'sagaNu', 'nasta', 'nastaHaj', 'tagna', 'torka', 'twist'];
+const NYCKEL = 'fiske-prototyp-v1', KOPIA = NYCKEL + '-kopia', TRASIG = NYCKEL + '-trasig', FORE = NYCKEL + '-fore';
+const EGET = ['pengar', 'hink', 'undanlagda', 'idx', 'kombo', 'uid', 'totKg', 'akv', 'akvKassa', 'akvTid', 'akvTjanat', 'utr', 'spo', 'bete', 'omraden', 'pokaler', 'batPlats', 'saga', 'sagaNu', 'nasta', 'nastaHaj', 'tagna', 'torka', 'twist', 'balans', 'otur'];
+const MED = ['fiske-platser', 'fiske-kuster', 'fiske-boss'];      // det spelaren har fiskat upp på kartan ligger för sig, men hör till spelet: det börjar också om
+// samma sak i de andra världarna: fiske-platser-amazonas och så vidare (VARLD.nyckel). delar = det undanlagda spelet, som kan ha andra
+const medAlla = (delar = {}) => [...new Set([...MED, ...Object.keys(localStorage), ...Object.keys(delar)])].filter(k => MED.some(m => k === m || k.startsWith(m + '-')));
 const arObjekt = x => !!x && typeof x === 'object' && !Array.isArray(x);
 const tal = (x, std) => typeof x === 'number' && isFinite(x) ? x : std;
 
@@ -51,6 +55,8 @@ function reparera(s, kand) {
   s.uid = nasta;
   if (s.akvKassa !== undefined) s.akvKassa = Math.max(0, tal(s.akvKassa, 0));
   if (s.totKg !== undefined) s.totKg = tal(s.totKg, 0);
+  if (s.otur !== undefined) s.otur = Math.max(0, tal(s.otur, 0));   // sallsynt.js
+  for (const k of ['bytesTid', 'bytesVila']) if (s[k] !== undefined) s[k] = Math.max(0, tal(s[k], 0));   // när det senaste bytet med fiskhandlaren gjordes, och hur länge han vilar (bytesregler.js)
   if (s.pokaler !== undefined && !arObjekt(s.pokaler)) delete s.pokaler;   // samlingar.js räknar ut dem igen från indexet
   for (const k of ['batstil', 'batUpp', 'batMott']) if (s[k] !== undefined && !arObjekt(s[k])) delete s[k];   // båtens utseende (batstil.js): då ser båten ut som vanligt
   // båtens plats (bat.js): saknas eller är trasig den börjar båten i Hemsjön
@@ -145,5 +151,28 @@ if (typeof document !== 'undefined') document.addEventListener('visibilitychange
 // Sparar och laddar om spelet till en ny version (uppdatering.js). Har ett annat fönster spelat vidare är det dess sparade spel som gäller.
 function laddaOm(S) { if (kollaAnnatFonster()) return; spara(S); location.reload(); }
 
-window.SPARNING = { NYCKEL, KOPIA, TRASIG, EGET, ladda, spara, reparera, tolka, laddaOm, varldNu, lyftFram, packa, bytVarld };
+// ---------------- börja om från noll (dashboarden, gavor.js) ----------------
+// Byter det sparade spelet mot ett annat och laddar om. Det som var läggs undan i FORE. false = det gick inte, och då är inget ändrat.
+function byt(S, delar) {
+  if (kollaAnnatFonster()) return false;
+  let forra = null;
+  try {
+    forra = localStorage.getItem(FORE); const nu = { [NYCKEL]: packa(S) }; for (const k of medAlla()) nu[k] = localStorage.getItem(k);
+    localStorage.removeItem(KOPIA);      // ger plats. Den skrivs igen när spelet startar
+    localStorage.setItem(FORE, JSON.stringify({ t: Date.now(), level: window.PROFIL ? window.PROFIL.level : 0, delar: nu })); localStorage.setItem(NYCKEL, delar[NYCKEL]);
+  } catch (e) { try { if (forra === null) localStorage.removeItem(FORE); else localStorage.setItem(FORE, forra); } catch (e2) {} return false; }
+  for (const k of medAlla(delar)) try { if (typeof delar[k] === 'string') localStorage.setItem(k, delar[k]); else localStorage.removeItem(k); } catch (e) {}
+  last = true; location.reload(); return true;
+}
+const undanlagt = () => { try { const f = tolka(localStorage.getItem(FORE)); return f && arObjekt(f.delar) && tolka(f.delar[NYCKEL]) ? f : null; } catch (e) { return null; } };
+// Allt börjar om. Bara spelarens nummer, gåvorna som redan har kommit fram (S.fatt) och namnet om det ska vara kvar följer med.
+const borjaOm = (S, medNamn) => byt(S, { [NYCKEL]: JSON.stringify({ fatt: S.fatt, profil: { id: S.profil.id, ...(medNamn && { namn: S.profil.namn }) } }) });
+// Spelet som las undan kommer tillbaka, och det som var nu läggs undan i stället. true också när det inte finns något att ta tillbaka.
+function taTillbaka(S) {
+  const f = undanlagt(); if (!f) return true;
+  const s = tolka(f.delar[NYCKEL]); s.fatt = [...new Set([...(Array.isArray(s.fatt) ? s.fatt : []), ...S.fatt])].slice(-200);
+  return byt(S, { ...f.delar, [NYCKEL]: JSON.stringify(s) });
+}
+
+window.SPARNING = { NYCKEL, KOPIA, TRASIG, ladda, spara, reparera, tolka, laddaOm, EGET, varldNu, lyftFram, packa, bytVarld, FORE, borjaOm, taTillbaka, undanlagt, get last() { return last; } };
 })();

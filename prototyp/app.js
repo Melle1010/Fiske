@@ -84,6 +84,7 @@ const NIVAER = [
 // Läses och skrivs av sparning.js, som ser till att gamla sparade spel fungerar efter uppdateringar.
 const kandFisk = f => !!(SP[f.sp] && ST[f.storlek] && UT[f.look] && UR[f.orig]);
 let S = SPARNING.ladda({ pengar: 0, hink: [], idx: {}, kombo: {}, tur: false, uid: 1 }, kandFisk);
+if (window.Sallsynt) window.Sallsynt.start(S);   // nya spel har den nya balansen, gamla sparade spel behåller sina chanser (sallsynt.js)
 S.tur = false;   // turläget fanns bara i den borttagna Testa-fliken; stäng av det i gamla sparade spel
 const spara = () => SPARNING.spara(S);
 const dagbok = (sort, ...data) => { if (window.Dagbok) window.Dagbok.skriv(sort, ...data.map(x => x && x.sp ? window.Dagbok.fisk(x) : x)); };      // det som händer skrivs ner (dagbok.js)
@@ -261,9 +262,10 @@ function valjModif(lista, faktor, tur) {
 }
 // Kustområden (kuster.js): med chansen andel får fisken områdets egenskap (nu = det som lottades som vanligt), men bara om den är finare.
 // Området kan alltså aldrig göra en fisk sämre.
-function lyft(kust, grupp, lista, nu, faktor) {
-  if (!kust || kust.grupp !== grupp || Math.random() >= kust.andel) return nu;
-  const ny = valjVar(lista.filter(x => kust.ger.includes(x.id)), 'p', faktor); return ny.m > nu.m ? ny : nu;
+function lyft(kust, grupp, lista, nu, faktor, chans = () => 1) {
+  if (!kust || kust.grupp !== grupp) return nu;
+  const kan = lista.filter(x => kust.ger.includes(x.id)); if (Math.random() >= kust.andel * Math.sqrt(chans(kan[0].r))) return nu;      // också ovanligare i början, men inte lika mycket
+  const ny = valjVar(kan, 'p', faktor); return ny.m > nu.m ? ny : nu;
 }
 // Skydd mot otur i de nya världarna: har man fiskat länge utan en ny art blir de man saknar vanligare och vanligare, tills en kommer.
 // S.torka = så många kast sedan den senaste nya arten. Börjar efter ungefär tre kvarts fiske. Syns inte i spelet. I Norden är det som det alltid har varit.
@@ -272,29 +274,30 @@ const otur = () => VARLD.hemma ? 1 : 1 + Math.max(0, (S.torka || 0) - 160) / 26;
 function rollCatch(omrade, spo, bete, plats) {
   const om = omrade && typeof omrade === 'object' ? omrade : OMRADEN[omrade];
   const sp = hamta(SPON, spo, 'start'), bt = hamta(BETEN, bete, 'mask'), pl = plats || {};
-  const tur = (S.tur ? 20 : 1) * (sp.tur || 1) * (bt.tur || 1) * (pl.tur || 1) * (window.LIVE ? window.LIVE.tur() : 1);   // LIVE = liveevent med extra tur
-  const ev = vad => window.LIVE ? window.LIVE.mer(vad) : 1, ovanlig = x => x.r && x.r !== 'vanlig', sallsynt = x => ovanlig(x) ? tur : 1;      // ev = övriga liveevent
+  const utr = (sp.tur || 1) * (bt.tur || 1), Sa = window.Sallsynt, chans = Sa ? Sa.chans(utr, Sa.gammal(S)) : () => 1;      // i början är det fina mycket ovanligare (sallsynt.js)
+  const tur = (S.tur ? 20 : 1) * utr * (pl.tur || 1) * (window.LIVE ? window.LIVE.tur() : 1) * (Sa ? Sa.otur(S.otur) : 1);   // LIVE = liveevent med extra tur
+  const ev = vad => window.LIVE ? window.LIVE.mer(vad) : 1, ovanlig = x => x.r && x.r !== 'vanlig', sallsynt = x => ovanlig(x) ? tur * chans(x.r) : 1;      // ev = övriga liveevent
   // art: områdets arter (eller alla), viktat efter artens sällsynthet, områdets vikt och betet
   const bv = id => bt.arter && bt.arter[id] || 1;
   const dygn = window.DYGN && om && om.lista && om.lista.length ? window.DYGN.vikt(om.lista) : () => 1;      // olika fiskar är vanliga olika tider på dygnet (dygn.js)
   let kandidater;
   if (om && om.lista) kandidater = om.lista.filter(x => x.art && SP[x.art.id])   // från kartan: [{ art, r, vikt }] med chansen just där
-    .map(x => ({ id: x.art.id, p: x.vikt * bv(x.art.id) * dygn(x.art.id), r: x.r === 'v' ? 'vanlig' : 'x' }));
+    .map(x => ({ id: x.art.id, p: x.vikt * bv(x.art.id) * dygn(x.art.id), r: x.r === 'v' ? 'vanlig' : x.r }));
   else {
     const pool = om && om.arter ? Object.keys(om.arter).filter(id => SP[id]) : ARTER.map(a => a.id);
-    kandidater = pool.map(id => ({ id, p: ART_RAR[SP[id].r].w * (om && om.arter ? om.arter[id] : 1) * bv(id), r: SP[id].r === 'v' ? 'vanlig' : 'x' }));
+    kandidater = pool.map(id => ({ id, p: ART_RAR[SP[id].r].w * (om && om.arter ? om.arter[id] : 1) * bv(id), r: SP[id].r === 'v' ? 'vanlig' : SP[id].r }));
   }
   const vald = S.nasta && S.nasta[0] && !SP[S.nasta[0].sp]?.saga && S.nasta.shift(), kommande = vald && kandFisk(vald) ? skapaFisk(vald.sp, vald.storlek, vald.look, vald.orig) : null;      // Melvin har bestämt nästa fångst (gavor.js)
-  if (!kandidater.length) kandidater = ARTER.map(a => ({ id: a.id, p: ART_RAR[a.r].w, r: a.r === 'v' ? 'vanlig' : 'x' }));
+  if (!kandidater.length) kandidater = ARTER.map(a => ({ id: a.id, p: ART_RAR[a.r].w, r: a.r === 'v' ? 'vanlig' : a.r }));
   const tw = window.TWIST && window.TWIST.vikt ? window.TWIST.vikt(om) : () => 1;      // världens eget påhitt, t.ex. laxvandringen (varldar/<id>/twist.js)
   const art = valjVar(kandidater, 'p', x => sallsynt(x) * (ovanlig(x) ? ev('art') : 1) * (S.idx[x.id] ? 1 : ev('nyart') * otur()) * tw(x.id));
   const stor = (sp.storlek || 1) * (bt.storlek || 1) * (pl.storlek || 1) * ev('storlek'), variant = x => sallsynt(x) * (ovanlig(x) ? ev('variant') : 1);
-  const storre = x => sallsynt(x) * (x.m > 1 ? stor : x.m < 1 ? 1 / stor : 1), st = lyft(pl.kust, 'storlek', STORLEK, valjModif(STORLEK, storre, tur), storre);
-  const ut = lyft(pl.kust, 'look', UTSEENDE, valjModif(UTSEENDE, variant, tur), variant);
+  const storre = x => sallsynt(x) * (x.m > 1 ? stor : x.m < 1 ? 1 / stor : 1), st = lyft(pl.kust, 'storlek', STORLEK, valjModif(STORLEK, storre, tur), storre, chans);
+  const ut = lyft(pl.kust, 'look', UTSEENDE, valjModif(UTSEENDE, variant, tur), variant, chans);
   let ur = valjModif(URSPRUNG, x => variant(x) * (window.DYGN ? window.DYGN.ursprung(x.id) : 1), tur);
   const harKunglig = S.idx[art.id]?.orig?.kunglig;
   if (ur.id === 'kunglig' && harKunglig) ur = UR.vanlig; // en kunglig per art
-  const lyftUr = lyft(pl.kust, 'orig', URSPRUNG, ur, variant); if (lyftUr.id !== 'kunglig' || !harKunglig) ur = lyftUr;
+  const lyftUr = lyft(pl.kust, 'orig', URSPRUNG, ur, variant, chans); if (lyftUr.id !== 'kunglig' || !harKunglig) ur = lyftUr;
   const f = kommande || skapaFisk(art.id, st.id, ut.id, ur.id);
   if (om && om.varde && om.varde !== 1) f.pris = Math.max(1, Math.round(f.pris * om.varde));   // fiskar längre bort är värda mer (karta.js varde)
   if (ev('pris') !== 1) f.pris = Math.max(1, Math.round(f.pris * ev('pris')));
@@ -319,6 +322,7 @@ const vantetid = (spo, bete, plats) => (2.5 + Math.random() * 4.5) / ((hamta(SPO
 // bästa sättet att tjäna pengar. Snittet är ungefär åtta minuters fiske på samma level (balans/simulera.js räknar med samma siffror).
 // Leveln är den man har nått i världen man är i (varldslevel i profil.js), annars vore en enda boss värd mer än all utrustning när man börjar om i en ny värld.
 const BOSS_SNITT = level => 400 + 40 * level + 6.5 * level * level;
+const PER_MINUT = level => BOSS_SNITT(level) / 16;      // ungefär så mycket fångar man fisk för på en minut på den leveln, från början till slut i ett nytt spel (simulerat). Fiskhandlarens vila räknas ut från det
 const BOSS_SPRIDNING = .8;                     // 0 = alltid snittet. 0,8 ger hälften av snittet eller mindre var tredje gång, och minst det dubbla var tionde
 const BOSS_TUR = slump => Math.max(.2, Math.min(6, Math.exp(BOSS_SPRIDNING * Math.sqrt(-2 * Math.log(1 - slump())) * Math.cos(2 * Math.PI * slump()) - BOSS_SPRIDNING ** 2 / 2)));   // 1 i snitt
 // etiketterna följer värdet: finare ju mer den är värd, och de finaste bara när man har tur (talet är den tur som krävs)
@@ -359,7 +363,7 @@ function niva(f) {
   if (ar === 'l') n = Math.max(n, 4); else if (ar === 'm') n = Math.max(n, 2);
   return n;
 }
-function registrera(f, fick) {      // fick = från dashboarden, inte från kroken
+function registrera(f, fick) {      // fick = från dashboarden ('byte' = från fiskhandlaren), inte från kroken
   const xpMer = window.LIVE && window.PROFIL ? window.LIVE.mer('xp') - 1 : 0, xpFore = xpMer && window.PROFIL.xp;      // liveevent med mer eller mindre xp
   if (SP[f.sp].saga) return registreraSaga(f, xpMer, xpFore, fick);
   const e = S.idx[f.sp] || (S.idx[f.sp] = { antal: 0, tyngst: 0, bast: 0, forst: Date.now(), storlek: {}, look: {}, orig: {}, bastF: null });
@@ -369,6 +373,7 @@ function registrera(f, fick) {      // fick = från dashboarden, inte från krok
   if (!nya.art && f.kg > e.tyngst) nya.rekord = e.tyngst;      // den tyngsta av arten hittills: det gamla rekordet visas på fångstkortet
   if (f.kg > e.tyngst) { e.tyngst = f.kg; e.tyngstF = { storlek: f.storlek, look: f.look, orig: f.orig }; }
   S.totKg = (S.totKg || 0) + f.kg;
+  if (!fick && !f.boss) S.otur = niva(f) >= 2 ? 0 : (S.otur || 0) + 1;      // så många fiskar i rad utan något sällsynt (sallsynt.js)
   if (f.pris > e.bast) { e.bast = f.pris; e.bastF = { sp: f.sp, storlek: f.storlek, look: f.look, orig: f.orig }; }
   S.torka = nya.art ? 0 : (S.torka || 0) + (fick ? 0 : 1);
   if (nya.art && window.Samlingar) window.Samlingar.kolla();      // var det sjöns sista art? Den firas efter fångstkortet (fanga)
@@ -408,6 +413,18 @@ async function fanga(f) {
     if (n >= 4 && !f.boss && !saga) await forvantan(n);             // efter en boss vet man redan vad som kommer
     if (nya.art && !saga) await nyArt(f);
     await visaFangst(f, n, nya);
+    if (window.Samlingar) await window.Samlingar.fira();
+  } finally { upptagen = false; ritaAllt(); }
+}
+
+// en fisk från fiskhandlaren (byte.js). Den ligger redan i hinken och är räknad i indexet, så kortet visar den bara. scen = animationen före kortet
+// f = null: han ville inte byta, och då finns det inget kort att visa
+async function bytt(f, nya, scen) {
+  if (upptagen) return; upptagen = true;
+  try {
+    await scen(); if (!f) return;
+    if (nya.art) await nyArt(f);
+    await visaFangst(f, niva(f), nya, true);
     if (window.Samlingar) await window.Samlingar.fira();
   } finally { upptagen = false; ritaAllt(); }
 }
@@ -500,8 +517,9 @@ function nyArt(f) {
 
 // "Din största gös hittills!". Artnamn med flera ord (svart smörbult) och sagofiskar går inte att böja, där står bara att det är ett rekord
 const rekordText = f => SP[f.sp].saga || SP[f.sp].namn.includes(' ') ? 'Din största hittills!' : `Din största ${esc(SP[f.sp].namn.toLowerCase())} hittills!`;
-async function visaFangst(f, n, nya) {
-  const sp = SP[f.sp], bonus = arBonus(f), niv = sp.saga ? { n: 'SAGOFISK!', c: NIVAER[6].c } : bossen(f) ? { n: f.bossNiva > 1 ? `NIVÅ ${f.bossNiva}-BOSS FÅNGAD!` : 'BOSSEN ÄR FÅNGAD!', c: NIVAER[n].c } : bonus ? { n: 'NÄSTAN OMÖJLIG!!!', c: NIVAER[6].c } : NIVAER[n];
+const BYTT = ['Vanligt byte', 'Ovanligt byte!', 'Sällsynt byte!', 'Mycket sällsynt!', 'EPISKT BYTE!', 'LEGENDARISKT!', 'JACKPOTT!!!'];
+async function visaFangst(f, n, nya, byte) {      // byte = fisken kommer från fiskhandlaren och ligger redan i hinken
+  const sp = SP[f.sp], bonus = arBonus(f), niv = byte ? { n: BYTT[n], c: NIVAER[n].c } : sp.saga ? { n: 'SAGOFISK!', c: NIVAER[6].c } : bossen(f) ? { n: f.bossNiva > 1 ? `NIVÅ ${f.bossNiva}-BOSS FÅNGAD!` : 'BOSSEN ÄR FÅNGAD!', c: NIVAER[n].c } : bonus ? { n: 'NÄSTAN OMÖJLIG!!!', c: NIVAER[6].c } : NIVAER[n];
   const el = document.createElement('div');
   el.className = 'skym fangst-skym' + (n >= 5 ? ' mork' : '');
   LJ.kort();
@@ -524,7 +542,10 @@ async function visaFangst(f, n, nya) {
     </div></div>`;
   $('#lager').appendChild(el);
   const kort = el.querySelector('.fangst');
+  // den som trycker sig snabbt förbi fiskhandlaren ska inte råka sälja fisken med sista trycket
+  if (byte) { const kn = el.querySelector('.knappar'); kn.style.pointerEvents = 'none'; setTimeout(() => { kn.style.pointerEvents = ''; }, 700); }
   passa(el, kort, el.querySelector('.fv'));
+  const regn = window.Regnbonus ? window.Regnbonus.folj(el, f) : null;      // fångad i regn: 20 % mer värd, och dropparna som visar det (regnbonus.js)
   if (window.Varde) window.Varde.folj(el, f.pris);   // extra animation efter vad fisken är värd (varde.js)
   if (sagans) { await sagaInkomst(kort, el, sagans); firaSaga(el.querySelector('.fv'), sagans); }
   else {
@@ -538,7 +559,7 @@ async function visaFangst(f, n, nya) {
     if (nya.art) { LJ.nyart(); burst(x, y, 40, { farger: ['#f2b630', '#fff1a8', '#ffffff'], form: 'stjarna', fart: 7, g: 0.05, st: 8, liv: 60 }); }
     else { LJ.nykombo(); burst(x, y, 20, { farger: ['#c9a0ff', '#ffffff'], form: 'stjarna', fart: 5, g: 0.04, st: 6, liv: 50 }); }
   }, 650);
-  const visaPris = raknaPris(el.querySelector('.vtal'), f.pris);
+  const visaPris = raknaPris(el.querySelector('.vtal'), f.pris, regn);
   if (f.storlek === 'astronomisk' || f.storlek === 'galaktisk') { setTimeout(() => skaka(3), 300); }
   return new Promise(res => {
     let valt = false;      // bara det första trycket räknas: kortet ligger kvar en stund medan det flyger till hinken
@@ -548,7 +569,7 @@ async function visaFangst(f, n, nya) {
       if (valt) return; valt = true;
       if (sp.saga) window.Saga.klar();         // nu är den fångad på riktigt
       LJ.behall();
-      S.hink.unshift(f); spara(); dagbok('behall', f);
+      if (!byte) { S.hink.unshift(f); spara(); dagbok('behall', f); }
       await visaPris();
       const flik = document.querySelector('[data-v=hinken]');
       const r1 = kort.getBoundingClientRect(), r2 = flik.getBoundingClientRect();
@@ -560,7 +581,8 @@ async function visaFangst(f, n, nya) {
     el.querySelector('[data-a=salj]').onclick = async e => {
       if (valt) return; valt = true;
       if (sp.saga) window.Saga.klar();
-      const knapp = e.currentTarget, mynten = betala(f.pris); dagbok('salj', f, 'kort');
+      if (byte) S.hink = S.hink.filter(x => x.uid !== f.uid);
+      const knapp = e.currentTarget, mynten = betala(f.pris); dagbok('salj', f, byte ? 'byte' : 'kort');
       await visaPris();
       mynten(knapp);
       el.remove(); ritaAllt(); res();
@@ -609,41 +631,56 @@ function rakneverk(tal, fran, till, ms, mjuk = 2) {
 }
 // Räknar upp priset hopp för hopp. Pauserna mellan hoppen krymper exponentiellt, så det går fortare och fortare. Knapparna går att
 // trycka på hela tiden: funktionen som kommer tillbaka rusar till hela priset och är klar när man har hunnit läsa det.
-function raknaPris(tal, pris) {
-  const steg = prisSteg(pris), sist = steg.length - 1, lugn = reducera.matches;
+// regn (regnbonus.js): fisken är fångad i regn. Då går hoppen till vad den hade varit värd utan regnet, och sedan lyfter dropparna priset resten av vägen.
+function raknaPris(tal, pris, regn) {
+  const utan = regn ? regn.grund : pris, steg = prisSteg(utan), sist = steg.length - 1, lugn = reducera.matches;
   let av = false, tickat = 0;
   const skala = s => { if (!lugn) tal.style.transform = `scale(${s})`; };
   tal.setAttribute('role', 'img'); tal.setAttribute('aria-label', kr(pris));      // skärmläsare får hela priset i stället för hjulen
   // ju högre pris, desto större blir siffran till slut, men aldrig så stor att den når ordet "Värd" eller går utanför rutan,
-  // inte ens i studsen när ett hopp landar. Hjulen syns från 13 till 87 % av radens höjd och växer från 48 % (fx.css)
+  // inte ens i studsen när ett hopp landar. Hjulen syns från 13 till 87 % av radens höjd och växer från 48 % (fx.css).
+  // Med regnbonusen står en lapp bredvid ordet, och den når lite längre ner
   rakneverk(tal, pris, pris, 0);
   const ruta = tal.parentElement.getBoundingClientRect(), bredd = tal.getBoundingClientRect().width;
   if (bredd > ruta.width - 12) tal.style.fontSize = parseFloat(getComputedStyle(tal).fontSize) * (ruta.width - 12) / bredd + 'px';      // miljoner på en smal telefon
   const r = tal.getBoundingClientRect(), ord = tal.parentElement.querySelector('small').getBoundingClientRect();
   rakneverk(tal, 0, 0, 0);
-  const y = r.top + r.height * .48, ryms = Math.min((ruta.width - 12) / r.width, (y - ord.bottom + ord.height * .26 - 3) / (r.height * .35), (ruta.bottom - 3 - y) / (r.height * .39));
+  const y = r.top + r.height * .48, ryms = Math.min((ruta.width - 12) / r.width, (y - ord.bottom + ord.height * (regn ? .1 : .26) - 3) / (r.height * .35), (ruta.bottom - 3 - y) / (r.height * .39));
   const topp = Math.max(1, Math.min(ryms / 1.14, 1 + Math.min(1.3, Math.max(.08, Math.log10(Math.max(1, pris) / 40) * .38)))), studs = Math.max(0, Math.min(.14, ryms / topp - 1));
+  const toppUtan = regn ? 1 + (topp - 1) * .6 : topp;                  // siffran sparar lite till regnet
   const spela = (ms, fn) => anim(ms, k => { if (!av && tal.isConnected) fn(k); });
+  const rulla = (fran, till, ms, s0, s1, mjuk, studsa = 0) => {
+    const visa = rakneverk(tal, fran, till, ms, mjuk);
+    return spela(ms, k => {
+      if (lugn) k = 1;
+      visa(k); skala(s0 + (s1 - s0) * k + s1 * studs * studsa * (1 - k) ** 2 * Math.min(1, k * 8));
+      const t = performance.now(); if (t - tickat > 45) { tickat = t; LJ.tick(); }
+    });
+  };
   (async () => {
     if (sist) await vanta(250);                                     // låt fanfaren börja först
-    for (let i = 0, fran = 0, s0 = 1; i <= sist && !av; i++) {
-      const s1 = 1 + (topp - 1) * (i + 1) / (sist + 1), ms = !sist ? 600 : i === sist ? 800 : Math.max(160, 420 * .75 ** i);
-      const rulla = rakneverk(tal, fran, steg[i], ms, i === sist ? 2.4 : 2);
-      await spela(ms, k => {
-        if (lugn) k = 1;
-        rulla(k); skala(s0 + (s1 - s0) * k);
-        const t = performance.now(); if (t - tickat > 45) { tickat = t; LJ.tick(); }
-      });
+    if (regn && lugn) { regn.klar(); regn = null; steg[sist] = pris; }
+    let fran = 0, s0 = 1;
+    for (let i = 0; i <= sist && !av; i++) {
+      const s1 = 1 + (toppUtan - 1) * (i + 1) / (sist + 1);
+      await rulla(fran, steg[i], !sist ? 600 : i === sist ? regn ? 600 : 800 : Math.max(160, 420 * .75 ** i), s0, s1, i === sist ? 2.4 : 2);
       if (av || !tal.isConnected) return;
-      if (sist) landa(i);
+      if (sist) landa(i, i === sist && !regn);
       if (i < sist) await spela(420 * .62 ** i, k => skala(s1 * (1 + studs * (1 - k) ** 3)));
       fran = steg[i]; s0 = s1;
+    }
+    for (let i = 0; regn && i < regn.antal; i++) {                    // en droppe i taget
+      await regn.droppe(i); if (av || !tal.isConnected) return;
+      const klart = i === regn.antal - 1, till = klart ? pris : Math.round(utan + (pris - utan) * (i + 1) / regn.antal), s1 = toppUtan + (topp - toppUtan) * (i + 1) / regn.antal;
+      await rulla(fran, till, klart ? 560 : 170, s0, s1, 2, klart ? 1 : .6);
+      if (av || !tal.isConnected) return;
+      if (klart && sist) landa(sist, true);
+      fran = till; s0 = s1;
     }
     await spela(750, k => { const u = Math.max(0, (k - .3) / .7); skala(1 + (topp * (1 + studs * (1 - k) ** 3) - 1) * (1 - u * u * (3 - 2 * u))); });
     tal.style.transform = '';
   })();
-  function landa(i) {
-    const klart = i === sist;
+  function landa(i, klart) {
     LJ.hopp(i, klart);
     if (lugn) return;
     // gnistorna kommer från rutans båda sidor, så att de inte täcker siffran
@@ -653,10 +690,11 @@ function raknaPris(tal, pris) {
   }
   return async () => {
     const nu = +tal.dataset.varde, s0 = +(tal.style.transform.match(/[\d.]+/) || [1])[0]; av = true;
+    if (regn) regn.klar();
     if (nu < pris) {
-      const rulla = rakneverk(tal, nu, pris, 320);
-      await anim(lugn ? 1 : 320, k => { rulla(k); skala(s0 + (topp - s0) * k); });
-      if (sist) landa(sist);
+      const visa = rakneverk(tal, nu, pris, 320);
+      await anim(lugn ? 1 : 320, k => { visa(k); skala(s0 + (topp - s0) * k); });
+      if (sist) landa(sist, true);
       await anim(600, k => skala(topp * (1 + studs * (1 - k) ** 3)));
     }
     rakneverk(tal, pris, pris, 0);
@@ -893,9 +931,10 @@ function ritaHink() {
   $('#hinkInfo').textContent = n ? `${n} ${n === 1 ? 'fisk' : 'fiskar'} · värda ${kr(tot)}` : 'Inga fiskar än';
   const b = $('#saljAlla'); b.disabled = !n;
   b.classList.toggle('monster-guld', !!n);
+  if (window.Byte) window.Byte.ritaKnapp();
   const lista = [...S.hink].sort((a, b) => b.pris - a.pris);
   const el = $('#hinkLista');
-  if (!n) { el.innerHTML = '<div class="tom"><b>Hinken är tom</b>Här hamnar fiskarna du behåller.<br>Åk ut med båten och tryck på Kasta.</div>'; return; }
+  if (!n) { el.innerHTML = '<div class="tom"><b>Hinken är tom</b>Här hamnar fiskarna du behåller.<br>Åk ut med båten och tryck&nbsp;på&nbsp;Kasta.</div>'; return; }
   // kort som redan finns återanvänds; bara nya fiskar byggs och bara borttagna tas bort
   const finns = new Map([...el.children].filter(x => x.dataset.uid && !x.classList.contains('ut')).map(x => [x.dataset.uid, x]));
   const korten = lista.map(f => { const u = String(f.uid), x = finns.get(u); finns.delete(u); return x || hinkKort(f); }), kvar = new Set(korten);
@@ -1131,7 +1170,7 @@ window.Fiske = {
   omradeVid: (x, y) => { if (!window.arterVid) return null; const o = window.omradeVid ? window.omradeVid(x, y) || {} : {}; return { id: o.id || null, varde: o.varde || 1, lista: window.arterVid(x, y) }; },
   // spö och bete köps i Butik-fliken (utrustning.js, butik.js); utan den: S.spo / S.bete
   utrustning: () => window.utrustning ? { spo: window.utrustning.spo().id, bete: window.utrustning.bete().id } : { spo: S.spo || 'start', bete: S.bete || 'mask' },
-  niva, SP,
+  niva, SP, skapaFisk, registrera, bytt, PER_MINUT, tabeller: { ART_RAR, STORLEK, UTSEENDE, URSPRUNG },      // till fiskhandlaren (byte.js)
   visaFangst: f => fanga(f),                // visar fångstkortet (Behåll / Sälj); löser när kortet stängts
   get upptagen() { return upptagen; },
   get S() { return S; }, spara, ritaAllt, LJ,

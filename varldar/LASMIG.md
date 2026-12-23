@@ -28,7 +28,7 @@ Varje fil anropar `VARLD.lagg('<id>', { ... })`. De laddas i den här ordningen,
 | `utrustning.js` | `spon`, `beten` (utrustning.js) |
 | `batar.js` | `batar` (utrustning.js) |
 | `varianter.js` | `varianter: { storlek, look, orig }` med namn och stil för de varianter som är annorlunda här (app.js), `kuster` (kuster.js) |
-| `bossar.js` | `bossar` (boss.js), `pokaler: { område: [artens id, färg] }` (samlingar.js), `vader: { regndagar, skur }` (vader.js) |
+| `bossar.js` | `bossar` (boss.js), `pokaler: { område: [artens id, färg] }` (samlingar.js), `vader: { regn, skur: [minst, mest] }` (vader.js) |
 | `stil.css` | Världens färger och varianternas utseende |
 | `twist.js` | Världens eget påhitt. Laddas sist. `window.TWIST = { vikt(område) → funktion(artens id) → faktor, rita(ctx, t), ... }` |
 

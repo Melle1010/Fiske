@@ -56,6 +56,7 @@
 @keyframes kortglod{50%{box-shadow:0 0 0 4px var(--ring),0 7px 0 4px var(--bgk),0 0 50px rgba(255,210,80,.95)}}
 @keyframes kortregn{0%,100%{box-shadow:0 0 0 4px var(--ring),0 7px 0 4px var(--bgk),0 0 38px rgba(255,120,240,.85)}33%{box-shadow:0 0 0 4px var(--ring),0 7px 0 4px var(--bgk),0 0 38px rgba(60,170,255,.85)}66%{box-shadow:0 0 0 4px var(--ring),0 7px 0 4px var(--bgk),0 0 38px rgba(255,220,80,.85)}}
 .hink-lista{gap:18px;padding:4px}
+.hink-lista>.tom{margin:0 -4px}      /* har ingen kant som ritas utanför kortet: samma bredd som kortet ovanför */
 /* vita knappen (Till hinken) i kortets färger */
 .post .knapp.vit-bla{border-color:var(--txt,var(--bla));color:var(--txt,var(--bla));box-shadow:0 6px 0 var(--bgk,var(--kant))}
 .post.ljus .knapp.vit-bla{border-color:#fff;background:rgba(255,255,255,.95);color:var(--ring)}
@@ -81,13 +82,14 @@
 /* Hinken: en rad per fisk, så att man ser flera i taget på en telefon (tre hela och nästan hela den fjärde). Bilden till vänster, namnet och priset bredvid, knapparna under. */
 /* Kortets kant och skugga ligger utanför kortet (4 px åt varje håll och 11 px nedåt), så av radernas 21 px syns 6 och av kolumnernas 14 px syns 6. */
 #hinkLista{grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:21px 14px}
-#hinkLista .post{display:grid;grid-template-columns:clamp(96px,34%,150px) minmax(0,1fr);gap:6px 12px;padding:6px 9px 11px;align-content:start}
+#hinkLista .post{display:grid;grid-template-columns:clamp(96px,34%,150px) minmax(0,1fr);grid-template-rows:1fr auto;gap:6px 12px;padding:6px 9px 11px}
 #hinkLista .post .fv{height:auto;min-height:58px}
 #hinkLista .post-text{align-self:center;display:grid;gap:3px}
 #hinkLista .post .rad{margin:0;flex-wrap:wrap;gap:0 10px;align-items:baseline}
 #hinkLista .post h3{display:block;flex:1 1 auto;min-height:0;max-width:100%;font-size:21px;line-height:1.15;overflow-wrap:anywhere}
 #hinkLista .post .rad strong{margin-left:auto;font-size:21px;white-space:nowrap}
 #hinkLista .post .chips{align-items:center;gap:5px}
+#hinkLista .post .chip{font-size:14px;padding:4px 9px}
 #hinkLista .post .kg{font-size:16px;color:var(--txt,var(--ink2));white-space:nowrap}
 #hinkLista .post.ljus .kg{text-shadow:0 1px 2px rgba(0,0,0,.45)}
 #hinkLista .post-knappar{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:10px}

@@ -17,17 +17,17 @@ for (const fel of [{ typ: 'finnsinte' }, { typ: 'toString' }, { start: 'i morgon
 assert.strictEqual(LIVE.tolka(null).length, 0);
 
 // 2. Rea och tur gäller från start till slut, och bara då
-const spara = { pengar: 5000 }, bat = UTRUSTNING.hitta('bat', 'plast'), spo = UTRUSTNING.hitta('spo', 'glasfiber');
+const spara = { pengar: 3500 }, bat = UTRUSTNING.hitta('bat', 'plast'), spo = UTRUSTNING.hitta('spo', 'glasfiber');
 window.SPEL = { S: spara, spara() {}, ritaPengar() {} };
 LIVE.schema = { event: [{ typ: 'batrea', start: '2026-12-27T18:00', timmar: 2, procent: 20 }, { typ: 'extratur', start: '2026-12-27T19:00', timmar: 2, procent: 50 }] };
 const kl = t => LIVE.uppdatera(Date.parse('2026-12-27T' + t)), utanBoss = () => LIVE.aktiva.filter(e => !e.typ.boss);      // en boss kan vara framme av sig själv
-kl('17:59:59'); assert.deepStrictEqual([utrustning.pris(bat), LIVE.tur()], [6000, 1]);
-assert.strictEqual(utrustning.kop('plast'), false, '5 000 kr räcker inte utan rea');
-kl('18:00:00'); assert.deepStrictEqual([utrustning.pris(bat), utrustning.pris(spo), LIVE.tur()], [4800, 400, 1], 'bara båtarna blir billigare');
-kl('19:30:00'); assert.deepStrictEqual([utrustning.pris(bat), LIVE.tur()], [4800, 1.5], 'två event samtidigt');
-assert.strictEqual(utrustning.kop('plast'), true); assert.strictEqual(spara.pengar, 200, 'köpet kostar reapriset');
+kl('17:59:59'); assert.deepStrictEqual([utrustning.pris(bat), LIVE.tur()], [4000, 1]);
+assert.strictEqual(utrustning.kop('plast'), false, '3 500 kr räcker inte utan rea');
+kl('18:00:00'); assert.deepStrictEqual([utrustning.pris(bat), utrustning.pris(spo), LIVE.tur()], [3200, 300, 1], 'bara båtarna blir billigare');
+kl('19:30:00'); assert.deepStrictEqual([utrustning.pris(bat), LIVE.tur()], [3200, 1.5], 'två event samtidigt');
+assert.strictEqual(utrustning.kop('plast'), true); assert.strictEqual(spara.pengar, 300, 'köpet kostar reapriset');
 assert.strictEqual(utrustning.bat().id, 'plast');
-kl('20:00:00'); assert.deepStrictEqual([utrustning.pris(bat), LIVE.tur()], [6000, 1.5]);
+kl('20:00:00'); assert.deepStrictEqual([utrustning.pris(bat), LIVE.tur()], [4000, 1.5]);
 kl('21:00:00'); assert.deepStrictEqual([utanBoss().length, LIVE.tur()], [0, 1]);
 
 // 3. Den som redan har den bästa båten ser ingen båtrea
@@ -38,10 +38,10 @@ kl('18:30:00'); assert.strictEqual(utanBoss().length, 0);
 spara.utr.ager = ['bambu', 'mask', 'traeka']; window.UPPLASNING = { lista: [{ id: 'hemsjon' }, { id: 'storsjon' }], upplast: id => id === 'hemsjon' };
 const dag = (typ, procent, egen = {}) => ({ typ, start: '2026-12-27T18:00', timmar: 2, procent, ...egen });
 LIVE.schema = { event: [dag('batrea', 50, { visa: false }), dag('napp', 40), dag('napp', 80), dag('sporea', 90), dag('allrea', 10)] }; kl('18:30');
-assert.deepStrictEqual([utrustning.pris(bat), LIVE.lapp('bat'), LIVE.rea('spo'), LIVE.rea('bete'), LIVE.rea('kort')], [3000, 50, 90, 10, 10], 'lappen visar alltid det riktiga priset');
+assert.deepStrictEqual([utrustning.pris(bat), LIVE.lapp('bat'), LIVE.rea('spo'), LIVE.rea('bete'), LIVE.rea('kort')], [2000, 50, 90, 10, 10], 'lappen visar alltid det riktiga priset');
 assert.strictEqual(LIVE.mer('napp'), 1.8); assert.deepStrictEqual(Array.from(LIVE.synliga, e => e.typ.id).filter(t => t !== 'boss').sort(), ['allrea', 'napp', 'sporea']);
 LIVE.schema = { event: [dag('batrea', 50, { visa: false }), dag('extratur', 50, { visa: false }), dag('hajfri', 100)] }; kl('18:30');
-assert.deepStrictEqual([utrustning.pris(bat), LIVE.lapp('bat'), LIVE.tur(), LIVE.har('hajfri'), LIVE.synliga.filter(e => !e.typ.boss).length], [3000, 0, 1.5, true, 1], 'ett dolt event har ingen lapp');
+assert.deepStrictEqual([utrustning.pris(bat), LIVE.lapp('bat'), LIVE.tur(), LIVE.har('hajfri'), LIVE.synliga.filter(e => !e.typ.boss).length], [2000, 0, 1.5, true, 1], 'ett dolt event har ingen lapp');
 // akvariets tid medan spelet var stängt: hälften av tiden med 100 % mer ger 50 % mer
 LIVE.schema = { event: [dag('akvarium', 100), dag('akvarium', 40)] };
 const vid = t => Date.parse('2026-12-27T' + t); assert.deepStrictEqual([LIVE.snitt('akvarium', vid('17:00'), vid('19:00')), LIVE.snitt('akvarium', vid('21:00'), vid('22:00')), LIVE.snitt('akvarium', vid('18:00'), vid('18:30'))], [1.5, 1, 2]);
@@ -54,9 +54,9 @@ LIVE.franServern([]); assert.strictEqual(utanBoss().length, 0);
 spara.utr.ager = ['bambu', 'mask', 'traeka']; const nara = (a, b) => assert(Math.abs(a - b) < 1e-9, a + ' ska vara ' + b);
 LIVE.schema = { event: [dag('otur', 50), dag('otur', 20), dag('trogt', 100), dag('hajvarning', 1000), dag('motvind', 30), dag('dyrabatar', 20), dag('alltdyrare', 50, { visa: false }), dag('enfisk'), dag('grumligt')] }; kl('18:30');
 nara(LIVE.tur(), .5); nara(LIVE.mer('napp'), .5); nara(LIVE.mer('haj'), 11); nara(LIVE.mer('fart'), .7);
-assert.deepStrictEqual([utrustning.pris(bat), utrustning.pris(spo), LIVE.lapp('bat'), LIVE.lapp('spo'), LIVE.har('enfisk'), LIVE.har('grumligt'), LIVE.syns('tur')], [9000, 600, -50, 0, true, true, false], 'dyrare, och ett dolt event har ingen lapp');
+assert.deepStrictEqual([utrustning.pris(bat), utrustning.pris(spo), LIVE.lapp('bat'), LIVE.lapp('spo'), LIVE.har('enfisk'), LIVE.har('grumligt'), LIVE.syns('tur')], [6000, 450, -50, 0, true, true, false], 'dyrare, och ett dolt event har ingen lapp');
 LIVE.schema = { event: [dag('otur', 50), dag('extratur', 100), dag('batrea', 50), dag('dyrabatar', 50), dag('akvarietrott', 100), dag('smafisk', 95), dag('langsamlevel', 100)] }; kl('18:30');
-nara(LIVE.tur(), 1); assert.strictEqual(utrustning.pris(bat), 4500); nara(LIVE.snitt('akvarium', vid('17:00'), vid('19:00')), .5); nara(LIVE.mer('storlek'), .05); nara(LIVE.mer('xp'), 0);
+nara(LIVE.tur(), 1); assert.strictEqual(utrustning.pris(bat), 3000); nara(LIVE.snitt('akvarium', vid('17:00'), vid('19:00')), .5); nara(LIVE.mer('storlek'), .05); nara(LIVE.mer('xp'), 0);
 LIVE.schema = null;
 
 // 5. Spelet, servern och dashboarden känner till samma event med samma gränser, och varje event går att visa
@@ -66,6 +66,11 @@ assert.deepStrictEqual({ ...ut('server/src/register.js', /const EVENT = (\{[\s\S
 assert.deepStrictEqual(Array.from(ut('server/src/register.js', /export const NEGATIVA = (\[[\s\S]*?\]);/)).sort(), Object.values(LIVE.TYPER).filter(t => t.negativ).map(t => t.id).sort(), 'NEGATIVA i server/src/register.js');
 assert.deepStrictEqual(Array.from(ut('dashboard/sida.html', /const EVENT = (\[[\s\S]*?\n\]);/).filter(e => e.length > 1), e => e[0]).sort(), Object.keys(iSpelet).sort(), 'EVENT i dashboard/sida.html');
 for (const t of Object.values(LIVE.TYPER)) if (t.id !== 'boss') for (const p of [1, 50, t.hogst]) for (const x of [t.namn, t.marke(p), t.text(p), t.knapp, t.bild, t.vy, t.klass]) assert(typeof x === 'string' && x && !/undefined|NaN/.test(x), t.id);
+
+assert(LIVE.TYPER.regn.marke() === `+${+/const BONUS = ([\d.]+)/.exec(las('regnbonus.js'))[1] * 100} %` && LIVE.TYPER.regn.text().includes(LIVE.TYPER.regn.marke().slice(1)) && !LIVE.AUTO.sorter.regn, 'regnet säger rätt bonus, och startas bara från dashboarden');
+
+// Sagofiske: 400 % är 5 gånger så stor chans, och kortet säger samma sak som gäller. Det kommer också av sig själv, med den styrkan
+{ const t = LIVE.TYPER.sagofiske; LIVE.schema = { event: [dag('sagofiske', 400)] }; kl('18:30'); assert.deepStrictEqual([LIVE.mer('saga'), LIVE.tur(), t.marke(400), t.text(400), t.marke(57), LIVE.AUTO.sorter.sagofiske], [5, 1, '5 gånger', 'Det är 5 gånger så stor chans att en sagofisk nappar.', '1,57 gånger', 400]); kl('20:00'); assert.strictEqual(LIVE.mer('saga'), 1); LIVE.schema = null; }
 
 // 6. Bossar: raden behöver en boss som finns (och ett område som finns), men ingen procent
 const boss = o => LIVE.tolka({ event: [{ typ: 'boss', boss: 'storgadda', start: '2026-12-27T18:00', timmar: 2, ...o }] });

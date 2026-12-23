@@ -3,6 +3,7 @@
 // pengar, utrustning, områden, fiskar, liveevent, ett nytt namn eller en flyttad båt. online.js sköter anslutningen.
 //   * Han kan också ta bort pengar, utrustning, områden och fiskar (ta). Det som togs ligger kvar i S.tagna, så att han kan lämna tillbaka exakt det (lamna).
 //     Indexet, leveln och startutrustningen går aldrig att ta bort.
+//   * Han kan också låta spelaren börja om från noll (nollstall) och ta tillbaka det gamla spelet (aterta), se borjaOm i sparning.js.
 //   * Inga rutor och ingen text i spelet (Melvin). Gåvan bara finns där, när man varken fiskar eller har ett kort öppet.
 //   * Allt sparas i samma stund som gåvans nummer (S.fatt), så samma gåva kan aldrig komma två gånger.
 // Spelaren känns igen på ett slumpat nummer, S.profil.id. Det sägs i integritetspolicyn vad som skickas: ändra den om mer skickas.
@@ -13,7 +14,8 @@ const p0 = S().profil;
 if (!/^[a-z0-9]{20}$/.test(p0.id || '')) { p0.id = Array.from(crypto.getRandomValues(new Uint8Array(20)), x => (x % 36).toString(36)).join(''); SPEL.spara(); }
 
 // ---------------- rapporten ----------------
-const KAN = 10;                      // vilka gåvor den här versionen förstår (NYARE i server/src/register.js). Servern väntar med de andra.
+const KAN = 14;                      // vilka gåvor den här versionen förstår (NYARE i server/src/register.js). Servern väntar med de andra.
+const undan = window.SPARNING.undanlagt(), fore = undan ? [undan.t, undan.level] : null;      // spelet som las undan när spelaren började om från noll. Byts bara när spelet laddas om
 const fangster = [];                 // de senaste sedan spelet startade
 const kort = f => [f.sp, f.storlek, f.look, f.orig, Math.round(f.kg * 1000) / 1000, Math.round(f.pris)];
 const levande = lista => (Array.isArray(lista) ? lista : []).filter(e => e && Date.parse(e.start) + e.timmar * 36e5 > Date.now());
@@ -26,7 +28,7 @@ function rapport() {
     hink: [...s.hink].sort((a, b) => b.pris - a.pris).slice(0, 40).map(kort), akv: akv.map(kort),
     idx: Object.entries(s.idx).map(([id, e]) => [id, e.antal, Math.round(e.tyngst * 1000) / 1000, Math.round(e.bast), e.forst || 0]),
     saga: Object.entries(s.saga || {}).map(([id, e]) => [id, e.antal, Math.round(e.tyngst), Math.round(e.bast), e.forst || 0]), sagaNasta: window.Saga.kommande(),
-    nya: fangster, event: levande(s.egnaEvent), haj: s.nastaHaj || '', stil: window.BATSTIL ? window.BATSTIL.kod : '', batupp: Object.keys(s.batUpp || {}), kan: KAN, version: window.Uppdatering ? window.Uppdatering.egen : null,
+    nya: fangster, event: levande(s.egnaEvent), haj: s.nastaHaj || '', stil: window.BATSTIL ? window.BATSTIL.kod : '', batupp: Object.keys(s.batUpp || {}), kan: KAN, fore, version: window.Uppdatering ? window.Uppdatering.egen : null,
   };
 }
 let sagt = '', sagtT = -1e9, fatt = [];
@@ -95,6 +97,8 @@ const GOR = {
   ater: g => { const s = S(), f = SPEL.likadanFisk(g.fisk, g.boss, g.niva); if (!f) return; if (g.till === 'akv' && (s.akv || []).length < window.Akvarium.PLATSER) s.akv = [...(s.akv || []), f]; else s.hink.unshift(f); rita(); },
   satt: g => { S().pengar = heltal(g.antal, 1e15); rita(); },                            // exakt så mycket pengar
   xp: g => { const p = S().profil, P = window.PROFIL, mer = g.level ? P.xpFor(heltal(g.level, 200)) - P.xp : heltal(g.antal, 1e8); if (mer > 0) p.bonusXp = (p.bonusXp || 0) + mer; rita(); },      // leveln kan bara gå upp
+  nollstall: g => window.SPARNING.borjaOm(S(), g.namn !== false),                        // börjar om från noll, och spelet laddas om
+  aterta: () => window.SPARNING.taTillbaka(S()),                                         // det gamla spelet kommer tillbaka
   rensa: () => { delete S().nasta; },                                                    // inga bestämda fångster längre
   event: g => event(g.event, g),
   avsluta: g => { S().egnaEvent = levande(S().egnaEvent).filter(e => g.event !== '*' && (e.id || e.typ + Date.parse(e.start)) !== g.event); window.LIVE.egna = S().egnaEvent; },
@@ -113,13 +117,14 @@ function taEmot(lista) {
 }
 const lugnt = () => { const B = window.__bat; return !document.hidden && !window.Fiske.upptagen && !(window.BATSTIL && window.BATSTIL.oppen) && !document.querySelector('#lager .skym') && (!B || (!B.kortOppet && ['sitter', 'ror'].includes(B.fiske.fas))); };
 setInterval(() => {
-  if (!ko.length || !lugnt()) return;
+  if (!ko.length || window.SPARNING.last || !lugnt()) return;
   for (const g of [...ko]) {
     const s = S(), innan = s.fatt || [];
     s.fatt = [...innan, g.id].slice(-200);
-    try { if (Object.hasOwn(GOR, g.typ) && GOR[g.typ](g) === false) { s.fatt = innan; continue; } } catch (e) { console.error(e); }
+    try { if (Object.hasOwn(GOR, g.typ) && GOR[g.typ](g) === false) { s.fatt = innan; if (window.SPARNING.last) return; continue; } } catch (e) { console.error(e); }
     if (window.Dagbok) window.Dagbok.gava(g);
     SPEL.spara(); ko = ko.filter(x => x !== g); fatt.push(g.id); sagtT = Math.min(sagtT, performance.now() / 1000 - TATAST + 1);
+    if (window.SPARNING.last) return;      // spelet laddas om: resten kommer igen från servern
   }
 }, 1000);
 

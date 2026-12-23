@@ -15,14 +15,15 @@ const MAX_SPELARE = 5000, NYA_PER_NAT = 15; // nya spelare per nätadress och ti
 const SPARA = 60e3;                         // det senaste skrivs högst så här ofta medan någon spelar (gratisnivån: 100 000 rader per dygn)
 // Liveeventen i spelet (TYPER i prototyp/live.js, test/live.js kollar att de är lika) och högsta procent för varje
 export const EVENT = {
-  extratur: 500, arttur: 500, nyaarter: 1000, storfisk: 500, varianter: 500, stjarnfall: 10000, napp: 500, flerfisk: 300, guldfiske: 500, diamantfiske: 500, hajfri: 500,
-  fiskpris: 500, akvarium: 1000, batrea: 90, sporea: 90, betesrea: 90, kortrea: 90, allrea: 90, merxp: 1000, medvind: 100, boss: 500,
+  extratur: 500, arttur: 500, nyaarter: 1000, storfisk: 500, varianter: 500, stjarnfall: 10000, sagofiske: 10000, napp: 500, flerfisk: 300, guldfiske: 500, diamantfiske: 500, hajfri: 500,
+  fiskpris: 500, akvarium: 1000, batrea: 90, sporea: 90, betesrea: 90, kortrea: 90, allrea: 90, merxp: 1000, regn: 500, medvind: 100, boss: 500,
   otur: 95, vanligaarter: 95, sammaarter: 95, smafisk: 95, graafiskar: 95, trogt: 500, snabbfisk: 70, enfisk: 500, grumligt: 500, hajvarning: 5000,
   lagtpris: 90, akvarietrott: 100, langsamlevel: 100, motvind: 80, dyrabatar: 500, dyraspon: 500, dyrabeten: 500, dyrakort: 500, alltdyrare: 500,
 };
 export const NEGATIVA = ['otur', 'vanligaarter', 'sammaarter', 'smafisk', 'graafiskar', 'trogt', 'snabbfisk', 'enfisk', 'grumligt', 'hajvarning', 'lagtpris', 'akvarietrott', 'langsamlevel', 'motvind', 'dyrabatar', 'dyraspon', 'dyrabeten', 'dyrakort', 'alltdyrare'];      // spel från före KAN 8 känner inte till dem
+const NYA_EVENT = { regn: 13, sagofiske: 14 };      // event som har kommit efter det
 // gåvor som äldre versioner av spelet inte förstår: de väntar tills spelet har laddat om (KAN i prototyp/gavor.js)
-const NYARE = { event: 2, avsluta: 2, nasta: 2, haj: 3, ta: 3, lamna: 3, ater: 5, satt: 5, xp: 5, rensa: 5, saga: 9, batsak: 10 };
+const NYARE = { event: 2, avsluta: 2, nasta: 2, haj: 3, ta: 3, lamna: 3, ater: 5, satt: 5, xp: 5, rensa: 5, saga: 9, batsak: 10, nollstall: 11, aterta: 11 };
 const DAGAR = 30, FANGSTER = 40, GAVOR = 50, FATT = 40, LOGG = 5000, BESOK = 60, PAUS = 180e3 /* är man borta kortare än så är det samma besök */, LISTA = 200, STATISTIK = 500;
 
 export const STIL = /^[a-z0-9_,/-]{0,240}$/;      // så ser texten för båtens utseende ut (kod() i prototyp/batstil.js). Vad orden betyder vet bara spelet, som hoppar över det som det inte känner igen
@@ -75,21 +76,24 @@ export class Register {
     }
     const indexrad = f => Array.isArray(f) && ord(f[0]) ? [ord(f[0]), hel(f[1]), tal(f[2], 1e9), hel(f[3]), hel(f[4])] : null, ny = !this.inne.has(nr), forr = p.kort, fiskar = lista(r.idx, 300, indexrad);
     const antal = fiskar.reduce((a, f) => a + f[1], 0), tid = hel(r.tid), namn = rentNamn(r.namn);
+    // Har spelaren börjat om från noll (eller fått tillbaka det gamla spelet) är tiden då spelet började en annan. Då byts också det sammanräknade och fångsterna,
+    // och skillnaden mot förra rapporten räknas inte som något hen har gjort i dag.
+    const start = hel(r.start), omstart = !!(forr.start && start && start !== forr.start); if (omstart) { const { rakn, fangster, undan } = p.stor, gamla = undan && undan.start === start; p.stor = { ...p.stor, rakn: gamla ? undan.rakn : { fran: nu }, fangster: gamla ? undan.fangster : [], undan: { start: forr.start, rakn, fangster } }; }
     const dagar = p.stor.dagar || [], d = dag(nu);
     if (!dagar.length || dagar[dagar.length - 1][0] !== d) dagar.push([d, 0, 0, 0]);
-    const i = dagar[dagar.length - 1]; if (forr.tid !== undefined) { i[1] += Math.max(0, tid - forr.tid); i[2] += Math.max(0, antal - forr.fiskar); } i[3] = hel(r.level, 999);
+    const i = dagar[dagar.length - 1]; if (forr.tid !== undefined && !omstart) { i[1] += Math.max(0, tid - forr.tid); i[2] += Math.max(0, antal - forr.fiskar); } i[3] = hel(r.level, 999);
     p.kort = {
-      level: hel(r.level, 999), xp: hel(r.xp), pengar: hel(r.pengar), tid, start: hel(r.start), fiskar: antal, arter: fiskar.length, spo: ord(r.spo), bete: ord(r.bete), bat: ord(r.bat), omr: lista(r.omr, 20, ord),
+      level: hel(r.level, 999), xp: hel(r.xp), pengar: hel(r.pengar), tid, start, fiskar: antal, arter: fiskar.length, spo: ord(r.spo), bete: ord(r.bete), bat: ord(r.bat), omr: lista(r.omr, 20, ord),
       kg: hel(r.kg), kombo: hel(r.kombo), kassa: hel(r.kassa), tjanat: hel(r.tjanat), hinkN: hel(r.hinkN), hinkV: hel(r.hinkV), stoppat: namn === RESERV && r.namn !== RESERV,
       stil: typeof r.stil === 'string' && STIL.test(r.stil) ? r.stil : '', batupp: lista(r.batupp, 150, ord),      // båtens utseende, och vad som är upplåst till den
-      kan: hel(r.kan, 99), haj: ord(r.haj), sagaNasta: lista(r.sagaNasta, 50, ord), version: Array.isArray(r.version) && ord(r.version[0]) ? { v: ord(r.version[0]), nr: hel(r.version[1], 1e6), t: hel(r.version[2], 1e11) } : null, besok: (forr.besok || 0) + (ny && (!forr.besok || nu - p.senast > 6e5) ? 1 : 0), x: plats[0] || forr.x || 0, y: plats[1] || forr.y || 0,
+      kan: hel(r.kan, 99), fore: Array.isArray(r.fore) && hel(r.fore[0]) ? [hel(r.fore[0]), hel(r.fore[1], 999)] : null, haj: ord(r.haj), sagaNasta: lista(r.sagaNasta, 50, ord), version: Array.isArray(r.version) && ord(r.version[0]) ? { v: ord(r.version[0]), nr: hel(r.version[1], 1e6), t: hel(r.version[2], 1e11) } : null, besok: (forr.besok || 0) + (ny && (!forr.besok || nu - p.senast > 6e5) ? 1 : 0), x: plats[0] || forr.x || 0, y: plats[1] || forr.y || 0,
       event: lista(r.event, 40, e => { const fran = e && ord(e.typ) ? Date.parse(e.start) : NaN; return Number.isFinite(fran) ? { id: ord(e.id) || ord(e.typ) + fran, typ: ord(e.typ), procent: hel(e.procent, 1e4), fran, till: fran + tal(e.timmar, 1e4) * 36e5, visa: e.visa !== false, ...bossdel(e) } : null; }),
     };
     // besöken: [från, till, fiskar, pengar och level när det började, och samma tre nu, hajar]
-    const besok = p.stor.besoken || [], lage = [antal, p.kort.pengar, p.kort.level]; if (!besok.length || nu - besok.at(-1)[1] > PAUS) besok.push([nu, nu, ...lage, ...lage, 0]); besok.at(-1).splice(1, 1, nu); besok.at(-1).splice(5, 3, ...lage);
+    const besok = p.stor.besoken || [], lage = [antal, p.kort.pengar, p.kort.level]; if (!besok.length || omstart || nu - besok.at(-1)[1] > PAUS) besok.push([nu, nu, ...lage, ...lage, 0]); besok.at(-1).splice(1, 1, nu); besok.at(-1).splice(5, 3, ...lage);
     const sedda = new Set((p.stor.fangster || []).map(f => f[6]));
     p.stor = {
-      hink: lista(r.hink, 40, fisk), akv: lista(r.akv, 20, fisk), idx: fiskar, saga: lista(r.saga, 50, indexrad), dagar: dagar.slice(-DAGAR), besoken: besok.slice(-BESOK), rakn: p.stor.rakn,
+      hink: lista(r.hink, 40, fisk), akv: lista(r.akv, 20, fisk), idx: fiskar, saga: lista(r.saga, 50, indexrad), dagar: dagar.slice(-DAGAR), besoken: besok.slice(-BESOK), rakn: p.stor.rakn, undan: p.stor.undan,
       fangster: [...(p.stor.fangster || []), ...lista(r.nya, 20, f => { const g = fisk(f), t = hel(f && f[6], nu + 864e5); return g && t && !sedda.has(t) ? [...g, t] : null; })].sort((a, b) => a[6] - b[6]).slice(-FANGSTER),
     };
     p.namn = namn; p.senast = nu; this.inne.set(nr, p);
@@ -97,7 +101,7 @@ export class Register {
     return p;
   }
   // gåvorna som väntar och som spelarens version av spelet förstår
-  attGe(p) { return p.admin.gavor.filter(g => !(Math.max(arSaga(g.boss) ? 10 : g.niva ? 6 : g.boss ? 4 : 0, g.haj === 'guld' ? 7 : 0, NEGATIVA.includes(g.event) ? 8 : 0, NYARE[g.typ] || (g.antal && g.typ === 'fisk' ? 2 : 0)) > (p.kort.kan || 0))); }
+  attGe(p) { return p.admin.gavor.filter(g => !(Math.max(arSaga(g.boss) ? 10 : g.niva ? 6 : g.boss ? 4 : 0, g.haj === 'guld' ? 7 : 0, NEGATIVA.includes(g.event) ? 8 : NYA_EVENT[g.event] || 0, NYARE[g.typ] || (g.antal && g.typ === 'fisk' ? 2 : 0)) > (p.kort.kan || 0))); }
   // spelet har tagit emot gåvor
   fatt(nr, ids, nu) {
     const p = this.hamta(nr); if (!p || !Array.isArray(ids)) return;
@@ -129,6 +133,7 @@ export class Register {
         plus(sort);
         if (sort === 'fangst' && ord(x[1])) plus('plats_' + x[1]);
         else if (sort === 'salj') pengar('salt', x[0] && x[0][5], 4); else if (sort === 'saljalla') { plus('salj', hel(x[0], 1e5)); pengar('salt', x[1], 4); }
+        else if (sort === 'byte') plus('bytta', hel(x[1], 100));
         else if (sort === 'hamta') pengar('hamtat', x[0], 4); else if (sort === 'kop' || sort === 'kort') pengar('kopt', x[1], 5);
         else if (sort === 'haj') { plus(x[0] === 'mork' ? 'hajmork' : x[0] === 'guld' ? 'hajguld' : 'hajvit'); if (x[0] === 'guld') plus('hajpengar', hel(x[3])); i[6] = (i[6] || 0) + 1; if (b) b[8]++; if (x[1]) { plus('hajfisk'); plus('hajvarde', hel(x[1][5])); } }
       }
@@ -163,8 +168,8 @@ export class Register {
   }
   detalj(nr) {
     const p = this.hamta(nr); if (!p) return null;
-    const { gavor, fatt } = p.admin;
-    return { ...p.kort, ...p.stor, ...this.rad(p), gavor, fatt, logg: this.alla('SELECT t, text FROM logg WHERE spelare = ? ORDER BY nr DESC LIMIT 40', nr) };
+    const { gavor, fatt } = p.admin, { undan, ...stor } = p.stor;
+    return { ...p.kort, ...stor, ...this.rad(p), gavor, fatt, logg: this.alla('SELECT t, text FROM logg WHERE spelare = ? ORDER BY nr DESC LIMIT 40', nr) };
   }
   // sammanställningen på sidan Statistik, av dem som har varit inne senast
   statistik() {
@@ -237,6 +242,8 @@ export function gava(g, krav) {
     }
     case 'satt': return { typ: 'satt', antal: n(g.antal, 0, 1e12, 'Skriv ett belopp mellan 0 och 1 000 000 000 000 kronor.') };
     case 'xp': return g.level !== undefined ? { typ: 'xp', level: n(g.level, 2, 200, 'Skriv en level mellan 2 och 200.') } : { typ: 'xp', antal: n(g.antal, 1, 1e7, 'Skriv ett antal mellan 1 och 10 000 000.') };
+    case 'nollstall': return { typ: 'nollstall', namn: g.namn !== false };      // allt börjar om från noll (prototyp/sparning.js). namn: false = också ett nytt namn
+    case 'aterta': return { typ: 'aterta' };      // spelet som las undan då kommer tillbaka
     case 'rensa': return { typ: 'rensa' };
     case 'lamna': krav(ord(g.av), 'Välj vad du vill ge tillbaka.'); return { typ: 'lamna', av: g.av };
     case 'avsluta': krav(g.event === '*' || ord(g.event), 'Välj ett event.'); return { typ: 'avsluta', event: g.event };

@@ -10,5 +10,5 @@ VARLD.lagg('nordamerika', {
     lonnsjon: ['na_solabborre', '#c8501e'], baverdammen: ['na_kedjegadda', '#5a3a1c'], storasjoarna: ['na_glasogongos', '#1c4fa0'], fallen: ['na_stenabborre', '#22a0c4'], klippigabergen: ['na_strupsnittsoring', '#5c6880'],
     laxfloden: ['na_rodlax', '#b81e2e'], mississippi: ['na_platthuvudmal', '#94701c'], trasket: ['na_bagfena', '#2c6b34'], floridakusten: ['na_tarpon', '#0f9a8c'], golfen: ['na_rodsnapper', '#141f66'],
   },
-  vader: { regndagar: .65, skur: 5 },      // höstregn
+  vader: { regn: .7, skur: [4.5, 7] },      // andelen halvtimmar med en skur, och hur många minuter den är (vader.js)
 });

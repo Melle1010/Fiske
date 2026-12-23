@@ -25,5 +25,5 @@ VARLD.lagg('afrika', {
     godahoppsudden: ['af_rodroman', '#a82848']
   },
   // savannen: torrare än hemma, men när det väl regnar öser det ner lite längre
-  vader: { regndagar: .55, skur: 5 }
+  vader: { regn: .5, skur: [4, 6.5] }      // andelen halvtimmar med en skur, och hur många minuter den är (vader.js)
 });

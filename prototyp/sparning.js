@@ -50,6 +50,10 @@ function reparera(s, kand) {
   if (s.totKg !== undefined) s.totKg = tal(s.totKg, 0);
   if (s.otur !== undefined) s.otur = Math.max(0, tal(s.otur, 0));   // sallsynt.js
   for (const k of ['bytesTid', 'bytesVila']) if (s[k] !== undefined) s[k] = Math.max(0, tal(s[k], 0));   // när det senaste bytet med fiskhandlaren gjordes, och hur länge han vilar (bytesregler.js)
+  if (s.handlare !== undefined) {      // fiskhandlarens nivå (bytesregler.js)
+    const h = s.handlare, hel = x => Math.max(0, Math.min(4, Math.floor(tal(x, 0))));
+    if (arObjekt(h)) s.handlare = { poang: Math.max(0, tal(h.poang, 0)), niva: hel(h.niva), sedd: Math.min(hel(h.sedd), hel(h.niva)) }; else delete s.handlare;
+  }
   if (s.pokaler !== undefined && !arObjekt(s.pokaler)) delete s.pokaler;   // samlingar.js räknar ut dem igen från indexet
   for (const k of ['batstil', 'batUpp', 'batMott']) if (s[k] !== undefined && !arObjekt(s[k])) delete s[k];   // båtens utseende (batstil.js): då ser båten ut som vanligt
   // båtens plats (bat.js): saknas eller är trasig den börjar båten i Hemsjön

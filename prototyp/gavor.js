@@ -14,7 +14,7 @@ const p0 = S().profil;
 if (!/^[a-z0-9]{20}$/.test(p0.id || '')) { p0.id = Array.from(crypto.getRandomValues(new Uint8Array(20)), x => (x % 36).toString(36)).join(''); SPEL.spara(); }
 
 // ---------------- rapporten ----------------
-const KAN = 13;                      // vilka gåvor den här versionen förstår (NYARE i server/src/register.js). Servern väntar med de andra.
+const KAN = 15;                      // vilka gåvor den här versionen förstår (NYARE i server/src/register.js). Servern väntar med de andra.
 const undan = window.SPARNING.undanlagt(), fore = undan ? [undan.t, undan.level] : null;      // spelet som las undan när spelaren började om från noll. Byts bara när spelet laddas om
 const fangster = [];                 // de senaste sedan spelet startade
 const kort = f => [f.sp, f.storlek, f.look, f.orig, Math.round(f.kg * 1000) / 1000, Math.round(f.pris)];
@@ -28,7 +28,7 @@ function rapport() {
     hink: [...s.hink].sort((a, b) => b.pris - a.pris).slice(0, 40).map(kort), akv: akv.map(kort),
     idx: Object.entries(s.idx).map(([id, e]) => [id, e.antal, Math.round(e.tyngst * 1000) / 1000, Math.round(e.bast), e.forst || 0]),
     saga: Object.entries(s.saga || {}).map(([id, e]) => [id, e.antal, Math.round(e.tyngst), Math.round(e.bast), e.forst || 0]), sagaNasta: window.Saga.kommande(),
-    nya: fangster, event: levande(s.egnaEvent), haj: s.nastaHaj || '', stil: window.BATSTIL ? window.BATSTIL.kod : '', batupp: Object.keys(s.batUpp || {}), kan: KAN, fore, version: window.Uppdatering ? window.Uppdatering.egen : null,
+    nya: fangster, event: levande(s.egnaEvent), haj: s.nastaHaj || '', stil: window.BATSTIL ? window.BATSTIL.kod : '', batupp: Object.keys(s.batUpp || {}), kan: KAN, fore, handlare: s.handlare ? [s.handlare.niva, Math.floor(s.handlare.poang), s.handlare.sedd] : [0, 0, 0], version: window.Uppdatering ? window.Uppdatering.egen : null,
   };
 }
 let sagt = '', sagtT = -1e9, fatt = [];
@@ -92,6 +92,7 @@ const GOR = {
   haj: g => { window.Haj.nasta = g.haj; },      // nästa kast blir en haj (haj.js). 'ingen' = ångra. Inget syns förrän den kommer.
   saga: g => window.Saga.bestam(g.saga, Math.max(1, heltal(g.antal, 20))),      // en sagofisk på nästa kast (saga.js). Kampen är som vanligt, och inget syns förrän den nappar.
   batsak: g => { if (window.BATSTIL) window.BATSTIL.lasUpp(g.sak); },      // något till båtens utseende (batstil.js), '*' = allt
+  handlare: g => window.Bytesregler.satt(S(), heltal(g.till, 4)),                        // fiskhandlarens nivå (bytesregler.js). Höjs den ser spelaren animationen vid nästa byte
   ta, lamna,
   // exakt en viss fisk, till exempel den som hajen tog. Är akvariet fullt hamnar den i hinken. Räknas inte som fångad.
   ater: g => { const s = S(), f = SPEL.likadanFisk(g.fisk, g.boss, g.niva); if (!f) return; if (g.till === 'akv' && (s.akv || []).length < window.Akvarium.PLATSER) s.akv = [...(s.akv || []), f]; else s.hink.unshift(f); rita(); },

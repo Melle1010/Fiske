@@ -290,6 +290,8 @@
     // han hälsar och funderar: två eller tre mjuka toner, som ett vänligt "hej hej"
     byteHej: kor(glad => (glad ? [523, 659, 784] : [440, 587]).forEach((f, i) => not(i * .13, f, .38, .09))),
     byteHm: kor(() => { not(0, 330, .3, .06); not(.2, 294, .4, .06); }),
+    byteNej: kor(() => { not(0, 392, .28, .08); not(.17, 330, .28, .08); not(.34, 262, .5, .08); }),
+    byteGasp: kor(() => { tonP(0, 300, 470, .4, 'sine', .07, .12); tonP(.38, 470, 190, .75, 'sine', .07, .04); }),
     // skakningen i (0–2): lådan skramlar, fiskarna och isen far runt, och en ton stiger efter hur fint ljuset är (n = nivån)
     byteSkaka: kor((i, n) => {
       const T = .46 + i * .09, slag = 5 + i;

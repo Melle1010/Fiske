@@ -310,6 +310,18 @@
       for (let j = 0; j < slag * 2; j++) { const t = j / (slag * 2) * T; klick(t, r(700, 1300), .05 + i * .015); brusP(t, .05, { typ: 'bandpass', f1: r(500, 1100), q: 1.2, vol: .10 + i * .04, a: .002 }); if (j % 2) metall(t + r(0, .02), r(2700, 4400), .012, .1, [1, 2.41]); }
       const f = 196 * 2 ** ((n * 2 + i) / 12); tonP(0, f, f * 1.5, T + .15, 'triangle', .05 + i * .02, T * .6); tonP(.02, f * 2, f * 3, T + .15, 'sine', .025 + i * .012, T * .6);
     }),
+    // fiskhandlaren går upp i nivå. Laddningen kommer i korta bitar (i = 0 till 11), så att det blir tyst direkt om man hoppar över den: ett muller som växer och klockor som stiger
+    byteLaddar: kor((i, n) => {
+      const f = 196 * 2 ** ((i * 2 + n) / 12), s = .35 + i / 11 * .65; tonP(0, 48 + i * 4, 56 + i * 5, .5, 'triangle', .16 * s, .08); brusP(0, .5, { typ: 'lowpass', f1: 140 + i * 40, f2: 220 + i * 60, q: .8, vol: .15 * s, a: .1 });
+      tonP(0, f, f * 1.122, .42, 'triangle', .05 * s, .1); [0, 4, 7, 12].slice(0, 2 + (i >> 2)).forEach((h, k) => metall(k * .07, f * 4 * 2 ** (h / 12), .02 * s, .5, [1, 2.76]));
+    }),
+    // smällen och fanfaren när han visar sina nya kläder. Kungen (n = 4) får en längre
+    byteNyNiva: kor(n => {
+      tonP(0, 120, 38, .9, 'sine', .34, .003); brusP(0, .5, { typ: 'lowpass', f1: 2600, f2: 120, q: .7, vol: .3, a: .002 }); sus(0, 1.1, 5200, 2600, 900, .12); for (let i = 0; i < 10; i++) metall(.05 + i * .06 + r(0, .02), r(2400, 5200), .018, .7, [1, 2.41, 3.9]);
+      const t = 2 ** (n / 12), F = [[.16, .16, [392]], [.32, .16, [392]], [.48, .34, [523, 659]], [.84, .3, [587, 784]], ...(n > 3 ? [[1.16, .16, [659, 880]], [1.32, .3, [784, 988]], [1.66, 1.6, [523, 784, 1047, 1319]]] : [[1.16, 1.3, [523, 659, 784, 1047]]])];
+      for (const [vid, dur, ack] of F) for (const f of ack) { tonP(vid, f * t, f * t, dur + .12, 'sawtooth', .026, .02); not(vid, f * t, dur + .5, .06); metall(vid, f * t * 2, .012, .6, [1, 2.76]); }
+    }),
+    byteBlank: kor(() => [0, 4, 7, 12, 16].forEach((h, i) => metall(i * .06, 2093 * 2 ** (h / 12), .02, .7, [1, 2, 3.01]))),
     // locket flyger av och fisken stiger upp
     byteUpp: kor(n => { tonP(0, 140, 60, .16, 'sine', .28, .002); brusP(0, .1, { typ: 'bandpass', f1: 1300, f2: 500, q: 1, vol: .26, a: .001 }); sus(0, .7, 400, 2200, 3200, .14); [523, 659, 784, 1047, 1319, 1568].slice(0, 3 + Math.min(3, n)).forEach((f, i) => { not(.08 + i * .07, f, .5, .08); metall(.1 + i * .07, f * 2, .02, .6, [1, 2.76, 5.4]); }); }),
     // värdet räknas upp: mjukt mekaniskt tick (som ett räkneverk)

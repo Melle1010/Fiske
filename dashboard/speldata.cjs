@@ -1,5 +1,5 @@
 // Skriver namnen på allt som finns i spelet som JSON, för dashboarden. Körs av bygg.py och läser spelets egna filer.
-// { varldar: { norden: { namn, arter, saga, spo, bete, bat, omr, boss, storlek, look, orig, kust, vader }, nordamerika: { ... } ... }, batstil, bottar }
+// { varldar: { norden: { namn, arter, saga, spo, bete, bat, omr, boss, storlek, look, orig, kust, vader }, nordamerika: { ... } ... }, batstil, handlare, bottar }
 // Varje värld (prototyp/varld.js) körs för sig, precis som i spelet, så namnen är alltid de som spelarna ser där.
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const las = f => fs.readFileSync(path.join(__dirname, '../prototyp', f), 'utf8');
@@ -7,7 +7,7 @@ const las = f => fs.readFileSync(path.join(__dirname, '../prototyp', f), 'utf8')
   const { starta, omraden, LISTA } = await import('../server/verktyg/spelet.mjs'), { BOTTAR } = await import('../server/src/botterna.js');
   const lista = (fil, namn) => { const m = new RegExp(`const ${namn} = (\\[[\\s\\S]*?\\n\\]);`).exec(las(fil)); if (!m) throw new Error('Hittar inte ' + namn); return vm.runInNewContext(m[1], { NASTAN_ALDRIG: 1 }); };
   const sak = x => [x.id, x.namn, x.pris];
-  let batstil = null; const varldar = {};
+  let batstil = null, handlare = null; const varldar = {};
   for (const { id, namn } of LISTA) {
     const { window, kor } = starta(id); kor('data.js', 'dygn.js', 'utrustning.js', 'boss.js', 'saga.js', 'kustdata.js', 'kuster.js');
     const V = window.VARLD.data, U = window.UTRUSTNING, tid = window.DYGN.ARTTID;
@@ -20,9 +20,9 @@ const las = f => fs.readFileSync(path.join(__dirname, '../prototyp', f), 'utf8')
       kust: Object.entries(window.Kuster.SORTER).map(([id, x]) => [id, x.namn, ger(x)]),      // kustområdena: id, namn och vad som är vanligare där. Servern räknar ut resten (server/src/kuster.js)
       ...(V.vader && { vader: V.vader }),
     };
-    // båtens utseende: [id, namn, låst från början]. Det är samma i alla världar
-    if (id === 'norden') { kor('batstil.js'); batstil = Object.fromEntries(Object.entries(window.BATSTIL.LISTOR).map(([typ, l]) => [typ, l.map(x => [x.id, x.namn, ...(x.krav ? [1] : [])])])); }
+    // det som är samma i alla världar: båtens utseende [id, namn, låst från början] och fiskhandlarens nivåer [namn, poängen som behövs]
+    if (id === 'norden') { kor('batstil.js', 'bytesregler.js'); handlare = window.Bytesregler.NIVAER.map(x => [x.namn, x.fran]); batstil = Object.fromEntries(Object.entries(window.BATSTIL.LISTOR).map(([typ, l]) => [typ, l.map(x => [x.id, x.namn, ...(x.krav ? [1] : [])])])); }
   }
   // bottarnas namn, till loggen: läget från servern har bara den valda världens bottar
-  console.log(JSON.stringify({ varldar, batstil, bottar: Object.fromEntries(Object.values(BOTTAR).flat().map(b => [b.id, b.namn])) }));
+  console.log(JSON.stringify({ varldar, batstil, handlare, bottar: Object.fromEntries(Object.values(BOTTAR).flat().map(b => [b.id, b.namn])) }));
 })().catch(e => { console.error(e); process.exit(1); });

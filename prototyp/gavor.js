@@ -28,7 +28,7 @@ function rapport() {
     hink: [...s.hink].sort((a, b) => b.pris - a.pris).slice(0, 40).map(kort), akv: akv.map(kort),
     idx: Object.entries(s.idx).map(([id, e]) => [id, e.antal, Math.round(e.tyngst * 1000) / 1000, Math.round(e.bast), e.forst || 0]),
     saga: Object.entries(s.saga || {}).map(([id, e]) => [id, e.antal, Math.round(e.tyngst), Math.round(e.bast), e.forst || 0]), sagaNasta: window.Saga.kommande(),
-    nya: fangster, event: levande(s.egnaEvent), haj: s.nastaHaj || '', stil: window.BATSTIL ? window.BATSTIL.kod : '', batupp: Object.keys(s.batUpp || {}), kan: KAN, fore, version: window.Uppdatering ? window.Uppdatering.egen : null,
+    nya: fangster, event: levande(s.egnaEvent), haj: s.nastaHaj || '', stil: window.BATSTIL ? window.BATSTIL.kod : '', batupp: Object.keys(s.batUpp || {}), kan: KAN, fore, handlare: s.handlare ? [s.handlare.niva, Math.floor(s.handlare.poang), s.handlare.sedd] : [0, 0, 0], version: window.Uppdatering ? window.Uppdatering.egen : null,
   };
 }
 let sagt = '', sagtT = -1e9, fatt = [];
@@ -112,6 +112,7 @@ const GOR = {
   haj: g => { window.Haj.nasta = g.haj; },      // nästa kast blir en haj (haj.js). 'ingen' = ångra. Inget syns förrän den kommer.
   saga: g => window.Saga.bestam(g.saga, Math.max(1, heltal(g.antal, 20))),      // en sagofisk på nästa kast (saga.js). Kampen är som vanligt, och inget syns förrän den nappar.
   batsak: g => { if (window.BATSTIL) window.BATSTIL.lasUpp(g.sak); },      // något till båtens utseende (batstil.js), '*' = allt
+  handlare: g => window.Bytesregler.satt(S(), heltal(g.till, 4)),                        // fiskhandlarens nivå (bytesregler.js). Höjs den ser spelaren animationen vid nästa byte
   ta, lamna,
   // exakt en viss fisk, till exempel den som hajen tog. Är akvariet fullt hamnar den i hinken. Räknas inte som fångad.
   ater: g => { const s = S(), f = SPEL.likadanFisk(g.fisk, g.boss, g.niva); if (!f) return; if (g.till === 'akv' && (s.akv || []).length < window.Akvarium.PLATSER) s.akv = [...(s.akv || []), f]; else s.hink.unshift(f); rita(); },

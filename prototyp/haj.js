@@ -1,17 +1,17 @@
 // ================= HAJARNA =================
-// 1 kast av 200 slutar med att en vit haj kommer i stället för en fisk: fenan cirklar runt båten, hajen dyker, hoppar upp och
+// 1 kast av 400 slutar med att en vit haj kommer i stället för en fisk: fenan cirklar runt båten, hajen dyker, hoppar upp och
 // biter mot kameran, och simmar iväg med en slumpmässig fisk från akvariet. Den dyraste fisken är alltid skyddad.
 // Är akvariet tomt, eller finns bara den dyraste där, händer inget mer än skrämseln.
-// 1 kast av 1200 är det i stället den mörka hajen: samma förlopp, men den tar alltid den dyraste fisken (Melvin 2026-12-22).
-// 1 kast av 300 är det guldhajen: den rör inte akvariet utan tar 8–12 % av pengarna man har just då (Melvin 2026-12-22).
+// 1 kast av 2400 är det i stället den mörka hajen: samma förlopp, men den tar alltid den dyraste fisken (Melvin 2026-12-22).
+// 1 kast av 600 är det guldhajen: den rör inte akvariet utan tar 8–12 % av pengarna man har just då (Melvin 2026-12-22).
 // Lekfullt och utan blod. Inget nytt sparas: fisken försvinner bara ur S.akv (akvarium.js), och indexet påverkas inte.
 //   bat.js     lottar i hugg(), räknar tiden (fiske.fas 'haj', fiske.t) och visar kortet efteråt
 //   pov3d.js   ritar hajen i 3D-vyn med bygg3D() (saknas 3D-vyn ritar rita2D() en skugga i vattnet uppifrån)
 (() => {
 let sort = 'vit';               // vilken haj som är här nu: 'vit', 'mork' eller 'guld'
-const CHANS = 1 / 200;          // den vita hajen, per kast som dras upp
-const MORK_CHANS = 1 / 1200;    // den mörka hajen
-const GULD_CHANS = 1 / 300;     // guldhajen
+const CHANS = 1 / 400;          // den vita hajen, per kast som dras upp
+const MORK_CHANS = 1 / 2400;    // den mörka hajen
+const GULD_CHANS = 1 / 600;     // guldhajen
 const GULD_TAR = [.08, .12];    // så stor del av pengarna tar guldhajen, slumpat däremellan
 const T = { dyk: 2.3, hopp: 3.15, bett: 3.95, slapp: 4.4, plums: 5.0, bort: 5.35, slut: 6.9 };   // sekunder in i fasen
 const lugn = matchMedia('(prefers-reduced-motion: reduce)');

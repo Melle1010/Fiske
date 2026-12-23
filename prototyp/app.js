@@ -1085,7 +1085,7 @@ function finnsHar(id) {
   const U = window.UPPLASNING, oppen = o => !U || U.upplast(o.id), tal = o => (oppen(o) ? 0 : 10) + 'vosml'.indexOf(o.arter[id]);
   const sjoar = (window.OMRADEN || []).filter(o => o.arter[id]).sort((a, b) => tal(a) - tal(b));
   if (!sjoar.length) return '<p class="sub" style="text-align:center">Du har inte fångat den här arten än.</p>';
-  return `<h4>Här finns den</h4><div class="finns-lista">${sjoar.map(o => `<div class="finns"><img src="img/sjo/${o.id}.webp" alt="" style="background:${o.nyans}"><div><b>${esc(o.namn)}</b><span>${HUR[o.arter[id]]}</span></div>${oppen(o) ? '' : '<em>Låst</em>'}</div>`).join('')}</div>`;
+  return `<h4>Här finns den</h4><div class="finns-lista">${sjoar.map(o => `<div class="finns"><img src="${window.VARLD.bild(`sjo/${o.id}.webp`)}" alt="" style="background:${o.nyans}"><div><b>${esc(o.namn)}</b><span>${HUR[o.arter[id]]}</span></div>${oppen(o) ? '' : '<em>Låst</em>'}</div>`).join('')}</div>`;
 }
 function visaArt(id) {
   const a = SP[id], e = S.idx[id];

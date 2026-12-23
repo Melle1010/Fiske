@@ -29,6 +29,7 @@ const BOSSAR = {
   // langd = meter i 3D-vyn, tjock = kroppens bredd mot höjden. look = utseendet på fisken. Storlek, ursprung och värde slumpas (bossFisk i app.js)
   // omrade = där den dyker upp om inget annat sägs, fler = andra områden där den kan komma av sig själv
   // en = så presenteras den på nivå 1, 2 och 3. element = effekterna på nivå 2 och 3 (bosseffekter.js), oga = var ögat är i bilden (0–1)
+  // får saknas: dov = så mycket mörkare kroppen är under mönstret på nivå 2 (en ljus fisk blir annars nästan vit), lykta = [x, y, radie] där fisken bär på ett ljus
   storgadda: { namn: 'Storgäddan', art: 'gadda', en: ['En jättegädda', 'En glödande jättegädda', 'En brinnande jättegädda'], element: 'eld', oga: [.862, .426], omrade: 'hemsjon', fler: ['skogstjarnen', 'skargarden'], bild: 'img/boss/gadda.webp', langd: 6.6, tjock: .62, look: 'guldig' },
   jattemal: { namn: 'Jättemalen', art: 'mal', en: ['En jättemal', 'En frostig jättemal', 'En jättemal av is'], element: 'is', oga: [.9, .432], omrade: 'storsjon', fler: ['hemsjon', 'myrtjarnen'], bild: 'img/boss/mal.webp', langd: 6.8, tjock: .85, look: 'albino' },
   urstor: { namn: 'Urstören', art: 'stor', en: ['En uråldrig jättestör', 'En elektrisk jättestör', 'En jättestör full av blixtar'], element: 'blixt', oga: [.861, .416], omrade: 'langsjon', fler: ['fjallsjon', 'havet'], bild: 'img/boss/stor.webp', langd: 7, tjock: .8, look: 'silvrig' },

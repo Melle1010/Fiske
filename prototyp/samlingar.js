@@ -10,7 +10,7 @@ const POKAL = {                 // fisken på pokalen och färgen på bandet (po
   hemsjon: ['abborre', '#1c58a0'], skogstjarnen: ['ruda', '#1f6f3d'], storsjon: ['gos', '#2a36b8'], myrtjarnen: ['sutare', '#54260b'],
   langsjon: ['harr', '#0c8584'], fjallsjon: ['roding', '#2ba6cf'], skargarden: ['gadda', '#55806c'], havet: ['tonfisk', '#10206e'],
 };
-if (window.VARLD) window.VARLD.byt(POKAL, 'pokaler');
+if (window.VARLD) { window.VARLD.NORDENS_POKALER = { ...POKAL }; window.VARLD.byt(POKAL, 'pokaler'); }      // Nordens pokaler kan stå på båten i alla världar (batsaker.js)
 const { SP, esc } = window.SPEL, S = () => window.SPEL.S, $ = s => document.querySelector(s);
 const SJOAR = window.OMRADEN.filter(o => POKAL[o.id]).map(o => ({ id: o.id, namn: o.namn, nyans: o.nyans, arter: [...o.lista].sort((a, b) => b.vikt - a.vikt).map(x => x.art), fisk: SP[POKAL[o.id][0]], farg: POKAL[o.id][1], bild: window.VARLD.bild(`pokal/${o.id}.webp`) }));
 const sjo = id => SJOAR.find(o => o.id === id);

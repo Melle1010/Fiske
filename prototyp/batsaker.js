@@ -107,9 +107,12 @@ function fiskkropp(im, langd, tjock, boj, metall) {
 const plat = (b, h, text) => M(new THREE.BoxGeometry(b, h, .006), [0, 1, 2, 3, 4, 5].map(i => i === 4 && text ? new THREE.MeshStandardMaterial({ roughness: .3, metalness: .9, map: bild(256, Math.round(256 * h / b), (x, w, H) => { x.fillStyle = '#e2b657'; x.fillRect(0, 0, w, H); x.fillStyle = '#4a2f0a'; x.font = `900 ${H * .52}px Nunito,sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, w / 2, H * .55, w * .9); }) }) : MASSING()));
 
 // ---------- troféer ----------
+// Båten följer med till alla världar med Nordens pokaler och rekordfisk på, men där har spelets listor bara den världens sjöar och fiskar. Då tas Nordens härifrån
+const nordens = art => [...(window.NORDENS_ARTER || []), ...(window.VARLD && window.VARLD.NORDENS_SAGA || [])].find(a => a.id === art);
+function nordensPokal(id) { const [art, farg] = window.VARLD.NORDENS_POKALER[id]; return { namn: window.BATSTIL.SJO[id], farg, fisk: nordens(art) }; }
 // sjöarnas pokaler är desamma som i Index (pokal3d.js)
 async function pokal(id) {
-  const grov = fin < 1, o = window.Samlingar.SJOAR.find(x => x.id === id), im = await lasBild(o.fisk.img); if (document.fonts) await document.fonts.load('900 40px Nunito').catch(() => {});
+  const grov = fin < 1, o = window.Samlingar.SJOAR.find(x => x.id === id) || nordensPokal(id), im = await lasBild(o.fisk.img); if (document.fonts) await document.fonts.load('900 40px Nunito').catch(() => {});
   const g = window.Pokal3D.bygg({ namn: o.namn, farg: o.farg, bild: im, grov }), ut = grupp(g); g.scale.setScalar(.122); g.traverse(o => { o.castShadow = !!o.isMesh; }); return ut;
 }
 async function staty(src, langd, metall, boj, text, tjock = .62, levande = false) {      // levande = fisken har sina egna färger, och bara vågorna är av metall
@@ -353,7 +356,7 @@ const BYGG = {
   gadda: () => staty(BILD + 'boss/gadda.webp', .74, GULD, .85, 'STORGÄDDAN'), mal: () => staty(BILD + 'boss/mal.webp', .68, { farg: 0xf0f2f4, matt: .3 }, .8, 'JÄTTEMALEN', .85), stor: () => staty(BILD + 'boss/stor.webp', .76, { farg: 0xc6ced8, matt: .24 }, .8, 'URSTÖREN', .8),
   haj: () => hajkaft(), svartkaft: () => hajkaft(std(0x2b3038, .3, .75), 0x15171c, 'MÖRKA HAJEN'), guldkaft: () => hajkaft(std(0xffc75a, .24, 1, { emissive: linj(0x3a1e00) }), 0x5c1420, 'GULDHAJEN'),
   drake: () => staty(BILD + 'saga/drakgaddan-stor.webp', .8, GULD, .7, 'DRAKGÄDDAN', .6, true), kung: () => staty(BILD + 'saga/sjokungen-stor.webp', .76, GULD, .6, 'SJÖKUNGEN', .6, true),
-  rekord(art) { const SP = window.SPEL.SP, f = SP[art] || SP.gadda; return rekord(f.img, f.namn.toUpperCase()); },
+  rekord(art) { const SP = window.SPEL.SP, f = SP[art] || nordens(art) || SP.gadda || nordens('gadda'); return rekord(f.img, f.namn.toUpperCase()); },
   lykta, slinga: (art, bat) => slinga(bat), livboj, mas, blommor, fika, ankare, hav,
   burk, fotogen, krafta, lanternor: (art, bat) => lanternor(bat), stralk: stralkastare, vatten: (art, bat) => vatten(bat), fyr,
 };

@@ -27,6 +27,9 @@ när något görs om. Ljust och mörkt följer enheten eller det som är valt i 
   rutan är ikryssad. Spelet lägger undan det gamla i telefonen (`borjaOm` i `prototyp/sparning.js`), så att Ta tillbaka det ger tillbaka allt.
   En haj eller en sagofisk (en viss, en slumpad eller alla tio) kan bestämmas till nästa kast, och det märks inte för spelaren. Spelaren hamnar i listan första gången hen spelar med en version av spelet från
   den 22 december 2026 eller senare.
+- **Inloggningar** (`sida/konton.js`): alla konton med namn, var de är inloggade och när de användes senast, och de senaste inloggningarna, även fel lösenord. I rutan för ett konto går det att sätta ett nytt
+  lösenord, logga ut överallt, lägga tillbaka en säkerhetskopia av spelet och ta bort kontot. Lösenorden går inte att visa, för de sparas aldrig (`server/LASMIG.md`, Kontona). Samma ruta öppnas från
+  spelarens sida under Hantera.
 - **Bottar:** alla inställningar per bott (level upp till 999, och hur mycket av spelet den har klarat), logga in och ut, flytta, slå av, lägga till, ta bort och ta tillbaka, och några som gäller alla.
 - **Karta:** alla som är inne, guld- och diamantplatser, kustområden och bossar (var de ligger, reservplatsen i Hemsjön och när nästa kommer). Tryck på en båt för att öppna den. Det finns bara en
   sorts karta (`karta()` i `sida/karta.js`), med samma rutor för vad som ska synas överallt: Översikt, Karta och varje spelares och botts sida.

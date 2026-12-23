@@ -14,6 +14,7 @@ async function servern(mapp = path.join(__dirname, '..')) {
       const id = 'k' + ++nr; svar.set(id, (await fraga({ vad: 'dashboard', k: JSON.parse(body.params) })).svar); return { result: { id } };
     } },
     WebSocket: class { constructor(adress) { const q = new URL(adress).searchParams; this.nr = ++nr; this.readyState = 0; spel.set(this.nr, this); p.send({ nr: this.nr, vad: 'anslut', varld: q.get('varld') || undefined, v: q.get('v') || undefined, ip: '10.0.0.1' }); } send(text) { p.send({ nr: this.nr, vad: 'sag', text }); } close() { p.send({ nr: this.nr, vad: 'stang' }); } },
+    konto: async k => (await fraga({ vad: 'konto', k })).svar,      // det som spelet frågar kontona om (prototyp/konto.js)
     stang: () => p.kill()
   };
 }

@@ -34,14 +34,15 @@ function lapp(el, text, beskrivning, klass = '') {
   if (!rad.lappar) { rad.lappar = []; rad.classList.add('rb-rad'); rad.innerHTML = `<span class="rb-ord">${rad.textContent}</span>`; }
   rad.insertAdjacentHTML('beforeend', `<span class="rb-lapp ${klass}" role="img" aria-label="${beskrivning}"><span class="rb-plats"><span class="rb-tal">${text}</span></span></span>`);
   const L = rad.lappar, ord = rad.firstChild, lappen = rad.lastChild, plats = lappen.firstChild, nr = L.push(lappen) - 1;
+  let bredast = 0, vid = 0;      // lappens största bredd så länge skärmen är lika bred. Procenten räknas upp, och ikonerna bredvid ska inte komma och gå för att en siffra är smalare
   // Ordet glider åt vänster så att det och lapparna tillsammans står mitt i rutan. Bara flyttat, inget läggs om, så priset under står still
   const mat = () => {
     if (!el.isConnected) { removeEventListener('resize', mat); return; }
     const sist = L.filter(l => l.classList.contains('rb-pa')).length - 1; if (sist > nr) return;      // en senare lapp har tagit över
-    const o = ord.offsetWidth, ryms = rad.clientWidth - o - LUFT, b = lappen.offsetWidth;
-    const fore = L.slice(0, nr), bredd = () => fore.reduce((s, l) => s + (l.smal ||= smalna(l)) + TATT, 0); while (fore.length && ryms < (bredd() + b) * MINST) fore.shift();      // den äldsta får ge plats först
+    const o = ord.offsetWidth, ryms = rad.clientWidth - o - LUFT, b = lappen.offsetWidth; if (vid !== rad.clientWidth) { vid = rad.clientWidth; bredast = 0; } bredast = Math.max(bredast, b);
+    const fore = L.slice(0, nr), bredd = () => fore.reduce((s, l) => s + (l.smal ||= smalna(l)) + TATT, 0); while (fore.length && ryms < (bredd() + bredast) * MINST) fore.shift();      // den äldsta får ge plats först
     const smala = bredd();
-    const k = Math.min(1, ryms / (smala + b)), hela = o + LUFT + (smala + b) * k, lagg = (l, x, br) => { l.style.setProperty('--lapp', x + br * k / 2 - hela / 2 + 'px'); l.style.setProperty('--k', k); };
+    const k = Math.min(1, ryms / (smala + bredast)), hela = o + LUFT + (smala + b) * k, lagg = (l, x, br) => { l.style.setProperty('--lapp', x + br * k / 2 - hela / 2 + 'px'); l.style.setProperty('--k', k); };
     lagg(lappen, o + LUFT + smala * k, b);
     if (sist < nr) return;
     ord.style.setProperty('--ord', (o - hela) / 2 + 'px'); let x = o + LUFT;

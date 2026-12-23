@@ -87,7 +87,7 @@ async function laddaOm() {
   if (!bedd && (v === EGEN || redanProvad(v))) return;
   // Sidan kan ligga kvar i den gamla versionen någon minut efter en utläggning. Vänta tills den är ny, annars vore omladdningen i onödan.
   if (!(await hamta(location.pathname)).includes('?v=' + v + '"') || !ratt()) return;
-  sessionStorage.setItem(PROVAD, JSON.stringify([v, Date.now()]));                         // går det inte att minnas görs ingen omladdning
+  sessionStorage.setItem(PROVAD, JSON.stringify([v, Date.now(), document.hidden || rord < tillbaka ? 0 : 1]));                         // går det inte att minnas görs ingen omladdning. 1 sist = mitt i spelet: då väntar konto.js med inloggningen
   try { minns(); } catch (e) {}
   if (window.Dagbok) window.Dagbok.skriv('laddarom');
   window.SPARNING.laddaOm(window.SPEL.S);

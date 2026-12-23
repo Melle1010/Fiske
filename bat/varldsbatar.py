@@ -384,6 +384,113 @@ def af_bat1():      # mokoro: lång och smal, grånat trä, vassmatta på golvet
     return R, dict(s=s, din=din, farga=farga | (ande & (din >= 3.6) & (np.abs(X - 213.5) > 4)), topp=topp)
 
 
+def buntar(R, m, h, bredd, farg, seed, tvars=False, tjock=3.2, band=()):
+    """Buntar av vass bredvid varandra, med strån på längden och rep runt om vid x i band."""
+    v = (R.X if tvars else R.Y) + 500; i = np.floor(v / bredd).astype(int); q = np.abs((v / bredd) % 1 - .5) * 2; ton = R.rng(seed).random(500)[i % 500]
+    stra = R.brus(.5, 60, seed) if tvars else R.brus(60, .5, seed); f = farg * (.72 + .5 * stra + .12 * ton)[..., None] * (.55 + .45 * np.sqrt(np.clip(1 - q ** 2, 0, 1)))[..., None]
+    h = np.asarray(h, np.float32) + tjock * np.sqrt(np.clip(1 - q ** 2, 0, 1)) + .5 * stra; R.lagg(m, h, f, .2, 16, .025, alltid=True)
+    for x in band: k = m & (np.abs(R.X - x) < 1.5); R.lagg(k, R.Hg - .9 + .5 * np.abs(((R.Y / 1.1) % 1) - .5), R.full(R.srgb(126, 94, 54)) * (.8 + .3 * R.brus(.6, 2, seed + 3))[..., None], .15, 14, .02, alltid=True)
+
+
+def af_bat2():      # papyrusbåt: tjocka buntar av vass som binds ihop, med fören böjd uppåt och tvär akter
+    R = verktyg(-280, 262, 100); X, Y = R.X, R.Y; hb = halvbredd(66, -196, 236, -10, 2.2, .82, .84, -80, 2)
+    topp = lambda x: 56 + 58 * np.clip((x - 50) / 186, 0, 1) ** 2.2 + 8 * np.clip((-x - 100) / 96, 0, 1); s, din = R.skrov(hb, -196, 236, 10); T = topp(X); golv = 25 + 50 * np.clip((X - 70) / 166, 0, 1) ** 2
+    vass = R.mix(R.full(R.srgb(176, 146, 82)), R.srgb(224, 198, 132), R.fbm(40, 12, 5)); band = np.arange(-176, 220, 33.)
+    v = np.clip(din / 24, 0, 1); buntar(R, s, golv, 15, vass, 7, band=band)
+    # den tjocka bunten längs kanten
+    kant = s & (din < 23); r = np.clip(1 - ((din - 9) / 14) ** 2, 0, 1); stra = R.brus(26, .6, 11); f = vass * (.76 + .5 * stra)[..., None]; h = np.maximum(golv, T - 21 + 21 * np.sqrt(r)) + .5 * stra; R.lagg(kant, h, f, .2, 16, .025, alltid=True)
+    for x in band: k = kant & (np.abs(X - x - .12 * np.abs(Y)) < 1.9); R.lagg(k, R.Hg + .7, R.full(R.srgb(126, 94, 54)) * (.8 + .3 * R.brus(2, .6, 13))[..., None], .15, 14, .02, alltid=True)
+    farga = kant.copy()
+    for x in band: farga &= ~(np.abs(X - x - .12 * np.abs(Y)) < 2.1)
+    # tre buntar tvärs över att sitta på
+    for x, q in ((-9, 16), (-112, 17), (92, 15)):
+        m = s & (np.abs(X - x) < q) & (din > 14) & (X < 150); h = 26 + 18 * np.sqrt(np.clip(1 - ((X - x) / q) ** 2, 0, 1)); st = R.brus(.6, 50, 15); m &= h > R.Hg; R.lagg(m, h + .5 * st, vass * (.8 + .45 * st)[..., None], .2, 16, .025, alltid=True)
+        for y in (-30, 0, 30): k = m & (np.abs(Y - y) < 1.7); R.lagg(k, R.Hg + .7, R.full(R.srgb(150, 60, 40)), .15, 14, .02, alltid=True)
+    dyna(R, -22, 4, -20, 20, 46, (170, 62, 40), 6, 0, 5)
+    return R, dict(s=s, din=din, farga=farga, topp=topp)
+
+
+def dhowtra(R, seed=5): return virke(R, (112, 68, 38), (178, 118, 72), seed, 1.1)
+
+
+def af_bat3():      # segeldhow: smäcker båt av teak med lång lutande för. Segel och mast byggs i 3D
+    R = verktyg(-262, 270, 100); X, Y = R.X, R.Y; hb = halvbredd(74, -204, 250, 0, 1.8, .86, .74, -60, 2)
+    topp = lambda x: 56 + 34 * np.clip((x - 10) / 240, 0, 1) ** 1.9 + 14 * np.clip((-x - 70) / 134, 0, 1) ** 1.7; s, din = R.skrov(hb, -204, 250, 4); T = topp(X); golv = 17 + 20 * np.clip((X - 120) / 130, 0, 1) ** 2
+    tra = dhowtra(R); insida(R, s, din, T, 5.5, golv, 17, tra, .45, 45, .045, 1.)
+    for x in np.arange(-186, 190, 21.): R.lagg(s & (np.abs(X - x) < 3) & (din > 5.5) & (din < 24), R.Hg + 2.2, tra * .8, .4, 40, .04, alltid=True)
+    m = s & (din > 20) & (X < 150); plankor(R, m, golv + 1, 11, virke(R, (150, 104, 62), (206, 158, 104), 8), 4, langd=180); R.lagg(s & (din < 5.5), rand(R, din, 5.5, T, 3.6), tra * .86, .6, 60, .05, alltid=True)
+    ljus = virke(R, (164, 112, 64), (216, 164, 106), 45, tvars=True); farga = s & (din >= 5.5) & (din < 20) & (X < 150)
+    for x0, x1, h in ((-25, 7, 44), (82, 108, 47)): bank(R, s, din, x0, x1, h, ljus, 5); farga &= ~inom(R, x0 - .5, x1 + .5)
+    m = s & (din >= 5.5) & (X > 150); dack(R, m, T - 4, 'planka', (196, 142, 88), 9); m = s & (din >= 5.5) & (X < -140); dack(R, m, 50, 'planka', (196, 142, 88), 10); farga &= X > -140
+    d = R.rundad_rekt(-22, 4, -34, 34, 5); fl = np.where((np.floor(X / 2.4) + np.floor(Y / 2.4)) % 2 > 0, np.abs((X / 2.4) % 1 - .5), np.abs((Y / 2.4) % 1 - .5)); R.lagg(d < 0, 44.4 + .7 * np.sqrt(np.clip(1 - (fl * 2) ** 2, 0, 1)), R.full(R.srgb(220, 188, 130)) * (.86 + .2 * R.brus(2, 2, 7))[..., None], .3, 25, .03, alltid=True)
+    return R, dict(s=s, din=din, farga=farga, topp=topp)
+
+
+def af_bat4():      # safaribåt: bred och platt med rundad för, sittrader i trappsteg bak så att alla ser flodhästarna
+    R = verktyg(-290, 250, 100); X, Y = R.X, R.Y; hb = halvbredd(83, -204, 222, 120, 2.6, .5, .97, -100, 2)
+    topp = lambda x: 46 + 14 * np.clip((x - 60) / 162, 0, 1) ** 1.7; s, din = R.skrov(hb, -204, 222, 9); T = topp(X); kaki = malat(R, (196, 172, 122), 5, .1); golv = 17 + 14 * np.clip((X - 130) / 92, 0, 1) ** 1.5
+    insida(R, s, din, T, 6, golv, 4, kaki); R.lagg(s & (din < 6), rand(R, din, 6, T, 3.4), malat(R, (58, 46, 36), 15, .1), .5, 50, .05, alltid=True); dack(R, s & (din > 9), golv, 'planka', (190, 150, 104), 7, kant=0)
+    def zebra(m, h, seed):
+        w = np.sin(X * .34 + 5.5 * R.fbm(26, 26, seed) + .05 * Y) ; f = np.where((w > .05)[..., None], R.srgb(240, 234, 220), R.srgb(38, 34, 32)); d = np.clip(R.edt(m) / 4.5, 0, 1); R.lagg(m, h - 3.6 * (1 - np.sqrt(np.clip(1 - (1 - d) ** 2, 0, 1))), R.full(f), .15, 14, .03, alltid=True)
+    bas = np.zeros_like(s)
+    for x0, x1, y0, h in ((-24, 7, 46, 40), (-108, -72, 60, 48), (-150, -114, 60, 58), (-190, -156, 58, 66)):
+        k = block(R, s & inom(R, x0, x1, -y0, y0) & (din > 8), h, kaki, .5, 50, .05); bas |= k; zebra(s & inom(R, x0 + 1.5, x1 - 1.5, -y0 + 2, y0 - 2) & (din > 10), h + 4.5, int(-x0) + 40)
+    for x0, x1, y0 in ((-23, 6, 45), (-107, -73, 59), (-149, -115, 59), (-189, -157, 57)): bas &= ~inom(R, x0, x1, -y0, y0)
+    lucka(R, 150, 182, -20, 20, 5)
+    return R, dict(s=s, din=din, farga=bas | (s & (din >= 6) & (din < 9.5)), topp=topp)
+
+
+def af_bat5():      # flodpråm: en stor rostig låda av plåt, tvär både fram och bak, full med last
+    R = verktyg(-262, 262, 100); X, Y = R.X, R.Y; hb = lambda x: 86 - 10 * np.clip((np.abs(x + 2) - 150) / 74, 0, 1) ** 2; topp = lambda x: 54 + 12 * np.clip((x - 110) / 118, 0, 1) ** 1.6 + 4 * np.clip((-x - 150) / 60, 0, 1)
+    s, din = R.skrov(hb, -212, 228, 7); T = topp(X); rost = np.clip(R.fbm(26, 26, 5) * 1.5 - .42 + .5 * R.brus(3, 3, 6) * R.fbm(12, 12, 7), 0, 1); rod = R.srgb(150, 66, 46); f = lambda farg: R.mix(R.full(R.srgb(*farg)), R.srgb(112, 62, 34), rost * .85) * (.86 + .24 * R.brus(2, 2, 8))[..., None]
+    insida(R, s, din, T, 8, 18, 3, f((150, 66, 46)), .3, 26, .1); R.lagg(s & (din < 8), rand(R, din, 8, T, 2.4), f((58, 60, 62)), .4, 36, .2, alltid=True)
+    m = s & (din > 10); dack(R, m, 18, 'durk', (132, 116, 102), 7, kant=0); k = m; R.A[k] = R.mix(R.A[k], R.srgb(120, 66, 36), np.clip(rost[k] * .9, 0, .8)); R.KS[k] *= 1 - .7 * rost[k]; R.F0[k] = .5 - .4 * rost[k]
+    for x in np.arange(-186, 200, 42.): q = s & (np.abs(X - x) < 1.6) & (din > 8) & (din < 15); R.lagg(q, 44, f((150, 66, 46)), .3, 26, .1, alltid=True)      # stag längs sidorna
+    fram = s & (din >= 8) & (X > 148); dack(R, fram, T - 8, 'durk', (140, 124, 110), 9); b = block(R, s & inom(R, -25, 8, -40, 40), 41, f((178, 132, 54)), .3, 30, .1); sack = R.rundad_rekt(-22, 5, -37, 37, 6); R.lagg(sack < 0, 45 - 3 * (1 - np.clip(-sack / 5, 0, 1)) ** 2 + .8 * R.fbm(9, 9, 12), R.full(R.srgb(206, 178, 128)) * (.8 + .3 * R.brus(.8, .8, 13))[..., None], .1, 12, .02, alltid=True)
+    kant = np.abs(R.rundad_rekt(-66, 140, -66, 66, 3)) < 2.2; k = kant & (R.Hg < 20) & s; R.A[k] = np.where((np.floor((X + Y) / 9) % 2 > 0)[..., None], R.srgb(214, 168, 46), R.srgb(44, 42, 40))[k]
+    return R, dict(s=s, din=din, farga=b & (R.Hg < 41.5) | (s & (din >= 8) & (din < 10.5)), topp=topp)
+
+
+def af_bat6():      # motordhow: stor träbåt med högt snidat akterdäck, målad i grönt, rött och vitt
+    R = verktyg(-262, 272, 100); X, Y = R.X, R.Y; hb = halvbredd(85, -210, 250, 20, 1.95, .85, .86, -60, 2)
+    topp = lambda x: 58 + 40 * np.clip((x - 10) / 240, 0, 1) ** 1.8 + 24 * R.ss(66, 116, -x); s, din = R.skrov(hb, -210, 250, 5); T = topp(X); tra = dhowtra(R); vit = malat(R, (238, 230, 210), 15, .15)
+    golv = 18 + 0 * X; insida(R, s, din, T, 6.5, golv, 8, tra, .45, 45, .045, 1.); R.lagg(s & (din < 6.5), rand(R, din, 6.5, T, 4), vit, .5, 50, .05, alltid=True)
+    m = s & (din > 13) & (X < 140); dack(R, m, 18.6, 'planka', (196, 146, 94), 7, kant=0); fram = s & (din >= 6.5) & (X >= 128); dack(R, fram, T - 8, 'planka', (206, 156, 102), 9); akter = s & (din >= 6.5) & (X < -78); dack(R, akter, 66, 'planka', (206, 156, 102), 10)
+    lucka(R, 160, 192, -18, 18, 4); farga = s & (din >= 6.5) & (din < 13.5) & (X > -78) & (X < 128)
+    # ett trappsteg upp till akterdäcket, och bänken med vävda kuddar
+    block(R, s & inom(R, -92, -58, -20, 20), 40, tra * 1.15, .5, 50, .05)
+    b = block(R, s & inom(R, -25, 8, -48, 48), 40.5, malat(R, (32, 112, 88), 25, .15), .5, 50, .05); farga |= b; farg = [(188, 52, 40), (232, 176, 60), (36, 104, 132)]
+    for i, y in enumerate((-30, 0, 30)): dyna(R, -23, 6, y - 14.6, y + 14.6, 45, farg[i], 5, 0, 8); farga &= ~inom(R, -23, 6, y - 14.6, y + 14.6)
+    # snidad list runt akterdäcket
+    q = np.abs(din - 11); m = akter & (q < 2.4); R.lagg(m, 67.4 + .9 * np.sin(R.X * .9) * np.sin(R.Y * .9), R.full(R.srgb(214, 164, 74)), .6, 50, .2, alltid=True)
+    return R, dict(s=s, din=din, farga=farga, topp=topp)
+
+
+def af_bat7():      # sjöräddningsbåt: snabb och djup med en stötdämpande tub runt om
+    R = verktyg(-300, 256, 100); X, Y = R.X, R.Y; hb = halvbredd(76, -204, 230, 30, 2.4, .86, .95, -80, 2)
+    topp = lambda x: 60 + 22 * np.clip((x - 40) / 190, 0, 1) ** 1.7; s, din = R.skrov(hb, -204, 230, 11); T = topp(X); gra = R.full(R.srgb(62, 68, 76)) * (.94 + .1 * R.fbm(30, 30, 5))[..., None]; orange = malat(R, (236, 92, 30), 15, .05)
+    dackm = s & (din > 20); dack(R, dackm, 18 + 0 * X, 'halk', (196, 202, 206), 7, kant=0); fram = s & (din > 16) & (X > 96); dack(R, fram, T - 14, 'halk', (236, 96, 34), 9)
+    tub = s & (din < 24); r = np.clip((din - 2) / 22, 0, 1); R.lagg(tub, np.maximum(T - 20 * (1 - np.sqrt(np.clip(1 - r ** 2, 0, 1))), np.where(X > 96, T - 14, 18)), gra, .35, 34, .045, alltid=True)
+    for x in np.arange(-180, 200, 38.): k = tub & (np.abs(X - x) < 1.1); R.Hg[k] -= .5; R.A[k] *= .6
+    vit = R.srgb(236, 238, 236); k = tub & (np.abs(din - 12) < 2) & (np.abs(X + 20) < 130); R.A[k] = vit      # reflexrand
+    b = block(R, s & inom(R, -25, 8, -34, 34), 39, orange, .8, 90, .06); dyna(R, -23, 6, -32, 32, 45, (52, 58, 66), 6, 1); farga = b & (R.Hg < 39.5); c = block(R, s & inom(R, -196, -162, -44, 44) & (din > 16), 44, orange, .8, 90, .06); lucka(R, -190, -168, -38, 38, 4); lucka(R, 118, 158, -24, 24, 5)
+    return R, dict(s=s, din=din, farga=farga | c | (fram & (din > 24.5)), topp=topp)
+
+
+def af_bat8():      # faraos båt: slank som en månskära i cederträ, med guld och blå färg
+    R = verktyg(-268, 276, 100); X, Y = R.X, R.Y; LX = 238; hb = lambda x: 80 * np.clip(1 - np.abs(x / LX) ** 2.35, 0, 1) ** .8; topp = lambda x: 56 + 5 * np.abs(x / LX) ** 2 + 78 * np.clip((np.abs(x / LX) - .5) / .5, 0, 1) ** 2.3
+    s, din = R.skrov(hb, -LX, LX, 3); T = topp(X); u = np.abs(X / LX); ceder = virke(R, (150, 88, 46), (212, 146, 86), 5); guld = R.full(R.srgb(240, 188, 70)) * (.9 + .16 * R.fbm(18, 18, 6))[..., None]; bla = malat(R, (30, 66, 150), 7, .08); golv = 18 + 46 * np.clip((u - .52) / .48, 0, 1) ** 1.8
+    insida(R, s, din, T, 6, golv, 12, bla, .6, 60, .05, .9); R.lagg(s & (din < 6), rand(R, din, 6, T, 4), guld, 1.2, 100, .7, alltid=True); m = s & (din > 15) & (u < .7); dack(R, m, golv + .8, 'teak', (206, 152, 96), 8, kant=0)
+    # ränder av guld på insidan, och en matta i mitten med solar
+    w = (X + 300) % 15; k = s & (din > 6) & (din < 15) & (w < 5) & (u < .74); R.lagg(k, R.Hg + .8, guld, 1.1, 90, .7, alltid=True); farga = s & (din >= 6) & (din < 15.5) & (u < .7) & (w >= 5.2)
+    m = s & inom(R, 14, 128, -30, 30); d = -R.rundad_rekt(14, 128, -30, 30, 2); f = np.where((d < 3)[..., None], R.srgb(214, 160, 52), np.where((d < 7)[..., None], R.srgb(30, 66, 150), np.where((d < 9)[..., None], R.srgb(236, 226, 200), R.srgb(170, 44, 38)))); R.lagg(m, 20.2 + .3 * R.brus(.7, .7, 9), R.full(f) * (.84 + .24 * R.brus(.8, .8, 10))[..., None], .1, 12, .02, alltid=True)
+    for x in (42, 71, 100): r = np.hypot(X - x, Y); a = np.arctan2(Y, X - x); k = (r < 6.4) | ((r < 13) & (np.abs(((a / 6.2832 * 12) % 1) - .5) < .5 - r / 30)); R.A[k & m] = R.srgb(236, 184, 70)
+    ande = s & (u > .7) & (din >= 6); q = np.abs(((u - .7) * 26) % 1 - .5) * 2; f = np.where((((u - .7) * 13) % 1 < .5)[..., None], guld, bla); R.lagg(ande, T - 3.4 + .8 * q, f, .9, 80, .4, alltid=True)
+    b = block(R, s & inom(R, -26, 8, -46, 46), 40, guld, 1.2, 90, .7); farga |= b; dyna(R, -23, 5, -43, 43, 44.5, (30, 66, 150), 6, 3); farga &= ~inom(R, -23.2, 5.2, -43.2, 43.2)
+    k = block(R, s & inom(R, -166, -62, -56, 56) & (din > 9), 27, ceder * 1.1, .6, 60, .05); l = k & (np.abs(np.abs(R.rundad_rekt(-162, -66, -52, 52, 3)) - 1) < 1); R.A[l] = R.srgb(236, 184, 70); dyna(R, -156, -120, -30, 30, 50, (170, 40, 38), 6, 2)
+    return R, dict(s=s, din=din, farga=farga, topp=topp)
+
+
 # ---------- Korallhavet ----------
 def ko_bat1():      # utriggare: smalt skrov med höga stävar, och en flottör på två böjda armar (armarna byggs i 3D)
     R = verktyg(-260, 260, 125); X, Y = R.X, R.Y; LX = 224
@@ -411,7 +518,7 @@ def ko_bat1():      # utriggare: smalt skrov med höga stävar, och en flottör 
     return R, dict(s=alla, din=np.where(s, din, dinf), farga=farga & ~kil, topp=topp, skrov=[(s, 0, 0), (fl, 6, -98)], topp2=lambda x: 21 + 0 * np.asarray(x))
 
 
-BATAR = {'nordamerika': [f'na_bat{i}' for i in range(1, 7)], 'amazonas': [f'am_bat{i}' for i in range(1, 8)], 'afrika': ['af_bat1'], 'korallhavet': ['ko_bat1']}
+BATAR = {'nordamerika': [f'na_bat{i}' for i in range(1, 7)], 'amazonas': [f'am_bat{i}' for i in range(1, 8)], 'afrika': [f'af_bat{i}' for i in range(1, 9)], 'korallhavet': ['ko_bat1']}
 
 
 # ---------- virket till skrovens utsidor (3,4 x 0,84 m, som img/batstil/tra.webp) ----------
@@ -432,6 +539,9 @@ def virken():
     ut['bark'] = b
     ut['stock'] = virke(R, (92, 44, 22), (164, 92, 50), 5, 2.2) * (.82 + .3 * R.fbm(30, 4, 9))[..., None]
     ut['mokoro'] = virke(R, (92, 80, 70), (162, 144, 124), 5, 1.4, ringar=.45) * (.86 + .24 * R.fbm(50, 4, 9))[..., None]
+    # vass: strån på längden och rep runt om (buntarna sitter i skrovets form, sida: 'vass')
+    ut['vass'] = R.mix(R.full(R.srgb(150, 120, 62)), R.srgb(230, 206, 142), np.clip(.75 * R.brus(50, .42, 3) + .35 * R.fbm(60, 6, 4) - .05, 0, 1)); rep = (X + 400) % 33
+    m = rep < 3.2; ut['vass'][m] = (R.full(R.srgb(120, 88, 50)) * (.6 + .6 * np.abs(np.sin((X + Y) * 2.6)))[..., None])[m]
     ut['sotrod'] = virke(R, (112, 58, 30), (176, 104, 58), 5, 1.2)
     return R, ut
 

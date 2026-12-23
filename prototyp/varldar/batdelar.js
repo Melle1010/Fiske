@@ -164,6 +164,12 @@ export function verkstad({ fin = 1, malbar = null, stil = null, bat = null, sort
     },
     // något som hänger på utsidan av skrovet: t = var på relingen (0 bak, .5 fören), h = höjd, ut = cm utanför kanten. I f är z utåt
     utanpa(t, h, ut, f) { const K = bat.K, n = K.length, p = K[((Math.round(t * n) % n) + n) % n]; return D.grupp(f, { x: p.x + p.nx * ut, h: h + p.lyft * 100, z: p.z + p.nz * ut, r: Math.atan2(p.nx, p.nz) }); },
+    // trekantigt segel mellan A, B och C ([x, h, z]). buk = hur mycket vinden fyller det i sidled, tyger = våderna, från linjen A-B in mot C
+    segel(A, B, C, buk, tyger, sno = .6) {
+      const n = tyger.length, L = Math.hypot(...A.map((v, i) => v - B[i])), punkt = (u, v) => { const k = v ** sno, q = i => lerp(lerp(A[i], B[i], u), C[i], v); return [q(0) - 3 * Math.sin(Math.PI * u) * k, q(1), q(2) + buk * Math.sin(Math.PI * u) ** .8 * Math.sin(Math.PI * Math.min(1, v * .93 + .05)) + .8 * Math.sin(u * L * .16) * (1 - v)]; };
+      tyger.forEach((m, i) => { const o = M(natet(Math.max(8, Math.round(26 * fin)), Math.max(2, Math.round(26 / n * fin)), (u, v) => punkt(1 - u, lerp(i / n, (i + 1) / n, v)), (u, v) => [u * L / 40, (i + v) / n * L / 40]), m); o.material.side = THREE.DoubleSide; });
+      const kant = mat('rep', 0xe8dcc0); for (const r of [Array.from({ length: 13 }, (_, i) => punkt(i / 12, 0)), Array.from({ length: 13 }, (_, i) => punkt(0, i / 12.3)), Array.from({ length: 13 }, (_, i) => punkt(1, i / 12.3))]) D.slang(r, .9, kant, 24);
+    },
     // en hoprullad tross
     tross(x, h, z, R, varv = 3, m = mat('rep')) { for (let i = 0; i < varv; i++) D.ring(x, h + 1.5 + i * 2.6, z, R - (i % 2) * 1.6, 1.7, m); D.ring(x, h + 1.4, z, R * .6, 1.6, m); },
     // boj: en boll med ögla

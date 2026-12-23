@@ -312,24 +312,25 @@ float bild(vec2 p){
  #endif
 }
 void main(){
+ vec2 vm=clamp(vE,0.,1.1);      // vid klippans kant räknas värdet ibland fram utanför trianglarna, och ett negativt ljus blir en lysande prick
  #ifdef SPEGEL
  if(vW.y<-.02)discard;
  #endif
- vec3 n=normalize(vN),fl=normalize(cross(dFdx(vW),dFdy(vW)));if(dot(fl,n)<0.)fl=-fl;n=normalize(n+fl*1.3);vec3 w=n*n;w*=w*w;w/=w.x+w.y+w.z;float d=distance(uKam,vW);
+ vec3 n=normalize(vN+vec3(0.,1e-4,0.)),fl=cross(dFdx(vW),dFdy(vW));fl/=max(length(fl),1e-9);if(dot(fl,n)<0.)fl=-fl;n=normalize(n+fl*.45);vec3 w=n*n;w*=w*w;w/=w.x+w.y+w.z;float d=distance(uKam,vW);
  vec3 a=vec3(bild(vW.zy*vec2(.30,.38)),bild(vW.xz*.34),bild(vW.xy*vec2(.30,.38))),b=vec3(bild(vW.zy*.085+.3),bild(vW.xz*.085+.3),bild(vW.xy*.085+.3));float y2=dot(b,w),h=dot(a,w)*.55+y2*.45;
  // knöligheten i bilden vinklar ytan, så att solen tar i den
  vec2 q=w.y>.5?vW.xz:w.x>.5?vW.zy:vW.xy;float k0=bild(q*.21),kx=bild(q*.21+vec2(.006,0.)),ky=bild(q*.21+vec2(0.,.006));vec2 k=vec2(kx-k0,ky-k0)*2.4*smoothstep(60.,6.,d);n=normalize(n-(w.y>.5?vec3(k.x,0.,k.y):w.x>.5?vec3(0.,k.y,k.x):vec3(k.x,k.y,0.)));
  // lager på lager, som berget har byggts upp, och mörka strimmor där vatten har runnit
  float la=texture2D(uM,vec2(vW.y*.11+y2*.06,.3+(vW.x+vW.z)*.005)).b,brant=1.-smoothstep(.45,.80,n.y);
- vec3 c=uSten*mix(1.,(.62+.80*la),brant)*(.12+.55*h+.38*h*h);c=mix(c,uMarkf*(.55+.46*h),(1.-brant)*(1.-.75*vE.x));
+ vec3 c=uSten*mix(1.,(.62+.80*la),brant)*(.12+.55*h+.38*h*h);c=mix(c,uMarkf*(.55+.46*h),(1.-brant)*(1.-.75*vm.x));
  float mo=smoothstep(.55,.85,n.y*.75+y2*.42+la*.25-.12)*uMossa*smoothstep(.1,.8,vW.y);c=mix(c,vec3(.17,.23,.075)*(.5+.6*h),mo*.85);
- c*=mix(1.,.62,max(vE.x*.8,smoothstep(.35,.05,vW.y)));
+ c*=mix(1.,.62,max(vm.x*.8,smoothstep(.35,.05,vW.y)));
  float sol=max(dot(n,uSol),0.);
  #ifdef FILM
  sol*=skugga(vW+n*.12,.0008);
  #endif
- vec3 v=(uKam-vW)/d;float bl=pow(max(dot(reflect(-v,n),uSol),0.),24.)*vE.x*.10;
- vec3 l=uSolF*(sol+.05)+(uHimF*(.66+.34*n.y)+uMarkF*.5*(1.-n.y))*vE.y*mix(.75,1.15,h);gl_FragColor=vec4(dis(sqrt(c*c*l+uSolF*bl*sol+uHimF*.02*vE.x),vW,d),1.);
+ vec3 v=(uKam-vW)/d;float bl=pow(max(dot(reflect(-v,n),uSol),0.),24.)*vm.x*.10;
+ vec3 l=uSolF*(sol+.05)+(uHimF*(.66+.34*n.y)+uMarkF*.5*(1.-n.y))*vm.y*mix(.75,1.15,h);gl_FragColor=vec4(dis(sqrt(max(c*c*l+uSolF*bl*sol+uHimF*.02*vm.x,0.)),vW,d),1.);
 }`;
 const FORS_V = `attribute vec4 aA;attribute float aK;uniform float uTid,uVall,uSkum;varying vec3 vW,vN;varying vec4 vA;varying float vK;void main(){vW=position;vN=normal;vA=aA;vK=aK;
  // där det landar ligger skummet i en vall som kokar, och strax före kanten reser sig strömmen i små vågor
@@ -342,7 +343,7 @@ void main(){
  #ifdef SPEGEL
  if(vW.y<.10)discard;
  #endif
- float u=vA.x,t=vA.y-uTid,g=vA.z,d=distance(uKam,vW);vec3 v=(uKam-vW)/d,n=normalize(vN);if(dot(n,v)<0.)n=-n;
+ float u=vA.x,t=vA.y-uTid,g=vA.z,d=distance(uKam,vW);vec3 v=(uKam-vW)/d,n=normalize(vN+vec3(0.,1e-4,0.));if(dot(n,v)<0.)n=-n;
  float n0=texture2D(uM,vec2(u*.0021+.1,t*.046875)).b,n1=texture2D(uM,vec2(u*.0083+.3,t*.125)).b,m=vA.w+(n0-.5)*46.+(n1-.5)*30.,inne=smoothstep(-5.,9.,m);if(inne<.01)discard;
  vec3 c;float a;
  #ifdef FILM

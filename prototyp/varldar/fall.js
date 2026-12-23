@@ -66,7 +66,7 @@ function vaven() {      // hörnen: x, y, u (längs kanten), tau, g (0 = kanten,
     const h = riktn(a, b), ta = d ? riktn(l[d - 1], a) : h, B = sist ? h : riktn(b, l[d + 2]), A = sist ? [ta[0] * .3 + h[0] * .7, ta[1] * .3 + h[1] * .7] : ta, k = hypot(b[0] - a[0], b[1] - a[1]) * (sist ? .5 : .8), f2 = f * f, f3 = f2 * f, h1 = 2 * f3 - 3 * f2 + 1, h2 = f3 - 2 * f2 + f, h4 = f3 - f2;
     return [0, 1].map(i => a[i] * h1 + A[i] * k * h2 + b[i] * (1 - h1) + B[i] * k * h4);
   })));
-  const sidor = [0, N].map(i => alla.flatMap(rader => rader.map(P => P[i]))), tillSidan = (x, y) => { let b = 1e9; for (const S of sidor) for (let i = 1; i < S.length; i++) { const [ax, ay] = S[i - 1], dx = S[i][0] - ax, dy = S[i][1] - ay, t = klamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1), 0, 1); b = min(b, hypot(x - ax - dx * t, y - ay - dy * t)); } return b; };
+  const sidor = [0, N].map(i => alla.flatMap(rader => rader.map(P => P[i]))), tillSidan = (x, y) => { let b = 1e9; for (const S of sidor) for (let i = 1; i < S.length; i++) { const [ax, ay] = S[i - 1], dx = S[i][0] - ax, dy = S[i][1] - ay, t = klamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1), 0, 1); b = min(b, (x - ax - dx * t) ** 2 + (y - ay - dy * t) ** 2); } return sqrt(b); };
   // svänger strömmen inåt i en skarv får kolumnen utanför inte gå så långt ut att den viker sig över sig själv
   const smal = (i, sida) => alla.slice(1).map((_, d) => { const A = alla[d], a = A[A.length - 1][i], h = riktn(A[A.length - 2][i], a), g = riktn(a, alla[d + 1][1][i]), v = Math.atan2(h[0] * g[1] - h[1] * g[0], h[0] * g[0] + h[1] * g[1]) * sida * F.hall; return v > .3 ? [a, 1 / Math.tan(v / 2)] : null; }).filter(Boolean), smala = [smal(0, -1), smal(N, 1)];
   typer.forEach((typ, d) => {
@@ -76,9 +76,9 @@ function vaven() {      // hörnen: x, y, u (längs kanten), tau, g (0 = kanten,
       if (r) for (let i = 0; i <= N; i++) tau[i] += hypot(P[i][0] - rader[r - 1][i][0], P[i][1] - rader[r - 1][i][1]) / v0;
       for (let j = -1; j <= N + 1; j++) {      // en kolumn till på varje sida, tvärs mot strömmen
         const i = klamp(j, 0, N), langt = j === i ? 0 : smala[j < 0 ? 0 : 1].reduce((l, [q, k]) => min(l, hypot(P[i][0] - q[0], P[i][1] - q[1]) * k), UTANFOR), ute = (j - i) * langt, [tx, ty] = hall(r, i), x = P[i][0] - ty * ute * F.hall, y = P[i][1] + tx * ute * F.hall, l = L[i], kvar = hypot(x - l[d + 1][0], y - l[d + 1][1]), gatt = hypot(x - l[d][0], y - l[d][1]);
-        const g = typ === 'fall' ? max(f, .001) : sist ? 1 + gatt / F.skum : d ? f < .5 ? 1 + 3 * f : -kvar / 60 : -kvar / 200;
+        const in0 = j === i ? tillSidan(x, y) : -langt, g = typ === 'fall' ? max(f, .001) : sist ? 1 + gatt / F.skum : d ? f < .5 ? 1 + 3 * f : -kvar / 60 : -kvar / 200;
         const k = typ === 'fall' ? 1 : sist ? exp(-gatt / F.skum * 1.3) * (1 - sstep(.75, 1, f)) : d ? .66 : sstep(0, .35, f) * mix(.14, .60, exp(-kvar / 120));
-        v.push(x, y, i / N * F.langd + ute, tau[i], g, min(j === i ? tillSidan(x, y) : -langt, vatten(x, y)), k); if (j === i && k > .03) djup.push(x, y, min(tillSidan(x, y), sjon(x, y))); x0 = min(x0, x); x1 = max(x1, x); y0 = min(y0, y); y1 = max(y1, y);
+        v.push(x, y, i / N * F.langd + ute, tau[i], g, min(in0, vatten(x, y)), k); if (j === i && k > .03) djup.push(x, y, min(in0, sjon(x, y))); x0 = min(x0, x); x1 = max(x1, x); y0 = min(y0, y); y1 = max(y1, y);
       }
       if (r && !(typ === 'steg' && f === .5)) for (let i = 0; i < N + 2; i++) { const a = n0 + (r - 1) * (N + 3) + i, b = a + N + 3; idx.push(a, b, a + 1, a + 1, b, b + 1); }
     });
@@ -123,15 +123,16 @@ void main(){
  float cb=clamp(.018/uS,.02,.3),c1=noise(p*.045+vec2(uT*.12,uT*.07))-noise(p*.0617-vec2(uT*.09,-uT*.11));vec2 c3=vec2(c1+cb,c1-cb),c4=1.-min(abs(c3),1.),c5=c4*c4;c5*=c5;c4*=c5*c5*c5;c3=sign(c3)*(1.-c4);
  vec3 fa=uFa*mix(vec3(.88,.95,.97),vec3(1.12,1.09,1.05),n0),c=fa*(.70+.5*s3)+fa*(c3.x-c3.y)/(26.*cb)*.75*sol*(1.-nara*.8);
  // fallet: tunna strängar av vatten sida vid sida, i klunga efter klunga. Högst upp är vattnet slätt och genomskinligt, längre ner är allt vitt
+ vec3 cf=fa,cs=fa;float ko=0.;if(fall>.001){      // bara där det syns: de här uppslagen är de dyraste
  float a1=texture2D(uM,vec2(u*.0026,t*.28125)).r,a2=texture2D(uM,vec2(u*.0049+.37,t*.375)).r,a3=texture2D(uM,vec2(u*.0040,t*.5)).b,st=a1*.50+a2*.36+a3*.20-.03;
  float gr0=mix(.57,.26,smoothstep(.0,.40,g+.3*(n1-.5))),vit=smoothstep(gr0-.20,gr0+.20,st);
- vec3 cf=mix(mix(mix(fa*1.12,vec3(.62,.76,.80),.25),mix(fa,vec3(.60,.73,.79),.8),smoothstep(0.,.35,g)),vec3(.97,.99,1.),vit);
- cf*=mix(.86,1.03,a2)*mix(.90,1.05,a3)*(1.-.20*smoothstep(.35,.8,g));
+ cf=mix(mix(mix(fa*1.12,vec3(.62,.76,.80),.25),mix(fa,vec3(.60,.73,.79),.8),smoothstep(0.,.35,g)),vec3(.97,.99,1.),vit);
+ cf*=mix(.86,1.03,a2)*mix(.90,1.05,a3)*(1.-.20*smoothstep(.35,.8,g));}
  // där det landar kokar det: mjuka moln av skum som lyser på den sida solen står, med finare skum i
- vec2 kp=p*.0030-uUt*uT*.05,kq=p*.0062+uUt.yx*uT*.0625-uUt*uT*.0625,so=uSolR*.022;
+ if(fot>.02){vec2 kp=p*.0030-uUt*uT*.05,kq=p*.0062+uUt.yx*uT*.0625-uUt*uT*.0625,so=uSolR*.022;
  float h1=texture2D(uM,kp,2.4).b,h2=texture2D(uM,kq,2.2).b,h=h1*.6+h2*.4,lj=(h1-texture2D(uM,kp+so,2.4).b)*.6+(h2-texture2D(uM,kq+so*1.5,2.2).b)*.4,sf=texture2D(uM,p*.0050-uUt*uT*.09+h*.08).g*.55+s2*.45;
- vec3 cs=mix(vec3(.70,.83,.88),vec3(.985,.995,1.),clamp(smoothstep(.02,.55,sf)*.75+(h-.35)*.9,0.,1.))*(.95+1.1*lj*sol);
- float ko=smoothstep(.40,.74,fot*1.05+(h-.5)*.50+(sm-.5)*.5);
+ cs=mix(vec3(.70,.83,.88),vec3(.985,.995,1.),clamp(smoothstep(.02,.55,sf)*.75+(h-.35)*.9,0.,1.))*(.95+1.1*lj*sol);
+ ko=smoothstep(.40,.74,fot*1.05+(h-.5)*.50+(sm-.5)*.5)*smoothstep(.02,.12,fot);}
  float a=land*(.80+.17*smoothstep(38.,6.,abs(e)));vec3 vs=vec3(.93,.97,.98);
  c=mix(c,vs,sk*.86);a=max(a,sk*.86);c=mix(c,cf,fall);a=max(a,fall);c=mix(c,cs,ko);a=max(a,ko);
  // kanten: sista biten är vattnet slätt och mörkt innan det bryter
@@ -212,7 +213,8 @@ function slojan() {      // en mjuk, ojämn dimtuss i samma ton som resten av ka
   const x = slojbild.getContext('2d'); x.globalCompositeOperation = 'source-in'; x.fillStyle = `rgb(${n})`; x.fillRect(0, 0, 128, 128); x.globalCompositeOperation = 'source-over'; return slojbild;
 }
 function over(ctx, t, b) {
-  bruset(b); if (!nat || !P) return; const a = nara(b), { a: A, b: B, r } = F.dimma; if (a < .01 || !b.redo || !syns(b, nat.ruta, 500)) return;
+  bruset(b); if (!nat || !P) return; if (tre && b.bat.v < 8) tre.bygg();      // 3D-delen görs i ordning medan båten ligger still, så att det inte hackar när man kastar
+  const a = nara(b), { a: A, b: B, r } = F.dimma; if (a < .01 || !b.redo || !syns(b, nat.ruta, 500)) return;
   const im = slojan(), T = lugnt ? 7 : t; ctx.save();
   for (let i = 0; i < SLOJOR; i++) {
     const s = T / SLIV + i / SLOJOR, n = floor(s), p = s - n, h = i * 31 + n * 7 % 997, k = hash(h), R = r * mix(.35, 1.05, p) * mix(.8, 1.2, hash(h + 1)), l = r * mix(.1, 1.9, 1 - (1 - p) ** 1.4); ctx.globalAlpha = a * .34 * sin(PI * p) ** 1.3 * mix(.6, 1, hash(h + 2));
@@ -282,7 +284,7 @@ function vattnet(U, uppe) {
   const T = F.tre, N = F.kolumner, S = T.hojd.length, G = 7, v = [], a = [], k = [], idx = []; let rader = 0;
   const L = Array.from({ length: N + 3 }, (_, j) => { const i = klamp(j - 1, 0, N), l = F.linje(i / N); return { i, ute: j - 1 - i, l }; }), tau = L.map(() => 0), fore = L.map(() => null);
   const rad = (f, ny) => { L.forEach((c, j) => { let { x, y, z, g, m, sk, h, dt } = f(c); if (c.ute) { x -= h[1] * c.ute * F.hall * .4; z += h[0] * c.ute * F.hall * .4; m = -8; } if (fore[j] && !ny) tau[j] += dt; fore[j] = 1; v.push(x, y, z); a.push(c.i / N * F.langd + c.ute * 16, tau[j], g, m); k.push(sk); }); if (rader++ && !ny) for (let i = 0; i < N + 2; i++) { const p = (rader - 2) * (N + 3) + i, q = p + N + 3; idx.push(p, q, p + 1, p + 1, q, q + 1); } };
-  const kantM = (c, d) => { const q = c.i / N, a = F.linje(0)[d], b = F.linje(1)[d], w = hypot(a[0] - b[0], a[1] - b[1]); return min(16 + min(q, 1 - q) * max(w, F.langd * .6), vatten(c.l[d][0], c.l[d][1])); };
+  const l0 = F.linje(0), l1 = F.linje(1), kantM = (c, d) => { const q = c.i / N, a = l0[d], b = l1[d], w = hypot(a[0] - b[0], a[1] - b[1]); return min(16 + min(q, 1 - q) * max(w, F.langd * .6), vatten(c.l[d][0], c.l[d][1])); };
   if (uppe) { const R = [0, .15, .3, .45, .58, .7, .8, .88, .94, .98, 1]; R.forEach((f, r) => rad(c => { const [p, q] = c.l, h = riktn(p, q), kv = (1 - f) * hypot(q[0] - p[0], q[1] - p[1]); return { x: mix(p[0], q[0], f) * U, y: .035, z: mix(p[1], q[1], f) * U, g: -kv / 200, m: min(kantM(c, 1), 30 + kv * .2), sk: sstep(0, .35, f) * mix(.2, .8, exp(-kv / 110)), h, dt: r ? (f - R[r - 1]) * hypot(q[0] - p[0], q[1] - p[1]) / (F.fart[0] * mix(.8, 1.6, f)) : 0 }; })); return { v, a, k, idx }; }
   for (let s = 0; s < S; s++) {
     const d = 1 + 2 * s, Z = T.hojd[s], Z2 = s < S - 1 ? T.hojd[s + 1] + .04 : 0, topp = c => niva(s, c.i / N), golv = c => s < S - 1 ? niva(s + 1, c.i / N) + .04 : 0, falltid = c => sqrt(2 * (topp(c) - golv(c) + .08) / G), R = Z - Z2 > 4 ? 16 : 9, vag = c => riktn(c.l[d], c.l[d + 1]);
@@ -369,15 +371,15 @@ void main(){
 // dimman: mjuka tussar som stiger där vattnet landar, växer, driver med vinden och löses upp. Allt räknas ut på grafikkortet
 const TUSS_V = `attribute vec2 aH;attribute vec4 aF;varying vec2 vU;varying vec3 vW;varying float vA,vF;uniform float uTid,uHog;
 void main(){float p=fract(uTid*aF.y+aF.x),q=1.-pow(1.-p,1.7),r=aF.z*(.45+.75*q);vec3 hoger=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),c=position+vec3(.80,0.,-.60)*q*aF.z*1.1+vec3(0.,q*aF.w*uHog,0.);
- vA=pow(sin(3.1416*min(p*1.15,1.)),1.3)*(aF.y>.35?1.5:1.);if(p>.87)vA=0.;vU=aH;vF=aF.x;vW=c+hoger*aH.x*r+vec3(0.,aH.y*r*.85,0.);gl_Position=projectionMatrix*modelViewMatrix*vec4(vW,1.);}`;
+ vA=pow(sin(3.1416*min(p*1.15,1.)),1.3)*(aF.y>.35?1.35:1.);if(p>.87)vA=0.;vU=aH;vF=aF.x;vW=c+hoger*aH.x*r+vec3(0.,aH.y*r*.85,0.);gl_Position=projectionMatrix*modelViewMatrix*vec4(vW,1.);}`;
 const TUSS_F = N => `varying vec2 vU;varying vec3 vW;varying float vA,vF;uniform float uTid,uTat;uniform sampler2D uM;
 ${N.GEMENSAM}
 void main(){
  #ifdef SPEGEL
  if(vW.y<0.)discard;
  #endif
- float r=length(vU),d=distance(uKam,vW);vec2 q=vU*.16+vec2(vF*7.3,vF*3.1);float n=texture2D(uM,q-vec2(0.,uTid*.015625)).b*.6+texture2D(uM,q*2.3+vec2(uTid*.0078125,-uTid*.03125)).b*.4;
- float a=vA*uTat*smoothstep(1.,.0,r)*smoothstep(.22,.80,n+.30*(1.-r))*smoothstep(1.2,5.,d)*smoothstep(-.05,.40,vW.y);if(a<.004)discard;
+ float r=length(vU),d=distance(uKam,vW);vec2 q=vU*.21+vec2(vF*7.3,vF*3.1);float n=texture2D(uM,q-vec2(0.,uTid*.015625)).b*.6+texture2D(uM,q*2.3+vec2(uTid*.0078125,-uTid*.03125)).b*.4;
+ float a=vA*uTat*smoothstep(1.,.15,r+(n-.5)*.9)*smoothstep(1.,.75,r)*(.35+.9*n)*smoothstep(1.2,5.,d)*smoothstep(-.05,.40,vW.y);if(a<.004)discard;
  float s=max(dot((vW-uKam)/d,uSol),0.);vec3 c=vec3(.84,.865,.88)*sqrt(uSolF*(.46+.5*s*s*s*s)+uHimF*.95)*(.88+.22*n);gl_FragColor=vec4(dis(c,vW,d),a);
 }`;
 let tre = null;
@@ -410,7 +412,7 @@ function bygg3D(THREE, h) {
   return tre = { bygg, nere, uppe, uppdatera(t, { p, stod }) {
     const b = window.__bat, inne = p > .25 && !!stod && hypot(stod.x - mx, stod.y - mz) < 260; if (!inne) { nere.visible = uppe.visible = false; return; }
     bruset(b); if (!bygg()) return; if (film !== !!N.markMat.defines.FILM) { film = !film; for (const m of M) { if (film) m.defines.FILM = 1; else delete m.defines.FILM; m.needsUpdate = true; } }      // filmgrafiken kan slås på och av mitt i spelet
-    const ner = nedanfor(b), V = window.VADER; nere.visible = ner; uppe.visible = !ner; rord.uTid.value = tiden(t); rord.uTat.value = .40 * (V ? 1 - .3 * V.regn : 1);
+    const ner = nedanfor(b), V = window.VADER; nere.visible = ner; uppe.visible = !ner; rord.uTid.value = tiden(t); rord.uTat.value = .30 * (V ? 1 - .3 * V.regn : 1);
   } };
 }
 

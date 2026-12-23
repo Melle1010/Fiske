@@ -305,7 +305,7 @@ def murana(f, r=.058, **kw):
         s += tander([(x + 3 - i * l * .8 / td, y + 2 + i * i * .09) for i in range(td)], 11, w=.45) + tander([(x - 2 - i * l * .74 / td, y + r * L * .345 + i * .5) for i in range(td - 1)], 8, True, w=.45)
         return s + spro(b, x - 2, y - r * L * .52, 38, 17, 9, f[1], f[2]) + (eg(b) if eg else '')
     return bas(dict(L=820, linje=ln, radie=[(0, r * .42, r * .52), (.03, r * .78 * hv, r * .74), (.07, r * 1.08 * hv, r * .95), (.12, r * 1.16 * hv, r * 1.02), (.18, r, r), (.4, r * .98, r), (.65, r * .8, r * .8), (.82, r * .5, r * .5), (.93, r * .26, r * .26), (1, r * .05, r * .05)], nos=.8, nose_cap=.7, farg=[(0, f[0]), (.45, f[1]), (1, f[2])], morkkant=.5, glans=.36,
-        rygg=[fena(.12, .995, [(0, .0), (.05, r * mf * .55), (.12, r * mf), (.6, r * mf), (.8, r * mf * .8), (.93, r * mf * .45), (1, .003)], lut=.3, farg=ff, op=(1, .9), n=60, monster=True, mop=.85)], under=[fena(.46, .995, [(0, .01), (.1, r * mf * .6), (.6, r * mf * .6), (.88, r * mf * .4), (1, .003)], lut=.3, farg=ff, op=(1, .9), n=40, monster=True, mop=.85)], stjart=None, brost=None, buken=[], fram=fram,
+        rygg=[fena(.12, .995, [(0, .0), (.05, r * mf * .55), (.12, r * mf), (.6, r * mf), (.8, r * mf * .8), (.93, r * mf * .45), (1, .003)], lut=.3, farg=ff, op=(1, .9), n=60, monster=True, mop=.85)], under=[fena(.46, .995, [(0, -.012), (.06, -.002), (.2, r * mf * .6), (.6, r * mf * .6), (.88, r * mf * .4), (1, .003)], lut=.3, farg=ff, op=(1, .9), n=40, monster=True, mop=.85)], stjart=None, brost=None, buken=[], fram=fram,
         egna=lambda b: (lambda q: f'<ellipse cx="{q[0]:.0f}" cy="{q[1]:.0f}" rx="9" ry="13" fill="#140c08" opacity=".85"/><ellipse cx="{q[0]+6:.0f}" cy="{q[1]:.0f}" rx="3" ry="11" fill="#fff" opacity=".25"/>')(b.F.pos(.165, .12)), oga=(.052, -.42, .0125, GULD), gall=0, mun=None, nasa=0, lager=[]), kw)
 
 
@@ -330,3 +330,26 @@ def tonfisk(f1='#2a3e5a', f2='#5a7290', h=.125, **kw):
     return bas(dict(L=850, nos=.7, topp=[(0, .0), (.05, h * .38), (.14, h * .7), (.3, h * .97), (.42, h), (.6, h * .82), (.8, h * .38), (.94, .017), (1, .015)], buk=[(0, .018), (.05, h * .42), (.15, h * .74), (.32, h * .98), (.44, h), (.62, h * .8), (.8, h * .37), (.94, .017), (1, .015)], glans=.5,
         rygg=[fena(.3, .5, [(0, .1), (.12, .115), (.45, .055), (1, .015)], lut=.5, farg=fg, taggar=1.0, n=12, bagig=.25), fena(.53, .62, [(0, .07), (.4, .14), (1, .03)], lut=1.0, farg=fg, op=(1, .95), n=9)], under=[fena(.57, .66, [(0, .07), (.4, .135), (1, .03)], lut=1.0, farg=fg, op=(1, .95), n=9)],
         stjart=stjart('mane', .2, .225, .74, farg=fg, op=(1, .95), buk=.72), brost=sidfena(.275, .1, .22, 10, .24, 'spets', farg=fg, op=(.95, .75)), buken=[sidfena(.31, .97, .09, 30, .4, 'spets', farg=fg)], oga=(.1, -.12, .021, SILVER), gall=.24, mun=dict(l=.075, lut=.14), bak=bak, fram=fram, lager=[]), kw)
+
+
+def sken(b, pts, farg='#7fe8ff', w=.05, op=.5):
+    """mjukt sken längs en linje (t, v), läggs bakom eller framför kroppen"""
+    p = [b.F.pos(t, v) for t, v in pts]; k = w * b.F.L; b.extra_pts += [(x, y + s * k * 1.4) for x, y in p for s in (-1, 1)]; return f'<path d="M {P(p)}" stroke="{farg}" stroke-width="{k:.0f}" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity="{op}" filter="url(#b16)"/>'
+
+
+def lyktrad(rader, r=.006, farg='#7fe8ff', karna='#ffffff', o=1):
+    """rader av ljusorgan: rader = [((t0, v0), (t1, v1), antal)]"""
+    return lambda b: ''.join(lysa(b, *b.F.pos(lerp(a[0], c[0], i / max(1, n - 1)), lerp(a[1], c[1], i / max(1, n - 1))), r * b.F.L, farg, karna, o) for a, c, n in rader for i in range(n))
+
+
+def marlin(f1='#1c3a7a', f2='#4a7ac8', **kw):
+    """marliner och segelfiskar: spjut på nosen och hög ryggfena. spjut = (längd, bredd), under = underkäkens längd"""
+    fg = (f1, f2); sl, sb = kw.pop('spjut', (.27, .026)); uk = kw.pop('kake', .075); sf = kw.pop('spjutf', (f1, '#8a94a8')); eg = kw.pop('mer', None); bf = kw.pop('bukspro', (.16, f1))
+    def fram(b):
+        F = b.F; L = F.L; x, y = NOSE - 18, F.cap_cy; k = sb * L; s = f'<path d="M {x-6:.0f} {y-k*.62:.0f} C {x+sl*L*.3:.0f} {y-k*.5:.0f}, {x+sl*L*.7:.0f} {y-k*.3:.0f}, {x+sl*L:.0f} {y-k*.12:.0f} L {x+sl*L*.99:.0f} {y+k*.06:.0f} C {x+sl*L*.6:.0f} {y+k*.12:.0f}, {x+sl*L*.3:.0f} {y+k*.2:.0f}, {x-6:.0f} {y+k*.2:.0f} Z" fill="{lin(b, 0, y-k*.6, 0, y+k*.25, [(0, sf[0]), (.45, sf[1]), (1, morkare(sf[0], .2))])}" stroke="rgba(10,14,30,.3)" stroke-width="1.4"/>'
+        s += f'<path d="M {x-4:.0f} {y+k*.24:.0f} L {x+uk*L:.0f} {y+k*.3:.0f} Q {x+uk*L*.5:.0f} {y+k*.75:.0f} {x-10:.0f} {y+k*.86:.0f} Z" fill="{lin(b, 0, y, 0, y+k, [(0, "#8a94a4"), (1, "#e8ecf0")])}" stroke="rgba(10,14,30,.3)" stroke-width="1.4"/><path d="M {x+uk*L:.0f} {y+k*.25:.0f} L {x-.07*L:.0f} {y+k*.42:.0f}" stroke="rgba(12,12,20,.7)" stroke-width="3" stroke-linecap="round" fill="none"/>'
+        b.extra_pts += [(x + sl * L + 4, y)]; X, Y = F.pos(.245, .9); s += spro(b, X, Y, 212, bf[0] * L, 9, bf[1], '#3a4a6a', 12, .4) + spro(b, X - 8, Y - 2, 206, bf[0] * L * .92, 8, bf[1], '#3a4a6a', 10, .4)
+        x, y = F.pos(1, 0); return s + ''.join(f'<path d="M {x+.05*L:.0f} {y+sg*7:.0f} Q {x+.01*L:.0f} {y+sg*15:.0f} {x-.03*L:.0f} {y+sg*9:.0f} Q {x+.01*L:.0f} {y+sg*7:.0f} {x+.05*L:.0f} {y+sg*7:.0f} Z" fill="{morkare(f1, .35)}"/>' for sg in (-1, 1)) + (eg(b) if eg else '')
+    return bas(dict(L=800, nos=.8, topp=[(0, .008), (.05, .034), (.12, .074), (.22, .108), (.36, .112), (.6, .082), (.86, .03), (1, .021)], buk=[(0, .018), (.05, .038), (.13, .068), (.26, .096), (.42, .098), (.64, .072), (.87, .028), (1, .021)], glans=.55, farg=[(0, '#14285a'), (.28, '#24489a'), (.44, '#5a86c8'), (.58, '#c8d8e8'), (.8, '#f0f4f8'), (1, '#ffffff')],
+        rygg=[fena(.16, .74, [(0, .07), (.06, .16), (.16, .1), (.4, .06), (.8, .045), (1, .02)], lut=(.35, .6), farg=fg, op=(1, .92), n=34), fena(.86, .92, [(0, .02), (.5, .04), (1, .015)], lut=.9, farg=fg, n=6)], under=[fena(.62, .74, [(0, .05), (.2, .095), (.6, .035), (1, .012)], lut=.6, farg=fg, op=(1, .92), n=11), fena(.86, .92, [(0, .02), (.5, .036), (1, .012)], lut=.9, farg=fg, n=6)],
+        stjart=stjart('mane', .2, .25, .8, farg=fg, op=(1, .95), buk=.74), brost=sidfena(.235, .45, .19, 20, .24, 'spets', farg=fg, op=(1, .88)), buken=[], oga=(.085, -.12, .0215, ('#e8ecf0', '#7a8aa0', '#141c2c')), gall=.2, gallfarg=None, mun=None, nasa=0, fram=fram, lager=[]), kw)

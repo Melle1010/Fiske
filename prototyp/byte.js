@@ -1,7 +1,7 @@
 // ================= FISKHANDLAREN: BYTE =================
 // Knappen Byte i Hinken (Melvin 2026-12-22). En fiskhandlare kommer fram, väljer några av fiskarna i hinken och ger en annan fisk tillbaka.
 // Reglerna (hur han väljer, humören, vad fisken blir värd och när han säger nej) står i bytesregler.js. Här är knappen och scenen.
-//   * Knappen går alltid att trycka på. Går det inte att byta kommer han ändå fram och säger varför i pratbubblan.
+//   * Knappen är grå bara medan han vilar, och då räknar den ner. Går det inte att byta av något annat skäl kommer han ändå fram och säger varför.
 //   * Arten är alltid en som lever i en sjö som man har låst upp. Den räknas i indexet, precis som en fångad fisk.
 //   * Allt är klart och sparat redan när man trycker på knappen. Stängs spelet mitt i animationen ligger den nya fisken i hinken.
 // Animationen är fyra delar (DELAR längre ner), och den blir inte likadan två gånger (regi). Ett tryck hoppar till nästa del, och gör man inget spelas
@@ -17,7 +17,7 @@ const lattare = () => { const B = window.Sallsynt, u = window.utrustning; return
 const oppnaSjoar = () => (window.OMRADEN || []).filter(o => !window.UPPLASNING || window.UPPLASNING.upplast(o.id));
 
 function gor() {
-  if (R.nej(S(), hjalp, Date.now())) return null;
+  if (R.vilar(S(), Date.now()) || R.nej(S(), hjalp)) return null;
   const lista = S().hink.filter(f => R.tar(f, hjalp)), val = R.valj(lista, hjalp), { tagna } = val, bort = new Set(tagna.map(f => f.uid)), fore = S().hink;
   const x = R.fisk(tagna, val.kvot, R.utbud(oppnaSjoar(), SP, T, F.niva), hjalp, lattare(), sp => !!S().idx[sp]?.orig?.kunglig), ny = F.skapaFisk(x.sp, x.storlek, x.look, x.orig);
   ny.pris = x.pris; ny.omrade = x.omrade; ny.byte = 1;
@@ -278,10 +278,17 @@ async function ger({ el, $, v, an, lat, spraj, serie, visa, sag, tyst, allt, lad
 }
 
 // ---------------- knappen ----------------
+const knapp = document.getElementById('byteKnapp'); let klocka = 0;
+// medan han vilar är den grå och räknar ner, och sedan går den att trycka på igen
+function ritaKnapp() {
+  clearTimeout(klocka); const kvar = R.vilar(S(), Date.now()), s = Math.ceil(kvar / 1000), text = kvar ? `Byte ${s / 60 | 0}:${String(s % 60).padStart(2, '0')}` : 'Byte';
+  knapp.disabled = !!kvar; if (knapp.firstElementChild.textContent !== text) knapp.firstElementChild.textContent = text;
+  if (kvar) klocka = setTimeout(ritaKnapp, kvar % 1000 + 5);
+}
 async function oppna() {
-  if (igang || F.upptagen) return; hamta(); igang = true;
+  if (igang || F.upptagen || R.vilar(S(), Date.now())) return; hamta(); igang = true;
   try {
-    const nej = R.nej(S(), hjalp, Date.now()), byte = nej ? { nej } : gor();
+    const nej = R.nej(S(), hjalp), byte = nej ? { nej } : gor(); ritaKnapp();
     await F.bytt(byte.ny, byte.nya, async () => {
       if (LJ.byteKnapp) LJ.byteKnapp();
       await framme();
@@ -294,9 +301,10 @@ async function oppna() {
     });
   } finally { igang = false; }
 }
-document.getElementById('byteKnapp').addEventListener('click', oppna);
+knapp.addEventListener('click', oppna);
 document.querySelector('#flikar [data-v=hinken]').addEventListener('click', hamta);
 
 // scen = det som visas just nu (testet läser det). prova = bestäm regin själv, till exempel Byte.prova = { in: 'titt', angrar: 'inte', extra: true, kika: true }
-window.Byte = { gor, oppna, regi, GER, hjalp, prova: null, scen: null, get igang() { return igang; } };
+window.Byte = { gor, oppna, ritaKnapp, regi, GER, hjalp, prova: null, scen: null, get igang() { return igang; } };
+ritaKnapp();
 })();

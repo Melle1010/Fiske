@@ -1,16 +1,7 @@
-"""Ritar bossarnas bilder på nivå 1 (prototyp/img/varldar/amazonas/boss/<id>.webp) av samma ritningar som arterna, 1200 breda:
-
-    python3 fiskar/varldar/amazonas/bossar.py
-
-Skillnaden mot artens bild är att allt utanför kroppen har styrkan GENOM, som på sagofiskarna, så att byggKropp i prototyp/boss.js ser vad som är kropp.
-Skriver ut oga (ögats plats i bilden), som ska stå i prototyp/varldar/amazonas/bossar.js. Bilderna -2 och -3 görs av den här bilden."""
-import os, sys, json, subprocess
-HAR = os.path.dirname(os.path.abspath(__file__)); ROT = os.path.join(HAR, '..', '..', '..'); sys.path[:0] = [os.path.join(ROT, 'fiskar', 'verktyg'), os.path.join(ROT, 'fiskar', 'saga'), os.path.join(ROT, 'fiskar', 'varldar')]; sys.path.append(HAR)
-import importlib.util
-from PIL import Image
-import rita
+"""Bossarnas ritningar på nivå 1, av samma ritningar som arterna. Bilderna görs av fiskar/verktyg/ljus/rita.py amazonas --boss, som också räknar ut oga
+(ögats plats i bilden), som ska stå i prototyp/varldar/amazonas/bossar.js. Bilderna -2 och -3 görs av den här bilden (boss/bilder.cjs)."""
 from sagor import Sago, lin
-spec = importlib.util.spec_from_file_location('varldens_arter', os.path.join(HAR, 'arter.py')); M = importlib.util.module_from_spec(spec); spec.loader.exec_module(M)
+from arter import ARTER
 
 BOSSAR = dict(am_kungsarapaima='am_arapaima', am_storpiraiba='am_piraiba', am_urelal='am_elal', am_jattepiraya='am_rodpiraya')
 
@@ -36,9 +27,9 @@ def gap(b):
 EXTRA = dict(am_jattepiraya=dict(delar=gap, mun=None, fram=None))
 TJOCK = dict(am_kungsarapaima=1.24, am_urelal=1.3, am_storpiraiba=1.1)      # så mycket högre är kroppen än på arten
 
-UT = os.environ.get('FISKUT', '/tmp/fiskar-amazonas'); MAL = os.path.join(ROT, 'prototyp', 'img', 'varldar', 'amazonas', 'boss'); os.makedirs(UT, exist_ok=True); os.makedirs(MAL, exist_ok=True)
-arter, jobb = {p['id']: p for p in M.ARTER}, []
-for i, art in BOSSAR.items():
-    p = {**arter[art], 'delar': lambda b: ('', '', ''), **EXTRA.get(i, {})}; k = TJOCK.get(i, 1); p['form'] = [(t, a * k, c * k) for t, a, c in p['form']]; p['blick'] = p['oga'][:2]; b = Sago(p); s, (w, h) = b.svg(); f = f'{UT}/{i}.svg'; open(f, 'w').write(s); jobb.append([f, f'{UT}/{i}.png', w, h]); print(i, 'oga:', b.oga)
-subprocess.run(['node', '-e', rita.NODE], input=json.dumps(jobb), text=True, check=True)
-for _, png, *_ in jobb: Image.open(png).convert('RGBA').save(os.path.join(MAL, os.path.basename(png)[:-4] + '.webp'), quality=88, method=4)
+
+def ritningar():
+    arter, ut = {p['id']: p for p in ARTER}, {}
+    for i, art in BOSSAR.items():
+        p = {**arter[art], 'delar': lambda b: ('', '', ''), **EXTRA.get(i, {})}; k = TJOCK.get(i, 1); p['form'] = [(t, a * k, c * k) for t, a, c in p['form']]; p['blick'] = p['oga'][:2]; ut[i] = (p, lambda q: Sago(dict(q)).svg())
+    return ut

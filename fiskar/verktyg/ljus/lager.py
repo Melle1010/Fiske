@@ -89,6 +89,12 @@ class Instrument:
         if not hasattr(b, 'inf'): b.inf = []
         b.inf.append(dict(slag=slag, **k)); Instrument.nu = b; return f'<g data-l="{len(b.inf)-1}">{svg}</g>'
 
+    @staticmethod
+    def ny(b):
+        """en ny fisk börjar ritas"""
+        if not hasattr(b, 'inf'): b.inf = []
+        Instrument.nu = b
+
     def omslag(s, C, namn, f):
         if namn in C.__dict__: g = C.__dict__[namn]; setattr(C, namn, lambda b, *a, **k: f(b, g, *a, **k))
 
@@ -121,6 +127,7 @@ class Instrument:
         def eye(b, g, t, v, r, iris):
             F = b.F; x = F.x(t); y = F.axis(t) - v * (F.axis(t) - F.yt(t)); return M(b, 'oga', g(b, t, v, r, iris), x=x, y=y, r=r, iris=iris, pupill=b.p['eye'].get('pupil', .55))
         def build(b, g):
+            s.ny(b)
             if b.p.get('extra_body') and 'data-l' not in b.p['extra_body']: b.p['extra_body'] = M(b, 'mon', b.p['extra_body'])
             return g(b)
         for n, f in dict(build=build, fin_decor=fin_decor, fin=fin, tail=tail, pectoral=pectoral, patterns=patterns, head=head, eye=eye).items(): s.omslag(B, n, f)
@@ -171,7 +178,7 @@ class Instrument:
         for n, f in dict(head=head, patterns=patterns, tail=tail).items(): s.omslag(C, n, f)
 
     def afrika(s, m):
-        M = s.mark; C = m.Bygg
+        M = s.mark; C = m.Bygg; m.kroppmask = lambda b, g: g      # det som inte är kropp görs genomskinligt i ljus.py
         def head(b, g):
             fishgen.Builder.head(b); p, F = b.p, b.F; b.mun_['tjock'] = p.get('lapp'); return ''
         def patterns(b, g): ut = g(b); return M(b, 'mon', re.sub(r'<g data-l="\d+">', '<g>', ut))
@@ -217,6 +224,7 @@ class Instrument:
         def fjall(b, g): return ''
         def ogat(b, g, t, v, q, iris=m.GULD, pupill=.55, ring=None): F = b.F; return M(b, 'oga', g(b, t, v, q, iris, pupill, ring), x=F.x(t), y=F.y(t, v), r=q, iris=iris, pupill=pupill, ring=ring)
         def bygg(b, g):
+            s.ny(b)
             e = b.p.get('kropp')
             if e: b.p['kropp'] = lambda x: M(x, 'mon', e(x))
             return g(b)
@@ -244,17 +252,23 @@ class Instrument:
             return f
         m.fjall = fjall
         def rita(b, g, *a):
-            e = b.p.get('egna'); gammal = e
+            s.ny(b); e = b.p.get('egna')
             if e: b.p['egna'] = lambda x: M(x, 'mon', e(x))
             ut = g(b, *a); fria = getattr(getattr(e, '__code__', None), 'co_freevars', ())
             if 'slits' in fria: n, t0, dt, v0, v1 = e.__closure__[fria.index('slits')].cell_contents; b.p['springor'] = n; b.galle = dict(getattr(b, 'galle', None) or {}, spring=[(b.F.pos(t0 + i * dt, 0)[0], b.F.pos(t0 + i * dt, v0)[1], b.F.pos(t0 + i * dt, v1)[1]) for i in range(n)])
             return ut
         for n, f in dict(rita=rita, vav=vav, gall=gall, munnen=munnen, ogat=ogat, skugga=skugga).items(): s.omslag(C, n, f)
 
+    @staticmethod
+    def sago(C):
+        """Amazonas sagofiskar: delarna i vanlig ordning, bakom, på och framför kroppen"""
+        def ihop(b, defs0, bak, kropp, fram): bak2, inne, fram2 = b.p['delar'](b); return defs0, f'{bak2}{bak}{kropp}<g clip-path="url(#cBody)">{Instrument.mark(b, "mon", inne) if inne else ""}</g>{fram}{fram2}'
+        C.ihop = ihop
+
     # ---------------- svg -> lager ----------------
     def scen(s, p, svgtext):
         """svgtext = det ritfunktionen gav. Samma ordning som i svg:n, bakifrån och fram"""
-        b = Instrument.nu; rot = ET.fromstring(svgtext); vb = [float(x) for x in rot.get('viewBox').split()]; q = lambda n: f'{{{NS}}}{n}'; defs = ''.join(ET.tostring(e, 'unicode') for d in rot.findall(q('defs')) for e in d); lager = []; ramar = []
+        b = Instrument.nu; p = b.p if b is not None else p; rot = ET.fromstring(svgtext); vb = [float(x) for x in rot.get('viewBox').split()]; q = lambda n: f'{{{NS}}}{n}'; defs = ''.join(ET.tostring(e, 'unicode') for d in rot.findall(q('defs')) for e in d); lager = []; ramar = []
         skriv = lambda e: ET.tostring(e, 'unicode')
         if b is None: return dict(id=p['id'], p=p, b=None, F=None, vy=vb, defs=defs, lager=[dict(slag='hel', svg=''.join(skriv(e) for e in rot if e.tag != q('defs')))], gal={}, mun=None)      # en helt egen ritning
         def oppna(e): return '<' + e.tag.split('}')[1] + ''.join(f' {k.split("}")[-1]}="{v}"' for k, v in e.attrib.items()) + '>'
@@ -291,4 +305,4 @@ class Instrument:
         n = [i for i, l in enumerate(lager) if l['slag'] == 'kropp']
         for i in n[1:][::-1]: del lager[i]
         if n: lager[n[0]].update(svg=''.join(kropp))
-        return dict(id=p['id'], p=p, b=b, F=b.F, vy=vb, defs=defs, lager=lager, gal=getattr(b, 'galle', {}) or {}, mun=getattr(b, 'mun_', None))
+        return dict(id=p.get('id', '?'), p=p, b=b, F=b.F, vy=vb, defs=defs, lager=lager, gal=getattr(b, 'galle', {}) or {}, mun=getattr(b, 'mun_', None))

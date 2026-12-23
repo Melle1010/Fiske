@@ -53,7 +53,7 @@ class Malare:
         varm = np.stack([1 + .05 * (dif / d0 - 1), np.ones_like(I), 1 - .06 * (dif / d0 - 1)], -1); ut = c * I[..., None] * varm
         nh = np.clip(nx * HALV[0] + ny * HALV[1] + nz * HALV[2], 0, 1)
         if metall is not None:                    # silversidor speglar himlen, horisonten och det mörka vattnet
-            ry = 2 * nz * ny; env = .80 + .36 * trappa(.05, -.75, ry) - .13 * np.exp(-((ry - .10) / .18) ** 2) + .06 * trappa(.25, .9, ry); sil = (c * .78 + .22 * lum(c)[..., None]) * env[..., None] * 1.28 * np.array([.985, 1., 1.02], np.float32); mm = metall[..., None]; ut = ut * (1 - mm) + (ut * .45 + sil * .62) * mm
+            ry = 2 * nz * ny; env = .80 + .36 * trappa(.05, -.75, ry) - .08 * np.exp(-((ry - .10) / .18) ** 2) + .06 * trappa(.25, .9, ry); sil = (c * .78 + .22 * lum(c)[..., None]) * env[..., None] * 1.28 * np.array([.985, 1., 1.02], np.float32); mm = metall[..., None]; ut = ut * (1 - mm) + (ut * .45 + sil * .62) * mm
         g = glans * nh ** m1 + tight * nh ** m2; g = g if ao is None else g * ao; return ut + (1 - np.clip(ut, 0, 1) * .75) * np.asarray(g)[..., None] * np.array([1., .985, .95], np.float32)
 
     # ================= fenor =================
@@ -214,11 +214,11 @@ class Malare:
         if S['mun']: alb, det, ao, mk = s.mun(S['mun'], alb, det, ao, mk, Z)
         # ---- ögonhålan
         for q in S['lager']:
-            if q['slag'] == 'oga' and q['r'] > 0: c = s.pix((q['x'], q['y'])) - [Z[1].start, Z[0].start]; r = np.hypot(np.arange(w)[None] - c[0], np.arange(h)[:, None] - c[1]) / (q['r'] * k); det += q['r'] * k * .16 * np.exp(-((r - 1.22) / .20) ** 2) * e['ogonkant']; ao *= 1 - .30 * np.exp(-((r - 1.05) / .13) ** 2)
+            if q['slag'] == 'oga' and q['r'] > 1: c = s.pix((q['x'], q['y'])) - [Z[1].start, Z[0].start]; r = np.hypot(np.arange(w)[None] - c[0], np.arange(h)[:, None] - c[1]) / (q['r'] * k); det += q['r'] * k * .16 * np.exp(-((r - 1.22) / .20) ** 2) * e['ogonkant']; ao *= 1 - .30 * np.exp(-((r - 1.05) / .13) ** 2)
         N = s.normal((zt + det).astype(np.float32)); nx, ny, nz = N; nx, ny = nx + jx, ny + jy; q = 1 / np.sqrt(nx * nx + ny * ny + nz * nz); n = (nx * q, ny * q, nz * q); blank = 1 + (.30 if har_fj else .07) * brus(h, w, 34 * k, s.fro + 41, 3); alb = matta(alb, e['farg'])
         ut = s.lys(np.clip(alb, 0, 1), n, glans=e['glans'] * blank, tight=e['blank'] * blank, m1=e['m1'], m2=e['m2'], metall=met * mk, ao=ao); ut *= (1 - .30 * np.exp(-(kd / (3.2 * k)) ** 1.3))[..., None]      # allra ytterst
         al = mk.copy()
-        if s.svans:                                # fjällen slutar i en mjuk båge på stjärtfenan
+        if s.svans and not p.get('kamp'):          # fjällen slutar i en mjuk båge på stjärtfenan
             x1, cp, hp = s.svans; q = (x1 - X) + 4 * brus(h, w, 7 * k, s.fro + 51, 2); al *= 1 - trappa(.10 * hp, .60 * hp, q)
         fc = np.zeros((s.H, s.W, 3), np.float32); fc[Z] = np.clip(ut, 0, 1.25); full = np.zeros((s.H, s.W), np.float32); full[Z] = al; s.lagg(fc, full); s.Z = Z; s.n = n
 
@@ -277,10 +277,12 @@ class Malare:
         for i, l in enumerate(L):
             if l['slag'] in ('fena', 'stjart'): s.fena(i, l)
             elif l['slag'] == 'kropp': s.kropp(i, l)
-            elif l['slag'] == 'oga': l['r'] > 0 and s.oga(i, l)
+            elif l['slag'] == 'oga': l['r'] > 1 and s.oga(i, l)
             elif l['slag'] == 'hel': s.helfigur(s.B[i])
             else: s.del_(i, l)
-        c = np.clip(s.rgb, 0, 1.4); c = np.where(c > .82, .82 + .18 * (1 - np.exp(-(c - .82) / .18)), c); A = np.dstack([np.clip(c, 0, 1), np.clip(s.a, 0, 1)]); return A[::-1].copy() if s.vand else A
+        c = np.clip(s.rgb, 0, 1.4); c = np.where(c > .82, .82 + .18 * (1 - np.exp(-(c - .82) / .18)), c); a = np.clip(s.a, 0, 1)
+        if s.p.get('kamp') and s.kmask is not None: a = np.where(s.kmask > .6, np.maximum(a, s.kmask), np.minimum(a, .955))      # kampen i 3D bygger den runda kroppen av det som är helt täckande i bilden
+        A = np.dstack([np.clip(c, 0, 1), a]); return A[::-1].copy() if s.vand else A
 
 
 STANDARD = dict(mjukt=.35, bage=.16, stral=1., tagg=1., gren=(.38, .70), bukt=1., tunn=.42, stralmork=.26, fenop=1., farg_fena=1.08, delar=.75, folj=.8, skev=1.5, moln=1., pigment=1., tjock=1., metall=None, silver=1., gal=1., rodnad=1., fjall=1., fjallmin=1., fjallfarg=.30, fjallhojd=1., glitter=1., hud=1.,

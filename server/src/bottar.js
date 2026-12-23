@@ -119,7 +119,7 @@ export class Bottar {
   }
   spara() { return { omgang: OMGANG[this.V.id] || 1, version: this.k.nya, t: this.t, fro: this.fro, bytT: this.bytT, b: Object.fromEntries(this.lista.map(b => [b.id, { tim: b.tim, ork: b.ork, inne: b.inne, ut: b.ut, sim: b.sim }])) }; }
 
-  oppna(b) { return oppnaVid(b.tim, this.V); }          // områdena som botten har öppnat, som bitar
+  oppna(b) { return oppnaVid(b.tim, this.V) & this.k.har; }      // områdena som botten har öppnat och kan åka till, som bitar
   fart(b) { return VMAX * fartFor(batFor(b, this.V), this.V)[2]; }
   // en slumpad punkt inom r från fiskestället, så att de inte alltid åker och stannar exakt likadant
   runt(nod, r) { const p = this.k.P[nod], a = mellan(0, 6.283), d = r * Math.sqrt(slump()); return [p.x + Math.cos(a) * d, p.y + Math.sin(a) * d]; }
@@ -143,8 +143,8 @@ export class Bottar {
   // Området den ska hålla till i ett tag: helst ett den gillar eller det som den låste upp senast, där fiskarna är värda mest.
   // Är det redan flera bottar där lockar det mindre, mest i de små sjöarna.
   valjHem(b) {
-    const { P, har } = this.k, ok = this.oppna(b), ny = nyast(ok);
-    return valj(this.V.OPPNA.map((_, o) => o).filter(o => ok & har & 1 << o), o => (1 + 3 * b.B.gillar.includes(o) + (o === ny ? b.tim < this.V.KLART ? 5 : 2 : 0)) / (1 + 3 * this.lista.filter(a => a !== b && a.inne && a.sim && a.sim.hem === o).length / P.filter(p => p.omr === o).length));
+    const { P } = this.k, ok = this.oppna(b), ny = nyast(ok);
+    return valj(this.V.OPPNA.map((_, o) => o).filter(o => ok & 1 << o), o => (1 + 3 * b.B.gillar.includes(o) + (o === ny ? b.tim < this.V.KLART ? 5 : 2 : 0)) / (1 + 3 * this.lista.filter(a => a !== b && a.inne && a.sim && a.sim.hem === o).length / P.filter(p => p.omr === o).length));
   }
 
   // Finns det en guld- eller diamantplats i närheten åker den dit (sant). Den bestämmer sig en gång för varje plats (sett).

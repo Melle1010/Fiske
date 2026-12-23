@@ -62,7 +62,7 @@ export async function server({ somna = false, start = Date.parse('2026-12-23T12:
   const kor = (o, fn) => { vakna(o); return gor(o, jag => { nuvarande = o; return fn(jag); }); };
   const kopia = x => x === undefined ? undefined : structuredClone(x);
   const env = { VARLD: { getByName(namn) { const o = hitta(namn); return new Proxy({}, { get: (_, m) => m === 'then' ? undefined : (...v) => { o.kostar.anrop++; const fran = nuvarande; return kor(o, jag => m === 'fetch' ? jag.fetch(...v) : jag[m](...kopia(v))).then(r => { nuvarande = fran; return m === 'fetch' ? r : kopia(r); }); } }); } } };
-  if (!tyst) { riktigt.fel = console.error; console.error = (...x) => { fel.push(x[0]); riktigt.fel(...x); }; }
+  if (!tyst) { riktigt.fel = console.error; console.error = (...x) => { if (!/ExperimentalWarning|trace-warnings/.test(x[0])) fel.push(x[0]); riktigt.fel(...x); }; }
   const { default: worker, Varld, Skotsel } = await import('../src/index.js');
 
   const S = {

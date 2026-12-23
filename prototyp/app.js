@@ -703,7 +703,7 @@ function raknaPris(tal, pris, bonusar = []) {
     }
     let nr = 0;
     for (const [j, b] of bonusar.entries()) for (let i = 0; i < b.antal; i++) {      // ett steg i taget: en pokal, en droppe
-      await b.droppe(i); if (av || !tal.isConnected) return;
+      if (!av) await b.droppe(i); if (av || !tal.isConnected) return;      // har man redan tryckt på en knapp ska inget börja flyga
       const mal = j < bonusar.length - 1 ? bonusar[j + 1].grund : pris, framme = i === b.antal - 1, klart = framme && mal === pris;
       const till = framme ? mal : Math.round(b.grund + (mal - b.grund) * (b.del ? b.del(i) : (i + 1) / b.antal)), s1 = toppUtan + (topp - toppUtan) * ++nr / stegen;
       await rulla(fran, till, klart ? 560 : b.ms ? b.ms(i) : 170, s0, s1, 2, klart ? 1 : .6);

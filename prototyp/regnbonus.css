@@ -26,7 +26,7 @@
 .rb-vatten{position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none;--vatten:rgba(96,188,244,.50);--topp:rgba(150,214,250,.55)}
 .fangst.ljus .rb-vatten{--vatten:rgba(24,118,200,.62);--topp:rgba(110,196,255,.50)}
 .fangst .vd-p3 .rb-vatten,.fangst .vd-p4 .rb-vatten,.fangst .vd-p5 .rb-vatten{--vatten:rgba(116,200,248,.62);--topp:rgba(170,226,255,.60)}      /* guldrutan har mörk text (varde.css) */
-.rb-vatten>i{position:absolute;inset:0;transform:translateY(112%)}
+.rb-vatten>i{position:absolute;inset:0;transform:translateY(125%)}
 .rb-vag{position:absolute;left:0;width:calc(100% + 120px);top:-7px;height:calc(100% + 40px);background:var(--vatten);-webkit-mask:var(--vm) 0 0/60px 8px repeat-x,linear-gradient(#000 0 0) 0 7px/100% 100% no-repeat;mask:var(--vm) 0 0/60px 8px repeat-x,linear-gradient(#000 0 0) 0 7px/100% 100% no-repeat;--vm:url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 60 8%22 preserveAspectRatio=%22none%22%3E%3Cpath d=%22M0 4C10 4 10 0 20 0S35 8 45 8 52 4 60 4V8H0z%22/%3E%3C/svg%3E');animation:rb-vag 1.5s linear infinite}
 .rb-bak{background:var(--topp);top:-11px;animation:rb-vag 2.3s linear infinite reverse}
 @keyframes rb-vag{to{transform:translate3d(-60px,0,0)}}

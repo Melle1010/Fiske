@@ -226,7 +226,7 @@ function oppna(id, innehall, tryck) {
 function visa(e) {
   oppna(e.id, `<div class="blad live-blad live-${e.typ.klass}" role="dialog" aria-label="${e.typ.namn}">${kryss}
     <div class="live-topp">${e.typ.topp || svg(e)}${e.typ.marke ? `<b>${e.typ.marke(e.procent)}</b>` : ''}</div>
-    ${e.fran || e.paket ? `<small class="live-varfran">${e.fran ? e.fran + ' lämnade det här till dig' : e.paket}</small>` : ''}<h3>${e.typ.namn}!</h3>
+    ${e.fran || e.paket ? `<small class="live-varfran">${e.fran ? 'Gåva från ' + e.fran : e.paket}</small>` : ''}<h3>${e.typ.namn}!</h3>
     <p>${e.typ.text(e.procent).replace(/ %/g, '\u00a0%')}</p>
     <div class="live-slut"><b>${kvartid(e)}</b></div>
     <button class="knapp ${e.typ.knappKlass}" data-a="ga"><span>${e.typ.knapp}</span></button></div>`, ev => {

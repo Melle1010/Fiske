@@ -6,6 +6,9 @@
 (function () {
   let AC = null, ut = null, brus = null;
   const r = (a, b) => a + Math.random() * (b - a);
+  // på dator är allt ljud 20 % av vad det är på telefon och surfplatta (iPad utger sig för att vara en Mac, men har pekskärm)
+  const u = navigator.userAgent, mobil = /Android|iPhone|iPad|iPod/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1);
+  const STYRKA = !mobil && (/Windows|CrOS/.test(u) || matchMedia('(pointer:fine)').matches) ? 0.2 : 1;
 
   function ctx() {
     if (!AC) {
@@ -14,7 +17,9 @@
       const k = AC.createDynamicsCompressor();
       k.threshold.value = -16; k.knee.value = 12; k.ratio.value = 4; k.attack.value = 0.003; k.release.value = 0.2;
       ut = AC.createGain(); ut.gain.value = 0.9;
-      ut.connect(k).connect(AC.destination);
+      // efter kompressorn, så att allt sänks precis lika mycket och låter likadant för övrigt
+      const styrka = AC.createGain(); styrka.gain.value = STYRKA;
+      ut.connect(k).connect(styrka).connect(AC.destination);
       const n = AC.sampleRate * 2; brus = AC.createBuffer(1, n, AC.sampleRate);
       const d = brus.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
     }

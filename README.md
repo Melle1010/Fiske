@@ -24,6 +24,7 @@ Designen är inte spikad än. Just nu finns en prototyp för att prova fiskarna,
 | `batdesign/` | Båtens utseende: hur det fungerar, vilka filer det är och hur man lägger till något. Film och skärmbilder. Se `batdesign/LASMIG.md`. |
 | `samlingar/` | Film och skärmbilder på pokalerna för hela samlingar. |
 | `pokalbonus/` | Bild och film på hur pokalerna höjer priset på fångstkortet. |
+| `knappbyte/` | Film och bild på hur Kasta, Vänta och den gula fiskknappen går över i varandra. |
 | `pengahog/` | Film och skärmbilder på pengahögen som visar vad en fisk är värd. |
 | `balans/` | Simuleringen som räknar ut speltiden och hur ofta man får sällsynta fiskar (`simulera.js`), samt film och bilder på den nya balansen, se "Från början till slut". |
 | `akvarium/` | Programmet som gör bilderna till akvariet (`rita_tank.py`, körs i Blender): väggen bakom, gräset på var sida och stenarna framför, var för sig så att fiskarna simmar mellan dem. Bilderna ligger i `prototyp/img/tank/`. |
@@ -41,7 +42,7 @@ Designen är inte spikad än. Just nu finns en prototyp för att prova fiskarna,
 - **Testa**: välj exakt vilken fisk och variant du vill se.
 - **Inloggning**: första gången väljer man ett namn och ett lösenord, och sedan kan man spela samma spel på telefonen och datorn (`prototyp/konto.js`, servern i `server/src/konton.js`). Logga ut finns i profilen. Se Kontona i `server/LASMIG.md`. Test: `node test/konto.js`.
 - **Båt**: sjön sedd uppifrån, tryck på vattnet så åker båten dit. Vid en låst sjö visar fiskekortet en bild av sjön, fiskarna som man inte har än och vad som krävs (`omraden.js`). I ett helt nytt spel visar en hand var man ska trycka: på vattnet, på Kasta och på den gula knappen när det nappar. När den första fisken är på väg upp är den borta för alltid (`hand.js`, `S.hand`). Handen är en 3D-bild med skuggan för sig: ändra formen i `prototyp/verktyg/rita_hand.js` och kör den. Test: `node test/hand.js`.
-- **Medan man fiskar** är flikarna och pengarna undan och Vänta är en genomskinlig knapp, så att hela vyn syns (`fritt()` i `pov3d.js`).
+- **Medan man fiskar** är flikarna och pengarna undan och Vänta är en genomskinlig knapp, så att hela vyn syns (`fritt()` i `pov3d.js`). Kasta, Vänta och den gula fiskknappen går mjukt över i varandra (`knappbyte.js`): en kopia av den gamla knappen tonas bort medan båda rör sig till den nya platsen. Den riktiga knappen går att trycka på hela tiden. Ändras hur knappen ser ut i ett läge räcker det att ändra CSS:en. Test: `node test/knappbyte.js`.
 
 `node test/menyer.js` provar fiskekortet på alla skärmar, butiken, Index och den fria vyn.
 
@@ -361,6 +362,12 @@ Varje boss finns i tre nivåer (`NIVAER` i `prototyp/boss.js`, `"niva": 1`, `2` 
 
 - Fiskarna är realistiska: ingen kontur, men skuggade så att de nästan ser 3D ut. Alla är vända åt höger.
 - Gränssnittet har ljusblå bakgrund, vita rundade kort, mörk marinblå text och gröna Kasta/Behåll-knappar med en fet, rundad font.
+
+## Ljud
+
+- Allt ljud görs av webbläsaren i `prototyp/ljud.js`, det finns inga ljudfiler. Nya ljud läggs där.
+- På dator är allt ljud 20 % av vad det är på telefon och surfplatta (`STYRKA`). Ett litet fönster på datorn räknas fortfarande som dator, och en iPad med mus räknas som surfplatta.
+- `node test/ljud.js` provar styrkan på alla sorters enheter, och att inget ljud spelas utanför `ljud.js`.
 
 ## Liggande läge
 

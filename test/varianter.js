@@ -23,6 +23,7 @@ function data() {
         const x = varianter[g][v]; fel(NORDEN[g].some(n => n.id === v), `${g} ${v} finns inte i Norden`); egna.push(v);
         for (const k in x) fel(FALT.includes(k), `${v}: ${k} får inte ändras (id, sällsynthet och värde är alltid Nordens)`);
         fel(typeof x.n === 'string' && x.n.length <= 15 && x.n[0] === x.n[0].toUpperCase(), `${v}: namnet ${x.n}`); fel(x.klass && x.klass.startsWith(tecken), `${v}: klassen ${x.klass} ska börja på ${tecken}`);
+        for (const mini of [true, false]) for (const k of ['bak', 'fram']) if (x[k]) for (const [, u] of x[k](mini, (a, b) => (a + b) / 2).matchAll(/url\(([^)]+)\)/g)) fel(fs.existsSync(path.join(rot, u)), `${v}: bilden ${u} finns inte`);
         fel(css.includes({ look: '.look-', orig: '.orig-', storlek: '.storlek-' }[g] + x.klass), `${v}: ${x.klass} finns inte i stil.css`); if (g === 'orig') fel(css.includes('.tema-' + x.klass), `${v}: kortet i hinken saknar färger (.tema-${x.klass})`);
       }
       for (const n of NORDEN[g]) if (!(varianter[g][n.id])) alla.push(n.n);

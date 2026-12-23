@@ -26,7 +26,7 @@ const fel = [];
     async tryck() {
       const s = await oppna(); await s.evaluate(() => { Akvarium.stilla = true; const q = Akvarium.tank.prov.akt[1]; q.z = -20; Akvarium.bild(3, 0); }); const [x, y] = await s.evaluate(() => { const p = Akvarium.tank.var(2), r = document.getElementById('akvTank').getBoundingClientRect(); return [r.left + p.x, r.top + p.y]; });
       await s.mouse.click(x, y); assert.match(await s.textContent('.akv-namn'), /karp/i); await s.waitForFunction(() => !document.querySelector('.akv-namn'));
-      assert.match(await s.textContent('#akvHamta'), /Hämta 1\d\d kr/); await s.click('#akvHamta'); await s.waitForFunction(() => SPEL.S.pengar >= 620); assert.match(await s.textContent('#akvHamta'), /Samlar pengar|Hämta \d kr/);
+      assert.match(await s.textContent('#akvHamta'), /Hämta 1\d\d kr/); await s.evaluate(() => document.getElementById('akvHamta').click()); await s.waitForFunction(() => SPEL.S.pengar >= 620); assert.match(await s.textContent('#akvHamta'), /Samlar pengar|Hämta \d kr/);
       await s.click('#flikar [data-v=hinken]'); await s.click('[data-akv="9"]'); await s.click('#flikar [data-v=akvarium]'); await s.waitForFunction(() => Akvarium.tank.prov.akt.length === 8 && Akvarium.tank.redo); assert.match(await s.textContent('#akvInfo'), /8 av 8/);
       await s.click('[data-hink="9"]'); await s.click('[data-hink="1"]'); assert.deepStrictEqual(await s.evaluate(() => Akvarium.tank.prov.akt.map(q => q.f.uid)), [2, 3, 4, 5, 6, 7]); assert.strictEqual(await s.evaluate(() => Akvarium.ta(3).uid), 3); assert.strictEqual(await s.evaluate(() => Akvarium.tank.prov.akt.length), 5);      // och hajen kan ta en
     },

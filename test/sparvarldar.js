@@ -7,7 +7,7 @@ const kod = fs.readFileSync(path.join(__dirname, '..', 'prototyp', 'sparning.js'
 const TECKEN = { norden: '', nordamerika: 'na_', amazonas: 'am_', afrika: 'af_', korallhavet: 'ko_' }, V = Object.keys(TECKEN);
 let fro = +process.argv[2] || 1;
 const slump = () => (fro = (fro * 1103515245 + 12345) % 2147483648) / 2147483648, heltal = n => Math.floor(slump() * n), ren = x => x === undefined ? undefined : JSON.parse(JSON.stringify(x));
-const FALT = ['pengar', 'hink', 'idx', 'utr', 'pokaler', 'omraden', 'akv', 'torka', 'saga'], TOMT = { pengar: 0, hink: [], idx: {} };
+const FALT = ['pengar', 'hink', 'idx', 'utr', 'pokaler', 'omraden', 'akv', 'torka', 'saga', 'handlare'], TOMT = { pengar: 0, hink: [], idx: {} };
 
 function spela() {
   // webbläsarens lagring. max = så mycket som ryms
@@ -34,7 +34,7 @@ function spela() {
     if (val < 4) {                                  // en fångst
       S.pengar = f.pengar = heltal(1e6); const fisk = { uid: S.uid++, sp: t + 'fisk' + heltal(9), storlek: 'normal', look: 'vanlig', orig: 'vanlig', kg: 1, pris: heltal(99), t: 1 }; S.hink = [fisk, ...S.hink].slice(0, 5); f.hink = ren(S.hink);
       S.idx[fisk.sp] = { antal: heltal(9), tyngst: 1, bast: 1, storlek: {}, look: {}, orig: {} }; f.idx = ren(S.idx); P.spara(S);
-    } else if (val === 4) { Object.assign(S, { utr: { ager: [t + 'spo' + heltal(9)] }, pokaler: { a: heltal(9) }, omraden: { b: heltal(9) }, akv: [], torka: heltal(100), saga: {} }); for (const k of ['utr', 'pokaler', 'omraden', 'akv', 'torka', 'saga']) f[k] = ren(S[k]); P.spara(S); }
+    } else if (val === 4) { Object.assign(S, { utr: { ager: [t + 'spo' + heltal(9)] }, pokaler: { a: heltal(9) }, omraden: { b: heltal(9) }, akv: [], torka: heltal(100), saga: {}, handlare: { poang: heltal(300), niva: heltal(5), sedd: 0 } }); for (const k of ['utr', 'pokaler', 'omraden', 'akv', 'torka', 'saga', 'handlare']) f[k] = ren(S[k]); P.spara(S); }
     else if (val === 5) { S.batstil = { farg: 'f' + heltal(9) }; S.profil.namn = 'N' + heltal(99); facit.delat.batstil = ren(S.batstil); facit.delat.profil.namn = S.profil.namn; P.spara(S); }
     else if (val < 9 && !nu.gammalt) {              // en resa, ibland med full lagring: då stannar man kvar
       const till = V[heltal(5)]; if (till === nu.id || !klara.has(till)) continue;
@@ -46,6 +46,13 @@ function spela() {
     else if (val === 12 && !nu.gammalt && undan) { assert(P.taTillbaka(S)); [facit, undan] = [undan, facit]; nu = start(); }
     kolla();
   }
+}
+// fiskhandlarens nivå var gemensam för alla världar till 2026-12-23. Den som var ute och reste då ska ha kvar den i Norden, och börja om i de andra
+{
+  const lager = { [NYCKEL]: JSON.stringify({ pengar: 5, hink: [], idx: {}, handlare: { poang: 97, niva: 2, sedd: 2 }, varld: 'amazonas', varldar: { amazonas: { pengar: 7, hink: [], idx: {} }, afrika: { pengar: 9, hink: [], idx: {} } } }) };
+  const start = () => { const window = {}, localStorage = { getItem: k => lager[k] ?? null, setItem(k, v) { lager[k] = String(v); }, removeItem(k) { delete lager[k]; } }; vm.runInContext(kod, vm.createContext({ window, localStorage, console, addEventListener() {}, location: { reload() {} } })); const P = window.SPARNING; window.VARLD = { id: P.varldNu() }; return { P, S: P.ladda({ pengar: 0, hink: [], idx: {}, kombo: {}, uid: 1 }, () => true) }; };
+  let { P, S } = start(); assert.deepStrictEqual([S.pengar, S.handlare, ren(S.varldar.norden.handlare)], [7, undefined, { poang: 97, niva: 2, sedd: 2 }]); S.handlare = { poang: 1, niva: 0, sedd: 0 }; P.spara(S); assert.deepStrictEqual(JSON.parse(lager[NYCKEL]).handlare.niva, 2);
+  P.bytVarld(S, 'afrika', {}); ({ P, S } = start()); assert.deepStrictEqual([S.pengar, S.handlare], [9, undefined]); P.bytVarld(S, 'norden', {}); ({ P, S } = start()); assert.deepStrictEqual([S.pengar, ren(S.handlare), ren(S.varldar.amazonas.handlare)], [5, { poang: 97, niva: 2, sedd: 2 }, { poang: 1, niva: 0, sedd: 0 }]);
 }
 for (let i = 0; i < SPEL; i++) { const f = fro; try { spela(); } catch (e) { console.error(`Går sönder med: node test/sparvarldar.js ${f}\n`, e); process.exit(1); } }
 console.log(`Det sparade spelet: ${SPEL} slumpade spel med ${STEG} steg var, och varje värld har kvar allt.`);

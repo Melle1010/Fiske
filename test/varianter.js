@@ -30,7 +30,7 @@ function data() {
     for (const g in NORDEN) { if (!varianter[g]) alla.push(...NORDEN[g].map(n => n.n)); else alla.push(...Object.values(varianter[g]).map(x => x.n)); }
     fel(egna.length >= 7 && egna.length <= 9, `${egna.length} egna varianter`); fel(alla.length === Object.values(NORDEN).flat().length, 'lika många som i Norden');
     const namn = alla.map(n => n.toLowerCase()).filter(n => n !== 'vanlig'); fel(new Set(namn).size === namn.length, 'två varianter heter likadant: ' + namn.filter((n, i) => namn.indexOf(n) !== i)); fel(!namn.some(n => /norrsken/.test(n)), 'norrsken finns bara i Norden');
-    // stil.css hämtas också i de andra världarna (indexet), så allt i den måste hålla sig till sin egen värld
+    // allt i en världs stil.css ska hålla sig till den världen
     for (const s of css.replace(/@keyframes [^{]+\{(?:[^{}]*\{[^{}]*\})*\s*\}/g, k => { fel(k.startsWith('@keyframes ' + tecken), k.slice(0, 40)); return ''; }).match(/[^{}]+(?=\{)/g)) for (const del of s.split(/,(?![^(]*\))/)) fel(del.includes('-' + tecken) || del.includes('.' + tecken) || del.trim().startsWith(`[data-varld=${id}] `), `stil.css ändrar något utanför världen: ${del.trim()}`);
     fel(!/url\((?!"data:image\/svg|%23)/.test(css), 'bara små svg-bilder i stil.css'); fel(css.length < 120e3, `stil.css är ${css.length} tecken`);
     // kustområdena
@@ -85,18 +85,6 @@ async function webblasare() {
     await s.context().close();
   }
   console.log('✓ alla utseenden och kustområden går att rita');
-  { // indexet i Norden: en fisk från en annan värld heter och ser ut som där, och Nordens egna ändras inte
-    const s = await oppna('norden'), matt = () => s.evaluate(N => { const L = document.createElement('div'); document.body.appendChild(L); const ut = {}; for (const [g, id] of N) { L.innerHTML = SPEL.fiskbild({ sp: 'gadda', storlek: 'normal', look: 'vanlig', orig: 'vanlig', [g]: id }) + SPEL.chips({ sp: 'gadda', storlek: 'normal', look: 'vanlig', orig: 'vanlig', [g]: id }); ut[g + id] = [L.querySelector('.fv').className, L.querySelector('.chip') && L.querySelector('.chip').textContent, ...['.fv-back', '.fv-fish', 'img', '.fv-ov', '.fv-ov2'].flatMap(q => [null, '::before', '::after'].map(p => { const c = getComputedStyle(L.querySelector(q), p); return [c.backgroundImage, c.filter, c.animationName, c.opacity, c.mixBlendMode].join(); }))]; } L.remove(); return ut; }, Object.entries(NORDEN).flatMap(([g, l]) => l.map(x => [g, x.id])));
-    const fore = await matt();
-    await s.evaluate(ids => { const S = SPEL.S; S.varldar = S.varldar || {}; for (const [id, p] of ids) { VARLD.hitta(id).klar = true; S.varldar[id] = { idx: { [p + '_prov']: { antal: 2, tyngst: 3, bast: 900, forst: 1, storlek: {}, look: {}, orig: {}, bastF: { storlek: 'kolossal', look: 'norrsken', orig: 'kunglig' } } } }; } const h = VARLD.hamta; VARLD.hamta = id => h(id).then(x => ({ ...x, arter: [{ ...x.arter[0], id: ids.find(i => i[0] === id)[1] + '_prov' }, ...x.arter.slice(1)] })); document.querySelector('#flikar [data-v=index]').click(); }, Object.entries(TECKEN).map(([id, t]) => [id, t.slice(0, 2)]));
-    for (const id of Object.keys(TECKEN)) {
-      await s.evaluate(id => document.querySelector(`#idxVarldar [data-varld=${id}]`).click(), id); await s.waitForSelector('[data-art$=_prov]', { state: 'attached' }); await s.evaluate(() => document.querySelector('[data-art$=_prov]').click());
-      const { varianter: V } = varld(id), r = await s.evaluate(() => { const b = document.querySelector('#lager .skym'), ut = { namn: [...b.querySelectorAll('.chip')].map(c => c.textContent), klass: b.querySelector('.fv').className, bak: getComputedStyle(b.querySelector('.fv-back')).backgroundImage, monster: getComputedStyle(b.querySelector('.fv-ov')).backgroundImage }; b.remove(); return ut; });
-      assert.deepStrictEqual(r.namn, [V.storlek.kolossal.n, V.look.norrsken.n, V.orig.kunglig.n], id); for (const k of [V.storlek.kolossal, V.look.norrsken, V.orig.kunglig]) assert(r.klass.includes(k.klass), `${id}: ${r.klass}`); assert(r.bak !== 'none' && r.monster !== 'none', `${id}: stil.css hämtades inte`);
-    }
-    assert.deepStrictEqual(await matt(), fore, 'Nordens varianter ändrades av en annan världs stil.css'); await s.context().close();
-  }
-  console.log('✓ indexet visar varje världs egna namn och utseenden');
   assert.deepStrictEqual(fel, []); await wb.close(); server.close();
 }
 (async () => { data(); if (process.argv[2] !== 'data') await webblasare(); console.log('Varianterna fungerar.'); })().catch(e => { console.error(e); process.exit(1); });

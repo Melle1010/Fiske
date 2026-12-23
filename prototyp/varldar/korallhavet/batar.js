@@ -1,7 +1,7 @@
 // Båtarna i Korallhavet. Det som ligger nere i båten (durk, toftar, däck) är ritat i bat/varldsbatar.py. Skrovet och relingen byggs i bat3d.js av fälten i bygg,
 // och delar(D) bygger allt som sticker upp, med verktygen i varldar/batdelar.js. Bilderna tas sedan av verktyg/rita_batar.js korallhavet.
 (() => {
-const B = 'img/varldar/korallhavet/bat/', LIST = [[4.4, 58.5], [4.1, 61.4], [2.6, 63], [.8, 62.6], [-.6, 60.6], [-.8, 57.4], [0, 55]], STAM = [[2.4, 62.6], [1, 60], [.4, 57]];
+const B = 'img/varldar/korallhavet/bat/', LIST = [[4.4, 58.5], [4.1, 61.4], [2.6, 63], [.8, 62.6], [-.6, 60.6], [-.8, 57.4], [0, 55]], STAM = [[4.2, 63.6], [2.4, 62.6], [1, 60], [.2, 57], [-.2, 54]];
 const PLATLIST = [[5.8, 58], [5.4, 61.4], [2.8, 63], [.4, 61.8], [-.8, 59], [-.5, 56], [1, 55]], SMAL = [[3, 61.4], [2, 62.4], [.8, 62], [-.2, 60], [-.4, 57], [0, 55]], SLAT = [[3.4, 62], [2.2, 62.8], [.8, 62.4], [-.4, 60.4], [-.6, 57.4], [0, 55]];
 const D0 = i => { const v = Math.sin(i * 127.1 + 3.7) * 43758.5453; return v - Math.floor(v); };      // ett slumptal som alltid blir detsamma
 VARLD.lagg('korallhavet', { batar: [

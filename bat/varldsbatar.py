@@ -519,8 +519,9 @@ def ko_bat1():      # utriggare: smalt skrov med höga stävar, och en flottör 
     # flottören: en slät stam som spetsar till i ändarna
     fx = lambda x: 11.5 * np.clip(1 - np.abs((x - 6) / 152) ** 3, 0, 1) ** .6; Yf = Y + 98
     fl = np.abs(Yf) < fx(X); q = np.clip(np.abs(Yf) / np.maximum(fx(X), .5), 0, 1)
-    R.lagg(fl, 11 + 21 * np.sqrt(np.clip(1 - q ** 2, 0, 1)) * np.clip(fx(X) / 11.5, .2, 1), lis * 1.02, .6, 60, .05)
-    alla = s | fl; dinf = R.edt(fl)
+    dinf = R.edt(fl)      # ytterst går ytan ner under kanten, annars syns vattnet mellan dem
+    R.lagg(fl, np.where(dinf > 3.4, np.maximum(11 + 21 * np.sqrt(np.clip(1 - q ** 2, 0, 1)) * np.clip(fx(X) / 11.5, .2, 1), 20.3), 15), lis * 1.02, .6, 60, .05, alltid=True)
+    alla = s | fl
     farga = (s & (din >= 4.2) & (v > .5) & (R.Hg > 22) & (u < .66)) | ande | (fl & (np.abs(np.abs(X + 3) - 65) > 5.5))
     for x0, x1 in ((-22.5, 5.5), (-138.5, -97.5), (85.5, 122.5), (-74, -62), (56, 68)): farga &= ~((X > x0) & (X < x1) & s)
     return R, dict(s=alla, din=np.where(s, din, dinf), farga=farga & ~kil, topp=topp, skrov=[(s, 0, 0), (fl, 6, -98)], topp2=lambda x: 21 + 0 * np.asarray(x))

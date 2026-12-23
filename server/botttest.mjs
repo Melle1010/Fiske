@@ -101,7 +101,7 @@ B.lista.forEach((b, k) => assert(spelat(b.B, timFore[k], b.tim) < 3.2 + TIM / 8,
 console.log('Besked per bott och minut:', (besked / 10 / TIM / 60).toFixed(1), ' två bottar nära varandra:', (nara / par * 100).toFixed(1), '% av tiden');
 assert(nara / par < (HEMMA ? .035 : START ? .05 : .15), 'de följer inte efter varandra');
 console.log('Guld och diamant:', (resor.size / TIM / 10).toFixed(1), 'resor per bott och timme,', (vidGuld / n * 10).toFixed(0) + ' % av tiden där');
-assert(resor.size / TIM / 10 > (HEMMA ? 5 : 3), 'åker till platser i närheten'); for (const r of resor.values()) assert(r.kast <= r.antal + 1, 'fiskar inte mer än platsen räcker till');
+assert(resor.size / TIM / 10 > (HEMMA ? 3.3 : 2), 'åker till platser i närheten'); for (const r of resor.values()) assert(r.kast <= r.antal + 1, 'fiskar inte mer än platsen räcker till');
 // några få bossar ligger där bottarna inte hittar fram (verktyg/bossar.mjs)
 const besok = [...bossar].slice(1, -1).filter(([fro]) => B.lista.every(b => platsFor(sedda.get(fro), oppnaVid(b.tim)).noder.length)).map(([, d]) => Object.values(d).sort((a, b) => a - b));
 console.log('Bossar:', besok.length, ' bottar per boss:', besok.map(d => d.length).join(' '), ' kom efter så här många minuter:', besok[0].map(Math.round).join(' '), ' ', (vidBoss / n * 10).toFixed(1) + ' % av tiden där');

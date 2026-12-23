@@ -18,24 +18,24 @@
 // Ju mer egenskapen är värd, desto lägre andel och desto ovanligare sort. Guldig och diamant har redan egna platser, och de nästan omöjliga
 // varianterna (Galaktisk, Norrsken, Gudomlig) ska vara nästan omöjliga. farg = vattnet i 3D-vyn (pov3d.js). lyser = syns lika bra på natten (dygn.js).
 const SORTER = {
-  jatte:     { namn: 'Jättehålan',     grupp: 'storlek', ger: ['stor', 'gigantisk', 'kolossal', 'astronomisk'], andel: .6, vikt: 10, hem: ['storsjon', 'havet'], farg: [.01, .1, .24] },
-  vild:      { namn: 'Tångskogen',     grupp: 'orig', ger: ['vild'],      andel: .6,  vikt: 10, hem: ['hemsjon', 'skogstjarnen', 'myrtjarnen'], farg: [.1, .38, .12] },
-  mork:      { namn: 'Bläckviken',     grupp: 'look', ger: ['mork'],      andel: .6,  vikt: 8, hem: ['myrtjarnen'], farg: [.05, .03, .1] },
-  albino:    { namn: 'Vita viken',     grupp: 'look', ger: ['albino'],    andel: .55, vikt: 8, hem: ['hemsjon'], farg: [.98, .86, .9] },
-  silvrig:   { namn: 'Silverstimmet',  grupp: 'look', ger: ['silvrig'],   andel: .5,  vikt: 8, hem: ['skargarden'], farg: [.72, .8, .87] },
-  flackig:   { namn: 'Prickviken',     grupp: 'look', ger: ['flackig'],   andel: .5,  vikt: 8, hem: ['skogstjarnen'], farg: [.85, .55, .2] },
-  glittrig:  { namn: 'Glitterviken',   grupp: 'look', ger: ['glittrig'],  andel: .4,  vikt: 7, hem: ['langsjon'], farg: [.66, .32, .78], lyser: true },
-  djuphavs:  { namn: 'Djupet',         grupp: 'orig', ger: ['djuphavs'],  andel: .4,  vikt: 7, hem: ['havet'], farg: [0, .03, .1], lyser: true },
-  kristall:  { namn: 'Kristallkusten', grupp: 'look', ger: ['kristall'],  andel: .35, vikt: 6, hem: ['fjallsjon'], farg: [.62, .8, .97] },
-  frusen:    { namn: 'Isviken',        grupp: 'orig', ger: ['frusen'],    andel: .35, vikt: 6, hem: ['fjallsjon', 'langsjon'], farg: [.84, .94, 1] },
-  glodande:  { namn: 'Mareldsviken',   grupp: 'look', ger: ['glodande'],  andel: .25, vikt: 5, hem: ['skargarden'], farg: [.05, .72, .58], lyser: true },
-  spoklik:   { namn: 'Spökdimman',     grupp: 'orig', ger: ['spoklik'],   andel: .25, vikt: 5, hem: ['myrtjarnen', 'skogstjarnen'], farg: [.52, .46, .74], lyser: true },
-  regnbage:  { namn: 'Regnbågsviken',  grupp: 'look', ger: ['regnbage'],  andel: .18, vikt: 4, hem: ['storsjon'], farg: [.35, .62, 1], lyser: true },
-  uraldrig:  { namn: 'Runviken',       grupp: 'orig', ger: ['uraldrig'],  andel: .15, vikt: 4, hem: ['langsjon'], farg: [.6, .46, .24], lyser: true },
-  manfisk:   { namn: 'Månviken',       grupp: 'orig', ger: ['manfisk'],   andel: .13, vikt: 3, hem: ['fjallsjon'], farg: [.03, .08, .25], lyser: true },
-  stormfodd: { namn: 'Stormviken',     grupp: 'orig', ger: ['stormfodd'], andel: .13, vikt: 3, hem: ['havet', 'skargarden'], farg: [.2, .27, .36], lyser: true },
-  mytisk:    { namn: 'Trollvirveln',   grupp: 'orig', ger: ['mytisk'],    andel: .07, vikt: 2, hem: [], farg: [.46, .16, .8], lyser: true },
-  kunglig:   { namn: 'Kungsviken',     grupp: 'orig', ger: ['kunglig'],   andel: .05, vikt: 1, hem: [], farg: [.66, .05, .1], lyser: true },
+  jatte:     { namn: 'Jättehålan',     grupp: 'storlek', ger: ['stor', 'gigantisk', 'kolossal', 'astronomisk'], andel: .66, vikt: 10, hem: ['storsjon', 'havet'], farg: [.01, .1, .24] },
+  vild:      { namn: 'Tångskogen',     grupp: 'orig', ger: ['vild'],      andel: .66,  vikt: 10, hem: ['hemsjon', 'skogstjarnen', 'myrtjarnen'], farg: [.1, .38, .12] },
+  mork:      { namn: 'Bläckviken',     grupp: 'look', ger: ['mork'],      andel: .66,  vikt: 8, hem: ['myrtjarnen'], farg: [.05, .03, .1] },
+  albino:    { namn: 'Vita viken',     grupp: 'look', ger: ['albino'],    andel: .605, vikt: 8, hem: ['hemsjon'], farg: [.98, .86, .9] },
+  silvrig:   { namn: 'Silverstimmet',  grupp: 'look', ger: ['silvrig'],   andel: .55,  vikt: 8, hem: ['skargarden'], farg: [.72, .8, .87] },
+  flackig:   { namn: 'Prickviken',     grupp: 'look', ger: ['flackig'],   andel: .55,  vikt: 8, hem: ['skogstjarnen'], farg: [.85, .55, .2] },
+  glittrig:  { namn: 'Glitterviken',   grupp: 'look', ger: ['glittrig'],  andel: .44,  vikt: 7, hem: ['langsjon'], farg: [.66, .32, .78], lyser: true },
+  djuphavs:  { namn: 'Djupet',         grupp: 'orig', ger: ['djuphavs'],  andel: .44,  vikt: 7, hem: ['havet'], farg: [0, .03, .1], lyser: true },
+  kristall:  { namn: 'Kristallkusten', grupp: 'look', ger: ['kristall'],  andel: .385, vikt: 6, hem: ['fjallsjon'], farg: [.62, .8, .97] },
+  frusen:    { namn: 'Isviken',        grupp: 'orig', ger: ['frusen'],    andel: .385, vikt: 6, hem: ['fjallsjon', 'langsjon'], farg: [.84, .94, 1] },
+  glodande:  { namn: 'Mareldsviken',   grupp: 'look', ger: ['glodande'],  andel: .275, vikt: 5, hem: ['skargarden'], farg: [.05, .72, .58], lyser: true },
+  spoklik:   { namn: 'Spökdimman',     grupp: 'orig', ger: ['spoklik'],   andel: .275, vikt: 5, hem: ['myrtjarnen', 'skogstjarnen'], farg: [.52, .46, .74], lyser: true },
+  regnbage:  { namn: 'Regnbågsviken',  grupp: 'look', ger: ['regnbage'],  andel: .198, vikt: 4, hem: ['storsjon'], farg: [.35, .62, 1], lyser: true },
+  uraldrig:  { namn: 'Runviken',       grupp: 'orig', ger: ['uraldrig'],  andel: .165, vikt: 4, hem: ['langsjon'], farg: [.6, .46, .24], lyser: true },
+  manfisk:   { namn: 'Månviken',       grupp: 'orig', ger: ['manfisk'],   andel: .143, vikt: 3, hem: ['fjallsjon'], farg: [.03, .08, .25], lyser: true },
+  stormfodd: { namn: 'Stormviken',     grupp: 'orig', ger: ['stormfodd'], andel: .143, vikt: 3, hem: ['havet', 'skargarden'], farg: [.2, .27, .36], lyser: true },
+  mytisk:    { namn: 'Trollvirveln',   grupp: 'orig', ger: ['mytisk'],    andel: .077, vikt: 2, hem: [], farg: [.46, .16, .8], lyser: true },
+  kunglig:   { namn: 'Kungsviken',     grupp: 'orig', ger: ['kunglig'],   andel: .055, vikt: 1, hem: [], farg: [.66, .05, .1], lyser: true },
 };
 SORTER.stormfodd.blixt = true;      // blixten() lyser upp vattnet då och då
 // I en annan värld heter några av varianterna något annat, och då heter och ser stränderna annorlunda ut också (kuster i världens varianter.js):
@@ -50,7 +50,7 @@ const SKATTER = { guld: { lyser: true, ljus: .75, farg: [.98, .53, 0] }, diamant
 const BRED = 520;              // så långt ut från stranden når ett område (båten kommer som närmast 150)
 const STEG = 100, EXTRA = 6;   // avståndet mellan punkterna i kustdata.js, och så många i varje ände som bara visar hur stranden fortsätter
 const FANGSTER = [3, 6];       // så många fångster räcker ett område till
-const PASS = 1060;             // ungefär var artonde minut kommer ett nytt på varje ställe i SAMTIDIGT, vid en slumpad tid
+const PASS = 1580;             // ungefär var 26:e minut kommer ett nytt på varje ställe i SAMTIDIGT, vid en slumpad tid (en tredjedel färre sedan 2026-12-23)
 const LIV = [360, 540];        // så länge ligger det kvar (s)
 const SAMTIDIGT = { hemsjon: 1, skogstjarnen: 1, storsjon: 2, myrtjarnen: 1, langsjon: 2, fjallsjon: 1, skargarden: 1, havet: 2 };   // hur många som kan finnas samtidigt i området
 if (window.VARLD && window.VARLD.data.omraden) window.VARLD.data.samtidigt = window.VARLD.data.samtidigt || Object.fromEntries(window.VARLD.data.omraden.map(o => [o.id, o.kuster || 1]));

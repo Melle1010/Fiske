@@ -860,7 +860,7 @@ function uppdateraAndra(t) {
     const fiskar = !ror && fas !== 'sitter', ak = B().akPos(o.typ), r = ror ? ak.r : o.sida.r, paddel = o.typ.paddel;
     a.gubbe.geometry = fiskar ? gubbDel.fiskar : gubbDel.sitter;
     a.gubbe.position.x = (ror ? ak.x : o.sida.x) * CMm; a.gubbe.position.z = ror ? ak.y * CMm : 0; a.gubbe.rotation.set(0, -r, ror && eka ? Math.sin(f.rodd * 6.2832) * .14 : 0);
-    a.spo.visible = fiskar;
+    a.spo.visible = fiskar; a.gubbe.visible = !(ror && o.typ.inne);      // inne: han står i styrhytten medan båten åker
     if (fiskar) a.spo.rotation.set(0, 0, fas === 'siktar' ? lerp(.5, 2.1, Math.min(1, f.t / .7)) : fas === 'kastar' ? lerp(2.1, .3, Math.min(1, f.t / .45)) : fas === 'drillar' ? .75 + Math.sin(T * 9) * .06 : fas === 'upp' ? lerp(.75, 2.15, mjuk(Math.min(1, f.t / .45))) : .35 + Math.sin(T * .8) * .015);
     a.aror.forEach((m, i) => {
       m.visible = ror && eka && !(paddel && i); if (!m.visible) return;

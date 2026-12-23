@@ -198,7 +198,7 @@ def na_bat2():      # driftbåt: bred och utfälld, plattbottnad, och båda änd
 
 
 def na_bat3():      # bassbåt: låg och bred med glittrande lack, stora däck med matta att kasta från
-    R = verktyg(-260, 260, 100); X, Y = R.X, R.Y; hb = halvbredd(85, -202, 232, 30, 2.5, .92, .9, -40, 2)
+    R = verktyg(-296, 264, 100); X, Y = R.X, R.Y; hb = halvbredd(85, -202, 232, 30, 2.5, .92, .9, -40, 2)
     topp = lambda x: 50 + 10 * np.clip((x - 20) / 212, 0, 1) ** 2; s, din = R.skrov(hb, -202, 232, 9); T = topp(X)
     glitter = lambda f, seed: R.full(R.srgb(*f)) * (.72 + .9 * R.brus(.35, .35, seed) ** 6 * 2.2 + .22 * R.brus(.8, .8, seed + 1))[..., None]
     rod, svart = glitter((168, 20, 30), 5), glitter((36, 38, 46), 8); farg = np.where((np.abs(np.abs(Y) - (hb(X) - 7)) < 4.6)[..., None], svart, rod)

@@ -129,6 +129,26 @@ export function verkstad({ fin = 1, malbar = null, stil = null, bat = null, sort
       const b = u => B / 2 * Math.max(0, 1 - Math.abs(u) ** 2.4) ** .7, ut = natet(28, 10, (a, k) => { const u = a * 2 - 1, v = (k * 2 - 1) * Math.PI / 2, w = Math.abs(u) ** 2.4; return [x + u * L / 2 * (1 - .06 * Math.cos(v)), h + B * .42 * (1 - Math.cos(v) * (1 - .55 * w)) + B * .12 * w, z + b(u) * Math.sin(v)]; });
       M(ut, m).material.side = THREE.DoubleSide; M(natet(24, 8, (a, k) => { const u = a * 2 - 1, v = k * 2 - 1; return [x + u * L / 2 * .985, h + B * .42 + B * .12 * Math.abs(u) ** 2.4 + 1 + B * .11 * (1 - v * v) * (1 - u * u), z - b(u) * v * 1.03]; }), duk); for (const s of [-1, 1]) D.lada(x + s * L * .25 - 3, x + s * L * .25 + 3, h - B * .3, h + B * .18, z - B * .3, z + B * .3, mat('tra', 0x8a5a34), 1);
     },
+    // ratt på en stång: lut = hur mycket den lutar bakåt (0 = plan som ett fat, 1,57 = står rakt upp)
+    ratt: (x, h, z, R, lut, m, nav = mat('krom'), ekrar = 3) => D.grupp(() => { D.ring(0, 10, 0, R, R * .1, m); for (let i = 0; i < ekrar; i++) { const v = i / ekrar * 6.2832 + .5; D.ror([0, 9, 0], [Math.cos(v) * R, 10, Math.sin(v) * R], R * .07, undefined, nav, 6); } D.klot(0, 9.5, 0, R * .2, nav, 1, .6, 1); D.ror([0, 9, 0], [0, 10 - R * .9, 0], R * .13, undefined, mat('jarn'), 8); }, { x, h, z, rz: lut }),
+    // propeller med blad i ett plan tvärs över båten (axeln framåt)
+    propeller(x, h, z, R, n, m, bredd = .2, vrid = .5) {
+      for (let i = 0; i < n; i++) { const v = i / n * 6.2832 + .35, bl = natet(3, 10, (u, k) => { const r = R * (.08 + .92 * k), b = R * bredd * (.55 + .8 * k * (1 - k) * 2) * (k > .97 ? .6 : 1) * (u - .5), a = vrid * (1 - .6 * k), t = Math.cos(a) * b; return [x + Math.sin(a) * b, h + Math.cos(v) * r - Math.sin(v) * t, z + Math.sin(v) * r + Math.cos(v) * t]; }); const o = M(bl, m); o.material.side = THREE.DoubleSide; }
+      D.klot(x, h, z, R * .1, m, 1.3, 1, 1);
+    },
+    // skovelhjul tvärs över: skovlar på ekrar, och ringar som håller ihop dem
+    skovelhjul(x, h, R, B, n, m, m2 = m) {
+      for (let i = 0; i < n; i++) D.grupp(() => { D.lada(R * .74, R, 9, 11.4, -B / 2, B / 2, m, .5); for (const z of [-B * .4, 0, B * .4]) D.ror([0, 10, z], [R * .97, 10, z], R * .028, undefined, m2, 6); }, { x, h, rz: i / n * 6.2832 });
+      for (const z of [-B * .4, 0, B * .4]) for (const q of [.52, .84]) D.ring(x, h, z, R * q, R * .024, m2, 'z'); D.ror([x, h, -B / 2 - 6], [x, h, B / 2 + 6], R * .07, undefined, mat('jarn'), 10);
+    },
+    // spänt tyg mellan fyra kanter: buk = hur mycket det välver sig uppåt (minus = hänger), kant = hur långt tyget hänger ner på sidorna
+    soltak(x0, x1, z0, z1, h, buk, m, kant = 8, vag = 0) {
+      const o = M(natet(28, 22, (u, v) => { const q = v * 2 - 1, p = u * 2 - 1, ut = Math.max(0, Math.abs(q) - .9) / .1, z = lerp(z0, z1, klamp((q / .9 + 1) / 2, 0, 1)); return [lerp(x0, x1, u), h + buk * (1 - Math.min(1, Math.abs(q / .9)) ** 2.2) * (1 - .25 * p * p) - ut * (kant - vag * (.5 - .5 * Math.cos(u * 6.2832 * Math.round((x1 - x0) / 14)))), z]; }, (u, v) => [u * (x1 - x0) / 40, v * (z1 - z0) / 40]), m); o.material.side = THREE.DoubleSide; return o;
+    },
+    // en hoprullad tross
+    tross(x, h, z, R, varv = 3, m = mat('rep')) { for (let i = 0; i < varv; i++) D.ring(x, h + 1.5 + i * 2.6, z, R - (i % 2) * 1.6, 1.7, m); D.ring(x, h + 1.4, z, R * .6, 1.6, m); },
+    // boj: en boll med ögla
+    boj(x, h, z, r, m) { D.klot(x, h + r, z, r, m, 1, 1.05, 1); D.skiva(x, h + 2.1 * r, z, r * .3, r * .35, m); D.ring(x, h + 2.4 * r, z, r * .2, r * .08, mat('jarn'), 'x'); },
     // ---------- paddlar, åror och stakar: ligger i båten, och är borta ur bilden medan gubben paddlar (namnet aror) ----------
     aror(f) { return D.grupp(f, { namn: 'aror' }); },
     paddel(a, b, m = mat('tra', 0xc08a50), blad = [13, 46]) {      // från greppet a till bladets spets b

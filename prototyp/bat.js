@@ -580,6 +580,7 @@ function ritaMedSkugga(im, x, y, b, h, oskarpa, alfa, so, egen) {
   ritaTonad(im, x, y, b, h, egen);
 }
 function ritaGubbe(t, f, bn, fiskPos, egen) {
+  if (f.fas === 'ror' && bn.inne) return;           // båtar med styrhytt (inne, i de andra världarna): han står inne vid ratten medan båten åker
   const motor = bn.motor, g = f.fas === 'ror' ? akPos(bn) : fiskPos;
   ctx.save();
   ctx.translate(g.x * CM, g.y * CM); ctx.rotate(g.r);

@@ -110,7 +110,7 @@ class Bygg(Builder):
         """t=(från, till)   h = höjd, eller [(u, höjd)] längs fenan (u 0–1)   lean = lutning bakåt, eller [(u, lutning)]
         tagg = hur stor del som är taggstrålar (0–1), med inåtböjd hud emellan (scallop)   col = färger från fästet till kanten, op = täckning
         kant = [(färg, bredd, täckning)] ytterst   rand = [(q, bredd, färg, täckning)] längs med fenan (q 0 vid fästet, 1 ytterst)
-        rader = [(q, färg, radie, täckning)] prickar i rader   agg = [(u, q, radie)] äggfläckar   flack = [(u, q, rx, ry, färg, täckning)]
+        rader = [(q, färg, radie, täckning)] prickar i rader   agg = [(u, q, radie)] äggfläckar   flack = [(u, q, rx, ry, färg, täckning)]   sadel = [(u, halv bredd, till q, färg, täckning)] kroppens tvärband upp i fenan
         trad = [(u, längd, lutning, bredd)] förlängda strålar   spots = (färg, antal, radie) strött"""
         F = self.F; t0, t1 = spec['t']; lang = abs(F.x(t1) - F.x(t0)); n = spec.get('n') or max(5, round(lang / spec.get('tat', 19)) + 1); h = spec['h']
         sg = -1 if side == 'back' else 1; inset = spec.get('inset', 7); us = [i / (n - 1) for i in range(n)]
@@ -139,6 +139,10 @@ class Bygg(Builder):
         if spec.get('langs'): x0, x1 = bas[0][0], min(t[0] for t in tips); s += f'<path d="{d}" fill="{lin(self, x0, 0, x1, 0, spec["langs"])}"/>'
         mix = lambda q, L=None: [(lerp(b[0], t[0], q), lerp(b[1], t[1], q)) for b, t in zip(bas, tips)]
         for q, w, c, o in spec.get('rand', []): L = mix(q); s += f'<path d="M {L[0][0]:.1f} {L[0][1]:.1f} {catmull(L)}" fill="none" stroke="{c}" stroke-width="{w}" opacity="{o}"{self.sudd(1.2)}/>'
+        for u, bb, qq, c, o in spec.get('sadel', []):      # kroppens tvärband som fortsätter upp i fenan
+            def vid(q, u):
+                L = mix(q); i = max(0, min(u * (n - 1), n - 1.001)); j = int(i); return lerp(L[j][0], L[j + 1][0], i - j), lerp(L[j][1], L[j + 1][1], i - j)
+            s += f'<path d="M {P([vid(qq * k / 6, u - bb * (1 - .45 * k / 6)) for k in range(7)] + [vid(qq * k / 6, u + bb * (1 - .45 * k / 6)) for k in range(6, -1, -1)])} Z" fill="{c}" stroke="{c}" stroke-width="5" stroke-linejoin="round" opacity="{o}"{self.sudd(2.5)}/>'
         for u, q, rx, ry, c, o in spec.get('flack', []): i = min(u * (n - 1), n - 1.001); j = int(i); L = mix(q); x, y = lerp(L[j][0], L[j + 1][0], i - j), lerp(L[j][1], L[j + 1][1], i - j); s += f'<ellipse cx="{x:.1f}" cy="{y:.1f}" rx="{rx}" ry="{ry}" fill="{c}" opacity="{o}"{self.sudd(3)}/>'
         for nr, (q, c, rr, o) in enumerate(spec.get('rader', [])):
             L = mix(q); s += f'<g fill="{c}" opacity="{o}">' + ''.join(f'<ellipse cx="{(a[0]+b[0])/2:.1f}" cy="{(a[1]+b[1])/2:.1f}" rx="{rr*1.1:.1f}" ry="{rr:.1f}"/>' for i, (a, b) in enumerate(zip(L, L[1:])) if spec.get('glesa', 1) == 1 or (i + nr) % spec['glesa'] == 0) + '</g>'

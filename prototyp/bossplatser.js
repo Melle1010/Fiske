@@ -7,6 +7,6 @@ window.BOSSPLATSER = {
   langsjon: '151,60 124,61 101,42 130,45 143,46 175,60 86,45 117,47 137,60 157,49',
   fjallsjon: '51,38 61,26 58,40 72,38 65,27 76,37 68,39 55,36 69,35 54,41',
   skargarden: '223,124 240,121 252,102 248,103 219,126 268,88 216,129 227,124',
-  havet: '292,69 294,129 287,104 291,142 291,168 290,116 290,155 286,180 279,76 294,93',
+  havet: '292,69 294,129 287,104 291,142 291,168 290,116 290,155 286,180 282,70 294,93',
 };
 if (window.VARLD && window.VARLD.data.bossplatser) window.BOSSPLATSER = window.VARLD.data.bossplatser;      // en annan värld (varld.js)

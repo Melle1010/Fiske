@@ -12,6 +12,7 @@ const OPPET = 520;                                 // så långt till land och t
 const KARTKANT = 2600;                             // inte närmare kartans kant än så här, så att det är hav åt alla håll i 3D-vyn
 const MED_VAG = 5;                                 // i de fem första områdena väljs bara ställen som bottarna kan åka till. I de tre sista valdes de innan
                                                    // bottarna kom dit och får ligga kvar. Tre av dem saknar väg, och till dem åker bottarna inte.
+const FARJAN = [27935, 8200], FRI = 1200;           // färjan i Havet (sx, sy i ../prototyp/resa.js). Närmare än så öppnas resans kort medan man fiskar på bossen
 const BREDD = 340, LANGST = 3500, VAGAR = 6;       // botten stannar högst BREDD från mitten (tillBoss i src/bottar.js)
 const nod = PLATSER.split(' ').filter(Boolean).map(t => { const [x, y, o] = t.split(',').map(Number); return [x * 5, y * 5, o]; });
 const avst = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -42,6 +43,11 @@ const platser = OMR.map((namn, o) => {
   for (let isar = 2000; val.length < FLEST && isar >= 300; isar *= .85) for (let forsok = 0; forsok < 30 && val.length < FLEST; forsok++) {
     const v = []; for (const q of kand.map(q => [slump(), q]).sort((a, b) => a[0] - b[0]).map(q => q[1])) if (v.length < FLEST && v.every(a => avst(a, q) >= isar)) v.push(q);
     if (v.length > val.length) val = v;
+  }
+  // ett ställe vid färjan byts mot det lediga som är längst bort från de andra. De andra ligger kvar, för platsen väljs av ordningen i listan
+  if (HEMMA) {
+    const ledig = kand.filter(q => avst(q, FARJAN) > FRI && vagar(q, o).length);
+    val = val.map(q => { const andra = val.filter(a => a !== q), rum = k => Math.min(...andra.map(a => avst(a, k))); return avst(q, FARJAN) > FRI ? q : ledig.reduce((a, k) => rum(k) > rum(a) ? k : a); });
   }
   console.log(namn.padEnd(13), val.length, 'ställen av', kand.length, 'minst', Math.round(Math.min(...val.map(q => strand(...q)))), 'till land och ', Math.round(Math.min(...val.flatMap((a, i) => val.slice(i + 1).map(b => avst(a, b))))), 'mellan dem');
   if (!val.length) throw new Error('inget ställe i ' + namn);

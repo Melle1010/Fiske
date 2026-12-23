@@ -17,12 +17,12 @@ function ge(fiskar, slump) {
 const GULD = ['#ffffff', '#fff1a8', '#f7c948', '#e5a910'];
 function folj(el, f) {
   if (!(f.lycka > 0) || f.lycka >= f.pris) return null;
-  const p = Math.round((f.pris / f.lycka - 1) * 100), text = `+${p.toLocaleString('sv-SE')}\u00a0%`, stor = p >= 100;
-  const { rad, plats } = window.Regnbonus.lapp(el, text, `${p} procent mer för att det är Lyckopriser`, 'ly-lapp');
+  const p = Math.round(((f.regn || f.pris) / f.lycka - 1) * 100), text = `+${p.toLocaleString('sv-SE')}\u00a0%`, stor = p >= 100;
+  const L = window.Regnbonus.lapp(el, text, `${p} procent mer för att det är Lyckopriser`, 'ly-lapp'), { plats } = L;
   let nar = null, klar = false;
   function landa(rorelse) {
     if (klar || !el.isConnected) return;
-    klar = true; rad.classList.add('rb-pa', 'rb-klar'); if (!rorelse) return;
+    klar = true; L.visa(); L.klar(); if (!rorelse) return;
     plats.animate([{ transform: 'scale(2.4) rotate(-14deg)', opacity: 0 }, { transform: 'scale(.86) rotate(-3deg)', opacity: 1, offset: .45 }, { transform: `scale(${stor ? 1.3 : 1.12}) rotate(-2deg)`, offset: .7 }, { transform: 'none' }], { duration: stor ? 620 : 420, easing: 'ease-out' });
     const r = plats.getBoundingClientRect(); window.SPEL.burst(r.left + r.width / 2, r.top + r.height / 2, stor ? 34 : 12, { farger: GULD, form: 'stjarna', fart: stor ? 9 : 5.5, g: .12, st: stor ? 9 : 6.5, liv: stor ? 60 : 36 });
   }

@@ -26,19 +26,21 @@
 .rb-vatten{position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none;--vatten:rgba(96,188,244,.50);--topp:rgba(150,214,250,.55)}
 .fangst.ljus .rb-vatten{--vatten:rgba(24,118,200,.62);--topp:rgba(110,196,255,.50)}
 .fangst .vd-p3 .rb-vatten,.fangst .vd-p4 .rb-vatten,.fangst .vd-p5 .rb-vatten{--vatten:rgba(116,200,248,.62);--topp:rgba(170,226,255,.60)}      /* guldrutan har mörk text (varde.css) */
-.rb-vatten>i{position:absolute;inset:0;transform:translateY(112%)}
+.rb-vatten>i{position:absolute;inset:0;transform:translateY(125%)}
 .rb-vag{position:absolute;left:0;width:calc(100% + 120px);top:-7px;height:calc(100% + 40px);background:var(--vatten);-webkit-mask:var(--vm) 0 0/60px 8px repeat-x,linear-gradient(#000 0 0) 0 7px/100% 100% no-repeat;mask:var(--vm) 0 0/60px 8px repeat-x,linear-gradient(#000 0 0) 0 7px/100% 100% no-repeat;--vm:url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 60 8%22 preserveAspectRatio=%22none%22%3E%3Cpath d=%22M0 4C10 4 10 0 20 0S35 8 45 8 52 4 60 4V8H0z%22/%3E%3C/svg%3E');animation:rb-vag 1.5s linear infinite}
 .rb-bak{background:var(--topp);top:-11px;animation:rb-vag 2.3s linear infinite reverse}
 @keyframes rb-vag{to{transform:translate3d(-60px,0,0)}}
 
-/* lappen. --ord och --lapp är hur långt ordet och lappen flyttas från mitten, --k krymper lappen på mycket smala telefoner (mat i regnbonus.js) */
-.fangst .fakta .rb-rad{position:relative;z-index:1}      /* lappen placeras efter raden, även när fisken är billig och det inte regnar */
-.rb-ord{display:inline-block;transition:transform .32s cubic-bezier(.3,1.5,.5,1)}
-.rb-pa .rb-ord{transform:translateX(var(--ord))}
+/* lapparna. --ord och --lapp är hur långt ordet och en lapp flyttas från mitten, --k krymper lappen på mycket smala telefoner (mat i regnbonus.js) */
+.fangst .fakta .rb-rad{position:relative;z-index:1}      /* lapparna placeras efter raden, även när fisken är billig och det inte regnar */
+.rb-ord{display:inline-block;transform:translateX(var(--ord,0));transition:transform .32s cubic-bezier(.3,1.5,.5,1)}
 .rb-lapp{position:absolute;left:50%;top:50%;translate:-50% -50%;transform:translateX(var(--lapp)) scale(var(--k,1));visibility:hidden;font-size:.86em}
-.rb-pa .rb-lapp{visibility:visible}
+.rb-lapp.rb-pa{visibility:visible}
+.rb-lapp.rb-liten{transition:transform .32s cubic-bezier(.3,1.5,.5,1)}      /* nästa lapp har kommit: bara ikonen är kvar */
+.rb-liten .rb-tal,.rb-lapp.rb-bort{display:none}
+.rb-liten .rb-plats{padding:.15em .32em 0;min-height:1.4em}
 .rb-plats{display:flex;align-items:center;gap:.2em;position:relative;overflow:hidden;margin-top:-4px;padding:.15em .5em 0 .4em;border-radius:99px;white-space:nowrap;font-weight:900;line-height:1.25;color:#fff;text-shadow:0 1px 1px rgba(5,50,105,.6);background:linear-gradient(180deg,#3aa4ec,#1767b6);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.55),0 1.5px 0 #0d4a87;transform-origin:12% 100%}
 .rb-plats::before{content:"";margin:-.1em 0 0;width:.62em;height:.86em;background:url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 20 28%22%3E%3Cpath d=%22M10 1c2 5 9 11 9 17.5a9 9 0 0 1-18 0C1 12 8 6 10 1z%22 fill=%22%23fff%22/%3E%3C/svg%3E') center/contain no-repeat}
 .rb-tal{min-width:2.95em;text-align:center}
-.rb-klar .rb-plats::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 32%,rgba(255,255,255,.8) 50%,transparent 68%) no-repeat 180% 0/220% 100%;animation:vd-svep 1s .15s ease-out both}
+.rb-klar:not(.rb-liten) .rb-plats::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 32%,rgba(255,255,255,.8) 50%,transparent 68%) no-repeat 180% 0/220% 100%;animation:vd-svep 1s .15s ease-out both}
 @media (prefers-reduced-motion:reduce){.rb-lager,.rb-kant{display:none}.rb-vag,.rb-klar .rb-plats::after{animation:none!important}.rb-ord{transition:none}}

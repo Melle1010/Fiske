@@ -651,7 +651,7 @@ function plaska(x, y, z, n, kraft) {
   for (let k = 0; k < n; k++) { const a = Math.random() * 6.28, r = Math.random() * kraft; droppar.ny(x, y, z, Math.cos(a) * r, kraft * (1.2 + Math.random() * 1.6), Math.sin(a) * r, dropp(.009, .03) * (.85 + kraft * .2)); }
 }
 
-// fisken som dras upp: en siluett i sällsynthetens färg (samma som i 2D-vyn)
+// fisken som dras upp: en siluett i sällsynthetens färg, eller svart med ett frågetecken om arten inte finns i indexet än (samma som i 2D-vyn)
 const SIL_FARG = ['#8a96a6', '#2fb35a', '#2a7fd4', '#8a4fd6', '#f07a1e', '#f5c21b', null];
 const fiskForm = (() => {
   const s = new THREE.Shape(), L = 1;
@@ -664,11 +664,14 @@ const fiskForm = (() => {
 })();
 // en siluett per fisk på kroken (flera fiskar flyger upp efter varandra, den finaste först, som i 2D-vyn)
 const fiskG = new THREE.ShapeGeometry(fiskForm);
+const frageG = new THREE.PlaneGeometry(.3, .3), frageBild = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.translate(64, 64); B()?.fragetecken?.(x, 116); return new THREE.CanvasTexture(c); })();
 const FISKAR = Array.from({ length: 6 }, () => {
-  const m = new THREE.Mesh(fiskG, new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, fog: false }));
+  const m = new THREE.Mesh(fiskG, new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, fog: false, transparent: true })); m.renderOrder = 1;      // genomskinlig bara för att ritas efter allas sken, som annars färgar fiskarna bredvid
   const g = new THREE.Sprite(new THREE.SpriteMaterial({ map: prick, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
   g.material.opacity = .55; m.add(g); g.scale.setScalar(2.2); g.position.z = -.01; m.userData.glod = g;
-  m.visible = false; scene.add(speglad(m)); speglad(g);
+  const f = new THREE.Mesh(frageG, new THREE.MeshBasicMaterial({ map: frageBild, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+  m.add(f); f.position.set(.06, 0, .01); f.renderOrder = 1.5; m.userData.frage = f;
+  m.visible = false; scene.add(speglad(m)); speglad(g); speglad(f);
   return m;
 });
 let uppFran = null, fiskNu = null;           // uppFran: där fisken bryter ytan, fiskNu: där den drog i linan sist
@@ -1299,12 +1302,12 @@ function uppdatera(t, dt) {
   // fisken slits upp ur vattnet av rycket och flyger mot kameran
   let mun = null;
   if (fas === 'upp') {
-    const alla = f.fangster && f.fangster.length > 1 ? f.fangster.slice().reverse() : [{ n: f.niva || 0 }], mal = lokalt(V3(0, -.05, -1.6));
+    const alla = f.fangster ? f.fangster.slice().reverse() : [{ n: f.niva || 0 }], mal = lokalt(V3(0, -.05, -1.6));
     // alla hinner upp innan fångstkortet kommer (f.langd, UPP_TID i bat.js)
     const N = Math.min(alla.length, FISKAR.length), glapp = N > 1 ? Math.min(.16, .42 / (N - 1)) : 0;
     if (!uppFran) uppFran = fiskNu && Math.hypot(fiskNu.x - fx, fiskNu.z - fz) < 3 ? fiskNu.clone() : V3(fx, 0, fz);      // den kommer upp där den var under drillningen
     alla.slice(0, N).forEach((fx0, j) => {
-      const m = FISKAR[j], g = m.userData.glod, n = klamp(fx0.n || 0, 0, 6);
+      const m = FISKAR[j], { glod: g, frage } = m.userData, n = klamp(fx0.n || 0, 0, 6);
       // fisk nummer j sitter en bit längre ner på linan: den kommer upp lite efter den förra, lite åt sidan, och alla är framme samtidigt
       const u = fasT - RYCK.slapp - j * glapp, T = f.langd - RYCK.slapp - j * glapp, q = klamp(u / T, 0, 1), sida = j ? (j % 2 ? 1 : -1) * (.25 + .08 * j) : 0;
       m.visible = u > -RYCK.slapp;
@@ -1316,12 +1319,16 @@ function uppdatera(t, dt) {
       else if (ny) { m.userData.ute = true; brytYtan(x, z, tmp.copy(mal).sub(uppFran).divideScalar(T), j ? .3 : 1); }
       // munnen först, dit linan drar: nosen rakt upp ur vattnet, och sedan rätar den ut sig och sprattlar
       m.quaternion.copy(kamera.quaternion);
-      m.rotateZ(lerp(1.3, .2, mjuk(klamp(q * 1.5, 0, 1))) + Math.sin(t * 19 + j) * .3 * sstep(0, .12, q) * (1 - q * .6));
+      const lut = lerp(1.3, .2, mjuk(klamp(q * 1.5, 0, 1)));
+      m.rotateZ(lut + Math.sin(t * 19 + j) * .3 * sstep(0, .12, q) * (1 - q * .6));
       m.scale.setScalar(.55 * (j ? .85 : 1) * (1 + Math.sin(q * Math.PI) * .25)); m.scale.x *= Math.cos(Math.sin(t * 12.5 + j * 2) * .75 * sstep(0, .12, q) * (1 - q));      // den vrider sig fram och tillbaka
-      m.renderOrder = 10 - j; m.updateMatrix();
+      m.updateMatrix();
       if (u > 0 && !ny && dt > 0) rinner(m, forrM, dt, dt * (j ? 120 : 330) * (1 - q) ** 1.8);
-      if (n === 6) { const c = new THREE.Color().setHSL((t * .66 + j * .2) % 1, .95, .58); m.material.color.copy(c); g.material.color.copy(c); g.visible = true; }
-      else { m.material.color.set(SIL_FARG[n]); g.material.color.set(SIL_FARG[n]); g.visible = n >= 3; }
+      const farg = g.material.color; g.visible = n >= 3 || !!fx0.okand;
+      if (n === 6) farg.setHSL((t * .66 + j * .2) % 1, .95, .58); else farg.set(SIL_FARG[n]);
+      // en ny art: helt svart, och ett svagt vitt sken i stället för det färgade på de vanligare nivåerna, så att den syns även på natten. Frågetecknet står rakt fast fisken lutar
+      frage.visible = !!fx0.okand; frage.rotation.z = -lut;
+      if (fx0.okand) { m.material.color.set(0); if (n < 3) farg.setScalar(.12 + .33 * morker()); } else m.material.color.copy(farg);
       if (!j) mun = V3(.5, 0, 0).multiplyScalar(m.scale.x).applyQuaternion(m.quaternion).add(m.position);
     });
     // ringarna där den bröt ytan
@@ -1400,6 +1407,16 @@ POV.skarm = o => {
   const h = scen.clientHeight;
   return { x: (tmp.x + 1) / 2 * scen.clientWidth, y: (1 - tmp.y) / 2 * h, r: h * 1.1 / (2 * d * Math.tan(THREE.MathUtils.degToRad(kamera.fov) / 2)) };
 };
-// tryck på skärmen i 3D-vyn: under väntan efter fångstkortet går man ur 3D-vyn direkt, precis som med Tillbaka
-POV.tryck = () => { const b = B(); if (b && b.fiske.fas === 'sitter' && !b.kortOppet && b.avbrytVanta) b.avbrytVanta(); };
+// skeppet till de andra världarna som syns på en punkt på skärmen: går siktlinjen genom en låda runt skrovet och hytten (12 m hög)?
+function skeppPa(x, y) {
+  if (!resan) return null; const o = kamera.position, r = tmp.set(x / scen.clientWidth * 2 - 1, 1 - y / scen.clientHeight * 2, .5).unproject(kamera).sub(o), K = window.RESA.SKEPP;
+  const nara = resan.par.filter(p => p.sk.visible).map(({ q, sk }) => {
+    const c = Math.cos(q.sv), s = Math.sin(q.sv), X = o.x - sk.position.x, Z = o.z - sk.position.z; let fran = 0, till = 1e9;
+    for (const [a, b, min, max] of [[X * c + Z * s, r.x * c + r.z * s, -K.langd / 2 * U, K.langd / 2 * U], [o.y, r.y, 0, 12], [Z * c - X * s, r.z * c - r.x * s, -K.bredd / 2 * U, K.bredd / 2 * U]]) { const e = (min - a) / b, f = (max - a) / b; fran = Math.max(fran, Math.min(e, f)); till = Math.min(till, Math.max(e, f)); }
+    return fran < till ? { q, fran } : null;
+  }).filter(Boolean).sort((a, b) => a.fran - b.fran)[0];
+  return nara ? nara.q : null;
+}
+// tryck på skärmen i 3D-vyn: under väntan efter fångstkortet går man ur 3D-vyn direkt, precis som med Tillbaka. Trycker man på skeppet kommer dess kort upp (resa.js)
+POV.tryck = (x, y) => { const b = B(); if (!b || b.fiske.fas !== 'sitter' || b.kortOppet || !b.avbrytVanta) return; const q = skeppPa(x, y); b.avbrytVanta(); if (q && window.RESA.valj) window.RESA.valj(q); };
 }

@@ -8,7 +8,7 @@ const RITAS_OM = 1 << 12 | 1 << 13;      // Chromes koder för en animation som 
 (async () => {
   await new Promise(r => server.listen(0, r)); const wb = await chromium.launch({ args: ['--no-proxy-server'] }), fel = [];
   const oppna = async varld => {
-    const s = await (await wb.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block', hasTouch: true, isMobile: true })).newPage(); s.on('pageerror', e => fel.push(e.message)); await s.routeWebSocket(/.*/, () => {}); await s.route(u => u.hostname !== 'localhost', r => r.abort());
+    const s = await (await wb.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block', hasTouch: true, isMobile: true })).newPage(); await require('./utan-slump.js')(s); s.on('pageerror', e => fel.push(e.message)); await s.routeWebSocket(/.*/, () => {}); await s.route(u => u.hostname !== 'localhost', r => r.abort());
     await s.addInitScript(() => { Element.prototype.requestFullscreen = async () => {}; });      // annars går spelet till helskärm vid första trycket
     await s.goto(`http://localhost:${server.address().port}/?varld=${varld}`); await s.waitForFunction(() => window.SPEL && window.Akvarium && window.__bat && window.__bat.redo, null, { timeout: 60000 }); return s;
   };

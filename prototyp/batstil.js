@@ -52,7 +52,7 @@ const MONSTER = [
   { id: 'fjall', namn: 'Fiskfjäll', krav: ['arter', 100] },
   { id: 'blixt', namn: 'Blixt', krav: ['orig', 'stormfodd', 50] },
   { id: 'lagor', namn: 'Lågor', krav: ['look', 'glodande', 100] },
-  { id: 'hajgap', namn: 'Hajgap', krav: ['haj', 75] },
+  { id: 'hajgap', namn: 'Hajgap', krav: ['haj', 60] },
 ];
 const FLAGGOR = [
   { id: 'ingen', namn: 'Ingen' },
@@ -60,7 +60,7 @@ const FLAGGOR = [
   { id: 'skane', namn: 'Skåne', krav: ['kop', 3000] },
   { id: 'norge', namn: 'Norge', krav: ['omrade', 'fjallsjon'] },
   { id: 'finland', namn: 'Finland', krav: ['fisk', 'gos', 25] },
-  { id: 'pirat', namn: 'Pirat', krav: ['mork', 3] },
+  { id: 'pirat', namn: 'Pirat', krav: ['mork', 2] },
   { id: 'mal', namn: 'Målflagga', krav: ['allt'] },
   { id: 'regnbage', namn: 'Norrland', krav: ['fisk', 'harr', 40] },      // var regnbågen förut, se batsaker.js. Id:t får aldrig ändras
   { id: 'fiske', namn: 'Fiskeflaggan', krav: ['antal', 10000] },
@@ -78,8 +78,8 @@ const TROFEER = [
   { id: 'gadda', namn: 'Storgäddan', krav: ['boss', 'storgadda'] },
   { id: 'mal', namn: 'Jättemalen', krav: ['boss', 'jattemal'] },
   { id: 'stor', namn: 'Urstören', krav: ['boss', 'urstor'] },
-  { id: 'svartkaft', namn: 'Svarta käften', krav: ['mork', 8] },
-  { id: 'guldkaft', namn: 'Guldkäften', krav: ['guldhaj', 25] },
+  { id: 'svartkaft', namn: 'Svarta käften', krav: ['mork', 6] },
+  { id: 'guldkaft', namn: 'Guldkäften', krav: ['guldhaj', 20] },
   { id: 'drake', namn: 'Drakgäddan', krav: ['saga', 'drakgaddan'] },
   { id: 'kung', namn: 'Sjökungen', krav: ['saga', 'sjokungen'] },
 ];
@@ -198,7 +198,7 @@ for (const g of Object.values(window.VARLD && window.VARLD.data.varianter || {})
 const BOSS = { storgadda: 'Storgäddan', jattemal: 'Jättemalen', urstor: 'Urstören' }, SAGA = { drakgaddan: 'Drakgäddan', sjokungen: 'Sjökungen' };
 const tusen = n => Math.round(n).toLocaleString('sv-SE'), ganger = n => n > 1 ? ` ${tusen(n)} gånger` : '';
 const TEXT = {
-  antal: n => `Fånga ${tusen(n)} fiskar`, arter: n => `Fånga ${n} olika arter`, vikt: n => `Fånga ${tusen(n)} kg fisk`, kg: n => `Fånga en fisk på minst ${n} kg`, level: n => `Nå level ${n}`,
+  antal: n => `Fånga ${tusen(n)} fiskar`, arter: n => `Fånga ${n} olika arter`, vikt: n => `Fånga ${tusen(n)} kg fisk`, kg: n => `Fånga en fisk på minst ${n} kg`, level: n => `Nå nivå ${n}`,
   natt: n => `Fånga ${tusen(n)} fiskar på natten`, haj: n => 'Möt en haj' + ganger(n), mork: n => 'Möt den mörka hajen' + ganger(n), guldhaj: n => 'Möt guldhajen' + ganger(n), boss: id => `Fånga ${BOSS[id]}`, kust: n => `Fiska i ${n} olika färgade områden vid stranden`,
   fisk: (id, n) => `Fånga ${n > 1 ? n + ' ' + FISK[id][1] : FISK[id][0]}`, saga: id => `Fånga ${SAGA[id]}`,
   look: (id, n) => `Fånga ${n > 1 ? `${LOOK[id][1]} av ${n} olika arter` : LOOK[id][0]}`, orig: (id, n) => TEXT.look(id, n),

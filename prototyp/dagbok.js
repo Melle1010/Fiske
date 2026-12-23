@@ -6,7 +6,7 @@
 //     Utan nät väntar de, högst MAX stycken. Kommer samma rad två gånger behåller servern bara en.
 //   * En fisk skrivs med sitt nummer (uid), så att man kan följa den från kroken till hinken, akvariet och hajen.
 //   * skriv() får aldrig stoppa spelet: går något fel tappas bara raden.
-// Texterna till dashboarden finns i dashboard/sida.html (HAND). Ny sort: lägg den där också. Integritetspolicyn säger vad som skrivs ner.
+// Texterna till dashboarden finns i dashboard/sida/ord.js (HAND). Ny sort: lägg den där också. Integritetspolicyn säger vad som skrivs ner.
 (() => {
 const NYCKEL = 'fiske-dagbok', MAX = 1500, PER_GANG = 120, TECKEN = 15000;      // servern tar emot högst 24 000 tecken åt gången
 const TATAST = 12, OM_IGEN = 20;       // sekunder mellan sändningarna, och hur länge vi väntar på svar innan raderna skickas igen
@@ -63,7 +63,7 @@ window.Dagbok = {
   fangst(f, nya, fick) {
     if (fick === 'byte') { kollaLevel(); return; }      // byte.js skriver en egen rad med hela bytet
     const k = !fick && window.__bat && window.__bat.fiske.kast || {}, avrunda = x => Math.round((x || 0) * 10) / 10;
-    skriv(fick ? 'fick' : 'fangst', fisk(f), k.plats || '', avrunda(k.vantade), avrunda(k.tryckte), nya.art ? 'art' : nya.kombo ? 'kombo' : '', window.DYGN ? Math.round(window.DYGN.tid * 100) / 100 : '', ...(f.regn ? [1] : [])); kollaLevel();      // 1 sist = fångad i regn
+    skriv(fick ? 'fick' : 'fangst', fisk(f), k.plats || '', avrunda(k.vantade), avrunda(k.tryckte), nya.art ? 'art' : nya.kombo ? 'kombo' : '', window.DYGN ? Math.round(window.DYGN.tid * 100) / 100 : '', ...(f.regn || f.lycka ? [f.regn ? 1 : 0] : []), ...(f.lycka ? [Math.round(((f.regn || f.pris) / f.lycka - 1) * 100)] : [])); kollaLevel();      // 1 sist = fångad i regn
   },
   // något från dashboarden har kommit fram (gavor.js)
   gava({ id, ...g }) { skriv('gava', g); kollaLevel(); if (!['namn', 'flytta', 'omladdning', 'event', 'avsluta', 'haj', 'saga', 'nollstall', 'aterta', 'biljett'].includes(g.typ)) lager(); },
@@ -74,7 +74,7 @@ skriv('start', +(document.querySelector('meta[name=version]')?.content || '0').s
 addEventListener('DOMContentLoaded', () => {
   lager(); kollaLevel();
   const L = window.LIVE; if (!L) return;
-  let pagar = new Map(L.aktiva.map(e => [e.id, e])); const rad = e => [e.typ.id, e.procent, e.visa ? 1 : 0, e.typ.boss ? e.typ.boss.id : '', e.typ.niva || 0];
+  let pagar = new Map(L.aktiva.map(e => [e.id, e])); const rad = e => [e.typ.id, e.procent, e.visa ? 1 : 0, e.typ.boss ? e.typ.boss.id : '', e.typ.niva || 0, ...(e.fran ? [1] : [])];      // fran = en boss lämnade det efter sig
   L.vidAndring(() => {
     const nya = new Map(L.aktiva.map(e => [e.id, e]));
     for (const [id, e] of nya) if (!pagar.has(id)) skriv('event', 1, ...rad(e));

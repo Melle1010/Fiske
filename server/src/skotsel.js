@@ -67,6 +67,17 @@ export const EGET = ['bottar', 'egna', 'egnaPlatser', 'egnaKuster'];
 export const gemensamt = ({ inne, pass, dygn, dolda, stangda, event }) => ({ inne, pass, dygn, dolda, stangda, event });
 // eventen som gäller i världen V
 export const eventI = (val, V) => val.event.filter(e => !e.varld || e.varld === V.id);
+// sorter som har tagits bort ur spelet (guldfiske och diamantfiske 2026-12-23) försvinner ur det som redan är sparat, annars går ett gammalt paket inte att starta
+export function utanBorttagna(val) {
+  const finns = typ => Object.hasOwn(EVENT, typ);
+  return { ...val, event: val.event.filter(e => finns(e.typ)), paket: val.paket.map(p => ({ ...p, event: p.event.filter(e => finns(e.event)) })).filter(p => p.event.length) };
+}
+// eventen som kommer av sig själva: det som är framme nu och de närmaste (schema.js). Tomma halvtimmar står inte med
+function automatiska(nu, antal) {
+  const { event, EVENT: { pass } } = globalThis.SCHEMA, L = [];
+  for (let t = nu; L.length < antal; t += pass * 6e4) { const p = event(t); if (p.event.length && p.slut > nu) L.push({ start: p.start, slut: p.slut, paket: p.paket, event: p.event.map(e => [e.typ, e.procent]) }); }
+  return L;
+}
 export const tomt = () => ({ bottar: {}, egna: [], inne: INNE, dolda: [], stangda: [], pass: PASSTID, dygn: DYGN, egnaPlatser: [], egnaKuster: [], event: [], paket: [] });
 
 const nyckel = namn => namn.toLowerCase();
@@ -265,7 +276,7 @@ function gor(v, k, nu) {
 }
 
 const eventtext = (e, minuter) => (e.boss ? 'bossen ' + (ALLA.flatMap(V => [...V.BOSSAR, ...V.SAGOR]).find(b => b.id === e.boss) || { namn: e.boss }).namn + (e.niva ? ` nivå ${e.niva}` : '') + (e.omrade ? ` (${e.omrade})` : '') : `${e.typ} ${e.procent} %`) + (e.varld ? ' i ' + VARLDAR[e.varld].namn : '') + (minuter === undefined ? '' : minuter === null ? ' tills vidare' : ` i ${minuter} min`);
-const gavotext = g => ({ ater: () => `${g.fisk[0]} (${g.fisk[5]} kr) i ${g.till === 'akv' ? 'akvariet' : 'hinken'}`, satt: () => 'exakt ' + g.antal.toLocaleString('sv-SE') + ' kr', xp: () => g.level ? 'level ' + g.level : g.antal + ' xp', rensa: () => 'inga bestämda fångster', nollstall: () => 'allt från noll' + (g.namn ? '' : ', med ett nytt namn'), aterta: () => 'spelet som var före återställningen', handlare: () => 'fiskhandlaren på nivå ' + g.till, event: () => 'liveevent: ' + eventtext({ ...g, typ: g.event }, g.minuter) + (g.visa ? '' : ', dolt'), avsluta: () => 'slut på liveevent', nasta: () => 'nästa fångst: ' + g.sp, haj: () => ({ vit: 'vit haj på nästa kast', mork: 'mörk haj på nästa kast', guld: 'guldhaj på nästa kast', ingen: 'ingen haj på nästa kast' })[g.haj], saga: () => ({ ingen: 'inga sagofiskar på kroken', alla: 'alla sagofiskar på kroken', slump: 'slumpad sagofisk på kroken' }[g.saga] || 'sagofisk på kroken: ' + g.saga) + (g.antal ? ` (${g.antal} st)` : ''), lamna: () => 'tillbaka det som togs',
+const gavotext = g => ({ ater: () => `${g.fisk[0]} (${g.fisk[5]} kr) i ${g.till === 'akv' ? 'akvariet' : 'hinken'}`, satt: () => 'exakt ' + g.antal.toLocaleString('sv-SE') + ' kr', xp: () => g.level ? 'level ' + g.level : g.antal + ' xp', rensa: () => 'inga bestämda fångster', nollstall: () => 'allt från noll' + (g.namn ? '' : ', med ett nytt namn'), aterta: () => 'spelet som var före återställningen', handlare: () => 'fiskhandlaren på nivå ' + g.till, event: () => 'liveevent: ' + eventtext({ ...g, typ: g.event }, g.minuter) + (g.visa ? '' : ', dolt'), avsluta: () => 'slut på liveevent', nasta: () => 'nästa fångst: ' + g.sp + (g.pris ? ` (${g.pris} kr)` : ''), haj: () => ({ vit: 'vit haj på nästa kast', mork: 'mörk haj på nästa kast', guld: 'guldhaj på nästa kast', ingen: 'ingen haj på nästa kast' })[g.haj], saga: () => ({ ingen: 'inga sagofiskar på kroken', alla: 'alla sagofiskar på kroken', slump: 'slumpad sagofisk på kroken' }[g.saga] || 'sagofisk på kroken: ' + g.saga) + (g.antal ? ` (${g.antal} st)` : ''), lamna: () => 'tillbaka det som togs',
   ta: () => ({ pengar: () => g.antal === undefined ? 'alla pengar' : g.antal.toLocaleString('sv-SE') + ' kr', sak: () => 'utrustning: ' + g.sak, omrade: () => 'område: ' + g.omrade, hink: () => g.fisk ? 'en fisk i hinken: ' + g.fisk[0] : 'allt i hinken', akv: () => g.fisk ? 'en fisk i akvariet: ' + g.fisk[0] : 'allt i akvariet' })[g.vad](), pengar: () => g.antal.toLocaleString('sv-SE') + ' kr', sak: () => 'utrustning: ' + g.sak, omrade: () => 'område: ' + g.omrade, batsak: () => g.sak === '*' ? 'alla saker till båtens utseende' : 'till båtens utseende: ' + g.sak, fisk: () => 'en fisk: ' + g.sp, tur: () => `${g.procent} % extra tur i ${g.minuter} min`,
   rea: () => `${g.procent} % rabatt på båtar i ${g.minuter} min`, flytta: () => 'flyttad båt', namn: () => 'nytt namn', biljett: () => 'biljett till ' + VARLDAR[g.till].namn, omladdning: () => 'en omladdning av spelet' })[g.typ]();
 // Det som bara är rätt i den världen spelaren är i just nu: exakt så mycket pengar, det som ska tas bort, en viss fisk och en plats på kartan. Åker hen
@@ -388,7 +399,7 @@ function lage(v, nu, varld) {
     }),
     vaken: del.vaken, spelare: spelare.map(({ p, ...b }) => ({ ...b, version: p ? p.kort.version || null : null })), bottar: del.bottar, inne: val.inne, pass: val.pass, dygn: val.dygn,
     borttagna: del.borttagna,
-    event: val.event.filter(e => e.slut === null || e.slut > nu), paket: val.paket, bossar: kommande(nu, 4, 2, V),
+    event: val.event.filter(e => e.slut === null || e.slut > nu), paket: val.paket, automatiska: automatiska(nu, 8), bossar: kommande(nu, 6, 2, V),
     framme: framme(nu, val.event, i(V, spelare).flatMap(({ p }) => p ? (p.kort.event || []).filter(e => e.typ === 'boss' && e.boss && e.fran <= nu).map(e => ({ ...e, nr: p.nr, namn: p.namn })) : []), V),
     platser: del.platser, kuster: del.kuster,
     dolda: val.dolda, stangda: val.stangda.filter(s => s.till > nu).map(({ id, namn, till }) => ({ id, namn, till })),

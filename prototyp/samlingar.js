@@ -20,6 +20,9 @@ const klar = id => !!(S().pokaler && S().pokaler[id]);
 const oppen = o => !window.UPPLASNING || window.UPPLASNING.upplast(o.id);
 const klara = () => SJOAR.filter(o => klar(o.id)).length;
 const bonus = () => 1 + BONUS * klara();
+// pokalerna som ger bonusen, i den ordning man fick dem, och världspokalerna sist: det som flyger in på fångstkortet (pokalbonus.js)
+const bonusar = () => [...SJOAR.filter(o => klar(o.id)).sort((a, b) => S().pokaler[a.id] - S().pokaler[b.id]).map(o => ({ bild: o.bild, mer: BONUS })),
+  ...(window.VARLD.flera ? Object.keys(S().varldspokaler || {}).filter(id => window.VARLD.hitta(id)).map(() => ({ bild: 'img/pokal/varld.webp', mer: window.VARLD.POKALBONUS, varld: true })) : [])];
 const haer = () => window.VARLD.flera ? ' ' + window.VARLD.nu.i : '';      // sjöarnas pokaler räknas i den värld de hör till
 const procent = (n = 1) => Math.round(BONUS * 100 * n) + '\u00a0%';
 
@@ -156,5 +159,5 @@ function fest(o) {
   });
 }
 
-window.Samlingar = { SJOAR, varldKlar, bonus, klar, antal: id => antal(sjo(id)), kolla: () => kolla(), fira, fest: id => fest(sjo(id)), topp, lista, oppna, rad, skylt };
+window.Samlingar = { SJOAR, varldKlar, bonus, bonusar, klar, antal: id => antal(sjo(id)), kolla: () => kolla(), fira, fest: id => fest(sjo(id)), topp, lista, oppna, rad, skylt };
 })();

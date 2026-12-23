@@ -9,7 +9,7 @@ const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')
   await new Promise(r => server.listen(0, r)); const fel = [];
   const wb = await chromium.launch({ args: ['--no-proxy-server', '--host-resolver-rules=MAP *.googleapis.com ~NOTFOUND, MAP *.gstatic.com ~NOTFOUND'] });
   async function oppna(o = {}) {
-    const s = await (await wb.newContext({ viewport: { width: 390, height: 760 }, hasTouch: true, isMobile: true, serviceWorkers: 'block', ...o })).newPage(); s.on('pageerror', e => fel.push(e.stack));
+    const s = await (await wb.newContext({ viewport: { width: 390, height: 760 }, hasTouch: true, isMobile: true, serviceWorkers: 'block', ...o })).newPage(); await require('./utan-slump.js')(s); s.on('pageerror', e => fel.push(e.stack));
     await s.addInitScript(() => { Element.prototype.requestFullscreen = async () => {}; });      // annars går spelet till helskärm vid första trycket (helskarm.js)
     await s.goto(`http://localhost:${server.address().port}/`); await s.waitForFunction(() => window.Varde && window.__bat && window.__bat.redo, null, { timeout: 30000 });
     await s.click('#flikar [data-v=hinken]');      // kartan ritas inte i den här fliken, så proven går fortare

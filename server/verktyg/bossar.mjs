@@ -56,12 +56,11 @@ ${OMR.map((n, o) => `  ${n}: '${ord(platser[o])}',`).join('\n')}
 if (window.VARLD && window.VARLD.data.bossplatser) window.BOSSPLATSER = window.VARLD.data.bossplatser;      // en annan värld (varld.js)
 `);
 if (!MED_SERVER) process.exit();
-const { BOSSAR, AUTO, SAGA, SAGOR } = bossarna();
-fs.writeFileSync(serverfil('bossdata.js'), `// Skapad av verktyg/bossar.mjs, ändra inte för hand. Bossarna och tiderna i ../prototyp/boss.js: id, namn och områdena där den kan dyka upp.
+const { BOSSAR, SAGA, SAGOR } = bossarna();
+fs.writeFileSync(serverfil('bossdata.js'), `// Skapad av verktyg/bossar.mjs, ändra inte för hand. Bossarna i ../prototyp/boss.js: id, namn och områdena där den kan dyka upp.
 export const BOSSAR = [
 ${Object.values(BOSSAR).map(b => `  { id: '${b.id}', namn: '${b.namn}', omraden: ${JSON.stringify([b.omrade, ...b.fler]).replace(/"/g, "'").replace(/,/g, ', ')} },`).join('\n')}
 ];
-export const AUTO = { var: ${AUTO.var}, timmar: ${AUTO.timmar} };
 // Sagofiskarna (../prototyp/saga.js) kan också vara boss: chansen varje hel timme, och hur länge den är kvar
 export const SAGOR = [
 ${SAGOR.map(f => `  { id: '${f.id}', namn: '${f.namn}' },`).join('\n')}

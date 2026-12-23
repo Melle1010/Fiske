@@ -14,7 +14,7 @@ const p0 = S().profil;
 if (!/^[a-z0-9]{20}$/.test(p0.id || '')) { p0.id = Array.from(crypto.getRandomValues(new Uint8Array(20)), x => (x % 36).toString(36)).join(''); SPEL.spara(); }
 
 // ---------------- rapporten ----------------
-const KAN = 16;                      // vilka gåvor den här versionen förstår (NYARE i server/src/register.js). Servern väntar med de andra.
+const KAN = 18;                      // vilka gåvor den här versionen förstår (NYARE i server/src/register.js). Servern väntar med de andra.
 const undan = window.SPARNING.undanlagt(), fore = undan ? [undan.t, undan.level] : null;      // spelet som las undan när spelaren började om från noll. Byts bara när spelet laddas om
 const fangster = [];                 // de senaste sedan spelet startade
 const kort = f => [f.sp, f.storlek, f.look, f.orig, Math.round(f.kg * 1000) / 1000, Math.round(f.pris)];
@@ -108,11 +108,11 @@ const GOR = {
   },
   omrade: g => { window.UPPLASNING.ge(g.omrade); oppnat = Date.now(); },
   fisk: g => { for (let i = 0; i < Math.max(1, heltal(g.antal, 50)); i++) SPEL.geFisk(g); },
-  nasta: g => { S().nasta = [...(S().nasta || []), ...Array(Math.max(1, heltal(g.antal, 50))).fill({ sp: g.sp, storlek: g.storlek, look: g.look, orig: g.orig })].slice(-50); },      // blir nästa fångst på kroken (app.js rollCatch)
+  nasta: g => { S().nasta = [...(S().nasta || []), ...Array(Math.max(1, heltal(g.antal, 50))).fill({ sp: g.sp, storlek: g.storlek, look: g.look, orig: g.orig, ...(g.kg > 0 && g.pris > 0 && { kg: g.kg, pris: g.pris }) })].slice(-50); },      // blir nästa fångst på kroken (app.js rollCatch), med exakt vikt och värde om Melvin har skrivit det
   haj: g => { window.Haj.nasta = g.haj; },      // nästa kast blir en haj (haj.js). 'ingen' = ångra. Inget syns förrän den kommer.
   saga: g => window.Saga.bestam(g.saga, Math.max(1, heltal(g.antal, 20))),      // en sagofisk på nästa kast (saga.js). Kampen är som vanligt, och inget syns förrän den nappar.
   batsak: g => { if (window.BATSTIL) window.BATSTIL.lasUpp(g.sak); },      // något till båtens utseende (batstil.js), '*' = allt
-  handlare: g => window.Bytesregler.satt(S(), heltal(g.till, 4)),                        // fiskhandlarens nivå (bytesregler.js). Höjs den ser spelaren animationen vid nästa byte
+  handlare: g => window.Bytesregler.satt(S(), heltal(g.till, 4)),                        // fiskhandlarens nivå i den här världen (bytesregler.js). Höjs den ser spelaren animationen vid nästa byte
   ta, lamna,
   // exakt en viss fisk, till exempel den som hajen tog. Är akvariet fullt hamnar den i hinken. Räknas inte som fångad.
   ater: g => { const s = S(), f = SPEL.likadanFisk(g.fisk, g.boss, g.niva); if (!f) return; if (g.till === 'akv' && (s.akv || []).length < window.Akvarium.PLATSER) s.akv = [...(s.akv || []), f]; else s.hink.unshift(f); rita(); },

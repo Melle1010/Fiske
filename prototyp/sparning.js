@@ -11,7 +11,7 @@
 // ligger överst i S, och Norden i S.varldar.norden medan man är borta. Då behöver ingen annan fil veta om det. En äldre version av spelet ser bara Norden.
 (() => {
 const NYCKEL = 'fiske-prototyp-v1', KOPIA = NYCKEL + '-kopia', TRASIG = NYCKEL + '-trasig', FORE = NYCKEL + '-fore';
-const EGET = ['pengar', 'hink', 'undanlagda', 'idx', 'kombo', 'uid', 'totKg', 'akv', 'akvKassa', 'akvTid', 'akvTjanat', 'utr', 'spo', 'bete', 'omraden', 'pokaler', 'batPlats', 'saga', 'sagaNu', 'nasta', 'nastaHaj', 'tagna', 'torka', 'twist', 'balans', 'otur'];
+const EGET = ['pengar', 'hink', 'undanlagda', 'idx', 'kombo', 'uid', 'totKg', 'akv', 'akvKassa', 'akvTid', 'akvTjanat', 'utr', 'spo', 'bete', 'omraden', 'pokaler', 'batPlats', 'saga', 'sagaNu', 'nasta', 'nastaHaj', 'tagna', 'torka', 'twist', 'balans', 'otur', 'handlare'];
 const MED = ['fiske-platser', 'fiske-kuster', 'fiske-boss'];      // det spelaren har fiskat upp på kartan ligger för sig, men hör till spelet: det börjar också om
 // samma sak i de andra världarna: fiske-platser-amazonas och så vidare (VARLD.nyckel). delar = det undanlagda spelet, som kan ha andra
 const medAlla = (delar = {}) => [...new Set([...MED, ...Object.keys(localStorage), ...Object.keys(delar)])].filter(k => MED.some(m => k === m || k.startsWith(m + '-')));
@@ -104,7 +104,7 @@ function packa(S) {
   const norden = Object.entries(andra.norden || {}).map(([k, x]) => [k, x && typeof x === 'object' ? textAv(x) : JSON.stringify(x)]);
   return rad([...norden, ...delat, ['varldar', rad([...resten, [id, rad(eget)]])]]);
 }
-// Byter värld. info = det som indexet och leveln behöver veta om världen man lämnar (resa.js). Laddar inte om sidan, det gör den som anropar.
+// Byter värld. info = det som leveln och kortet vid bryggan behöver veta om världen man lämnar (resa.js). Laddar inte om sidan, det gör den som anropar.
 function bytVarld(S, id, info) {
   const fran = varldAv(S); if (last || id === fran) return false;
   S.varldsinfo = { ...(arObjekt(S.varldsinfo) ? S.varldsinfo : {}), [fran]: info };

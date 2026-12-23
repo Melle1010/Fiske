@@ -33,7 +33,7 @@ const server = http.createServer((q, s) => {
   const wb = await chromium.launch({ args: ['--no-proxy-server', '--host-resolver-rules=MAP *.googleapis.com ~NOTFOUND, MAP *.gstatic.com ~NOTFOUND'] }), fel = [];
   async function oppna(namn, tider = {}) {
     const P = prov[namn] = { version: 0, filer: 0, tider: { KOLLA: 700, LUGN: 1500, DOLD: 400, BORTA: 600, NYSS: 1500, ...tider }, lagg(n = 1) { P.version = P.filer = n; } };
-    const c = await wb.newContext({ viewport: { width: 300, height: 480 } }), s = await c.newPage(); P.s = s; P.laddat = 0;
+    const c = await wb.newContext({ viewport: { width: 300, height: 480 } }), s = await c.newPage(); await require('./utan-slump.js')(s); P.s = s; P.laddat = 0;
     s.on('pageerror', e => fel.push(namn + ': ' + e.stack)); s.on('load', () => P.laddat++);
     await s.addInitScript(() => {
       let dold = sessionStorage.getItem('prov-dold') === '1'; Object.defineProperty(document, 'hidden', { get: () => dold });

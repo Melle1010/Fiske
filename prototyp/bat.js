@@ -481,15 +481,17 @@ function hugg() {               // spelaren trycker när det nappar
     if (F.LJ) F.LJ.hugg();
     window.Boss.borja(fiske.gast); return true;
   }
-  fiske.haj = F && window.Haj ? window.Haj.slump() : '';   // 'vit' (1 gång av 400), 'mork' (1 av 2400), 'guld' (1 av 600) eller '' (haj.js). En haj räknas inte av från guld-/diamantplatsen
+  fiske.haj = F && window.Haj ? window.Haj.slump() : '';   // 'vit' (1 gång av 500), 'mork' (1 av 3000), 'guld' (1 av 750) eller '' (haj.js). En haj räknas inte av från guld-/diamantplatsen
   if (fiske.haj) { fiske.fangst = null; fiske.fangster = null; }
   else if (F) {
     const u = F.utrustning();
     // bättre spön kan få upp flera fiskar på en gång (utrustning.js fler); antalet slumpas, ofta blir det ändå bara en
     const om = F.omradeVid(bat.x, bat.y), antal = F.antalFiskar ? F.antalFiskar(u.spo, u.bete) : 1;
     fiske.fangster = Array.from({ length: antal }, () => F.rollCatch(om, u.spo, u.bete, fiske.plats))
-      .map(x => ({ f: x, n: F.niva(x) })).sort((a, b) => a.n - b.n || a.f.pris - b.f.pris);   // bästa fisken sist
+      .map(x => ({ f: x, n: F.niva(x), okand: !F.S.idx[x.sp] })).sort((a, b) => a.n - b.n || a.f.pris - b.f.pris);   // bästa fisken sist. okand = arten finns inte i indexet än: siluetten blir svart med ett frågetecken
+    if (window.Lycka) window.Lycka.ge(fiske.fangster.map(x => x.f));                    // liveeventet Lyckopriser
     if (window.Regnbonus) window.Regnbonus.ge(fiske.fangster.map(x => x.f), fiske.kast);
+    F.exaktVarde(fiske.fangster.map(x => x.f));                                        // en fisk från dashboarden med bestämt värde är värd precis det
     F.S.torka = (F.S.torka || 0) + 1;                                                 // ett kast till utan en ny art, blir 0 igen när det är en (registrera i app.js)
     fiske.fangst = fiske.fangster[fiske.fangster.length - 1].f;
     if (window.Platser && window.Platser.fangat) window.Platser.fangat(fiske.plats);   // guld-/diamantplatsen räcker till 2–7 fångster
@@ -547,7 +549,9 @@ function uppdateraFiske(dt, t) {
     case 'upp': if (f.t > f.langd) { f.upp = null; byt('sitter'); const F = API(); if (F && F.LJ && F.LJ.landar) F.LJ.landar(); visaKort(); } break;
     case 'haj': window.Haj.steg(tFore, f.t); if (f.t > f.langd) { byt('sitter'); visaKort(); } break;
     case 'boss': if (window.Boss.steg(dt)) {   // bossen är uppe: ett vanligt fångstkort
-      const F = API(), b = window.Boss.nu, x = b.saga ? F.sagoFisk(b.boss, !b.gast && b.id) : F.bossFisk(b.boss, b.id, b.niva); if (window.Regnbonus) window.Regnbonus.ge([x], f.kast);
+      const F = API(), b = window.Boss.nu, x = b.saga ? F.sagoFisk(b.boss, !b.gast && b.id) : F.bossFisk(b.boss, b.id, b.niva), P = F.S.profil || {};
+      if (window.Lycka) window.Lycka.ge([x], window.Boss.slump('lycka' + (b.gast ? F.S.sagaNu && F.S.sagaNu.fro : b.id + (P.id || P.start))));
+      if (window.Regnbonus) window.Regnbonus.ge([x], f.kast);
       f.fangst = x; f.fangster = [{ f: x, n: F.niva(x) }]; f.boss = true; byt('sitter'); visaKort();
     } break;
     case 'drillar':
@@ -720,6 +724,12 @@ function fiskForm(L) {             // enkel fisksiluett, huvudet åt +x, längd 
   // ryggfena
   ctx.moveTo(.08 * L, -.2 * L); ctx.quadraticCurveTo(-.02 * L, -.36 * L, -.16 * L, -.3 * L); ctx.lineTo(-.14 * L, -.16 * L); ctx.closePath();
 }
+// frågetecknet på siluetten av en art som inte finns i indexet än, ritat som streck så att det inte väntar på något typsnitt. h = höjden, mitten i origo (används även i pov3d.js)
+function fragetecken(c, h) {
+  c.lineWidth = .18 * h; c.lineCap = c.lineJoin = 'round'; c.strokeStyle = c.fillStyle = '#fff';
+  c.beginPath(); c.moveTo(-.21 * h, -.21 * h); c.arc(0, -.21 * h, .21 * h, Math.PI, Math.PI * 2.22); c.quadraticCurveTo(0, .02 * h, 0, .14 * h); c.stroke();
+  c.beginPath(); c.arc(0, .39 * h, .11 * h, 0, 6.3); c.fill();
+}
 function ritaSiluett(t) {
   const f = fiske; if (!f.upp) return;
   const k = Math.min(1, f.t / f.langd), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
@@ -741,17 +751,18 @@ function ritaSiluett(t) {
   for (let i = 0; i < 6; i++) { const p = (t * 2.5 + i / 6) % 1; ctx.globalAlpha = (1 - p) * (1 - k); ctx.beginPath(); ctx.arc(x + Math.sin(i * 2.1) * 8, y - hojd + p * hojd, .9, 0, 6.3); ctx.fill(); }
   ctx.globalAlpha = 1;
   // siluetterna: en per fisk på kroken (flera fiskar hänger tätt bakom varandra på samma lina), den finaste först
-  const alla = f.fangster && f.fangster.length > 1 ? f.fangster.slice().reverse() : [{ n: f.niva || 0 }];
+  const alla = f.fangster ? f.fangster.slice().reverse() : [{ n: f.niva || 0 }];
   ctx.translate(x, y - hojd); ctx.rotate(vinkelR);
   alla.forEach((fx, j) => {
-    const n = Math.max(0, Math.min(6, fx.n || 0)), Lj = j ? L * .82 : L;
+    const n = Math.max(0, Math.min(6, fx.n || 0)), Lj = j ? L * .82 : L, sida = j % 2 ? 1 : -1, vrid = j ? sida * .35 + Math.sin(t * 15 + j) * .3 : 0;
     ctx.save();
-    if (j) { const sida = j % 2 ? 1 : -1; ctx.translate(-L * (.32 + .3 * j), sida * L * (.2 + .06 * j)); ctx.rotate(sida * .35 + Math.sin(t * 15 + j) * .3); }
-    let fyll = SIL_FARG[n];
+    if (j) { ctx.translate(-L * (.32 + .3 * j), sida * L * (.2 + .06 * j)); ctx.rotate(vrid); }
+    let fyll = fx.okand ? '#000' : SIL_FARG[n];
     if (!fyll) { fyll = ctx.createLinearGradient(-Lj / 2, 0, Lj / 2, 0); for (let i = 0; i <= 6; i++) fyll.addColorStop(i / 6, `hsl(${(i * 60 + t * 240) % 360},95%,58%)`); }
     if (n >= 3) { ctx.shadowColor = n === 6 ? `hsl(${(t * 240) % 360},100%,70%)` : SIL_FARG[n]; ctx.shadowBlur = (8 + n * 4) * S * DPR; }
     fiskForm(Lj); ctx.fillStyle = fyll; ctx.fill();
     ctx.shadowBlur = 0; ctx.lineWidth = .8; ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.stroke();
+    if (fx.okand) { ctx.translate(.06 * Lj, 0); ctx.rotate(Math.sin(t * 18 + j) * .2 - vinkelR - vrid); fragetecken(ctx, .27 * Lj); }      // rättvänt, åt vilket håll fisken än flyger
     ctx.restore();
   });
   ctx.restore();
@@ -918,6 +929,7 @@ function ritaOverlay(t) {
   if (window.LIV) window.LIV.over(ctx, t, window.__bat);      // måsarna och molnens skuggor
   if (window.VADER) window.VADER.rita(ctx, t, window.__bat);      // regnet
   if (window.BATSTIL) window.BATSTIL.ritaLjus(ctx, t);   // lyktor och ljusslingor på båtarna när det är mörkt
+  if (window.RESA) window.RESA.ritaVart(ctx);      // vykortet som visar vart skeppet går (resa.js)
 }
 
 // ---------------- vägen dit båten är på väg: en tunn diskret linje och en punkt vid målet ----------------
@@ -985,6 +997,10 @@ new ResizeObserver(() => { redo = storlek(); }).observe(cv);
 const skarm = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
 let ner = null, hallTimer = 0;
 const startaHall = () => { if (ner) { hall = { sx: ner.sx, sy: ner.sy }; mal = null; vag = null; } };
+// Skeppet till de andra världarna (resa.js). Tryck på det märks alltid: kort eller långt, och även om en annan båt ligger intill.
+const skeppVid = (sx, sy, marg) => { const p = tillVarld(sx, sy); return window.RESA && window.RESA.vid ? window.RESA.vid(p.x, p.y, marg) : null; };
+const slappSkeppet = () => { if (window.RESA && window.RESA.slapp) window.RESA.slapp(); };      // båten ska någon annanstans
+const akTillSkeppet = () => { const p = window.RESA.valj(ner.skepp); ner = null; hall = null; planera(p); vagT = performance.now() / 1000; };
 // reserv om webbläsaren har en äldre vag.js utan mjuka kurvor: raka linjer mellan punkterna
 function rakVag(_, start, pts) {
   const p = [start, ...pts], n = p.length, w = { n, x: p.map(q => q.x), y: p.map(q => q.y), h: [], s: [0], v: p.map(() => 1e9) };
@@ -1010,13 +1026,14 @@ cv.addEventListener('pointerdown', e => {
   e.preventDefault();
   if (hugg()) return;                              // nappar det räcker det att trycka var som helst
   // trycker man på en annan spelares båt visas namnet (online.js), och den egna båten åker inte dit
-  const [sx, sy] = skarm(e), annan = !kortOppet && andrasBat('vid', sx, sy) || null;
-  if (window.POV3D && window.POV3D.aktiv) { if (annan) andrasBat('visaNamn', annan); else window.POV3D.tryck(); return; }  // i 3D-vyn (pov3d.js) åker båten inte när man trycker
+  const [sx, sy] = skarm(e), i3D = window.POV3D && window.POV3D.aktiv, pa = i3D ? null : skeppVid(sx, sy, 0), annan = !kortOppet && !pa && andrasBat('vid', sx, sy) || null;
+  if (i3D) { if (annan) andrasBat('visaNamn', annan); else window.POV3D.tryck(sx, sy); return; }  // i 3D-vyn (pov3d.js) åker båten inte när man trycker
   if (!annan) kastaSen = false;                    // nytt mål: inget kast när båten stannar
   cv.setPointerCapture(e.pointerId);
   if (kortOppet || fiske.fas === 'fangst' || fiske.fas === 'upp' || fiske.fas === 'haj') return;
-  ner = { sx, sy, x0: sx, y0: sy, annan };
-  clearTimeout(hallTimer); if (!annan) hallTimer = setTimeout(startaHall, HALL_MS);
+  ner = { sx, sy, x0: sx, y0: sy, annan, skepp: pa || !annan && skeppVid(sx, sy) };
+  if (!annan && !ner.skepp) slappSkeppet();
+  clearTimeout(hallTimer); if (!annan) hallTimer = setTimeout(ner.skepp ? akTillSkeppet : startaHall, HALL_MS);
 });
 cv.addEventListener('pointermove', e => {
   if (!ner) return;
@@ -1031,7 +1048,9 @@ cv.addEventListener('pointerup', () => {
   if (ner.annan && !hall) { ner = null; return; }
   // både efter ett kort tryck och när man hållit inne: båten åker till punkten där fingret släpptes
   // (ett kort tryck på skylten vid en bom går till bommen, se omraden.js)
-  const U = window.UPPLASNING, p = !hall && U && U.skyltMal && U.skyltMal(ner.sx, ner.sy) || !hall && window.RESA && window.RESA.tryckt(tillVarld(ner.sx, ner.sy).x, tillVarld(ner.sx, ner.sy).y) || tillVarld(ner.sx, ner.sy);
+  const U = window.UPPLASNING, skylt = !hall && U && U.skyltMal && U.skyltMal(ner.sx, ner.sy), p = skylt || tillVarld(ner.sx, ner.sy);
+  if (!skylt && ner.skepp && skeppVid(ner.sx, ner.sy) === ner.skepp) return akTillSkeppet();
+  slappSkeppet();
   hall = null;
   if (strand(p.x, p.y) > 0) splash.push({ x: p.x, y: p.y, t: 0, a: Math.random() * 6.28 });
   planera(p); vagT = performance.now() / 1000;
@@ -1049,13 +1068,13 @@ const lager = document.getElementById('lager');
 function ritaNu(n) { ritadVid = n; const t = n / 1000; ritaVatten(t); ritaOverlay(t); }
 // Medan ett kort är öppet är allt bakom det kraftigt suddigt. Då står bakgrunden still (det syns inte), så att telefonen kan lägga kraften
 // på kortets animationer: en enda bild av 3D-vyn kan ta längre tid än två bildrutor. Används även av 3D-vyn (pov3d.js).
-// Är världen bakom inte suddig (sagofiskarna, saga.css) ritas den ungefär 20 gånger per sekund, men inte medan mynt faller (varde.js)
-// eller konfetti sprakar (app.js). De första 400 ms ritas allt som vanligt, medan suddet tonas fram.
+// Är världen bakom inte suddig (sagofiskarna, saga.css) ritas den ungefär 20 gånger per sekund, men inte medan mynt faller (varde.js),
+// pokalerna flyger (pokalbonus.js) eller konfetti sprakar (app.js). De första 400 ms ritas allt som vanligt, medan suddet tonas fram.
 const suddigt = () => [...lager.children].some(k => k.classList.contains('skym') && !k.classList.contains('saga-in'));
 function bakomKort(n, senast) {
   if (!lager || !lager.firstElementChild) { kortSedan = 0; return false; }
   if (!kortSedan) kortSedan = n;
-  return n - kortSedan > 400 && (suddigt() || n - senast < 45 || !!(window.Varde && window.Varde.igang) || !!(window.SPEL && window.SPEL.sprakar));
+  return n - kortSedan > 400 && (suddigt() || n - senast < 45 || !!(window.Varde && window.Varde.igang) || !!(window.Pokalbonus && window.Pokalbonus.igang) || !!(window.SPEL && window.SPEL.sprakar));
 }
 // vrids telefonen eller kommer man tillbaka till spelet kan bilden bakom kortet vara tom: då ritas den om en stund
 for (const [o, h] of [[window, 'resize'], [document, 'visibilitychange']]) o.addEventListener(h, () => { kortSedan = 0; });
@@ -1093,7 +1112,7 @@ function akTill(x, y) {
 function klar() {
   return ritadVid >= 0 && !!(window.UPPLASNING && window.UPPLASNING.sparrar.length) && [...Object.values(KARTBILD), ...window.KartNatur.bilder, ...Object.values(GBILD), ...Object.values(HANDER), ...spoBilder(), batIm(batNu(), minStil())].every(i => i.complete);
 }
-window.__bat = { start: START, akPos, get klar() { return klar(); }, ritaBat, gubbBild, flytta, akTill, ritaNu: n => { if (n !== ritadVid) ritaNu(n); }, bakomKort, vackSlinga, bat, kam, fiske, kasta, kastSida, hugg, slutaFiska, avbrytVanta: () => { zoomKvar = 0; }, vantaOm: () => { if (zoomKvar > 0) zoomKvar = ZOOM_VANTA; }, get zoom() { return zoom; }, get zoomKvar() { return zoomKvar; }, fiskPos: FISK_POS, CM, batNu, VE, get terrBild() { const im = KARTBILD[VARLD.bild('terrang.png')]; return im && im.complete && im.naturalWidth ? im : null; }, salt: (x, y) => window.saltVid ? window.saltVid(x, y) : 0, get kortOppet() { return kortOppet; }, strand, fritt, get bojar() { return bojar; }, get spar() { return spar; }, set spar(v) { spar = v; }, get mal() { return mal; }, get vag() { return vag; }, get kastarSnart() { return kastaSen; }, planera, steg: (dt, t) => uppdatera(dt, t), get hall() { return hall; }, get splash() { return splash.length; }, gl: !!prog };
+window.__bat = { start: START, akPos, get klar() { return klar(); }, ritaBat, gubbBild, flytta, akTill, ritaNu: n => { if (n !== ritadVid) ritaNu(n); }, bakomKort, vackSlinga, bat, kam, fiske, fragetecken, kasta, kastSida, hugg, slutaFiska, avbrytVanta: () => { zoomKvar = 0; }, vantaOm: () => { if (zoomKvar > 0) zoomKvar = ZOOM_VANTA; }, get zoom() { return zoom; }, get zoomKvar() { return zoomKvar; }, fiskPos: FISK_POS, CM, batNu, VE, get terrBild() { const im = KARTBILD[VARLD.bild('terrang.png')]; return im && im.complete && im.naturalWidth ? im : null; }, salt: (x, y) => window.saltVid ? window.saltVid(x, y) : 0, get kortOppet() { return kortOppet; }, strand, fritt, get bojar() { return bojar; }, get spar() { return spar; }, set spar(v) { spar = v; }, get mal() { return mal; }, get vag() { return vag; }, get kastarSnart() { return kastaSen; }, planera, steg: (dt, t) => uppdatera(dt, t), get hall() { return hall; }, get splash() { return splash.length; }, gl: !!prog };
 // för omraden.js (spärrarna mellan områdena)
 Object.defineProperties(window.__bat, { skala: { get: () => S }, W: { get: () => W }, H: { get: () => H }, CY: { get: () => CY }, vkant: { get: () => VK }, redo: { get: () => !!D }, varld: { get: () => [KW * VE, KH * VE] }, tillVarld: { value: tillVarld } });
 })();

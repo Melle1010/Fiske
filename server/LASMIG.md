@@ -178,7 +178,7 @@ För den som bygger sidan. Workflowet frågar alltid Nordens objekt, som hämtar
 
 `inne`, `pass` och `dygn` är gemensamma för alla världar: skriver Melvin 7 är sju inne i varje värld där någon är. `sparapaket`, `dolj`, `stang` och allt om en spelare är också gemensamt.
 
-**Nytt i loggen** (`HAND` i `dashboard/sida.html`), med uppgifterna efter sorten: `varld`, `[id]` = åkte till den världen. `biljett`, `[id, kr]` = köpte biljetten dit. `varldspokal`, `[id]` = fick alla arter i den världen.
+**Nytt i loggen** (`HAND` i `dashboard/sida/ord.js`), med uppgifterna efter sorten: `varld`, `[id]` = åkte till den världen. `biljett`, `[id, kr]` = köpte biljetten dit. `varldspokal`, `[id]` = fick alla arter i den världen.
 
 ### Loggen (dagboken)
 
@@ -190,7 +190,7 @@ svarat `{ dagbok: tid }`, så inget försvinner utan nät (högst 1 500 rader, s
 `src/dagbok.js` sparar dem i tabellen `dagbok` i block om högst 150 rader, så att det blir få skrivningar (gratisnivån har 100 000 per dygn).
 Högst 400 block per spelare och ett halvår. Tas en spelare bort ur registret försvinner loggen också. Bottarna har nummer 0.
 I en annan värld än Norden har raden världens id sist (det nionde elementet). Saknas det hände det i Norden.
-Skriver spelet upp något nytt: lägg till texten i `HAND` i `dashboard/sida.html` och kolla att `prototyp/integritetspolicy.html` stämmer.
+Skriver spelet upp något nytt: lägg till texten i `HAND` i `dashboard/sida/ord.js` och kolla att `prototyp/integritetspolicy.html` stämmer.
 
 **Registret** (`src/register.js`) ligger i objektets SQLite-databas. Spelet berättar hur långt spelaren har kommit när det ansluter, när
 något har ändrats och minst varannan minut: `{ jag: { … } }` (äldre spel som oftast var åttonde sekund). Hela rapporten sparas på en gång, högst
@@ -208,15 +208,18 @@ ger tillbaka exakt det. Inget annat går att ta bort: `gava()` stoppar resten, o
 
 Spelet talar om vad det klarar (`kan` i `{ jag }`, `KAN` i `../prototyp/gavor.js`). En gåva som den versionen inte förstår, se `NYARE` i `src/register.js`,
 ligger kvar tills spelaren har laddat om till en nyare. Kommer det en ny sorts gåva: höj `KAN` och lägg till sorten i `NYARE`.
-Regn till en enda spelare kräver 13 och Sagofiske 14 (`NYA_EVENT`), en boss till en enda spelare 4, en boss med nivå 6 och en sagofisk som boss 10 (`attGe`).
+Regn till en enda spelare kräver 13, Sagofiske 14, Guldrush och Lyckopriser 17 (`NYA_EVENT`), en boss till en enda spelare 4, en boss med nivå 6 och en sagofisk som boss 10 (`attGe`).
+
+`nasta` lägger en fisk på kroken till nästa kast. Med `kg` och `pris` (båda eller ingen, `KAN` 18) är det exakt den fisken, och värdet blir precis det
+även i regn och under liveevent. Utan dem slumpas vikten och värdet när den nappar. `ater` ger i stället en exakt fisk direkt i hinken eller akvariet.
 
 **Liveevent för alla** ligger i `val.event` och skickas till alla spel när de ansluter och när något ändras:
 `{ event: [[id, typ, procent, visa 1/0, börjar om (s), slutar om (s) eller null, {boss, niva, omrade}]] }` (det sista bara för bossar). Listan ersätter den förra. Tiderna är sekunder från nu, eftersom
 telefonernas klockor går olika. Sorterna och högsta styrkan står i `EVENT` i `src/register.js` och ska vara desamma som i `../prototyp/live.js`.
 Event för en enda spelare är gåvor (`event` och `avsluta`), och hur det har gått syns i spelarens rapport.
 
-**Bossarna** kommer av sig själva var tredje timme. `auto()` i `src/bossar.js` räknar ut samma tider som `auto()` i `../prototyp/boss.js`, och `platsFor()`
-samma ställe. Nivån räknas ut likadant på båda ställena (`autoNiva`). Servern skickar dem inte till spelen, utan behöver dem för bottarna och för listan i dashboarden. Bossar från dashboarden är vanliga event.
+**Bossarna och eventen som kommer av sig själva** lottas i `src/schema.js`, som är en exakt kopia av `../prototyp/schema.js` (`../test/live.js` kollar det). `platsFor()` i `src/bossar.js`
+ger samma ställe som i `../prototyp/boss.js`. Servern skickar dem inte till spelen, utan behöver dem för bottarna och för listorna i dashboarden. Bossar från dashboarden är vanliga event.
 En sagofisk kommer som boss med 1 procents chans varje hel timme och är kvar i tio minuter (`autoSaga()`, likadan i `../prototyp/boss.js`). Den har nivå 0 här, och inget `niva` i eventet.
 
 **Egna guld- och diamantplatser** ligger i `val.egnaPlatser` och skickas tillsammans med de vanliga. De hamnar på den närmaste lediga stranden

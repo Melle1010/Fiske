@@ -342,6 +342,15 @@
       plaskP(0, .35); not(.03, f, .9, .1); not(.07, f * 1.25, .9, .08); not(.11, f * 1.5, 1.1, .08);
       for (let j = 0; j < 7; j++) bubbla(r(.12, .6), r(900, 2100), r(.015, .04));
     }),
+    // pokalbonusen på fångstkortet (pokalbonus.js): varje pokal slår i guldet en ton högre än den förra, alltid upp till samma sista ton, och den sista är en hel fanfar
+    pokalslag: kor((i, n) => {
+      const skala = [392, 440, 523, 587, 659, 784, 880, 1047], f = i === n - 1 ? 1047 : skala[Math.max(0, Math.min(6, 7 - n + 1 + i))];
+      klick(0, 1300 + f, .05); metall(0, f * 2, .045, .4); not(0, f, .3, .11);
+      if (i < n - 1) return;
+      tonP(0, 130, 65, .2, 'sine', .16, .003);
+      [784, 1047, 1319].forEach((g, j) => { not(j * .055, g, .9, .09); metall(j * .055, g * 2, .025, .8, [1, 2.0, 2.76, 5.4]); });
+      for (let j = 0; j < 5; j++) metall(.16 + r(0, .3), r(2600, 3900), .016, .25);
+    }),
     // fyrverkeri: visslande raket och en smäll med gnistor
     fyrverkeri: kor(() => {
       tonP(0, 900, 2400, 0.45, 'sine', 0.025, 0.05);

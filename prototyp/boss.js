@@ -1,9 +1,10 @@
 // ================= BOSSAR (liveevent) =================
 // En jättefisk som finns på ett ställe på kartan så länge eventet varar. Alla spelare ser den på samma plats, men var och en
-// fångar sin egen (man påverkar aldrig varandra). En boss kommer av sig själv var tredje timme och finns kvar i 1,5 timme (AUTO).
+// fångar sin egen (man påverkar aldrig varandra). Ungefär en gång i timmen kommer en boss av sig själv, på en slumpad tid, och är kvar i
+// 30 till 40 minuter. Var tionde gång kommer två, i olika sjöar (schema.js). En fångad boss lämnar ibland ett kort event efter sig.
 // Extra bossar läggs in i dashboarden, eller med en rad i live.json:
 //   { "typ": "boss", "boss": "storgadda", "niva": 3, "start": "2026-12-27T18:00", "timmar": 2 }
-// En sådan går före den automatiska. Det finns aldrig mer än en boss åt gången, och när man har fångat den är den borta.
+// Flera bossar kan vara framme samtidigt (framme). nu är den som är närmast båten: den man fiskar på, och den som syns i 3D-vyn.
 // Valfritt: "omrade": "storsjon" lägger bossen någon annanstans än i BOSSAR. Har en spelare inte låst upp området ligger bossen
 // i Hemsjön för den spelaren, så att alla kan vara med.
 //
@@ -45,6 +46,7 @@ const omradet = id => (window.OMRADEN || []).find(o => o.id === id);
 const last = id => id !== HEM && !!window.UPPLASNING && !window.UPPLASNING.upplast(id);
 const slumpOmrade = fro => { const O = Object.keys(window.BOSSPLATSER); return O[hash(fro + 'sjo') % O.length]; };      // en sagofisk har ingen egen sjö
 const bossOmrade = (b, e) => { const o = e.omrade || b.omrade || slumpOmrade(e.fro); return last(o) ? HEM : o; };
+const stalle = t => platsFor(t.fro, bossOmrade(t.boss, t), t.par && { fro: t.par.fro, omrade: last(t.par.omrade) ? HEM : t.par.omrade });      // t = det som typ() ger
 
 // eventet i live.js: e = raden från schemat, servern eller live.json. Ger null om raden är fel skriven. fro = det som avgör var bossen är
 const IKON = '<path d="M76 29C67 18 50 13 35 18c-8 2-14 8-19 13L4 19c5 11 5 28 0 40l12-12c8 12 24 18 39 14 8-2 15-7 19-13L55 42Z" fill="#fff"/><circle cx="53" cy="29" r="4.6" fill="var(--lc,#4a2470)"/><path d="M33 23q6 15 0 32" fill="none" stroke="var(--lc,#4a2470)" stroke-width="3.4" stroke-linecap="round"/>';
@@ -52,28 +54,23 @@ function typ(e) {
   const saga = !!window.Saga && Object.keys(window.Saga.FISK).includes(e.boss) && window.Saga.FISK[e.boss], b = saga || Object.keys(BOSSAR).includes(e.boss) && BOSSAR[e.boss];
   const niva = saga ? 0 : e.niva === undefined ? UTAN : e.niva, fro = typeof e.id === 'string' && e.id || e.boss + e.start;
   if (!b || (e.omrade && !omradet(e.omrade)) || !saga && (typeof niva !== 'number' || !NIVAER[niva])) return null;
-  return {
-    namn: b.namn, boss: b, niva, klass: ['boss', klass(b, niva)].join(' ').trim(), omrade: e.omrade, fro, bild: IKON,
+  const t = {
+    namn: b.namn, boss: b, niva, par: e.par, klass: ['boss', klass(b, niva)].join(' ').trim(), omrade: e.omrade, fro, bild: IKON,
     topp: saga ? `<span><img src="${b.img}" alt="" draggable="false"></span>` : `<span class="${niva > 1 ? '' : 'look-' + window.SPEL.lookKlass(b.look)}"><img src="${bildFor(b, niva)}" alt="" draggable="false"></span><b class="live-niva">Nivå ${niva}</b>`,
     text: () => `${saga ? 'En sagofisk' : b.en[niva - 1]} har kommit till ${(omradet(bossOmrade(b, { omrade: e.omrade, fro })) || window.OMRADEN[0]).namn}. Åk dit och fånga den.`,
-    ga: akDit,
+    ga: () => akDit(stalle(t)),
     nyttigt: id => !tagna[id],                           // har man fångat bossen är eventet slut för den spelaren
   };
+  return t;
 }
 
-// ---------------- bossen som kommer av sig själv ----------------
-// Dygnet delas i lika långa pass som räknas från samma ögonblick i hela världen, så alla spelare får samma boss samtidigt utan att
-// spelet behöver fråga servern. På svensk vintertid börjar passen 01, 04, 07, 10, 13, 16, 19 och 22, på sommartid en timme senare.
-const AUTO = { var: 3, timmar: 1.5 };
-// Nivå 3 kommer en gång per dygn, på dagen eller tidiga kvällen (börjar 10, 13, 16 eller 19 på vintertid). De andra är nivå 1 och 2 varannan gång.
-function autoNiva(pass) { const dag = Math.floor(pass / 8), i = pass % 8; return i === 3 + hash('niva' + dag) % 4 ? 3 : 1 + (i + dag) % 2; }
-function auto(t) {                             // raden som i live.json för passet som t ligger i, eller null när ingen boss är framme
-  const pass = Math.floor(t / (AUTO.var * 3600e3)), start = pass * AUTO.var * 3600e3; if (t >= start + AUTO.timmar * 3600e3) return null;
-  const ids = Object.keys(BOSSAR), b = BOSSAR[ids[(8 % ids.length ? pass : pass + Math.floor(pass / 8)) % ids.length]], O = [b.omrade, ...b.fler];      // går det jämnt upp med dygnets åtta pass börjar de om ett steg senare varje dag, annars kommer samma boss alltid samma tid
-  return { typ: 'boss', boss: b.id, niva: autoNiva(pass), omrade: O[Math.floor(pass / ids.length) % O.length], start: new Date(start).toISOString(), timmar: AUTO.timmar };
+// ---------------- bossarna som kommer av sig själva ----------------
+// Raderna som i live.json för timmen som t ligger i: ingen, en eller två (schema.js). par = den andra bossen, när det är två
+function auto(t) {
+  return window.SCHEMA.bossar(t, Object.values(BOSSAR).map(b => ({ id: b.id, omraden: [b.omrade, ...b.fler] }))).map(b => ({ typ: 'boss', boss: b.boss, niva: b.niva, omrade: b.omrade, start: new Date(b.start).toISOString(), timmar: (b.slut - b.start) / 3600e3, par: b.par }));
 }
-// Sagofisken som boss: varje hel timme, dygnet runt, med 1 procents chans. Den är också samma för alla spelare, och går före alla andra
-// bossar. I snitt kommer den var fjärde dygn. Servern räknar likadant (server/src/bossar.js).
+// Sagofisken som boss: varje hel timme, dygnet runt, med 1 procents chans. Den är också samma för alla spelare.
+// I snitt kommer den var fjärde dygn. Servern räknar likadant (server/src/bossar.js).
 const SAGA = { chans: .01, minuter: 10 };
 function autoSaga(t) {
   const pass = Math.floor(t / 3600e3), start = pass * 3600e3; if (!window.Saga || t >= start + SAGA.minuter * 60e3 || hash('saga' + pass) / 4294967296 >= SAGA.chans) return null;
@@ -89,10 +86,11 @@ try { const m = JSON.parse(localStorage.getItem(NYCKEL)); if (m && typeof m === 
 function tagen() {                             // fångstkortet är stängt: bossen är fångad
   if (!nu) return;
   if (nu.gast) { slutGast(); return; }
+  const b = nu;
   for (const id in tagna) if (!(tagna[id] > Date.now())) delete tagna[id];
   tagna[nu.id] = nu.slut + 3600e3;
   try { localStorage.setItem(NYCKEL, JSON.stringify(tagna)); } catch (e) {}
-  nu = null; window.LIVE.uppdatera();
+  framme = framme.filter(x => x !== b); nu = null; window.LIVE.uppdatera(); window.LIVE.lamnar(b.id, b.boss.namn);
 }
 
 // ---------------- var bossen är ----------------
@@ -104,20 +102,24 @@ const klamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + 
 const sstep = (a, b, x) => { const t = klamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const vinkel = a => Math.atan2(Math.sin(a), Math.cos(a));
 const B = () => window.__bat;
-let nu = null;                // bossen som finns just nu: { id, slut, boss, niva, saga, x, y, syn (0–1), kraft, max }
+let framme = [];              // bossarna som finns just nu: { id, slut, boss, niva, saga, x, y, syn (0–1), kraft, max, skugga }
+let nu = null;                // den av dem som är närmast båten, eller en sagofisk som man slåss mot
 let undan = null;             // eventets boss medan man slåss mot en sagofisk
-const trotta = {};            // eventets id -> [max, kraft] för en boss som man har slutat kämpa mot, om en annan boss kommer emellan
-const skugga = { x: 0, y: 0, h: 0, v: 0, r: CIRKEL, cx: 0, cy: 0, skala: 1 };   // skuggan i vattnet, i världen
+const nySkugga = (x, y) => ({ x: 0, y: 0, h: 0, v: 0, r: CIRKEL, cx: x, cy: y, skala: 1 });   // skuggan i vattnet, i världen
+let skugga = nySkugga(0, 0);  // den som hör till nu
 
 // Samma ställe för alla: slumpen börjar på det som står i raden (fro) och väljer ett av områdets ställen i bossplatser.js. De ligger på
 // öppet vatten med plats för många båtar. Servern räknar ut samma ställe när bottarna ska dit (platsFor i server/src/bossar.js).
+// par = { fro, omrade } för den andra bossen när två kommer samtidigt. Hamnar båda i samma sjö (för att spelaren inte har öppnat de andra)
+// ligger den här så långt bort från den som det går.
 function hash(text) {
   let h = 2166136261; for (const c of text) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
   h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return (h ^ (h >>> 16)) >>> 0;
 }
-function platsFor(fro, omrade) {
-  const L = window.BOSSPLATSER[omrade].split(' '), [x, y] = L[hash(fro) % L.length].split(',').map(n => n * 100);
-  return { x, y };
+function platsFor(fro, omrade, par) {
+  const L = window.BOSSPLATSER[omrade].split(' ').map(q => { const [x, y] = q.split(',').map(n => n * 100); return { x, y }; });
+  if (!par || par.omrade !== omrade) return L[hash(fro) % L.length];
+  const p = platsFor(par.fro, omrade), langt = q => Math.hypot(q.x - p.x, q.y - p.y); return L.reduce((a, q) => langt(q) > langt(a) ? q : a);
 }
 // slumptal 0–1 som alltid blir desamma för samma text (bossens värde, bossFisk i app.js)
 function slump(text) { let n = 0; return () => hash(text + '/' + n++) / 4294967296; }
@@ -128,19 +130,18 @@ const fiskar = () => { const f = B().fiske; return !!(f.plats && f.plats.boss &&
 function uppdatera(dt) {
   const b = B(); if (!b || !b.redo || !window.LIVE || !window.UPPLASNING || !window.UPPLASNING.sparrar.length) return;
   if (nu && nu.gast) { matare(); musik(); farger(klass(nu.boss)); return; }
-  const e = window.LIVE.aktiva.find(x => x.typ.boss);
-  if (!nu && e) {
-    const p = platsFor(e.typ.fro, bossOmrade(e.typ.boss, e.typ));
-    nu = { id: e.id, slut: e.slut, boss: e.typ.boss, niva: e.typ.niva || 1, saga: !!e.typ.boss.saga, ...p, syn: 0, max: 0, kraft: 0 }; if (trotta[e.id]) [nu.max, nu.kraft] = trotta[e.id];
-    Object.assign(skugga, { cx: p.x, cy: p.y, r: CIRKEL, v: 0, skala: 1 });
+  const E = window.LIVE.aktiva.filter(e => e.typ.boss);
+  for (const e of E) if (!framme.some(q => q.id === e.id)) { const p = stalle(e.typ); framme.push({ id: e.id, slut: e.slut, boss: e.typ.boss, niva: e.typ.niva || 1, saga: !!e.typ.boss.saga, ...p, syn: 0, max: 0, kraft: 0, skugga: nySkugga(p.x, p.y) }); }
+  // den närmaste, men aldrig en annan mitt i ett kast. Den måste vara tydligt närmare, så att de inte byter fram och tillbaka
+  const fisk = fiskar(), finns = q => E.some(e => e.id === q.id), langt = q => Math.hypot(q.x - b.bat.x, q.y - b.bat.y);
+  if (!fisk) {
+    const n = framme.filter(finns).sort((p, q) => langt(p) - langt(q))[0] || framme[0] || null;
+    if (n !== nu && !(nu && n && finns(nu) && langt(n) > langt(nu) * .8)) { nu = n; if (nu) skugga = nu.skugga; }
   }
-  if (!nu) { matare(); musik(); farger(''); return; }
-  farger(klass(nu.boss, nu.niva));
   // bossen simmar iväg när eventet är slut, men aldrig mitt i ett kast
-  const kvar = (e && e.id === nu.id) || fiskar();
-  nu.syn = klamp(nu.syn + dt / (kvar ? 1.5 : -1.5), 0, 1);
-  if (!nu.syn && !kvar) { nu = null; return; }
-  if (!strid) simma(dt, fiskar());
+  for (const q of framme) { const kvar = finns(q) || q === nu && fisk; q.syn = klamp(q.syn + dt / (kvar ? 1.5 : -1.5), 0, 1); q.borta = !q.syn && !kvar; if (!(q === nu && strid)) simma(q, dt, q === nu && fisk); }
+  framme = framme.filter(q => !q.borta); if (nu && nu.borta) nu = null;
+  farger(nu ? klass(nu.boss, nu.niva) : '');
   matare(); musik();
 }
 // Kasta-knappen och mätaren har bossens färger på nivå 2 och 3 (boss.css)
@@ -155,9 +156,9 @@ function musik() {
 }
 const nara = () => window.POV3D && window.POV3D.aktiv ? 1 : .55;           // utan 3D-vyn syns bara vattnet närmast båten
 // Skuggan simmar i en ring runt stället. Har man kastat simmar den i en mindre ring där flötet ligger.
-function simma(dt, kastat) {
-  const s = skugga, g = gubben(), k = 1 - Math.exp(-dt * 1.1), fx = s.x, fy = s.y;
-  const mal = kastat ? { x: g.x + Math.cos(g.a) * 9.5 * nara() / M, y: g.y + Math.sin(g.a) * 9.5 * nara() / M, r: 100 } : { x: nu.x, y: nu.y, r: CIRKEL };
+function simma(q, dt, kastat) {
+  const s = q.skugga, g = gubben(), k = 1 - Math.exp(-dt * 1.1), fx = s.x, fy = s.y;
+  const mal = kastat ? { x: g.x + Math.cos(g.a) * 9.5 * nara() / M, y: g.y + Math.sin(g.a) * 9.5 * nara() / M, r: 100 } : { x: q.x, y: q.y, r: CIRKEL };
   s.cx += (mal.x - s.cx) * k; s.cy += (mal.y - s.cy) * k; s.r += (mal.r - s.r) * k; s.skala += ((kastat ? .7 : 1) - s.skala) * k;
   s.v += dt * 125 / s.r;
   s.x = s.cx + Math.cos(s.v) * s.r; s.y = s.cy + Math.sin(s.v) * s.r;
@@ -171,9 +172,9 @@ function gubben() {
 // ligger båten vid bossen? Då blir Kasta-knappen bossens (bat.js platsHar). Bossen nappar fort.
 const PLATS = { niva: 'boss', namn: 'Boss', boss: true, tur: 1, storlek: 1, napp: 2.2 };
 const vid = (x, y) => nu && !nu.gast && nu.syn > .3 && !tagna[nu.id] && Math.hypot(nu.x - x, nu.y - y) < RADIE ? PLATS : null;
-function akDit() {
+function akDit(p) {
   document.querySelector('#flikar [data-v=bat]').click();
-  if (nu && B().akTill) B().akTill(nu.x, nu.y);
+  if (B().akTill) B().akTill(p.x, p.y);
 }
 
 // ---------------- kampen ----------------
@@ -191,9 +192,9 @@ const drag = () => { if (nu.saga) return window.Saga.ORK; const L = window.UTRUS
 function tagGast(b) {
   const g = gubben(), l = 9.5 * nara() / M, kraft = window.Saga.borja(b); undan = nu;
   nu = { id: b.id, slut: 0, boss: b, gast: true, saga: true, niva: 1, x: g.x + Math.cos(g.a) * l, y: g.y + Math.sin(g.a) * l, syn: 1, max: window.Saga.ORK, kraft };
-  Object.assign(skugga, { x: nu.x, y: nu.y, h: g.a + Math.PI / 2, skala: .7 });
+  skugga = nu.skugga = { ...nySkugga(nu.x, nu.y), x: nu.x, y: nu.y, h: g.a + Math.PI / 2, skala: .7 };
 }
-function slutGast() { nu = undan; undan = null; if (nu) Object.assign(skugga, { cx: nu.x, cy: nu.y, r: CIRKEL }); }
+function slutGast() { nu = undan; undan = null; if (nu) skugga = nu.skugga; }
 
 function borja(gast) {                         // bossen har nappat (bat.js hugg). gast = en sagofisk i stället (saga.js)
   if (gast) tagGast(gast);
@@ -286,7 +287,6 @@ function ivagen(x, y) {
 }
 const mellan = (t, a, b) => klamp((t - a) / (b - a), 0, 1);
 function avsluta(uppe) {                       // uppe = bossen är fångad, annars tryckte man på Sluta fiska
-  if (!uppe && !nu.gast) trotta[nu.id] = [nu.max, nu.kraft];
   if (!uppe && window.Dagbok) window.Dagbok.skriv('bossavbrot', nu.boss.id, nu.kraft, nu.saga ? 0 : nu.niva);
   strid = null;
   skugga.cx = skugga.x; skugga.cy = skugga.y; skugga.r = 1;
@@ -373,7 +373,10 @@ function ritaElement(ctx, t, tre) {            // runt mitten av bossens ställe
   }
 }
 function rita(ctx, t) {                        // ritas på vattnet i båtvyn, före båtarna (bat.js)
-  if (!nu || nu.uppe) return;
+  const min = nu, dess = skugga; for (const q of nu && !framme.includes(nu) ? [...framme, nu] : framme) { nu = q; skugga = q.skugga; ritaEn(ctx, t); } nu = min; skugga = dess;
+}
+function ritaEn(ctx, t) {
+  if (nu.uppe) return;
   const b = B(), mx = b.W / 2 / b.skala + RADIE * 1.3, my = b.H / b.skala + RADIE * 1.3;
   if (Math.abs(nu.x - b.kam.x) > mx || Math.abs(nu.y - b.kam.y) > my) return;
   ctx.save(); ctx.translate(nu.x, nu.y);
@@ -601,5 +604,5 @@ function bygg3D(THREE, h) {
   return { uppdatera, gom, nytt, ladda, get nya() { const n = nya; nya = false; return n; }, boss, kropp, get effekt() { return effekt; }, get klar() { return !!modell; } };
 }
 
-window.Boss = { BOSSAR, NIVAER, AUTO, auto, autoNiva, SAGA, autoSaga, slumpOmrade, bildFor, klass, platsFor, slump, typ, uppdatera, rita, vid, borja, steg, tryck, tagen, avsluta, ivagen, spo, bygg3D, get nu() { return nu; }, get strid() { return strid; } };
+window.Boss = { BOSSAR, NIVAER, auto, SAGA, autoSaga, slumpOmrade, bildFor, klass, platsFor, slump, typ, uppdatera, rita, vid, borja, steg, tryck, tagen, avsluta, ivagen, spo, bygg3D, get nu() { return nu; }, get framme() { return framme; }, get strid() { return strid; } };
 })();

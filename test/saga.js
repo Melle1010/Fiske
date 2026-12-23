@@ -24,7 +24,7 @@ if (require.main !== module) return;
 (async () => {
   await new Promise(r => server.listen(0, r));
   const br = await chromium.launch({ args: ['--no-proxy-server', '--host-resolver-rules=MAP *.googleapis.com ~NOTFOUND, MAP *.gstatic.com ~NOTFOUND', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const fel = [], c = await br.newContext({ viewport: { width: 390, height: 780 } }), s = await c.newPage(); s.on('pageerror', e => fel.push(e.stack));
+  const fel = [], c = await br.newContext({ viewport: { width: 390, height: 780 } }), s = await c.newPage(); await require('./utan-slump.js')(s); s.on('pageerror', e => fel.push(e.stack));
   await s.addInitScript(klocka);
   const start = async () => { await s.goto(`http://localhost:${server.address().port}/`); await s.waitForFunction(() => { window.__bild(); return window.__bat && window.__bat.redo && window.POV3D && window.Boss && window.LIVE; }, null, { polling: 30, timeout: 60000 }); await s.evaluate(async auto => { if (!auto) { window.Boss.auto = window.Boss.autoSaga = () => null; window.LIVE.uppdatera(); } await window.__kor(() => auto || !window.Boss.nu); await window.__kor(null, 1); }, event.length > 0); };
   const S = () => s.evaluate(() => { const S = JSON.parse(JSON.stringify(window.SPEL.S)); delete S.akvTid; return S; });      // akvTid är bara klockan och går hela tiden
@@ -42,7 +42,7 @@ if (require.main !== module) return;
   assert.deepStrictEqual(await S(), fore);
 
   // 2. Chansen är 1 på 1000 per kast, och de man inte har kommer först
-  await s.evaluate(() => { window.LIVE.AUTO.minuter = 0; window.LIVE.uppdatera(); });      // det slumpade eventet kan vara Sagofiske
+  await s.evaluate(() => { window.LIVE.uppdatera(); });
   const lott = await s.evaluate(() => { const S = window.SPEL.S, G = window.Saga, N = 400000; let n = 0; const alla = new Set(); for (let i = 0; i < N; i++) { const f = G.slump(); if (f) { n++; alla.add(f.id); } }
     S.saga = Object.fromEntries(G.FISKAR.slice(1).map(f => [f.id, { antal: 1 }])); const sista = new Set(); for (let i = 0; i < N / 4; i++) { const f = G.slump(); if (f) sista.add(f.id); } delete S.saga; return { p: n / N, alla: alla.size, sista: [...sista], forsta: G.FISKAR[0].id }; });
   assert(Math.abs(lott.p * 1000 - 1) < .25, 'chansen: ' + lott.p); assert.strictEqual(lott.alla, 10); assert.deepStrictEqual(lott.sista, [lott.forsta]);
@@ -121,10 +121,11 @@ if (require.main !== module) return;
 
   // 8. Som boss på kartan i tio minuter: samma kamp med tre pluppar, var och en fångar den en gång, och den som är kvar på kroken rörs inte
   await s.evaluate(() => { const S = window.SPEL.S; S.nasta = undefined; S.sagaNu = { id: 'mankarpen', kraft: 2, fro: 'prov' }; delete S.saga.sjokungen; window.SPEL.spara(); });
-  event = [{ typ: 'boss', boss: 'urstor', omrade: 'hemsjon', start: new Date(Date.now() - 9e5).toISOString(), timmar: 2 }, { typ: 'boss', boss: 'sjokungen', omrade: 'hemsjon', start: new Date(Date.now() - 6e4).toISOString(), timmar: 1 / 6 }]; await start(); await s.evaluate(() => window.__kor(() => window.Boss.nu, 20));
-  assert.deepStrictEqual(await s.evaluate(() => { const b = window.Boss.nu; return { namn: b.boss.namn, saga: b.saga, gast: !!b.gast, klass: document.querySelector('.bat-scen').classList.contains('boss-saga') }; }), { namn: 'Sjökungen', saga: true, gast: false, klass: true });
+  event = [{ typ: 'boss', boss: 'urstor', omrade: 'hemsjon', start: new Date(Date.now() - 9e5).toISOString(), timmar: 2 }, { typ: 'boss', boss: 'sjokungen', omrade: 'hemsjon', start: new Date(Date.now() - 6e4).toISOString(), timmar: 1 / 6 }]; await start(); await s.evaluate(() => { window.Boss.auto = () => null; window.LIVE.uppdatera(); return window.__kor(() => window.Boss.framme.length > 1, 20); });
+  assert.deepStrictEqual(await s.evaluate(() => window.Boss.framme.map(b => b.boss.namn).sort()), ['Sjökungen', 'Urstören'], 'båda är framme samtidigt');
   await s.click('.live-ikon.boss-saga'); const blad = await s.evaluate(() => { const b = document.querySelector('.live-blad'); return { text: b.innerText, bild: b.querySelector('.live-topp img').getAttribute('src') }; }); assert(/Sjökungen/.test(blad.text) && /En sagofisk har kommit till Hemsjön/.test(blad.text) && !/Nivå|×|undefined/.test(blad.text), blad.text); assert.strictEqual(blad.bild, 'img/saga/sjokungen.webp');
-  await s.click('.live-blad .knapp'); const hinner = await s.evaluate(async () => { const B = window.__bat, n = window.Boss.nu, vid = () => window.Boss.vid(B.bat.x, B.bat.y); const t = await window.__kor(() => vid() && !B.mal, 400); return { t, avst: Math.hypot(B.bat.x - n.x, B.bat.y - n.y) }; }); assert(hinner.avst < 520, JSON.stringify(hinner));
+  await s.click('.live-blad .knapp'); const hinner = await s.evaluate(async () => { const B = window.__bat, n = window.Boss.framme.find(b => b.saga), vid = () => window.Boss.nu === n && window.Boss.vid(B.bat.x, B.bat.y); const t = await window.__kor(() => vid() && !B.mal, 400); return { t, avst: Math.hypot(B.bat.x - n.x, B.bat.y - n.y) }; }); assert(hinner.avst < 520, JSON.stringify(hinner));
+  assert.deepStrictEqual(await s.evaluate(() => { const b = window.Boss.nu; return { namn: b.boss.namn, saga: b.saga, gast: !!b.gast, klass: document.querySelector('.bat-scen').classList.contains('boss-saga') }; }), { namn: 'Sjökungen', saga: true, gast: false, klass: true });
   const hugget = async () => { assert.strictEqual(await kasta(), null, 'ingen från kroken när man ligger vid bossen'); return hugg(); }; assert.deepStrictEqual(await hugget(), { fas: 'boss', gast: undefined, namn: 'Sjökungen', max: 3, kraft: 3 });
   await s.evaluate(() => window.__kor(null, 1)); await s.evaluate(() => { window.__bat.slutaFiska(); }); assert.deepStrictEqual(await hugget(), { fas: 'boss', gast: undefined, namn: 'Sjökungen', max: 3, kraft: 3 }, 'slutar man mitt i entrén är den kvar, lika pigg');
   assert.strictEqual((await entre()).hel, false, 'den korta när man vill ha mindre rörelse'); await s.emulateMedia({ reducedMotion: 'no-preference' }); assert.deepStrictEqual(await s.evaluate(() => [document.querySelectorAll('.boss-matare.syns i').length, document.querySelector('.boss-matare b').textContent]), [3, 'Sjökungen']);

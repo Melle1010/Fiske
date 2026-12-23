@@ -8,7 +8,7 @@ const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')
   await new Promise(r => server.listen(0, r)); const fel = [];
   const wb = await chromium.launch({ args: ['--no-proxy-server', '--host-resolver-rules=MAP *.googleapis.com ~NOTFOUND, MAP *.gstatic.com ~NOTFOUND'] });
   async function oppna(o = {}, utan3D) {
-    const s = await (await wb.newContext({ viewport: { width: 390, height: 760 }, serviceWorkers: 'block', ...o })).newPage(); s.on('pageerror', e => fel.push(e.stack));
+    const s = await (await wb.newContext({ viewport: { width: 390, height: 760 }, serviceWorkers: 'block', ...o })).newPage(); await require('./utan-slump.js')(s); s.on('pageerror', e => fel.push(e.stack));
     if (utan3D) await s.route('**/pov3d.js*', r => r.fulfill({ contentType: 'text/javascript', body: '' }));      // fisket är detsamma utan 3D-vyn, men går mycket fortare här
     await s.addInitScript(() => { Element.prototype.requestFullscreen = async () => {}; });
     await s.goto(`http://localhost:${server.address().port}/`); await s.waitForFunction(() => window.Regnbonus && window.__bat && window.__bat.redo, null, { timeout: 30000 });
@@ -72,13 +72,13 @@ const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')
     await s.evaluate(() => { Fiske.visaFangst({ uid: 1, sp: 'mort', storlek: 'normal', look: 'vanlig', orig: 'vanlig', kg: 1, t: 1, pris: 408 }); }); await kortet(s); assert.strictEqual(await s.evaluate(() => document.querySelectorAll('[class*=rb-]').length), 0);
   }
 
-  async function skarmar() {     // lappen täcker varken ordet eller siffran, och allt ryms i rutan på alla skärmar
+  async function skarmar() {     // lappen täcker varken ordet eller siffran, och allt ryms i rutan på alla skärmar. Samma för guldlappen från Lyckopriser (lycka.js)
     await Promise.all([[390, 760], [320, 568], [844, 390], [568, 260], [1024, 768]].map(async ([width, height]) => {
       const s = await oppna({ viewport: { width, height } }); await s.click('#flikar [data-v=hinken]');
-      for (const [pris, regn] of [[6, 5], [12345678, 10288065]]) {
-        await s.evaluate(([pris, regn]) => { window.klar = false; Fiske.visaFangst({ uid: 1, sp: 'svartmunnad_smorbult', storlek: 'normal', look: 'vanlig', orig: 'vanlig', kg: 1, t: 1, pris, regn }).then(() => { window.klar = true; }); }, [pris, regn]);
+      for (const [pris, fore, falt] of [[6, 5, 'regn'], [12345678, 10288065, 'regn'], [12, 7, 'lycka'], [408, 21, 'lycka'], [12345678, 7219695, 'lycka']]) {
+        await s.evaluate(([pris, fore, falt]) => { window.klar = false; Fiske.visaFangst({ uid: 1, sp: 'svartmunnad_smorbult', storlek: 'normal', look: 'vanlig', orig: 'vanlig', kg: 1, t: 1, pris, [falt]: fore }).then(() => { window.klar = true; }); }, [pris, fore, falt]);
         await s.waitForFunction(p => +document.querySelector('.vtal')?.dataset.varde === p && document.querySelector('.rb-klar') && !document.querySelector('.vtal').style.transform, pris, { timeout: 20000 }); await s.waitForTimeout(700);
-        const r = await s.evaluate(() => { const b = q => document.querySelector(q).getBoundingClientRect().toJSON(); return { ruta: b('.varde'), ord: b('.rb-ord'), lapp: b('.rb-plats'), tal: b('.vtal') }; }), vad = `${width}x${height}, ${pris} kr: ${JSON.stringify(r)}`;
+        const r = await s.evaluate(() => { const b = q => document.querySelector(q).getBoundingClientRect().toJSON(); return { ruta: b('.varde'), ord: b('.rb-ord'), lapp: b('.rb-plats'), tal: b('.vtal') }; }), vad = `${width}x${height}, ${falt} ${pris} kr: ${JSON.stringify(r)}`;
         assert(r.lapp.left >= r.ord.right + 1, 'lappen bredvid ordet ' + vad); assert(r.ord.left >= r.ruta.left + 2 && r.lapp.right <= r.ruta.right - 2 && r.lapp.top >= r.ruta.top, 'i rutan ' + vad); assert(r.lapp.bottom <= r.tal.top + r.tal.height * .2, 'ovanför siffran ' + vad);
         assert(Math.abs((r.ord.left + r.lapp.right) - (r.ruta.left + r.ruta.right)) < 3, 'mitt i rutan ' + vad);
         await s.evaluate(() => document.querySelector('#lager [data-a=salj]').click()); await s.waitForFunction(() => klar);

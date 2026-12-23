@@ -36,7 +36,7 @@ function klocka() {
   await new Promise(r => server.listen(0, r)); const fel = [];
   const wb = await chromium.launch({ args: ['--no-proxy-server', '--host-resolver-rules=MAP *.googleapis.com ~NOTFOUND, MAP *.gstatic.com ~NOTFOUND', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   async function oppna(minne = {}, saknas = null, gpu = 0, extra = {}, varld = '', hamtat = []) {
-    const s = await (await wb.newContext({ viewport: { width: 300, height: 560 }, ...extra, serviceWorkers: 'block' })).newPage(); s.on('pageerror', e => fel.push(e.stack)); s.on('console', m => { if (/Shader Error|GL_INVALID|INVALID_/.test(m.text()) && !/does not belong to this context/.test(m.text())) fel.push(m.text().slice(0, 1500)); });
+    const s = await (await wb.newContext({ viewport: { width: 300, height: 560 }, ...extra, serviceWorkers: 'block' })).newPage(); await require('./utan-slump.js')(s); s.on('pageerror', e => fel.push(e.stack)); s.on('console', m => { if (/Shader Error|GL_INVALID|INVALID_/.test(m.text()) && !/does not belong to this context/.test(m.text())) fel.push(m.text().slice(0, 1500)); });
     if (saknas) await s.route(saknas, r => r.fulfill({ status: 404, body: '' }));
     await s.addInitScript(m => { if (!sessionStorage.getItem('en-gang')) { sessionStorage.setItem('en-gang', '1'); for (const k in m) localStorage.setItem(k, m[k]); } }, minne); await s.addInitScript(g => { window.__gpu = g; }, gpu); await s.addInitScript(klocka);
     s.on('request', r => hamtat.push(r.url())); await start(s, varld); return s;

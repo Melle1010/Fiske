@@ -23,6 +23,7 @@ Designen är inte spikad än. Just nu finns en prototyp för att prova fiskarna,
 | `natur/` | Träden, vassen, marken och molnen i 3D-vyn och på kartan: programmen som gör bilderna, samt film och skärmbilder. Se `natur/LASMIG.md`. |
 | `batdesign/` | Båtens utseende: hur det fungerar, vilka filer det är och hur man lägger till något. Film och skärmbilder. Se `batdesign/LASMIG.md`. |
 | `samlingar/` | Film och skärmbilder på pokalerna för hela samlingar. |
+| `pokalbonus/` | Bild och film på hur pokalerna höjer priset på fångstkortet. |
 | `pengahog/` | Film och skärmbilder på pengahögen som visar vad en fisk är värd. |
 | `balans/` | Simuleringen som räknar ut speltiden och hur ofta man får sällsynta fiskar (`simulera.js`), samt film och bilder på den nya balansen, se "Från början till slut". |
 | `akvarium/` | Programmet som gör bilderna till akvariet (`rita_tank.py`, körs i Blender): väggen bakom, gräset på var sida och stenarna framför, var för sig så att fiskarna simmar mellan dem. Bilderna ligger i `prototyp/img/tank/`. |
@@ -77,6 +78,8 @@ Har man fångat alla arter som finns i en sjö får man sjöns pokal, och varje 
 - Det syns bara på fyra ställen: fliken **Troféer** i Index, en rad när man får en ny art, firandet när sjön blir klar, och sjöns namn i guld när man åker in i den.
 - Pokalerna sparas i `S.pokaler` och försvinner aldrig, inte ens om en sjö får fler arter senare.
 - Pokalerna är riktiga 3D-modeller (`prototyp/pokal3d.js`) och går att ställa var som helst i en 3D-vy med `Pokal3D.bygg()`. Fisken formas av artens vanliga bild. Bilderna i `prototyp/img/pokal/` ritas av `node prototyp/verktyg/rita_pokaler.js` (en annan värld: med världens id efter).
+- **Bonusen syns på fångstkortet** (`prototyp/pokalbonus.js`). Priset räknas först upp till vad fisken är värd utan pokalerna (`f.pokal`, sätts av `medPokaler()` i `app.js` och tas bort när kortet visas, så den sparas aldrig). Sedan ställer sig spelarens egna pokaler i en krona ovanför prisrutan och slår ner en i taget. Var och en höjer lappen bredvid ordet Värd med 5 % och lyfter priset en bit. En pokal tar drygt en halv sekund och åtta knappt två. Världspokalerna kommer sist. Bonusen är alltid minst en krona. Test: `node test/pokalbonus.js`.
+- **Flera bonusar på samma fisk** spelas efter varandra i den ordning de har lagts på priset: pokalerna, Lyckopriser och regnet. Listan står i `visaFangst()` och vad en ny bonus måste kunna står ovanför `raknaPris()`. Lapparna kommer från `Regnbonus.lapp()`: när nästa kommer krymper den förra till sin ikon.
 - Test: `node test/samlingar.js`. Speltiden utan bonusen: `POKAL=0 node balans/simulera.js 30`.
 
 ## Priset hoppar uppåt

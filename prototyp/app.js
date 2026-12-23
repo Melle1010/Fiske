@@ -326,14 +326,14 @@ function rollCatch(omrade, spo, bete, plats) {
   const omId = typeof omrade === 'string' ? omrade : om && om.id;
   medPokaler(f, f.pris);
   if (omId) f.omrade = omId;
-  if (kommande && vald.kg > 0 && vald.pris > 0) { f.kg = vald.kg; f.pris = vald.pris; exakta.set(f, vald.pris); }
+  if (kommande && vald.kg > 0 && vald.pris > 0) { f.kg = vald.kg; f.pris = vald.pris; exakta.set(f, vald.pris); if (f.pokal) f.pokal.utan = Math.max(1, Math.round(vald.pris / pokalbonus())); }
   return f;
 }
 // Melvin har bestämt exakt vad fisken på kroken är värd (gavor.js). Regnet och Lyckopriserna läggs på efter kastet (bat.js), så här får den tillbaka sitt
-// värde. Bonusen syns ändå på kortet som på alla andra fiskar, för värdet utan den blir lägre i samma mån.
+// värde. Bonusarna syns ändå på kortet som på alla andra fiskar, för värdet utan dem blir lägre i samma mån (också pokalernas).
 const exakta = new WeakMap();
 function exaktVarde(fiskar) {
-  for (const f of fiskar) { const v = exakta.get(f); if (!v || f.pris === v) continue; for (const k of ['regn', 'lycka']) if (f[k] > 0) f[k] = Math.max(1, Math.round(f[k] * v / f.pris)); f.pris = v; }
+  for (const f of fiskar) { const v = exakta.get(f); if (!v || f.pris === v) continue; for (const k of ['regn', 'lycka']) if (f[k] > 0) f[k] = Math.max(1, Math.round(f[k] * v / f.pris)); if (f.pokal) f.pokal.utan = Math.max(1, Math.round(f.pokal.utan * v / f.pris)); f.pris = v; }
 }
 // hur många fiskar som nappar på en gång: spöets fler = { max, chans }. Varje extra fisk kommer med chansen,
 // så oftast blir det en, ibland två, och bara sällan ända upp till max.

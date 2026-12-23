@@ -3,14 +3,14 @@
 // ner till vänster. Kör om när naturen, båtarna eller världens påhitt (twist.js) har ändrats:
 //   node prototyp/verktyg/rita_kort.js [värld ...]        ingen värld = alla. Norden heter norden
 // Leta fler platser: ändra i KORT. x, y = kamerans plats på kartan, h = höjden i meter, a = åt vilket håll (radianer, 0 = österut, medurs), klocka = tid på dygnet,
-// t = sekunder (flyttar molnen). Båten: fram och sida i meter från kameran, v = båtens riktning räknat från kamerans, f = åt vilken sida gubben fiskar (1 eller -1)
+// upp = blicken uppåt (negativt: neråt), t = sekunder (flyttar molnen), spegla = vänd bilden, så att båten hamnar till höger om texten. Båten: fram och sida i meter från kameran, v = båtens riktning räknat från kamerans, f = åt vilken sida gubben fiskar (1 eller -1)
 const fs = require('fs'), path = require('path');
 const KORT = {
   norden: { x: 31716, y: 5180, a: -3.35, h: 2.2, fov: 40, klocka: 19.1, t: 900, batar: [{ typ: 'traeka', fram: 20, sida: -1, v: -1.9, f: -1 }] },               // skärgården en sommarkväll
-  nordamerika: { x: 9963, y: 10694, a: -2.5, h: 2.3, fov: 40, klocka: 9.5, t: 140, batar: [{ typ: 'na_bat2', fram: 22, sida: -3, v: 1.9, f: 1 }] },          // Klippiga bergen med snö, och lönnarna i höstfärg
-  amazonas: { x: 14676, y: 17495, a: 1.2, h: 2.3, fov: 42, klocka: 9.5, t: 140, batar: [{ typ: 'am_bat3', fram: 19, sida: -3.5, v: -1.9, f: -1 }] },          // floden vid Flodbyn, med det gula trädet
-  afrika: { x: 29854, y: 13450, a: -.36, h: 2.2, fov: 36, klocka: 18.6, t: 500, batar: [{ typ: 'af_bat3', fram: 26, sida: -2, v: 1.2, f: 1 }] },              // Viktoriasjön med baobabträden och berget med snö på toppen
-  korallhavet: { x: 15757, y: 14338, a: 1.1, h: 2.6, fov: 42, klocka: 9.5, t: 300, batar: [{ typ: 'ko_bat3', fram: 24, sida: 0, v: 1.2, f: 1 }] },            // Clownrevet, med vulkanen långt borta
+  nordamerika: { x: 9963, y: 10694, a: -2.5, upp: -.015, h: 2.3, fov: 40, klocka: 9.5, t: 140, spegla: true, batar: [{ typ: 'na_bat2', fram: 22, sida: -4.6, v: 1.9, f: 1 }] },          // Klippiga bergen med snö, och lönnarna i höstfärg
+  amazonas: { x: 14676, y: 17495, a: 1.2, upp: -.015, h: 2.3, fov: 42, klocka: 9.5, t: 140, spegla: true, batar: [{ typ: 'am_bat3', fram: 19, sida: -4, v: -1.9, f: -1 }] },          // floden vid Flodbyn, med det gula trädet
+  afrika: { x: 29854, y: 13450, a: -.36, upp: -.015, h: 2.2, fov: 36, klocka: 18.6, t: 500, spegla: true, batar: [{ typ: 'af_bat3', fram: 26, sida: -4.8, v: 1.2, f: 1 }] },              // Viktoriasjön med baobabträden och berget med snö på toppen
+  korallhavet: { x: 15757, y: 14338, a: 1.1, upp: -.015, h: 2.6, fov: 42, klocka: 9.5, t: 300, spegla: true, batar: [{ typ: 'ko_bat3', fram: 24, sida: -5, v: 1.2, f: 1 }] },            // Clownrevet, med vulkanen långt borta
 };
 const VY = `
 window.__kort = {
@@ -44,7 +44,7 @@ if (require.main === module) (async () => {
   for (const v of process.argv[2] ? process.argv.slice(2) : Object.keys(KORT)) {
     if (!KORT[v]) throw new Error('Inget vykort för ' + v); const { s, rot, stang } = await require('./kartvy.js')(v === 'norden' ? '' : v, { width: 640, height: 420 }, tillagg), l = await s.evaluate(() => window.__kort.ladda()); if (!l.film || !l.skarpa) throw new Error('Filmgrafiken laddades inte: ' + JSON.stringify(l));
     // tas dubbelt så stor och förminskas, så blir kanterna mjuka
-    const url = await s.evaluate(async o => { const i = new Image(); i.src = 'data:image/png;base64,' + await window.__kort.ta(o); await i.decode(); const c = document.createElement('canvas'); c.width = 640; c.height = 420; const k = c.getContext('2d'); k.imageSmoothingQuality = 'high'; k.drawImage(i, 0, 0, 640, 420); return c.toDataURL('image/webp', .84); }, KORT[v]);
+    const url = await s.evaluate(async o => { const i = new Image(); i.src = 'data:image/png;base64,' + await window.__kort.ta(o); await i.decode(); const c = document.createElement('canvas'); c.width = 640; c.height = 420; const k = c.getContext('2d'); k.imageSmoothingQuality = 'high'; if (o.spegla) { k.translate(640, 0); k.scale(-1, 1); } k.drawImage(i, 0, 0, 640, 420); return c.toDataURL('image/webp', .84); }, KORT[v]);
     const ut = path.join(rot, 'img', 'varldar', v); fs.mkdirSync(ut, { recursive: true }); fs.writeFileSync(path.join(ut, 'kort.webp'), Buffer.from(url.split(',')[1], 'base64')); console.log(v, Math.round(url.length * .75 / 1024) + ' kB'); await stang();
   }
 })().catch(e => { console.error(e); process.exit(1); });

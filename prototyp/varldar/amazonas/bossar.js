@@ -1,75 +1,15 @@
-// PLATSHÅLLARE, byts ut (varldar/LASMIG.md). Bossarna och pokalerna
+// Amazonas bossar, pokaler och väder. Formatet står i varldar/LASMIG.md och prototyp/boss.js. Bilderna på nivå 1 ritas av fiskar/varldar/amazonas/bossar.py, som också räknar ut oga
 VARLD.lagg('amazonas', {
- "bossar": {
-  "am_boss1": {
-   "namn": "Provbossen",
-   "art": "am_gadda",
-   "en": [
-    "En jättefisk",
-    "En glödande jättefisk",
-    "En brinnande jättefisk"
-   ],
-   "element": "eld",
-   "oga": [
-    0.862,
-    0.426
-   ],
-   "omrade": "flodbyn",
-   "fler": [],
-   "bild": "img/boss/gadda.webp",
-   "langd": 6.6,
-   "tjock": 0.62,
-   "look": "guldig"
-  }
- },
- "pokaler": {
-  "flodbyn": [
-   "am_abborre",
-   "#1c58a0"
-  ],
-  "lillalagunen": [
-   "am_abborre",
-   "#1c58a0"
-  ],
-  "svartafloden": [
-   "am_abborre",
-   "#1c58a0"
-  ],
-  "nackrossjon": [
-   "am_abborre",
-   "#1c58a0"
-  ],
-  "skogen": [
-   "am_abborre",
-   "#1c58a0"
-  ],
-  "vitafloden": [
-   "am_abborre",
-   "#1c58a0"
-  ],
-  "pirayasjon": [
-   "am_abborre",
-   "#1c58a0"
-  ],
-  "forsarna": [
-   "am_abborre",
-   "#1c58a0"
-  ],
-  "andersjon": [
-   "am_abborre",
-   "#1c58a0"
-  ],
-  "flodmotet": [
-   "am_abborre",
-   "#1c58a0"
-  ],
-  "deltat": [
-   "am_abborre",
-   "#1c58a0"
-  ],
-  "atlantkusten": [
-   "am_abborre",
-   "#1c58a0"
-  ]
- }
+  bossar: {      // Kungsarapaiman är världens stora boss
+    am_kungsarapaima: { namn: 'Kungsarapaiman', art: 'am_arapaima', en: ['En jättearapaima', 'En glödande jättearapaima', 'En brinnande jättearapaima'], element: 'eld', oga: [.913, .421], omrade: 'nackrossjon', fler: ['flodmotet', 'lillalagunen'], bild: 'img/varldar/amazonas/boss/am_kungsarapaima.webp', langd: 7.2, tjock: .78, look: 'guldig' },
+    am_storpiraiba: { namn: 'Storpiraíban', art: 'am_piraiba', en: ['En jättepiraíba', 'En frostig jättepiraíba', 'En jättepiraíba av is'], element: 'is', oga: [.883, .485], omrade: 'flodmotet', fler: ['vitafloden', 'deltat'], bild: 'img/varldar/amazonas/boss/am_storpiraiba.webp', langd: 7, tjock: .85, look: 'silvrig' },
+    am_urelal: { namn: 'Urelålen', art: 'am_elal', en: ['En uråldrig jätteelål', 'En gnistrande jätteelål', 'En jätteelål full av blixtar'], element: 'blixt', oga: [.928, .378], omrade: 'skogen', fler: ['svartafloden', 'flodbyn'], bild: 'img/varldar/amazonas/boss/am_urelal.webp', langd: 7.4, tjock: .8, look: 'glodande' },
+    am_jattepiraya: { namn: 'Jättepirayan', art: 'am_rodpiraya', en: ['En jättepiraya', 'En glödande jättepiraya', 'En brinnande jättepiraya'], element: 'eld', oga: [.874, .486], omrade: 'pirayasjon', fler: ['forsarna', 'vitafloden'], bild: 'img/varldar/amazonas/boss/am_jattepiraya.webp', langd: 5.4, tjock: .56, look: 'glittrig' }
+  },
+  pokaler: {      // en fisk som är typisk för området, och färgen på bandet
+    flodbyn: ['am_metallmal', '#d9822b'], lillalagunen: ['am_skalar', '#2c6fb3'], svartafloden: ['am_kardinal', '#7d1a2c'], nackrossjon: ['am_bladiskus', '#2f8a4c'],
+    skogen: ['am_tambaqui', '#5b3a1a'], vitafloden: ['am_rodstjart', '#c9a468'], pirayasjon: ['am_rodpiraya', '#c62a1c'], forsarna: ['am_payara', '#38a9d0'],
+    andersjon: ['am_gulkarachi', '#6a55b8'], flodmotet: ['am_zebramal', '#1f3a5a'], deltat: ['am_robalo', '#7c9a3a'], atlantkusten: ['am_flamkejsare', '#0e7f8c']
+  },
+  vader: { regndagar: .92, skur: 7 }      // regnskogen: det regnar nästan varje dag, och skurarna är långa
 });

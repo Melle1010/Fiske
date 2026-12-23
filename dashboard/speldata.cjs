@@ -1,17 +1,28 @@
 // Skriver namnen på allt som finns i spelet som JSON, för dashboarden. Körs av bygg.py och läser spelets egna filer.
+// { varldar: { norden: { namn, arter, saga, spo, bete, bat, omr, boss, storlek, look, orig, kust, vader }, nordamerika: { ... } ... }, batstil, bottar }
+// Varje värld (prototyp/varld.js) körs för sig, precis som i spelet, så namnen är alltid de som spelarna ser där.
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const las = f => fs.readFileSync(path.join(__dirname, '../prototyp', f), 'utf8');
-const window = {}, ctx = vm.createContext({ window, addEventListener() {} });
-for (const f of ['data.js', 'utrustning.js', 'boss.js', 'saga.js', 'batstil.js']) vm.runInContext(las(f), ctx);
-const lista = (fil, namn) => { const m = new RegExp(`const ${namn} = (\\[[\\s\\S]*?\\n\\]);`).exec(las(fil)); if (!m) throw new Error('Hittar inte ' + namn); return vm.runInNewContext(m[1], { NASTAN_ALDRIG: 1 }); };
-const U = window.UTRUSTNING, sak = x => [x.id, x.namn, x.pris];
-// kustområdena: id, namn och vad som är vanligare där. Kuster.js räknar ut resten själv (server/src/kuster.js), så här behövs bara sorterna
-vm.runInContext(las('kuster.js'), ctx);
-const EGENSKAP = Object.fromEntries(['STORLEK', 'UTSEENDE', 'URSPRUNG'].flatMap(l => lista('app.js', l).map(x => [x.id, x.n]))), ger = x => x.ger.length > 1 ? 'stora fiskar' : EGENSKAP[x.ger[0]];
-console.log(JSON.stringify({
-  arter: window.ARTER.map(a => [a.id, a.namn]).sort((a, b) => a[1].localeCompare(b[1], 'sv')), spo: U.spon.map(sak), bete: U.beten.map(sak), bat: U.batar.map(sak), omr: lista('omraden.js', 'OMR').map(o => [o.id, o.namn]),
-  storlek: lista('app.js', 'STORLEK').map(x => [x.id, x.n]), look: lista('app.js', 'UTSEENDE').map(x => [x.id, x.n]), orig: lista('app.js', 'URSPRUNG').map(x => [x.id, x.n]),
-  boss: Object.values(window.Boss.BOSSAR).map(b => [b.id, b.namn]), kust: Object.entries(window.Kuster.SORTER).map(([id, x]) => [id, x.namn, ger(x)]), saga: window.Saga.FISKAR.map(f => [f.id, f.namn]),
-  // båtens utseende: [id, namn, låst från början]
-  batstil: Object.fromEntries(Object.entries(window.BATSTIL.LISTOR).map(([typ, l]) => [typ, l.map(x => [x.id, x.namn, ...(x.krav ? [1] : [])])])),
-}));
+(async () => {
+  const { starta, omraden, LISTA } = await import('../server/verktyg/spelet.mjs'), { BOTTAR } = await import('../server/src/botterna.js');
+  const lista = (fil, namn) => { const m = new RegExp(`const ${namn} = (\\[[\\s\\S]*?\\n\\]);`).exec(las(fil)); if (!m) throw new Error('Hittar inte ' + namn); return vm.runInNewContext(m[1], { NASTAN_ALDRIG: 1 }); };
+  const sak = x => [x.id, x.namn, x.pris];
+  let batstil = null; const varldar = {};
+  for (const { id, namn } of LISTA) {
+    const { window, kor } = starta(id); kor('data.js', 'dygn.js', 'utrustning.js', 'boss.js', 'saga.js', 'kustdata.js', 'kuster.js');
+    const V = window.VARLD.data, U = window.UTRUSTNING, tid = window.DYGN.ARTTID;
+    // varianterna: samma id överallt, men några heter något annat i de andra världarna (app.js)
+    const [storlek, look, orig] = [['storlek', 'STORLEK'], ['look', 'UTSEENDE'], ['orig', 'URSPRUNG']].map(([grupp, l]) => lista('app.js', l).map(x => [x.id, (((V.varianter || {})[grupp] || {})[x.id] || x).n]));
+    const egenskap = Object.fromEntries([...storlek, ...look, ...orig]), ger = x => x.ger.length > 1 ? 'stora fiskar' : egenskap[x.ger[0]];
+    varldar[id] = {
+      namn, arter: window.ARTER.map(a => [a.id, a.namn, tid[a.id][0] + a.r]).sort((a, b) => a[1].localeCompare(b[1], 'sv')),      // sist: när på dygnet den är som vanligast (natt, skymning eller dag) och hur sällsynt den är
+      saga: window.Saga.FISKAR.map(f => [f.id, f.namn]), spo: U.spon.map(sak), bete: U.beten.map(sak), bat: U.batar.map(sak), omr: omraden(id).map(o => [o.id, o.namn]), boss: Object.values(window.Boss.BOSSAR).map(b => [b.id, b.namn]), storlek, look, orig,
+      kust: Object.entries(window.Kuster.SORTER).map(([id, x]) => [id, x.namn, ger(x)]),      // kustområdena: id, namn och vad som är vanligare där. Servern räknar ut resten (server/src/kuster.js)
+      ...(V.vader && { vader: V.vader }),
+    };
+    // båtens utseende: [id, namn, låst från början]. Det är samma i alla världar
+    if (id === 'norden') { kor('batstil.js'); batstil = Object.fromEntries(Object.entries(window.BATSTIL.LISTOR).map(([typ, l]) => [typ, l.map(x => [x.id, x.namn, ...(x.krav ? [1] : [])])])); }
+  }
+  // bottarnas namn, till loggen: läget från servern har bara den valda världens bottar
+  console.log(JSON.stringify({ varldar, batstil, bottar: Object.fromEntries(Object.values(BOTTAR).flat().map(b => [b.id, b.namn])) }));
+})().catch(e => { console.error(e); process.exit(1); });

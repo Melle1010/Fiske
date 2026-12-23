@@ -47,7 +47,7 @@
 // Svaret är alltid läget (se lage() längst ner), med { fel: text } om det inte gick.
 import { rentNamn, RESERV } from './namn.js';
 import { bottstil } from './bottstil.js';
-import { NORDEN, VARLDAR, ALLA, finns } from './varldar.js';
+import { NORDEN, VARLDAR, ALLA, finns, gavansVarld } from './varldar.js';
 import { bottlista, levelVid, timVid, xpFor, xpVid, oppnaVid, Bottar, INNE, PASSTID, DYGN, LEVEL_MAX } from './bottar.js';
 import { gava, event, bossdel, EVENT, MAX_GAVOR } from './register.js';
 import { framme, kommande } from './bossar.js';
@@ -206,18 +206,18 @@ function gor(v, k, nu) {
     case 'nykust': {
       krav(typeof k.id === 'string' && /^m[a-z0-9]{6,14}$/.test(k.id), 'Fel id.');
       if (val.egnaKuster.some(p => p.id === k.id)) return null;
-      krav(kustnamn(k.sort), 'Välj vilken sorts kustområde det ska vara.'); krav(Number.isFinite(k.x) && Number.isFinite(k.y), 'Välj en plats på kartan.');
+      krav(kustnamn(k.sort, V), 'Välj vilken sorts kustområde det ska vara.'); krav(Number.isFinite(k.x) && Number.isFinite(k.y), 'Välj en plats på kartan.');
       krav(Number.isInteger(k.antal) && k.antal >= 1 && k.antal <= 50, 'Skriv ett antal fångster mellan 1 och 50.');
       krav(Number.isInteger(k.minuter) && k.minuter >= 1 && k.minuter <= 10080, 'Skriv en tid mellan 1 minut och 7 dygn.');
       val.egnaKuster = val.egnaKuster.filter(p => p.till > nu); krav(val.egnaKuster.length < MAX_KUSTER, `Det går att ha högst ${MAX_KUSTER} egna kustområden samtidigt.`);
       const dar = narmasteKust(k.x, k.y, V); krav(dar, 'Den världen har inga stränder för det än.'); krav(!val.egnaKuster.some(p => p.o === dar.o && p.str === dar.str), 'Det ligger redan ett eget område vid den stranden. Välj en annan eller ta bort det först.');
       krav(!tackta(platserNu(nu, val.egnaPlatser, [], V).finns.filter(p => p.id[0] === 'm'), V).has(dar.o + '.' + dar.str), 'Det ligger redan en egen guld- eller diamantplats vid den stranden. Välj en annan eller ta bort den först.');
       val.egnaKuster.push({ id: k.id, sort: k.sort, ...dar, antal: k.antal, fran: nu, till: nu + k.minuter * 60e3 });
-      logg = `La ut kustområdet ${kustnamn(k.sort)}: ${k.antal} fångster, ${k.minuter} minuter`; break;
+      logg = `La ut kustområdet ${kustnamn(k.sort, V)}: ${k.antal} fångster, ${k.minuter} minuter`; break;
     }
     case 'tabortkust': {
       const p = val.egnaKuster.find(p => p.id === k.id && p.till > nu); krav(p, 'Det området har redan försvunnit.');
-      val.egnaKuster = val.egnaKuster.filter(q => q !== p); logg = `Tog bort kustområdet ${kustnamn(p.sort)}`; break;
+      val.egnaKuster = val.egnaKuster.filter(q => q !== p); logg = `Tog bort kustområdet ${kustnamn(p.sort, V)}`; break;
     }
     case 'nyttevent': {
       krav(typeof k.id === 'string' && /^e[a-z0-9]{6,14}$/.test(k.id), 'Fel id.'); krav(Array.isArray(k.event) && k.event.length && k.event.length <= 30, 'Kryssa i minst ett event.');
@@ -290,7 +290,7 @@ function spelarna(v, k, nu) {
     krav(!lista.some(x => x.typ === 'nollstall' || x.typ === 'aterta') || (nr.length === 1 && lista.length === 1), 'Det går bara att återställa en spelare i taget.');
     krav(alla.every(p => p.admin.gavor.length + lista.length <= MAX_GAVOR), `En spelare har redan ${MAX_GAVOR} gåvor som väntar.`);
     if (g.typ === 'omladdning') krav(alla.every(p => [...v.batar.values(), ...andras(v)].some(b => b.nr === p.nr)), 'Spelaren är inte inne. Den senaste versionen kommer ändå nästa gång spelet öppnas.');
-    for (const p of alla) { if ([...p.admin.gavor, ...p.admin.fatt].some(x => x.id === k.id)) continue; p.admin.gavor.push(...lista.map(g => bunden(g, p))); klar(p, ({ ta: 'Tog bort ', nollstall: 'Återställde ', aterta: 'Tog tillbaka ' }[g.typ] || 'Gav ') + lista.map(gavotext).join(', ')); }
+    for (const p of alla) { if ([...p.admin.gavor, ...p.admin.fatt].some(x => x.id === k.id)) continue; p.admin.gavor.push(...lista.map(g => bunden(g, p))); klar(p, ({ ta: 'Tog bort ', nollstall: 'Återställde ', aterta: 'Tog tillbaka ' }[g.typ] || 'Gav ') + lista.map(gavotext).join(', ') + (gavansVarld(g) && gavansVarld(g) !== 'norden' ? ' i ' + VARLDAR[gavansVarld(g)].namn : '')); }
     return true;
   }
   const p = R.hamta(k.nr); krav(p, 'Spelaren finns inte längre.');

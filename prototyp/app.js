@@ -182,28 +182,10 @@ function centrum(el) { const r = el.getBoundingClientRect(); return [r.left + r.
 
 // ================= FISKBILD =================
 const slump = (a, b) => a + Math.random() * (b - a);
-function bakgrund(o, mini) {
-  const egen = UR[o] && UR[o].stil; if (egen) return egen.bak ? egen.bak(mini, slump) : '';      // en annan världs stil (varld.js)
-  let h = '';
-  const n = mini ? 0.5 : 1;
-  if (o === 'vild') for (let i = 0; i < 9 * n; i++) h += `<i class="vass" style="left:${i * 12 + slump(-3, 3)}%;height:${slump(25, 55)}%;animation-delay:${-slump(0, 3)}s;opacity:.55"></i>`;
-  if (o === 'djuphavs') for (let i = 0; i < 12 * n; i++) h += `<i class="bubbla" style="left:${slump(4, 94)}%;--b:${slump(5, 16)}px;--t:${slump(3, 6)}s;animation-delay:${-slump(0, 6)}s"></i>`;
-  if (o === 'frusen') for (let i = 0; i < 10 * n; i++) h += `<i class="flinga" style="left:${slump(2, 96)}%;--b:${slump(10, 20)}px;--t:${slump(4, 8)}s;animation-delay:${-slump(0, 8)}s">❄</i>`;
-  if (o === 'spoklik') h += `<i class="dimma" style="left:-10%;top:10%"></i><i class="dimma" style="left:30%;top:55%;animation-delay:-3s"></i>`;
-  if (o === 'uraldrig') { const id = 'rc' + Math.random().toString(36).slice(2, 8); h += `<svg class="runor" viewBox="0 0 200 200"><defs><path id="${id}" d="M100 100 m-80 0 a80 80 0 1 1 160 0 a80 80 0 1 1 -160 0"/></defs><circle cx="100" cy="100" r="92" fill="none" stroke="#5c4420" stroke-width="3"/><circle cx="100" cy="100" r="68" fill="none" stroke="#5c4420" stroke-width="2"/><text font-size="17" fill="#5c4420" font-weight="900" letter-spacing="4"><textPath href="#${id}">ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗᛚᛜᛞᛟᚠᚢᚦᚨ</textPath></text></svg>`; }
-  if (o === 'manfisk') h += '<i class="mane"></i>';
-  if (o === 'saga') h += '<i class="stralar2"></i>';
-  if (o === 'manfisk' || o === 'saga') for (let i = 0; i < 16 * n; i++) h += `<i class="stjarna" style="left:${slump(3, 97)}%;top:${slump(3, 95)}%;animation-delay:${-slump(0, 2)}s;transform:scale(${slump(.5, 1.3)})"></i>`;
-  if (o === 'stormfodd') h += `<i class="moln" style="left:10%;width:30%"></i><i class="moln" style="left:58%;width:34%"></i><svg class="blixtpil" viewBox="0 0 40 100"><path d="M24 0 L6 52 H20 L10 100 L36 40 H22 L32 0Z" fill="#fff59d"/></svg><i class="stormregn"></i>`;
-  if (o === 'mytisk' || o === 'kunglig' || o === 'gudomlig') h += '<i class="stralar2"></i>';
-  if (o === 'gudomlig') h += '<i class="himmelsmoln" style="left:-8%"></i><i class="himmelsmoln" style="right:-10%;animation-delay:-4s"></i>';
-  if (o === 'mytisk') for (let i = 0; i < 8 * n; i++) h += `<i class="glyf" style="left:${slump(5, 92)}%;top:${slump(10, 80)}%;--b:${slump(14, 24)}px;--t:${slump(3, 5)}s;animation-delay:${-slump(0, 5)}s">${'✦✧❂☾✶⚝'[(Math.random() * 6) | 0]}</i>`;
-  return h;
-}
 const gnista = farg => `<i class="gnista" style="left:${slump(8, 90)}%;top:${slump(15, 80)}%;--g:${slump(10, 24)}px;animation-delay:${-slump(0, 1.6)}s;background:${farg}"></i>`;
 const klassAv = (tab, id) => (tab[id] && tab[id].stil || {}).klass || id;      // css-klassen look-... och orig-...
 function framfor(o, look, mini) {
-  const eo = UR[o] && UR[o].stil, el = UT[look] && UT[look].stil; let h = (eo && eo.fram ? eo.fram(mini, slump) : '') + (el && el.fram ? el.fram(mini, slump) : '');
+  const eo = UR[o] && UR[o].stil, el = UT[look] && UT[look].stil; let h = window.Fiskbakgrund.fram(klassAv(UR, o), mini) + (eo && eo.fram ? eo.fram(mini, slump) : '') + (el && el.fram ? el.fram(mini, slump) : '');
   if (el) { if (!mini && el.gnistor) for (let i = 0; i < el.gnistor[1]; i++) h += gnista(el.gnistor[0]); look = ''; }
   if (eo) o = '';
   if (o === 'frusen') h += '<i class="is"></i>';
@@ -219,9 +201,10 @@ function framfor(o, look, mini) {
 const fiskFil = f => bossen(f) && f.bossNiva > 1 ? window.Boss.bildFor(bossen(f), f.bossNiva) : SP[f.sp].img;      // en boss på nivå 2 eller 3 har sin egen bild
 // opt: mini = liten bild
 function fiskbild(f, opt = {}) {
-  const sp = SP[f.sp], st = ST[f.storlek] || ST.normal, bild = fiskFil(f), orig = sp.saga ? 'saga' : f.orig;      // sagofiskarna har en egen bakgrund (saga.css)
+  const sp = SP[f.sp], st = ST[f.storlek] || ST.normal, bild = fiskFil(f), orig = sp.saga ? 'saga' : f.orig;      // sagofiskarna har en egen bakgrund
+  const [bakstil, bak] = bild === sp.img ? window.Fiskbakgrund.bak(klassAv(UR, orig), klassAv(ST, st.id), opt.mini) : ['', ''];
   return `<div class="fv ${opt.mini ? 'mini' : ''} ${bild !== sp.img ? 'fv-boss ' + window.Boss.klass(bossen(f), f.bossNiva) : ''} look-${klassAv(UT, f.look)} orig-${klassAv(UR, orig)} storlek-${st.id}${st.stil ? ' storlek-' + st.stil.klass : ''}" style="--img:url('${bild}');--s:${sp.saga ? opt.mini ? 1 : 1.12 : opt.mini || bild !== sp.img ? Math.min(st.s, 1.05) : st.s}">
-    <div class="fv-back">${bakgrund(orig, opt.mini)}${st.stil ? st.stil.bak ? st.stil.bak(opt.mini, slump) : '' : st.id === 'galaktisk' ? '<i class="galax"></i>' : ''}</div>
+    <div class="fv-back"${bakstil && ` style="${bakstil}"`}>${bak}${st.stil && st.stil.bak ? st.stil.bak(opt.mini, slump) : ''}</div>
     <div class="fv-fish">${klassAv(UT, f.look) === 'glodande' ? '<i class="glodsken"><i></i></i><i class="glodsken stark"><b><i></i><i></i></b></i>' : ''}<img src="${bild}" alt="${esc(sp.namn)}" draggable="false"><div class="fv-ov"></div><div class="fv-ov2"></div></div>
     <div class="fv-front">${framfor(orig, f.look, opt.mini)}</div></div>`;
 }
@@ -1211,7 +1194,10 @@ function likadanFisk([sp, storlek, look, orig, kg, pris], boss, niva) {
   if (!kandFisk({ sp, storlek, look, orig }) || !(kg > 0) || !(pris > 0)) return null;
   return { ...skapaFisk(sp, storlek, look, orig), kg, pris, ...(boss && window.Boss && window.Boss.BOSSAR[boss] && { boss, ...(niva > 1 && window.Boss.NIVAER[niva] && { bossNiva: niva }) }) };
 }
-window.SPEL = { get S() { return S; }, spara, geFisk, likadanFisk, saljEffekt, tappaEffekt, fiskbild, fiskFil, fiskNamn, chips, postKlass, kortRam, lookKlass: id => klassAv(UT, id), lookStil: id => (UT[id] || {}).stil, ritaPengar, ritaHink, ritaAllt, visaArt, toast, kr, vikt, esc, SP, LJ, burst, get sprakar() { return loopar; }, centrum, passa };
+// fiskarnas bakgrunder hämtas innan de behövs: hela världens en stund efter starten, och den som är på väg upp direkt (bat.js)
+const hamtaBakgrund = f => window.Fiskbakgrund.hamta([SP[f.sp].saga ? 'saga' : klassAv(UR, f.orig), klassAv(ST, f.storlek)]);
+addEventListener('load', () => setTimeout(() => window.Fiskbakgrund.alla([...URSPRUNG.map(x => klassAv(UR, x.id)), ...STORLEK.map(x => klassAv(ST, x.id)), 'saga']), 7000));
+window.SPEL = { get S() { return S; }, spara, geFisk, likadanFisk, saljEffekt, tappaEffekt, fiskbild, hamtaBakgrund, fiskFil, fiskNamn, chips, postKlass, kortRam, lookKlass: id => klassAv(UT, id), lookStil: id => (UT[id] || {}).stil, ritaPengar, ritaHink, ritaAllt, visaArt, toast, kr, vikt, esc, SP, LJ, burst, get sprakar() { return loopar; }, centrum, passa };
 
 ritaAllt();
 }

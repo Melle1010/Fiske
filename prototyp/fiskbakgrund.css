@@ -1,0 +1,48 @@
+/* BAKGRUNDERNA BAKOM FISKARNA (fiskbakgrund.js): bilden ligger på .fv-back, och här är det som rör sig i den.
+   Allt flyttas med transform och opacity i egna lager, så att telefonen aldrig behöver rita om en stor bild. */
+:where(.fv-back i[class^=bg-],.bg-ram,.bg-ram i){position:absolute;background-size:100% 100%;background-repeat:no-repeat}
+
+/* små ljuspunkter: damm, eldflugor, glöd och snö */
+.fv-back .bg-korn{width:var(--b);height:var(--b);margin-left:calc(var(--b)*-.5);background:radial-gradient(circle,#fff 8%,var(--f) 26%,transparent 70%);opacity:0;animation:bg-glim var(--t) ease-in-out infinite}
+.fv-back .bg-korn.upp{animation:bg-upp var(--t) linear infinite}
+.fv-back .bg-korn.ned{top:-10px;background:radial-gradient(circle,#fff 30%,rgba(255,255,255,.5) 50%,transparent 70%);animation:bg-ned var(--t) linear infinite}
+@keyframes bg-glim{50%{opacity:1}100%{transform:translate(var(--x),-16px)}}
+@keyframes bg-upp{0%{opacity:0}12%{opacity:1}70%{opacity:.8}100%{transform:translate(var(--x),-190px);opacity:0}}
+@keyframes bg-ned{0%{opacity:0}10%{opacity:.95}85%{opacity:.8}100%{transform:translate(var(--x),240px);opacity:0}}
+
+/* oväder: regnet är en ruta på 150 px som upprepas, blixten en egen bild */
+.fv-back .bg-regn{inset:-150px -150px 0 0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150' viewBox='0 0 150 150'%3E%3Cg stroke='%23f2faff' stroke-linecap='round'%3E%3Cpath d='M29 97l-5.7 11' stroke-opacity='0.25' stroke-width='0.85'/%3E%3Cpath d='M67 5l-5.9 12' stroke-opacity='0.41' stroke-width='0.6'/%3E%3Cpath d='M135 55l-6.6 13' stroke-opacity='0.41' stroke-width='0.6'/%3E%3Cpath d='M83 63l-8.7 17' stroke-opacity='0.58' stroke-width='0.6'/%3E%3Cpath d='M25 108l-8.5 17' stroke-opacity='0.37' stroke-width='0.6'/%3E%3Cpath d='M103 45l-9.1 18' stroke-opacity='0.40' stroke-width='0.45'/%3E%3Cpath d='M92 20l-7.2 14' stroke-opacity='0.25' stroke-width='0.6'/%3E%3Cpath d='M108 20l-9.7 19' stroke-opacity='0.56' stroke-width='0.85'/%3E%3Cpath d='M51 49l-7.0 14' stroke-opacity='0.57' stroke-width='0.85'/%3E%3Cpath d='M85 44l-5.2 10' stroke-opacity='0.29' stroke-width='0.45'/%3E%3Cpath d='M81 27l-8.0 16' stroke-opacity='0.28' stroke-width='0.85'/%3E%3Cpath d='M123 115l-7.4 15' stroke-opacity='0.47' stroke-width='0.45'/%3E%3Cpath d='M45 3l-7.5 15' stroke-opacity='0.36' stroke-width='0.6'/%3E%3Cpath d='M47 42l-6.0 12' stroke-opacity='0.50' stroke-width='0.85'/%3E%3Cpath d='M28 126l-6.8 14' stroke-opacity='0.56' stroke-width='0.85'/%3E%3Cpath d='M53 3l-4.6 9' stroke-opacity='0.53' stroke-width='0.6'/%3E%3Cpath d='M90 123l-6.4 13' stroke-opacity='0.28' stroke-width='0.6'/%3E%3Cpath d='M69 79l-7.6 15' stroke-opacity='0.34' stroke-width='0.85'/%3E%3Cpath d='M103 106l-5.0 10' stroke-opacity='0.34' stroke-width='0.45'/%3E%3Cpath d='M109 136l-5.3 11' stroke-opacity='0.25' stroke-width='0.85'/%3E%3Cpath d='M59 92l-4.6 9' stroke-opacity='0.27' stroke-width='0.6'/%3E%3Cpath d='M144 1l-6.1 12' stroke-opacity='0.55' stroke-width='0.6'/%3E%3Cpath d='M133 120l-5.7 11' stroke-opacity='0.43' stroke-width='0.45'/%3E%3Cpath d='M36 127l-9.0 18' stroke-opacity='0.40' stroke-width='0.6'/%3E%3Cpath d='M80 66l-5.0 10' stroke-opacity='0.28' stroke-width='0.6'/%3E%3Cpath d='M101 100l-5.2 10' stroke-opacity='0.43' stroke-width='0.85'/%3E%3Cpath d='M89 114l-5.0 10' stroke-opacity='0.40' stroke-width='0.85'/%3E%3Cpath d='M73 16l-4.8 10' stroke-opacity='0.41' stroke-width='0.45'/%3E%3Cpath d='M102 110l-8.4 17' stroke-opacity='0.34' stroke-width='0.45'/%3E%3Cpath d='M81 43l-9.9 20' stroke-opacity='0.37' stroke-width='0.6'/%3E%3Cpath d='M13 83l-7.4 15' stroke-opacity='0.58' stroke-width='0.6'/%3E%3Cpath d='M43 40l-8.6 17' stroke-opacity='0.44' stroke-width='0.85'/%3E%3Cpath d='M123 96l-9.9 20' stroke-opacity='0.35' stroke-width='0.6'/%3E%3Cpath d='M119 41l-6.2 12' stroke-opacity='0.56' stroke-width='0.6'/%3E%3Cpath d='M64 81l-5.6 11' stroke-opacity='0.59' stroke-width='0.6'/%3E%3Cpath d='M96 116l-5.6 11' stroke-opacity='0.49' stroke-width='0.85'/%3E%3Cpath d='M124 79l-9.6 19' stroke-opacity='0.36' stroke-width='0.6'/%3E%3Cpath d='M125 69l-6.9 14' stroke-opacity='0.25' stroke-width='0.85'/%3E%3Cpath d='M112 38l-5.4 11' stroke-opacity='0.39' stroke-width='0.85'/%3E%3Cpath d='M147 39l-5.1 10' stroke-opacity='0.55' stroke-width='0.6'/%3E%3Cpath d='M46 34l-6.0 12' stroke-opacity='0.32' stroke-width='0.85'/%3E%3Cpath d='M46 110l-7.3 15' stroke-opacity='0.46' stroke-width='0.85'/%3E%3Cpath d='M80 15l-9.1 18' stroke-opacity='0.26' stroke-width='0.6'/%3E%3Cpath d='M119 138l-5.0 10' stroke-opacity='0.59' stroke-width='0.6'/%3E%3Cpath d='M15 26l-8.8 18' stroke-opacity='0.33' stroke-width='0.6'/%3E%3Cpath d='M131 126l-5.0 10' stroke-opacity='0.59' stroke-width='0.85'/%3E%3C/g%3E%3C/svg%3E");background-size:150px;animation:regnx .84s linear infinite,regny .42s linear infinite}
+.fv-back .bg-blixt{inset:0;background-position:center;background-size:cover;opacity:0;animation:bg-blixt 5.2s infinite}
+@keyframes bg-blixt{0%,84%{opacity:0}85.5%{opacity:1}87%{opacity:.25}88.5%{opacity:.95}93%,100%{opacity:0}}
+
+/* dimma och sand som driver förbi, kant i kant */
+.fv-back .bg-dimma{left:0;width:400%;height:46%;bottom:2%;background-size:50% 100%;background-repeat:repeat-x;animation:bg-driv 46s linear infinite}
+.orig-af-sandstorm .fv-back .bg-dimma{height:62%;bottom:-6%;animation-duration:9s}
+@keyframes bg-driv{to{transform:translateX(-50%)}}
+
+/* det som lever i bilderna */
+.fv-back .bg-manet{width:16.5%;aspect-ratio:420/620;right:7%;top:5%;animation:bg-manet 6s ease-in-out infinite alternate}
+@keyframes bg-manet{from{transform:translateY(7%) rotate(-3deg)}to{transform:translateY(-7%) rotate(4deg)}}
+.fv-back .bg-orn{width:25%;aspect-ratio:560/300;right:9%;top:4%;animation:bg-orn 11s ease-in-out infinite alternate}
+@keyframes bg-orn{from{transform:translate(-14%,6%) rotate(3deg)}to{transform:translate(12%,-6%) rotate(-5deg)}}
+.fv-back .bg-buske{width:11%;aspect-ratio:1;left:-12%;bottom:4%;animation:bg-rulla 11s linear infinite}
+@keyframes bg-rulla{15%{transform:translate(180%,-34%) rotate(210deg)}30%{transform:translate(355%,0) rotate(420deg)}45%{transform:translate(530%,-44%) rotate(640deg)}62%{transform:translate(735%,0) rotate(870deg)}80%{transform:translate(950%,-26%) rotate(1100deg)}100%{transform:translate(1180%,0) rotate(1380deg)}}
+
+/* de största fiskarnas djur, och galaxen. Med ett annat ursprung än vanlig står de framför det ursprungets bild */
+.fv-back .bg-djur{inset:0;background-size:contain;background-position:center;transform-origin:50% 100%;animation:bg-andas 5s ease-in-out infinite alternate}
+.fv-back .bg-djur.af-kolossal{background-position:right bottom}
+@keyframes bg-andas{to{transform:scale(1.014,1.02)}}
+.fv-back .bg-djur.ko-kolossal{animation:bg-simma 9s ease-in-out infinite alternate}
+@keyframes bg-simma{from{transform:translate(-2.4%,1.5%) rotate(.8deg)}to{transform:translate(2.4%,-1.5%) rotate(-1deg)}}
+.fv:not(.orig-vanlig) .fv-back .bg-djur{opacity:.92}
+.fv-back .bg-galax{left:50%;top:50%;width:150%;aspect-ratio:1;transform:translate(-50%,-50%) rotate(-13deg) scaleY(.46)}
+.fv-back .bg-galax i{position:absolute;inset:0;background-size:100% 100%;animation:snurr 90s linear infinite}
+
+/* framför fisken: vass, gräs och moln längst ner */
+.bg-ram{inset:0;overflow:hidden;border-radius:20px}
+.bg-ram i{left:-2%;right:-2%;bottom:-3%;aspect-ratio:1060/330;transform-origin:50% 100%;animation:bg-vaja 5s ease-in-out infinite alternate}
+.bg-ram i.af-vild{aspect-ratio:1060/300}
+.bg-ram i.gudomlig{aspect-ratio:1020/309;left:-5%;right:-5%;animation:bg-moln 14s ease-in-out infinite alternate}
+@keyframes bg-vaja{from{transform:skewX(-2deg)}to{transform:skewX(2deg)}}
+@keyframes bg-moln{from{transform:translateX(-3%)}to{transform:translateX(3%)}}
+@media (prefers-reduced-motion:reduce){.fv-back i,.bg-ram i{animation:none!important}.fv-back .bg-korn.glim,.fv-back .bg-blixt{opacity:.7}}

@@ -1,5 +1,5 @@
 // Afrikas egna varianter och kustområden. Id:t, hur ovanliga de är och vad de är värda är Nordens (app.js), bara namnet och utseendet är eget.
-// klass = look-, orig- eller storlek- i stil.css, bak och fram = det som rör sig bakom och framför fisken, mork = kortet i hinken har ljus text,
+// klass = look-, orig- eller storlek- i stil.css, fram = det som rör sig framför fisken (bakgrunden står i fiskbakgrund.js), mork = kortet i hinken har ljus text,
 // ikoner = det som flyger ut runt fångstkortet, ton = färgen i hajens mun, fisk = "Fånga en ..." i båtens utseende
 (() => {
 const strö = (antal, f) => Array.from({ length: Math.round(antal) }, (_, i) => f(i)).join('');
@@ -28,15 +28,13 @@ VARLD.lagg('afrika', {
       flackig: { n: 'Giraffmönstrad', klass: 'af-giraff', ton: [1.6, 1.15, .7] },
     },
     orig: {
-      vild: { n: 'Savannvild', klass: 'af-savann', bak: () => '<i class="af-gras"></i>', fram: () => '<i class="af-kant"><i class="af-gras fram"></i></i>' },
-      frusen: { n: 'Ökenfödd', klass: 'af-oken', ikoner: [['egen', SOL], ['egen', SOL]], bak: () => '<i class="af-karavan"></i>',
-        fram: (mini, slump) => '<i class="af-kant"><i class="af-dyn"></i>' + strö(mini ? 3 : 9, () => `<i class="af-korn" style="bottom:${slump(4, 24)}%;--b:${slump(8, 20)}px;--t:${slump(1.6, 3.2)}s;animation-delay:${-slump(0, 3)}s"></i>`) + '</i>' },
-      uraldrig: { n: 'Hieroglyf', klass: 'af-hieroglyf', ikoner: [['egen', OGA]], bak: () => '<i class="af-glod a"></i><i class="af-glod b"></i><i class="af-glod c"></i>' },
-      stormfodd: { n: 'Sandstormsfödd', klass: 'af-sandstorm', mork: true, fisk: ['en sandstormsfödd fisk', 'sandstormsfödda fiskar'], ikoner: [['egen', SOL]], bak: () => '<i class="af-sandmoln upp"></i><i class="af-sandmoln"></i>', fram: () => '<i class="af-svep"></i>' },
-      kunglig: { n: 'Farao', klass: 'af-farao', mork: true, ikoner: [['egen', OGA], ['egen', OGA], ['mynt']], fram: () => NEMES,
-        bak: (mini, slump) => '<i class="stralar2"></i>' + strö(mini ? 5 : 14, () => `<i class="af-stjarna" style="left:${slump(2, 97)}%;top:${slump(2, 46)}%;--t:${slump(1.6, 3)}s;animation-delay:${-slump(0, 3)}s"></i>`) },
+      vild: { n: 'Savannvild', klass: 'af-savann' },
+      frusen: { n: 'Ökenfödd', klass: 'af-oken', ikoner: [['egen', SOL], ['egen', SOL]] },
+      uraldrig: { n: 'Hieroglyf', klass: 'af-hieroglyf', ikoner: [['egen', OGA]] },
+      stormfodd: { n: 'Sandstormsfödd', klass: 'af-sandstorm', mork: true, fisk: ['en sandstormsfödd fisk', 'sandstormsfödda fiskar'], ikoner: [['egen', SOL]] },
+      kunglig: { n: 'Farao', klass: 'af-farao', mork: true, ikoner: [['egen', OGA], ['egen', OGA], ['mynt']], fram: () => NEMES },
     },
-    storlek: { kolossal: { n: 'Elefantstor', klass: 'af-elefant', bak: () => '<i class="af-elefant"></i>' } },
+    storlek: { kolossal: { n: 'Elefantstor', klass: 'af-elefant' } },
   },
   kuster: {
     // Kustområdena (kuster.js). hem = områdena där sorten är tre gånger så vanlig. De med vatten hör till en variant som har bytts ut

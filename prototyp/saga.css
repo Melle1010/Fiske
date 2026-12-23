@@ -1,6 +1,4 @@
-/* SAGOFISKAR (saga.js): midnattsblått med ett varmt ljus bakom fisken, samma färger på fångstkortet, i hinken, i akvariet och i indexet */
-.fv.orig-saga .fv-back{background:radial-gradient(ellipse at 50% 52%,#d9ccff 0,#8f7bf0 28%,#3d2f9c 58%,#17154f 92%)}
-.fv.orig-saga .stralar2{--sc:rgba(255,244,205,.3);animation-duration:26s}
+/* SAGOFISKAR (saga.js): samma midnattsblå färger som i bakgrunden (fiskbakgrund.js) på fångstkortet, i hinken, i akvariet och i indexet */
 .fv.orig-saga .fv-fish{filter:drop-shadow(0 6px 10px rgba(10,6,50,.55))}
 
 /* fångstkortet */

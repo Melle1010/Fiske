@@ -13,6 +13,7 @@ Designen är inte spikad än. Just nu finns en prototyp för att prova fiskarna,
 | `server/` | Servern (Cloudflare) som gör att spelare ser varandras båtar och samma guld- och diamantplatser. Se `server/LASMIG.md`. |
 | `kuster/` | Skärmbilder av kustområdena, se nedan. |
 | `dashboard/` | Melvins privata sida för att se och hantera spelare och bottar. Se `dashboard/LASMIG.md`. |
+| `bakgrunder/` | Programmen som bygger bakgrunderna bakom fiskarna i 3D, och bilder före och efter. Se `bakgrunder/LASMIG.md`. |
 | `byte/` | Fiskhandlaren: programmen som bygger honom och ståndet i 3D och tar bilderna till spelet, samt film och skärmbilder. Se "Fiskhandlaren". |
 | `fiskdesign/` | De allra första fiskdesignerna. |
 | `live/` | Skärmbilder på hur liveeventen ser ut. |
@@ -67,6 +68,10 @@ I ett nytt spel är nästan alla fiskar vanliga, och varje bättre spö och bete
 - **Priserna** i `utrustning.js` och `omraden.js` är satta så att allt är köpt efter ungefär 28 timmar i ett nytt spel. De får sänkas men inte höjas, så att det aldrig blir dyrare för dem som redan spelar.
 - Simulera: `node balans/simulera.js 40` (nytt spel) och `GAMMAL=1 node balans/simulera.js 40` (gammalt sparat spel). `OTUR=0` räknar utan hjälpen vid otur, `BORJAN='{"sallsynt":0.1}'` provar andra tal och `FIL=namn.json` sparar allt som spelarna fångade och köpte. Spelaren går till fiskhandlaren när det ligger tio fiskar i hinken och han har vilat klart; `BYTE=0` räknar utan honom och `BYTE=24 BYTE_ALLT=1` sparar alltid till en full hink.
 - Test: `node test/sallsynt.js`. Det provar också att spelet och simuleringen räknar lika. Film och bilder: `balans/bilder/`.
+
+### Bakgrunderna bakom fiskarna
+
+Varje ursprung, Galaktisk, sagofiskarna och de största fiskarna i de andra världarna har en egen bakgrund, byggd och fotograferad i 3D (`bakgrunder/LASMIG.md`). `prototyp/fiskbakgrund.js` har en rad per bakgrund och `prototyp/fiskbakgrund.css` det som rör sig: regn, blixtar, dimma, gnistor och djur. På fångstkortet är bilden 1020 × 618 med lagren var för sig, i hinken och akvariet är allt en enda liten bild (`mini.webp`), så att många kort inte kostar något.
 
 ## Båtens utseende
 

@@ -1,9 +1,11 @@
 // ================= DAGBOKEN: allt som har hänt för varje spelare =================
 // Spelet skriver ner det som händer (prototyp/dagbok.js) och skickar det hit. Servern lägger själv till när spelaren kom in och gick.
-// En rad: [tid, sort, uppgifter, pengar efteråt, fiskar i hinken, i akvariet, x, y]. Spelare 0 är bottarna.
+// En rad: [tid, sort, uppgifter, pengar efteråt, fiskar i hinken, i akvariet, x, y], och sist världens id om det inte hände i Norden (varldar.js).
+// Spelare 0 är bottarna, i alla världar.
 // Gratisnivån räknar varje skriven rad i databasen (100 000 per dygn), så händelserna ligger många i samma rad: ett block per spelare
 // fylls på tills det är fullt, och sedan börjar nästa. Kolumnen sorter säger vad som finns i blocket, så att en sökning kan hoppa över de andra.
 import { rentNamn } from './namn.js';
+import { finns } from './varldar.js';
 
 const PER_BLOCK = 150, TECKEN = 40000;      // så stort blir ett block
 const BLOCK = 400;                          // så många block sparas för varje spelare (ungefär 60 000 händelser)
@@ -11,7 +13,7 @@ const STORST = 2e9;                         // blir databasen större än så h�
 const LAS = 300;                            // så många block läses som mest för en fråga från dashboarden
 const SPELARE = 80;                         // loggen för alla visar dem som var inne senast
 
-const ord = x => typeof x === 'string' && /^[a-z0-9_-]{1,24}$/.test(x) ? x : '';
+const ord = x => typeof x === 'string' && /^[a-z0-9_-]{1,40}$/.test(x) ? x : '';
 const tal = (x, max = 1e15) => Number.isFinite(x) ? Math.round(Math.max(-max, Math.min(max, x)) * 1000) / 1000 : 0;
 // det som spelet har skrivit: bara tal, korta texter och listor, högst fyra nivåer
 function ren(x, djup = 4) {
@@ -25,7 +27,7 @@ function ren(x, djup = 4) {
 function tolka(r, nu) {
   if (!Array.isArray(r) || !Number.isFinite(r[0]) || !ord(r[1]) || !Array.isArray(r[2])) return null;
   const t = Math.round(r[0]), data = ren(r[2]);
-  return [t > 1.7e12 && t < nu + 864e5 ? t : nu, r[1], r[1] === 'namn' ? data.map(n => rentNamn(n)) : data, ...[3, 4, 5, 6, 7].map(i => Math.round(tal(r[i])))];
+  return [t > 1.7e12 && t < nu + 864e5 ? t : nu, r[1], r[1] === 'namn' ? data.map(n => rentNamn(n)) : data, ...[3, 4, 5, 6, 7].map(i => Math.round(tal(r[i]))), ...(finns(r[8]) && r[8] !== 'norden' ? [r[8]] : [])];
 }
 const nyckel = r => r[0] + r[1];              // tiden och sorten: så känns en rad igen
 const sorterna = rader => ',' + [...new Set(rader.map(r => r[1]))].join() + ',';

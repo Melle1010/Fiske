@@ -22,11 +22,19 @@ export const VARLDEN = HEMMA ? null : {
 };
 if (!HEMMA) for (const f of ['arter', 'karta', 'kustdata', 'varianter', 'bossar']) { const fil = new URL(`varldar/${VARLD}/${f}.js`, PROTOTYP); if (fs.existsSync(fil)) vm.runInNewContext(fs.readFileSync(fil, 'utf8'), { VARLD: VARLDEN, window: { VARLD: VARLDEN }, console }); }
 const OMRADEN = HEMMA ? null : VARLDEN.data.omraden;
-export const OMR = HEMMA ? ['hemsjon', 'skogstjarnen', 'storsjon', 'myrtjarnen', 'langsjon', 'fjallsjon', 'skargarden', 'havet'] : OMRADEN.map(o => o.id);   // samma ordning som i prototyp/karta.js
+export const OMR = HEMMA ? ['hemsjon', 'skogstjarnen', 'storsjon', 'myrtjarnen', 'langsjon', 'fjallsjon', 'skargarden', 'havet'] : Array.from(OMRADEN, o => o.id);   // samma ordning som i prototyp/karta.js
 export const START = HEMMA ? { x: 7000, y: 15600 } : VARLDEN.data.start;
 export const serverfil = namn => { const mapp = new URL(HEMMA ? '../src/' : `../src/varldar/${VARLD}/`, import.meta.url); if (MED_SERVER) fs.mkdirSync(mapp, { recursive: true }); return new URL(namn, mapp); };
 // Ett tal för varje område. I Norden den lista som har valts för hand, i de andra världarna räknas det ut ur hur många kustområden området har (kuster i karta.js, 1-3)
 export const perOmrade = (norden, [ett, tva, tre]) => HEMMA ? norden : OMRADEN.map(o => [ett, tva, tre][(o.kuster || 1) - 1]);
+
+// Testerna: finns världens karta än? Annars säger de det och slutar, för då finns inget att prova
+export function kravKarta() { for (const f of ['karta', 'kustdata']) if (!HEMMA && fs.readFileSync(new URL(`varldar/${VARLD}/${f}.js`, PROTOTYP), 'utf8').startsWith('// PLATSHÅLLARE')) { console.log(`${VARLD}: ${f}.js är platshållare än, så det finns inget att prova.`); process.exit(); } }
+
+// kör starta(x) för allt i listan, i högst så här många trådar åt gången. Ger svaren i samma ordning
+export async function iTradar(lista, starta, antal = +process.env.TRADAR || 4) {
+  const ut = []; let i = 0; await Promise.all(Array.from({ length: antal }, async () => { while (i < lista.length) { const k = i++; ut[k] = await new Promise((ja, nej) => starta(lista[k]).on('message', ja).on('error', nej)); } })); return ut;
+}
 
 // Bryggorna och skeppen i en annan värld, som spelet räknar dem (batHinder i prototyp/resa.js). SKEPPEN: strecken på kartan där inget annat får ligga
 const BRYGGOR = HEMMA ? [] : VARLDEN.data.bryggor.map(b => ({ ...b, sx: b.x + Math.cos(b.v) * 605, sy: b.y + Math.sin(b.v) * 605, c: Math.cos(b.v), s: Math.sin(b.v) }));
@@ -132,13 +140,14 @@ export function spelKuster(egna) {
   return { K: c.window.Kuster, KUSTDATA: c.window.KUSTDATA, GULDDATA: c.window.GULDDATA };
 }
 
-// Världens kustdata.js: kuster.mjs skriver kustdata och gulddata, bossar.mjs bossplatser. Det den andra har skrivit får ligga kvar
+// Världens kustdata.js: kuster.mjs skriver kustdata och gulddata, bossar.mjs bossplatser och kusttakt.mjs samtidigt. Det de andra har skrivit får ligga kvar
+const SAMTIDIGT = HEMMA ? null : VARLDEN.data.samtidigt;      // som det stod i filen: spelets kuster.js lägger in ett eget om det saknas
 export function skrivKustdata(nytt) {
-  const fil = new URL(`varldar/${VARLD}/kustdata.js`, PROTOTYP), tom = fs.readFileSync(fil, 'utf8').startsWith('// PLATSHÅLLARE'), d = { ...(tom ? {} : VARLDEN.data), ...nytt };
+  const fil = new URL(`varldar/${VARLD}/kustdata.js`, PROTOTYP), tom = fs.readFileSync(fil, 'utf8').startsWith('// PLATSHÅLLARE'), d = { ...(tom ? {} : VARLDEN.data), samtidigt: SAMTIDIGT, ...nytt };
   const lista = l => OMR.map(n => `  ${n}: [\n${((l || {})[n] || []).map(v => `    '${v}',`).join('\n')}\n  ],`).join('\n');
-  fs.writeFileSync(fil, `// Skapad av server/verktyg/kuster.mjs och bossar.mjs (--varld ${VARLD}), ändra inte för hand.
+  fs.writeFileSync(fil, `// Skapad av server/verktyg/kuster.mjs, kusttakt.mjs och bossar.mjs (--varld ${VARLD}), ändra inte för hand.
 // kustdata och gulddata: sträckor längs stränderna där kustområdena (kuster.js) och guld- och diamantplatserna (platser.js) kan dyka upp, som i ../../kustdata.js.
-// bossplatser: var bossarna kan vara i varje område (boss.js), x,y i hundratal världsenheter.
+// bossplatser: var bossarna kan vara i varje område (boss.js), x,y i hundratal världsenheter.${d.samtidigt ? '\n// samtidigt: så många kustområden kan finnas på en gång i varje område, så att man hittar dem ungefär lika ofta överallt (kuster.js).' : ''}
 VARLD.lagg('${VARLD}', {
 kustdata: {
 ${lista(d.kustdata)}
@@ -148,7 +157,7 @@ ${lista(d.gulddata)}
 },
 bossplatser: {
 ${OMR.map(n => `  ${n}: '${(d.bossplatser || {})[n] || ''}',`).join('\n')}
-},
+},${d.samtidigt ? `\nsamtidigt: { ${OMR.map(n => `${n}: ${d.samtidigt[n] || 1}`).join(', ')} },` : ''}
 });
 `);
   Object.assign(VARLDEN.data, nytt);

@@ -125,6 +125,12 @@ assert((await ge({ typ: 'pengar', antal: 5 }, [999])).fel); assert((await ge({ t
   l = await ge([1], 'gnollprov3', { typ: 'aterta' }); assert(!l.fel, l.fel); rapp({ tid: 5000, fore: [nu, 2] }); x = d(); assert.deepStrictEqual([x.fangster, x.rakn], [fore.fangster, fore.rakn], 'det gamla sammanräknade är tillbaka'); assert.deepStrictEqual(x.dagar.at(-1).slice(1, 3), [idag[1] + 60, idag[2] + 1], 'det gamla spelets tid räknas inte igen');
   rapp({ start: nu + 5, tid: 0, idx: [], nya: [] }); assert.deepStrictEqual(d().rakn, { fran: nu }, 'en ny återställning börjar också från noll'); rapp({ tid: 5000 }); R.fatt(1, ['gnollprov3'], nu); }
 
+// börja om från noll när man har varit i flera världar: allt försvinner på en gång, och allt kommer tillbaka
+{ const rapp = (o, varld) => R.rapport({ ...jag(1), kan: 16, ...o }, 'x', [1, 1], nu, varld), alla = () => { const x = R.detalj(1); return [x.varld, x.fiskar, x.andraVarldar.map(v => [v.varld, v.fiskar]).sort(), x.allaFiskar]; };
+  rapp({ idx: [['gadda', 7, 1, 1, 1]] }); rapp({ idx: [['na_gadda', 4, 1, 1, 1]] }, 'nordamerika'); rapp({ idx: [['am_piraya', 2, 1, 1, 1]] }, 'amazonas'); const fore = alla(); assert.deepStrictEqual(fore, ['amazonas', 2, [['nordamerika', 4], ['norden', 7]], 13]);
+  rapp({ start: nu + 9, tid: 0, level: 1, idx: [] }); assert.deepStrictEqual(alla(), ['norden', 0, [], 0], 'inget är kvar i någon värld'); rapp({ start: nu + 9, tid: 1, level: 1, idx: [['mort', 1, 1, 1, 1]] });
+  rapp({ idx: [['am_piraya', 2, 1, 1, 1]] }, 'amazonas'); assert.deepStrictEqual(alla(), fore, 'alla världar är tillbaka'); rapp({ start: nu + 9, tid: 1, level: 1, idx: [['mort', 1, 1, 1, 1]] }); assert.deepStrictEqual(alla(), ['norden', 1, [], 1]); rapp({}); assert.deepStrictEqual(alla()[2], [['amazonas', 2], ['nordamerika', 4]]); }
+
 // dölja, koppla bort, släppa in, ta bort ur registret
 await skotsel(v, { gor: 'doljspelare', nr: 1, pa: true }); assert(R.detalj(1).dold); await skotsel(v, { gor: 'doljspelare', nr: 1, pa: false }); assert(!R.detalj(1).dold);
 await skotsel(v, { gor: 'stangspelare', nr: 1, minuter: 60 }); assert.strictEqual(R.detalj(1).stangd, nu + 36e5); await skotsel(v, { gor: 'stangspelare', nr: 1, minuter: null }); assert(R.detalj(1).stangd > nu + 1e12);

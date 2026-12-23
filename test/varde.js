@@ -36,6 +36,16 @@ const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')
     await s.evaluate(() => document.querySelector('#lager [data-a=behall]').click()); assert.strictEqual(await s.evaluate(() => document.querySelector('.vd-lager').getAnimations().length), 0, 'ett tryck medan kortet flyger in tar inte bort högen');
     await s.waitForFunction(() => document.querySelector('#lager [data-a=behall]').onclick, null, { timeout: 5000 }); await tryck(s, 'behall'); assert.strictEqual(await s.evaluate(() => SPEL.S.hink.length), hink + 1); assert.strictEqual(await s.evaluate(() => document.querySelectorAll('[class*=vd-]').length), 0);
   }
+  { // telefonen ska orka: medan mynten faller ritas inte 3D-vyn bakom kortet om, och efteråt ritas den ungefär 20 gånger per sekund igen
+    const s = await oppna(), bakom = (nu, senast) => s.evaluate(([nu, senast]) => __bat.bakomKort(nu, senast), [nu, senast]);
+    assert.strictEqual(await s.evaluate(() => Varde.igang || SPEL.sprakar), false); await visa(s, { pris: 60000 }); await s.waitForFunction(() => Varde.igang);
+    await bakom(1000, 0); assert.strictEqual(await bakom(2000, 0), true, 'bakgrunden vilar medan mynten faller');
+    await slut(s, 60000); await s.waitForFunction(() => !Varde.igang && !SPEL.sprakar, null, { timeout: 15000 }); assert.deepStrictEqual([await bakom(3000, 0), await bakom(3000, 2990)], [false, true], 'och ritas igen när de ligger still');
+    assert(await s.evaluate(() => { const c = document.querySelector('.vd-regn'); return getComputedStyle(c).display === 'none' || c.getBoundingClientRect().height < innerHeight / 3; }), 'bilden över hela skärmen är borta när inget faller');
+    // skärmen vrids efteråt, och kortet stängs
+    await s.setViewportSize({ width: 760, height: 390 }); await s.waitForTimeout(300); assert.strictEqual(await s.evaluate(() => document.querySelector('.vd-regn').getBoundingClientRect().height), 390); await tryck(s, 'salj');
+    assert.strictEqual(await bakom(4000, 0), false, 'utan kort ritas allt som vanligt');
+  }
   { // mindre rörelse i telefonens inställningar: högen finns, men inget regn
     const s = await oppna({ reducedMotion: 'reduce' }); await visa(s, { pris: 3000 }); await slut(s, 3000); await s.waitForSelector('.vd-n3', { state: 'attached' });
     assert.strictEqual(await s.evaluate(() => { const c = document.querySelector('.vd-regn'); return c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some(x => x); }), false); await tryck(s, 'salj');

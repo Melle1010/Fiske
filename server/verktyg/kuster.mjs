@@ -1,22 +1,20 @@
 // Letar upp kuststräckor där kustområdena (../prototyp/kuster.js) och guld- och diamantplatserna (../prototyp/platser.js) kan dyka upp, och skriver
 // ../prototyp/kustdata.js och src/kustdata.js (servern).
 // Kör när kartan, sorterna eller tiderna i kuster.js har ändrats: node verktyg/kuster.mjs   och sedan node kusttest.mjs. Har sträckorna för guld och
-// diamant ändrats behövs också platser.mjs, platsvagar.mjs och platstest.mjs.
+// diamant ändrats behövs också platser.mjs, platsvagar.mjs och platstest.mjs. En annan värld: node verktyg/kuster.mjs --varld amazonas (se karta.mjs)
 // En sträcka är en mjuk linje längs stranden med vattnet på vänster sida (när man går framåt längs linjen är normalen (dy, -dx) ute i vattnet).
 import fs from 'node:fs';
-import vm from 'node:vm';
-import { strandfalt, omradesfalt, OMR, VE, KANT } from './karta.mjs';
+import { strandfalt, omradesfalt, sparrar, spelKuster, skrivKustdata, serverfil, perOmrade, OMR, FRAN, START, KANT, SKEPPEN, HEMMA, MED_SERVER } from './karta.mjs';
 const { bredd, hojd, strand, fritt } = strandfalt(), omrade = omradesfalt();
 
 //               Hemsjön, Skogstj., Storsjön, Myrtj., Långsjön, Fjällsjön, Skärgården, Havet
-const KUST = { antal: [10, 6, 12, 6, 10, 8, 12, 12], langd: [1500, 2500], isar: 900, prova: 3 };      // kustområdena: så många sträckor att välja mellan (om de får plats), hur långa de är, minsta avståndet mellan dem och var hur många punkter en ny provas
-const GULD = { antal: [14, 12, 20, 12, 17, 12, 16, 16], langd: [1200, 2100], isar: 800, prova: 1 };   // guld- och diamantplatserna har egna sträckor: fler och lite kortare, så att de inte alltid ligger på samma ställen
+const KUST = { antal: perOmrade([10, 6, 12, 6, 10, 8, 12, 12], [7, 10, 13]), langd: [1500, 2500], isar: 900, prova: 3 };      // kustområdena: så många sträckor att välja mellan (om de får plats), hur långa de är, minsta avståndet mellan dem och var hur många punkter en ny provas
+const GULD = { antal: perOmrade([14, 12, 20, 12, 17, 12, 16, 16], [12, 16, 20]), langd: [1200, 2100], isar: 800, prova: 1 };   // guld- och diamantplatserna har egna sträckor: fler och lite kortare, så att de inte alltid ligger på samma ställen
 const BRED = 520;                                  // så långt ut från stranden når området (samma som i kuster.js)
 const STEG = 100;                                  // avstånd mellan punkterna i linjen
 const EXTRA = 6;                                   // så många punkter till i varje ände, så att mönstren följer stranden även där området rundas av
-const FRAN = [0, 0, 0, 2, 2, 4, 2, 6];             // vilket område man åker genom för att komma dit (fran i prototyp/omraden.js)
 // bommarna och bojlinjen mellan områdena, som spelet räknar ut dem (UPPLASNING.sparrar i prototyp/omraden.js)
-const SPARRAR = [[4593, 12247, 5267, 12094], [9221, 13934, 10036, 14847], [14414, 16207, 15024, 16359], [11331, 7700, 12229, 7780], [7595, 4684, 8513, 3831], [20198, 11100, 20366, 13073], [28240, 60, 27760, 21860]];
+const SPARRAR = !HEMMA ? sparrar(strand, omrade).flatMap(s => s.bitar).concat(SKEPPEN) : [[4593, 12247, 5267, 12094], [9221, 13934, 10036, 14847], [14414, 16207, 15024, 16359], [11331, 7700, 12229, 7780], [7595, 4684, 8513, 3831], [20198, 11100, 20366, 13073], [28240, 60, 27760, 21860]];
 const FRITT_FRAN_SPARR = 800;
 
 let fro = 17; const slump = () => { fro = (fro * 48271) % 2147483647; return fro / 2147483647; };
@@ -48,13 +46,16 @@ for (const k of kurvor) {
 // Går det att åka båt dit från starten, bara genom områden som måste vara öppna?
 function nabart(o) {
   const ok = new Set([o]); for (let k = o; k; k = FRAN[k]) ok.add(FRAN[k]);
-  const r = 50, w = bredd / r, h = hojd / r, nar = new Uint8Array(w * h), ko = [Math.floor(15600 / r) * w + Math.floor(7000 / r)]; nar[ko[0]] = 1;
-  while (ko.length) { const i = ko.pop(), x = i % w, y = (i / w) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = x + dx, b = y + dy, j = b * w + a; if (a < 0 || b < 0 || a >= w || b >= h || nar[j]) continue; const wx = (a + .5) * r, wy = (b + .5) * r; if (fritt(wx, wy) < 60 || !ok.has(omrade(wx, wy))) continue; nar[j] = 1; ko.push(j); } }
+  const r = 50, w = bredd / r, h = hojd / r, nar = new Uint8Array(w * h), ko = [Math.floor(START.y / r) * w + Math.floor(START.x / r)]; nar[ko[0]] = 1;
+  while (ko.length) { const i = ko.pop(), x = i % w, y = (i / w) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = x + dx, b = y + dy, j = b * w + a; if (a < 0 || b < 0 || a >= w || b >= h || nar[j]) continue; const wx = (a + .5) * r, wy = (b + .5) * r; if (fritt(wx, wy) < (HEMMA ? 60 : KANT) || !ok.has(omrade(wx, wy))) continue; nar[j] = 1; ko.push(j); } }
   return (x, y) => nar[Math.floor(y / r) * w + Math.floor(x / r)];
 }
 
 const NAR = OMR.map((_, o) => nabart(o)), leta = ({ antal, langd, isar: minst, prova }) => OMR.map((namn, o) => {
-  const nar = NAR[o], kand = [];
+  const nar = NAR[o]; let kand = letaStrander(langd, .9, .72);
+  // trångt mellan öarna i en annan värld: kortare sträckor, och lite mindre öppet utanför
+  if (!HEMMA) for (const [k, bat, oppet] of [[.75, .88, .66], [.6, .85, .55]]) if (kand.length < antal[o] * 3) kand = kand.concat(letaStrander(langd.map(l => l * k), bat, oppet));
+  function letaStrander(langd, bat, oppet) { const kand = [];
   for (const k of kurvor) for (let i = 0; i < k.p.length; i += prova) {
     const n = Math.round((langd[0] + slump() * (langd[1] - langd[0])) / STEG), N = k.p.length; if (n + 2 * EXTRA + 4 > N || (!k.sluten && (i < EXTRA || i + n + EXTRA >= N))) continue;
     const p = Array.from({ length: n + 1 }, (_, j) => k.p[(i + j) % N]); let ok = 0, fel = false, ryms = 0;
@@ -66,9 +67,10 @@ const NAR = OMR.map((_, o) => nabart(o)), leta = ({ antal, langd, isar: minst, p
       ryms += Math.max(0, Math.min(1, (strand(...q(BRED * .8)) - 200) / 200));                                             // öppet vatten utanför, inte en smal vik
       if (Math.min(x, y, bredd - x, hojd - y) < 1500) fel = true;
     }
-    if (fel || ok < (n + 1) * .9 || ryms < (n + 1) * .72) continue;
+    if (fel || ok < (n + 1) * bat || ryms < (n + 1) * oppet) continue;
     kand.push({ p: Array.from({ length: n + 1 + 2 * EXTRA }, (_, j) => k.p[(i + j - EXTRA + N) % N]), mitt: p[n >> 1] });
   }
+  return kand; }
   // utspridda: så långt ifrån varandra som det går om alla ska få rum
   let val = []; for (let isar = 5000; val.length < antal[o] && isar >= minst; isar *= .88) for (let f = 0; f < 25 && val.length < antal[o]; f++) {
     const v = []; for (const q of kand.map(q => [slump(), q]).sort((a, b) => a[0] - b[0]).map(q => q[1])) if (v.length < antal[o] && v.every(a => avst(a.mitt, q.mitt) >= isar)) v.push(q); if (v.length > val.length) val = v;
@@ -79,7 +81,8 @@ const NAR = OMR.map((_, o) => nabart(o)), leta = ({ antal, langd, isar: minst, p
 });
 const ut = leta(KUST); console.log('Guld och diamant:'); const guld = leta(GULD);
 const lista = l => OMR.map((n, o) => `  ${n}: [\n${l[o].map(v => `    '${v}',`).join('\n')}\n  ],`).join('\n');
-fs.writeFileSync(new URL('../../prototyp/kustdata.js', import.meta.url), `// Skapad av server/verktyg/kuster.mjs, ändra inte för hand. Sträckor längs stränderna där kustområdena (kuster.js) kan dyka upp: x,y i tiotal
+if (!HEMMA) skrivKustdata({ kustdata: Object.fromEntries(OMR.map((n, o) => [n, ut[o]])), gulddata: Object.fromEntries(OMR.map((n, o) => [n, guld[o]])) });
+else fs.writeFileSync(new URL('../../prototyp/kustdata.js', import.meta.url), `// Skapad av server/verktyg/kuster.mjs, ändra inte för hand. Sträckor längs stränderna där kustområdena (kuster.js) kan dyka upp: x,y i tiotal
 // världsenheter, ${STEG} enheter mellan punkterna och vattnet till vänster. De ${EXTRA} första och sista punkterna är bara stranden bredvid, dit området inte når.
 window.KUSTDATA = {
 ${lista(ut)}
@@ -88,12 +91,12 @@ ${lista(ut)}
 window.GULDDATA = {
 ${lista(guld)}
 };
+if (window.VARLD && window.VARLD.data.kustdata) { window.KUSTDATA = window.VARLD.data.kustdata; window.GULDDATA = window.VARLD.data.gulddata; }      // en annan värld (varld.js)
 `);
 
 // Serverns del (src/kuster.js): sorterna och tiderna ur kuster.js, och för varje sträcka tre punkter ute i vattnet: ena änden, mitten och andra änden
-const c = { window: {}, performance: { now: () => 0 } }; vm.createContext(c); for (const f of ['kustdata.js', 'kuster.js']) vm.runInContext(fs.readFileSync(new URL('../../prototyp/' + f, import.meta.url), 'utf8'), c);
-const K = c.window.Kuster, punkter = (n, i) => { const S = K.stracka(n, i); return [-.7, 0, .7].map(d => K.punkt(S, S.mitt + S.halv * d, 280).slice(0, 2).map(t => Math.round(t / 10)).join()).join(' '); };
-fs.writeFileSync(new URL('../src/kustdata.js', import.meta.url), `// Skapad av verktyg/kuster.mjs, ändra inte för hand. Sorterna (namn, hur vanliga de är och områdena där de är tre gånger så vanliga) och tiderna i
+const { K } = spelKuster(), punkter = (n, i) => { const S = K.stracka(n, i); return [-.7, 0, .7].map(d => K.punkt(S, S.mitt + S.halv * d, 280).slice(0, 2).map(t => Math.round(t / 10)).join()).join(' '); };
+if (MED_SERVER) fs.writeFileSync(serverfil('kustdata.js'), `// Skapad av verktyg/kuster.mjs, ändra inte för hand. Sorterna (namn, hur vanliga de är och områdena där de är tre gånger så vanliga) och tiderna i
 // ../prototyp/kuster.js, och sträckorna i ../prototyp/kustdata.js: tre punkter ute i vattnet, den mittersta är mitten. x,y i tiotal världsenheter.
 export const SORTER = {
 ${Object.entries(K.SORTER).map(([id, x]) => `  ${id}: ['${x.namn}', ${x.vikt}${x.hem.map(h => `, '${h}'`).join('')}],`).join('\n')}

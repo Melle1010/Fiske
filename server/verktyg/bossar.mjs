@@ -1,10 +1,10 @@
 // Väljer var i varje område bossarna kan vara, och räknar ut hur bottarna tar sig dit. Skriver ../prototyp/bossplatser.js (spelet) och
 // src/bossdata.js (servern), så att spelarna och bottarna alltid menar samma ställe.
 // Kör när kartan har ändrats, efter rutter.mjs, och när BOSSAR i ../prototyp/boss.js har fått en ny boss: node verktyg/bossar.mjs
-// och sedan node bosstest.mjs
+// och sedan node bosstest.mjs. En annan värld: --varld amazonas (se karta.mjs). Har den inga rutter än väljs ställen som båten når, utan bottarnas vägar.
 import fs from 'node:fs';
-import { strandfalt, omradesfalt, OMR, KANT } from './karta.mjs';
-import { PLATSER } from '../src/rutter.js';
+import { strandfalt, omradesfalt, nabart, serverfil, skrivKustdata, OMR, KANT, HEMMA, MED_SERVER } from './karta.mjs';
+const PLATSER = HEMMA || fs.existsSync(serverfil('rutter.js')) ? (await import(serverfil('rutter.js'))).PLATSER : '';
 import { bossarna } from './spelets-bossar.mjs';
 const { bredd, hojd, strand, fritt } = strandfalt(), omrade = omradesfalt();
 const FLEST = 10;                                  // så många ställen att välja mellan i varje område
@@ -13,7 +13,7 @@ const KARTKANT = 2600;                             // inte närmare kartans kant
 const MED_VAG = 5;                                 // i de fem första områdena väljs bara ställen som bottarna kan åka till. I de tre sista valdes de innan
                                                    // bottarna kom dit och får ligga kvar. Tre av dem saknar väg, och till dem åker bottarna inte.
 const BREDD = 340, LANGST = 3500, VAGAR = 6;       // botten stannar högst BREDD från mitten (tillBoss i src/bottar.js)
-const nod = PLATSER.split(' ').map(t => { const [x, y, o] = t.split(',').map(Number); return [x * 5, y * 5, o]; });
+const nod = PLATSER.split(' ').filter(Boolean).map(t => { const [x, y, o] = t.split(',').map(Number); return [x * 5, y * 5, o]; });
 const avst = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const inne = (x, y, r, o) => [0, 1, 2, 3, 4, 5, 6, 7].every(k => omrade(x + Math.cos(k * .785) * r, y + Math.sin(k * .785) * r) === o);
 // går det att åka rakt från a till b, med mer rum ju närmare b man kommer? (samma som i platsvagar.mjs)
@@ -26,9 +26,16 @@ const vagar = (q, o) => nod.map((_, i) => i).filter(i => nod[i][2] === o && avst
 
 let fro = 5; const slump = () => { fro = (fro * 48271) % 2147483647; return fro / 2147483647; };
 const platser = OMR.map((namn, o) => {
-  const kand = [];
-  for (let y = KARTKANT; y <= hojd - KARTKANT; y += 100) for (let x = KARTKANT; x <= bredd - KARTKANT; x += 100) {
-    if (omrade(x, y) === o && strand(x, y) > OPPET && inne(x, y, OPPET, o) && (o >= MED_VAG || vagar([x, y], o).length)) kand.push([x, y]);
+  const nar = HEMMA ? null : nabart(o, fritt, omrade), kand = letaStallen(HEMMA ? OPPET : 520, true);
+  // trångt i en annan värld: nöj dig med lite mindre plats, och sist utan bottarnas vägar
+  if (!HEMMA) for (const [oppet, vag] of [[470, true], [420, true], [520, false], [470, false], [420, false]]) if (kand.length < 12) for (const q of letaStallen(oppet, vag)) if (!kand.some(k => k[0] === q[0] && k[1] === q[1])) kand.push(q);
+  function letaStallen(OPPET, vag) {
+    const kand = [];
+    for (let y = KARTKANT; y <= hojd - KARTKANT; y += 100) for (let x = KARTKANT; x <= bredd - KARTKANT; x += 100) {
+      if (omrade(x, y) !== o || !(strand(x, y) > OPPET) || !HEMMA && fritt(x, y) < OPPET || !inne(x, y, OPPET, o)) continue;
+      if (HEMMA ? o >= MED_VAG || vagar([x, y], o).length : nar[Math.floor(y / 50) * bredd / 50 + Math.floor(x / 50)] && (!vag || !nod.length || vagar([x, y], o).length)) kand.push([x, y]);
+    }
+    return kand;
   }
   // utspridda: så långt ifrån varandra som det går om alla ska få rum
   let val = [];
@@ -41,13 +48,16 @@ const platser = OMR.map((namn, o) => {
   return val;
 });
 const ord = p => p.map(q => q.map(v => v / 100).join()).join(' ');
-fs.writeFileSync(new URL('../../prototyp/bossplatser.js', import.meta.url), `// Skapad av server/verktyg/bossar.mjs, ändra inte för hand. Var bossarna kan vara i varje område (boss.js), x,y i hundratal världsenheter.
+if (!HEMMA) skrivKustdata({ bossplatser: Object.fromEntries(OMR.map((n, o) => [n, ord(platser[o])])) });
+else fs.writeFileSync(new URL('../../prototyp/bossplatser.js', import.meta.url), `// Skapad av server/verktyg/bossar.mjs, ändra inte för hand. Var bossarna kan vara i varje område (boss.js), x,y i hundratal världsenheter.
 window.BOSSPLATSER = {
 ${OMR.map((n, o) => `  ${n}: '${ord(platser[o])}',`).join('\n')}
 };
+if (window.VARLD && window.VARLD.data.bossplatser) window.BOSSPLATSER = window.VARLD.data.bossplatser;      // en annan värld (varld.js)
 `);
+if (!MED_SERVER) process.exit();
 const { BOSSAR, AUTO, SAGA, SAGOR } = bossarna();
-fs.writeFileSync(new URL('../src/bossdata.js', import.meta.url), `// Skapad av verktyg/bossar.mjs, ändra inte för hand. Bossarna och tiderna i ../prototyp/boss.js: id, namn och områdena där den kan dyka upp.
+fs.writeFileSync(serverfil('bossdata.js'), `// Skapad av verktyg/bossar.mjs, ändra inte för hand. Bossarna och tiderna i ../prototyp/boss.js: id, namn och områdena där den kan dyka upp.
 export const BOSSAR = [
 ${Object.values(BOSSAR).map(b => `  { id: '${b.id}', namn: '${b.namn}', omraden: ${JSON.stringify([b.omrade, ...b.fler]).replace(/"/g, "'").replace(/,/g, ', ')} },`).join('\n')}
 ];

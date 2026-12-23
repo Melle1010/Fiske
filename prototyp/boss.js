@@ -69,7 +69,7 @@ const AUTO = { var: 3, timmar: 1.5 };
 function autoNiva(pass) { const dag = Math.floor(pass / 8), i = pass % 8; return i === 3 + hash('niva' + dag) % 4 ? 3 : 1 + (i + dag) % 2; }
 function auto(t) {                             // raden som i live.json för passet som t ligger i, eller null när ingen boss är framme
   const pass = Math.floor(t / (AUTO.var * 3600e3)), start = pass * AUTO.var * 3600e3; if (t >= start + AUTO.timmar * 3600e3) return null;
-  const ids = Object.keys(BOSSAR), b = BOSSAR[ids[pass % ids.length]], O = [b.omrade, ...b.fler];
+  const ids = Object.keys(BOSSAR), b = BOSSAR[ids[(8 % ids.length ? pass : pass + Math.floor(pass / 8)) % ids.length]], O = [b.omrade, ...b.fler];      // går det jämnt upp med dygnets åtta pass börjar de om ett steg senare varje dag, annars kommer samma boss alltid samma tid
   return { typ: 'boss', boss: b.id, niva: autoNiva(pass), omrade: O[Math.floor(pass / ids.length) % O.length], start: new Date(start).toISOString(), timmar: AUTO.timmar };
 }
 // Sagofisken som boss: varje hel timme, dygnet runt, med 1 procents chans. Den är också samma för alla spelare, och går före alla andra

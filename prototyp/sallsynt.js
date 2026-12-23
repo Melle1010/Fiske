@@ -28,5 +28,12 @@ const otur = n => Math.min(OTUR.max, 1 + Math.max(0, (n || 0) - OTUR.fran) / OTU
 // ett spel där man inte har fångat något än är nytt
 function start(S) { if (!S.balans && !Object.keys(S.idx).length) S.balans = 2; }
 
-window.Sallsynt = { BORJAN, OTUR, framsteg, chans, otur, start, gammal: S => !S.balans };
+// En världs eget påhitt (varldar/<id>/twist.js) gör några arter vanligare en stund. Då blir de andra ovanligare, men de sällsynta (s, m och l) ska ha lika stor
+// chans som annars: ingen ska behöva vänta längre på dem för att hen fiskar där det händer något. lista = [{ r, p = vikten annars, f = påhittets faktor }].
+// Ger den minsta faktorn som en sällsynt art får ha
+function skydd(lista) {
+  let d = 1; for (let i = 0; i < 12; i++) { let p = 0, q = 0; for (const x of lista) if (!'sml'.includes(x.r) || x.f > d) { p += x.p; q += x.p * x.f; } const ny = p ? q / p : 1; if (Math.abs(ny - d) < 1e-9) break; d = ny; } return Math.max(1, d);
+}
+
+window.Sallsynt = { BORJAN, OTUR, framsteg, chans, otur, start, skydd, gammal: S => !S.balans };
 })();

@@ -205,9 +205,10 @@ function stang() { if (oppet) oppet.el.remove(); oppet = null; }
 function rita() {
   far = plats();
   const fest = synliga.filter(e => e.fest).length > 1, en = fest ? synliga.filter(e => !e.fest) : synliga, rum = far - fest, n = en.length > rum ? Math.max(0, rum - 1) : en.length, ny = Date.now() < visaNytt;
+  const viktig = e => (e.fran && ny ? 2 : 0) + (e.typ.boss ? 1 : 0), valda = [...en].sort((a, b) => viktig(b) - viktig(a)).slice(0, n);      // en boss göms inte bakom +2
   ikoner.innerHTML = (en.length > n && rum ? `<button class="live-ikon live-flera" data-live="" aria-label="Alla event just nu">+${en.length - n}</button>` : '')
     + (fest ? `<button class="live-ikon live-fest" data-live="" aria-label="${window.SCHEMA.EVENT.fest.namn}"><svg viewBox="0 0 80 80" aria-hidden="true">${FEST}</svg></button>` : '')
-    + [...en].sort((a, b) => ny ? !!b.fran - !!a.fran : 0).slice(0, n).map(e => `<button class="live-ikon live-${e.typ.klass}${e.fran && ny ? ' live-ny' : ''}" data-live="${e.id}" aria-label="${e.typ.namn}${e.typ.marke ? ': ' + e.typ.marke(e.procent) : ''}">${svg(e)}</button>`).join('');
+    + en.filter(e => valda.includes(e)).map(e => `<button class="live-ikon live-${e.typ.klass}${e.fran && ny ? ' live-ny' : ''}" data-live="${e.id}" aria-label="${e.typ.namn}${e.typ.marke ? ': ' + e.typ.marke(e.procent) : ''}">${svg(e)}</button>`).join('');
   document.body.classList.toggle('live-nytt', ny && !!ikoner.querySelector('.live-ny'));
   document.body.classList.toggle('live-turtid', LIVE.syns('tur'));
   if (oppet && (oppet.id === null ? synliga.length < 2 : !synliga.some(e => e.id === oppet.id))) stang(); else if (oppet && oppet.id === null) visaLista();
@@ -226,7 +227,7 @@ function oppna(id, innehall, tryck) {
 function visa(e) {
   oppna(e.id, `<div class="blad live-blad live-${e.typ.klass}" role="dialog" aria-label="${e.typ.namn}">${kryss}
     <div class="live-topp">${e.typ.topp || svg(e)}${e.typ.marke ? `<b>${e.typ.marke(e.procent)}</b>` : ''}</div>
-    ${e.fran || e.paket ? `<small class="live-varfran">${e.fran ? e.fran + ' lämnade det här till dig' : e.paket}</small>` : ''}<h3>${e.typ.namn}!</h3>
+    ${e.fran || e.paket ? `<small class="live-varfran">${e.fran ? 'Gåva från ' + e.fran : e.paket}</small>` : ''}<h3>${e.typ.namn}!</h3>
     <p>${e.typ.text(e.procent).replace(/ %/g, '\u00a0%')}</p>
     <div class="live-slut"><b>${kvartid(e)}</b></div>
     <button class="knapp ${e.typ.knappKlass}" data-a="ga"><span>${e.typ.knapp}</span></button></div>`, ev => {

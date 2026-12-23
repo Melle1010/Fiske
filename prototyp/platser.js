@@ -89,7 +89,7 @@ function guldrush(nu, B) {
     const r = S.slumpare(nyckel + o); let kvar = Math.max(RUSH.minst, Math.round(D[o].length * RUSH.andel));
     for (const str of S.blanda(D[o].map((_, i) => i), r)) {
       const typ = r() < RUSH.diamant ? 'diamant' : 'guld', antal = FANGSTER[0] + Math.floor(r() * (FANGSTER[1] - FANGSTER[0] + 1)), id = `r${nyckel}-${o}-${str}`, tagen = minne.tagna[id], St = K.stracka(o, str, true);
-      if (!kvar) break; if (ringar.some(q => (q.slut !== 0 || K.innanfor(q, B.bat.x, B.bat.y) > 0) && K.krockar(q.S, St))) continue; kvar--;      // slut 0 = på väg bort, men aldrig medan båten ligger där
+      if (!kvar) break; if (ringar.some(q => (q.slut !== 0 || K.innanfor(q, B.bat.x, B.bat.y) > 0) && K.krockar(q.S, St)) || K.nu.some(q => K.krockar(q.S, St))) continue; kvar--;      // slut 0 = på väg bort, men aldrig medan båten ligger där
       if (!tagen || tagen[0] > 0) lagg(typ, o, str, { id, rush: true, delad: true, kvar: tagen ? tagen[0] : antal, borjad: !!tagen, slut: Math.min(e.slut, e.start + (omg + 1) * RUSH.byt), mot: tagen && Number.isFinite(tagen[2]) ? tagen[2] : undefined });
     }
   }

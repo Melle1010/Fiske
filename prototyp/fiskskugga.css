@@ -1,0 +1,19 @@
+/* LJUSET OCH SKUGGAN BAKOM FISKEN: lyfter fisken från bakgrunden på korten (fiskbild i app.js). Melvin valde strålkastaren och den mjuka skuggan tillsammans (PR 55).
+   Skuggan är fiskens egen form (--img som mask), suddig och ritad en gång. Suddet ligger på <i>, aldrig på det som rör sig (.fv-skugga>div följer fisken när den andas eller svävar),
+   så telefonen flyttar en färdig bild. --sb = hur stor skuggan är: halv på de små korten. */
+.fv-skugga{position:absolute;inset:0;z-index:1;display:flex;align-items:center;justify-content:center;pointer-events:none;border-radius:20px;--sb:1;transition:opacity .3s}
+.fv.mini .fv-skugga{--sb:.5}
+.fv-skugga>div{position:relative;width:86%;height:86%;transform:scale(var(--s,1))}
+.fv-skugga i{position:absolute;inset:0;opacity:var(--o)}
+.fv-skugga i::before{content:"";position:absolute;inset:0;background:var(--f);-webkit-mask:var(--img) center/contain no-repeat;mask:var(--img) center/contain no-repeat}
+:is(.storlek-astronomisk,.storlek-galaktisk) .fv-skugga>div{animation:andas 2.4s ease-in-out infinite}
+.orig-spoklik .fv-skugga>div{opacity:.6;animation:sva 3s ease-in-out infinite}
+.look-kristall .fv-skugga i{opacity:calc(var(--o)*.6)}      /* man ser rakt igenom kristallen */
+.fv-back:not([style])~.fv-skugga{opacity:.45}      /* utan bild bakom (en vanlig fisk): bara en antydan på det släta kortet */
+.bs-fisk .fv-skugga{display:none}      /* hos fiskhandlaren ligger fisken inte på en bild */
+
+/* strålkastaren: ett mjukt ljus på bilden bakom fisken, och bildens kanter är lite mörkare */
+.fv-back[style]~.fv-skugga{background:radial-gradient(ellipse 54% 46% at 50% 50%,rgba(255,252,235,.85),rgba(255,252,235,.55) 45%,rgba(255,252,235,.18) 75%,transparent),radial-gradient(ellipse 74% 74% at 50% 50%,transparent 50%,rgba(4,12,24,.55))}
+/* skuggan: en stor suddig och en liten tätare, tätt bakom och lite under fisken */
+.fv-skugga i{--f:#04101c;--o:.85;filter:blur(calc(10px*var(--sb)));transform:translateY(calc(8px*var(--sb)))}
+.fv-skugga i+i{--o:.55;filter:blur(calc(3px*var(--sb)));transform:translateY(calc(3px*var(--sb)))}

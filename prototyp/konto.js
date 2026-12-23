@@ -202,7 +202,7 @@ addEventListener('fiske-annat', () => pausa('fonster'));
   if (forr && !document.hidden) pausa(forr[0], forr[1]); else { if (!document.hidden) minFonster(); if (FINNS) oppna(vill); }
 }
 // det som händer i spelet (dagbok.js)
-const TYST = new Set(['start', 'lager', 'flik', 'borta', 'tillbaka', 'event', 'fel', 'lucka', 'laddarom', 'grafik', 'miss', 'avbrot', 'konto']), STORT = new Set(['kop', 'kort', 'biljett', 'gava', 'byte', 'saljalla', 'level', 'pokal', 'varldspokal', 'varld', 'boss', 'haj', 'handlare', 'batsak', 'utseende']);
+const TYST = new Set(['start', 'lager', 'flik', 'borta', 'tillbaka', 'event', 'fel', 'lucka', 'laddarom', 'grafik', 'miss', 'avbrot', 'konto', 'akvhelt']), STORT = new Set(['kop', 'kort', 'biljett', 'gava', 'byte', 'saljalla', 'level', 'pokal', 'varldspokal', 'varld', 'boss', 'haj', 'handlare', 'batsak', 'utseende']);
 function hant(sort) { if (TYST.has(sort)) return; hande = true; if (STORT.has(sort)) viktigt = true; }
 let dold = document.hidden ? nuS() : 0;
 if (FINNS) {

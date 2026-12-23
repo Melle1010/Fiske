@@ -25,6 +25,10 @@
 .bd-rutor{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:min-content;gap:9px;padding:2px 3px 12px;scrollbar-width:none}
 .bd-rutor::-webkit-scrollbar{display:none}
 .bd-rutor.bd-farg{grid-template-columns:repeat(4,minmax(0,1fr))}
+/* världens namn över dess saker, när man har varit i flera världar */
+.bd-varld{grid-column:1/-1;display:flex;justify-content:space-between;align-items:baseline;margin:0;padding:7px 4px 0;color:var(--ink);font-size:17px;font-weight:900;line-height:1.1}
+.bd-varld:first-child{padding-top:0}
+.bd-varld span{color:var(--ink2);font-size:14px;font-weight:800}
 .bd-rutor button{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 4px 7px;border:3px solid transparent;border-radius:20px;background:#fff;box-shadow:0 3px 0 var(--kant);color:var(--ink);font-size:15px;font-weight:800;line-height:1.12;cursor:pointer}
 .bd-rutor button:active{transform:translateY(3px);box-shadow:none}
 .bd-rutor button.vald{border-color:var(--gron);background:#f1f9f3;box-shadow:0 3px 0 #b9dcc4}
@@ -40,6 +44,8 @@ i.bd-farg{width:48px;height:48px;border-radius:50%;background:radial-gradient(ci
 i.bd-farg:has(img){background:none;box-shadow:none;width:100%;display:flex;align-items:center;justify-content:center}
 i.bd-farg.metall{background:linear-gradient(125deg,rgba(255,255,255,.95) 8%,transparent 30%,rgba(60,40,10,.32) 50%,rgba(255,255,255,.75) 66%,rgba(60,40,10,.25) 92%),var(--f)}
 i.bd-farg.yta1{background:radial-gradient(circle at 34% 28%,#fff,transparent 42%),conic-gradient(from 40deg,#ffd9ec,#d8e6ff,#d6fff0,#fff6d2,#ffd9ec)}
+i.bd-farg.yta4{background:radial-gradient(circle at 34% 26%,rgba(255,255,255,.75),transparent 30%),conic-gradient(from 60deg,#2b3a44,#5b4a6e,#2f5f5c,#1d232c,#64506a,#2b3a44)}
+i.bd-farg.yta3{background:radial-gradient(circle at 34% 26%,rgba(255,255,255,.7),transparent 32%),linear-gradient(130deg,#06164a 6%,#0d4fd8 34%,#3fc4ff 54%,#1257e0 72%,#081a58)}
 i.bd-farg.yta2{background:radial-gradient(circle at 34% 26%,rgba(255,255,255,.6),transparent 34%),linear-gradient(130deg,#0b2a4a 8%,#12c78a 38%,#0c5a70 55%,#7a35d0 80%,#0b1c4a)}
 .bd-rutor .last{background:#eef2f6;color:var(--ink2);box-shadow:0 3px 0 #d5dde6}
 .bd-rutor .last .bd-bild>:not(.bd-las){filter:saturate(.7);opacity:.55}

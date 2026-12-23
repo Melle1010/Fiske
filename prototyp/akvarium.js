@@ -80,13 +80,23 @@ function bredd(f) {
 }
 // Fiskarna simmar i 3D (akvarietank.js), och bara när tanken syns på skärmen. Tanken byggs första gången man öppnar fliken.
 let T = null, senast = 0, synlig = false, simmar = false, mattHar = '';
+let lan = null, ram = null;                      // helskärmen (akvarievila.js) lånar duken: lan(dt) ger rutan som tanken fyller i den här bilden, eller null när den är tillbaka
 function byggSim() {
   if (!T) { if (!synlig) return; T = window.Akvarietank.starta(duk); if (!T) return; mata(); }
-  const w = tank.clientWidth, k = Math.max(.66, Math.min(1.2, w / 440, tank.clientHeight / 330)); T.fiskar(lista().map(f => ({ f, langd: Math.min(w * .56, bredd(f) * k) })));      // lite mindre fiskar i en liten tank
+  const w = tank.clientWidth, k = Math.max(.66, Math.min(1.2, w / 440, tank.clientHeight / 330)) * (ram ? ram.fisk : 1); T.fiskar(lista().map(f => ({ f, langd: Math.min((ram ? ram.b : w) * .56, bredd(f) * k) })));      // lite mindre fiskar i en liten tank
+}
+function lana(steg) {
+  lan = steg; if (visad) { visad.el.remove(); visad = null; }
+  if (!simmar) { simmar = true; requestAnimationFrame(simma); }      // har man rullat förbi tanken sover slingan
+}
+function lanad(dt) {                             // en bild medan duken är utlånad
+  const ny = lan(dt); if (ny === ram) return; ram = ny;
+  if (ram) { T.matt(ram.b, ram.h, devicePixelRatio || 1, ram); T.blick(0); } else { lan = null; mattHar = ''; mata(); rulla(); }
+  byggSim();
 }
 function mata() {                                // måtten läses bara när de ändras (att läsa dem varje bild är dyrt)
   const b = tank.clientWidth, h = tank.clientHeight, m = `${b} ${h} ${devicePixelRatio}`;
-  if (!T || !b || !h || m === mattHar) return; mattHar = m; T.matt(b, h, devicePixelRatio || 1);
+  if (!T || lan || !b || !h || m === mattHar) return; mattHar = m; T.matt(b, h, devicePixelRatio || 1);
 }
 new IntersectionObserver(l => {
   synlig = l[l.length - 1].isIntersecting; if (synlig && !simmar) { simmar = true; requestAnimationFrame(simma); }      // slingan sover när tanken inte syns
@@ -94,10 +104,10 @@ new IntersectionObserver(l => {
 }).observe(tank);
 addEventListener('resize', () => { if (synlig) { mata(); byggSim(); } });
 // när man rullar ser man tanken lite mer uppifrån eller nerifrån
-const rulla = () => { if (T) T.blick((document.body.scrollTop || document.documentElement.scrollTop) * .55); };
+const rulla = () => { if (T && !lan) T.blick((document.body.scrollTop || document.documentElement.scrollTop) * .55); };
 addEventListener('scroll', e => { if (synlig && (e.target === document || e.target === document.body)) rulla(); }, { capture: true, passive: true });
 function simma(t) {
-  simmar = synlig; if (!synlig) return;
+  simmar = synlig || !!lan; if (!simmar) return;
   requestAnimationFrame(simma);
   const dt = Math.min(.05, (t - senast) / 1000 || 0); senast = t;
   if (T && !stilla) bild(t / 1000, dt);
@@ -110,6 +120,7 @@ function rummet() {
 }
 let stilla = false, visad = null;                // stilla = för filmning och prov: då ritas bilderna med Akvarium.bild(t, dt)
 function bild(t, dt) {
+  if (lan) lanad(dt);
   T.rita(t, dt);
   if (visad) { const p = T.var(visad.uid); if (p) visad.el.style.transform = `translate(${Math.max(visad.b / 2 + 6, Math.min(tank.clientWidth - visad.b / 2 - 6, p.x))}px,${Math.max(44, p.y - p.h / 2 - 6)}px)`; }
 }
@@ -122,7 +133,7 @@ tank.addEventListener('click', e => {
 
 // ---------- pengar över tid ----------
 function mynt(belopp) {
-  const L = lista(); if (!vy.classList.contains('aktiv') || !L.length || !T || !synlig) return;
+  const L = lista(); if (!vy.classList.contains('aktiv') || !L.length || !T || !synlig || lan) return;      // inga texter i helskärm
   const p = T.var(L[(Math.random() * L.length) | 0].uid); if (!p) return;
   const d = document.createElement('div');
   d.className = 'akv-plus'; d.textContent = '+' + belopp + ' kr';
@@ -203,6 +214,6 @@ listor.forEach(l => { [...l.children].forEach(k => syns.observe(k)); nyaKort.obs
 const lager = document.getElementById('lager');
 new MutationObserver(() => { const over = !!lager.querySelector('.skym'); listor.forEach(l => l.classList.toggle('vilar', over)); }).observe(lager, { childList: true });
 
-window.Akvarium = { rita, slumpad, dyrast, ta, antal: () => lista().length, PLATSER, RANTA, bild, get tank() { return T; }, set stilla(v) { stilla = v; } };
+window.Akvarium = { rita, slumpad, dyrast, ta, antal: () => lista().length, PLATSER, RANTA, bild, lana, get tank() { return T; }, set stilla(v) { stilla = v; } };
 rita();
 })();

@@ -96,13 +96,14 @@ const regnbonus = S => { if (handelse(S).regn) return 1 + REGN; const m = S.t / 
 
 // sakerna till båtens utseende (batstil.js). Den som spelar köper en sak när den kostar högst en femtedel av nästa uppgradering, eller när allt annat är köpt.
 // BATSAK=0 räknar utan dem, och BATSAK=timmar spelar vidare så länge
-vm.runInContext(P('batstil.js'), ctx);
-const BATSTIL = process.env.BATSAK === '0' || VARLD ? null : ctx.window.BATSTIL, VIDARE = +process.env.BATSAK || 0;
-const BATSAKER = BATSTIL ? Object.entries(BATSTIL.LISTOR).flatMap(([typ, l]) => l.filter(x => x.krav).map(x => ({ id: typ + '-' + x.id, namn: x.namn, krav: x.krav }))) : [];
+// Varje annan värld har egna saker (batvarldar.js), och de räknas när VARLD är satt
+vm.runInContext(P('batvarldar.js'), ctx); vm.runInContext(P('batstil.js'), ctx);
+const BATSTIL = process.env.BATSAK === '0' ? null : ctx.window.BATSTIL, VIDARE = +process.env.BATSAK || 0;
+const BATSAKER = BATSTIL ? Object.entries(BATSTIL.LISTOR).flatMap(([typ, l]) => l.filter(x => x.krav && (x.varld || '') === VARLD).map(x => ({ id: typ + '-' + x.id, namn: x.namn, krav: x.krav, text: BATSTIL.sakText(x) }))) : [];
 const siffror = S => ({
   antal: S.fangade, arter: S.arter.size, vikt: S.vikt, kg: S.kg, level: niva(S), mott: id => S.mott[id] || 0, kuster: Object.keys(S.mott).filter(k => k.startsWith('kust-')).length, fisk: id => S.perArt[id] || 0, saga: id => S.sagoarter[id] || 0,
   med: (typ, id) => (S.med[typ + id] || new Set()).size, omrade: id => S.omr.has(id), sjo: id => { const l = K.OMRADEN.find(o => o.id === id).lista; return [l.filter(x => S.arter.has(x.id)).length, l.length]; },
-  pokaler: () => [Object.keys(S.pokaler).length, K.OMRADEN.length], allt: () => [S.klart === undefined ? 0 : 1, 1],
+  pokaler: () => [Object.keys(S.pokaler).length, K.OMRADEN.length], allt: () => [S.klart === undefined ? 0 : 1, 1], varld: () => [S.arter.size, ARTER.length],
 });
 function batsaker(S, nasta) {
   if (S.batN === S.batsaker.length) return; const D = siffror(S);
@@ -316,6 +317,6 @@ if (process.env.EV) {
 if (VIDARE) {
   const mitt = id => { const t = res.map(x => x.batTid[id] ?? Infinity).sort((a, b) => a - b); return [t[N >> 1], t[N / 5 | 0], t[N * 4 / 5 | 0]]; }, h = x => x === Infinity ? '  >' + VIDARE : x.toFixed(1).padStart(6);
   console.log('\nSakerna till båten, timmar (hälften har saken, den snabba femtedelen, den långsamma):');
-  for (const [x, t] of BATSAKER.map(x => [x, mitt(x.id)]).sort((a, b) => a[1][0] - b[1][0])) console.log(...t.map(h), '', x.id.padEnd(24), BATSTIL.kravtext(x.krav), x.krav[0] === 'kop' && x.krav[2] ? x.krav[1] : '');
+  for (const [x, t] of BATSAKER.map(x => [x, mitt(x.id)]).sort((a, b) => a[1][0] - b[1][0])) console.log(...t.map(h), '', x.id.padEnd(24), x.text, x.krav[0] === 'kop' && x.krav[2] ? x.krav[1] : '');
   console.log('Antal saker efter', [.5, 1, 2, 5, 10, 20, 30, 50, 100, 200, 300, 500].filter(t => t <= VIDARE).map(t => `${t} h: ${(res.reduce((s, x) => s + Object.values(x.batTid).filter(v => v <= t).length, 0) / N).toFixed(0)}`).join(', '), 'av', BATSAKER.length);
 }

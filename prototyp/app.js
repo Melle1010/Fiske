@@ -320,7 +320,14 @@ function rollCatch(omrade, spo, bete, plats) {
   const omId = typeof omrade === 'string' ? omrade : om && om.id;
   f.pris = Math.round(f.pris * pokalbonus());
   if (omId) f.omrade = omId;
+  if (kommande && vald.kg > 0 && vald.pris > 0) { f.kg = vald.kg; f.pris = vald.pris; exakta.set(f, vald.pris); }
   return f;
+}
+// Melvin har bestämt exakt vad fisken på kroken är värd (gavor.js). Regnet och Lyckopriserna läggs på efter kastet (bat.js), så här får den tillbaka sitt
+// värde. Bonusen syns ändå på kortet som på alla andra fiskar, för värdet utan den blir lägre i samma mån.
+const exakta = new WeakMap();
+function exaktVarde(fiskar) {
+  for (const f of fiskar) { const v = exakta.get(f); if (!v || f.pris === v) continue; for (const k of ['regn', 'lycka']) if (f[k] > 0) f[k] = Math.max(1, Math.round(f[k] * v / f.pris)); f.pris = v; }
 }
 // hur många fiskar som nappar på en gång: spöets fler = { max, chans }. Varje extra fisk kommer med chansen,
 // så oftast blir det en, ibland två, och bara sällan ända upp till max.
@@ -1161,7 +1168,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape') { const s = [...docum
 
 // ================= ÖPPET FÖR ANDRA FILER (bat.js m.fl.) =================
 window.Fiske = {
-  rollCatch, bossFisk, sagoFisk, vantetid, antalFiskar, OMRADEN, SPON, BETEN,
+  rollCatch, exaktVarde, bossFisk, sagoFisk, vantetid, antalFiskar, OMRADEN, SPON, BETEN,
   // området där båten är: från kartan (karta.js) om den finns, annars null = alla arter
   omradeVid: (x, y) => { if (!window.arterVid) return null; const o = window.omradeVid ? window.omradeVid(x, y) || {} : {}; return { id: o.id || null, varde: o.varde || 1, lista: window.arterVid(x, y) }; },
   // spö och bete köps i Butik-fliken (utrustning.js, butik.js); utan den: S.spo / S.bete

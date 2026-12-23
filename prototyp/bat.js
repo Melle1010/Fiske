@@ -491,6 +491,7 @@ function hugg() {               // spelaren trycker när det nappar
       .map(x => ({ f: x, n: F.niva(x) })).sort((a, b) => a.n - b.n || a.f.pris - b.f.pris);   // bästa fisken sist
     if (window.Lycka) window.Lycka.ge(fiske.fangster.map(x => x.f));                    // liveeventet Lyckopriser
     if (window.Regnbonus) window.Regnbonus.ge(fiske.fangster.map(x => x.f), fiske.kast);
+    F.exaktVarde(fiske.fangster.map(x => x.f));                                        // en fisk från dashboarden med bestämt värde är värd precis det
     F.S.torka = (F.S.torka || 0) + 1;                                                 // ett kast till utan en ny art, blir 0 igen när det är en (registrera i app.js)
     fiske.fangst = fiske.fangster[fiske.fangster.length - 1].f;
     if (window.Platser && window.Platser.fangat) window.Platser.fangat(fiske.plats);   // guld-/diamantplatsen räcker till 2–7 fångster
@@ -921,6 +922,7 @@ function ritaOverlay(t) {
   if (window.LIV) window.LIV.over(ctx, t, window.__bat);      // måsarna och molnens skuggor
   if (window.VADER) window.VADER.rita(ctx, t, window.__bat);      // regnet
   if (window.BATSTIL) window.BATSTIL.ritaLjus(ctx, t);   // lyktor och ljusslingor på båtarna när det är mörkt
+  if (window.RESA) window.RESA.ritaVart(ctx);      // vykortet som visar vart skeppet går (resa.js)
 }
 
 // ---------------- vägen dit båten är på väg: en tunn diskret linje och en punkt vid målet ----------------

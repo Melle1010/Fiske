@@ -142,7 +142,7 @@ export class Register {
     return p;
   }
   // gåvorna som väntar, som spelarens version av spelet förstår och som inte hör till en annan värld än den hen är i
-  attGe(p) { return p.admin.gavor.filter(g => [null, p.kort.varld || 'norden'].includes(gavansVarld(g)) && !(Math.max(arSaga(g.boss) ? 10 : g.niva ? 6 : g.boss ? 4 : 0, g.haj === 'guld' ? 7 : 0, NEGATIVA.includes(g.event) ? 8 : NYA_EVENT[g.event] || 0, NYARE[g.typ] || (g.antal && g.typ === 'fisk' ? 2 : 0)) > (p.kort.kan || 0))); }
+  attGe(p) { return p.admin.gavor.filter(g => [null, p.kort.varld || 'norden'].includes(gavansVarld(g)) && !(Math.max(arSaga(g.boss) ? 10 : g.niva ? 6 : g.boss ? 4 : 0, g.haj === 'guld' ? 7 : 0, g.typ === 'nasta' && g.pris ? 18 : 0, NEGATIVA.includes(g.event) ? 8 : NYA_EVENT[g.event] || 0, NYARE[g.typ] || (g.antal && g.typ === 'fisk' ? 2 : 0)) > (p.kort.kan || 0))); }
   // spelet har tagit emot gåvor
   fatt(nr, ids, nu) {
     const p = this.hamta(nr); if (!p || !Array.isArray(ids)) return;
@@ -274,7 +274,8 @@ function gavan(g, krav) {
     case 'omrade': krav(ord(g.omrade), 'Välj ett område.'); return { typ: 'omrade', omrade: g.omrade };
     case 'fisk': case 'nasta': {
       krav(ord(g.sp) && ord(g.storlek) && ord(g.look) && ord(g.orig), 'Välj en fisk.'); const antal = g.antal === undefined ? 1 : n(g.antal, 1, 50, 'Skriv ett antal mellan 1 och 50.');
-      return { typ: g.typ, sp: g.sp, storlek: g.storlek, look: g.look, orig: g.orig, ...(antal > 1 && { antal }) };
+      const exakt = g.typ === 'nasta' && (g.kg !== undefined || g.pris !== undefined); krav(!exakt || [g.kg, g.pris].every(x => Number.isFinite(x) && x > 0), 'Skriv både vikt och värde.');      // exakt den fisken på kroken, annars slumpas vikten och värdet
+      return { typ: g.typ, sp: g.sp, storlek: g.storlek, look: g.look, orig: g.orig, ...(exakt && { kg: tal(g.kg, 1e9), pris: Math.max(1, hel(g.pris, 1e12)) }), ...(antal > 1 && { antal }) };
     }
     case 'event': { const { typ, ...e } = event(g, krav); return { typ: 'event', event: typ, ...e }; }
     case 'haj': krav(['vit', 'mork', 'guld', 'ingen'].includes(g.haj), 'Välj en haj.'); return { typ: 'haj', haj: g.haj };      // nästa kast blir en haj (prototyp/haj.js). ingen = ångra

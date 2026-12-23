@@ -232,6 +232,9 @@ Spelet talar om vad det klarar (`kan` i `{ jag }`, `KAN` i `../prototyp/gavor.js
 ligger kvar tills spelaren har laddat om till en nyare. Kommer det en ny sorts gåva: höj `KAN` och lägg till sorten i `NYARE`.
 Regn till en enda spelare kräver 13, Sagofiske 14, Guldrush och Lyckopriser 17 (`NYA_EVENT`), en boss till en enda spelare 4, en boss med nivå 6 och en sagofisk som boss 10 (`attGe`).
 
+`nasta` lägger en fisk på kroken till nästa kast. Med `kg` och `pris` (båda eller ingen, `KAN` 18) är det exakt den fisken, och värdet blir precis det
+även i regn och under liveevent. Utan dem slumpas vikten och värdet när den nappar. `ater` ger i stället en exakt fisk direkt i hinken eller akvariet.
+
 **Liveevent för alla** ligger i `val.event` och skickas till alla spel när de ansluter och när något ändras:
 `{ event: [[id, typ, procent, visa 1/0, börjar om (s), slutar om (s) eller null, {boss, niva, omrade}]] }` (det sista bara för bossar). Listan ersätter den förra. Tiderna är sekunder från nu, eftersom
 telefonernas klockor går olika. Sorterna och högsta styrkan står i `EVENT` i `src/register.js` och ska vara desamma som i `../prototyp/live.js`.

@@ -56,10 +56,11 @@ function kop(v) {
 // ---------------- kortet ----------------
 let kort = null, vid = null, visat = 0, senast = '', pavag = null;      // pavag = skeppet som man har tryckt på och är på väg till
 const bild = v => `img/varldar/${v.id}/kort.webp`;
+const batsaker = id => { const L = window.BATSTIL ? window.BATSTIL.LISTOR : {}; return Object.values(L).flat().filter(x => x.varld === id).length; };      // världens egna saker till båten (batvarldar.js)
 const krav = (ok, text) => `<div class="omr-krav ${ok ? 'ok' : ''}"><i aria-hidden="true"></i><span>${text}</span></div>`;
 function biljettDel(v) {
   const [n, m] = oppna(), a = antalArter(), p = S().pengar, okO = n >= m, okA = a >= v.biljett.arter, okP = p >= v.biljett.kr;
-  return `<div class="omr-sjo"><div class="omr-bild resa-bild" style="background-image:url(${bild(v)})"><b>${esc(v.namn)}</b><span>${v.arter} nya arter, och allt börjar om från början</span></div></div>
+  return `<div class="omr-sjo"><div class="omr-bild resa-bild" style="background-image:url(${bild(v)})"><b>${esc(v.namn)}</b><span>${v.arter} nya arter${batsaker(v.id) ? ` och ${batsaker(v.id)} nya saker till båten. Allt` : ', och allt'} börjar om från början</span></div></div>
     <div class="omr-kop"><div class="omr-kraven">${krav(okO, okO ? 'Alla områden' : `${n} av ${m} områden`)}${krav(okA, okA ? `${v.biljett.arter} arter` : `${a} av ${v.biljett.arter} arter`)}</div>
     ${okP ? `<button class="knapp gron" data-kop="${v.id}" ${okO && okA ? '' : 'disabled'}><span>Köp biljett ${kr(v.biljett.kr)}</span></button>`
       : `<div class="spar"><i style="width:${(p / v.biljett.kr * 100).toFixed(1)}%"></i><b>${Math.floor(p).toLocaleString('sv-SE')} av ${kr(v.biljett.kr)}</b></div>`}</div>`;
@@ -204,7 +205,7 @@ function framme() {
 }
 function valkommen(namn) {
   const f = document.createElement('div'); f.className = 'omr-fest resa-fest'; f.setAttribute('role', 'status');
-  f.innerHTML = `<div class="omr-fest-kort"><div class="omr-bild resa-bild" style="background-image:url(${bild(V.nu)})"></div><p class="omr-liten">Välkommen till</p><h2>${esc(namn)}</h2><p>Här finns ${V.nu.arter} nya arter att fånga. Tryck på skeppet när du vill åka hem.</p><button class="knapp gron"><span>Nu fiskar vi!</span></button></div>`;
+  f.innerHTML = `<div class="omr-fest-kort"><div class="omr-bild resa-bild" style="background-image:url(${bild(V.nu)})"></div><p class="omr-liten">Välkommen till</p><h2>${esc(namn)}</h2><p>Här finns ${V.nu.arter} nya arter att fånga${batsaker(V.id) ? ` och ${batsaker(V.id)} nya saker till båten att låsa upp` : ''}. Tryck på skeppet när du vill åka hem.</p><button class="knapp gron"><span>Nu fiskar vi!</span></button></div>`;
   const bort = () => { f.classList.add('borta'); setTimeout(() => f.remove(), 400); }; f.querySelector('button').onclick = bort; scen.appendChild(f);
   if (window.LJUD) [392, 523, 659, 784].forEach((x, i) => window.LJUD.not(x, .05 + i * .15, i === 3 ? 1.1 : .35, .15));
 }

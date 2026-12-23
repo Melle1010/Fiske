@@ -28,7 +28,7 @@ Designen är inte spikad än. Just nu finns en prototyp för att prova fiskarna,
 | `knappbyte/` | Film och bild på hur Kasta, Vänta och den gula fiskknappen går över i varandra. |
 | `pengahog/` | Film och skärmbilder på pengahögen som visar vad en fisk är värd. |
 | `balans/` | Simuleringen som räknar ut speltiden och hur ofta man får sällsynta fiskar (`simulera.js`), samt film och bilder på den nya balansen, se "Från början till slut". |
-| `akvarium/` | Programmet som gör sakerna i akvariet (`rita_tank.py`, körs i Blender): växterna, stenarna, roten, skattkistan, filtret, sanden och bänken. Bilderna ligger i `prototyp/img/tank/`. Film och skärmbilder på akvariet. Se "Akvariet". |
+| `akvarium/` | Programmet som gör sakerna i akvariet (`rita_tank.py`, körs i Blender): växterna, stenarna, roten, skattkistan, filtret, sanden och bänken. Bilderna ligger i `prototyp/img/tank/`. Film och skärmbilder på akvariet, och filmen på helskärmen (`helskarm.mp4`). Se "Akvariet". |
 | `faglar/` | Programmet som bygger svanen, svanungen och måsen i 3D och tar bilderna av dem till kartan, se "Väder och liv på sjön". |
 | `butik/` | 3D-modellerna av betena (`beten.js`) och skriptet som tar deras bilder till butiken (`bilder.cjs`), samt skärmbilder. |
 
@@ -71,7 +71,7 @@ I ett nytt spel är nästan alla fiskar vanliga, och varje bättre spö och bete
 
 ## Båtens utseende
 
-I Butik, under Båtar, designar man sin båt i 3D med färger, mönster, flaggor, troféer och prylar (`prototyp/batstil.js`). De 64 sakerna låses upp genom att spela, och några köps. Inget gör båten bättre. Allt om det står i `batdesign/LASMIG.md`. Test: `node test/batstil.js`.
+I Butik, under Båtar, designar man sin båt i 3D med färger, mönster, flaggor, troféer och prylar (`prototyp/batstil.js`). Sakerna låses upp genom att spela, och några köps: 64 i Norden, och ungefär 30 nya i varje annan värld (`prototyp/batvarldar.js`), som låses upp av det man gör där. Inget gör båten bättre. Allt om det står i `batdesign/LASMIG.md`. Test: `node test/batvarldar.js` och `node test/batstil.js`.
 
 ## Pokaler för hela samlingar
 
@@ -462,6 +462,10 @@ Fliken Akvarium visar ett glasakvarium med lampa som står på en bänk i ek. Fi
 - Lampan, glaset, bänken och skylten är vanlig css (`prototyp/akvarium.css`). Bänken går från kant till kant (`--kv` och `--kh`). På natten i spelet blir rummet mörkt och akvariet lyser upp väggen (`--natt`).
 - Saknar telefonen WebGL ritas en enklare tank med samma saker (`enkel()`). Slänger telefonen grafikminnet byggs allt upp igen.
 - Nya saker i tanken: lägg till en funktion i `SAK` i `akvarium/rita_tank.py`, kör den, och klistra in tabellen den skriver ut i `SAKER`. Ställ ut saken i `PLATS`.
+- **Helskärm när man vilar** (`prototyp/akvarievila.js`): har man inte rört något på 15 sekunder (`EFTER`) växer akvariet ut över hela skärmen, som en levande bakgrund. Minsta tryck, klick, rullning eller tangent tar en tillbaka, och det första trycket trycker aldrig på något under. Att bara röra musen räknas inte: det nollställer inte de 15 sekunderna, avbryter inte vägen in och tar en inte ur helskärmen. Pekaren syns då i två sekunder (`MUS`) och göms sedan igen. Det händer inte med tomt akvarium eller medan ett kort är öppet, och kommer ett kort upp går akvariet tillbaka av sig självt.
+  - Duken flyttas till ett lager över skärmen (`#akvVila`), och varje bild säger `steg()` vilken ruta tanken ska fylla. `matt()` i `akvarietank.js` ställer då om vattnet och växterna efter den, så att fiskarna simmar vidare hela vägen. Växter som bara får plats i en bred tank växer upp ur sanden.
+  - Skärmen hålls tänd (Wake Lock) i högst två timmar (`VAKEN`), sedan får telefonen slockna som vanligt.
+  - Loggen skriver hur länge det var framme (`akvhelt`). Prova direkt i konsolen: `AkvarieVila.starta()`. Test: `node test/akvarievila.js`.
 - `node test/akvarium.js` provar fiskarna, trycken, alla skärmstorlekar, natten, tanken utan WebGL och att inget ritas när man är i en annan flik. Prova själv i konsolen: `Akvarium.tank.prov`.
 
 ## Prestanda

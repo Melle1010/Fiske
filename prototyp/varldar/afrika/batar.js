@@ -109,7 +109,7 @@ VARLD.lagg('afrika', { batar: [
     text: 'Går ut när alla andra går hem. Inget väder biter på den.',
     bygg: { farg: 0xe85a1c, list: [[9, 61], [5, 62.6], [2, 63], [-1, 62], [-4, 60], [-7, 56]], listFarg: 0x3c434b, listMatt: 1, lack: { rough: .3, coat: .9 }, sida: 'tub', monster: '#ffffff', form: { smal: [.02, .4], bak: [.01, .04], fram: [.05, .36] },
       malning(x, W, H) { x.fillStyle = '#e85a1c'; x.fillRect(0, 0, W, H); x.fillStyle = '#3c434b'; x.fillRect(0, 0, W, H * .56); x.fillStyle = '#f4f6f6'; x.fillRect(0, H * .24, W, H * .05); x.fillStyle = '#17325c'; for (const u of [.6, .645]) { x.beginPath(); x.moveTo(W * u, H * .56); x.lineTo(W * (u + .03), H * .56); x.lineTo(W * (u + .01), H); x.lineTo(W * (u - .02), H); x.fill(); } },
-      plats: { trofe: [[1.4, .02, .5], [-1.8, .3, .3], [-1.8, -.3, .2]], fyr: [-1.8, .0], fika: [.36, -.36], hav: [.5, .36, -.04, .15], livboj: .745, flagga: .93, blommor: .68, burk: .7, ankare: .6 },
+      plats: { trofe: [[1.4, .02, .5], [-1.8, .3, .3], [-1.8, -.3, .2]], fyr: [-1.8, .0], fika: [.36, -.36], hav: [.5, .36, -.04, .15], livboj: .745, sida: 11, flagga: .93, blommor: .68, burk: .7, ankare: .6 },
       delar(D) {
         const vit = D.mat('malat', 0xf2f4f4), orange = D.mat('farg', 0xe85a1c), svart = D.mat('malat', 0x20242a), stal = D.mat('metall'), gra = D.mat('duk', 0x343a42), bla = D.mat('lampa', 0x3f8cff), lampa = D.mat('lampa', 0xfff4d4), rep = D.mat('rep', 0xf0efe8);
         for (const z of [-25, 25]) { const m = D.motor({ l: 62, b: 40, x: -208, h: 54, kapa: 0x1a1d22, metall: .1 }, z); m.children[m.children.length - 1].visible = m.children[m.children.length - 2].visible = false; } D.lada(-212, -202, 44, 74, -46, 46, svart, 2);

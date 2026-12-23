@@ -31,7 +31,7 @@ Fält som bara de här båtarna har:
 | `styr: [x, y]` | Var gubben är medan motorbåten åker, till exempel vid ratten. |
 | `inne` | Han står i styrhytten eller under taket medan båten åker, så då ritas han inte. |
 | `ljus` (i `bygg`) | Båtens egna lampor på natten, utöver dem man köper. |
-| `plats` (i `bygg`) | Var troféer, flagga och prylar står. Ett tal är en plats på relingen (0 = mitt bak, .5 = fören), `[x, z]` är meter från mitten och ställs på det som finns där. |
+| `plats` (i `bygg`) | Var troféer, flagga och prylar står. Ett tal är en plats på relingen (0 = mitt bak, .5 = fören), `[x, z]` är meter från mitten och ställs på det som finns där. `toft` och `sida` behövs bara om en sak från en annan värld hamnar fel, se `batdesign/LASMIG.md`. |
 | `inneMetall`, `yta` (i `bygg`) | Hur mycket metall insidan har, och originalfärgens yta när den är guld. |
 
 Gubben sitter alltid på samma ställe när han fiskar (x = -9 cm, tittar åt höger), så där behöver varje båt en bänk, och inget högt på höger sida framför honom.

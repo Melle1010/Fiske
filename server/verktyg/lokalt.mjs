@@ -32,7 +32,7 @@ export async function server({ somna = false, start = Date.parse('2026-12-23T12:
   // allt som objektet gör. Det väntas in av lugn(), och tiden som det tar räknas
   const gor = (o, fn) => { const p = (async () => { await o.klar; const t = performance.now(); try { return await fn(o.jag); } finally { o.kostar.ms += performance.now() - t; } })(); igang.add(p); const bort = () => igang.delete(p); p.then(bort, bort); return p; };
   const lugn = async () => { for (let i = 0; i < 3 || igang.size; i++) { await Promise.allSettled([...igang]); await new Promise(r => setImmediate(r)); } if (somna) for (const o of objekt.values()) if (![...klockor.values()].some(k => k.o === o)) o.jag = null; };
-  const vakna = o => { if (o.jag) return; o.kostar.vaknat++; o.klar = null; const ctx = o.ctx; nuvarande = o; o.jag = new Varld(ctx, env); };
+  const vakna = o => { if (o.jag) return; o.kostar.vaknat++; o.klar = null; const ctx = o.ctx; nuvarande = o; o.jag = new (o.namn === 'alla' ? Konton : Varld)(ctx, env); };      // 'alla' = kontona (konton.js)
   let nuvarande = null;      // objektet som kör just nu, för klockorna
   globalThis.setTimeout = (fn, ms = 0, ...v) => { const k = { nu: nu + ms, fn: () => fn(...v), o: nuvarande, fran: nu }; klockor.set(++nr, k); return nr; };
   const slack = k => { if (k.o) k.o.kostar.klocka.push([k.fran, Math.min(nu, k.nu)]); };
@@ -61,9 +61,9 @@ export async function server({ somna = false, start = Date.parse('2026-12-23T12:
   }
   const kor = (o, fn) => { vakna(o); return gor(o, jag => { nuvarande = o; return fn(jag); }); };
   const kopia = x => x === undefined ? undefined : structuredClone(x);
-  const env = { VARLD: { getByName(namn) { const o = hitta(namn); return new Proxy({}, { get: (_, m) => m === 'then' ? undefined : (...v) => { o.kostar.anrop++; const fran = nuvarande; return kor(o, jag => m === 'fetch' ? jag.fetch(...v) : jag[m](...kopia(v))).then(r => { nuvarande = fran; return m === 'fetch' ? r : kopia(r); }); } }); } } };
+  const rum = { getByName(namn) { const o = hitta(namn); return new Proxy({}, { get: (_, m) => m === 'then' ? undefined : (...v) => { o.kostar.anrop++; const fran = nuvarande; return kor(o, jag => m === 'fetch' ? jag.fetch(...v) : jag[m](...kopia(v))).then(r => { nuvarande = fran; return m === 'fetch' ? r : kopia(r); }); } }); } }, env = { VARLD: rum, KONTON: rum };
   if (!tyst) { riktigt.fel = console.error; console.error = (...x) => { if (!/ExperimentalWarning|trace-warnings/.test(x[0])) fel.push(x[0]); riktigt.fel(...x); }; }
-  const { default: worker, Varld, Skotsel } = await import('../src/index.js');
+  const { default: worker, Varld, Skotsel, Konton } = await import('../src/index.js');
 
   const S = {
     objekt, fel, get nu() { return nu; }, lugn,
@@ -92,6 +92,8 @@ export async function server({ somna = false, start = Date.parse('2026-12-23T12:
     },
     // ett kommando från dashboarden, som genom arbetsflödet Skotsel
     async dashboard(k) { const f = nuvarande; const r = await new Skotsel({}, env).run({ payload: k }, { do: (n, o, fn) => fn() }); nuvarande = f; await lugn(); return JSON.parse(JSON.stringify(r)); },
+    // ett anrop från spelet till kontona, som POST /konto
+    async konto(k, ip = '10.0.0.1') { const f = nuvarande, r = await env.KONTON.getByName('alla').svara(k, ip); nuvarande = f; await lugn(); return r; },
     lage: () => Object.fromEntries([...objekt.values()].map(o => [o.namn, { kv: Object.fromEntries(o.kv), larm: o.larm, tabeller: o.db.prepare("SELECT sql, name AS namn FROM sqlite_schema WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").all().map(t => ({ ...t, rader: o.db.prepare('SELECT * FROM ' + t.namn).all() })) }])),
     // var ett objekt är i minnet (null om det sover)
     varld: id => (objekt.get(id === 'norden' ? 'varld-1' : 'varld-' + id) || {}),

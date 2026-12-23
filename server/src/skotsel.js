@@ -320,6 +320,18 @@ function spelarna(v, k, nu) {
   return true;
 }
 
+// ---------------- kontona (konton.js) ----------------
+//            { gor: 'kontolosen', konto, salt, varv, nyckel }        nytt lösenord. Sidan räknar om det till en nyckel, så lösenordet skickas aldrig
+//            { gor: 'kontout' | 'kontobort', konto }                 loggar ut överallt, eller tar bort kontot med sitt sparade spel
+//            { gor: 'kontokopia', konto, kopia }                     lägger tillbaka en säkerhetskopia av spelet
+const KONTON = ['kontolosen', 'kontout', 'kontobort', 'kontokopia'], konton = v => v.env && v.env.KONTON ? v.env.KONTON.getByName('alla', { locationHint: 'weur' }) : null;
+// Ger Melvin en spelare ett nytt namn loggar spelaren in med det sedan. Då får ingen annan ha det. Ger alltid true, eller ett fel
+async function namnetLedigt(v, k) {
+  const g = k.gor === 'ge' && [k.gava, ...(Array.isArray(k.gavor) ? k.gavor : [])].find(g => g && g.typ === 'namn' && typeof g.namn === 'string'), K = g && konton(v); if (!K || !v.reg) return true;
+  for (const nr of Array.isArray(k.nr) ? k.nr.slice(0, 200) : []) krav(await K.ledigt(g.namn, v.reg.hemligt(nr)), 'En annan spelare har redan det namnet.');
+  return true;
+}
+
 // Kommandona som gäller en världs egna bottar och platser. De görs i världens eget objekt.
 const VARLDENS = ['bott', 'nybott', 'tabort', 'aterstall', 'bottgrupp', 'bottoriginal', 'bottin', 'bottut', 'bottflytta', 'nyplats', 'tabortplats', 'nykust', 'tabortkust'];
 // I objektet för en annan värld än Norden: gör kommandot där och berättar hur det blev { fel?, logg?, lage }. k = null: bara titta
@@ -339,8 +351,9 @@ export async function skotsel(v, k) {
     krav(k && typeof k === 'object', 'Okänt kommando.');
     krav(!v.utanVal || k.gor === 'lage', 'Servern kunde inte läsa inställningarna. Försök igen om en stund.');
     krav(!varld || dar, 'Välj en värld.');
-    if (dar && VARLDENS.includes(k.gor)) { krav(svar, 'Den världen svarar inte just nu. Försök igen om en stund.'); if (svar.logg && v.reg) v.reg.logga(`${VARLDAR[varld].namn}: ${svar.logg}`, null, nu); }
-    else if (!spelarna(v, k, nu)) {
+    if (KONTON.includes(k.gor)) { const K = konton(v), r = K ? await K.skotsel(k) : { fel: 'Kontona svarar inte just nu. Försök igen om en stund.' }; krav(!r.fel, r.fel); if (v.reg) v.reg.logga(r.logg, v.reg.nrFor(r.id) || null, nu); }
+    else if (dar && VARLDENS.includes(k.gor)) { krav(svar, 'Den världen svarar inte just nu. Försök igen om en stund.'); if (svar.logg && v.reg) v.reg.logga(`${VARLDAR[varld].namn}: ${svar.logg}`, null, nu); }
+    else if (!(await namnetLedigt(v, k)) || !spelarna(v, k, nu)) {
       const nytt = gor(v, k, nu);
       if (nytt) { await v.taIBruk(nytt, k.gor === 'stang' ? k.id : null, nu); if (nytt.logg && v.reg) v.reg.logga(nytt.logg, null, nu); }
     }
@@ -353,6 +366,13 @@ export async function skotsel(v, k) {
     if (vad.handelser) ut.handelser = v.reg.handelserna(vad.handelser);
     if (vad.lager) ut.lager = v.reg.dagbok.vid(vad.lager.nr, vad.lager.t) || { nr: vad.lager.nr, t: vad.lager.t, saknas: true };
     if (vad.logg) ut.logg = v.reg.logg();
+    // kontona (konton.js): alla med de senaste inloggningarna, säkerhetskopiorna av ett, och kontot för spelaren som visas
+    const K = vad.konton || vad.kopior || ut.spelaren ? konton(v) : null, utan = l => l.map(({ meta, ...a }) => { const { id, ...m } = meta || {}; return { ...a, meta: meta ? m : null, spelare: v.reg.nrFor(id) }; });
+    if (K) try {
+      if (vad.konton) { const o = await K.oversikt(); ut.konton = { konton: utan(o.konton), historik: o.historik }; }
+      if (vad.kopior) ut.kopior = { konto: vad.kopior, rader: utan(await K.kopiorna(vad.kopior)) };
+      if (ut.spelaren) ut.spelaren.konto = utan((await K.oversikt(v.reg.hemligt(vad.nr))).konton)[0] || null;
+    } catch (e) { console.error(e); }
     if (vad.statistik) ut.statistik = v.reg.statistik();
   }
   return ut;

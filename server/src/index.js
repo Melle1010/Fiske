@@ -15,6 +15,8 @@
 //
 // Guld- och diamantplatserna (platser.js) är samma för alla och räknas ut ur klockan, så de sparas inte heller.
 //
+// Kontona, alltså inloggningen och det sparade spelet, har ett eget objekt och en egen adress (/konto), se konton.js.
+//
 // Tio bottar (bottar.js) åker och fiskar i varje värld där minst en riktig spelare är inne. De räknas inte som spelare och kostar inga anrop.
 //
 // Meddelanden (JSON):
@@ -51,6 +53,8 @@ import { finns as bossFinns } from './bossar.js';
 import { Register, bossdel, STIL } from './register.js';
 import { skotsel, iVarlden, spelarnaNu, tomt, utanBorttagna, visatNamn, natet, arStangd, stada, gemensamt, eventI, EGET } from './skotsel.js';
 
+export { Konton } from './konton.js';
+
 const TILLATNA = ['https://melle1010.github.io'];
 const LOKALT = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
 const MAX_SPELARE = 500, MAX_PER_IP = 20;
@@ -71,6 +75,7 @@ const HAR = { locationHint: 'weur' };      // västra Europa, nära spelarna (an
 export default {
   async fetch(req, env) {
     const url = new URL(req.url), origin = req.headers.get('Origin') || '', varld = url.searchParams.get('varld') ?? 'norden';
+    if (url.pathname === '/konto') return konto(req, env, origin);
     if (url.pathname !== '/v1') return new Response('Fiske online', { headers: { 'content-type': 'text/plain; charset=utf-8' } });
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('WebSocket behövs', { status: 426 });
     if (!TILLATNA.includes(origin) && !LOKALT.test(origin)) return new Response('Nej', { status: 403 });
@@ -78,6 +83,16 @@ export default {
     return env.VARLD.getByName(objekt(varld), HAR).fetch(req);
   },
 };
+
+// Inloggningen och det sparade spelet (konton.js). Spelet skickar JSON som vanlig text, för då behöver webbläsaren inte fråga om lov först
+async function konto(req, env, origin) {
+  if (!TILLATNA.includes(origin) && !LOKALT.test(origin)) return new Response('Nej', { status: 403 });
+  const huvud = { 'access-control-allow-origin': origin, vary: 'Origin', 'cache-control': 'no-store', 'content-type': 'application/json; charset=utf-8' };
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...huvud, 'access-control-allow-methods': 'POST', 'access-control-allow-headers': 'content-type' } });
+  if (req.method !== 'POST') return new Response('{"fel":"okänt"}', { status: 405, headers: huvud });
+  let k = null; try { const text = await req.text(); if (text.length < 2e6) k = JSON.parse(text); } catch (e) {}
+  return new Response(JSON.stringify(await env.KONTON.getByName('alla', HAR).svara(k, req.headers.get('CF-Connecting-IP') || '')), { headers: huvud });
+}
 
 // Vägen in för Melvins dashboard, se skotsel.js. Går bara att starta från hans Cloudflare-konto.
 export class Skotsel extends WorkflowEntrypoint {

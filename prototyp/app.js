@@ -1187,7 +1187,7 @@ const tryckt = visa => e => {
 };
 $('#idxGrid').onclick = tryckt(visaArt); $('#idxSaga').onclick = tryckt(visaSaga);
 $('#idxVarldar').onclick = e => { const b = e.target.closest('button'); if (!b) return; const id = b.dataset.varld; if (id === idxVarld && hamtade[id] !== false) return; if (hamtade[id] === false) delete hamtade[id]; idxVarld = id; ritaIndex(); };
-addEventListener('keydown', e => { if (e.key === 'Escape') { const s = [...document.querySelectorAll('#lager .skym')].pop(); if (s && s.querySelector('.blad')) s.remove(); } });
+addEventListener('keydown', e => { if (e.key === 'Escape') { const s = [...document.querySelectorAll('#lager .skym')].pop(); if (s && s.querySelector('.blad') && !s.querySelector('.konto')) s.remove(); } });      // inte inloggningen (konto.js)
 
 // ================= ÖPPET FÖR ANDRA FILER (bat.js m.fl.) =================
 window.Fiske = {

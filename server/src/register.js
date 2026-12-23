@@ -72,6 +72,9 @@ export class Register {
     this.sql.exec('INSERT INTO logg (t, spelare, text) VALUES (?, ?, ?)', nu, spelare, text);
     this.sql.exec('DELETE FROM logg WHERE nr <= (SELECT MAX(nr) FROM logg) - ?', LOGG);
   }
+  // spelarens hemliga nummer, och tvärtom. Bara till kontona (konton.js), det får aldrig följa med till dashboarden
+  hemligt(nr) { const [r] = this.alla('SELECT id FROM spelare WHERE nr = ?', nr); return r ? r.id : null; }
+  nrFor(id) { const [r] = id ? this.alla('SELECT nr FROM spelare WHERE id = ?', id) : []; return r ? r.nr : 0; }
   glom(nr) { this.inne.delete(nr); this.dagbok.glom(nr); this.sql.exec('DELETE FROM logg WHERE spelare = ?', nr); this.sql.exec('DELETE FROM varldar WHERE nr = ?', nr); this.sql.exec('DELETE FROM spelare WHERE nr = ?', nr); }
 
   // Spelaren har åkt till en annan värld: det från den gamla läggs undan, och det som låg undan från den nya blir det som nya siffror jämförs med.

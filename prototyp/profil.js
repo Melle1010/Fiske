@@ -74,6 +74,7 @@ function visa() {
     <div class="prog-rad"><span>Level ${l}</span><span>${procent} %</span></div>
     <div class="prog"><i style="width:${procent}%"></i></div>
     <div class="idx-stat">${ruta('Speltid', tidText(p.tid))}${ruta('Började spela', new Date(p.start).toLocaleDateString('sv-SE', { day: 'numeric', month: 'short', year: 'numeric' }).replace('.', ''))}${ruta('Områden', `${oppna} av ${alla}`)}${ruta('Båt', window.utrustning ? window.utrustning.bat().namn : 'Träeka')}</div>
+    ${window.KONTO && window.KONTO.inloggad ? '<button class="knapp liten profil-konto" type="button"><span>Konto</span></button>' : ''}
   </div>`;
   const topp = el.querySelector('.profil-topp');
   const visaNamn = () => {
@@ -87,11 +88,15 @@ function visa() {
       if (px < 18) h.style.whiteSpace = 'normal';   // bara extremt breda namn (WWWW…): då får det bli två rader
     }
   };
-  // ett tomt namn sparas aldrig: då behåller man det man hade
-  const sparaNamn = () => {
-    const falt = topp.querySelector('input'); if (!falt) return;
-    const namn = stada(falt.value);
-    if (namn && namn !== p.namn) { if (window.Dagbok) window.Dagbok.skriv('namn', p.namn, namn); p.namn = namn; window.SPEL.spara(); }
+  // ett tomt namn sparas aldrig: då behåller man det man hade. Har man ett konto är det också namnet man loggar in med, och då får ingen annan ha det (konto.js)
+  const sparaNamn = async () => {
+    const falt = topp.querySelector('input'); if (!falt || falt.disabled) return;
+    let namn = stada(falt.value);
+    if (namn && namn !== p.namn) {
+      falt.disabled = true; const svar = window.KONTO ? await window.KONTO.bytNamn(namn) : { namn };
+      if (svar.fel) { falt.disabled = false; topp.querySelector('small').textContent = svar.fel; topp.querySelector('small').classList.add('fel'); return; }
+      namn = svar.namn; if (window.Dagbok) window.Dagbok.skriv('namn', p.namn, namn); p.namn = namn; window.SPEL.spara();
+    }
     visaNamn();
   };
   const andra = () => {
@@ -103,7 +108,7 @@ function visa() {
   const stang = () => { sparaNamn(); el.remove(); };   // stänger man mitt i sparas det man skrivit
   document.getElementById('lager').appendChild(el);
   visaNamn();
-  el.querySelector('.stang').onclick = stang;
+  el.querySelector('.stang').onclick = stang; const konto = el.querySelector('.profil-konto'); if (konto) konto.onclick = () => { stang(); window.KONTO.kontot(); };
   el.addEventListener('click', e => { if (e.target === el) stang(); });
 }
 document.getElementById('idxProfil').addEventListener('click', visa);

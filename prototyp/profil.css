@@ -8,6 +8,9 @@
 /* fältet måste gå att markera, annars kan man inte skriva i det på iPhone */
 .profil-topp input{-webkit-user-select:text;user-select:text;display:block;width:calc(100% - 68px);height:56px;margin-bottom:14px;padding:0 14px;border:3px solid #7a3fb0;border-radius:18px;background:#fff;color:#3d1d5c;font:900 24px 'Nunito',system-ui,sans-serif;outline:none}
 /* raden bredvid Spara */
+.profil-topp form small.fel{color:#a3242f;font-weight:800}
+/* det man loggar in med (konto.js) */
+.profil-konto{width:100%!important;margin-top:14px;background:#fff;color:#7a3fb0;border:3px solid #7a3fb0;box-shadow:0 5px 0 #bfa3da}
 .profil-topp form{display:flex;flex-wrap:wrap;align-items:center}
 .profil-topp form small{flex:1;min-width:0;padding-left:14px;color:#5f4a78;font-size:16px;font-weight:700;line-height:1.25}
 .profil .prog{background:#d9c8ea}

@@ -62,7 +62,7 @@ window.Dagbok = {
   fangst(f, nya, fick) {
     if (fick === 'byte') { kollaLevel(); return; }      // byte.js skriver en egen rad med hela bytet
     const k = !fick && window.__bat && window.__bat.fiske.kast || {}, avrunda = x => Math.round((x || 0) * 10) / 10;
-    skriv(fick ? 'fick' : 'fangst', fisk(f), k.plats || '', avrunda(k.vantade), avrunda(k.tryckte), nya.art ? 'art' : nya.kombo ? 'kombo' : '', window.DYGN ? Math.round(window.DYGN.tid * 100) / 100 : ''); kollaLevel();
+    skriv(fick ? 'fick' : 'fangst', fisk(f), k.plats || '', avrunda(k.vantade), avrunda(k.tryckte), nya.art ? 'art' : nya.kombo ? 'kombo' : '', window.DYGN ? Math.round(window.DYGN.tid * 100) / 100 : '', ...(f.regn ? [1] : [])); kollaLevel();      // 1 sist = fångad i regn
   },
   // något från dashboarden har kommit fram (gavor.js)
   gava({ id, ...g }) { skriv('gava', g); kollaLevel(); if (!['namn', 'flytta', 'omladdning', 'event', 'avsluta', 'haj', 'saga', 'nollstall', 'aterta'].includes(g.typ)) lager(); },

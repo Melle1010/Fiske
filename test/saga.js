@@ -27,7 +27,7 @@ if (require.main !== module) return;
   const fel = [], c = await br.newContext({ viewport: { width: 390, height: 780 } }), s = await c.newPage(); s.on('pageerror', e => fel.push(e.stack));
   await s.addInitScript(klocka);
   const start = async () => { await s.goto(`http://localhost:${server.address().port}/`); await s.waitForFunction(() => { window.__bild(); return window.__bat && window.__bat.redo && window.POV3D && window.Boss && window.LIVE; }, null, { polling: 30, timeout: 60000 }); await s.evaluate(async auto => { if (!auto) { window.Boss.auto = window.Boss.autoSaga = () => null; window.LIVE.uppdatera(); } await window.__kor(() => auto || !window.Boss.nu); await window.__kor(null, 1); }, event.length > 0); };
-  const S = () => s.evaluate(() => JSON.parse(JSON.stringify(window.SPEL.S)));
+  const S = () => s.evaluate(() => { const S = JSON.parse(JSON.stringify(window.SPEL.S)); delete S.akvTid; return S; });      // akvTid är bara klockan och går hela tiden
   const kasta = () => s.evaluate(async () => { const f = window.__bat.fiske, k = document.getElementById('batKasta'); await window.__kor(() => f.fas === 'sitter'); k.click(); await window.__kor(() => f.fas === 'napp'); return f.gast && f.gast.id; });
   const dra = antal => s.evaluate(async n => { const f = window.__bat.fiske, k = document.getElementById('batKasta'), B = window.Boss; for (let i = 0; i < n; i++) { await window.__kor(() => B.strid.lage === 'trott' && B.strid.t > .2); k.click(); } return B.nu.kraft; }, antal);
   const hugg = () => s.evaluate(() => { document.getElementById('batKasta').click(); const b = window.Boss.nu; return { fas: window.__bat.fiske.fas, gast: b.gast, namn: b.boss.namn, max: b.max, kraft: b.kraft }; });

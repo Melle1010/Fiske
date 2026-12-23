@@ -17,6 +17,8 @@ assert(Math.abs(minuter / regndagar - V.SKUR) < .25, 'en skur är fyra minuter')
 const riktig = Date.now, svar = fel => { Date.now = () => T + fel; D.synka(T); Date.now = () => T + fel + 6000; T += 6000; const s = [V.regn, V.norr]; T -= 6000; return s; }; let T = 0, provade = 0;
 for (let i = 0; i < 400; i++) { T = 1.8e12 + i * 47 * 6e4; const a = svar(0), b = svar(7 * 6e4), c = svar(-11 * 6e4); for (const x of [b, c]) x.forEach((v, k) => assert(Math.abs(v - a[k]) < .03, `lika för alla: ${a} ${x}`)); if (a[0] > 0 || a[1] > 0) provade++; }
 Date.now = riktig; assert(provade > 40);
+// nasta() säger rätt minut när regnet börjar eller slutar (dashboarden)
+{ const klocka = Date.now; for (let i = 0; i < 60; i++) { T = 1.8e12 + i * 13 * 6e4; Date.now = () => T; D.synka(T); T += 6000; const nu = V.regnar, [r, min] = V.nasta(); assert.strictEqual(r, nu); T += (min - .1) * 6e4; assert.strictEqual(V.regnar, nu); T += .2 * 6e4; assert.strictEqual(V.regnar, !nu, 'regnet byter när det ska'); } Date.now = klocka; }
 // norrskenet syns bara vid Fjällsjön
 V.prova = { norr: 1 }; assert.strictEqual(V.norrPa(5900, 3100), 1); assert.strictEqual(V.norrPa(7000, 15600), 0); assert.strictEqual(V.norrPa(29700, 9200), 0);
 console.log(`Vädret fungerar. Regn i ${(regndagar / DAGAR * 100).toFixed(0)} % av dygnen, norrsken ${(natter / DAGAR * 100).toFixed(0)} % av nätterna`);

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bygger dashboarden: lägger in kartan (från prototyp/img), dag och natt (prototyp/dygn.js) och namnen på allt i spelet (speldata.cjs) i sida.html och skriver index.html.
+"""Bygger dashboarden: lägger in kartan (från prototyp/img), dag och natt och regnet (prototyp/dygn.js och vader.js) och namnen på allt i spelet (speldata.cjs) i sida.html och skriver index.html.
 Kör det igen om kartan har ändrats, om något nytt finns i spelet (arter, båtar, spön, områden) eller sida.html har redigerats, och publicera sedan index.html på samma artifact (se LASMIG.md)."""
 import base64, io, itertools, pathlib, subprocess
 from PIL import Image
@@ -18,6 +18,6 @@ def bas36(n):
 rle = ' '.join(k + bas36(len(list(g))) for k, g in itertools.groupby(rutor))
 
 ut = (HAR / 'sida.html').read_text()
-for namn, v in {'KARTA': base64.b64encode(b.getvalue()).decode(), 'GW': GW, 'GH': GH, 'RUTOR': rle, 'DYGN': (HAR.parent / 'prototyp' / 'dygn.js').read_text().strip(), 'SPEL': subprocess.check_output(['node', HAR / 'speldata.cjs'], text=True).strip()}.items(): ut = ut.replace(f'@@{namn}@@', str(v))
+for namn, v in {'KARTA': base64.b64encode(b.getvalue()).decode(), 'GW': GW, 'GH': GH, 'RUTOR': rle, 'DYGN': '\n'.join((HAR.parent / 'prototyp' / f).read_text().strip() for f in ('dygn.js', 'vader.js')), 'SPEL': subprocess.check_output(['node', HAR / 'speldata.cjs'], text=True).strip()}.items(): ut = ut.replace(f'@@{namn}@@', str(v))
 assert '@@' not in ut
 (HAR / 'index.html').write_text(ut); print('index.html', len(ut) // 1024, 'kB')

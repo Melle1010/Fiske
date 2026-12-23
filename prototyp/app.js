@@ -527,6 +527,7 @@ async function visaFangst(f, n, nya, byte) {      // byte = fisken kommer från 
   // den som trycker sig snabbt förbi fiskhandlaren ska inte råka sälja fisken med sista trycket
   if (byte) { const kn = el.querySelector('.knappar'); kn.style.pointerEvents = 'none'; setTimeout(() => { kn.style.pointerEvents = ''; }, 700); }
   passa(el, kort, el.querySelector('.fv'));
+  const regn = window.Regnbonus ? window.Regnbonus.folj(el, f) : null;      // fångad i regn: 20 % mer värd, och dropparna som visar det (regnbonus.js)
   if (window.Varde) window.Varde.folj(el, f.pris);   // extra animation efter vad fisken är värd (varde.js)
   if (sagans) { await sagaInkomst(kort, el, sagans); firaSaga(el.querySelector('.fv'), sagans); }
   else {
@@ -540,7 +541,7 @@ async function visaFangst(f, n, nya, byte) {      // byte = fisken kommer från 
     if (nya.art) { LJ.nyart(); burst(x, y, 40, { farger: ['#f2b630', '#fff1a8', '#ffffff'], form: 'stjarna', fart: 7, g: 0.05, st: 8, liv: 60 }); }
     else { LJ.nykombo(); burst(x, y, 20, { farger: ['#c9a0ff', '#ffffff'], form: 'stjarna', fart: 5, g: 0.04, st: 6, liv: 50 }); }
   }, 650);
-  const visaPris = raknaPris(el.querySelector('.vtal'), f.pris);
+  const visaPris = raknaPris(el.querySelector('.vtal'), f.pris, regn);
   if (f.storlek === 'astronomisk' || f.storlek === 'galaktisk') { setTimeout(() => skaka(3), 300); }
   return new Promise(res => {
     let valt = false;      // bara det första trycket räknas: kortet ligger kvar en stund medan det flyger till hinken
@@ -612,41 +613,56 @@ function rakneverk(tal, fran, till, ms, mjuk = 2) {
 }
 // Räknar upp priset hopp för hopp. Pauserna mellan hoppen krymper exponentiellt, så det går fortare och fortare. Knapparna går att
 // trycka på hela tiden: funktionen som kommer tillbaka rusar till hela priset och är klar när man har hunnit läsa det.
-function raknaPris(tal, pris) {
-  const steg = prisSteg(pris), sist = steg.length - 1, lugn = reducera.matches;
+// regn (regnbonus.js): fisken är fångad i regn. Då går hoppen till vad den hade varit värd utan regnet, och sedan lyfter dropparna priset resten av vägen.
+function raknaPris(tal, pris, regn) {
+  const utan = regn ? regn.grund : pris, steg = prisSteg(utan), sist = steg.length - 1, lugn = reducera.matches;
   let av = false, tickat = 0;
   const skala = s => { if (!lugn) tal.style.transform = `scale(${s})`; };
   tal.setAttribute('role', 'img'); tal.setAttribute('aria-label', kr(pris));      // skärmläsare får hela priset i stället för hjulen
   // ju högre pris, desto större blir siffran till slut, men aldrig så stor att den når ordet "Värd" eller går utanför rutan,
-  // inte ens i studsen när ett hopp landar. Hjulen syns från 13 till 87 % av radens höjd och växer från 48 % (fx.css)
+  // inte ens i studsen när ett hopp landar. Hjulen syns från 13 till 87 % av radens höjd och växer från 48 % (fx.css).
+  // Med regnbonusen står en lapp bredvid ordet, och den når lite längre ner
   rakneverk(tal, pris, pris, 0);
   const ruta = tal.parentElement.getBoundingClientRect(), bredd = tal.getBoundingClientRect().width;
   if (bredd > ruta.width - 12) tal.style.fontSize = parseFloat(getComputedStyle(tal).fontSize) * (ruta.width - 12) / bredd + 'px';      // miljoner på en smal telefon
   const r = tal.getBoundingClientRect(), ord = tal.parentElement.querySelector('small').getBoundingClientRect();
   rakneverk(tal, 0, 0, 0);
-  const y = r.top + r.height * .48, ryms = Math.min((ruta.width - 12) / r.width, (y - ord.bottom + ord.height * .26 - 3) / (r.height * .35), (ruta.bottom - 3 - y) / (r.height * .39));
+  const y = r.top + r.height * .48, ryms = Math.min((ruta.width - 12) / r.width, (y - ord.bottom + ord.height * (regn ? .1 : .26) - 3) / (r.height * .35), (ruta.bottom - 3 - y) / (r.height * .39));
   const topp = Math.max(1, Math.min(ryms / 1.14, 1 + Math.min(1.3, Math.max(.08, Math.log10(Math.max(1, pris) / 40) * .38)))), studs = Math.max(0, Math.min(.14, ryms / topp - 1));
+  const toppUtan = regn ? 1 + (topp - 1) * .6 : topp;                  // siffran sparar lite till regnet
   const spela = (ms, fn) => anim(ms, k => { if (!av && tal.isConnected) fn(k); });
+  const rulla = (fran, till, ms, s0, s1, mjuk, studsa = 0) => {
+    const visa = rakneverk(tal, fran, till, ms, mjuk);
+    return spela(ms, k => {
+      if (lugn) k = 1;
+      visa(k); skala(s0 + (s1 - s0) * k + s1 * studs * studsa * (1 - k) ** 2 * Math.min(1, k * 8));
+      const t = performance.now(); if (t - tickat > 45) { tickat = t; LJ.tick(); }
+    });
+  };
   (async () => {
     if (sist) await vanta(250);                                     // låt fanfaren börja först
-    for (let i = 0, fran = 0, s0 = 1; i <= sist && !av; i++) {
-      const s1 = 1 + (topp - 1) * (i + 1) / (sist + 1), ms = !sist ? 600 : i === sist ? 800 : Math.max(160, 420 * .75 ** i);
-      const rulla = rakneverk(tal, fran, steg[i], ms, i === sist ? 2.4 : 2);
-      await spela(ms, k => {
-        if (lugn) k = 1;
-        rulla(k); skala(s0 + (s1 - s0) * k);
-        const t = performance.now(); if (t - tickat > 45) { tickat = t; LJ.tick(); }
-      });
+    if (regn && lugn) { regn.klar(); regn = null; steg[sist] = pris; }
+    let fran = 0, s0 = 1;
+    for (let i = 0; i <= sist && !av; i++) {
+      const s1 = 1 + (toppUtan - 1) * (i + 1) / (sist + 1);
+      await rulla(fran, steg[i], !sist ? 600 : i === sist ? regn ? 600 : 800 : Math.max(160, 420 * .75 ** i), s0, s1, i === sist ? 2.4 : 2);
       if (av || !tal.isConnected) return;
-      if (sist) landa(i);
+      if (sist) landa(i, i === sist && !regn);
       if (i < sist) await spela(420 * .62 ** i, k => skala(s1 * (1 + studs * (1 - k) ** 3)));
       fran = steg[i]; s0 = s1;
+    }
+    for (let i = 0; regn && i < regn.antal; i++) {                    // en droppe i taget
+      await regn.droppe(i); if (av || !tal.isConnected) return;
+      const klart = i === regn.antal - 1, till = klart ? pris : Math.round(utan + (pris - utan) * (i + 1) / regn.antal), s1 = toppUtan + (topp - toppUtan) * (i + 1) / regn.antal;
+      await rulla(fran, till, klart ? 560 : 170, s0, s1, 2, klart ? 1 : .6);
+      if (av || !tal.isConnected) return;
+      if (klart && sist) landa(sist, true);
+      fran = till; s0 = s1;
     }
     await spela(750, k => { const u = Math.max(0, (k - .3) / .7); skala(1 + (topp * (1 + studs * (1 - k) ** 3) - 1) * (1 - u * u * (3 - 2 * u))); });
     tal.style.transform = '';
   })();
-  function landa(i) {
-    const klart = i === sist;
+  function landa(i, klart) {
     LJ.hopp(i, klart);
     if (lugn) return;
     // gnistorna kommer från rutans båda sidor, så att de inte täcker siffran
@@ -656,10 +672,11 @@ function raknaPris(tal, pris) {
   }
   return async () => {
     const nu = +tal.dataset.varde, s0 = +(tal.style.transform.match(/[\d.]+/) || [1])[0]; av = true;
+    if (regn) regn.klar();
     if (nu < pris) {
-      const rulla = rakneverk(tal, nu, pris, 320);
-      await anim(lugn ? 1 : 320, k => { rulla(k); skala(s0 + (topp - s0) * k); });
-      if (sist) landa(sist);
+      const visa = rakneverk(tal, nu, pris, 320);
+      await anim(lugn ? 1 : 320, k => { visa(k); skala(s0 + (topp - s0) * k); });
+      if (sist) landa(sist, true);
       await anim(600, k => skala(topp * (1 + studs * (1 - k) ** 3)));
     }
     rakneverk(tal, pris, pris, 0);

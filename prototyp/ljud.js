@@ -310,6 +310,14 @@
       not(0.02, f * 1.26, 0.9, 0.09); not(0.04, f * 1.5, 1, 0.09); metall(0.05, 2637, 0.07, 1, [1, 2.0, 2.76, 5.4]);
       for (let j = 0; j < 3 + i * 2; j++) metall(0.08 + r(0, 0.35), r(2400, 3400), 0.025, 0.22);
     }),
+    // regnbonusen på fångstkortet (regnbonus.js): varje droppe låter en ton högre än den förra, och den sista är ett plask med en ljus klang
+    regndroppe: kor((i, stor) => {
+      const f = [523, 659, 784, 1047][i] || 1047;
+      bubbla(0, f * .75, .22); bubbla(.05, f * 1.3, .08); tonP(0, f * 2, 0, .22, 'sine', .07, .002);
+      if (!stor) return;
+      plaskP(0, .35); not(.03, f, .9, .1); not(.07, f * 1.25, .9, .08); not(.11, f * 1.5, 1.1, .08);
+      for (let j = 0; j < 7; j++) bubbla(r(.12, .6), r(900, 2100), r(.015, .04));
+    }),
     // fyrverkeri: visslande raket och en smäll med gnistor
     fyrverkeri: kor(() => {
       tonP(0, 900, 2400, 0.45, 'sine', 0.025, 0.05);

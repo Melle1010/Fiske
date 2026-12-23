@@ -1,6 +1,9 @@
 // ================= VÄDRET: regnskurar och norrsken (Melvin 2026-12-22) =================
-// Räknas ut från serverns klocka (dygn.js), så att det regnar samtidigt för alla spelare. Det är bara utseende: fisket ändras inte.
+// Räknas ut från serverns klocka (dygn.js), så att det regnar samtidigt för alla spelare.
+// Fiskarna nappar som vanligt, men de som fångas i regn är värda 20 % mer (regnbonus.js).
 //   regn       0-1, hur mycket det regnar nu. En skur på dagen i ungefär sju dygn av tio, fyra minuter lång
+//   regnar     sant när det syns att det regnar. Det är då fiskarna är värda mer
+//   nasta()    [regnar det nu, minuter tills det slutar eller börjar], till dashboarden
 //   norr       0-1, hur starkt norrskenet är nu. Ungefär varannan natt. Syns bara i 3D-vyn vid Fjällsjön (se norrVid)
 //   prova      sätt till { regn, norr } för att bestämma vädret i ett test, null = vanligt väder
 //   rita(ctx, t, b)       regnet på kartan (bat.js)
@@ -8,6 +11,7 @@
 (() => {
 const DY = window.DYGN; if (!DY) return;
 const SKUR = 4, INTONING = .7, REGNDAGAR = .7, NORRNATTER = .5;      // minuter, minuter, och andelen av dygnen
+const SYNS = .05;                                // så mycket behöver det regna för att räknas
 const NORRPLATS = [5900, 3100, 3800, 6200];      // Fjällsjöns mitt på kartan: fullt norrsken inom det första avståndet, inget bortom det andra
 const klamp = (x, a, b) => Math.max(a, Math.min(b, x)), sstep = (a, b, x) => { const t = klamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const slump = (n, k) => { let h = Math.imul(n ^ 0x5bd1e995, 374761393) + Math.imul(k + 1, 668265263) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
@@ -26,6 +30,12 @@ function rakna() {
   const nu = Date.now(); if (nu === raknat) return; raknat = nu;
   const m = DY.minuterTill(DY.tid, DY.SOLUPP), dag = Math.round((nu - m * 6e4) / VARV);      // DYGN rättar telefonens klocka efter servern
   regn = regnVid(dag, m); norr = norrVid(dag, m);
+}
+
+function nasta() {
+  const m0 = DY.minuterTill(DY.tid, DY.SOLUPP), dag = Math.round((Date.now() - m0 * 6e4) / VARV), syns = x => { const m = m0 + x, d = Math.floor(m / DY.MINUTER); return regnVid(dag + d, m - d * DY.MINUTER) > SYNS; }, nu = syns(0);
+  let x = 0; while (syns(x) === nu && x < 60 * DY.MINUTER) x += .05;
+  return [nu, x];
 }
 
 // ---------------- på kartan ----------------
@@ -73,8 +83,9 @@ void main(){vec3 s=position;float fart=8.5+3.*fract(s.x*37.+s.z*11.);
 }
 
 const V = window.VADER = {
-  prova: null, SKUR, REGNDAGAR, NORRNATTER, regnVid, norrVid, rita, bygg3D,
+  prova: null, SKUR, REGNDAGAR, NORRNATTER, regnVid, norrVid, nasta, rita, bygg3D,
   get regn() { rakna(); return V.prova ? V.prova.regn || 0 : regn; },
+  get regnar() { return V.regn > SYNS; },
   get norr() { rakna(); return V.prova ? V.prova.norr || 0 : norr; },
   // norrskenet där båten är (x, y på kartan)
   norrPa: (x, y) => V.norr * (1 - sstep(NORRPLATS[2], NORRPLATS[3], Math.hypot(x - NORRPLATS[0], y - NORRPLATS[1]))),

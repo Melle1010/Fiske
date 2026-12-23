@@ -150,7 +150,7 @@ const spelare = (namn, level, plats, rapport) => new Promise(ok => {
   await ga('statistik'); await text('Dag för dag'); await text('Gigantisk guldig vild gädda'); await s.locator('summary', { hasText: 'Alla arter' }).click(); await text('Ingen har fångat'); assert.match(await s.locator('.spalter > div', { hasText: 'Mest pengar' }).innerText(), /1\s+Farfar Bo\s+48\s200 kr/); await bild(s, 'statistik', { fullPage: true });
 
   // ---------- dygnet ----------
-  assert.match(await s.locator('#dygn').innerText(), /^Klockan i spelet är \d\d\.\d\d, (gryning|dag|skymning|natt)\. Solen går (upp|ner) om \d+ min\.$/);
+  assert.match(await s.locator('#dygn').innerText(), /^Klockan i spelet är \d\d\.\d\d, (gryning|dag|skymning|natt)\. Solen går (upp|ner) om \d+ min\. (Det regnar i \d+ min till, och då är fiskarna värda 20 % mer|Nästa regn kommer om \d+ min)\.$/);
   // ---------- versionerna ----------
   await ga('spelare'); await s.waitForFunction(() => /^Spelet är på version 68, utlagd .*\. 1 av 2 som är inne har den\.$/.test(document.getElementById('app').textContent), null, { timeout: 15000 }); const ver = async n => (await rad(n).innerText()).split('\t'); assert((await ver('Gammelgäddan')).includes('68')); assert((await ver('Elak Kalle')).includes('66 (äldre)')); assert((await ver('Farfar Bo')).includes('Äldre')); await bild(s, 'versioner');
   await rad('Elak Kalle').locator('a').click(); assert.match(await uppg('Version'), /^66 från .*Laddas om/); await ga('statistik'); await text('66 (äldre)'); await bild(s, 'statistik-version', { fullPage: true });

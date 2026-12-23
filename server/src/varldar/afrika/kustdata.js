@@ -20,7 +20,7 @@ export const SORTER = {
   mytisk: ['Trollvirveln', 2],
   kunglig: ['Faraoviken', 1],
 };
-export const TIDER = {"PASS":1060,"LIV":[360,540],"FANGSTER":[3,6],"SAMTIDIGT":{"savannsjon":1,"papyruskarret":1,"viktoriasjon":1,"nilen":3,"flodhastsjon":1,"okavango":1,"zambezi":1,"victoriafallen":1,"malawisjon":1,"tanganyikasjon":1,"kongofloden":5,"rodahavet":2,"zanzibar":2,"godahoppsudden":6}};
+export const TIDER = {"PASS":1580,"LIV":[360,540],"FANGSTER":[3,6],"SAMTIDIGT":{"savannsjon":1,"papyruskarret":1,"viktoriasjon":1,"nilen":3,"flodhastsjon":1,"okavango":1,"zambezi":1,"victoriafallen":1,"malawisjon":1,"tanganyikasjon":1,"kongofloden":5,"rodahavet":2,"zanzibar":2,"godahoppsudden":6}};
 export const STRACKOR = {
   savannsjon: ['2327,1157 2271,1176 2211,1195', '2058,1236 2101,1271 2105,1337', '1969,1458 2006,1467 2062,1491', '2407,1190 2379,1177 2345,1160', '2050,1195 2002,1194 1956,1181'],
   papyruskarret: ['1559,840 1508,825 1443,831', '1258,1181 1266,1209 1278,1239', '1615,1273 1638,1252 1642,1186', '1531,1287 1585,1286 1635,1258', '1429,831 1394,841 1371,862'],

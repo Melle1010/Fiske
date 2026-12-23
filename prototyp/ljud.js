@@ -334,6 +334,14 @@
       not(0.02, f * 1.26, 0.9, 0.09); not(0.04, f * 1.5, 1, 0.09); metall(0.05, 2637, 0.07, 1, [1, 2.0, 2.76, 5.4]);
       for (let j = 0; j < 3 + i * 2; j++) metall(0.08 + r(0, 0.35), r(2400, 3400), 0.025, 0.22);
     }),
+    // områdesbonusen på fångstkortet (platsbonus.js): fem små droppar i en stigande skala, och den sista är ett plask med en ljus klang
+    platsdroppe: kor((i, stor) => {
+      const f = [440, 523, 587, 659, 880][i] || 880;
+      bubbla(0, f * .8, .2); bubbla(.045, f * 1.4, .07); tonP(0, f * 2, 0, .18, 'sine', .06, .002);
+      if (!stor) return;
+      plaskP(0, .3); not(.03, f, .8, .09); not(.07, f * 1.5, .9, .07);
+      for (let j = 0; j < 6; j++) bubbla(r(.12, .5), r(1000, 2300), r(.015, .035));
+    }),
     // regnbonusen på fångstkortet (regnbonus.js): varje droppe låter en ton högre än den förra, och den sista är ett plask med en ljus klang
     regndroppe: kor((i, stor) => {
       const f = [523, 659, 784, 1047][i] || 1047;

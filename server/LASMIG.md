@@ -133,8 +133,8 @@ och platserna är desamma efter en omstart. Hur många som spelar ändrar ingent
   (`kustMellan` i `src/kuster.js`), och annars viker kustområdet undan i spelet. Där Melvin har lagt ut något eget kommer inget annat.
 - Man ska stöta på guld och diamant ungefär lika ofta i alla sjöar, och lika ofta med som utan server. `TAKT` i `src/platser.js` styr hur ofta
   platserna dyker upp i varje område. Havet har mest, för där är det långt mellan stränderna. Den som åker runt och letar hittar fler,
-  därför räcker en plats till bara en fångst om man nyss har fiskat upp en likadan. Ungefär 7,4 % av kasten är på guld och 2,0 % på
-  diamant, och en ny guldplats dyker upp på skärmen ungefär var trettonde minut.
+  därför räcker en plats till bara en fångst om man nyss har fiskat upp en likadan. Ungefär 5,1 % av kasten är på guld och 1,3 % på
+  diamant, och en ny guldplats dyker upp på skärmen ungefär var tjugonde minut.
 - Hör spelet inget om platser på fem minuter gör det egna platser nära båten.
 - Ändras perioderna, zonerna eller kartan: `node verktyg/kuster.mjs`, `node verktyg/platser.mjs` och `node verktyg/platsvagar.mjs` i den ordningen, sedan
   `node platstest.mjs`, som jämför med och utan server i alla områden med spelets riktiga kod (`MATT=1` skriver bara siffrorna), och lägg ut servern.

@@ -1,0 +1,133 @@
+// Kontrollerar områdesbonusen (prototyp/platsbonus.js): riktiga kast i ett kustområde och på en guldplats ger 5 % mer värda fiskar, även flera på samma
+// kast och en sagofisk, men inte i vanligt vatten eller från en boss. Kortet visar bonusen, även tillsammans med Lyckopriser och regn, knapparna ger
+// alltid hela värdet när man än trycker, och inget extra sparas. Alla världarnas områden har egna färger på dropparna.
+// Kör: node test/platsbonus.js (behöver Playwright, cirka 1,5 min), eller bara en del, till exempel node test/platsbonus.js skarmar.
+const { chromium } = require('playwright'), assert = require('assert'), fs = require('fs'), path = require('path'), http = require('http');
+const rot = path.join(__dirname, '..', 'prototyp'), MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', png: 'image/png', webp: 'image/webp' };
+const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')[0].slice(1) || 'index.html'; try { d = fs.readFileSync(path.join(rot, fil)); } catch (e) { s.writeHead(404); s.end(); return; } s.writeHead(200, { 'content-type': MIME[fil.split('.').pop()] || 'application/octet-stream' }); s.end(d); });
+
+(async () => {
+  await new Promise(r => server.listen(0, r)); const fel = [];
+  const wb = await chromium.launch({ args: ['--no-proxy-server', '--host-resolver-rules=MAP *.googleapis.com ~NOTFOUND, MAP *.gstatic.com ~NOTFOUND'] });
+  async function oppna(o = {}, { kartan, varld = '' } = {}) {
+    const s = await (await wb.newContext({ viewport: { width: 390, height: 760 }, serviceWorkers: 'block', ...o })).newPage(); await require('./utan-slump.js')(s); s.on('pageerror', e => fel.push(e.stack));
+    await s.route('**/pov3d.js*', r => r.fulfill({ contentType: 'text/javascript', body: '' }));      // fisket och kortet är desamma utan 3D-vyn, men går mycket fortare här
+    await s.addInitScript(() => { Element.prototype.requestFullscreen = async () => {}; });
+    await s.goto(`http://localhost:${server.address().port}/${varld && '?varld=' + varld}`); await s.waitForFunction(() => window.Platsbonus && window.__bat && window.__bat.redo, null, { timeout: 30000 });
+    await s.evaluate(() => {
+      for (const a of window.ARTER) SPEL.S.idx[a.id] = { antal: 1, tyngst: 1e6, bast: 1, forst: 1, storlek: {}, look: {}, orig: {} };
+      window.sparat = () => { const d = JSON.parse(localStorage['fiske-prototyp-v1']); return [d.hink.map(f => f.pris).join(), d.pengar]; };
+      window.regn = r => { VADER.prova = { regn: r }; }; regn(0);
+      window.visa = (pris, utan, mer) => { window.klar = false; SPEL.S.hink.length = 0; SPEL.S.pengar = 0; SPEL.spara(); Fiske.visaFangst({ uid: Date.now(), sp: 'mort', storlek: 'normal', look: 'vanlig', orig: 'vanlig', kg: 1, t: 1, pris, vatten: { utan, sort: 'glodande' }, ...mer }).then(() => { window.klar = true; }); };
+    });
+    if (!kartan) await s.click('#flikar [data-v=hinken]');
+    return s;
+  }
+  const kortet = s => s.waitForFunction(() => document.querySelector('#lager [data-a=behall]')?.onclick, null, { timeout: 20000, polling: 'raf' });
+  const framme = (s, pris) => s.waitForFunction(p => +document.querySelector('.vtal')?.dataset.varde === p && document.querySelector('.rb-lapp:last-child.rb-klar') && !document.querySelector('.vtal').style.transform, pris, { timeout: 25000 });
+  const femMer = p => Math.max(p + 1, Math.round(p * 1.05));
+
+  async function kasten() {      // riktiga kast från båten, med priset som fisken hade innan bonusen lades på
+    const s = await oppna({ viewport: { width: 240, height: 400 } }, { kartan: true });
+    await s.evaluate(() => {
+      Fiske.vantetid = () => .3; Haj.slump = () => ''; Saga.slump = () => null; Fiske.niva = () => 0;
+      Kuster.fast = true; for (const o of UPPLASNING.lista) (SPEL.S.omraden ||= {})[o.id] = 1;      // inget kommer av sig självt, och alla sjöar är öppna
+      window.fore = []; const ge = Platsbonus.ge; Platsbonus.ge = (fiskar, plats) => { fore = fiskar.map(f => f.pris); ge(fiskar, plats); };
+      window.sort = () => [...document.querySelectorAll('.pt-lapp')].map(l => [...l.classList].find(k => k.startsWith('plats-'))).join();
+    });
+    const kasta = async (antal = 1) => {
+      await s.evaluate(n => { SPEL.S.hink.length = 0; SPEL.S.pengar = 0; Fiske.antalFiskar = () => n; }, antal);
+      await s.waitForFunction(() => { if (__bat.fiske.fas === 'sitter') document.getElementById('batKasta').click(); return __bat.fiske.fas === 'siktar'; }, null, { timeout: 15000, polling: 50 });
+      await s.waitForFunction(() => __bat.fiske.fas === 'napp', null, { timeout: 15000, polling: 'raf' }); await s.evaluate(() => document.getElementById('batKasta').click());
+      const fiskar = [];
+      for (let i = 0; i < antal; i++) { await kortet(s); const l = await s.evaluate(() => sort()); await s.evaluate(() => { window.kort = document.querySelector('.fangst'); document.querySelector('#lager [data-a=behall]').click(); }); await s.waitForFunction(() => !kort.isConnected, null, { timeout: 15000 }); fiskar.push({ ...await s.evaluate(i => ({ pris: SPEL.S.hink[0].pris, fore: fore[i], vatten: 'vatten' in SPEL.S.hink[0] }), i), lapp: l }); }
+      return fiskar;
+    };
+    const vanlig = f => assert.deepStrictEqual([f.pris, f.lapp, f.vatten], [f.fore, '', false], 'ingen bonus i vanligt vatten'), mer = sort => f => assert.deepStrictEqual([f.pris, f.lapp, f.vatten], [femMer(f.fore), 'plats-' + sort, false], sort);
+    // båten ligger i vanligt vatten. Inga andra områden får växa fram under provet
+    const ligg = typ => s.evaluate(typ => {
+      const b = __bat, K = Kuster; K.nu.length = Platser.ringar.length = 0; if (!typ) return true;
+      const q = K.SORTER[typ] ? K.laggTill({ id: '5-' + typ, sort: typ, o: 'storsjon', str: 3, antal: 5, fran: 0, till: 9e15 }) : Platser.prova(typ, 7); q.syn = 1; b.bat.v = 0; const [x, y] = [b.bat.x, b.bat.y];
+      for (const d of [280, 220, 340, 180, 400]) { [b.bat.x, b.bat.y] = [b.kam.x, b.kam.y] = K.punkt(q.S, q.c ?? q.S.mitt, d); const p = Platser.vid(b.bat.x, b.bat.y); if ((p.niva === typ || p.kust && p.kust.sort === typ) && b.kastSida() !== null) return true; } [b.bat.x, b.bat.y] = [x, y]; return false;
+    }, typ);
+    await ligg(''); (await kasta(2)).forEach(vanlig);
+    for (const [typ, antal] of [['frusen', 3], ['guld', 1], ['diamant', 2], ['regnbage', 1]]) { assert(await ligg(typ), 'båten kan fiska i ' + typ); (await kasta(antal)).forEach(mer(typ)); }
+    // en sagofisk som nappar i området får bonusen när den är uppe, men inte bossen som är på besök, fast båten ligger i området
+    for (const saga of [true, false]) {
+      await s.evaluate(saga => {
+        SPEL.S.hink.length = 0; const nu = saga ? { saga: true, gast: true, boss: Saga.FISKAR[0] } : { boss: Boss.BOSSAR.storgadda, id: 'prov', niva: 1 };
+        const steg = Boss.steg, tagen = Boss.tagen, visa = Object.getOwnPropertyDescriptor(Boss, 'nu'); Object.defineProperty(Boss, 'nu', { get: () => nu, configurable: true }); Boss.steg = () => true; Boss.tagen = () => { Object.defineProperty(Boss, 'nu', visa); Boss.steg = steg; Boss.tagen = tagen; };
+        const p = Platser.vid(__bat.bat.x, __bat.bat.y); __bat.fiske.plats = saga ? p : { niva: 'boss', boss: true, tur: 1, storlek: 1, napp: 2.2 }; __bat.fiske.kast = { plats: 'boss', vantade: 0, tryckte: 0 }; __bat.fiske.fas = 'boss'; __bat.fiske.t = 0;
+      }, saga);
+      await kortet(s); const l = await s.evaluate(() => sort()); await s.evaluate(() => document.querySelector('#lager [data-a=behall]').click()); await s.waitForFunction(() => !document.querySelector('.fangst'), null, { timeout: 15000 });
+      const [f, fore] = await s.evaluate(() => [SPEL.S.hink[0], window.fore[0]]); assert.deepStrictEqual([f.pris, l, f.vatten], [saga ? femMer(fore) : fore, saga ? 'plats-regnbage' : '', undefined], saga ? 'sagofisk' : 'boss');
+    }
+  }
+
+  async function kort() {        // alla steg på lappen i tur och ordning, även med Lyckopriser och regn efteråt, och en krona mer på den billigaste fisken
+    const s = await oppna();
+    assert.deepStrictEqual(await s.evaluate(() => [1, 3, 20, 340].map(pris => { const f = { pris }; Platsbonus.ge([f], { niva: 'guld' }); return f.pris; })), [2, 4, 21, 357]);
+    assert.deepStrictEqual(await s.evaluate(() => [null, { niva: 'vanlig' }, { niva: 'event', tur: 3 }, { niva: 'boss', boss: true, kust: { sort: 'mork' } }, { niva: 'vanlig', kust: { sort: 'mork' } }, { niva: 'guld', kust: { sort: 'mork' } }].map(Platsbonus.vattnet)), ['', '', '', '', 'mork', 'guld']);
+    for (const [pris, mer, sist] of [[357, {}, ['+5 %']], [514, { regn: 428, lycka: 357 }, ['+5 %', '+20 %', '+20 %']]]) {
+      await s.evaluate(([pris, mer]) => visa(pris, 340, mer), [pris, mer]); await kortet(s);
+      const sett = await s.evaluate(async () => { const tal = document.querySelector('.pt-lapp .rb-tal'), sett = []; new MutationObserver(l => { for (const m of l) for (const n of m.addedNodes) sett.push(n.textContent.replace(/\u00a0/g, ' ')); }).observe(tal, { childList: true }); while (!document.querySelector('.rb-lapp:last-child.rb-klar')) await new Promise(requestAnimationFrame); return sett; });
+      assert.deepStrictEqual(sett, ['+1 %', '+2 %', '+3 %', '+4 %', '+5 %'], 'en procent per droppe'); await framme(s, pris);
+      assert.deepStrictEqual(await s.evaluate(() => [...document.querySelectorAll('.rb-lapp')].map(l => l.textContent.replace(/\u00a0/g, ' '))), sist);
+      await s.waitForTimeout(1700); assert(await s.evaluate(() => { const r = document.querySelector('.varde').getBoundingClientRect(), v = document.querySelector('.pt-vatten>i').getBoundingClientRect(); return v.top > r.top + r.height * .8 && !document.querySelector('.pt-droppe,.pt-vata,.pt-skvatt') && !Platsbonus.igang; }), 'vattnet lägger sig i botten av rutan');
+      await s.evaluate(() => document.querySelector('#lager [data-a=salj]').click()); await s.waitForFunction(() => klar, null, { timeout: 15000 }); assert(await s.evaluate(() => !/"vatten":/.test(localStorage['fiske-prototyp-v1'])), 'sparas inte');
+    }
+    await s.evaluate(() => visa(340, 340)); await kortet(s); assert.strictEqual(await s.evaluate(() => document.querySelectorAll('[class*=pt-],[class*=rb-]').length), 0, 'inget av det utan bonus');
+  }
+
+  async function trycken(del) {  // när man än trycker sparas och betalas hela värdet, och hela priset och +5 % syns innan kortet försvinner
+    const s = await oppna(); let fore = 0, mitt = 0, efter = 0;
+    for (const [i, ms, regnet] of [[0, 0], [1, 500, 1], [0, 1300], [1, 1800, 1], [0, 2050], [1, 2200], [0, 2400, 1], [1, 2650], [0, 3200], [1, 5000]].filter((_, j) => j % 2 === del)) {
+      const pris = regnet ? 428 : 357, knapp = i ? 'salj' : 'behall'; await s.evaluate(([pris, r]) => visa(pris, 340, r ? { regn: 357 } : {}), [pris, regnet]); await kortet(s);
+      const r = await s.evaluate(async ([knapp, ms]) => {
+        const bild = () => new Promise(requestAnimationFrame), t0 = performance.now(); while (performance.now() - t0 < ms) await bild();
+        const kort = document.querySelector('.fangst'), bredd = kort.getBoundingClientRect().width, v = document.querySelector('.vtal'), varde = +v.dataset.varde, pa = !!document.querySelector('.rb-pa,.pt-droppe');
+        document.querySelector(`#lager [data-a=${knapp}]`).click(); const direkt = sparat(); let hela = '';
+        while (kort.isConnected && kort.getBoundingClientRect().width > bredd * .97) { hela = v.dataset.varde + [...document.querySelectorAll('.rb-pa')].map(l => l.textContent).join('') + document.querySelectorAll('.pt-droppe').length; await bild(); }
+        while (!klar) await bild(); return { varde, pa, direkt, sedan: sparat(), hela: hela.replace(/\u00a0/g, ' ') };
+      }, [knapp, ms]), ratt = knapp === 'behall' ? [String(pris), 0] : ['', pris];
+      assert.deepStrictEqual(r.direkt, ratt, `${knapp} efter ${ms} ms`); assert.deepStrictEqual(r.sedan, ratt); assert.strictEqual(r.hela, `${pris}+5 %${regnet ? '+20 %' : ''}0`, `${knapp} efter ${ms} ms`); r.varde >= pris ? efter++ : r.pa ? mitt++ : fore++;
+      assert.strictEqual(await s.evaluate(() => document.querySelectorAll('[class*=pt-],[class*=rb-]').length), 0, 'inget blir kvar');
+    }
+    return [fore, mitt, efter];
+  }
+
+  async function skarmar() {     // lappen täcker varken ordet eller siffran, och dropparna faller från fisken till prisrutan utan att lämna skärmen
+    await Promise.all([[390, 760], [320, 568], [844, 390], [568, 260], [1024, 768]].map(async ([width, height]) => {
+      const s = await oppna({ viewport: { width, height } });
+      for (const [pris, utan] of [[6, 5], [12962963, 12345678]]) {
+        await s.evaluate(([pris, utan]) => visa(pris, utan, { sp: 'svartmunnad_smorbult' }), [pris, utan]); await s.waitForFunction(() => document.querySelector('.pt-droppe'), null, { timeout: 20000, polling: 'raf' });
+        const spar = await s.evaluate(async () => { const ut = []; while (document.querySelector('.pt-droppe')) { for (const d of document.querySelectorAll('.pt-droppe')) { const r = d.getBoundingClientRect(); if (getComputedStyle(d).opacity > .5) ut.push([r.left + r.width / 2, r.top + r.height / 2].map(Math.round)); } await new Promise(requestAnimationFrame); } return ut; });
+        assert(spar.length); for (const [x, y] of spar) assert(x > 0 && y > -20 && x < width && y < height, `droppen är på skärmen ${width}x${height}: ${x}, ${y}`);
+        await framme(s, pris); await s.waitForTimeout(700);
+        const r = await s.evaluate(() => { const b = q => document.querySelector(q).getBoundingClientRect().toJSON(); return { ruta: b('.varde'), ord: b('.rb-ord'), lapp: b('.rb-plats'), tal: b('.vtal') }; }), vad = `${width}x${height}, ${pris} kr: ${JSON.stringify(r)}`;
+        assert(r.lapp.left >= r.ord.right + 1, 'lappen bredvid ordet ' + vad); assert(r.ord.left >= r.ruta.left + 2 && r.lapp.right <= r.ruta.right - 2 && r.lapp.top >= r.ruta.top, 'i rutan ' + vad); assert(r.lapp.bottom <= r.tal.top + r.tal.height * .2, 'ovanför siffran ' + vad);
+        await s.evaluate(() => document.querySelector('#lager [data-a=behall]').click()); await s.waitForFunction(() => klar, null, { timeout: 15000 });
+      }
+    }));
+  }
+
+  async function varldar() {     // alla sorters vatten har egna färger i alla världar, och texten på lappen går att läsa
+    await Promise.all(['', 'nordamerika', 'amazonas', 'afrika', 'korallhavet'].map(async varld => {
+      const s = await oppna({}, { varld }), r = await s.evaluate(() => [...Object.keys(Kuster.SORTER), 'guld', 'diamant'].map(sort => {
+        const e = document.createElement('i'); e.className = 'plats-' + sort; document.body.append(e); const c = getComputedStyle(e), v = k => c.getPropertyValue(k).trim(), ut = [sort, ...['--kf', '--km', '--kt', '--kg', '--ks', '--kb'].map(v)];
+        const lapp = document.createElement('span'); lapp.className = 'pt-lapp plats-' + sort + (Platsbonus.svag(e) ? ' pt-mork' : ''); lapp.innerHTML = '<span class="rb-plats"></span>'; document.body.append(lapp);
+        const p = getComputedStyle(lapp.firstChild), ljus = f => { const [r, g, b] = f.match(/[\d.]+/g).map(x => (x /= 255) <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b + .05; }, [a, b] = [ljus(p.color), ljus(p.backgroundColor)]; e.remove(); lapp.remove(); return [...ut, Math.max(a, b) / Math.min(a, b)];
+      }));
+      assert.strictEqual(r.length, 20); for (const x of r) { assert(x.slice(0, 7).every(Boolean), `${varld} ${x}`); assert(x[7] >= 3.6, `texten syns på lappen från ${x[0]} i ${varld || 'norden'}: ${x[7]}`); } assert.strictEqual(new Set(r.map(x => x[1] + x[6])).size, 20, 'alla ser olika ut i ' + varld);
+    }));
+  }
+
+  async function lugnt() {       // mindre rörelse i telefonens inställningar: hela priset och lappen direkt
+    const s = await oppna({ reducedMotion: 'reduce' }); await s.evaluate(() => visa(24, 22)); await kortet(s);
+    await s.waitForFunction(() => +document.querySelector('.vtal').dataset.varde === 24, null, { timeout: 4000 }); assert.deepStrictEqual(await s.evaluate(() => [document.querySelector('.pt-lapp.rb-pa')?.textContent.replace(/\u00a0/g, ' '), document.querySelectorAll('.pt-droppe,.pt-vata').length]), ['+5 %', 0]);
+  }
+
+  const DELAR = { kasten, kort, trycken: async () => { const [a, b] = await Promise.all([trycken(0), trycken(1)]), [fore, mitt, efter] = a.map((x, i) => x + b[i]); assert(fore > 1 && mitt > 1 && efter > 0, `${fore} tryck före dropparna, ${mitt} under och ${efter} efter`); }, lugnt, skarmar, varldar }, bara = process.argv[2];
+  if (bara) await DELAR[bara](); else { await Promise.all([kasten(), kort(), DELAR.trycken(), lugnt()]); await skarmar(); await varldar(); }
+  assert.deepStrictEqual(fel, []); await wb.close(); server.close(); console.log('Områdesbonusen: alla prov går igenom');
+})().catch(e => { console.error(e); process.exit(1); });

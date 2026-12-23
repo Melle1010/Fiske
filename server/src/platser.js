@@ -10,8 +10,8 @@
 import { NORDEN, perVarld } from './varldar.js';
 import { kustMellan } from './kuster.js';
 
-export const GULD = { typ: 'guld', nr: 1, period: 1080, liv: [300, 420] };         // sekunder, delat med TAKT för området
-export const DIAMANT = { typ: 'diamant', nr: 2, period: 3600, liv: [200, 300] };
+export const GULD = { typ: 'guld', nr: 1, period: 1610, liv: [300, 420] };         // sekunder, delat med TAKT för området
+export const DIAMANT = { typ: 'diamant', nr: 2, period: 5370, liv: [200, 300] };
 const FANGSTER = [2, 7];          // så många fångster räcker en plats till, samma som i prototyp/platser.js (Melvin 2026-12-22)
 
 const delar = (t, f) => t ? t.split('/').map(f) : [];

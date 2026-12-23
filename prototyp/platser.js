@@ -15,16 +15,16 @@
 (() => {
 const NIVAER = {
   vanlig:  { niva: 'vanlig',  namn: 'Vanlig plats',  tur: 1,  storlek: 1,   napp: 1 },
-  // 15 % bättre än från början (Melvin 2026-12-22): turen var 3 och 10, storleken 1,6 och 2,6 och nappet 1,4 och 2
-  guld:    { niva: 'guld',    namn: 'Guldplats',     tur: 3.45, storlek: 1.84, napp: 1.61 },
-  diamant: { niva: 'diamant', namn: 'Diamantplats',  tur: 11.5, storlek: 2.99, napp: 2.3 },
+  // 15 % bättre än från början (Melvin 2026-12-22) och 10 % till (2026-12-23): turen var 3 och 10, storleken 1,6 och 2,6 och nappet 1,4 och 2
+  guld:    { niva: 'guld',    namn: 'Guldplats',     tur: 3.8, storlek: 2.02, napp: 1.77 },
+  diamant: { niva: 'diamant', namn: 'Diamantplats',  tur: 12.65, storlek: 3.29, napp: 2.53 },
 };
 const TYPER = {
   // max samtidigt, väntan innan en ny egen plats dyker upp (s), hur länge den ligger kvar om ingen fiskar där (s), vila (s, se fangat()).
-  // Hälften så ofta som från början, sedan 10 % mer sällan och sedan 15 % till (Melvin 2026-12-22). Servern har sina egna tider i server/src/platser.js, och node server/platstest.mjs
+  // Hälften så ofta som från början, sedan 10 % mer sällan, 15 % till (Melvin 2026-12-22) och 33 % till (2026-12-23). Servern har sina egna tider i server/src/platser.js, och node server/platstest.mjs
   // visar att det blir lika ofta med och utan server.
-  guld:    { max: 1, vanta: [470, 940], liv: [300, 480], vila: [180, 400] },
-  diamant: { max: 1, vanta: [2080, 3810], liv: [200, 300], vila: [1000, 2000] },
+  guld:    { max: 1, vanta: [700, 1400], liv: [300, 480], vila: [270, 600] },
+  diamant: { max: 1, vanta: [3100, 5690], liv: [200, 300], vila: [1500, 3000] },
 };
 const FANGSTER = [2, 7];    // så många fångster räcker en plats till (Melvin 2026-12-22, servern har samma i server/src/platser.js)
 const NARA = [900, 8000];   // egna platser dyker upp så här långt från båten, på en av de närmaste stränderna (de flesta syns direkt på skärmen)

@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { serverfil, VARLD, HEMMA, KOMMANDO } from './spelet.mjs';
-const { ZONER, OMRADE } = await import(serverfil('platsdata.js')), { OMR } = await import(serverfil('takt.js')), GULD = .074, DIAMANT = .02, SNITT = .8;
+const { ZONER, OMRADE } = await import(serverfil('platsdata.js')), { OMR } = await import(serverfil('takt.js')), GULD = .051, DIAMANT = .013, SNITT = .8;
 if (HEMMA) throw new Error('Nordens takt är vald för hand i src/varldar/norden.js');
 let takt = OMR.map(() => SNITT);
 const skriv = () => fs.writeFileSync(serverfil('guldtakt.js'), `// ${KOMMANDO('guldtakt.mjs')} Så många gånger oftare guld- och diamantplatserna dyker upp i varje område, i samma ordning som OMR.

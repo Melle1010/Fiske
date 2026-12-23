@@ -61,7 +61,9 @@ sönder fungerar det andra. Spelet frågar med vanliga anrop, `POST /konto`, int
   kvar, eller är det två olika spel, får spelaren välja, och det bortvalda läggs undan både på servern och i webbläsaren (`-undan` och `-enhet` i `../prototyp/sparning.js`).
   Nytt fält i det sparade spelet? Läs listan överst i `slaihop.js`: ett tal som ska räknas ihop från båda enheterna måste läggas till där. Test: `node test/slaihop.js`.
 - **Säkerhetskopior:** en om dagen i sju dagar, och de tio senaste gångerna något byttes ut. De går att lägga tillbaka i dashboarden, och det går också att ångra.
-- Går servern inte att nå syns ingen ruta. Man spelar som vanligt, och det laddas upp sedan. Laddar spelet om sig självt mitt i (`uppdatering.js`) väntar rutan till nästa gång man kommer in.
+- **Man måste vara inloggad för att spela (Melvin 2026-12-23).** Loggas någon ut från dashboarden säger servern det direkt till spelet (`ut`), som laddar upp det sista och visar inloggningen så fort
+  kastet är klart. Den går inte att stänga. Spelet i webbläsaren är kvar och följer med när man loggar in igen. Den som är inloggad men saknar internet spelar som vanligt, och det laddas upp sedan.
+  Den som aldrig har haft ett konto får spela så länge servern inte går att nå.
 - Loggar man in där någon annan har ett spel utan konto kommer det spelet tillbaka när man loggar ut.
 - Ger Melvin en spelare ett nytt namn byts också namnet man loggar in med. Ett konto som ingen har använt på två år tas bort.
 - Test: `node server/kontotest.mjs`, och `node test/konto.js` som provar allt i en riktig webbläsare med flera enheter. `verktyg/kontoserver.mjs` kör kontona i node.

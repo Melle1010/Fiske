@@ -104,7 +104,7 @@ export async function server({ somna = false, start = Date.parse('2026-12-23T12:
       S.spelare.push(s); if (token) await s.sag({ token }); return s;
     },
     // samma, men utan att vänta på svaret: servern väntar själv på en annan enhet
-    async fraga(k, ip = '10.0.0.1') { const f = nuvarande, svar = env.KONTON.getByName('alla').svara(k, ip); await new Promise(r => riktigt.setTimeout(r, 40)); igang.clear(); nuvarande = f; return { svar }; },
+    async fraga(k, ip = '10.0.0.1', vad = 'svara') { const f = nuvarande, svar = env.KONTON.getByName('alla')[vad](k, ip); await new Promise(r => riktigt.setTimeout(r, 40)); igang.clear(); nuvarande = f; return { svar }; },
     async konto(k, ip = '10.0.0.1') { const f = nuvarande, r = await env.KONTON.getByName('alla').svara(k, ip); nuvarande = f; await lugn(); return r; },
     lage: () => Object.fromEntries([...objekt.values()].map(o => [o.namn, { kv: Object.fromEntries(o.kv), larm: o.larm, tabeller: o.db.prepare("SELECT sql, name AS namn FROM sqlite_schema WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").all().map(t => ({ ...t, rader: o.db.prepare('SELECT * FROM ' + t.namn).all() })) }])),
     // var ett objekt är i minnet (null om det sover)

@@ -162,7 +162,7 @@ export class Konton extends DurableObject {
   // ---------------- två enheter samtidigt ----------------
   // Länken: spelet som är öppet håller en WebSocket hit. Den kostar nästan inget, för objektet sover (hibernation) tills något händer.
   //   från spelet: { token } först, { klar: 1 } = det sista är uppladdat, eller det fanns inget nytt.   till spelet: { slapp: enhet } = ladda upp det sista och pausa,
-  //   { paus: enhet } = pausa, någon annan spelar redan, { med: 1 } = det är du som spelar
+  //   { paus: enhet } = pausa, någon annan spelar redan, { med: 1 } = det är du som spelar, { ut: 1 } = du är utloggad: ladda upp det sista och visa inloggningen
   fetch() { const { 0: klient, 1: ws } = new WebSocketPair(); this.ctx.acceptWebSocket(ws); return new Response(null, { status: 101, webSocket: klient }); }
   async webSocketMessage(ws, t) {
     let m = null; try { m = typeof t === 'string' && t.length < 500 ? JSON.parse(t) : null; } catch (e) {} const vem = ws.deserializeAttachment();
@@ -179,10 +179,10 @@ export class Konton extends DurableObject {
     const nu = Date.now(), [l] = this.lankar(a.nr).filter(([ws, v]) => { if (v.enhet !== a.aktiv) return false; const t = this.ctx.getWebSocketAutoResponseTimestamp(ws); return nu - Math.max(v.t, t ? t.getTime() : 0) < LIV; }); return l ? l[0] : null;
   }
   slappt(enhet) { const L = this.vantar.get(enhet); this.vantar.delete(enhet); for (const f of L || []) f(); }
-  // ber enheten som spelar att ladda upp det sista och pausa, och väntar på det. e = den som vill ta över
-  async slapp(a, e, namn) {
+  // ber enheten som spelar att ladda upp det sista och pausa, och väntar på det. e = den som vill ta över. m = det som sägs till den
+  async slapp(a, e, namn, m = { slapp: namn }) {
     const ws = a.aktiv !== e && this.oppen(a); if (!ws) return; const enhet = a.aktiv;
-    await new Promise(klart => { const klocka = setTimeout(() => this.slappt(enhet), SLAPPER); this.vantar.set(enhet, [...(this.vantar.get(enhet) || []), () => { clearTimeout(klocka); klart(); }]); if (!sag(ws, { slapp: namn })) this.slappt(enhet); });
+    await new Promise(klart => { const klocka = setTimeout(() => this.slappt(enhet), SLAPPER); this.vantar.set(enhet, [...(this.vantar.get(enhet) || []), () => { clearTimeout(klocka); klart(); }]); if (!sag(ws, m)) this.slappt(enhet); });
   }
   // alla andra som har spelet öppet pausar
   pausa(konto, e, namn) { for (const [ws, v] of this.lankar(konto)) if (v.enhet !== e) sag(ws, { paus: namn }); }
@@ -259,8 +259,8 @@ export class Konton extends DurableObject {
     this.kollaLas(k); const eget = slump(16), las = await summa(eget + k.nyckel);
     this.sql.exec('UPDATE konton SET salt = ?, varv = ?, eget = ?, las = ?, fel = 0, felT = 0 WHERE nr = ?', k.salt, k.varv, eget, las, a.nr); this.loggaUt(a.nr, e.nr); this.skriv(a, 'losen', e.namn, nu); await this.minns(a.nr, k.losenord, true); return { ok: 1 };
   }
-  // loggar ut alla utom enheten e. Spelet som ligger här sparas som bas, för de kan ha spelat vidare på det när de loggar in igen
-  loggaUt(konto, e) { this.sparaBas(konto); this.sql.exec('DELETE FROM enheter WHERE konto = ? AND nr <> ?', konto, e); this.sql.exec('DELETE FROM bygger WHERE konto = ? AND enhet <> ?', konto, e); }
+  // loggar ut alla utom enheten e, och de som är öppna får veta det direkt ({ ut: 1 }). Spelet som ligger här sparas som bas, för de kan ha spelat vidare på det när de loggar in igen
+  loggaUt(konto, e) { this.sparaBas(konto); for (const [ws, v] of this.lankar(konto)) if (v.enhet !== e) { sag(ws, { ut: 1 }); try { ws.close(1000); } catch (x) {} } this.sql.exec('UPDATE konton SET aktiv = ? WHERE nr = ?', e, konto); this.sql.exec('DELETE FROM enheter WHERE konto = ? AND nr <> ?', konto, e); this.sql.exec('DELETE FROM bygger WHERE konto = ? AND enhet <> ?', konto, e); }
   ut(a, e, k, nu) { this.sql.exec('DELETE FROM enheter WHERE nr = ?', e.nr); this.sql.exec('DELETE FROM bygger WHERE enhet = ?', e.nr); this.skriv(a, 'ut', e.namn, nu); return { ok: 1 }; }
   bort(a) { this.taBort(a.nr); return { ok: 1 }; }
 
@@ -288,8 +288,9 @@ export class Konton extends DurableObject {
         const eget = slump(16), las = await summa(eget + k.nyckel); this.sql.exec('UPDATE konton SET salt = ?, varv = ?, eget = ?, las = ?, fel = 0, felT = 0 WHERE nr = ?', k.salt, k.varv, eget, las, a.nr);
         this.skriv(a, 'nytt', '', nu); await this.minns(a.nr, k.losenord, true); return { logg: 'Satte ett nytt lösenord på kontot ' + a.namn, id };
       }
-      case 'kontout': this.loggaUt(a.nr, 0); this.skriv(a, 'utalla', '', nu); return { logg: `Loggade ut kontot ${a.namn} överallt`, id };
-      case 'kontobort': this.taBort(a.nr); return { logg: 'Tog bort kontot ' + a.namn, id };
+      case 'kontout': await this.slapp(a, 0, '', { ut: 1 }); this.loggaUt(a.nr, 0);      // den som spelar hinner ladda upp det sista
+        this.skriv(a, 'utalla', '', nu); return { logg: `Loggade ut kontot ${a.namn} överallt`, id };
+      case 'kontobort': this.loggaUt(a.nr, 0); this.taBort(a.nr); return { logg: 'Tog bort kontot ' + a.namn, id };
       case 'kontokopia': {
         const c = this.en('SELECT nr, t FROM kopior WHERE konto = ? AND nr = ?', a.nr, Number.isInteger(k.kopia) ? k.kopia : 0); if (!c) return { fel: 'Den kopian finns inte längre.' };
         // det som ligger här nu blir en kopia, så att det går att ångra. tvang: enheten som spelar tar det nya utan att fråga

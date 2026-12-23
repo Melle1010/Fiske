@@ -16,6 +16,16 @@ Spelet har fem världar: Norden, som ligger i spelets vanliga filer, och fyra ti
 
 `prototyp/varld.js` bestämmer vilken värld man är i, laddar dess filer och byter ut Nordens listor (`VARLD.byt`). En värld med `klar: false` syns inte i spelet. Prova den på den egna datorn: `python3 -m http.server 8080 -d prototyp` och `http://localhost:8080/?varld=amazonas`.
 
+## När en värld ska släppas
+
+Tills dess är den osynlig för spelarna, även om koden är ute. Ordningen är viktig: servern först, spelet sist.
+
+1. Sätt `klar: true` på världen i `prototyp/varld.js`. Världen före måste redan vara släppt, för biljetten köps där.
+2. `node test/sparfiler.js --lagg-till`. Från och med nu ligger världens id:n i `test/sparade-id.json` och får aldrig försvinna.
+3. I `server/`: `node verktyg/varld.mjs <id> takt`, och sedan alla server- och speltester.
+4. `python3 dashboard/bygg.py`.
+5. Lägg ut servern, sedan dashboarden, och sist spelet (main).
+
 ## Filerna i `prototyp/varldar/<id>/`
 
 Varje fil anropar `VARLD.lagg('<id>', { ... })`. De laddas i den här ordningen, före spelets egna filer.

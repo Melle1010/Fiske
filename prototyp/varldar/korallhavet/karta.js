@@ -53,7 +53,7 @@ omraden: [
     beskrivning: 'Havets djupaste spricka. Där nere har ingen varit.',
     passage: [50080, 6490], lasUpp: { fran: 'djuphavsbranten', arter: 165, kr: 3900000, bat: 'ko_bat7', boj: true } },
 ],
-start: { x: 7800, y: 15300 },
+start: { x: 4300, y: 15300 },
 // (x, y) = där bryggan möter land, v = åt vilket håll den går ut
 bryggor: [{ x: 2470, y: 15450, v: -.15 }, { x: 45770, y: 31450, v: 2.74 }],
 // Bara utseende (karta/LASMIG.md): vraken på grunt vatten i Skeppsvraket, och kratern på Vulkanön. Kartan har ingenting där, så man kan åka över vraken

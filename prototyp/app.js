@@ -977,6 +977,7 @@ function idxSida() {
 function ritaVarldar() {
   const L = besokt(), el = $('#idxVarldar'); el.hidden = L.length < 2; if (el.hidden) return;
   fyll(el, L.map(v => `<button role="tab" data-varld="${v.id}" class="${v.id === idxVarld ? 'vald' : ''}" aria-selected="${v.id === idxVarld}">${esc(v.namn)}</button>`).join(''));
+  const vald = el.querySelector('.vald'); if (vald) el.scrollLeft = vald.offsetLeft - (el.clientWidth - vald.offsetWidth) / 2;      // på en smal skärm ryms inte alla: den valda ska synas
 }
 // en fisk från en annan värld: bara det viktigaste, och den finaste man har fångat som den heter och ser ut där (T). Allt om den finns när man är där
 function visaAnnan(a, e, T) {
@@ -986,6 +987,9 @@ function visaAnnan(a, e, T) {
     ${e ? `<div class="stat"><div><small>Fångade</small><b>${e.antal}</b></div><div><small>Tyngsta</small><b>${vikt(e.tyngst)}</b></div><div><small>Bästa värde</small><b>${kr(e.bast)}</b></div><div><small>Först fångad</small><b>${datum(e.forst)}</b></div></div>` : `<p class="sub" style="text-align:center">Finns ${VARLD.hitta(idxVarld).i}.</p>`}</div>`;
   el.addEventListener('click', ev => { if (ev.target === el || ev.target.closest('.stang')) el.remove(); }); $('#lager').appendChild(el);
 }
+// var långa namn får delas i indexets smala rutor. Webbläsarens egen avstavning kan inte alla fiskar (Moçambique-tilapia)
+const LEDER = /fröken|fjärils|kejsar|tryckar|kirurg|papegoj|clown|läpp|pansar|havs|dvärg|gädd|fisk|ciklid|abborre|tilapia|tetra|makrill|snapper|braxen|killi|citharin|barb(?!\p{L})|mal(?!\p{L})|haj(?!\p{L})/gu;
+const mjuk = t => t.replace(/\p{L}{13,}/gu, o => o.slice(0, 4) + o.slice(4).replace(LEDER, '\u00ad$&'));
 let idxFlik = 'fiskar';      // eller 'trofeer' (samlingar.js)
 // t.ex. "Kunglig guldig gädda" (Normal/Vanlig hoppas över)
 function fullNamn(id, v) {
@@ -1046,7 +1050,7 @@ function ritaIndex() {
     const e = V.idx[a.id], h = hittade(e), guldig = e && kPerArt[a.id] >= KOMBO_ART;
     return `<button class="ruta ${e ? '' : 'okand'} ${h === TOTAL_VAR && !guldig ? 'komplett' : ''} ${guldig ? 'guldig' : ''}" data-art="${a.id}">
       <span class="bild"><img src="${a.img}" alt="" loading="lazy"></span>
-      <span class="namn">${e ? esc(a.namn) : '???'}</span>
+      <span class="namn">${e ? esc(mjuk(a.namn)) : '???'}</span>
       <span class="minibar"><i style="width:${h / TOTAL_VAR * 100}%"></i></span>
     </button>`;
   }).join(''));
@@ -1054,7 +1058,7 @@ function ritaIndex() {
   const har = id => !!V.saga[id];
   fyll($('#idxSaga'), !V.sagor.length ? '' : `<h3 class="smal">Sagofiskar <span>${V.sagor.filter(a => har(a.id)).length} av ${V.sagor.length}</span></h3><div class="idx-grid">${V.sagor.map(a => `<button class="ruta saga ${har(a.id) ? '' : 'okand'}" data-art="${a.id}">
       <span class="bild"><img src="${a.img}" alt="" loading="lazy"></span>
-      <span class="namn">${har(a.id) ? esc(a.namn) : '???'}</span>
+      <span class="namn">${har(a.id) ? esc(mjuk(a.namn)) : '???'}</span>
     </button>`).join('')}</div>`);
 }
 function ritaAllt() { ritaPengar(); ritaHink(); ritaIndex(); }

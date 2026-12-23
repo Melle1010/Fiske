@@ -189,7 +189,7 @@ button{font-family:inherit}
 @keyframes regnband{to{background-position:200% 0}}
 .fangst .fv{height:230px;margin:14px 10px 0}
 .fangst h3{margin:6px 14px 2px;font-size:36px;font-weight:900;line-height:1.15}
-.fangst .latin{margin:0 14px;font-size:18px;color:var(--ink2);font-style:italic}
+.fangst .latin{margin:0 14px;text-wrap:balance;font-size:18px;color:var(--ink2);font-style:italic}
 .fangst .chips{justify-content:center;margin:12px 16px}
 /* Vikt och Värd står rakt ovanför Behåll och Sälj: samma två lika breda kolumner, --kg = luften mellan dem och --ks = luften till kortets kant */
 .fangst{--kg:12px;--ks:18px}

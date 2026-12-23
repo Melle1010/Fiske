@@ -30,7 +30,7 @@ VARLD.lagg('nordamerika', { batar: [
         D.ror([30, 20, 40], [84, 26, 46], 1.5, undefined, tra); D.ring(104, 28, 49, 21, 1.2, massing); D.grupp(() => D.M(D.natet(20, 6, (u, v) => { const a = u * 6.2832, r = 20.6 * Math.cos(v * 1.45); return [Math.cos(a) * r, 10 - 9 * Math.sin(v * 1.5), Math.sin(a) * r]; }), D.mat('korg', 0x6d8f7c)).material.side = 2, { x: 104, h: 28, z: 49 });
         D.tross(68, 18, -26, 13, 3);
       } } },
-  { id: 'na_bat3', namn: 'Bassbåt', pris: 27000, fart: 2, broms: 1.8, motor: true, styr: [-86, 36], bild: B + 'na_bat3.webp', lang: 560, mitt: 296,
+  { id: 'na_bat3', namn: 'Bassbåt', pris: 34000, fart: 2, broms: 1.8, motor: true, styr: [-86, 36], bild: B + 'na_bat3.webp', lang: 560, mitt: 296,
     text: 'Glittrar i solen och ligger lågt. Gott om plats att kasta från.',
     bygg: { farg: 0xa51420, list: PLASTLIST, listFarg: 0x1b1d22, listMatt: 1, lack: { rough: .22, coat: 1 }, monster: '#f4f4f0', form: { smal: [.05, .26], bak: [.02, .03], fram: [.06, .24] }, motor: { l: 72, b: 48, x: -203, h: 60, kapa: 0x15171b, metall: .2, lyft: -8 },
       malning(x, W, H) { const g = x.createLinearGradient(0, 0, W, 0); g.addColorStop(0, '#7c0d18'); g.addColorStop(1, '#c81a28'); x.fillStyle = g; x.fillRect(0, 0, W, H); for (let i = 0; i < 2600; i++) { x.fillStyle = `rgba(255,${190 + i % 60},${150 + i % 90},${.1 + .5 * D0(i)})`; x.fillRect(D0(i + .3) * W, D0(i + .7) * H, 1.5, 1.5); } x.fillStyle = '#17191e'; x.beginPath(); x.moveTo(0, H * .3); x.lineTo(W * .62, H * .3); x.quadraticCurveTo(W * .86, H * .28, W, H * .02); x.lineTo(W, H * .2); x.quadraticCurveTo(W * .84, H * .52, W * .6, H * .56); x.lineTo(0, H * .6); x.fill(); x.fillStyle = '#d8dce0'; x.beginPath(); x.moveTo(0, H * .63); x.lineTo(W * .62, H * .6); x.quadraticCurveTo(W * .85, H * .55, W, H * .27); x.quadraticCurveTo(W * .85, H * .58, W * .62, H * .63); x.lineTo(0, H * .665); x.fill(); },
@@ -50,7 +50,7 @@ VARLD.lagg('nordamerika', { batar: [
         D.lada(-160, -157, 52, 53.6, -14, 14, stal, .6);
         for (const s of [-1, 1]) D.klot(212, 61, s * 24, 2.6, D.mat('lampa', s > 0 ? 0x44e07a : 0xff4a3a), 1.4, .8, 1);
       } } },
-  { id: 'na_bat4', namn: 'Träskbåt', pris: 74000, fart: 2.6, broms: 2.3, motor: true, styr: [-94, 0], bild: B + 'na_bat4.webp', lang: 520, mitt: 260,
+  { id: 'na_bat4', namn: 'Träskbåt', pris: 100000, fart: 2.6, broms: 2.3, motor: true, styr: [-94, 0], bild: B + 'na_bat4.webp', lang: 520, mitt: 260,
     text: 'Propellern sitter i luften, så den glider fram över näckrosor och gräs.',
     bygg: { farg: 0xb9bec2, metall: .85, list: PLATLIST, listFarg: 0xc6cbd0, listMetall: .9, lack: { rough: .44, coat: 0 }, monster: '#55683a', bucklor: 3, form: { smal: [.02, .06], bak: [.01, .02], fram: [.1, .42] },
       plats: { trofe: [[1.68, 0, .5], [-1.32, .62, .3], [-1.32, -.62, .2]], fyr: [1.2, -.62], fika: [.75, .4], hav: [.55, .16, -.68, .05], ankare: .6, livboj: .7, burk: .65, blommor: .36, flagga: [-1.08, .66] },
@@ -71,7 +71,7 @@ VARLD.lagg('nordamerika', { batar: [
         for (const s of [-1, 1]) { D.skiva(-134, H + R - 2, s * 22, 8, 7, svart, 'x'); D.skiva(-130, H + R - 2, s * 22, 6.8, 1.6, D.mat('lampa', 0xfff1c4), 'x'); D.ror([-142, H + R - 6, s * 22], [-136, H + R - 3, s * 22], 1.6, undefined, stal); }
         D.racke([[92, -66], [168, -62]], x => 40 + 20 * Math.max(0, (x - 96) / 90), x => 62 + 20 * Math.max(0, (x - 96) / 90), stal, { mellan: 38, rader: 1 }); D.racke([[92, 66], [168, 62]], x => 40 + 20 * Math.max(0, (x - 96) / 90), x => 62 + 20 * Math.max(0, (x - 96) / 90), stal, { mellan: 38, rader: 1 });
       } } },
-  { id: 'na_bat5', namn: 'Laxtrålare', pris: 330000, fart: 3.2, broms: 2.8, motor: true, inne: true, styr: [100, 0], bild: B + 'na_bat5.webp', lang: 520, mitt: 260,
+  { id: 'na_bat5', namn: 'Laxtrålare', pris: 460000, fart: 3.2, broms: 2.8, motor: true, inne: true, styr: [100, 0], bild: B + 'na_bat5.webp', lang: 520, mitt: 260,
     text: 'En stadig arbetsbåt från Alaska, med varm styrhytt och plats för hela fångsten.',
     bygg: { farg: 0xf1efe6, list: TRALIST, listFarg: 0xb8794a, lack: { rough: .4, coat: .5 }, monster: '#26618f', klink: 0, form: { smal: [.03, .2], bak: [.03, .06], fram: [.06, .3] },
       malning(x, W, H) { x.fillStyle = '#f1efe6'; x.fillRect(0, 0, W, H); x.fillStyle = '#26618f'; x.fillRect(0, H * .02, W, H * .2); x.fillStyle = '#b8372c'; x.fillRect(0, H * .84, W, H * .16); x.fillStyle = '#1b2a36'; x.fillRect(0, H * .8, W, H * .04); },
@@ -95,7 +95,7 @@ VARLD.lagg('nordamerika', { batar: [
         D.racke([[172, -58], [206, -36], [226, -9], [226, 9], [206, 36], [172, 58]], x => 62 + 38 * ((x - 20) / 216) ** 1.8, x => 88 + 38 * ((x - 20) / 216) ** 1.8, stal, { mellan: 34, rader: 2, r: 1.3 }); D.lada(188, 206, 78, 88, -7, 7, svart, 2);
         for (const s of [-1, 1]) D.klot(120, 176, s * 47, 3, D.mat('lampa', s > 0 ? 0x44e07a : 0xff4a3a), 1.3, 1, .8);
       } } },
-  { id: 'na_bat6', namn: 'Mississippiångaren', pris: 1800000, fart: 4, broms: 3.4, motor: true, inne: true, styr: [-104, 0], bild: B + 'na_bat6.webp', lang: 524, mitt: 262,
+  { id: 'na_bat6', namn: 'Mississippiångaren', pris: 2200000, fart: 4, broms: 3.4, motor: true, inne: true, styr: [-104, 0], bild: B + 'na_bat6.webp', lang: 524, mitt: 262,
     text: 'Skovelhjulet dunkar och ångvisslan ekar över floden. Hela Södern vinkar.',
     bygg: { farg: 0xf6f3ea, list: TRALIST, listFarg: 0xf6f3ea, listMatt: 0, lack: { rough: .4, coat: .5 }, monster: '#b23329', form: { smal: [.02, .06], bak: [.01, .02], fram: [.05, .24] },
       malning(x, W, H) { x.fillStyle = '#f6f3ea'; x.fillRect(0, 0, W, H); x.fillStyle = '#a92f27'; x.fillRect(0, H * .5, W, H * .5); x.fillStyle = '#d9a441'; x.fillRect(0, H * .44, W, H * .04); },

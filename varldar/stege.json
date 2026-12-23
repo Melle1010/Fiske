@@ -2,39 +2,39 @@
  "nordamerika": {
   "spon": [
    {"pris":0,"storlek":1,"sallsynt":1,"napp":1},
-   {"pris":320,"storlek":1.14,"sallsynt":1.09,"napp":0.93},
-   {"pris":880,"storlek":1.27,"sallsynt":1.22,"napp":0.87},
-   {"pris":2900,"storlek":1.41,"sallsynt":1.36,"napp":0.82},
-   {"pris":7700,"storlek":1.55,"sallsynt":1.53,"napp":0.77},
-   {"pris":33000,"storlek":1.74,"sallsynt":1.71,"napp":0.74},
-   {"pris":61000,"storlek":1.94,"sallsynt":1.94,"napp":0.7,"fler":{"max":2,"chans":0.08}},
-   {"pris":140000,"storlek":2.14,"sallsynt":2.25,"napp":0.67,"fler":{"max":2,"chans":0.11}},
-   {"pris":270000,"storlek":2.38,"sallsynt":2.64,"napp":0.63,"fler":{"max":3,"chans":0.14}},
-   {"pris":640000,"storlek":2.65,"sallsynt":3.11,"napp":0.59,"fler":{"max":3,"chans":0.18}},
-   {"pris":980000,"storlek":2.93,"sallsynt":3.66,"napp":0.56,"fler":{"max":4,"chans":0.21}},
-   {"pris":1500000,"storlek":3.2,"sallsynt":4.3,"napp":0.52,"fler":{"max":5,"chans":0.26}}
+   {"pris":280,"storlek":1.14,"sallsynt":1.09,"napp":0.93},
+   {"pris":720,"storlek":1.27,"sallsynt":1.22,"napp":0.87},
+   {"pris":2400,"storlek":1.41,"sallsynt":1.36,"napp":0.82},
+   {"pris":10000,"storlek":1.55,"sallsynt":1.53,"napp":0.77},
+   {"pris":43000,"storlek":1.74,"sallsynt":1.71,"napp":0.74},
+   {"pris":83000,"storlek":1.94,"sallsynt":1.94,"napp":0.7,"fler":{"max":2,"chans":0.08}},
+   {"pris":190000,"storlek":2.14,"sallsynt":2.25,"napp":0.67,"fler":{"max":2,"chans":0.11}},
+   {"pris":370000,"storlek":2.38,"sallsynt":2.64,"napp":0.63,"fler":{"max":3,"chans":0.14}},
+   {"pris":850000,"storlek":2.65,"sallsynt":3.11,"napp":0.59,"fler":{"max":3,"chans":0.18}},
+   {"pris":1300000,"storlek":2.93,"sallsynt":3.66,"napp":0.56,"fler":{"max":4,"chans":0.21}},
+   {"pris":1900000,"storlek":3.2,"sallsynt":4.3,"napp":0.52,"fler":{"max":5,"chans":0.26}}
   ],
   "beten": [
    {"pris":0,"sallsynt":1,"storlek":1,"napp":1},
-   {"pris":71,"sallsynt":1.04,"storlek":1.03,"napp":0.97},
+   {"pris":60,"sallsynt":1.04,"storlek":1.03,"napp":0.97},
    {"pris":520,"sallsynt":1.08,"storlek":1.06,"napp":0.95},
-   {"pris":2000,"sallsynt":1.12,"storlek":1.1,"napp":0.93},
-   {"pris":4500,"sallsynt":1.17,"storlek":1.13,"napp":0.91},
-   {"pris":11000,"sallsynt":1.22,"storlek":1.17,"napp":0.89},
-   {"pris":21000,"sallsynt":1.28,"storlek":1.2,"napp":0.87,"fler":0.02},
-   {"pris":50000,"sallsynt":1.34,"storlek":1.24,"napp":0.85,"fler":0.03},
-   {"pris":92000,"sallsynt":1.4,"storlek":1.28,"napp":0.83,"fler":0.04},
-   {"pris":220000,"sallsynt":1.47,"storlek":1.32,"napp":0.81,"fler":0.05},
-   {"pris":510000,"sallsynt":1.55,"storlek":1.36,"napp":0.79,"fler":0.06},
-   {"pris":1200000,"sallsynt":1.65,"storlek":1.4,"napp":0.76,"fler":0.08}
+   {"pris":1500,"sallsynt":1.12,"storlek":1.1,"napp":0.93},
+   {"pris":5500,"sallsynt":1.17,"storlek":1.13,"napp":0.91},
+   {"pris":14000,"sallsynt":1.22,"storlek":1.17,"napp":0.89},
+   {"pris":25000,"sallsynt":1.28,"storlek":1.2,"napp":0.87,"fler":0.02},
+   {"pris":67000,"sallsynt":1.34,"storlek":1.24,"napp":0.85,"fler":0.03},
+   {"pris":130000,"sallsynt":1.4,"storlek":1.28,"napp":0.83,"fler":0.04},
+   {"pris":290000,"sallsynt":1.47,"storlek":1.32,"napp":0.81,"fler":0.05},
+   {"pris":700000,"sallsynt":1.55,"storlek":1.36,"napp":0.79,"fler":0.06},
+   {"pris":1500000,"sallsynt":1.65,"storlek":1.4,"napp":0.76,"fler":0.08}
   ],
   "batar": [
    {"pris":0,"fart":1,"broms":1},
    {"pris":3700,"fart":1.5,"broms":1.4},
-   {"pris":27000,"fart":2,"broms":1.8},
-   {"pris":74000,"fart":2.6,"broms":2.3},
-   {"pris":330000,"fart":3.2,"broms":2.8},
-   {"pris":1800000,"fart":4,"broms":3.4}
+   {"pris":34000,"fart":2,"broms":1.8},
+   {"pris":100000,"fart":2.6,"broms":2.3},
+   {"pris":460000,"fart":3.2,"broms":2.8},
+   {"pris":2200000,"fart":4,"broms":3.4}
   ]
  },
  "amazonas": {

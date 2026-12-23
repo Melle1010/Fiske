@@ -140,7 +140,7 @@ class Malare:
         A = (s.B[i] if A is None else A).astype(np.float32) / 255; a, c = A[..., 3], A[..., :3]
         if a.max() < .02: return
         yy, xx = np.nonzero(a > .01); Z = (slice(max(0, yy.min() - 8), yy.max() + 9), slice(max(0, xx.min() - 8), xx.max() + 9)); a, c = a[Z], c[Z]; z, _ = svall((np.clip(a * 1.6, 0, 1) * 255).astype(np.uint8), 260); hog = l.get('hog', .55); L = lum(c); k = s.k
-        rel = (sudd(L, 1.0 * k) - sudd(L, 9 * k)) * 7 * k; n = s.normal((34 * k * (1 - np.exp(-z / (34 * k))) * hog * 1.15 + rel * .55).astype(np.float32)); ut = s.lys(c, n, glans=.10, tight=.2, botten=.55); hard = trappa(.62, .95, a); st = (s.e['delar'] * hard * styrka)[..., None]; ut = c * (1 - st) + ut * st      # sken och annat genomskinligt är ljus, inte saker: ingen relief och ingen skugga
+        rel = (sudd(L, 1.0 * k) - sudd(L, 9 * k)) * 7 * k; n = s.normal((34 * k * (1 - np.exp(-z / (34 * k))) * hog * 1.15 + rel * .55).astype(np.float32)); ut = s.lys(c, n, glans=.10, tight=.2, botten=.55); hard = trappa(.62, .95, a) * (1 - .85 * trappa(.80, .94, L) * trappa(13 * k, 4 * k, z)); st = (s.e['delar'] * hard * styrka)[..., None]; ut = c * (1 - st) + ut * st      # sken och annat genomskinligt är ljus, inte saker: ingen relief och ingen skugga
         hel = np.zeros((s.H, s.W), np.float32); hel[Z] = a; full = np.zeros((s.H, s.W), np.float32); full[Z] = a * hard; s.skugga(full, -2, 5, 5, .28); fc = np.zeros((s.H, s.W, 3), np.float32); fc[Z] = ut; s.lagg(fc, hel)
 
     # ================= kroppen =================

@@ -548,7 +548,7 @@ FISKAR = [
     dict(id='drakgaddan', rita=drake, ped_x=230, top=112, bot=98, tm=.46, blunt=.62, ped=40, taper=.65, nose_off=10, nose_cap=.45, seed=5,
          body=[(0, '#3a0808'), (.25, '#7c1410'), (.5, '#b8281a'), (.74, '#e2622a'), (.9, '#f7a850'), (1, '#ffd48a')], scales=(30, .8), sheen=.4,
          gill=.24, gill_bow=.12, eye=dict(t=.125, v=.52, **INGET), mouth=dict(len=.17, slope=.05), hl_v=.45, tail=dict(type='none')),
-    dict(id='enhorningslaxen', rita=enhorning, ped_x=300, top=142, bot=128, tm=.42, blunt=.8, ped=36, nose_off=4, seed=9,
+    dict(id='enhorningslaxen', rita=enhorning, ljus=dict(metall=0., farg=1.95, moln=.25, pigment=0., glitter=.6, glans=.16), ped_x=300, top=142, bot=128, tm=.42, blunt=.8, ped=36, nose_off=4, seed=9,
          body=[(0, '#b9a4e0'), (.22, '#dccdf6'), (.45, '#fbeffa'), (.75, '#ffffff'), (1, '#ffe6f2')], scales=(20, .28), sheen=.8, inner=.3, belly_shade=.12, gill_col='#ff8ac0',
          eye=dict(t=.095, v=.36, r=25, iris=('#a6e4ff', '#4a8fe0', '#2a2a80'), pupil=.6), gill=.2, mouth=dict(len=.07, slope=-.05), pec=dict(t=.2, v=.5, size=120, ang=20, col=('#ffd6ea', '#c9b0ff'), op=(.95, .6)), tail=dict(type='none')),
     dict(id='fenixfisken', rita=fenix, ped_x=400, top=158, bot=140, tm=.42, blunt=.8, ped=36, hump=8, nose_off=8, seed=3,

@@ -27,4 +27,6 @@
 /* ikonen är tärningen med sidan den stannade på. En svag skugga av den tills den har hoppat in */
 .ly-lapp .rb-plats::before{width:1.45em;height:1.45em;margin:-.3em -.16em -.06em -.2em;background:url(img/tarning.webp) var(--sida,0 0)/600% 600%;opacity:.28}
 .ly-lapp .ly-inne::before{opacity:1}
+.ly-lapp.rb-liten .rb-plats{padding:.15em .14em 0 .12em}
+.ly-lapp.rb-liten .rb-plats::before{width:1.2em;height:1.2em;margin:-.06em -.02em 0}
 @media (prefers-reduced-motion:reduce){.ly-lager{display:none}.ly-stoft{animation:none}}

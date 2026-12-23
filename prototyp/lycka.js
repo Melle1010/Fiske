@@ -22,7 +22,7 @@ function ge(fiskar, slump) {
 // sista är högst, så man vet aldrig om det kommer en till. Sedan hoppar tärningen in i lappen och blir dess ikon. Bakom kortet faller guldglitter.
 // Bilden (img/tarning.webp, ritad av lycka/rita_tarning.py) är ett varv i 36 rutor. Var nionde ruta står den plant med en ny sida framåt.
 const RUTOR = 36, SPALTER = 6, GRADER = 360 / RUTOR, BOTTEN = .865, KROPP = .72;      // BOTTEN och KROPP = tärningens underkant och bredd i en ruta
-const FALL = .46, SNURR = 600, TYNGD = 2300;                                           // sekunder, grader per sekund och bildpunkter per sekund i kvadrat
+const FALL = .46, SNURR = 600, TYNGD = 2300, VILAR = 520;                              // sekunder, grader per sekund, bildpunkter per sekund i kvadrat och ms
 // under = bonusen i procent. studsar = hur länge varje studs är i luften. del = hur stor del av bonusen som är framme efter varje landning. ruta = sidan den stannar på
 const KAST = [
   { under: 10, studsar: [.52], del: [.45, 1], ruta: 0 },                                // en etta
@@ -108,6 +108,7 @@ function folj(el, f) {
     grund: f.lycka, antal,
     droppe(i) { if (!nar) starta(); return nar[i]; },
     del: i => delar[i] / p,
+    ms: i => i === sist ? VILAR : 170,      // kommer regnet efter får tärningen hoppa in i lappen först
     // man har tryckt på Behåll eller Sälj, eller vill ha mindre rörelse: hela bonusen direkt
     klar() {
       if (klar) return; klar = true; stang(); L.visa(); tal.textContent = procent(p); inne(!reducera.matches); niva = Math.max(niva, .17); if (guld) guld.style.transform = `translateY(${100 - niva * 100}%)`;

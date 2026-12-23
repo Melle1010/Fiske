@@ -9,8 +9,8 @@ Ett litet vykort pekar på varje färja och visar vart den går. `ritaVart` i `p
 | Två världar | Norden och Nordamerika |
 | Fler | 3 andra världar, med en remsa av bilden från varje |
 
-* **På håll** är det pyttelitet och halvt genomskinligt (`LITET`, `LITET_VID`). När båten kommer nära växer det till full storlek (`STORT_VID`).
-* Det sitter ovanför färjan. Vid färjor där båtarna lägger till på ovansidan byter det till undersidan när man är nära, så att det inte ligger på den egna båten.
+* **På håll** syns det inte alls. När båten är 1200 världsenheter från färjan (`SYNS_VID`) börjar det tonas fram, litet (`LITET`), och vid 850 (`STORT_VID`) har det full storlek. Kortet med resan kommer av sig självt vid 780.
+* Det sitter ovanför färjan, eller under den där båtarna lägger till på ovansidan, så att det inte ligger på den egna båten.
 * Det ryms alltid på skärmen när färjan syns, och ritas sist på kartan så att regn, natt och båtar inte gör det otydligt.
 * Ytan man kan trycka på är minst 52 px, även när vykortet är litet. Ett tryck räknas som ett tryck på färjan (`RESA.vid`).
 

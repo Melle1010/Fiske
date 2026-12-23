@@ -134,10 +134,10 @@ if (V.flera) window.batHinder = (x, y) => {
   return m;
 };
 // ---------------- vykortet som pekar på skeppet ----------------
-// Visar vart skeppet går, med en bild därifrån, så att man förstår att det går att trycka på. På håll är det pyttelitet och halvt genomskinligt, och det växer när
-// båten kommer nära. Det ritas ovanpå kartan och båtarna, och håller sig innanför skärmens kanter så länge skeppet syns.
+// Visar vart skeppet går, med en bild därifrån, så att man förstår att det går att trycka på. På håll syns det inte alls. När båten
+// kommer nära tonas det fram och växer. Det ritas ovanpå kartan och båtarna, och håller sig innanför skärmens kanter så länge skeppet syns.
 const VYKORT = { h: 50, bild: 60, luft: 6, rund: 12, namn: '900 18px Nunito, system-ui, sans-serif', text: '900 14px Nunito, system-ui, sans-serif' };
-const LITET = .42, STORT_VID = 950, LITET_VID = 1600;      // hur litet det är på håll, och hur nära skeppet båten är när det är stort och litet (världsenheter)
+const LITET = .42, SYNS_VID = 1200, STORT_VID = 850;      // hur litet det är när det börjar synas, och hur nära skeppet båten är då och när det är stort (världsenheter)
 const bilder = new Map(), bildAv = id => { let b = bilder.get(id); if (!b) { b = new Image(); b.src = bild({ id }); bilder.set(id, b); } return b; };
 // { namn, text, L = världarna på bilden }, eller null om man inte kan åka någonstans
 function vart(b) {
@@ -166,18 +166,18 @@ function ritaVart(ctx) {
   const syns = V.flera ? Math.min(1, 1 - (B.zoom - 1) / 1.2) : 0, S = B.skala, k = Math.max(.92, Math.min(1.5, S / B.zoom / .117)), dpr = ctx.canvas.width / B.W;      // tonas bort när kameran zoomar in för att fiska, och följer skärmens storlek som skyltarna vid bommarna (omraden.js)
   for (const b of BRYGGOR) {
     b.vykort = null; const X = B.W / 2 + (b.sx - B.kam.x) * S, Y = B.CY + (b.sy - B.kam.y) * S, R = SKEPP.langd / 2 * S;
-    const T = syns > 0 && X > B.vkant - R && X < B.W + R && Y > -R && Y < B.H + R ? vart(b) : null; if (!T) continue;
+    const a = Math.max(0, Math.min(1, (SYNS_VID - Math.hypot(b.sx - B.bat.x, b.sy - B.bat.y)) / (SYNS_VID - STORT_VID))), n = a * a * (3 - 2 * a);      // 0 på håll, 1 nära
+    const T = syns > 0 && n > 0 && X > B.vkant - R && X < B.W + R && Y > -R && Y < B.H + R ? vart(b) : null; if (!T) continue;
     ctx.font = VYKORT.namn; let w = ctx.measureText(T.namn).width; ctx.font = VYKORT.text; w = Math.ceil(Math.max(w, ctx.measureText(T.text).width + 16)) + VYKORT.luft + VYKORT.bild + 24;
-    const a = Math.max(0, Math.min(1, (LITET_VID - Math.hypot(b.sx - B.bat.x, b.sy - B.bat.y)) / (LITET_VID - STORT_VID))), n = a * a * (3 - 2 * a), full = Math.min(k, (B.W - B.vkant - 24) / w), q = full * (LITET + (1 - LITET) * n), h = VYKORT.h * q, ned = 2 * (B.CY - 10);      // n = 0 på håll, 1 nära. ned = flikarnas överkant (bat.js)
-    // ovanför skeppet. Lägger båtarna till på ovansidan byter det till undersidan när man kommer nära (det tonas bort och kommer tillbaka), så att det aldrig ligger på
-    // den egna båten och inte heller hamnar bakom Kasta-knappen på håll. langst = hur långt upp skeppet når, mitt = skrovets kant rakt ovanför mitten
-    const byter = Math.sin(b.v) < -.5, upp = byter && n > .5, ton = syns * (.5 + .5 * n) * (byter ? Math.min(1, Math.abs(n - .5) / .2) : 1), c = Math.abs(Math.cos(b.sv)), s = Math.abs(Math.sin(b.sv)), langst = (s * SKEPP.langd + c * SKEPP.bredd) / 2 * S, mitt = Math.min(SKEPP.bredd / 2 / Math.max(c, .01), SKEPP.langd / 2 / Math.max(s, .01)) * S;
+    const full = Math.min(k, (B.W - B.vkant - 24) / w), q = full * (LITET + (1 - LITET) * n), h = VYKORT.h * q, ned = 2 * (B.CY - 10);      // ned = flikarnas överkant (bat.js)
+    // ovanför skeppet, eller under det när båtarna lägger till på ovansidan, så att det aldrig ligger på den egna båten. langst = hur långt upp skeppet når, mitt = skrovets kant rakt ovanför mitten
+    const upp = Math.sin(b.v) < -.5, c = Math.abs(Math.cos(b.sv)), s = Math.abs(Math.sin(b.sv)), langst = (s * SKEPP.langd + c * SKEPP.bredd) / 2 * S, mitt = Math.min(SKEPP.bredd / 2 / Math.max(c, .01), SKEPP.langd / 2 / Math.max(s, .01)) * S;
     const x = Math.max(B.vkant + 12, Math.min(B.W - 12 - w * q, X - w * q / 2)), y = Math.max(B.vkant ? 12 : 74, Math.min(ned - h - 14, upp ? Y + langst + 11 * q : Y - langst - 11 * q - h));      // 74 = under pengarna
     const sx = Math.max(0, Math.min(w, (X - x) / q)), sy = (Y + (upp ? 1 : -1) * (mitt - 4) - y) / q, spets = upp ? Math.min(0, sy) : Math.max(VYKORT.h, sy);
     // ritas på en egen duk, så att det blir jämnt genomskinligt, och bara när något har ändrats
     const D = b.duk = b.duk || document.createElement('canvas'), m = 4, topp = Math.max(0, -spets) + m, dh = topp + Math.max(VYKORT.h, spets) + 4 + m, K = dpr * full, nyckel = [T.namn, T.text, w, sx.toFixed(1), spets.toFixed(1), K, T.L.map(v => bildAv(v.id).naturalWidth)].join();
     if (b.nyckel !== nyckel) { b.nyckel = nyckel; D.width = Math.ceil((w + 2 * m) * K); D.height = Math.ceil(dh * K); const c = D.getContext('2d'); c.scale(K, K); c.translate(m, topp); ritaVykort(c, w, sx, spets, upp, T); }
-    ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalAlpha = ton; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(D, x - m * q, y - topp * q, D.width / K * q, D.height / K * q); ctx.restore();
+    ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalAlpha = syns * Math.min(1, n * 1.5); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(D, x - m * q, y - topp * q, D.width / K * q, D.height / K * q); ctx.restore();
     const lx = Math.max(8, (52 - w * q) / 2), ly = Math.max(8, (52 - h) / 2); b.vykort = { x: x - lx, y: y - ly, w: w * q + 2 * lx, h: h + 2 * ly, n };      // ytan man kan trycka på är minst 52 px
   }
 }

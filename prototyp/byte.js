@@ -56,8 +56,17 @@ const fil = (namn, niva) => niva && (niva > 2 || !namn.startsWith('h-')) ? `n${n
 function hamta() {
   const H = R.handlare(S()), nasta = H.niva > H.sedd ? H.niva : R.redo(H) ? H.niva + 1 : 0, behovs = new Set([...STAND, ...drakt(H.sedd), ...(nasta ? drakt(nasta) : [])]);
   for (const n in bilder) if (!behovs.has(n)) delete bilder[n];      // de gamla kläderna behövs inte mer, och bilderna tar mycket minne
-  for (const n of behovs) if (!bilder[n]) { const i = bilder[n] = new Image(); i.src = `img/byte/${n}.webp`; i.klar = i.decode ? i.decode().catch(() => {}) : Promise.resolve(); }
+  for (const n of behovs) if (!bilder[n]) { const i = bilder[n] = new Image(); i.klar = new Promise(r => { i.onload = i.onerror = r; }); i.src = `img/byte/${n}.webp`; if (STAND.includes(n) && i.decode) i.klar = i.decode().catch(() => {}); }
 }
+// En bild av gubben tar flera bildrutor att packa upp på en telefon, och annars sker det mitt i animationen, i samma stund som den ritas. Därför packas
+// bilderna till varje del upp i förväg vid sidan av spelet (BILDER). Bara några åt gången, för uppackade tar de mycket minne. Är en inte klar ritas den som vanligt
+const uppackade = new Map();
+function packaUpp(namn) {
+  if (!window.createImageBitmap) return;
+  for (const [n, b] of uppackade) if (!namn.includes(n)) { uppackade.delete(n); if (b.close) b.close(); }
+  for (const n of namn) if (!uppackade.has(n) && bilder[n]) { const vantar = {}; uppackade.set(n, vantar); fetch(bilder[n].src).then(r => r.blob()).then(b => createImageBitmap(b)).then(b => { if (uppackade.get(n) === vantar) uppackade.set(n, b); else b.close(); }).catch(() => {}); }
+}
+const gubbild = n => { const b = uppackade.get(n), i = bilder[n]; return b && b.close ? b : i && i.complete && i.naturalWidth ? i : null; };
 const har = niva => drakt(niva).every(n => bilder[n] && bilder[n].complete && bilder[n].naturalWidth);
 const framme = () => Promise.race([Promise.all(Object.values(bilder).map(i => i.klar)), new Promise(r => setTimeout(r, 2500))]);      // långsamt nät: börja ändå
 
@@ -109,7 +118,7 @@ function scen(byte) {
   let nu = '';
   function visa(namn, hand = '') {
     if (nu === kladd + namn + hand) return; nu = kladd + namn + hand;
-    for (const [duk, b] of [[gubbe, bilder[fil(namn, kladd)]], [hander, bilder[fil(hand, kladd)]]]) { const x = duk.getContext('2d'); x.clearRect(0, 0, BB, BH); if (b && b.complete && b.naturalWidth) x.drawImage(b, 0, 0, BB, BH); }
+    for (const [duk, n] of [[gubbe, namn], [hander, hand]]) { const x = duk.getContext('2d'), b = gubbild(fil(n, kladd)); x.clearRect(0, 0, BB, BH); if (b) x.drawImage(b, 0, 0, BB, BH); }
   }
 
   // ---- tiden: allt i en del går att hoppa över. Då är väntan slut direkt, animationerna hamnar i sitt slutläge och ljuden hoppas över ----
@@ -142,10 +151,11 @@ function scen(byte) {
     for (const [spela, ms, minst = 0, dold] of delar) {
       del = { fran: performance.now() + minst, hopp: false, vantar: new Set(), anim: new Set() };
       if (!dold) an(streck.shift(), [{ transform: 'scaleX(0)' }, { transform: 'none' }], { duration: typeof ms === 'function' ? ms(val) : ms, easing: 'linear' });
+      if (BILDER.has(spela)) packaUpp(BILDER.get(spela)(val).map(n => fil(n, kladd)));
       await spela(H);
       hoppa(true);                                 // inget från den här delen får ligga kvar och störa nästa
     }
-    removeEventListener('keydown', tangent); removeEventListener('resize', matt); window.Byte.scen = null;
+    packaUpp([]); removeEventListener('keydown', tangent); removeEventListener('resize', matt); window.Byte.scen = null;
   } };
 }
 
@@ -154,6 +164,15 @@ const INGANG = { upp: 900, titt: 1950, sida: 1150, gasp: 2150 }, OVERRASKNING = 
 const DELAR = [[kommer, v => INGANG[v.in] + 1050 + v.vink * 320], [valjer, v => 5000 + (v.angrar ? 1000 : 0)], [skakar, v => 900 + v.steg.length * 750 + (v.extra ? OVERRASKNING + 560 : 0)], [ger, v => 2450 + (v.kika ? 1050 : 0) + (v.tur === 'skatt' ? 1100 : 0)]];
 const SKATT = [skatten, 4300, 700, true];      // mellan skakar och ger
 const NEJ = [[kommer, v => INGANG[v.in]], [vagrar, 6000, 700]];      // när det inte går att byta. 700 = så länge går det inte att trycka bort det han säger, om man trycker snabbt
+
+// bilderna av gubben som varje del behöver, i den ordning de visas, och sist de första i nästa del (packaUpp). En del som inte står här tar det som finns
+const BILDER = new Map([
+  [kommer, v => ['vila', 'blink', ...(v.in === 'titt' ? ['titta3', 'titta2', 'titta4'] : v.in === 'gasp' ? ['lyft1', 'ge2', 'ge4'] : []), ...(v.hej ? ['hej1', 'hej2', 'hej3', 'hej4', 'hej5'] : []), 'lyft1', 'lyft2']],
+  [vagrar, () => ['lyft1', 'lyft2', 'vila', 'blink']],
+  [valjer, () => ['lyft1', 'lyft2', 'halla', 'h-halla', 'titta1', 'h-titta1', 'titta2', 'h-titta', 'titta3', 'titta4', 'titta5', 'lock1']],
+  [skakar, () => ['lock1', 'lock2', 'h-lock2', 'knip', 'ge1', 'ge2', 'ge3']],
+  [ger, () => ['ge1', 'ge2', 'ge3', 'ge4']],
+]);
 
 // 1. Ståndet fälls upp och fiskhandlaren kommer fram: han reser sig, tittar upp över disken först, går in från sidan, eller vaknar och gäspar
 async function kommer({ el, $, v, an, lat, serie, visa, sag, tyst, gubbe, val, M }) {

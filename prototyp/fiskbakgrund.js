@@ -11,7 +11,7 @@ window.Fiskbakgrund = (() => {
   const SCENER = {
     vild: ['vild', '#b1c0be,#948e75,#68756f', [korn('glim', 7, '#fff0b8', [3, 6], [3, 6], [2, 98], [40, 90])], ['fram']],
     djuphavs: ['djuphavs', '#4abfe1,#256685,#24586a', ['manet', bubblor(8)]],
-    frusen: ['frusen', '#3e8bbe,#66a6cd,#4083b3', [korn('ned', 14, '#fff', [4, 9], [5, 10])]],
+    frusen: ['frusen', '#3c8bbe,#66a7ce,#4285b5', [korn('ned', 14, '#fff', [4, 9], [5, 10])]],
     spoklik: ['spoklik', '#7e779f,#9487c0,#4a465b', ['dimma']],
     uraldrig: ['uraldrig', '#857a4e,#9e8b65,#4f5223', [korn('glim', 9, '#ffeeb0', [3, 6], [3, 6])]],
     manfisk: ['manfisk', '#6c7ea8,#617aad,#4b5777', [korn('glim', 9, '#fff', [3, 6], [2, 5], [2, 98], [3, 34])]],

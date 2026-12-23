@@ -116,7 +116,7 @@ def rita():
     # näckrosorna: svag vass (under 0,2) blir bara näckrosor. Hela Näckrossjön, och lite i lagunen och den översvämmade skogen
     blad = np.clip((.5 + .31 * (v.brus(800, 91, 3) + v.brus(300, 92, 2) * .4) - .30) * 5, 0, 1) * smoothstep(40, 160, v.D)
     vass = np.maximum(vass, blad * v.per(dict(nackrossjon=.17, lillalagunen=.12, skogen=.09, pirayasjon=.06), 0, 100) * v.vatten_)
-    salt = v.per(dict(deltat=.5, atlantkusten=1), mjuk=500)
+    salt = np.minimum(v.per(dict(deltat=.5, atlantkusten=1), mjuk=500), 1 - .5 * smoothstep(.1, .4, vass))      # under .6 där det är vass, annars växer inga vattenväxter där (kartnatur.js, natur.js)
     nyans = v.nyans(260)
     # Flodmötet: det svarta vattnet från norr och det bruna från väster rinner sida vid sida, med virvlar i gränsen, och blandas först nedströms
     X, Y, land = x / 1000, y / 1000, -v.D

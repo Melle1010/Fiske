@@ -4,7 +4,8 @@
 //   * En vandring i taget bland sjöarna och bergen, och en i taget bland de stora floderna och havet (HALVOR), så att det finns något att möta hur långt man än har kommit.
 //     Varje vandring håller på i ungefär åtta minuter, och sedan är det paus. Var och när räknas ur serverns klocka (dygn.js), så alla ser samma stim på samma ställe.
 //   * Var varje fisk är räknas också ur klockan. Inget sparas och inget skickas. Bara att de viker undan för båtarna är eget för varje spelare.
-//   * Vikten är aldrig under 1 och rovfiskarna följer med stimmet, så det lönar sig alltid lite att fiska där men behövs aldrig (twist/balans.mjs räknar).
+//   * Vikten är aldrig under 1, rovfiskarna följer med stimmet, och de sällsynta arterna som inte gör det kommer lika ofta som annars (skydd i sallsynt.js), så det lönar sig
+//     alltid lite att fiska där men behövs aldrig (twist/balans.mjs räknar).
 // Vägarna är uträknade ur kartan med twist/vagar.py och fiskarna är 3D-modeller fotograferade uppifrån (twist/rita_fiskar.py). Testas av test/twist.js.
 // Prova: TWIST.prova('laxfloden') eller TWIST.prova('laxfloden', .2) (0 = de första kommer, 1 = de sista går), och TWIST.prova() för att sluta. TWIST.nu() berättar var det är nu och härnäst.
 (() => {
@@ -102,7 +103,7 @@ const plats = (p, x, y) => { const Q = vandringVid(x, y); return Q ? { ...p, nap
 const ARK = { rodlax: [0, 51, 1.12], lax: [51, 51, 1.12], gos: [102, 51, 1.12], silver: [153, 51, 1.12], gadda: [204, 51, 1.12], skedstor: [255, 51, 1.12], rocka: [306, 90, 1.62] }, RUTA = 128, BILDER = 12;      // fiskar.webp: var raden börjar, hur hög den är, och bildens bredd i fisklängder
 const DJUP = [[.10, .96], [.36, .84], [.60, .62]];      // hur mycket av vattnets färg en fisk har, och hur mycket den syns: strax under ytan, lite djupare, och djupt
 const VATTEN = '16,52,56'; let ark = null, redo = false, blad = null;
-const framme = () => { if (!ark) { ark = new Image(); ark.onload = () => redo = true; ark.src = window.VARLD.bild('twist/fiskar.webp'); } return redo; };      // hämtas först när ett stim ska visas
+const framme = () => { if (!ark) { ark = new Image(); ark.onload = () => redo = true; ark.onerror = () => setTimeout(() => { ark = null; }, 5000); ark.src = window.VARLD.bild('twist/fiskar.webp'); } return redo; };      // hämtas först när ett stim ska visas, och en gång till om det inte gick
 // bilderna i precis den storlek de får på skärmen, färgade av vattnet på tre djup: skarpt, och billigt att rita hundratals av
 function bladet(V, k) {
   if (blad && blad.V === V && abs(blad.k / k - 1) < .06) return blad; const R = V.fisk.map(([namn, , l]) => { const [y, h, br] = ARK[namn], w = l * br * k; return { y, h, w: ceil(w) + 2, hh: ceil(w * h / RUTA) + 2, sk: w / RUTA }; });
@@ -174,7 +175,7 @@ const BJORNAR = [[2820, 20560, -.39, .125], [4713, 20943, -3.05, .154], [4227, 1
   .map(([x, y, h, s], nr) => ({ nr, x, y, h, s, r: h, u: 0, mal: 0, gang: 0, sist: -1, kom: 0 }));
 const BJORN = 212, BW = 160, BH = 90, GANG = 165, SKRAMD = 640; let bjornbild = null, bjornredo = false;      // hur bred bilden är, hur långt de går upp ur skogen, och hur nära en båt får komma, i världsenheter
 function bjornarna(ctx, t, b, Q, T, a) {
-  if (!bjornbild) { bjornbild = new Image(); bjornbild.onload = () => bjornredo = true; bjornbild.src = window.VARLD.bild('twist/bjorn.webp'); } if (!bjornredo || !window.KartNatur.klar) return; if (!moln) smatt();
+  if (!bjornbild) { bjornbild = new Image(); bjornbild.onload = () => bjornredo = true; bjornbild.onerror = () => setTimeout(() => { bjornbild = null; }, 5000); bjornbild.src = window.VARLD.bild('twist/bjorn.webp'); } if (!bjornredo || !window.KartNatur.klar) return; if (!moln) smatt();
   const fram = huvud(Q, T), sk = b.skala, x0 = b.kam.x - b.W / 2 / sk - 200, x1 = b.kam.x + b.W / 2 / sk + 200, y0 = b.kam.y - b.CY / sk - 200, y1 = b.kam.y + (b.H - b.CY) / sk + 200, LJ = window.KartNatur.LJ; ctx.save(); ctx.imageSmoothingQuality = 'high';
   for (const q of BJORNAR) {
     if (q.x < x0 || q.x > x1 || q.y < y0 || q.y > y1) continue; const s = q.s * Q.L, har = slump(q.nr * 13 + 5, Q.n) < .6 && fram > s + 300 + 900 * slump(q.nr, Q.n + 1) && fram - Q.stim < s - 500, mal = har && hypot(b.bat.x - q.x, b.bat.y - q.y) > SKRAMD + (q.mal ? 0 : 160) ? 1 : 0, dt = q.sist < 0 || t < q.sist || t - q.sist > 2 ? 99 : min(t - q.sist, .1); q.sist = t; q.mal = mal; let gar = false;

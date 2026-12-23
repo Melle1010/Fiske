@@ -37,7 +37,7 @@ async function data() {
     }
   }
   // hur mycket man tjänar: aldrig mindre än utan, och den som använder det hela tiden tjänar lite mer (twist/balans.mjs)
-  const { rakna } = await import('../twist/balans.mjs'); for (const id of VARLDAR) for (const r of rakna(id).ut) for (const n of ['samst', 'brukar', 'bast']) assert(r[n].kast >= 1 && r[n].minut > 1.03 && r[n].minut < 1.55, `${id} ${r.omrade} ${n}: ${r[n].kast.toFixed(3)} per kast, ${r[n].minut.toFixed(3)} per minut`);
+  const { rakna } = await import('../twist/balans.mjs'); for (const id of VARLDAR) for (const r of rakna(id).ut) for (const n of ['samst', 'brukar', 'bast']) { for (const [a, [k, kast]] of Object.entries(r[n].arter)) assert(!'sml'.includes(k) || kast > .999, `${id} ${r.omrade} ${n}: ${a} kommer mer sällan (${kast.toFixed(2)})`); assert(r[n].kast >= 1 && r[n].minut > 1.03 && r[n].minut < 1.55, `${id} ${r.omrade} ${n}: ${r[n].kast.toFixed(3)} per kast, ${r[n].minut.toFixed(3)} per minut`); }
   console.log('Vandringarna och frukten är likadana för alla, och lönar sig alltid lite.');
 }
 

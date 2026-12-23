@@ -1,5 +1,4 @@
 /* ===== Fångstkort: tema per nivå, kant, ikoner, inkomst-animationer ===== */
-@property --v{syntax:'<angle>';inherits:false;initial-value:0deg}
 
 #lager .skym.fangst-skym{overflow-x:hidden;overflow-y:auto;perspective:1400px;align-items:safe center}
 .fangst-skym .fangst{animation:none;z-index:2;margin:auto;overflow:visible;max-height:none;border:5px solid transparent;transform-style:preserve-3d}
@@ -8,19 +7,36 @@
 
 /* nivå 2: sällsynt (blå) */
 .fangst.n2{background:linear-gradient(180deg,#f2f8ff,#d6e8f9) padding-box,linear-gradient(135deg,#8cc4ef,#1f5f99,#8cc4ef) border-box;box-shadow:0 8px 0 #9cbfe0,0 0 40px rgba(31,95,153,.45)}
+/* Från nivå 3 snurrar en kant av ljus runt kortet, och på nivå 5 och 6 även strålar i kortets botten. Kanten är en egen skiva bakom botten
+   (.kant och .kbotten, först i kortet) som vrids med transform. Ritas den i kortets egen bakgrund ritas hela kortet om i varje bild och det laggar. */
+.fangst.n3,.fangst.n4,.fangst.n5,.fangst.n6{background:none}
+.fangst.n6{border-width:7px}
+.fangst-skym .fangst>.kant,.fangst-skym .fangst>.kbotten{position:absolute;grid-area:auto;z-index:-1;overflow:hidden;pointer-events:none}
+.fangst-skym .fangst>.kant{inset:-5px;border-radius:32px;container-type:size}
+.fangst-skym .fangst>.kbotten{inset:0;border-radius:27px;container-type:size}
+.fangst-skym .fangst.n6>.kant{inset:-7px}.fangst-skym .fangst.n6>.kbotten{border-radius:25px}
+.kant i,.kbotten i{position:absolute;left:50%;top:50%;width:215%;width:calc((100cqw + 100cqh)*.8);aspect-ratio:1;translate:-50% -50%;animation:snurr 4s linear infinite}
+.kbotten i{top:30%;width:300%;width:calc((100cqw + 140cqh)*.8)}
 /* nivå 3: mycket sällsynt (lila, glitter) */
-.fangst.n3{background:radial-gradient(circle,rgba(255,255,255,.5) 0 1.2px,transparent 2px) 0 0/22px 20px padding-box,linear-gradient(160deg,#5b2a96,#2e1356) padding-box,conic-gradient(from var(--v),#c9a0ff,#7a3fb0,#f0e0ff,#7a3fb0,#c9a0ff) border-box;animation:kant 4s linear infinite;box-shadow:0 0 50px rgba(160,100,255,.55)}
+.n3>.kbotten{background:radial-gradient(circle,rgba(255,255,255,.5) 0 1.2px,transparent 2px) 0 0/22px 20px,linear-gradient(160deg,#5b2a96,#2e1356)}
+.n3>.kant i{background:conic-gradient(#c9a0ff,#7a3fb0,#f0e0ff,#7a3fb0,#c9a0ff)}
+.fangst.n3{box-shadow:0 0 50px rgba(160,100,255,.55)}
 /* nivå 4: episk (orange, glöd) */
-.fangst.n4{background:radial-gradient(ellipse at 50% 0,#e2671d,#7a2608 60%,#3d1203) padding-box,conic-gradient(from var(--v),#ffe14d,#d0611b,#ff9f1c,#fff3b0,#d0611b,#ffe14d) border-box;animation:kant 3s linear infinite;box-shadow:0 0 60px rgba(255,120,30,.7)}
+.n4>.kbotten{background:radial-gradient(ellipse at 50% 0,#e2671d,#7a2608 60%,#3d1203)}
+.n4>.kant i{background:conic-gradient(#ffe14d,#d0611b,#ff9f1c,#fff3b0,#d0611b,#ffe14d);animation-duration:3s}
+.fangst.n4{box-shadow:0 0 60px rgba(255,120,30,.7)}
 /* nivå 5: legendarisk (guld, strålar) */
-.fangst.n5{background:repeating-conic-gradient(from var(--v) at 50% 30%,rgba(255,240,180,.16) 0 10deg,transparent 10deg 22deg) padding-box,radial-gradient(ellipse at 50% 25%,#d9a21a,#8a5d00 55%,#3d2800) padding-box,conic-gradient(from var(--v),#fff1a8,#e5a910,#fffbe0,#b9851a,#fff1a8) border-box;animation:kant 6s linear infinite;box-shadow:0 0 70px rgba(255,200,40,.8)}
+.n5>.kbotten{background:radial-gradient(ellipse at 50% 25%,#d9a21a,#8a5d00 55%,#3d2800)}
+.n5>.kbotten i{background:repeating-conic-gradient(rgba(255,240,180,.16) 0 10deg,transparent 10deg 22deg);animation-duration:6s}
+.n5>.kant i{background:conic-gradient(#fff1a8,#e5a910,#fffbe0,#b9851a,#fff1a8);animation-duration:6s}
+.fangst.n5{box-shadow:0 0 70px rgba(255,200,40,.8)}
 /* nivå 6: jackpott (regnbåge) */
-.fangst.n6{background:repeating-conic-gradient(from var(--v) at 50% 30%,rgba(255,255,255,.12) 0 8deg,transparent 8deg 18deg) padding-box,linear-gradient(135deg,#ff3b3b,#ff9f1c,#ffe14d,#3ddc84,#2aa7ff,#8f5bff,#ff3bd4) 0 0/300% 300% padding-box,conic-gradient(from var(--v),#ff3b3b,#ff9f1c,#ffe14d,#3ddc84,#2aa7ff,#8f5bff,#ff3bd4,#ff3b3b) border-box;animation:kant 2.5s linear infinite,regnbg 6s ease-in-out infinite;border-width:7px}
+.n6>.kbotten::before{content:"";position:absolute;left:0;top:0;width:300%;height:300%;background:linear-gradient(135deg,#ff3b3b,#ff9f1c,#ffe14d,#3ddc84,#2aa7ff,#8f5bff,#ff3bd4);animation:regnbg 6s ease-in-out infinite}
+.n6>.kbotten i{background:repeating-conic-gradient(rgba(255,255,255,.12) 0 8deg,transparent 8deg 18deg);animation-duration:2.5s}
+.n6>.kant i{background:conic-gradient(#ff3b3b,#ff9f1c,#ffe14d,#3ddc84,#2aa7ff,#8f5bff,#ff3bd4,#ff3b3b);animation-duration:2.5s}
 .fangst.n6::before{content:"";position:absolute;inset:0;border-radius:27px;background:rgba(20,8,50,.45);pointer-events:none}
 .fangst.n6>*{position:relative}
-@keyframes kant{to{--v:360deg}}
-@keyframes regnbg{50%{background-position:0 0,100% 100%,0 0}}
-@keyframes pulsram{50%{box-shadow:0 0 90px rgba(255,255,255,.9)}}
+@keyframes regnbg{50%{transform:translate(-66.6667%,-66.6667%)}}
 .fangst.n6{box-shadow:0 0 70px rgba(255,120,240,.8)}
 
 /* ljus text på mörka kort */
@@ -56,7 +72,7 @@
 .fv.skuggfas .fv-front{opacity:0}
 
 @media (max-width:520px){.ljusstrale{width:220px;margin-left:-110px}}
-@media (prefers-reduced-motion:reduce){.stralfalt,.ikon,.ikon svg,.fangst{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.stralfalt,.ikon,.ikon svg,.kant i,.kbotten i,.kbotten::before{animation:none!important}}
 @media (max-width:520px){#lager .skym.fangst-skym{padding:10px}.fangst-skym .fakta b{font-size:24px}}
 
 /* värdet växer medan det räknas upp */

@@ -51,7 +51,7 @@ function toning(x, def, b, h) {                  // en css-gradient -> en Canvas
   if (upprepad) { const p = st[st.length - 1][1]; if (p > .01) { const ett = st; st = []; for (let k = 0; k * p < 1; k++) for (const [f, q] of ett) st.push([f, k * p + q]); } }
   let forra = 0; for (const [f, p] of st) { if (p > 1) break; g.addColorStop(forra = klamp(Math.max(p, forra), 0, 1), f); } return g;
 }
-async function malaLager(x, cs, X, Y, B, H) {     // alla bakgrunder i ett element, den sista underst
+async function malaLager(x, cs, X, Y, B, H, hela) {     // alla bakgrunder i ett element, den sista underst
   const bilder = delar(cs.backgroundImage), stl = delar(cs.backgroundSize), pos = delar(cs.backgroundPosition), rep = delar(cs.backgroundRepeat), fran = (L, i) => L[i % L.length];
   if (cs.backgroundColor && !osynlig(cs.backgroundColor)) { x.fillStyle = cs.backgroundColor; x.fillRect(X, Y, B, H); }
   for (let i = bilder.length - 1; i >= 0; i--) {
@@ -61,7 +61,7 @@ async function malaLager(x, cs, X, Y, B, H) {     // alla bakgrunder i ett eleme
       if (u.startsWith('data:image/svg+xml')) { let s = u.slice(u.indexOf(',') + 1); try { s = decodeURIComponent(s); } catch (e) {} const m = /viewBox=['"]\s*[\d.-]+[\s,]+[\d.-]+[\s,]+([\d.]+)[\s,]+([\d.]+)/.exec(s); if (m) { forh = m[1] / m[2]; if (!/<svg[^>]*\swidth=/.test(s)) s = s.replace('<svg', `<svg width="${m[1] * 3}" height="${m[2] * 3}"`); } u = 'data:image/svg+xml,' + encodeURIComponent(s); }
       bild = await ladda(u); if (!bild) continue;
     }
-    const [sb, sh = 'auto'] = (cs.mixBlendMode === 'color' ? '100% 100%' : fran(stl, i)).split(/\s+/);      // regnbågen är annars dubbelt så bred som fisken och rör sig
+    const [sb, sh = 'auto'] = (hela ? '100% 100%' : fran(stl, i)).split(/\s+/);
     let b, h;
     if (sb === 'contain' || sb === 'cover') { const k = (sb === 'contain' ? Math.min : Math.max)(B / forh, H); h = k; b = k * forh; } else { b = sb === 'auto' ? null : langd(sb, B); h = sh === 'auto' ? null : langd(sh, H); if (b === null && h === null) { b = bild ? bild.width : B; h = bild ? bild.height : H; } else if (b === null) b = bild ? h * forh : B; else if (h === null) h = bild ? b / forh : H; }
     if (b < 1 || h < 1) continue; const [px, py = '50%'] = fran(pos, i).split(/\s+/), x0 = px.endsWith('%') ? parseFloat(px) / 100 * (B - b) : parseFloat(px) || 0, y0 = py.endsWith('%') ? parseFloat(py) / 100 * (H - h) : parseFloat(py) || 0, en = /no-repeat/.test(fran(rep, i));
@@ -76,15 +76,19 @@ async function malaFisk(f) {
   const b = im.naturalWidth, h = im.naturalHeight, duk = document.createElement('canvas'), x = duk.getContext('2d', { willReadFrequently: true }); duk.width = b; duk.height = h; x.drawImage(im, 0, 0);
   if (f.boss && f.bossNiva > 1) return { duk, form: im, sken: null, glans: 0 };          // egna bilder som inte ska färgas om
   const B = 240, H = B * h / b, el = document.createElement('div'); el.className = 'look-' + S.lookKlass(f.look); el.style.cssText = `position:fixed;left:0;top:0;visibility:hidden;width:${B}px;height:${H}px`;      // korten är ungefär så breda, och mönstren är gjorda för det
-  el.innerHTML = '<div class="fv-fish" style="position:absolute;inset:0;width:100%;height:100%;transform:none"><img alt=""><div class="fv-ov" style="animation:none"></div><div class="fv-ov2" style="animation:none"></div></div>'; document.body.appendChild(el);
+  el.innerHTML = '<div class="fv-fish" style="position:absolute;inset:0;width:100%;height:100%;transform:none">' + (S.lookKlass(f.look) === 'glodande' ? '<i class="glodsken"><i></i></i>' : '') + '<img alt=""><div class="fv-ov" style="animation:none"></div><div class="fv-ov2" style="animation:none"></div></div>'; document.body.appendChild(el);
   let sken = null, glans = 0;
   try {
     const bild = el.querySelector('img'), cb = getComputedStyle(bild), px = x.getImageData(0, 0, b, h); if (window.Boss && window.Boss.filtrera) window.Boss.filtrera(px.data, cb.filter); const ge = +cb.opacity; if (ge < 1) for (let i = 3; i < px.data.length; i += 4) px.data[i] *= lerp(1, ge, .6); x.putImageData(px, 0, 0);
-    const s = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(getComputedStyle(el.firstChild).filter); if (s && +s[1] + +s[2] + +s[3] > 150) sken = [s[1] / 255, s[2] / 255, s[3] / 255];
+    const eget = el.querySelector('.glodsken i'), s = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(eget ? getComputedStyle(eget, '::before').backgroundColor : getComputedStyle(el.firstChild).filter);      // skenet runt fisken
+     if (s && +s[1] + +s[2] + +s[3] > 150) sken = [s[1] / 255, s[2] / 255, s[3] / 255];
     for (const lager of el.querySelectorAll('.fv-ov,.fv-ov2')) {
-      const cs = getComputedStyle(lager), syns = +cs.opacity; if (!syns) continue; if (/300%/.test(cs.backgroundSize)) glans = Math.max(glans, syns);      // en glansstrimma som sveper förbi: den ritas i rörelse av 3D-kroppen
+      const cs = getComputedStyle(lager), syns = +cs.opacity; if (!syns) continue;
       const T = document.createElement('canvas'), y = T.getContext('2d'); T.width = b; T.height = h; y.scale(b / B, h / H); await malaLager(y, cs, 0, 0, B, H);
-      for (const p of ['::before', '::after']) { const c = getComputedStyle(lager, p); if (!c.content || c.content === 'none' || c.backgroundImage === 'none') continue; const m = /matrix\(([^)]*)\)/.exec(c.transform), [, , , , mx, my] = m ? m[1].split(',').map(Number) : [1, 0, 0, 1, 0, 0], w = parseFloat(c.width) + (c.boxSizing === 'border-box' ? 0 : parseFloat(c.paddingLeft) || 0), hh = c.boxSizing === 'border-box' ? parseFloat(c.height) : parseFloat(c.height) + (parseFloat(c.paddingBottom) || 0); if (w > 1 && hh > 1) await malaLager(y, c, (parseFloat(c.left) || 0) + (parseFloat(c.marginLeft) || 0) + mx, (parseFloat(c.top) || 0) + (parseFloat(c.marginTop) || 0) + my, w, hh); }
+      for (const p of ['::before', '::after']) { const c = getComputedStyle(lager, p); if (!c.content || c.content === 'none' || c.backgroundImage === 'none') continue;
+        if (c.animationName === 'svep') { glans = Math.max(glans, syns * (cs.mixBlendMode === 'soft-light' ? .5 : 1)); continue; }      // en glansstrimma som sveper förbi: den ritas i rörelse av 3D-kroppen
+        if (cs.mixBlendMode === 'color') { await malaLager(y, c, 0, 0, B, H, true); continue; }      // regnbågen är flera gånger så bred som fisken och rör sig: här får hela plats på fisken
+        const m = /matrix\(([^)]*)\)/.exec(c.transform), [, , , , mx, my] = m ? m[1].split(',').map(Number) : [1, 0, 0, 1, 0, 0], w = parseFloat(c.width) + (c.boxSizing === 'border-box' ? 0 : parseFloat(c.paddingLeft) || 0), hh = c.boxSizing === 'border-box' ? parseFloat(c.height) : parseFloat(c.height) + (parseFloat(c.paddingBottom) || 0); if (w > 1 && hh > 1) await malaLager(y, c, (parseFloat(c.left) || 0) + (parseFloat(c.marginLeft) || 0) + mx, (parseFloat(c.top) || 0) + (parseFloat(c.marginTop) || 0) + my, w, hh); }
       y.setTransform(1, 0, 0, 1, 0, 0); y.globalCompositeOperation = 'destination-in'; y.drawImage(im, 0, 0); x.globalCompositeOperation = BLANDA[cs.mixBlendMode] || 'source-over'; x.globalAlpha = syns; x.drawImage(T, 0, 0); x.globalAlpha = 1;
     }
     x.globalCompositeOperation = 'destination-in'; x.drawImage(im, 0, 0); x.globalCompositeOperation = 'source-over';

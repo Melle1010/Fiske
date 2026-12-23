@@ -29,7 +29,7 @@
 .tema-manfisk::before{opacity:.9;background:radial-gradient(circle,#fff 0 1.2px,transparent 2px) 0 0/34px 30px,radial-gradient(circle,rgba(255,255,255,.7) 0 .8px,transparent 1.6px) 17px 11px/23px 27px}
 
 .tema-stormfodd{--txt:#d3e2f5;--ring:#3a4357;--bgk:#1a1f2b;background:linear-gradient(180deg,#6b7891 0%,#454f66 55%,#272e3e 100%);--bgk:#171b25}
-.tema-stormfodd::before{opacity:.35;background:repeating-linear-gradient(105deg,transparent 0 14px,rgba(255,255,255,.6) 14px 15px);animation:regnfall .6s linear infinite}
+.tema-stormfodd::before{inset:-30px -8px 0 0;opacity:.35;background:repeating-linear-gradient(105deg,transparent 0 14px,rgba(255,255,255,.6) 14px 15px) 0 30px/calc(100% - 8px) calc(100% - 30px);animation:regnfall .6s linear infinite}
 
 .tema-mytisk{--txt:#f6cfff;--ring:#3d1180;--bgk:#1c0540;background:radial-gradient(circle at 50% 25%,#9a5cff,#4a1a9a 55%,#22074a);--bgk:#14032e}
 .tema-mytisk::before{opacity:.35;background:repeating-conic-gradient(from 0deg at 50% 25%,rgba(255,180,250,.5) 0 8deg,transparent 8deg 22deg)}
@@ -51,10 +51,24 @@
 .post.n2{--glow:0 0 22px rgba(31,95,153,.5)}
 .post.n3{--glow:0 0 26px rgba(122,63,176,.6)}
 .post.n4{--glow:0 0 30px rgba(255,140,40,.65)}
-.post.n5{--glow:0 0 34px rgba(255,200,60,.8);animation:kortglod 2.2s ease-in-out infinite}
-.post.n6{--glow:0 0 38px rgba(255,120,240,.8);animation:kortregn 3s linear infinite}
-@keyframes kortglod{50%{box-shadow:0 0 0 4px var(--ring),0 7px 0 4px var(--bgk),0 0 50px rgba(255,210,80,.95)}}
-@keyframes kortregn{0%,100%{box-shadow:0 0 0 4px var(--ring),0 7px 0 4px var(--bgk),0 0 38px rgba(255,120,240,.85)}33%{box-shadow:0 0 0 4px var(--ring),0 7px 0 4px var(--bgk),0 0 38px rgba(60,170,255,.85)}66%{box-shadow:0 0 0 4px var(--ring),0 7px 0 4px var(--bgk),0 0 38px rgba(255,220,80,.85)}}
+.post.n5{--glow:0 0 34px rgba(255,200,60,.8)}
+.post.n6{--glow:0 0 38px rgba(255,120,240,.8)}
+/* Skenet som pulserar runt de allra finaste korten ligger i en ram bakom kortet (kortRam i app.js) och tonas med opacity. Animeras kortets egen
+   box-shadow ritas hela skuggan om i varje bild, och med många sådana kort i hinken laggar det. */
+.post-ram{position:relative;display:grid;grid-template-columns:minmax(0,1fr)}
+.post-ram::before,.post-ram.n6::after,.post-ram.n6>i{content:"";position:absolute;inset:0;border-radius:24px;pointer-events:none}
+.post-ram.n5::before{box-shadow:0 0 34px 34px rgba(255,212,84,.14);animation:kortglod 2.2s ease-in-out infinite}
+@keyframes kortglod{0%,100%{opacity:0}50%{opacity:1}}
+.post-ram.n6>.post{--glow:0 0 0 transparent}
+.post-ram.n6::before{box-shadow:0 0 38px rgba(255,120,240,.85);animation:kortregn1 3s linear infinite}
+.post-ram.n6::after{box-shadow:0 0 38px rgba(60,170,255,.85);animation:kortregn2 3s linear infinite}
+.post-ram.n6>i{box-shadow:0 0 38px rgba(255,220,80,.85);animation:kortregn3 3s linear infinite}
+.post-ram.n6::after,.post-ram.n6>i{z-index:-1}
+.post-ram.n6{isolation:isolate}
+@keyframes kortregn1{33%,66%{opacity:0}}
+@keyframes kortregn2{0%,66%,100%{opacity:0}33%{opacity:1}}
+@keyframes kortregn3{0%,33%,100%{opacity:0}66%{opacity:1}}
+@media (max-width:520px){.post-ram::before,.post-ram.n6::after,.post-ram.n6>i{border-radius:20px}}
 .hink-lista{gap:18px;padding:4px}
 .hink-lista>.tom{margin:0 -4px}      /* har ingen kant som ritas utanför kortet: samma bredd som kortet ovanför */
 /* vita knappen (Till hinken) i kortets färger */
@@ -77,7 +91,8 @@
 /* Fiskbilden är full av små animationer. I ett eget lager ritas bara den om, inte hela kortlistan runt omkring. */
 .hink-lista .fv,.hink-lista .post::before{will-change:transform}
 /* Medan man rullar står kortens effekter still (klassen sätts i akvarium.js) och fortsätter direkt där de var när man stannar. */
-.hink-lista.rullar *,.hink-lista.rullar *::before,.hink-lista.rullar *::after,.hink-lista.rullar .post{animation-play-state:paused!important}
+/* Korten står också still utanför skärmen (utom) och bakom ett öppet fångstkort (vilar). */
+.hink-lista:is(.rullar,.vilar) *,.hink-lista:is(.rullar,.vilar) *::before,.hink-lista:is(.rullar,.vilar) *::after,.utom::before,.utom::after,.utom *,.utom *::before,.utom *::after{animation-play-state:paused!important}
 
 /* Hinken: en rad per fisk, så att man ser flera i taget på en telefon (tre hela och nästan hela den fjärde). Bilden till vänster, namnet och priset bredvid, knapparna under. */
 /* Kortets kant och skugga ligger utanför kortet (4 px åt varje håll och 11 px nedåt), så av radernas 21 px syns 6 och av kolumnernas 14 px syns 6. */

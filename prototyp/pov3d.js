@@ -1389,12 +1389,12 @@ function rita() {
   if (F) F.rita(scene, kamera, fore / 1000); else R.render(scene, kamera);
 }
 
-let ritadVid = -1;
+let ritadVid = -1, sov = null;
 function slinga(n) {
-  requestAnimationFrame(slinga);
+  const b = B(), syns = document.getElementById('vy-bat').classList.contains('aktiv');
+  if (!syns && b && b.vackSlinga) { sov = sov || b.vackSlinga(slinga); sov(); } else requestAnimationFrame(slinga);      // i de andra flikarna sover slingan (bat.js)
   const dt = Math.min(.05, (n - fore) / 1000), irad = ritadVid === fore; fore = n;      // irad: även förra bilden ritades
-  const b = B();
-  if (!b || !b.redo || !document.getElementById('vy-bat').classList.contains('aktiv')) { if (lage !== 'av') { alfa = 0; lage = 'av'; p = 0; cv.style.visibility = 'hidden'; POV.aktiv = POV.tacker = false; sluta.classList.remove('syns'); fritt(false); if (window.GYRO) window.GYRO.pa(false); } return; }
+  if (!b || !b.redo || !syns) { if (lage !== 'av') { alfa = 0; lage = 'av'; p = 0; cv.style.visibility = 'hidden'; POV.aktiv = POV.tacker = false; sluta.classList.remove('syns'); fritt(false); if (window.GYRO) window.GYRO.pa(false); } return; }
   if (uppdatera(n / 1000, dt)) { if (!b.bakomKort(n, ritadVid)) { ritadVid = n; if (film && film.igang) film.matt(n, irad); rita(); } }      // mäts före ritningen: sänks skärpan töms bilden, och ritas den inte efteråt blinkar det till
   else if (lage === 'av') forbered(b);
 }

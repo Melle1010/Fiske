@@ -32,6 +32,7 @@ for namn, (sida, px) in MATT.items():
     if namn.startswith('gran'): c = c * np.array([1.10, 1.0, .80])
     kan = {n: k for p in OpenEXR.File(fil).parts for n, k in p.channels.items()}; hojd = np.asarray(kan['ViewLayer.Position.Z'].pixels, np.float32)
     y = np.array([.2126, .7152, .0722]); L = np.stack([l[k] @ y for k in 'HVFBUA'], -1) / np.maximum(c @ y, .004)[..., None]; c = c / np.maximum(a, 1e-3)[..., None]
+    if namn.startswith(('akacia', 'torne', 'cypress', 'ek1')): a = 1 - (1 - np.clip(a, 0, 1)) ** 2.6      # glesa kronor med små blad blir genomskinliga när de är små: då syns bara grenarna
     # bara rutan runt kronan (stammen står i mitten av bilden)
     hh = len(a) // 2; ys, xs = np.where(a > .05); r = min(hh, int(max(np.abs(ys - hh).max(), np.abs(xs - hh).max())) + 2); q = np.s_[hh - r:hh + r, hh - r:hh + r]; sida *= r / hh; a, c, L, hojd = a[q], c[q], L[q], hojd[q]
     z = np.clip(hojd, 0, 40) * (a > .02); H = max(.05, float(np.percentile(z[a > .3], 99.8)))

@@ -28,6 +28,9 @@ vec3 landFarg(vec2 p,float e,vec3 F,vec4 k){
  // gräset: grönt i svackorna, torrare på höjderna
  vec3 c=mix(GRAS1,GRAS2,smoothstep(.25,.75,stor*.55+gr*.45));c=mix(c,TORRT,smoothstep(.50,.82,stor*.6+mell*.4)*.55);
  c*=.62+.76*gr;
+ #ifdef OKNEN
+ float ok=smoothstep(.07,.16,T.g)*(1.-smoothstep(.24,.36,T.g));c=mix(c,mix(OKEN1,OKEN2,smoothstep(.3,.7,stor*.6+mell*.4))*(.70+.58*gr),ok);     // öknens sand
+ #endif
  c=mix(c,SKOG*(.65+.7*gr),smoothstep(.10,.5,T.r)*.82);            // barr och mossa under träden
  // myren: gulbrun starr i stråk, med svarta gölar
  float my=smoothstep(.22,.55,T.b+(mell-.5)*.3);

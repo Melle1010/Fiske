@@ -59,13 +59,13 @@ def solfjader(R, p, d, skaft, r, n=26, vid=5.0, hang=.6):
     return bitar
 PALMSTAM = [(.30, (.075, .062, .050)), (.48, (.20, .17, .14)), (.66, (.36, .32, .27))]
 KOKOSGRON = [(0, (.045, .095, .014)), (.5, (.085, .160, .022)), (1, (.17, .235, .045))]; TORRPALM = [(0, (.15, .095, .040)), (1, (.34, .235, .11))]
-def palm(R, H, L=4.2, antal=22, lut=.12, tjock=.15, farger=KOKOSGRON, hang=1., notter=0, torra=3, solf=0., stam=PALMSTAM, bred=.62, tat=1., slapp=.5, ringar=7., mitt=V((0, 0, 0)), namn='p', fot=1.5, at=None):
+def palm(R, H, L=4.2, antal=22, lut=.12, tjock=.15, farger=KOKOSGRON, hang=1., notter=0, torra=3, solf=0., spridd=5, stam=PALMSTAM, bred=.62, tat=1., slapp=.5, ringar=7., mitt=V((0, 0, 0)), namn='p', fot=1.5, at=None):
     """en palm: böjd stam och en krona av blad. solf = solfjädersblad med den radien i stället för fjäderblad"""
     w = R.uniform(0, 6.28) if at is None else at; n = 26; P = [mitt.copy()]; d = (ut(w) * lut * 2.4 + UPP).normalized()
     for i in range(n): d = (d + UPP * (lut * 2.2 / n * 1.6) + V((R.gauss(0, .008), R.gauss(0, .008), 0))).normalized(); P.append(P[-1] + d * (H / n))
     r = T.Ror(); r.lagg(P, [tjock * (1 - .35 * i / n) * (1 + (fot - 1) * math.exp(-i * .9)) for i in range(n + 1)], 14, 1); r.objekt(namn + 'stam', bark(namn + 'stam', stam, (5, 5, 2), ringar)); topp, dt = pa(P, 1)
     for k in range(antal):
-        u = k / antal; v = k * 2.39996 + R.gauss(0, .12); h = math.radians(lerp(82, -22, u ** .8) + R.gauss(0, 5)); e = (ut(v) * math.cos(h) + UPP * math.sin(h) + dt * .15); q = topp + UPP * lerp(.10, -.22, u)
+        u = k / antal; v = k * 2.39996 + R.gauss(0, .12); h = math.radians(lerp(82, -22, u ** .8) + R.gauss(0, spridd)); e = (ut(v) * math.cos(h) + UPP * math.sin(h) + dt * .15); q = topp + UPP * lerp(.10, -.22, u)
         b = solfjader(R, q, e, solf * R.uniform(.9, 1.25), solf * R.uniform(.9, 1.1), hang=lerp(.35, 1.1, u)) if solf else fjaderblad(R, q, e, L * R.uniform(.88, 1.06) * lerp(.80, 1, min(1, u * 3)), hang * lerp(.75, 1.15, u), bred, tat, slapp)
         visa([(f'{namn}b{k}', b, farger, .42, .3)])
     for k in range(torra):
@@ -265,7 +265,7 @@ def matta(R, bredd, djup, antal, blad=.05, blom=None):
     """låga krypande växter på en strand"""
     b, f = [], []
     for _ in range(antal):
-        x, y = R.uniform(-bredd, bredd) * R.uniform(.4, 1), R.uniform(-djup, djup); z = .10 * (1 - (x / bredd) ** 2) * R.uniform(.2, 1.3) + .01; w = R.uniform(0, 6.283); l = blad * R.uniform(.7, 1.3); b.append(T.blad(V((x, y, z)), ut(w, R.uniform(0, .7)).normalized(), V((R.gauss(0, .3), R.gauss(0, .3), 1)).normalized(), l, l * .8))
+        x, y = R.uniform(-bredd, bredd) * R.uniform(.4, 1), R.uniform(-djup, djup); y *= math.sqrt(max(.05, 1 - (x / bredd) ** 2)); z = .10 * (1 - (x / bredd) ** 2) * R.uniform(.2, 1.3) + .01; w = R.uniform(0, 6.283); l = blad * R.uniform(.7, 1.3); b.append(T.blad(V((x, y, z)), ut(w, R.uniform(0, .7)).normalized(), V((R.gauss(0, .3), R.gauss(0, .3), 1)).normalized(), l, l * .8))
         if blom and R.random() < .02:
             for k in range(6): f.append(T.blad(V((x, y, z + .03)), ut(k * 1.047, .8).normalized(), UPP, .045, .04))
     return b, f

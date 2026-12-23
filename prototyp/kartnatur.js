@@ -148,7 +148,7 @@ function bygg(bx, by) {
     if (land < 3 && m.sten.length && hash(gx * 3 + 9, gy * 7) < langs * m.stentat) { stenar(); return; }
     if (K[1] > .3) { if (K[1] < .7 && k > .9 && m.sten.length) { stenar(); return; } if (k > .5 * (1 - sstep(.35, .6, K[1]))) return; }
     // låga växter: i strandkanten, i myren, i skogen och på öppen mark. Talen är hur vanliga de är på varje ruta
-    let q = hash(gy * 7 + 3, gx * 3 + 11); const L = land < 5.5 ? m.kant : K[2] > .3 && m.mjuk ? m.mjuk : hash(gx + 51, gy + 7) < skog ? m.golv : m.oppet;
+    let q = hash(gy * 7 + 3, gx * 3 + 11) / (1 - .85 * X.oknen(K) * sstep(3, 9, land)); const L = land < 5.5 ? m.kant : K[2] > .3 && m.mjuk ? m.mjuk : hash(gx + 51, gy + 7) < skog ? m.golv : m.oppet;
     for (const s of L) if ((q -= s[1] * (A[s[0]] ? 1.6 : 0)) < 0) { satt(s, x, y, vrid, hash(gx, gy + 4), v * 1.05, .1); return; }
   }
   function sten(gx, gy, x, y, d, v, alltid) {        // stenar ligger i samlingar längs stränderna, delvis i vattnet
@@ -172,7 +172,7 @@ function bygg(bx, by) {
     }
     if (sh && H > .3) {                            // skuggan och mörkret under kronan
       const b = sb / 2 * s.sk / U, h = sh * s.sk, o = sn; for (const [x, y] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { sf.push(s.x, s.y, y * h, x * b, u0 + (x * .5 + .5) * m, v0 + (1 - y) * m, 0); sn++; } sidx.push(o, o + 1, o + 2, o, o + 2, o + 3);
-      const R = (kron * s.sk * 1.25 + .3) / U, p = sn, mork = 1 + (H > 4 ? .85 : .5); for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { sf.push(s.x + x * R, s.y + y * R, H * .6, 0, x, y, mork); sn++; } sidx.push(p, p + 1, p + 2, p, p + 2, p + 3);
+      const R = (kron * s.sk * 1.25 + .3) / U, p = sn, mork = 1 + (H > 4 ? .85 : .5) * (f && f[2] || 1); for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { sf.push(s.x + x * R, s.y + y * R, H * .6, 0, x, y, mork); sn++; } sidx.push(p, p + 1, p + 2, p, p + 2, p + 3);
     }
   }
   const buf = (typ, d) => { const b = gl.createBuffer(); gl.bindBuffer(typ, b); gl.bufferData(typ, d, gl.STATIC_DRAW); return b; }, AB = gl.ARRAY_BUFFER, EB = gl.ELEMENT_ARRAY_BUFFER;

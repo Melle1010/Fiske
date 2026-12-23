@@ -2,9 +2,10 @@
 # Allt ritas två gånger, med solen från fågelns vänstra och högra sida. Spelet (liv.js) blandar de två efter hur fågeln är vänd, så ljuset stämmer.
 # Kör: python faglar/rita_faglar.py            alla rörelser (cirka fyra minuter), och sedan packas de ihop till prototyp/img/faglar.webp och prototyp/faglar.js
 #      python faglar/rita_faglar.py fly,simma  bara några. Sist: python faglar/rita_faglar.py packa      (behöver bpy, numpy och Pillow)
+#      python faglar/rita_faglar.py varld=afrika [simma,flyga | packa]      fåglarna i en annan värld (sist i filen), till prototyp/img/varldar/<id>/faglar.webp och prototyp/varldar/<id>/faglar.js
 import json, math, os, sys, tempfile
 import numpy as np
-HAR = os.path.dirname(os.path.abspath(__file__)); SPEL = os.path.join(HAR, '..', 'prototyp'); TMP = os.path.join(tempfile.gettempdir(), 'faglar'); os.makedirs(TMP, exist_ok=True)
+HAR = os.path.dirname(os.path.abspath(__file__)); SPEL = os.path.join(HAR, '..', 'prototyp'); VARLD = next((a[6:] for a in sys.argv if a.startswith('varld=')), None); sys.argv = [a for a in sys.argv if not a.startswith('varld=')]; TMP = os.path.join(tempfile.gettempdir(), 'faglar' + (VARLD or '')); os.makedirs(TMP, exist_ok=True)
 R = math.radians; V = lambda *a: np.array(a, float); norm = lambda v: v / (np.linalg.norm(v) or 1)
 sstep = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(min(1, max(0, (x - a) / (b - a)))); mix = lambda a, b, t: a + (b - a) * t
 
@@ -89,32 +90,38 @@ HALS = {      # halsens punkter och åt vilket håll näbben pekar
     'upp': [(3.9, 0, 1.6), (5.2, 0, 3.2), (6.0, 0, 5.2), (6.6, 0, 7.0), (7.9, 0, 7.6), (1, 0, -.12)],
 }
 hals = lambda a, b=None, t=0: [mix(V(*p), V(*q), t) for p, q in zip(HALS[a], HALS[b or a])]
+A = {}      # det som är annorlunda på en annan fågel än svanen (i de andra världarna)
 def svanhals(F, H, unge=False):
-    *P, r = H; r = norm(r); K = kurva(P, 28); n = len(K); vit = (lambda i, j, p: skift(VIT, .97)) if not unge else UNGF
-    F.ror(K, [np.interp(i / (n - 1), [0, .18, .5, .85, 1], [1.6, 1.08, .74, .64, .66]) for i in range(n)], vit); h = P[-1]
-    F.klot(h + r * .25, (1.15, .82, .8), vit, r)
+    *P, r = H; r = norm(r); K = kurva(P, 28); n = len(K); vit = (A.get('hals') or (lambda i, j, p: skift(VIT, .97))) if not unge else UNGF
+    F.ror(K, [np.interp(i / (n - 1), [0, .18, .5, .85, 1], [1.6, *(q * A.get('tjock', 1) for q in (1.08, .74, .64, .66))]) for i in range(n)], vit); h = P[-1]
+    F.klot(h + r * .25, (1.15, .82, .8), (A.get('huvud') if not unge else None) or vit, r)
     ned = norm(np.cross(r, np.cross(V(0, 0, 1), r)))      # uppåt för huvudet
-    F.ror([h + r * k for k in (.95, 1.3, 1.8, 2.35, 2.75)], [.60, .55, .48, .47, .2], (lambda i, j, p: (.035, .03, .03) if i < .16 or i > .93 else (.83, .23, .03)) if not unge else (.10, .10, .12), platt=.7)
-    if not unge: F.klot(h + r * 1.05 + ned * .38, (.42, .3, .3), (.03, .03, .03), r)
+    F.ror([h + r * k * A.get('nabbl', 1) - ned * A.get('nabbkrok', 0) * k * k for k in (.95, 1.3, 1.8, 2.35, 2.75)], [q * A.get('nabbt', 1) for q in (.60, .55, .48, .47, .2)], A['nabb'] if A and not unge else (lambda i, j, p: (.035, .03, .03) if i < .16 or i > .93 else (.83, .23, .03)) if not unge else (.10, .10, .12), platt=.7)
+    if not unge and not A: F.klot(h + r * 1.05 + ned * .38, (.42, .3, .3), (.03, .03, .03), r)
     y = norm(np.cross(V(0, 0, 1), r))
     for s in (1, -1): F.klot(h + r * .72 + y * s * .64 + ned * .18, (.17, .15, .17), (.02, .02, .02))
+    if A.get('kind') and not unge:
+        for s in (1, -1): F.klot(h - r * .12 + y * s * .52 + ned * .10, (.62, .42, .62), A['kind'], r)      # kanadagåsens vita kind, eller ankans röda hud
 SVANKROPP = [(-7.7, .12, 1.7, 1.9), (-7.0, .95, 1.1, 2.0), (-5.6, 2.0, .1, 2.2), (-3, 2.9, -.9, 2.5), (0, 3.2, -1.1, 2.7), (2.4, 2.85, -1.0, 2.6), (4, 2.0, -.5, 2.3), (5, 1.0, .2, 1.9), (5.4, .1, .9, 1.3)]
 def svan(h, vingar=None, lyft=0, nig=0, stjart=0, flyger=False):
-    F = Form(); F.kropp([(x, w * (.80 if flyger else 1), a, b) for x, w, a, b in SVANKROPP], VIT); svanhals(F, h)
+    F = Form(); F.kropp([(x, w * (.80 if flyger else 1), a, b) for x, w, a, b in SVANKROPP], A.get('kropp', VIT)); svanhals(F, h)
     if vingar is None:
         for s in (1, -1): pavingen(F, SVANRYGG, s, lyft)
     else:
         for s in (1, -1): vinge(F, SVANVINGE, s, **vingar)
-    for k in np.linspace(-1, 1, 9): a = R(k * (10 + 26 * stjart)); F.fjader(V(-5.9, k * .5, 1.9), V(-math.cos(a), math.sin(a), .02), V(0, 0, 1), 2.3 + .5 * stjart - .5 * abs(k), .75, skift(VIT, .95))
+    for k in np.linspace(-1, 1, 9): a = R(k * (10 + 26 * stjart)); F.fjader(V(-5.9, k * .5, 1.9), V(-math.cos(a), math.sin(a), .02), V(0, 0, 1), 2.3 + .5 * stjart - .5 * abs(k), .75, A.get('stjart', skift(VIT, .95)))
     if flyger:
-        for s in (1, -1): F.ror([V(-5.5, s * .75, .7), V(-7.6, s * .7, .9), V(-9.2, s * .75, .95)], [.2, .2, .42], (.05, .05, .055), platt=.35)
+        for s in (1, -1):
+            if 'ben' in A: F.ror([V(-5.5, s * .55, .7), V(-8.2, s * .42, .9), V(-10.0, s * .42, .95), V(-10.9, s * .5, .95)], [.24, .2, .2, .42], A['ben'], platt=.6)
+            else: F.ror([V(-5.5, s * .75, .7), V(-7.6, s * .7, .9), V(-9.2, s * .75, .95)], [.2, .2, .42], (.05, .05, .055), platt=.35)
     if nig: c, q = math.cos(R(nig)), math.sin(R(nig)); F.v = [((x + 4) * c - z * q - 4, y, (x + 4) * q + z * c) for x, y, z in F.v]      # kroppen reser sig, med stjärten kvar i vattnet
     return F
 def vingslag(fas, storst, hand, mitt=5, slapp=55): return dict(sl=mitt + storst * math.sin(fas), sh=mitt + storst * .75 * math.sin(fas) + hand * math.sin(fas - R(slapp)), flex=-.16 * math.cos(fas), bak=16 * max(0, math.cos(fas)))
 
 # ---------------- ungen: dunig och silvergrå ----------------
 _slump = np.random.default_rng(3); _brus = _slump.random(512)
-UNGF = lambda i, j, p: tuple(np.array((.74, .71, .66)) * (.92 + .14 * _brus[int(abs(p[0] * 37 + p[1] * 91 + p[2] * 53)) % 512]) * (1.12 if p[2] > 3.6 else 1))
+UNGFARG = (.74, .71, .66)
+UNGF = lambda i, j, p: tuple(np.array(UNGFARG) * (.92 + .14 * _brus[int(abs(p[0] * 37 + p[1] * 91 + p[2] * 53)) % 512]) * (1.12 if p[2] > 3.6 else 1))
 UNGHALS = {k: [tuple(np.array(p) * (.92, .8, .66) + (-.3, 0, .15)) for p in v[:-1]] + [v[-1]] for k, v in HALS.items()}
 def unge(a, b=None, t=0, gung=0):
     F = Form(); F.kropp([(-6.4, .3, 1.2, 2.1), (-5.4, 1.4, .5, 2.6), (-3, 2.5, -.7, 3.2), (0, 2.95, -1, 3.4), (2.4, 2.5, -.9, 3.0), (4, 1.6, -.3, 2.4), (4.7, .3, .6, 1.6)], UNGF, n=60, ludd=.05)
@@ -134,14 +141,17 @@ def masfarg(u, t, k, rad):
 MASVINGE = dict(axel=(1.15, .5, .75), arm=2.6, hand=3.1, svep=(20, -14), n=24, tjock=.17, spets=79, bredd=.46, smal=.75, langd=([0, .3, .5, .75, 1], [2.0, 1.85, 1.8, 2.25, 2.4]), rund=.5, farg=masfarg)
 MASRYGG = dict(x0=1.3, x1=-3.9, inne=([0, .3, .7, 1], [.2, .05, .03, .05]), ute=([0, .2, .5, .78, 1], [.66, 1.0, .9, .36, .06]), topp=([0, .2, .5, .8, 1], [.95, 1.1, 1.05, .85, .72]), bukt=.34,
     rader=[(.60, .40, 2, .9), (.48, .40, 3, 1), (.38, .36, 4, 1), (.28, .28, 4, 1), (.19, .24, 5, 1), (.10, .20, 5, 1), (.02, .18, 4, 1)], farg=lambda u, t: (SVART if u < .955 else VIT) if u > .74 else VIT if .66 < u < .70 else skift(GRA, .85 + .3 * t))
-def mas(vingar=None, huvud=0, roll=0):
-    F = Form(); F.kropp([(-2.5, .1, .45, .6), (-1.9, .45, .2, .75), (-.9, .78, -.15, .95), (.3, .9, -.3, 1.05), (1.3, .72, -.2, 1.1), (1.9, .55, .1, 1.2), (2.3, .5, .35, 1.25)], lambda i, j, p: skift(GRA, 1.1) if -1.1 < p[0] < 1.25 and p[2] > .5 else VIT)
-    a = R(huvud); r = V(math.cos(a), math.sin(a), -.1); h = V(2.35, .15 * math.sin(a), .98); F.klot(h + r * .1, (.66, .52, .5), VIT, r)
-    F.ror([h + r * k for k in (.62, .85, 1.1, 1.3)], [.17, .16, .15, .05], lambda i, j, p: (.86, .55, .03) if i < .6 or i > .75 else (.72, .10, .02), platt=1.1); y = norm(np.cross(V(0, 0, 1), r))
+M = {}       # samma sak för måsen
+def mas(vingar=None, huvud=0, roll=0, M=None):
+    M = globals()['M'] if M is None else M; HUV = M.get('huvud', VIT)
+    F = Form(); F.kropp([(-2.5, .1, .45, .6), (-1.9, .45, .2, .75), (-.9, .78, -.15, .95), (.3, .9, -.3, 1.05), (1.3, .72, -.2, 1.1), (1.9, .55, .1, 1.2), (2.3, .5, .35, 1.25)], M.get('kropp') or (lambda i, j, p: skift(GRA, 1.1) if -1.1 < p[0] < 1.25 and p[2] > .5 else VIT))
+    a = R(huvud); r = V(math.cos(a), math.sin(a), -.1); h = V(2.35, .15 * math.sin(a), .98); F.klot(h + r * .1, (.66, .52, .5), HUV, r); nl, nt, nk = M.get('nabbform', (1, 1, 0))
+    F.ror([h + r * (.62 + (k - .62) * nl) + V(0, 0, -nk) * (k - .62) ** 2 for k in (.62, .85, 1.1, 1.3)], [q * nt for q in (.17, .16, .15, .05)], M.get('nabb') or (lambda i, j, p: (.86, .55, .03) if i < .6 or i > .75 else (.72, .10, .02)), platt=1.1); y = norm(np.cross(V(0, 0, 1), r))
     for s in (1, -1): F.klot(h + r * .42 + y * s * .38 + V(0, 0, .16), (.09, .08, .09), (.02, .02, .02))
-    for k in np.linspace(-1, 1, 9): q = R(k * (30 if vingar else 8)); F.fjader(V(-1.7, k * .22, .58), V(-math.cos(q), math.sin(q), 0), V(0, 0, 1), 1.75 - .12 * abs(k), .42, VIT)
+    if 'extra' in M: M['extra'](F, h, r)
+    for k in np.linspace(-1, 1, 9): q = R(k * (M.get('spret', 30) if vingar else 8)); F.fjader(V(-1.7, k * .22, .58), V(-math.cos(q), math.sin(q), 0), V(0, 0, 1), M['stjartl'](abs(k)) if 'stjartl' in M else 1.75 - .12 * abs(k), .42, M['stjart'] if 'stjart' in M else VIT)
     for s in (1, -1):
-        if vingar: vinge(F, MASVINGE, s, **vingar)
+        if vingar: vinge(F, M.get('vinge', MASVINGE), s, **vingar)
         else: pavingen(F, MASRYGG, s)
     if roll: c, q = math.cos(R(roll)), math.sin(R(roll)); F.v = [(x, y * c - (z - .7) * q, y * q + (z - .7) * c + .7) for x, y, z in F.v]
     return F
@@ -167,6 +177,49 @@ ROR = {
     'mglida': (112, 16, 0, lambda: [mas(dict(sl=11, sh=-3, flex=.05), roll=-r) for r in (0, 9, 18, 27, 36)]),
     'msitta': (72, 9, 1, lambda: [mas(huvud=70 * mjuk(i, 6)) for i in range(6)]),
 }
+
+# ---------------- fåglarna i de andra världarna: samma rörelser, men andra former och färger ----------------
+# MATT = världsenheter per mått i modellerna (hur stora de är på kartan): stor = den som simmar, unge, mas = den i luften, k = den som bara seglar högt upp
+MATT = {}
+def _prick(p, k=1.): return _brus[int(abs(p[0] * 37 + p[1] * 91 + p[2] * 53) * k) % 512]
+def halsen(s, z=1.):      # kortare eller längre hals
+    for k, v in HALS.items(): b0 = np.array(v[0]); HALS[k] = [tuple(b0 + (np.array(p) - b0) * (s, s, s * z)) for p in v[:-1]] + [v[-1]]
+if VARLD == 'nordamerika':      # kanadagås med gula ungar, och samma gråtrut som i Norden
+    BRUN, HSV = (.30, .235, .175), (.028, .026, .026); halsen(.86, .95); MATT = dict(stor=9.6, unge=5.9, mas=13.5)
+    A.update(tjock=.98, hals=lambda i, j, p: HSV if i > .13 else skift((.62, .55, .46), 1), huvud=HSV, kind=(.93, .93, .90), nabb=lambda i, j, p: (.04, .038, .04), nabbt=.82, nabbl=.86, ben=(.05, .05, .05),
+        kropp=lambda i, j, p: (.86, .84, .80) if p[0] < -5.6 else skift((.50, .42, .33), .9 + .2 * _prick(p)) if p[0] < 2.6 else (.64, .57, .48), stjart=lambda t, k, p: HSV if t > .18 else (.92, .92, .90))
+    SVANVINGE['farg'] = lambda u, t, k, rad: skift(BRUN, .55 + .25 * t) if rad == 0 and u > .5 else skift(BRUN, (.92 + .30 * t) * (1.5 if t > .90 else 1) * (1 - .12 * abs(k - .5) * 2))
+    SVANRYGG['farg'] = lambda u, t: skift(BRUN, .30) if u > .93 else skift(BRUN, 1.75) if t > .84 else skift(BRUN, .70 + .42 * sstep(.1, .8, t)); UNGFARG = (.80, .66, .20)
+elif VARLD == 'amazonas':      # myskanka (svart med grön glans, röd hud i ansiktet och vitt på vingen), och ara i luften
+    SV = (.040, .052, .046); halsen(.66, .9); MATT = dict(stor=8.8, unge=5.4, mas=12.5)
+    A.update(tjock=1.12, hals=lambda i, j, p: skift((.050, .046, .048), .8 + .5 * _prick(p)), huvud=(.055, .048, .05), kind=(.62, .06, .05), nabb=lambda i, j, p: (.10, .05, .05) if .28 < i < .6 else (.72, .46, .42), nabbt=.92, nabbl=.92, ben=(.05, .05, .05),
+        kropp=lambda i, j, p: skift((.055, .046, .042), .8 + .5 * _prick(p)), stjart=lambda t, k, p: skift((.05, .085, .070), .7 + .5 * t))
+    SVANVINGE['farg'] = lambda u, t, k, rad: (.90, .90, .88) if rad and u < .62 else skift((.045, .095, .080), .7 + .7 * t)
+    SVANRYGG['farg'] = lambda u, t: skift((.050, .115, .095), .55 + .75 * sstep(.1, .9, t)) if u > .46 or u < .30 else (skift((.90, .90, .88), .8 + .2 * t) if u > .38 else skift((.09, .06, .10), .6 + .7 * t)); UNGFARG = (.62, .47, .16)
+    ROD, GUL, BLA = (.70, .035, .018), (.86, .55, .03), (.03, .13, .52)
+    M.update(kropp=lambda i, j, p: skift(ROD, .85 + .3 * _prick(p)) if p[0] > -1.3 else (.10, .36, .68), huvud=ROD, nabb=lambda i, j, p: (.88, .82, .70) if i < .72 and p[2] > .8 else (.05, .045, .045), nabbform=(.85, 1.9, 1.2), spret=16, stjartl=lambda k: 5.2 - 3.0 * k ** .7, stjart=lambda t, k, p: skift(ROD, .8 + .3 * t) if abs(p[1]) < .42 or t < .5 else BLA,
+        extra=lambda F, h, r: [F.klot(h + r * .36 + V(0, s * .36, .05), (.24, .12, .22), (.90, .84, .80), r) for s in (1, -1)])
+    M['vinge'] = dict(MASVINGE, arm=2.1, hand=2.35, svep=(14, -20), spets=70, bredd=.56, smal=.9, langd=([0, .3, .5, .75, 1], [2.3, 2.3, 2.25, 2.35, 2.2]), rund=.55, farg=lambda u, t, k, rad: skift(BLA, .7 + .5 * t) if rad == 0 else (skift(BLA, 1.15) if t > .72 else GUL) if rad == 1 else skift(ROD, .85 + .3 * t))
+elif VARLD == 'afrika':      # flamingo med grå ungar, och helig ibis i luften
+    ROSA, KORALL = (.90, .50, .46), (.80, .20, .17); halsen(1.10, 1.05); MATT = dict(stor=9.4, unge=5.6, mas=13); FSV = (.03, .026, .028)
+    A.update(tjock=.68, hals=lambda i, j, p: skift((.93, .60, .55), .94 + .1 * i), huvud=(.93, .62, .57), nabb=lambda i, j, p: FSV if i > .52 else (.93, .72, .66), nabbkrok=.16, nabbt=.86, ben=(.86, .30, .30),
+        kropp=lambda i, j, p: skift((.92, .60, .55), .95 + .08 * _prick(p)), stjart=(.92, .58, .53))
+    SVANVINGE['farg'] = lambda u, t, k, rad: FSV if rad == 0 else skift(KORALL if rad < 2 else mix(np.array(KORALL), np.array(ROSA), .55), .85 + .25 * t)
+    SVANRYGG['farg'] = lambda u, t: skift(FSV, 1.3) if u > .94 else tuple(mix(np.array(KORALL), np.array((.95, .60, .55)), sstep(.15, .75, t)) * (.88 + .14 * t)); UNGFARG = (.60, .58, .56)
+    IV = (.93, .92, .89)
+    M.update(kropp=lambda i, j, p: IV if p[0] < 1.55 else (.035, .033, .035), huvud=(.035, .033, .035), nabb=lambda i, j, p: (.045, .042, .045), nabbform=(3.0, .80, .22), spret=20, stjart=IV, stjartl=lambda k: 1.5 - .1 * k,
+        extra=lambda F, h, r: (F.ror([V(1.5, 0, .85), V(2.05, 0, .95), h], [.42, .33, .34], (.035, .033, .035)), [F.ror([V(-1.6, s * .22, .45), V(-3.1, s * .2, .5), V(-3.9, s * .24, .5)], [.09, .08, .15], (.05, .045, .045), platt=.6) for s in (1, -1)]))
+    M['vinge'] = dict(MASVINGE, arm=2.35, hand=2.5, svep=(12, -10), spets=66, bredd=.56, smal=.92, langd=([0, .3, .5, .75, 1], [2.15, 2.1, 2.0, 2.1, 1.9]), rund=.58, farg=lambda u, t, k, rad: skift(IV, .92 + .08 * t) if rad or t < .84 else (.03, .045, .05))
+elif VARLD == 'korallhavet':      # tärna på vattnet och efter båten, och fregattfågeln som seglar högt upp. Ingen simmar med ungar här
+    MATT = dict(mas=9.5, k=17); LG = (.66, .70, .74); SVA = (.03, .028, .032)
+    def tarna(u, t, k, rad): return (LG if t < .9 else VIT) if rad else (skift(LG, .62) if u > .80 and t > .35 else LG if t < .88 else VIT)
+    M.update(kropp=lambda i, j, p: skift(LG, 1.06) if -1.1 < p[0] < 1.25 and p[2] > .5 else VIT, huvud=lambda i, j, p: SVA if p[2] > 1.06 else VIT, nabb=lambda i, j, p: (.86, .24, .03) if i < .8 else SVA, nabbform=(1.5, .75, 0), spret=26, stjartl=lambda k: 1.5 + 1.9 * k ** 2)
+    M['vinge'] = dict(MASVINGE, arm=2.5, hand=3.5, svep=(24, -24), bredd=.40, smal=.7, langd=([0, .3, .5, .75, 1], [1.7, 1.55, 1.5, 1.9, 2.6]), farg=tarna); MASRYGG['farg'] = lambda u, t: skift(LG, .42) if u > .80 else skift(LG, .90 + .2 * t)
+    FB = (.045, .040, .045); FREGATT = dict(kropp=lambda i, j, p: skift(FB, .8 + .5 * _prick(p)), huvud=FB, nabb=lambda i, j, p: (.62, .58, .54), nabbform=(2.3, .85, .28), spret=24, stjart=lambda t, k, p: skift(FB, .8 + .4 * t), stjartl=lambda k: 1.5 + 2.6 * k ** 1.6,
+        vinge=dict(MASVINGE, arm=3.2, hand=4.3, svep=(34, -30), tjock=.15, bredd=.50, smal=.72, langd=([0, .3, .5, .75, 1], [1.9, 1.75, 1.6, 2.0, 2.9]), farg=lambda u, t, k, rad: skift((.17, .13, .10), .8 + .5 * t) if rad in (1, 2) and u < .5 else skift(FB, .75 + .5 * t)),
+        extra=lambda F, h, r: F.klot(h - r * .12 + V(0, 0, -.34), (.50, .46, .36), (.72, .03, .02), r))
+    ROR = {k: v for k, v in ROR.items() if k[0] == 'm'}; ROR['kflyga'] = (152, 21.7143, 0, lambda: [mas(vingslag(T * i / 16, 24, 26, 6), M=FREGATT) for i in range(16)]); ROR['kglida'] = (152, 21.7143, 0, lambda: [mas(dict(sl=9, sh=-7, flex=.05), roll=-r, M=FREGATT) for r in (0, 9, 18, 27, 36)])
+if VARLD in ('amazonas', 'afrika'): del ROR['msitta']      # aror och ibisar lägger sig inte på vattnet
 
 def rita(namn):
     import bpy
@@ -204,8 +257,12 @@ if __name__ == '__main__':
             plats[q[:3]] = (x, y); rad = max(rad, h); x += w + 2
         ark = Image.new('RGBA', (B, y + rad)); ut = {n: dict(px=round(R_[0] / R_[1], 4), b=[]) for n, R_ in ROR.items()}
         for n, i, s, p, dx, dy in bilder: ark.paste(p, plats[n, i, s]); (ut[n]['b'].append([*p.size, round(dx, 1), round(dy, 1), *plats[n, i, s]]) if s == 0 else ut[n]['b'][-1].extend(plats[n, i, s]))
-        fil = os.path.join(SPEL, 'img', 'faglar.webp'); ark.save(fil, quality=86, method=6, alpha_quality=90, exact=False)
-        with open(os.path.join(SPEL, 'fagelark.js'), 'w') as f:
+        fil = os.path.join(SPEL, 'img', *(['varldar', VARLD] if VARLD else []), 'faglar.webp'); ark.save(fil, quality=86, method=6, alpha_quality=90, exact=False)
+        if VARLD:
+            with open(os.path.join(SPEL, 'varldar', VARLD, 'faglar.js'), 'w') as f:
+                f.write(f"// Görs av faglar/rita_faglar.py varld={VARLD}. Var på img/varldar/{VARLD}/faglar.webp varje bild ligger, som i fagelark.js. matt = världsenheter per mått i modellerna\nVARLD.lagg('{VARLD}', {{ fagelark: {{\n  matt: {json.dumps(MATT)},\n" + ''.join(f"  {n}: {{ px: {d['px']}, b: {json.dumps(d['b'], separators=(',', ':'))} }},\n" for n, d in ut.items()) + '} });\n')
+        else:
+         with open(os.path.join(SPEL, 'fagelark.js'), 'w') as f:
             f.write('// Görs av faglar/rita_faglar.py. Var på img/faglar.webp varje bild av fåglarna ligger. px = bildpunkter per mått i modellen.\n// Varje bild: [bredd, höjd, vänsterkant och överkant räknat från fågelns mitt, x och y med solen från vänster, x och y med solen från höger]\n')
             f.write('window.FAGELARK = {\n' + ''.join(f"  {n}: {{ px: {d['px']}, b: {json.dumps(d['b'], separators=(',', ':'))} }},\n" for n, d in ut.items()) + '};\n')
         print(ark.size, os.path.getsize(fil) // 1024, 'kB', sum(len(d['b']) for d in ut.values()), 'bilder')

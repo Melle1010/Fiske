@@ -418,7 +418,7 @@ window.Natur = { bygg3D(THREE, h) {
       if (land < .15) { if (k > .72 && m.vattenkant.length) sattV(L, X.val(m.vattenkant, hash(w, u + 9), x, y), x, y, -.08, hash(u + 1, w + 1), v); continue; }
       if (T[1] > .4 && land > 4.5) { if (k > .93 && m.sten.length) sattV(L, X.val(m.sten, hash(u, w + 9), x, y), x, y, z - .06, hash(u + 9, w), v); if (k > .3) continue; }
       const skog = sstep(.12, .45, T[0]), Q = land < 4.5 ? m.kant : T[2] > .3 && m.mjuk ? m.mjuk : hash(u + 51, w + 7) < skog ? m.golv : m.oppet;
-      let q = hash(w * 7 + 3, u * 3 + 11); for (const s of Q) if ((q -= s[1]) < 0) { sattV(L, s, x, y, z, hash(u + 2, w), v, .3 * skog * sstep(3, 8, land)); break; }
+      let q = hash(w * 7 + 3, u * 3 + 11) / (1 - .85 * X.oknen(T) * sstep(2, 6, land)); for (const s of Q) if ((q -= s[1]) < 0) { sattV(L, s, x, y, z, hash(u + 2, w), v, .3 * skog * sstep(3, 8, land)); break; }
     }
   }
   // markens färg i ett hörn av terrängen. c = färgen som fylls i, svaret är [grus eller sand, berg, skogsmark]
@@ -431,7 +431,7 @@ window.Natur = { bygg3D(THREE, h) {
         if (d > 0) f = p.BOTTEN.map(q => q * .62 * (.8 + .3 * n));
         else {
           const sn = p.SANDIG + brus(x * .06 + 8, y * .06) * .9 - .45, s1 = 1 - sstep(.8, 2.6 + n * 3.4 + 4 * Math.max(0, p.SANDIG), L); let sa = bl2(p.SAND2, p.SAND1, klamp(sn, 0, 1)); berg = sstep(.22, .42, T[1] + (n - .5) * .25); skog = sstep(.12, .5, T[0]);
-          f = bl2(bl2(p.GRAS1, p.GRAS2, sstep(.3, .7, n)), p.TORRT, sstep(.45, .8, brus(x * .11 + 3, y * .11)) * .5); f = bl2(f, bl2(p.MYR1, p.MYR2, n), sstep(.15, .6, T[2]) * .8); f = bl2(f, p.SKOG.map(q => q * 1.5), skog * .75);
+          f = bl2(bl2(p.GRAS1, p.GRAS2, sstep(.3, .7, n)), p.TORRT, sstep(.45, .8, brus(x * .11 + 3, y * .11)) * .5); if (p.OKEN1) f = bl2(f, bl2(p.OKEN1, p.OKEN2, n), X.oknen(T)); f = bl2(f, bl2(p.MYR1, p.MYR2, n), sstep(.15, .6, T[2]) * .8); f = bl2(f, p.SKOG.map(q => q * 1.5), skog * .75);
           const st = p.STEN.map(q => q * .95 * (.85 + .3 * brus(x * .3, y * .3))); f = bl2(f, st, berg); f = bl2(f, p.SNO3 || [.94, .96, .99], sstep(.72, .82, T[1] + (n - .5) * .15)); f = bl2(f, bl2(sa, st, berg), s1); grus = s1; skog *= (1 - s1) * (1 - berg);
         }
         r += f[0] * v; g += f[1] * v; b += f[2] * v; slag[0] += grus * v; slag[1] += berg * v; slag[2] += skog * v;
@@ -444,7 +444,7 @@ window.Natur = { bygg3D(THREE, h) {
     N.vattenU = { uAbs: { value: V3(1, 1, 1) }, uBotten: { value: V3(1, 1, 1) }, uKor1: { value: V3(1, 1, 1) }, uKor2: { value: V3(1, 1, 1) }, uRev: { value: 0 }, uFin: markU.uFin };
     N.vattenVid = (x, y) => {
       X.vikterVid(x, y, w); const f = n => P.reduce((s, p, i) => s.map((q, k) => q + p[n][k] * w[i]), [0, 0, 0]), t = n => P.reduce((s, p, i) => s + (p[n] || 0) * w[i], 0), g = f('GENOM'), grum = lerp(1.7, .03, Math.pow(w[4], .7));
-      N.vattenU.uAbs.value.set(...g.map(q => grum - Math.log(Math.max(q, .05)) * .75)); N.vattenU.uBotten.value.set(...f('BOTTEN')); N.vattenU.uKor1.value.set(...f('KORALL1')); N.vattenU.uKor2.value.set(...f('KORALL2')); N.vattenU.uRev.value = t('REV'); markU.uFin.value = t('FIN');
+      N.vattenU.uAbs.value.set(...g.map(q => grum - Math.log(Math.max(q, .05)) * .75)); N.vattenU.uBotten.value.set(...f('BOTTEN')); N.vattenU.uKor1.value.set(...f('KORALL1')); N.vattenU.uKor2.value.set(...f('KORALL2')); N.vattenU.uRev.value = t('REV') * sstep(.45, .85, w[4]); markU.uFin.value = t('FIN');
     };
   } else N.vattenU = {};
   N.DEF = DEF; N.VN = VN;

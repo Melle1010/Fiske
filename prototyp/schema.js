@@ -19,7 +19,7 @@ const MIN = 6e4, EVENT = {
   // vikt = hur ofta sorten kommer jämfört med de andra. styrka = [svagast, starkast, steg] i procent. Oftast blir det närmare det svaga.
   sorter: {
     extratur: { vikt: 3, styrka: [30, 150, 10] }, napp: { vikt: 3, styrka: [30, 120, 10] }, flerfisk: { vikt: 3, styrka: [50, 200, 50] },
-    fiskpris: { vikt: 3, styrka: [20, 150, 10] }, lyckopris: { vikt: 3, styrka: [40, 100, 10] }, guldrush: { vikt: 3 },
+    fiskpris: { vikt: 3, styrka: [20, 150, 10] }, lyckopris: { vikt: 3, styrka: [10, 25, 5] }, guldrush: { vikt: 3 },
     storfisk: { vikt: 2, styrka: [60, 300, 20] }, varianter: { vikt: 2, styrka: [60, 300, 20] }, nyaarter: { vikt: 2, styrka: [100, 500, 50] },
     sagofiske: { vikt: 2, styrka: [200, 900, 100] }, stjarnfall: { vikt: 1, styrka: [500, 3000, 100] },
     merxp: { vikt: 2, styrka: [50, 300, 10] }, akvarium: { vikt: 2, styrka: [50, 300, 10] }, medvind: { vikt: 1, styrka: [30, 100, 10] },

@@ -71,7 +71,7 @@ function handelse(S) {
 const RUSH = { guld: .7, diamant: .1, akning: 2.5 };
 const medEvent = (pl, e) => { const r = e.guldrush && pl === PL.vanlig ? Math.random() : 1, p = r < RUSH.diamant ? PL.diamant : r < RUSH.diamant + RUSH.guld ? PL.guld : pl, x = v => 1 + (v || 0);
   return { ...p, tur: p.tur * x(e.extratur), storlek: p.storlek * x(e.storfisk), napp: p.napp * x(e.napp), art: x(e.arttur), nyart: x(e.nyaarter), variant: x(e.varianter), bonus: x(e.stjarnfall), pris: x(e.fiskpris) }; };
-const lycka = e => e.lyckopris ? 1 + Math.max(.05, e.lyckopris * ctx.window.Lycka.lott()) : 1;      // varje fisk får sin egen bonus (lycka.js)
+const lycka = e => e.lyckopris ? 1 + ctx.window.Lycka.bonus(e.lyckopris) : 1;      // varje fisk får sin egen bonus (lycka.js)
 const rea = (e, kat) => 1 - (e.allrea || e[kat] || 0);
 
 // dygnet (dygn.js): arterna är olika vanliga olika tider. DYGN=0 räknar utan det
@@ -178,7 +178,6 @@ function ev(om, spo, bete) {
 const N = +process.argv[2] || 5, FIL = process.env.FIL;      // FIL=namn.json sparar allt som spelarna fångade, köpte och tjänade
 function spela(utskrift) {
   const S = { kr: 0, t: 0, arter: new Set(), kombon: new Set(), xp: 0, spo: U.SPON[0], bat: U.BATAR[0], tagna: new Set(), beten: new Set([U.BETEN[0].id]), omr: new Set([HEM]), akv: [], logg: [], pokaler: {}, fangade: 0, vikt: 0, kg: 0, mott: {}, perArt: {}, sagoarter: {}, med: {}, batsaker: BATSAKER, batTid: {}, fisk: [], artTid: [], hink: [], bytLista: [], handlarNiva: [] };
-  if (VARLD) S.handlare = { poang: BR.NIVAER[BR.NIVAER.length - 1].fran, niva: BR.NIVAER.length - 1, sedd: BR.NIVAER.length - 1 };      // fiskhandlarens nivå följer med mellan världarna, och i slutet av Norden är han nästan alltid på den sista
   S.dag = Math.random() * 1e5 | 0;      // dagen i spelets klocka när man börjar, för regnet
   const OMRK = id => K.OMRADEN.find(o => o.id === id);
   const SPILL = 1.15;   // en vanlig spelare är inte perfekt: menyer, åka runt, titta på index

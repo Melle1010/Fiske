@@ -1,22 +1,23 @@
 // ================= LYCKOPRISER: liveeventet där varje fisk får sin egen bonus =================
 // Melvin 2026-12-23: det ska vara slump i hur mycket mer fiskarna är värda. Under liveeventet Lyckopriser (live.js) lottas därför bonusen för varje
-// fisk: oftast lite, ibland dubbelt upp och någon gång väldigt mycket. Styrkan på eventet är hur mycket det blir i genomsnitt. Aldrig mindre än +5 %.
+// fisk: oftast lite och någon gång dubbelt upp. Styrkan på eventet är hur mycket det blir i genomsnitt. Aldrig mindre än +5 %.
+// Melvin samma dag: Lyckopriser ska vara mycket mindre bra. Det var 40–100 % i snitt och upp till 2 000 %, nu är det 10–25 % (schema.js) och högst 205 %.
 //
 //   ge(fiskar, slump)  lägger på bonusen när fiskarna är uppe (bat.js). f.lycka = vad fisken var värd innan. Saknas det var det inget event, så gamla
 //                      sparade spel påverkas inte. slump = egen slump (bossarna), så att det inte går att ladda om spelet och få en ny bonus
 //   folj(el, f)        guldlappen bredvid ordet Värd på fångstkortet (app.js visaFangst): priset räknas upp till f.lycka, lappen slår ner och priset hoppar
-//   lott(slump)        hur stor bonusen blir, 1 i genomsnitt. balans/simulera.js räknar med samma
+//   bonus(mer, slump)  lottar en bonus. mer = genomsnittet, båda som andel (.2 = 20 %). balans/simulera.js räknar med samma
 (() => {
-const SPRIDNING = 1.6, SNITT = 1.4296, HOGST = 20, MINST = .05;      // SNITT = genomsnittet av (-ln u) ^ 1,6
-const lott = (slump = Math.random) => Math.min(HOGST, (-Math.log(1 - slump())) ** SPRIDNING / SNITT);
+const SPRIDNING = 1.6, SNITT = 1.4296, HOGST = 10, MINST = .05;      // SNITT = genomsnittet av (-ln u) ^ 1,6
+const bonus = (mer, slump = Math.random) => MINST + Math.max(0, mer - MINST) * Math.min(HOGST, (-Math.log(1 - slump())) ** SPRIDNING / SNITT);
 function ge(fiskar, slump) {
   const mer = window.LIVE ? window.LIVE.mer('lycka') - 1 : 0; if (!(mer > 0)) return;
-  for (const f of fiskar) { f.lycka = f.pris; f.pris = Math.max(f.pris + 1, Math.round(f.pris * (1 + Math.max(MINST, mer * lott(slump))))); }
+  for (const f of fiskar) { f.lycka = f.pris; f.pris = Math.max(f.pris + 1, Math.round(f.pris * (1 + bonus(mer, slump)))); }
 }
 const GULD = ['#ffffff', '#fff1a8', '#f7c948', '#e5a910'];
 function folj(el, f) {
   if (!(f.lycka > 0) || f.lycka >= f.pris) return null;
-  const p = Math.round((f.pris / f.lycka - 1) * 100), text = `+${p.toLocaleString('sv-SE')}\u00a0%`, stor = p >= 200;
+  const p = Math.round((f.pris / f.lycka - 1) * 100), text = `+${p.toLocaleString('sv-SE')}\u00a0%`, stor = p >= 100;
   const { rad, plats } = window.Regnbonus.lapp(el, text, `${p} procent mer för att det är Lyckopriser`, 'ly-lapp');
   let nar = null, klar = false;
   function landa(rorelse) {
@@ -31,5 +32,5 @@ function folj(el, f) {
     klar: () => landa(false),
   };
 }
-window.Lycka = { lott, ge, folj };
+window.Lycka = { bonus, ge, folj };
 })();

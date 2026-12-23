@@ -112,7 +112,7 @@ const GOR = {
   haj: g => { window.Haj.nasta = g.haj; },      // nästa kast blir en haj (haj.js). 'ingen' = ångra. Inget syns förrän den kommer.
   saga: g => window.Saga.bestam(g.saga, Math.max(1, heltal(g.antal, 20))),      // en sagofisk på nästa kast (saga.js). Kampen är som vanligt, och inget syns förrän den nappar.
   batsak: g => { if (window.BATSTIL) window.BATSTIL.lasUpp(g.sak); },      // något till båtens utseende (batstil.js), '*' = allt
-  handlare: g => window.Bytesregler.satt(S(), heltal(g.till, 4)),                        // fiskhandlarens nivå (bytesregler.js). Höjs den ser spelaren animationen vid nästa byte
+  handlare: g => window.Bytesregler.satt(S(), heltal(g.till, 4)),                        // fiskhandlarens nivå i den här världen (bytesregler.js). Höjs den ser spelaren animationen vid nästa byte
   ta, lamna,
   // exakt en viss fisk, till exempel den som hajen tog. Är akvariet fullt hamnar den i hinken. Räknas inte som fångad.
   ater: g => { const s = S(), f = SPEL.likadanFisk(g.fisk, g.boss, g.niva); if (!f) return; if (g.till === 'akv' && (s.akv || []).length < window.Akvarium.PLATSER) s.akv = [...(s.akv || []), f]; else s.hink.unshift(f); rita(); },

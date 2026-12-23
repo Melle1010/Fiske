@@ -59,9 +59,11 @@ function val(lista, k, x, y) {
   k *= sum; for (let i = 0; i < lista.length; i++) if ((k -= v[i]) < 0) return lista[i];
   return lista[0];
 }
-const TON = [1, 1, 1], VT = N && N.ton || TON;      // VT = hela världens färgton på växterna
+const KRATER = N && window.VARLD.data.vulkan, TON = [1, 1, 1], VT = N && N.ton || TON;      // VT = hela världens färgton på växterna
+const kratern = (x, y) => !!KRATER && Math.hypot(x / U - KRATER.x, y / U - KRATER.y) < KRATER.r * 1.12;      // (meter) här växer inget och ligger inga stenar: vulkanens krater (varldar/vrak.js)
 function tradV(gx, gy, strand, terrang) {
   const [x, y] = plats(gx, gy), land = -strand(x, y), m = miljoVid(x, y, hash(gx + 61, gy * 3 + 13)); if (land <= 2.2 && !(m.ivatten && land > -(m.ut || 2.6))) return null;
+  if (kratern(x, y)) return null;
   const T = terrang(x, y), vat = land <= 2.2, tat = vat ? T[0] * (m.vattentat || .5) : T[0] * (1 - sstep(.7, .8, T[1])) * m.tat + m.glesa * (1 - sstep(.3, .6, T[1]) * .8) * (1 - .75 * oknen(T));
   if (hash(gx * 3 + 1, gy * 5 + 2) > tat) return null;
   const a = hash(gx, gy + 31), v = .88 + .22 * hash(gx + 9, gy + 3), djup = sstep(5, 16, land) * sstep(.25, .7, T[0]) * .9;
@@ -98,7 +100,7 @@ if (N) { const im = new Image(); im.onload = () => { byggKarta(im); for (const f
 
 window.Vaxter = {
   STEG, hash, brus, plats, trad: N ? tradV : trad,
-  natur: N, ton: VT, vikterVid, miljoVid, oknen, val, fargkod: N ? fargkod() : '',      // natur = null i Norden
+  natur: N, ton: VT, kratern, vikterVid, miljoVid, oknen, val, fargkod: N ? fargkod() : '',      // natur = null i Norden
   get redo() { return !N || !!KARTA; },
   // miljökartan som bild till grafikkortet, när den är klar
   bild(f) { const g = () => f(pixlar, KARTA.w, KARTA.h); if (KARTA) g(); else vantar.push(g); },

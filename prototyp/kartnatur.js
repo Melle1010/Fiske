@@ -144,7 +144,7 @@ function bygg(bx, by) {
       if (V < .06 && d < 1.4 && m.sten.length && hash(gx * 3 + 9, gy * 7) < langs * m.stentat) stenar();
       return;
     }
-    const land = -d, K = terrang(x, y), skog = sstep(.12, .45, K[0]);
+    if (X.kratern(x, y)) return; const land = -d, K = terrang(x, y), skog = sstep(.12, .45, K[0]);
     if (land < 3 && m.sten.length && hash(gx * 3 + 9, gy * 7) < langs * m.stentat) { stenar(); return; }
     if (K[1] > .3) { if (K[1] < .7 && k > .9 && m.sten.length) { stenar(); return; } if (k > .5 * (1 - sstep(.35, .6, K[1]))) return; }
     // låga växter: i strandkanten, i myren, i skogen och på öppen mark. Talen är hur vanliga de är på varje ruta

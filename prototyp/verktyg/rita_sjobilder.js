@@ -9,7 +9,7 @@ const EGNA = {
   nordamerika: { baverdammen: [9000, 15300, 6800], fallen: [32300, 9500, 5200] },
   amazonas: { flodbyn: [17400, 17500, 8200], forsarna: [5300, 10900, 4600] },
   afrika: { savannsjon: [20300, 13500, 6400], flodhastsjon: [20600, 17800, 6800], victoriafallen: [27900, 23400, 5600], malawisjon: [35260, 18000, 5600], tanganyikasjon: [30580, 20000, 5800] },
-  korallhavet: { atollen: [21220, 13000, 11600], vulkanon: [27000, 30100, 8200], skeppsvraket: [4500, 6300, 7000], blahalet: [46150, 19000, 7600] },
+  korallhavet: { atollen: [21220, 13000, 11600], vulkanon: [27300, 30900, 6600], skeppsvraket: [5350, 4860, 3100], blahalet: [46150, 19000, 7600] },
 };
 // Det utsnitt som visar mest av området: vattnet ska vara områdets eget och fylla ungefär hälften, resten är stränder och öar, och mitten räknas mest
 // (på fiskekortet är bilden låg och bred). Körs i webbläsaren. Ger { område: [x, y, bredd] }

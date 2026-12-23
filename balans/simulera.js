@@ -7,7 +7,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const P = f => fs.readFileSync(path.join(__dirname, '..', 'prototyp', f), 'utf8');
 const del = (txt, fran, till) => { const a = txt.indexOf(fran), b = txt.indexOf(till, a); if (a < 0 || b < 0) throw new Error('hittar inte ' + fran); return txt.slice(a, b); };
-const ctx = { window: {}, console }; vm.createContext(ctx);
+const ctx = { window: {}, console, matchMedia: () => ({ matches: false }) }; vm.createContext(ctx);
 // världen (varld.js). Utan VARLD är det Norden, precis som förut
 const VARLD = process.env.VARLD && process.env.VARLD !== 'norden' ? process.env.VARLD : '', TWISTVINST = VARLD ? +(process.env.TWIST || .035) : 0, BONUS = +process.env.BONUS || 1;      // TWISTVINST: så mycket fortare går det i snitt med världens eget påhitt (node twist/balans.mjs, test/twist2.js)
 Object.assign(ctx.window, { dispatchEvent() {} }); Object.assign(ctx, { addEventListener() {}, localStorage: { getItem: () => null, setItem() {}, removeItem() {} }, Event: class {}, location: { search: '', hostname: '' }, document: { documentElement: { dataset: {} }, write() {}, currentScript: null } });
@@ -86,6 +86,9 @@ const TORKA = process.env.TORKA ? JSON.parse(process.env.TORKA) : ctx.window.VAR
 
 // områdena med eget vatten (platsbonus.js): så mycket mer är fiskarna värda på en guld- eller diamantplats och i ett kustområde. PLATSBONUS=0 räknar utan det
 const PLATSBONUS = process.env.PLATSBONUS !== undefined ? +process.env.PLATSBONUS : +(/const BONUS = ([\d.]+)/.exec(P('platsbonus.js'))[1]);
+// flera bonusar på samma fisk (summabonus.js): så mycket mer av grundpriset för varje bonus, när de är två eller fler. IHOP=0 räknar utan det
+const IHOP = process.env.IHOP !== undefined ? +process.env.IHOP : +(/const PER = ([\d.]+)/.exec(P('summabonus.js'))[1]);
+const sammanlagt = delar => { const n = delar.filter(x => x > 1).length; return delar.reduce((a, b) => a * b, 1) + (n > 1 ? n * IHOP : 0); };
 // regnet (vader.js): så mycket mer är fiskarna värda medan det regnar (regnbonus.js). Speltiden är spelets klocka, från en slumpad dag. REGN=0 räknar utan det
 vm.runInContext(P('vader.js'), ctx);
 const REGN = process.env.REGN !== undefined ? +process.env.REGN : +(/const BONUS = ([\d.]+)/.exec(P('regnbonus.js'))[1]), SYNS = +(/const SYNS = ([\d.]+)/.exec(P('vader.js'))[1]);
@@ -263,7 +266,7 @@ function spela(utskrift) {
       continue;
     }
     const har = medEvent(plats, hand); if (VARLD) har.nyart = (har.nyart || 1) * (1 + Math.max(0, (S.torka || 0) - TORKA[0]) / TORKA[1]); const antal = antalFiskar(S.spo, bast.b), fiskar = Array.from({ length: hand.flerfisk ? Math.max(antal, Math.min(5, antal + Math.floor(hand.flerfisk + Math.random()))) : antal }, () => fanga(bast.om, S.spo, bast.b, har, S.arter, DYGN ? DYGN.tidVid(S.t * 1000) : 0, S.otur));
-    for (const f of fiskar) f.pris = Math.round(f.pris * pokalbonus(S) * (f.kust || har.eget ? 1 + PLATSBONUS : 1) * regnbonus(S) * lycka(hand));
+    for (const f of fiskar) f.pris = Math.round(f.pris * sammanlagt([pokalbonus(S), f.kust || har.eget ? 1 + PLATSBONUS : 1, lycka(hand), regnbonus(S)]));
     const dt = (kastTid(S.spo, har, fiskar, bast.b) + (hand.guldrush ? RUSH.akning : 0)) * SPILL / (1 + TWISTVINST), hade = S.arter.size; S.t += dt; kast++;
     for (const f of fiskar) {
       S.otur = f.n >= 2 ? 0 : (S.otur || 0) + 1; if (FIL) S.fisk.push([+(S.t / 3600).toFixed(4), f.n, U.SPON.indexOf(S.spo), f.pris]);

@@ -326,25 +326,25 @@ async function byggSak(id, art, bat, stil) {
 function stallSak(g, id, bat, plats = 0) {
   const s = (x, y, z, r = 0, rx = 0) => { g.position.set(x, y, z); g.rotation.set(rx, r, 0, 'YXZ'); };
   // P = båtens egna platser (bygg.plats i batar.js, bara i de andra världarna), annars samma som på Nordens båtar. Ett tal är var på relingen, [x, z] är nere i båten
-  const P = bat.plats, vid = (id, t) => P[id] ?? t;
-  if (id.startsWith('flagga-')) { const p = bat.kant(vid('flagga', .905), 3.5); s(p.x, p.y, p.z); g.rotation.z = .1; return; }
+  const P = bat.plats, vid = (id, t) => P[id] ?? t, ner = q => new THREE.Vector3(q[0], bat.yta(q[0], q[1]) + .002, q[1]);
+  if (id.startsWith('flagga-')) { const t = vid('flagga', .905), p = t.length ? ner(t) : bat.kant(t, 3.5); s(p.x, p.y, p.z); g.rotation.z = .1; return; }
   if (arTrofe(id)) {
     const [x, z, r] = (P.trofe || [[bat.dack ? 1.52 : 1.07, 0, .5], [-1.68, .43, .25], [-1.68, -.43, .25]])[plats]; s(x, bat.yta(x, z) + .002, z, r); g.scale.multiplyScalar(plats ? 1.2 : 1.35); return;
   }
-  const k = t => bat.kant(t, 3.4), nere = (id, x, z) => { const q = P[id] || [x, z]; return [q[0], bat.yta(q[0], q[1]) + .002, q[1]]; };
+  const k = t => t.length ? ner(t) : bat.kant(t, 3.4), nere = (id, x, z) => ner(vid(id, [x, z])).toArray();
   switch (id) {
     case 'lykta': { const p = bat.kant(vid('lykta', .5), 7); return s(p.x, p.y, p.z); }
     case 'slinga': case 'lanternor': case 'vatten': return s(0, 0, 0);
     case 'burk': { const p = k(vid('burk', .74)); return s(p.x, p.y, p.z, .5); }
-    case 'fotogen': { const p = k(vid('fotogen', .4)); return s(p.x, p.y, p.z, .9); }
+    case 'fotogen': { const p = k(vid('fotogen', P.mas > .3 ? P.mas + .045 : .4)); return s(p.x, p.y, p.z, .9); }
     case 'krafta': { const p = k(vid('krafta', .165)); return s(p.x, p.y, p.z, .68); }
-    case 'stralk': { const p = k(vid('stralk', .31)); return s(p.x, p.y, p.z, -.3); }
+    case 'stralk': { const p = k(vid('stralk', P.krafta > .2 ? P.krafta - .035 : .31)); return s(p.x, p.y, p.z, -.3); }
     case 'fyr': return s(...nere('fyr', -1.02, .32));
-    case 'livboj': { const t = vid('livboj', .8), p = bat.kant(t, -5.4); return s(p.x, p.y - .2, p.z, bat.kantvinkel(t), .1); }
+    case 'livboj': { const t = vid('livboj', .8), p = bat.kant(t, -5.4); return s(p.x, Math.max(p.y - .2, .27), p.z, bat.kantvinkel(t), .1); }      // på låga båtar hänger den högre, så att den inte doppas
     case 'mas': { const p = k(vid('mas', .115)); return s(p.x, p.y, p.z, -.6); }
     case 'blommor': { const t = vid('blommor', .675), p = bat.kant(t, -7.5); return s(p.x, p.y - .13, p.z, bat.kantvinkel(t)); }
     case 'fika': g.scale.setScalar(1.25); return s(...nere('fika', -.62, -.3), .5);
-    case 'ankare': { const t = vid('ankare', .565), p = bat.kant(t, -5.5); return s(p.x, p.y - .56, p.z, bat.kantvinkel(t)); }
+    case 'ankare': { const t = vid('ankare', .565), p = bat.kant(t, -5.5), n = Math.min(1, (p.y + .06) / .56); g.scale.multiplyScalar(n); return s(p.x, p.y - .56 * n, p.z, bat.kantvinkel(t)); }      // och ankaret är mindre där
     case 'hav': return s(...(P.hav || [.28, .4, -.06, .16]));
   }
 }

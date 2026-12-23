@@ -134,6 +134,12 @@ def block(R, m, h, farg, ks=.6, sh=60, f0=.05, kant=2.):
     return m
 
 
+def brunnvagg(R, m, d, topp, golv, farg, b=2.6, **yta):
+    """Väggen runt en nedsänkt sittbrunn: lutar lite och har samma färg hela vägen ner. Annars blir kanten taggig i 3D-vyn. d = avstånd in från kanten."""
+    k = m & (d < b + 1); R.lagg(k, golv + (topp - golv) * (1 - np.clip(d / b, 0, 1)), farg, yta.get('ks', .9), yta.get('sh', 100), yta.get('f0', .07), alltid=True)
+    return k
+
+
 def inom(R, x0, x1, y0=None, y1=None):
     m = (R.X > x0) & (R.X < x1)
     if y0 is not None: m &= (R.Y > y0) & (R.Y < (y1 if y1 is not None else -y0))
@@ -206,9 +212,10 @@ def na_bat3():      # bassbåt: låg och bred med glittrande lack, stora däck m
     gra = (92, 98, 106); inne = s & (din > 13); fram = inne & (X > 62); bak = inne & (X < -112); mitt = inne & ~fram & ~bak
     dack(R, mitt, 17, 'matta', (74, 80, 88), 11, kant=0); dack(R, fram, T - 3.2, 'matta', gra, 12); dack(R, bak, T - 3.2, 'matta', gra, 13)
     for a in ((78, 116, -44, -6), (78, 116, 6, 44), (124, 160, -30, 30), (-150, -120, -58, -20), (-150, -120, 20, 58), (-186, -158, -40, 40)): lucka(R, *a)
+    vagg = brunnvagg(R, mitt, din - 13, T - 4, 17, rod, sh=120, f0=.08)
     lada = mitt & (X < -62); block(R, lada, 34, rod, .9, 120, .08); block(R, mitt & inom(R, -24, 7, -26, 26), 35, svart, .6, 60, .05)      # bänken där man fiskar
     dyna(R, -23, 6, -25, 25, 44, (196, 200, 206), 6, 1); dyna(R, -106, -70, -58, -14, 42, (196, 200, 206), 7, 2); dyna(R, -106, -70, 14, 58, 42, (196, 200, 206), 7, 2)
-    farga = s & (din < 13) & (np.abs(np.abs(Y) - (hb(X) - 7)) >= 4.6) | lada & (R.Hg < 34.4)
+    farga = s & (din < 13) & (np.abs(np.abs(Y) - (hb(X) - 7)) >= 4.6) | lada & (R.Hg < 34.4) | vagg & (X > -62)
     return R, dict(s=s, din=din, farga=farga, topp=topp)
 
 
@@ -462,7 +469,7 @@ def af_bat6():      # motordhow: stor träbåt med högt snidat akterdäck, mål
     b = block(R, s & inom(R, -25, 8, -48, 48), 40.5, malat(R, (32, 112, 88), 25, .15), .5, 50, .05); farga |= b; farg = [(188, 52, 40), (232, 176, 60), (36, 104, 132)]
     for i, y in enumerate((-30, 0, 30)): dyna(R, -23, 6, y - 14.6, y + 14.6, 45, farg[i], 5, 0, 8); farga &= ~inom(R, -23, 6, y - 14.6, y + 14.6)
     # snidad list runt akterdäcket
-    q = np.abs(din - 11); m = akter & (q < 2.4); R.lagg(m, 67.4 + .9 * np.sin(R.X * .9) * np.sin(R.Y * .9), R.full(R.srgb(214, 164, 74)), .6, 50, .2, alltid=True)
+    q = np.abs(din - 11); m = akter & (q < 2.4); R.lagg(m, 67.4 + .9 * np.sin(R.X * .9) * np.sin(R.Y * .9), R.full(R.srgb(214, 164, 74)), .6, 50, .2, alltid=True); k = akter & (din < 9); R.A[k] = R.srgb(224, 214, 190)      # väggen upp till relingen är vit
     return R, dict(s=s, din=din, farga=farga, topp=topp)
 
 
@@ -623,11 +630,11 @@ def ko_bat8():      # yacht: lång och låg som en pil, med badtunna i fören oc
 
 def ko_bat9():      # djuphavsbåten: rund som en ubåt, med lysande linjer i däcket. Glaskupolen och strålkastarna byggs i 3D
     R = verktyg(-270, 262, 100); X, Y = R.X, R.Y; hb = lambda x: 82 * np.clip(1 - np.abs((x - 6) / 222) ** 3.6, 0, 1) ** .56 * (1 - .1 * np.clip((-x) / 216, 0, 1)); topp = lambda x: 52 + 0 * np.asarray(x); s, din = R.skrov(hb, -216, 228, 10); T = topp(X); gul = malat(R, (246, 190, 44), 5, .05); mork = malat(R, (34, 50, 66), 7, .06)
-    R.lagg(s, 52 - 7 * (1 - np.sqrt(np.clip(1 - (1 - np.clip(din / 14, 0, 1)) ** 2, 0, 1))), gul, .9, 100, .07, alltid=True); brunn = s & (R.rundad_rekt(-66, 52, -60, 60, 18) < 0); R.lagg(brunn, 18, mork, .4, 40, .05, alltid=True); dack(R, brunn, 18, 'halk', (52, 74, 92), 7, kant=0)
+    R.lagg(s, 52 - 7 * (1 - np.sqrt(np.clip(1 - (1 - np.clip(din / 14, 0, 1)) ** 2, 0, 1))), gul, .9, 100, .07, alltid=True); brunn = s & (R.rundad_rekt(-66, 52, -60, 60, 18) < 0); R.lagg(brunn, 18, mork, .4, 40, .05, alltid=True); dack(R, brunn, 18, 'halk', (52, 74, 92), 7, kant=0); vagg = brunnvagg(R, brunn, -R.rundad_rekt(-66, 52, -60, 60, 18), 50, 18, gul)
     akter = s & (din > 15) & (X < -72); dack(R, akter, 53, 'halk', (44, 62, 80), 9); cy = R.srgb(96, 240, 255); d = R.rundad_rekt(-66, 52, -60, 60, 18); k = s & (np.abs(d - 4) < 1.3); R.A[k] = cy; k2 = s & (np.abs(din - 11.5) < 1.2); R.A[k2] = cy
     r = np.hypot(X - 128, Y); k = s & (r < 62) & (din > 13.5); R.lagg(k, 54.5 - 2 * np.clip((r - 58) / 4, 0, 1) ** 2, R.full(R.srgb(214, 222, 228)), .9, 80, .4, alltid=True); k = s & (r < 52); R.lagg(k, 40, mork, .4, 40, .05, alltid=True); l = s & (r < 52) & (np.abs(r - 44) < 1.2); R.A[l] = cy
     for i in range(12): a = i / 12 * 6.2832 + .26; q = np.hypot(X - 128 - 57 * np.cos(a), Y - 57 * np.sin(a)); m = s & (q < 2.2) & (r < 62) & (din > 13.5); R.lagg(m, 56, R.srgb(120, 130, 138), .9, 80, .5, alltid=True)
-    b = block(R, s & inom(R, -26, 8, -42, 42), 40, gul, .9, 100, .07); dyna(R, -24, 6, -40, 40, 45, (30, 40, 52), 7, 2); dyna(R, 118, 142, -20, 20, 52, (30, 40, 52), 6, 0); farga = (b & (R.Hg < 40.5)) | (s & ~brunn & ~akter & ~k2 & (r > 62) & (np.abs(d - 4) > 1.3))
+    b = block(R, s & inom(R, -26, 8, -42, 42), 40, gul, .9, 100, .07); dyna(R, -24, 6, -40, 40, 45, (30, 40, 52), 7, 2); dyna(R, 118, 142, -20, 20, 52, (30, 40, 52), 6, 0); farga = (b & (R.Hg < 40.5)) | vagg & (R.Hg < 51) & (R.Hg > 18.5) & ~b | (s & ~brunn & ~akter & ~k2 & (r > 62) & (np.abs(d - 4) > 1.3))
     return R, dict(s=s, din=din, farga=farga, topp=topp)
 
 

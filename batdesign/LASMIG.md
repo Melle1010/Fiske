@@ -1,6 +1,6 @@
 # Båtens utseende
 
-I Butik, under Båtar, får båten man använder knappen **Ändra utseende**. Den öppnar en helskärm med båten i 3D och fem flikar. `batdesign.mp4` är filmen från förslaget, och `bilder/` har skärmbilder. Själva spelet ligger i `prototyp/`.
+I Butik, under Båtar, får båten man använder knappen **Ändra utseende**. Den öppnar en helskärm med båten i 3D och fem flikar. `batdesign.mp4` är filmen från förslaget, `varldar.mp4` visar sakerna från de andra världarna, och `bilder/` har skärmbilder. Själva spelet ligger i `prototyp/`.
 
 | Flik | Antal | Vad man väljer |
 | --- | --- | --- |

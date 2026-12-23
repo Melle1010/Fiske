@@ -191,9 +191,11 @@ function grupper(typ, lista) {              // -> [[världens namn eller '', sak
   if (!l.some(s => s.varld)) return [['', l]];
   return alla.map((id, i) => [V.hitta(id).namn, l.filter(s => s.krav || typ === 'pryl' ? v(s) === id : !i)]);      // det som betyder "inget" ligger allra först, i vilken värld man än är
 }
+// långa ord får delas i skarven när rutan är smal: Jätte-maskalungen
+const delbart = namn => namn.replace(/(Jätte|Kungs|Djuphavs|Godahopps|Sjögräs|Skepps|Skogs|Bäver|Flodhäst|Florida|Atlant|Papyrus|Victoria|Tanganyika|Kongo|Hjulbåts|Alligator|Kalebass|Över)(?=[a-zåäö]{5})/g, '$1\u00ad');
 function ruta(s) {                          // det som köps visar priset i stället för ett lås. Gult = man har råd
   const k = krav(flik, s), marke = k.klar ? '' : k.pris ? `<span class="bd-pris${k.salu && pengar() >= k.pris ? ' rad' : ''}">${kort(k.pris)}</span>` : LAS;
-  return `<button data-id="${s.id}" class="${k.klar ? '' : 'last'}${k.klar && arNy(flik, s.id) ? ' ny' : ''}"><span class="bd-bild">${rutaBild(flik, s)}${marke}</span><span class="bd-namn">${s.namn}</span></button>`;
+  return `<button data-id="${s.id}" class="${k.klar ? '' : 'last'}${k.klar && arNy(flik, s.id) ? ' ny' : ''}"><span class="bd-bild">${rutaBild(flik, s)}${marke}</span><span class="bd-namn">${delbart(s.namn)}</span></button>`;
 }
 function ritaFlik(kvar = false) {           // kvar = stå kvar där man har rullat
   const F = FLIKAR.find(f => f.id === flik), r = $('.bd-rutor'), y = kvar ? r.scrollTop : 0, [n, alla] = samlat();
@@ -232,7 +234,7 @@ function valj(id) {
     ordna();
   } else {
     if (stil.prylar.includes(id)) { stil.prylar = stil.prylar.filter(x => x !== id); till('pryl'); } else { stil.prylar = [...stil.prylar.filter(x => platsen(x) !== platsen(id)), id]; till(id); if (s.ljus) kvallMal = 1; }      // den som satt på samma ställe byts ut
-    const klart = ordna(), mal = kam.till; if (platsen(id) !== id) klart.then(() => { const x = saker.get(id); if (x && x.inne && kam.till === mal) mal[3].set(x.inne.position.x, x.inne.position.y + (platsen(id) === 'livboj' ? .02 : .12), x.inne.position.z * .7); });      // titta dit den hamnade på just den här båten
+    const klart = ordna(), mal = kam.till; if (platsen(id) !== id) klart.then(() => { const x = saker.get(id); if (x && x.inne && kam.till === mal) { mal[3].set(x.inne.position.x, x.inne.position.y + (platsen(id) === 'livboj' ? .02 : .12), x.inne.position.z * .7); if (bat.egna && platsen(id) === 'krafta') mal[0] -= 2 * VYER.krafta[0]; } });      // titta dit den hamnade på just den här båten, och på facklan lite snett bakifrån, så att inget segel skymmer
   }
   markera();
 }

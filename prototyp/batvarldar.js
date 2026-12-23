@@ -200,7 +200,7 @@ const V = {
   afrika: { tecken: 'af', i: 'i Afrika', namn: 'Afrika',
     farg: [
       { id: 'af_ockra', namn: 'Ockra', hex: '#c67f28', m: '#3a1a0c', krav: ['antal', 60] },
-      { id: 'af_solned', namn: 'Solnedgång', hex: '#d9552e', m: '#3b1238', krav: ['kust', 6], rita: tona('#5b2a70', '#c93a5c', '#f5782e', '#ffc44d') },
+      { id: 'af_solned', namn: 'Solglöd', hex: '#d9552e', m: '#3b1238', krav: ['kust', 6], rita: tona('#5b2a70', '#c93a5c', '#f5782e', '#ffc44d') },
       { id: 'af_malakit', namn: 'Malakit', hex: '#128a63', m: '#f4e3b2', yta: [.1, .12, 0], krav: ['fisk', 'af_goliattigerfisk', 1], text: 'Fånga en goliattigerfisk', rita: malakit },
     ],
     monster: [

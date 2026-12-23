@@ -25,27 +25,33 @@ const BLA = ['#ffffff', '#d8f0ff', '#9fd8ff', '#5bb8f5'];
 const procent = i => `+${Math.round(BONUS * 100 * (i + 1) / LANDAR.length)}\u00a0%`;
 const ny = (klass, stil = '') => { const e = document.createElement('i'); e.className = klass; e.style.cssText = stil; return e; };
 
+// Lappen bredvid ordet Värd i prisrutan. Den ligger där från början men syns inte förrän raden får klassen rb-pa (lycka.js använder den också)
+function lapp(el, text, beskrivning, klass = '') {
+  const rad = el.querySelector('.varde small');
+  rad.innerHTML = `<span class="rb-ord">${rad.textContent}</span><span class="rb-lapp ${klass}" role="img" aria-label="${beskrivning}"><span class="rb-plats"><span class="rb-tal">${text}</span></span></span>`;
+  const ord = rad.firstChild, lappen = rad.lastChild, plats = lappen.firstChild;
+  // ordet glider åt vänster så att det och lappen tillsammans står mitt i rutan. Bara flyttat, inget läggs om, så priset under står still
+  const mat = () => {
+    if (!el.isConnected) { removeEventListener('resize', mat); return; }
+    const o = ord.offsetWidth, luft = 7, b = lappen.offsetWidth, k = Math.min(1, (rad.clientWidth - o - luft) / b), hela = o + luft + b * k;
+    rad.style.setProperty('--ord', (o - hela) / 2 + 'px'); rad.style.setProperty('--lapp', (hela - b * k) / 2 + 'px'); rad.style.setProperty('--k', k);
+  };
+  mat(); addEventListener('resize', mat);
+  return { rad, lapp: lappen, plats, tal: plats.firstChild };
+}
 function folj(el, f) {
   if (!(f.regn > 0) || f.regn >= f.pris) return null;
-  const lugn = reducera.matches, kort = el.querySelector('.fangst'), ruta = el.querySelector('.varde'), rad = ruta.querySelector('small'), sist = LANDAR.length - 1;
+  const lugn = reducera.matches, kort = el.querySelector('.fangst'), ruta = el.querySelector('.varde'), sist = LANDAR.length - 1;
   // regnet faller bakom kortet och slår ner på dess överkant
   const lager = document.createElement('div'); lager.className = 'rb-lager'; lager.setAttribute('aria-hidden', 'true'); lager.innerHTML = '<i class="rb-regn"></i><i class="rb-regn rb-nara"></i>';
   el.insertBefore(lager, el.querySelector('.ikonfalt') || kort);
   const kant = document.createElement('span'); kant.className = 'rb-kant'; kant.setAttribute('aria-hidden', 'true');
   for (let i = 0, n = Math.round(kort.offsetWidth / 34); i < n; i++) kant.append(ny('', `left:${(i + slump(.15, .85)) / n * 100}%;--t:${slump(.7, 1.5).toFixed(2)}s;--s:${slump(.6, 1.1).toFixed(2)};animation-delay:${-slump(0, 1.5).toFixed(2)}s`));
   kort.append(kant);
-  // vattnet i prisrutan, och lappen bredvid ordet Värd. Båda ligger där från början men syns inte förrän den första droppen har landat
+  // vattnet i prisrutan, och lappen bredvid ordet Värd. Ingen av dem syns förrän den första droppen har landat
   const vatten = document.createElement('span'); vatten.className = 'rb-vatten'; vatten.innerHTML = '<i><i class="rb-vag rb-bak"></i><i class="rb-vag"></i></i>'; ruta.prepend(vatten); ruta.classList.add('rb-ruta');
   const yta = vatten.firstChild;
-  rad.innerHTML = `<span class="rb-ord">${rad.textContent}</span><span class="rb-lapp" role="img" aria-label="${Math.round(BONUS * 100)} procent mer för att det regnade"><span class="rb-plats"><span class="rb-tal">${procent(sist)}</span></span></span>`;
-  const ord = rad.firstChild, lapp = rad.lastChild, plats = lapp.firstChild, tal = plats.firstChild;
-  // ordet glider åt vänster så att det och lappen tillsammans står mitt i rutan. Bara flyttat, inget läggs om, så priset under står still
-  const mat = () => {
-    if (!el.isConnected) { removeEventListener('resize', mat); return; }
-    const o = ord.offsetWidth, luft = 7, b = lapp.offsetWidth, k = Math.min(1, (rad.clientWidth - o - luft) / b), hela = o + luft + b * k;
-    rad.style.setProperty('--ord', (o - hela) / 2 + 'px'); rad.style.setProperty('--lapp', (hela - b * k) / 2 + 'px'); rad.style.setProperty('--k', k);
-  };
-  mat(); addEventListener('resize', mat);
+  const { rad, lapp: lappen, plats, tal } = lapp(el, procent(sist), `${Math.round(BONUS * 100)} procent mer för att det regnade`);
 
   let nar = null, niva = 0, klar = false; const flyger = [];
   function vattna(till, ms, mjuk) { yta.animate([{ transform: `translateY(${100 - niva * 100}%)` }, { transform: `translateY(${100 - till * 100}%)` }], { duration: ms, easing: mjuk, fill: 'forwards' }); niva = till; }
@@ -67,7 +73,7 @@ function folj(el, f) {
   }
   // var droppe i ska slå ner: den första och den sista på lappen, de andra i vattnet på var sin sida om siffrorna
   function mal(i) {
-    const r = ruta.getBoundingClientRect(), l = lapp.getBoundingClientRect();
+    const r = ruta.getBoundingClientRect(), l = lappen.getBoundingClientRect();
     return i && i < sist ? [r.left + r.width * (i % 2 ? .1 : .9), r.top + r.height * (1 - NIVA[i - 1])] : [l.left + l.width / 2, l.top + l.height * .3];
   }
   function starta() {
@@ -92,5 +98,5 @@ function folj(el, f) {
   };
 }
 
-window.Regnbonus = { BONUS, regnar, ge, folj };
+window.Regnbonus = { BONUS, regnar, ge, folj, lapp };
 })();

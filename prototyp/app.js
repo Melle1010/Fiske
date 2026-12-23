@@ -551,7 +551,8 @@ async function visaFangst(f, n, nya, byte) {      // byte = fisken kommer från 
   // den som trycker sig snabbt förbi fiskhandlaren ska inte råka sälja fisken med sista trycket
   if (byte) { const kn = el.querySelector('.knappar'); kn.style.pointerEvents = 'none'; setTimeout(() => { kn.style.pointerEvents = ''; }, 700); }
   passa(el, kort, el.querySelector('.fv'));
-  const regn = window.Regnbonus ? window.Regnbonus.folj(el, f) : null;      // fångad i regn: 20 % mer värd, och dropparna som visar det (regnbonus.js)
+  // bonusen som visas på värdet: fångad i regn (20 % mer värd, regnbonus.js) eller under Lyckopriser (lycka.js). Är det båda visas den som gav mest
+  const lycka = f.lycka > 0 && window.Lycka && (!f.regn || f.regn / f.lycka > f.pris / f.regn), visar = lycka ? window.Lycka : window.Regnbonus, regn = visar ? visar.folj(el, f) : null;
   if (window.Varde) window.Varde.folj(el, f.pris);   // extra animation efter vad fisken är värd (varde.js)
   if (sagans) { await sagaInkomst(kort, el, sagans); firaSaga(el.querySelector('.fv'), sagans); }
   else {
@@ -637,7 +638,7 @@ function rakneverk(tal, fran, till, ms, mjuk = 2) {
 }
 // Räknar upp priset hopp för hopp. Pauserna mellan hoppen krymper exponentiellt, så det går fortare och fortare. Knapparna går att
 // trycka på hela tiden: funktionen som kommer tillbaka rusar till hela priset och är klar när man har hunnit läsa det.
-// regn (regnbonus.js): fisken är fångad i regn. Då går hoppen till vad den hade varit värd utan regnet, och sedan lyfter dropparna priset resten av vägen.
+// regn (regnbonus.js, eller lycka.js): fisken är fångad i regn. Då går hoppen till vad den hade varit värd utan regnet, och sedan lyfter dropparna priset resten av vägen.
 function raknaPris(tal, pris, regn) {
   const utan = regn ? regn.grund : pris, steg = prisSteg(utan), sist = steg.length - 1, lugn = reducera.matches;
   let av = false, tickat = 0;

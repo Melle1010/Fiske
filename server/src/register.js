@@ -18,13 +18,13 @@ const MAX_SPELARE = 5000, NYA_PER_NAT = 15; // nya spelare per nätadress och ti
 const SPARA = 55e3;                         // det senaste skrivs högst så här ofta medan någon spelar (gratisnivån: 100 000 rader per dygn)
 // Liveeventen i spelet (TYPER i prototyp/live.js, test/live.js kollar att de är lika) och högsta procent för varje
 export const EVENT = {
-  extratur: 500, arttur: 500, nyaarter: 1000, storfisk: 500, varianter: 500, stjarnfall: 10000, sagofiske: 10000, napp: 500, flerfisk: 300, guldfiske: 500, diamantfiske: 500, hajfri: 500,
-  fiskpris: 500, akvarium: 1000, batrea: 90, sporea: 90, betesrea: 90, kortrea: 90, allrea: 90, merxp: 1000, regn: 500, medvind: 100, boss: 500,
+  extratur: 500, arttur: 500, nyaarter: 1000, storfisk: 500, varianter: 500, stjarnfall: 10000, sagofiske: 10000, napp: 500, flerfisk: 300, guldrush: 500, hajfri: 500,
+  fiskpris: 500, lyckopris: 500, akvarium: 1000, batrea: 90, sporea: 90, betesrea: 90, kortrea: 90, allrea: 90, merxp: 1000, regn: 500, medvind: 100, boss: 500,
   otur: 95, vanligaarter: 95, sammaarter: 95, smafisk: 95, graafiskar: 95, trogt: 500, snabbfisk: 70, enfisk: 500, grumligt: 500, hajvarning: 5000,
   lagtpris: 90, akvarietrott: 100, langsamlevel: 100, motvind: 80, dyrabatar: 500, dyraspon: 500, dyrabeten: 500, dyrakort: 500, alltdyrare: 500,
 };
 export const NEGATIVA = ['otur', 'vanligaarter', 'sammaarter', 'smafisk', 'graafiskar', 'trogt', 'snabbfisk', 'enfisk', 'grumligt', 'hajvarning', 'lagtpris', 'akvarietrott', 'langsamlevel', 'motvind', 'dyrabatar', 'dyraspon', 'dyrabeten', 'dyrakort', 'alltdyrare'];      // spel från före KAN 8 känner inte till dem
-const NYA_EVENT = { regn: 13, sagofiske: 14 };      // event som har kommit efter det
+const NYA_EVENT = { regn: 13, sagofiske: 14, guldrush: 17, lyckopris: 17 };      // event som har kommit efter det
 // gåvor som äldre versioner av spelet inte förstår: de väntar tills spelet har laddat om (KAN i prototyp/gavor.js)
 const NYARE = { event: 2, avsluta: 2, nasta: 2, haj: 3, ta: 3, lamna: 3, ater: 5, satt: 5, xp: 5, rensa: 5, saga: 9, batsak: 10, nollstall: 11, aterta: 11, handlare: 15, biljett: 16 };
 // det i kort som är eget för varje värld (EGET i prototyp/sparning.js). Resten följer med överallt: namn, level, speltid och båtens utseende

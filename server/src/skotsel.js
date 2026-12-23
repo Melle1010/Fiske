@@ -67,6 +67,17 @@ export const EGET = ['bottar', 'egna', 'egnaPlatser', 'egnaKuster'];
 export const gemensamt = ({ inne, pass, dygn, dolda, stangda, event }) => ({ inne, pass, dygn, dolda, stangda, event });
 // eventen som gäller i världen V
 export const eventI = (val, V) => val.event.filter(e => !e.varld || e.varld === V.id);
+// sorter som har tagits bort ur spelet (guldfiske och diamantfiske 2026-12-23) försvinner ur det som redan är sparat, annars går ett gammalt paket inte att starta
+export function utanBorttagna(val) {
+  const finns = typ => Object.hasOwn(EVENT, typ);
+  return { ...val, event: val.event.filter(e => finns(e.typ)), paket: val.paket.map(p => ({ ...p, event: p.event.filter(e => finns(e.event)) })).filter(p => p.event.length) };
+}
+// eventen som kommer av sig själva: det som är framme nu och de närmaste (schema.js). Tomma halvtimmar står inte med
+function automatiska(nu, antal) {
+  const { event, EVENT: { pass } } = globalThis.SCHEMA, L = [];
+  for (let t = nu; L.length < antal; t += pass * 6e4) { const p = event(t); if (p.event.length && p.slut > nu) L.push({ start: p.start, slut: p.slut, paket: p.paket, event: p.event.map(e => [e.typ, e.procent]) }); }
+  return L;
+}
 export const tomt = () => ({ bottar: {}, egna: [], inne: INNE, dolda: [], stangda: [], pass: PASSTID, dygn: DYGN, egnaPlatser: [], egnaKuster: [], event: [], paket: [] });
 
 const nyckel = namn => namn.toLowerCase();
@@ -388,7 +399,7 @@ function lage(v, nu, varld) {
     }),
     vaken: del.vaken, spelare: spelare.map(({ p, ...b }) => ({ ...b, version: p ? p.kort.version || null : null })), bottar: del.bottar, inne: val.inne, pass: val.pass, dygn: val.dygn,
     borttagna: del.borttagna,
-    event: val.event.filter(e => e.slut === null || e.slut > nu), paket: val.paket, bossar: kommande(nu, 4, 2, V),
+    event: val.event.filter(e => e.slut === null || e.slut > nu), paket: val.paket, automatiska: automatiska(nu, 8), bossar: kommande(nu, 6, 2, V),
     framme: framme(nu, val.event, i(V, spelare).flatMap(({ p }) => p ? (p.kort.event || []).filter(e => e.typ === 'boss' && e.boss && e.fran <= nu).map(e => ({ ...e, nr: p.nr, namn: p.namn })) : []), V),
     platser: del.platser, kuster: del.kuster,
     dolda: val.dolda, stangda: val.stangda.filter(s => s.till > nu).map(({ id, namn, till }) => ({ id, namn, till })),

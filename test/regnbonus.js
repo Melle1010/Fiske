@@ -8,7 +8,7 @@ const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')
   await new Promise(r => server.listen(0, r)); const fel = [];
   const wb = await chromium.launch({ args: ['--no-proxy-server', '--host-resolver-rules=MAP *.googleapis.com ~NOTFOUND, MAP *.gstatic.com ~NOTFOUND'] });
   async function oppna(o = {}, utan3D) {
-    const s = await (await wb.newContext({ viewport: { width: 390, height: 760 }, serviceWorkers: 'block', ...o })).newPage(); s.on('pageerror', e => fel.push(e.stack));
+    const s = await (await wb.newContext({ viewport: { width: 390, height: 760 }, serviceWorkers: 'block', ...o })).newPage(); await require('./utan-slump.js')(s); s.on('pageerror', e => fel.push(e.stack));
     if (utan3D) await s.route('**/pov3d.js*', r => r.fulfill({ contentType: 'text/javascript', body: '' }));      // fisket är detsamma utan 3D-vyn, men går mycket fortare här
     await s.addInitScript(() => { Element.prototype.requestFullscreen = async () => {}; });
     await s.goto(`http://localhost:${server.address().port}/`); await s.waitForFunction(() => window.Regnbonus && window.__bat && window.__bat.redo, null, { timeout: 30000 });

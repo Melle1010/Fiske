@@ -10,6 +10,7 @@
 // Hörs inget från servern gör spelet egna platser nära båten i stället, lika många och utan att det märks.
 // Sträckorna de kan ligga på står i kustdata.js (GULDDATA). Formen och utseendet kommer från kuster.js och kustfarg.js, här är bara reglerna.
 // vid() lägger ihop kustområdena med guld och diamant.
+// Under liveeventet Guldrush finns det dessutom guld- och diamantplatser i alla sjöar på en gång (guldrush() nedan).
 // bat.js anropar Platser.uppdatera(dt, båt) varje bild och Platser.fangat(plats) vid fångst.
 (() => {
 const NIVAER = {
@@ -69,13 +70,33 @@ function delade(lista, allt) {
     finns.add(id);
     const q = ringar.find(r => r.id === id), slut = nu + kvar * 1000, tagen = minne.tagna[id];
     if (q) q.slut = slut;
+    else if (ringar.some(r => r.rush && !r.borta && window.Kuster.krockar(r.S, window.Kuster.stracka(o, str, true)))) continue;      // där ligger redan en från en guldrush
     else if (!tagen || tagen[0] > 0) lagg(typ, o, str, { id, kvar: tagen ? tagen[0] : antal, borjad: !!tagen, delad: true, slut, mot: tagen && Number.isFinite(tagen[2]) ? tagen[2] : undefined });
   }
-  if (allt) for (const q of ringar) if (q.delad && !finns.has(q.id)) q.slut = 0;
+  if (allt) for (const q of ringar) if (q.delad && !q.rush && !finns.has(q.id)) q.slut = 0;
+}
+// ---------------- liveeventet Guldrush ----------------
+// Ungefär var tredje strand i varje sjö blir en guldplats, och en och annan en diamantplats, så länge eventet varar. Stränderna lottas av eventets
+// id, så att alla spelare ser samma utan servern. De räcker till alla sina fångster (ingen vila), och på ett långt event läggs nya ut var tjugonde minut.
+const RUSH = { andel: .34, minst: 3, diamant: .12, byt: 20 * 60e3 };
+let rush = '';
+function guldrush(nu, B) {
+  const L = window.LIVE, K = window.Kuster, D = window.GULDDATA, S = window.SCHEMA; if (!L || !K || !D || !S) return;
+  const e = L.aktiva.find(e => e.typ.ger === 'guldrush'), omg = e ? Math.floor((nu - e.start) / RUSH.byt) : 0, nyckel = e ? e.id + 'o' + omg : ''; if (nyckel === rush) return;
+  rush = nyckel; for (const q of ringar) if (q.rush) q.slut = 0;
+  if (!e) return;
+  for (const o of Object.keys(D)) {
+    const r = S.slumpare(nyckel + o); let kvar = Math.max(RUSH.minst, Math.round(D[o].length * RUSH.andel));
+    for (const str of S.blanda(D[o].map((_, i) => i), r)) {
+      const typ = r() < RUSH.diamant ? 'diamant' : 'guld', antal = FANGSTER[0] + Math.floor(r() * (FANGSTER[1] - FANGSTER[0] + 1)), id = `r${nyckel}-${o}-${str}`, tagen = minne.tagna[id], St = K.stracka(o, str, true);
+      if (!kvar) break; if (ringar.some(q => (q.slut !== 0 || K.innanfor(q, B.bat.x, B.bat.y) > 0) && K.krockar(q.S, St))) continue; kvar--;      // slut 0 = på väg bort, men aldrig medan båten ligger där
+      if (!tagen || tagen[0] > 0) lagg(typ, o, str, { id, rush: true, delad: true, kvar: tagen ? tagen[0] : antal, borjad: !!tagen, slut: Math.min(e.slut, e.start + (omg + 1) * RUSH.byt), mot: tagen && Number.isFinite(tagen[2]) ? tagen[2] : undefined });
+    }
+  }
 }
 function uppdatera(dt, B) {
   if (!B || !B.redo) return;
-  const nu = Date.now();
+  const nu = Date.now(); guldrush(nu, B);
   if (delat && nu - hordes > TYST) { delat = false; for (const typ in nasta) nasta[typ] = slump(...TYPER[typ].vanta); }
   if (!delat) for (const typ of Object.keys(TYPER)) {
     const n = ringar.filter(q => q.typ === typ && !q.borta && Math.hypot(q.x - B.bat.x, q.y - B.bat.y) < BORT).length;
@@ -103,14 +124,11 @@ function ring(x, y) {
   if (Platser.tvinga) return NIVAER[Platser.tvinga] || NIVAER.vanlig;
   let bast = null;
   for (const q of synliga()) if (!q.borta && q.kvar > 0 && (!bast || q.typ === 'diamant') && window.Kuster.innanfor(q, x, y) > 0) bast = q;
-  // liveevent: hela vattnet räknas som guld eller diamant. Ett dolt event ändrar inte Kasta-knappen.
-  const L = window.LIVE, over = L && ['diamant', 'guld'].find(L.har);
-  if (over && (!bast || (over === 'diamant' && bast.typ === 'guld'))) return { ...NIVAER[over], ...(bast && { ring: bast.id }), niva: L.syns(over) ? over : bast ? bast.typ : 'vanlig' };
   return bast ? Object.assign({ ring: bast.id }, NIVAER[bast.typ]) : NIVAER.vanlig;
 }
 // har spelaren nyss fiskat upp en likadan plats? (en tid längre fram än möjligt = klockan på telefonen har ändrats)
 const vilar = (typ, nu) => minne.vila[typ] > nu && minne.vila[typ] <= nu + TYPER[typ].vila[1] * 1000;
-const egen = q => String(q.id)[0] === 'm';                    // utlagd av Melvin från dashboarden: räcker till så många fångster som han har valt
+const egen = q => q.rush || String(q.id)[0] === 'm';          // från en guldrush, eller utlagd av Melvin från dashboarden: räcker alltid till alla sina fångster
 // så många fångster platsen räcker till för spelaren just nu (en enda om man vilar, se fangat)
 const kvar = (q, nu) => q.delad && !q.borjad && !egen(q) && vilar(q.typ, nu) ? 1 : q.kvar;
 // en fisk fångades på platsen: räkna ned, och när den är slut tonar den bort.

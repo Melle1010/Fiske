@@ -21,7 +21,8 @@ Utseendet ska vara enkelt, gammaldags och tråkigt (Melvin 2026-12-22): vit bakg
   19 av dem är negativa (mindre tur, långsammare napp, fler hajar, dyrare butik, motvind) och startas på samma sätt. De tar aldrig bort något som spelaren har.
   Överst ligger Regn (Melvin 2026-12-23): det börjar regna för alla eller för en spelare, 6 minuter om inget annat väljs, och då är fiskarna värda 20 % mer.
   Sedan Boss, där man väljer vilken, nivån (1 till 3) och i vilket område. Där finns också de tio sagofiskarna, som inte har någon nivå och
-  är kvar i 10 minuter om inget annat väljs. Längre ner står de fyra bossar och de två sagofiskar som kommer av sig själva härnäst.
+  är kvar i 10 minuter om inget annat väljs. Längre ner står eventen, bossarna och sagofiskarna
+  som kommer av sig själva härnäst (lottade i `server/src/schema.js`).
   Samma lista finns på varje spelares sida och när man ger något till flera.
 - **Statistik:** dag för dag, topplistor, senaste fångster och hur långt spelarna har kommit. Bara riktiga spelare räknas.
 - **Version:** överst står vilken version av spelet som är utlagd, och hur många av dem som är inne som har den. Spelarnas versioner står i listan,

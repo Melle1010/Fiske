@@ -1,9 +1,10 @@
 // Testar dashboardens del av servern (src/skotsel.js) utan server: node skotseltest.mjs
 import assert from 'node:assert';
-import { skotsel, tomt, arStangd, natet, stada, visatNamn } from './src/skotsel.js';
+import { skotsel, tomt, utanBorttagna, arStangd, natet, stada, visatNamn } from './src/skotsel.js';
 import { Bottar, bottlista, levelVid, timVid, oppnaVid, LEVEL_MAX, BATTYPER, KLART } from './src/bottar.js';
 import { narmasteStrand } from './src/platser.js';
 import { bossarna } from './src/bossar.js';
+import { EVENT, NEGATIVA } from './src/register.js';
 import { strandfalt, omradesfalt } from './verktyg/karta.mjs';
 
 // en låtsasvärld med samma delar som Varld i src/index.js
@@ -129,8 +130,12 @@ v = varld(false); const BO = { event: 'boss', procent: 100, minuter: 90, visa: t
 l = await skotsel(v, { gor: 'nyttevent', id: 'ebossar1', event: [BO, { ...BO, boss: 'jattemal', niva: 3, omrade: '' }] }); assert(!l.fel, l.fel); assert.deepStrictEqual(l.event.map(e => [e.niva, e.id, e.typ, e.boss, e.omrade, Math.round((e.slut - e.start) / 6e4)]), [[undefined, 'ebossar1x0', 'boss', 'urstor', 'storsjon', 90], [3, 'ebossar1x1', 'boss', 'jattemal', undefined, 90]]);
 for (const e of [{ boss: undefined }, { boss: 'finnsinte' }, { boss: '__proto__' }, { omrade: 'finnsinte' }, { omrade: 'toString' }, { niva: 0 }, { niva: 4 }, { niva: '2' }, { niva: 1.5 }]) assert((await skotsel(v, { gor: 'nyttevent', id: 'ebossar2', event: [{ ...BO, ...e }] })).fel, JSON.stringify(e));
 l = await skotsel(v, { gor: 'andraevent', id: 'ebossar1x0', forlang: 30, procent: 50 }); assert(!l.fel, l.fel); assert.deepStrictEqual([l.event[0].boss, l.event[0].omrade], ['urstor', 'storsjon']);
-{ const B = l.bossar.filter(b => b.niva), F = l.bossar.filter(b => !b.niva); assert.strictEqual(B.length, 4); assert(B.every((b, i) => b.boss && [1, 2, 3].includes(b.niva) && b.omrade && b.slut > l.nu && b.slut - b.start === 54e5 && (!i || b.start - B[i - 1].start === 108e5))); assert.strictEqual(F.length, 2, 'de två närmaste sagofiskarna'); assert(F.every(b => b.slut > l.nu && b.slut - b.start === 6e5)); }
-{ const [a, b, c] = bossarna(l.nu + 1000, l.event), auto = bossarna(l.nu + 1000)[0]; assert.deepStrictEqual([a.niva, b.niva, a.boss, a.omrade, a.fro, b.boss, b.omrade, c && c.fro], [2, 3, 'urstor', 'storsjon', 'ebossar1x0', 'jattemal', 'storsjon', auto && auto.fro], 'bottarna får de inlagda först'); }
+{ const B = l.bossar.filter(b => b.niva), F = l.bossar.filter(b => !b.niva); assert([6, 7].includes(B.length)); assert(B.every((b, i) => b.boss && [1, 2, 3].includes(b.niva) && b.omrade && b.slut > l.nu && b.slut - b.start >= 18e5 && b.slut - b.start <= 24e5 && (!i || b.start >= B[i - 1].start && b.start - B[i - 1].start < 108e5))); assert.strictEqual(F.length, 2, 'de två närmaste sagofiskarna'); assert(F.every(b => b.slut > l.nu && b.slut - b.start === 6e5)); }
+// eventen som kommer av sig själva: de närmaste, i ordning, bara sådana som finns och aldrig ett negativt
+assert.strictEqual(l.automatiska.length, 8); assert(l.automatiska.every((p, i) => p.slut > l.nu && p.slut - p.start >= 48e4 && p.slut - p.start <= 12e5 && (!i || p.start >= l.automatiska[i - 1].slut) && p.event.length && p.event.length <= 5 && p.event.every(([typ, procent]) => procent > 0 && procent <= EVENT[typ] && !NEGATIVA.includes(typ))));
+// sorter som har tagits bort ur spelet städas ur det som är sparat, och paketen går att starta ändå
+{ const val = utanBorttagna({ ...tomt(), event: [{ id: 'e1', typ: 'guldfiske' }, { id: 'e2', typ: 'napp' }], paket: [{ namn: 'A', event: [{ event: 'diamantfiske' }, { event: 'napp' }] }, { namn: 'B', event: [{ event: 'guldfiske' }] }] }); assert.deepStrictEqual([val.event.map(e => e.typ), val.paket], [['napp'], [{ namn: 'A', event: [{ event: 'napp' }] }]]); assert.deepStrictEqual(utanBorttagna(tomt()), tomt()); }
+{ const [a, b, c] = bossarna(l.nu + 1000, l.event).filter(b => b.niva), auto = bossarna(l.nu + 1000).find(b => b.niva); assert.deepStrictEqual([a.niva, b.niva, a.boss, a.omrade, a.fro, b.boss, b.omrade, c && c.fro], [2, 3, 'urstor', 'storsjon', 'ebossar1x0', 'jattemal', 'storsjon', auto && auto.fro], 'bottarna får de inlagda först'); }
 // en sagofisk som boss har ingen nivå. Utan område ligger den i en slumpad sjö
 { const w = varld(false), SB = { ...BO, boss: 'askhajen', minuter: 10, omrade: '' }; let r = await skotsel(w, { gor: 'nyttevent', id: 'esagabo1', event: [{ ...SB, niva: 3 }, { ...SB, boss: 'fenixfisken', omrade: 'havet' }] }); assert(!r.fel, r.fel);
   assert.deepStrictEqual(r.event.map(e => [e.boss, e.niva, e.omrade, e.slut - e.start]), [['askhajen', undefined, undefined, 6e5], ['fenixfisken', undefined, 'havet', 6e5]]); r = await skotsel(w, { gor: 'lage' }); assert.deepStrictEqual(r.framme.slice(0, 2).map(b => [b.boss, b.niva, b.lagd]), [['askhajen', 0, true], ['fenixfisken', 0, true]]); assert(r.framme[0].x && r.framme[0].omrade && r.framme[1].hem); }

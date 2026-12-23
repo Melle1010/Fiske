@@ -132,47 +132,57 @@ if (V.flera) window.batHinder = (x, y) => {
   for (const b of BRYGGOR) { const dx = x - b.sx, dy = y - b.sy, c = Math.cos(b.sv), s = Math.sin(b.sv), u = Math.abs(dx * c + dy * s) - SKEPP.langd / 2 + 120, w = Math.abs(-dx * s + dy * c); m = Math.min(m, Math.hypot(Math.max(0, u), w) - SKEPP.bredd / 2); }
   return m;
 };
-// ---------------- knappen som pekar på skeppet ----------------
-// Säger vart skeppet går, så att man ser det på håll och förstår att det går att trycka på: "Biljett till Nordamerika", och "Åk till Norden" när man redan har
-// biljetten. Den ritas ovanpå kartan och båtarna, lika stor på alla telefoner, och håller sig innanför skärmens kanter så länge skeppet syns.
-const KNAPP = { h: 58, rund: 19, luft: 20, liten: '800 15px Nunito, system-ui, sans-serif', stor: '900 22px Nunito, system-ui, sans-serif' };
+// ---------------- vykortet som pekar på skeppet ----------------
+// Visar vart skeppet går, med en bild därifrån, så att man förstår att det går att trycka på. På håll är det pyttelitet och halvt genomskinligt, och det växer när
+// båten kommer nära. Det ritas ovanpå kartan och båtarna, och håller sig innanför skärmens kanter så länge skeppet syns.
+const VYKORT = { h: 50, bild: 60, luft: 6, rund: 12, namn: '900 18px Nunito, system-ui, sans-serif', text: '900 14px Nunito, system-ui, sans-serif' };
+const LITET = .42, STORT_VID = 950, LITET_VID = 1600;      // hur litet det är på håll, och hur nära skeppet båten är när det är stort och litet (världsenheter)
+const bilder = new Map(), bildAv = id => { let b = bilder.get(id); if (!b) { b = new Image(); b.src = bild({ id }); bilder.set(id, b); } return b; };
+// { namn, text, L = världarna på bilden }, eller null om man inte kan åka någonstans
 function vart(b) {
-  const v = nasta(b), L = dit(); if (v) return ['Biljett till', v.namn];
-  return L.length ? ['Åk till', L.length > 2 ? `${L.length} andra världar` : L.map(v => v.namn).join(' och ')] : null;
+  const v = nasta(b), L = v ? [v] : dit(); if (!L.length) return null; const nr = v => V.LISTA.findIndex(q => q.id === v.id);
+  return { namn: L.length > 2 ? `${L.length} andra världar` : L.map(v => v.namn).join(' och '), text: L.every(v => nr(v) < nr(V)) ? 'Åk tillbaka' : 'Åk hit', L };
 }
 // en ruta med rundade hörn och en spets från kanten till (sx, sy). upp = spetsen sitter på ovansidan
 function pratbubbla(c, w, h, r, sx, sy, upp) {
-  const m = Math.max(r + 12, Math.min(w - r - 12, sx)), y = upp ? 0 : h, d = upp ? 1 : -1;
-  c.beginPath(); c.moveTo(m + 12 * d, y); c.lineTo(sx, sy); c.lineTo(m - 12 * d, y);
+  const m = Math.max(r + 9, Math.min(w - r - 9, sx)), y = upp ? 0 : h, d = upp ? 1 : -1;
+  c.beginPath(); c.moveTo(m + 9 * d, y); c.lineTo(sx, sy); c.lineTo(m - 9 * d, y);
   if (upp) { c.arcTo(0, 0, 0, h, r); c.arcTo(0, h, w, h, r); c.arcTo(w, h, w, 0, r); c.arcTo(w, 0, 0, 0, r); } else { c.arcTo(w, h, w, 0, r); c.arcTo(w, 0, 0, 0, r); c.arcTo(0, 0, 0, h, r); c.arcTo(0, h, w, h, r); }
   c.closePath();
 }
-function ritaKnapp(c, w, h, sx, sy, upp, [liten, stor]) {
-  const form = () => pratbubbla(c, w, h, KNAPP.rund, sx, sy, upp); c.lineJoin = 'round';
-  c.save(); c.translate(0, 5); form(); c.fillStyle = c.strokeStyle = '#1c6532'; c.lineWidth = 7; c.stroke(); c.fill(); c.restore();
-  form(); c.strokeStyle = '#fff'; c.lineWidth = 7; c.stroke(); c.fillStyle = '#2a8f48'; c.fill();
-  c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.font = KNAPP.liten; c.fillText(liten, w / 2, 22); c.font = KNAPP.stor; c.fillText(stor, w / 2, 45);
+function ritaVykort(c, w, sx, sy, upp, T) {
+  const { h, bild, luft, rund } = VYKORT, bh = h - luft * 2, x = luft + bild + 10;
+  c.save(); c.translate(0, 4); pratbubbla(c, w, h, rund, sx, sy, upp); c.fillStyle = 'rgba(5,20,40,.4)'; c.fill(); c.restore(); pratbubbla(c, w, h, rund, sx, sy, upp); c.fillStyle = '#fff'; c.fill();
+  c.save(); c.beginPath(); c.roundRect(luft, luft, bild, bh, 7); c.clip(); c.fillStyle = '#2f6f8f'; c.fillRect(luft, luft, bild, bh); c.imageSmoothingQuality = 'high';
+  T.L.forEach((v, i) => {      // en remsa av bilden för varje värld
+    const im = bildAv(v.id), b = bild / T.L.length; if (!im.naturalWidth) return; const s = Math.max(b / im.naturalWidth, bh / im.naturalHeight), kb = b / s, kh = bh / s;
+    c.drawImage(im, (im.naturalWidth - kb) / 2, (im.naturalHeight - kh) / 2, kb, kh, luft + i * b, luft, b, bh); if (i) { c.fillStyle = '#fff'; c.fillRect(luft + i * b - .75, luft, 1.5, bh); }
+  });
+  c.restore(); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.font = VYKORT.namn; c.fillStyle = '#14243d'; c.fillText(T.namn, x, 23); c.font = VYKORT.text; c.fillStyle = '#23803f'; c.fillText(T.text, x, 40);
+  const p = x + c.measureText(T.text).width + 8; c.strokeStyle = '#23803f'; c.lineWidth = 2.6; c.lineCap = c.lineJoin = 'round'; c.beginPath(); c.moveTo(p, 31.2); c.lineTo(p + 4, 35.4); c.lineTo(p, 39.6); c.stroke();
 }
 function ritaVart(ctx) {
-  const syns = V.flera ? Math.min(1, 1 - (B.zoom - 1) / 1.2) : 0, S = B.skala, k = Math.max(.92, Math.min(1.5, S / B.zoom / .117)), dpr = ctx.canvas.width / B.W;      // tonas bort när kameran zoomar in för att fiska, och är lika stor som skyltarna vid bommarna (omraden.js)
+  const syns = V.flera ? Math.min(1, 1 - (B.zoom - 1) / 1.2) : 0, S = B.skala, k = Math.max(.92, Math.min(1.5, S / B.zoom / .117)), dpr = ctx.canvas.width / B.W;      // tonas bort när kameran zoomar in för att fiska, och följer skärmens storlek som skyltarna vid bommarna (omraden.js)
   for (const b of BRYGGOR) {
-    b.knapp = null; const X = B.W / 2 + (b.sx - B.kam.x) * S, Y = B.CY + (b.sy - B.kam.y) * S, R = SKEPP.langd / 2 * S;
+    b.vykort = null; const X = B.W / 2 + (b.sx - B.kam.x) * S, Y = B.CY + (b.sy - B.kam.y) * S, R = SKEPP.langd / 2 * S;
     const T = syns > 0 && X > B.vkant - R && X < B.W + R && Y > -R && Y < B.H + R ? vart(b) : null; if (!T) continue;
-    ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalAlpha = syns;
-    ctx.font = KNAPP.stor; let w = ctx.measureText(T[1]).width; ctx.font = KNAPP.liten; w = Math.ceil(Math.max(w, ctx.measureText(T[0]).width)) + KNAPP.luft * 2;
-    const q = Math.min(k, (B.W - B.vkant - 24) / w), h = KNAPP.h * q, ned = 2 * (B.CY - 10);      // ned = flikarnas överkant (bat.js). 74 = under pengarna
+    ctx.font = VYKORT.namn; let w = ctx.measureText(T.namn).width; ctx.font = VYKORT.text; w = Math.ceil(Math.max(w, ctx.measureText(T.text).width + 16)) + VYKORT.luft + VYKORT.bild + 24;
+    const a = Math.max(0, Math.min(1, (LITET_VID - Math.hypot(b.sx - B.bat.x, b.sy - B.bat.y)) / (LITET_VID - STORT_VID))), n = a * a * (3 - 2 * a), full = Math.min(k, (B.W - B.vkant - 24) / w), q = full * (LITET + (1 - LITET) * n), h = VYKORT.h * q, ned = 2 * (B.CY - 10);      // n = 0 på håll, 1 nära. ned = flikarnas överkant (bat.js)
     // ovanför skeppet, eller under det när båtarna lägger till på ovansidan. langst = hur långt upp skeppet når, mitt = skrovets kant rakt ovanför mitten
     const upp = Math.sin(b.v) < -.5, c = Math.abs(Math.cos(b.sv)), s = Math.abs(Math.sin(b.sv)), langst = (s * SKEPP.langd + c * SKEPP.bredd) / 2 * S, mitt = Math.min(SKEPP.bredd / 2 / Math.max(c, .01), SKEPP.langd / 2 / Math.max(s, .01)) * S;
-    const x = Math.max(B.vkant + 12, Math.min(B.W - 12 - w * q, X - w * q / 2)), y = Math.max(B.vkant ? 12 : 74, Math.min(ned - h - 16, upp ? Y + langst + 12 * q : Y - langst - 12 * q - h));
-    const sx = Math.max(0, Math.min(w, (X - x) / q)), sy = (Y + (upp ? 1 : -1) * (mitt - 4) - y) / q;
-    ctx.translate(x, y); ctx.scale(q, q); ritaKnapp(ctx, w, KNAPP.h, sx, upp ? Math.min(0, sy) : Math.max(KNAPP.h, sy), upp, T); ctx.restore();
-    b.knapp = { x: x - 8, y: y - 8, w: w * q + 16, h: h + 21 };
+    const x = Math.max(B.vkant + 12, Math.min(B.W - 12 - w * q, X - w * q / 2)), y = Math.max(B.vkant ? 12 : 74, Math.min(ned - h - 14, upp ? Y + langst + 11 * q : Y - langst - 11 * q - h));      // 74 = under pengarna
+    const sx = Math.max(0, Math.min(w, (X - x) / q)), sy = (Y + (upp ? 1 : -1) * (mitt - 4) - y) / q, spets = upp ? Math.min(0, sy) : Math.max(VYKORT.h, sy);
+    // ritas på en egen duk, så att det blir jämnt genomskinligt, och bara när något har ändrats
+    const D = b.duk = b.duk || document.createElement('canvas'), m = 4, topp = Math.max(0, -spets) + m, dh = topp + Math.max(VYKORT.h, spets) + 4 + m, K = dpr * full, nyckel = [T.namn, T.text, w, sx.toFixed(1), spets.toFixed(1), K, T.L.map(v => bildAv(v.id).naturalWidth)].join();
+    if (b.nyckel !== nyckel) { b.nyckel = nyckel; D.width = Math.ceil((w + 2 * m) * K); D.height = Math.ceil(dh * K); const c = D.getContext('2d'); c.scale(K, K); c.translate(m, topp); ritaVykort(c, w, sx, spets, upp, T); }
+    ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalAlpha = syns * (.5 + .5 * n); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(D, x - m * q, y - topp * q, D.width / K * q, D.height / K * q); ctx.restore();
+    const lx = Math.max(8, (52 - w * q) / 2), ly = Math.max(8, (52 - h) / 2); b.vykort = { x: x - lx, y: y - ly, w: w * q + 2 * lx, h: h + 2 * ly, n };      // ytan man kan trycka på är minst 52 px
   }
 }
-// ligger punkten (x, y) på kartan på knappen?
-function paKnappen(b, x, y) { const k = b.knapp, px = B.W / 2 + (x - B.kam.x) * B.skala, py = B.CY + (y - B.kam.y) * B.skala; return !!k && px > k.x && px < k.x + k.w && py > k.y && py < k.y + k.h; }
-// trycker man på skeppet eller knappen visas kortet igen
-function tryckt(x, y) { if (!V.flera) return null; const b = BRYGGOR.find(b => paKnappen(b, x, y) || Math.hypot(b.sx - x, b.sy - y) < SKEPP.langd / 2); if (!b) return null; b.avvisad = false; return { x: b.sx + Math.cos(b.v) * 420, y: b.sy + Math.sin(b.v) * 420 }; }
+// ligger punkten (x, y) på kartan på vykortet?
+function paVykortet(b, x, y) { const k = b.vykort, px = B.W / 2 + (x - B.kam.x) * B.skala, py = B.CY + (y - B.kam.y) * B.skala; return !!k && px > k.x && px < k.x + k.w && py > k.y && py < k.y + k.h; }
+// trycker man på skeppet eller vykortet visas kortet igen
+function tryckt(x, y) { if (!V.flera) return null; const b = BRYGGOR.find(b => paVykortet(b, x, y) || Math.hypot(b.sx - x, b.sy - y) < SKEPP.langd / 2); if (!b) return null; b.avvisad = false; return { x: b.sx + Math.cos(b.v) * 420, y: b.sy + Math.sin(b.v) * 420 }; }
 
 // ---------------- framme ----------------
 function framme() {

@@ -1,8 +1,9 @@
 // Kontrollerar att vattnet i 3D-vyn alltid har speglingar, i båda grafiklägena: efter helskärm, flikbyte, vriden telefon och byte av app, dag och natt,
 // och med olika mycket skärpa. Vattnet ritas på riktigt, och utan spegling är det nästan enfärgat (0,04 mot 0,12 och uppåt på dagen).
-// Kör: node test/spegling.js (Playwright, cirka en minut). Bilderna sparas om man skriver en mapp efter.
+// Sist provas två andra världar: Amazonas mörka vatten och Korallhavets genomskinliga. Kör: node test/spegling.js (Playwright, cirka två minuter). Bilderna sparas om man skriver en mapp efter.
 const { chromium } = require('playwright'), assert = require('assert'), fs = require('fs'), path = require('path'), http = require('http');
 const rot = path.join(process.env.ROT || path.join(__dirname, '..'), 'prototyp'), mapp = process.argv[2], MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', png: 'image/png', webp: 'image/webp' };
+const PLATS = { amazonas: [14430, 17250, 2.15], korallhavet: [16090, 13790, -1] };      // en plats nära en strand med träd: x, y och riktningen dit
 const server = http.createServer((q, s) => {
   const fil = q.url.split('?')[0].slice(1) || 'index.html'; if (fil === 'live.json') { s.writeHead(200, { 'content-type': MIME.json }); s.end('{"event":[]}'); return; }
   fs.readFile(path.join(rot, fil), (e, d) => { s.writeHead(e ? 404 : 200, { 'content-type': MIME[fil.split('.').pop()] || 'application/octet-stream' }); s.end(d); });
@@ -51,6 +52,13 @@ function klocka() {
     if (film) { await s.evaluate(async () => { await __ut(); Film.satt(false); await __ladda(() => !POV3D.lage().film && POV3D.lage().varm === 3); await __in(13); }); await prova('bytt till vanlig'); }
     else { await s.evaluate(async () => { await __ut(); Film.satt(true); await __ladda(() => POV3D.lage().film && POV3D.lage().varm === 3); await __in(13); }); await prova('bytt till film'); }
   }));
+  for (const [varld, x, y, h] of [['amazonas', ...PLATS.amazonas], ['korallhavet', ...PLATS.korallhavet]]) {
+    const s = await (await wb.newContext({ viewport: { width: 240, height: 440 }, serviceWorkers: 'block' })).newPage(); s.on('pageerror', e => fel.push(e.stack)); await s.addInitScript(t => { localStorage.setItem('fiske-film', '1'); localStorage.setItem('fiske-film-steg', t); }, '0 ' + Date.now()); await s.addInitScript(klocka);
+    await s.goto(`http://localhost:${server.address().port}/?varld=${varld}`); await s.waitForFunction(() => { window.__bild(); return window.__bat && window.__bat.redo && window.POV3D && window.Boss && window.LIVE; }, null, { polling: 30, timeout: 60000 });
+    await s.evaluate(async ([x, y, h]) => { Boss.auto = Boss.autoSaga = () => null; LIVE.uppdatera(); Object.assign(__bat.bat, { x, y, h: h - __bat.fiskPos.r, v: 0 }); Object.assign(__bat.kam, { x, y }); await __ladda(() => POV3D.lage().natur && POV3D.lage().film && POV3D.lage().varm === 3); await __kor(() => !Boss.nu); }, [x, y, h]);
+    for (const [namn, tid] of [['dag', 13], ['natt', 0]]) { await s.evaluate(t => __in(t), tid); const [v, bild] = await s.evaluate(() => __vatten()); svar[`${varld}, ${namn}`] = +v.toFixed(3); if (mapp) fs.writeFileSync(path.join(mapp, `${varld}-${namn}.jpg`), Buffer.from(bild.split(',')[1], 'base64')); await s.evaluate(() => __ut()); }
+    await s.context().close();
+  }
   await wb.close(); server.close(); if (mapp || process.env.VISA) console.log(svar);
   assert.deepStrictEqual(fel, []); assert.deepStrictEqual(Object.entries(svar).filter(([, v]) => v < .065), [], 'vattnet saknar spegling');
   console.log(`Speglingarna finns alltid (${Object.keys(svar).length} lägen)`);

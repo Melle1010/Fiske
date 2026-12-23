@@ -46,7 +46,7 @@ function data() {
     if (har('karta')) {
       D.omraden.forEach((o, i) => {
         F(o.nr === i + 1 && o.namn && o.vatten && o.beskrivning && /^#[0-9a-f]{6}$/.test(o.nyans) && o.varde >= 1 && o.kuster >= 1, `området ${o.id} saknar något`);
-        if (i) { const l = o.lasUpp || {}; F(OM.slice(0, i).includes(l.fran) && l.arter > 0 && l.kr > 0 && l.boj && o.passage, `området ${o.id}: lasUpp`); if (l.bat) F(D.batar.some(b => b.id === l.bat), `${o.id}: båten ${l.bat} finns inte`); }
+        if (i) { const l = o.lasUpp || {}; F(OM.slice(0, i).includes(l.fran) && l.arter > 0 && l.kr > 0 && o.passage, `området ${o.id}: lasUpp`); if (l.bat && har('batar')) F(D.batar.some(b => b.id === l.bat), `${o.id}: båten ${l.bat} finns inte`); }
       });
       F(D.start && D.bryggor.length === 2 && D.bryggor.filter(b => b.sista).length === (id === 'korallhavet' ? 0 : 1), 'start eller bryggor'); for (const b of ['karta.png', 'terrang.png', 'vatten.png', 'nyans.png', 'omraden.png']) bild(eget + b);
     }

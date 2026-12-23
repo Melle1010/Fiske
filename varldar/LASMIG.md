@@ -29,10 +29,34 @@ Varje fil anropar `VARLD.lagg('<id>', { ... })`. De laddas i den här ordningen,
 | `batar.js` | `batar` (utrustning.js) |
 | `varianter.js` | `varianter: { storlek, look, orig }` med namn och stil för de varianter som är annorlunda här (app.js), `kuster` (kuster.js) |
 | `bossar.js` | `bossar` (boss.js), `pokaler: { område: [artens id, färg] }` (samlingar.js), `vader: { regn, skur: [minst, mest] }` (vader.js) |
+| `natur.js` | `natur`: vad som växer var, och färgerna på marken, vattnet och himlen (vaxter.js, land.js, natur.js, kartnatur.js). Se Naturen nedan |
+| `naturatlas.js` | `naturatlas`: var varje växt ligger i bilderna. Skapas av `natur/atlas.py` och `natur/uppifran_atlas.py`, ändra inte för hand |
+| `faglar.js` | `fagelark`: fåglarna på kartan (liv.js). Skapas av `faglar/rita_faglar.py varld=<id>`, ändra inte för hand |
 | `stil.css` | Världens färger och varianternas utseende |
 | `twist.js` | Världens eget påhitt. Laddas sist. `window.TWIST = { vikt(område) → funktion(artens id) → faktor, rita(ctx, t), ... }` |
 
-Bilderna ligger i `prototyp/img/varldar/<id>/` (`VARLD.bild('karta.png')`): `karta.png`, `terrang.png`, `vatten.png`, `nyans.png`, `omraden.png` (områdets nr × 15), `kort.webp` (vykortet, 640 × 420), `fisk/<artens id>.webp` (560 bred), `saga/<id>.webp` (560) och `saga/<id>-stor.webp` (1200), `boss/<id>.webp`, `-2`, `-3`, `spon/`, `beten/`, `gubbe/spo/<spöets id>-<siktar|kastar|vantar|drillar>.webp`, `sjo/<område>.webp`, `pokal/<område>.webp`.
+Bilderna ligger i `prototyp/img/varldar/<id>/` (`VARLD.bild('karta.png')`): `karta.png`, `terrang.png`, `vatten.png`, `nyans.png`, `omraden.png` (områdets nr × 15), `kort.webp` (vykortet, 640 × 420), `fisk/<artens id>.webp` (560 bred), `saga/<id>.webp` (560) och `saga/<id>-stor.webp` (1200), `boss/<id>.webp`, `-2`, `-3`, `spon/`, `beten/`, `gubbe/spo/<spöets id>-<siktar|kastar|vantar|drillar>.webp`, `sjo/<område>.webp`, `pokal/<område>.webp`, `natur/` (växterna: `karta-` och `vanlig-` hämtas av alla, `film-` med filmgrafiken) och `faglar.webp`.
+
+## Naturen
+
+`natur.js` har en lista med högst fyra miljöer (till exempel savann, papyruskärr, regnskog och torr kust), och säger vilken miljö varje område har. Mellan områdena glider färgerna över i varandra och växterna blandas. Marken, skogen, bergen och myrarna ligger där `terrang.png` säger, och vassen, djupet och saltet i `vatten.png`. Växterna görs av `natur/varldar.py` (se `natur/LASMIG.md`). Finns inte `natur` i världen ser den ut som Norden.
+
+| Fält | Betydelse |
+| --- | --- |
+| `former` | Trädens form på kartan: `sort: [hur högt kanten sitter, hur högt kronan är halvvägs ut, hur mörkt det är under den]`, 0–1. Den tredje får saknas. Sorten är namnet utan siffra |
+| `vind`, `luftiga` | Hur mycket varje sort rör sig i vinden, och de som man ser igenom (de skymmer inte träden bakom i 3D-vyn) |
+| `sikt`, `dimma`, `ton` | Hur långt man ser och hur mycket morgondimma det är (1 = som i Norden), och en färgton på alla växter |
+| `himmel`, `ljus` | Himlens färger `[dag, skymning, natt]`, och solens, himlens och markens ljus. Det som saknas är som i Norden |
+| `farg` | Färgerna på marken och vattnet: `GRAS1/2`, `TORRT` (torrt gräs), `SKOG` (under träden), `SAND1` (sandstrand), `SAND2` (vanlig strand), `STEN`, `MOSSA1/2` (på berget), `SNO1/2` (på bergstopparna, `SNO3` i 3D-vyn), `MYR1/2`, `GOL`, `OKEN1/2` (sand där terrängen är lite berg, 50 av 255), `GRUNT` (läggs till på grunt vatten), `BOTTEN`, `GENOM` (vattnets färg när man ser genom det), `DY`, `KORALL1/2` och `REV` (rev eller sjögräs på botten, 0–1), `SANDIG` (hur ofta stranden är av sand), `SNOGRANS` (hur mycket högre upp snön börjar än i Norden), `FIN` (hur mycket småsten det är på stranden i 3D-vyn) |
+| `miljoer` | Fyra miljöer. `farg` byter ut några av färgerna ovan, och `hojd: [land, berg]` hur högt det är i 3D-vyn |
+| – träden | `tat` (hur tät skogen är), `glesa` (träd på öppen mark), och listorna `skog`, `strand`, `glest`, `berg`, `myr` och `ivatten` (träd som står i vattnet, `vattentat` och `ut` hur många och hur långt ut) |
+| – det låga | `kant` (vid stranden), `golv` (i skogen), `oppet`, `mjuk` (i myren), `vass` (`vasstat`), `flyter` (näckrosor, `falt` = stora fält), `vattenkant` och `sten` (`stentat`) |
+| `omraden` | `områdets id: [miljö, hur klart vattnet är (0–1), en miljö till, hur mycket av den (0–1), { det som är eget för området, till exempel skog: [...] }]`. De tre sista får saknas |
+| `soder` | `[där det börjar, där det är klart (0–1 av kartans höjd), miljö, [miljöerna som byts ut]]`: långt i söder blir de miljöerna till en annan, även om området är detsamma. Får saknas |
+
+En rad i en lista är `[sort, hur vanlig den är, minsta storlek, största storlek, [färgton]]`. För träd, vass och stenar jämförs talen med varandra. I `kant`, `golv`, `oppet` och `mjuk` är de hur stor del av rutorna som har den.
+
+Hur kartbilderna ritas, vad kanalerna i dem betyder i varje värld och vad som ska köras när en karta har ändrats står i `karta/LASMIG.md`.
 
 ## Regler
 

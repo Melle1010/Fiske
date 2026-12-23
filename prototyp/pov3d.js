@@ -147,8 +147,8 @@ scene.add(himmel);
 let terrang = null, hojd = null, TN = 0, TM = 0, TSTEG = 0, hojdTex = null, varldM = [1, 1];
 function landHojd(d, T, x, y) {          // d = avstånd till stranden i meter (+ vatten), T = skog/berg/myr
   if (d > 0) return -Math.min(3.6, .25 + d * .11) - (fbm(x * .03, y * .03) - .5) * .5;
-  const L = -d, n = fbm(x * .02, y * .02);
-  return .25 + Math.min(L * .16, 5) * (.7 + .6 * n) + T[1] * 26 * sstep(2, 40, L) * (.6 + .7 * fbm(x * .012 + 3, y * .012)) + (brus(x * .15, y * .15) - .5) * .35 * sstep(0, 6, L);
+  const L = -d, n = fbm(x * .02, y * .02), [platt, berg] = natur.hojd ? natur.hojd(x, y) : [1, 1];      // i de andra världarna finns både plattare land och högre berg
+  return .25 + Math.min(L * .16, 5) * platt * (.7 + .6 * n) + T[1] * 26 * berg * sstep(2, 40, L) * (.6 + .7 * fbm(x * .012 + 3, y * .012)) + (brus(x * .15, y * .15) - .5) * .35 * sstep(0, 6, L);
 }
 // Terrängen och skogen byggs lite i taget i bakgrunden (yield = paus till nästa bild), se forbered().
 // Kastar man innan de är klara byggs resten färdigt direkt med klart().
@@ -171,7 +171,8 @@ function* byggTerrang() {
     // färg, och vad marken består av (grus, berg, skogsmark) till natur.js
     const n = fbm(x * .05, y * .05), L = -d;
     let grus = 1, sten1 = 0, skog = 0;
-    if (d > 0) c.setRGB(.50, .45, .34).multiplyScalar(.75 + .3 * n);                      // sjöbotten
+    if (natur.markfarg) [grus, sten1, skog] = natur.markfarg(c, x, y, d, T, n);             // de andra världarna har egna färger (natur.js)
+    else if (d > 0) c.setRGB(.50, .45, .34).multiplyScalar(.75 + .3 * n);                      // sjöbotten
     else {
       sand.setRGB(.56, .50, .41).multiplyScalar(.9 + .15 * n);
       grs.setRGB(lerp(.24, .36, n), lerp(.32, .42, n), lerp(.14, .20, n));
@@ -251,11 +252,11 @@ new THREE.TextureLoader().load('img/natur/vagor.webp', t => { vatten.material.un
 const vatten = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000, 40, 40).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
   fog: false,
   uniforms: {
-    ...natur.G, ...natur.SK, uGrus: natur.markU.uGrus, uSpegel: { value: spegel.texture }, uVag: { value: natur.tom }, uDjup: { value: null }, uVarld: { value: new THREE.Vector2(1, 1) },
+    ...natur.G, ...natur.SK, ...natur.vattenU, uGrus: natur.markU.uGrus, uSpegel: { value: spegel.texture }, uVag: { value: natur.tom }, uDjup: { value: null }, uVarld: { value: new THREE.Vector2(1, 1) },
     uRes: { value: new THREE.Vector2(1, 1) }, uDjupF: { value: new THREE.Color(.10, .30, .42) }, uTon: { value: ton }, uKust: { value: [0, 0, 0, 0] }, uSkatt: { value: 0 }, uSolV: { value: new THREE.Vector3(1, .95, .82) },
   },
   vertexShader: `varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
-  fragmentShader: natur.VATTEN,
+  fragmentShader: natur.VATTEN, defines: { ...natur.DEF },
 }));
 vatten.frustumCulled = false; vatten.renderOrder = 500;   // efter land och båt, så att vatten som ändå är skymt inte räknas
 scene.add(vatten);          // många rutor: med bara två jättetrianglar blev djupet så oexakt att vattnet ibland syntes genom durken
@@ -886,6 +887,7 @@ const LJUS = {
   himmel: C3([0xdb / 255, 0xea / 255, 1], [1, .80, .74], [.50, .66, 1]), mark: C3([0x5a / 255, 0x6b / 255, 0x4a / 255], [.40, .33, .32], [.24, .33, .46]),
   sol: C3([1, 0xf4 / 255, 0xe0 / 255], [1, .62, .34], [.62, .75, 1]),
 };
+if (natur.VN) for (const k in natur.VN.himmel) LJUS[k] = C3(...natur.VN.himmel[k]);      // himlen i de andra världarna
 const blanda = (ut, [d, s, n], sk, mo) => ut.copy(d).lerp(s, sk).lerp(n, mo);
 const SJALVLJUS = [JACKA, ...arm.children.map(o => o.material).filter(m => m !== JACKA)].map(m => [m, m.emissive.clone()]);
 let ljusVid = '';
@@ -961,6 +963,7 @@ function laseStod(mjukt) {      // mjukt: kameran vrider sig dit (nytt kast meda
   // vattnets färg i området där man fiskar (samma nyans som i 2D-vyn)
   const ny = karta('nyans', bat.x, bat.y);
   if (PIX.nyans) vatten.material.uniforms.uDjupF.value.setRGB(ny[0], ny[1], ny[2]);
+  if (natur.vattenVid) natur.vattenVid(bat.x * U, bat.y * U);
 }
 // våghöjd vid flötet (enkla dyningar, ungefär som vattnets normalkarta)
 const vag = (x, y, t) => Math.sin(x * .9 + t * 1.6) * .025 + Math.sin(y * 1.3 - t * 1.25) * .02 + Math.sin((x + y) * 2.1 + t * 2.4) * .01;
@@ -1037,7 +1040,7 @@ function byggBojar() {
 // bild medan man åker båt, och skogen byggs om när båten har lagt sig still på ett nytt ställe.
 let terrJobb = null, skogJobb = null, sakprov = null, varm = 0;    // varm: 0 = inte börjat, 1 = grafikprogrammen byggs, 2 = byggda, 3 = klart
 function forbered(b) {
-  if (!PIX.terrang || !PIX.vatten || !PIX.nyans) return;
+  if (!PIX.terrang || !PIX.vatten || !PIX.nyans || !window.Vaxter.redo) return;
   const t0 = performance.now(), tid = () => performance.now() - t0 < 3;
   if (!terrang) {
     if (!terrJobb) terrJobb = byggTerrang();
@@ -1097,7 +1100,7 @@ function uppdatera(t, dt) {
   // 3D-vyn gäller hela kastet, fångstkortet och en stund efteråt, ZOOM_VANTA i bat.js (då kan man kasta igen utan att kameran far upp)
   const vill = !!FISKE[fas] || kort || (fas === 'sitter' && b.zoomKvar > 0 && lage !== 'av');
   if (vill && lage === 'av') {               // kastet börjar: 2D-vyn zoomar in medan 3D-världen förbereds
-    if (!terrang && PIX.terrang && b.redo) { klart(terrJobb || byggTerrang()); terrJobb = null; }
+    if (!terrang && PIX.terrang && b.redo && window.Vaxter.redo) { klart(terrJobb || byggTerrang()); terrJobb = null; }
     if (!terrang) return false;
     byggBojar();
     laseStod(false); gomFiskar();
@@ -1293,7 +1296,7 @@ function uppdatera(t, dt) {
   if (kf) for (let i = 0; i < 3; i++) u.uKust.value[i] = kf.farg[i] * lerp(1, 1 / ton[i], nl); u.uKust.value[3] += ((kf ? skatt ? .6 : .64 : 0) - u.uKust.value[3]) * Math.min(1, dt * 3);
   // dimman på avstånd minskar när man är högt upp (annars blir allt grått ovanifrån)
   const dimma = Math.max(1, hNu / 8);
-  scene.fog.near = 120 * dimma; scene.fog.far = 760 * dimma; natur.G.uDis.value = 1 / (520 * dimma); natur.G.uT.value = t; natur.blick(kamera, p < 1);
+  scene.fog.near = 120 * dimma; scene.fog.far = 760 * dimma; natur.G.uDis.value = 1 / (520 * dimma * (natur.VN && natur.VN.sikt || 1)); natur.G.uT.value = t; natur.blick(kamera, p < 1);
   if (!natur.vid() || natur.vid().skog !== skogVid) valjSkog(stodMal.x, stodMal.y, stodMal.a);      // bilderna kom först nu
   return true;
 }

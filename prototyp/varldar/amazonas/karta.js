@@ -1,241 +1,46 @@
-// PLATSHÅLLARE, byts ut (varldar/LASMIG.md). Områdena, startplatsen och bryggorna
+// Områdena, startplatsen och bryggorna i Amazonas (varldar/LASMIG.md). Kartan ritas av karta/varldar/amazonas.py, och vattnets färg (nyans) läses härifrån.
+// passage = en punkt mitt i passagen från området i lasUpp.fran. Där ligger bommen, eller bojlinjen om boj är true.
 VARLD.lagg('amazonas', {
- "omraden": [
-  {
-   "nr": 1,
-   "id": "flodbyn",
-   "namn": "Flodbyn",
-   "varde": 1,
-   "nyans": "#0d456e",
-   "vatten": "söt",
-   "beskrivning": "",
-   "kuster": 1
-  },
-  {
-   "nr": 2,
-   "id": "lillalagunen",
-   "namn": "Lilla lagunen",
-   "varde": 1.15,
-   "nyans": "#0d456e",
-   "vatten": "söt",
-   "beskrivning": "",
-   "kuster": 1,
-   "lasUpp": {
-    "fran": "flodbyn",
-    "arter": 4,
-    "kr": 600
-   },
-   "passage": [
-    16000,
-    11000
-   ]
-  },
-  {
-   "nr": 3,
-   "id": "svartafloden",
-   "namn": "Svarta floden",
-   "varde": 1.3,
-   "nyans": "#0d456e",
-   "vatten": "söt",
-   "beskrivning": "",
-   "kuster": 1,
-   "lasUpp": {
-    "fran": "lillalagunen",
-    "arter": 5,
-    "kr": 1800
-   },
-   "passage": [
-    16000,
-    11000
-   ]
-  },
-  {
-   "nr": 4,
-   "id": "nackrossjon",
-   "namn": "Näckrossjön",
-   "varde": 1.45,
-   "nyans": "#0d456e",
-   "vatten": "söt",
-   "beskrivning": "",
-   "kuster": 1,
-   "lasUpp": {
-    "fran": "svartafloden",
-    "arter": 6,
-    "kr": 5400
-   },
-   "passage": [
-    16000,
-    11000
-   ]
-  },
-  {
-   "nr": 5,
-   "id": "skogen",
-   "namn": "Översvämmade skogen",
-   "varde": 1.6,
-   "nyans": "#0d456e",
-   "vatten": "söt",
-   "beskrivning": "",
-   "kuster": 1,
-   "lasUpp": {
-    "fran": "nackrossjon",
-    "arter": 7,
-    "kr": 16200
-   },
-   "passage": [
-    16000,
-    11000
-   ]
-  },
-  {
-   "nr": 6,
-   "id": "vitafloden",
-   "namn": "Vita floden",
-   "varde": 1.75,
-   "nyans": "#0d456e",
-   "vatten": "söt",
-   "beskrivning": "",
-   "kuster": 1,
-   "lasUpp": {
-    "fran": "skogen",
-    "arter": 8,
-    "kr": 48600
-   },
-   "passage": [
-    16000,
-    11000
-   ]
-  },
-  {
-   "nr": 7,
-   "id": "pirayasjon",
-   "namn": "Pirayasjön",
-   "varde": 1.9,
-   "nyans": "#0d456e",
-   "vatten": "söt",
-   "beskrivning": "",
-   "kuster": 1,
-   "lasUpp": {
-    "fran": "vitafloden",
-    "arter": 9,
-    "kr": 145800
-   },
-   "passage": [
-    16000,
-    11000
-   ]
-  },
-  {
-   "nr": 8,
-   "id": "forsarna",
-   "namn": "Forsarna",
-   "varde": 2.05,
-   "nyans": "#0d456e",
-   "vatten": "söt",
-   "beskrivning": "",
-   "kuster": 1,
-   "lasUpp": {
-    "fran": "pirayasjon",
-    "arter": 10,
-    "kr": 437400
-   },
-   "passage": [
-    16000,
-    11000
-   ]
-  },
-  {
-   "nr": 9,
-   "id": "andersjon",
-   "namn": "Andersjön",
-   "varde": 2.2,
-   "nyans": "#0d456e",
-   "vatten": "söt",
-   "beskrivning": "",
-   "kuster": 1,
-   "lasUpp": {
-    "fran": "forsarna",
-    "arter": 11,
-    "kr": 1312200
-   },
-   "passage": [
-    16000,
-    11000
-   ]
-  },
-  {
-   "nr": 10,
-   "id": "flodmotet",
-   "namn": "Flodmötet",
-   "varde": 2.35,
-   "nyans": "#0d456e",
-   "vatten": "söt",
-   "beskrivning": "",
-   "kuster": 1,
-   "lasUpp": {
-    "fran": "andersjon",
-    "arter": 12,
-    "kr": 3936600
-   },
-   "passage": [
-    16000,
-    11000
-   ]
-  },
-  {
-   "nr": 11,
-   "id": "deltat",
-   "namn": "Deltat",
-   "varde": 2.5,
-   "nyans": "#0d456e",
-   "vatten": "söt",
-   "beskrivning": "",
-   "kuster": 1,
-   "lasUpp": {
-    "fran": "flodmotet",
-    "arter": 13,
-    "kr": 11809800
-   },
-   "passage": [
-    16000,
-    11000
-   ]
-  },
-  {
-   "nr": 12,
-   "id": "atlantkusten",
-   "namn": "Atlantkusten",
-   "varde": 2.65,
-   "nyans": "#0d456e",
-   "vatten": "söt",
-   "beskrivning": "",
-   "kuster": 1,
-   "lasUpp": {
-    "fran": "deltat",
-    "arter": 14,
-    "kr": 35429400
-   },
-   "passage": [
-    16000,
-    11000
-   ]
-  }
- ],
- "start": {
-  "x": 7000,
-  "y": 15600
- },
- "bryggor": [
-  {
-   "x": 6200,
-   "y": 17600,
-   "v": -1.5707963267948966
-  },
-  {
-   "x": 28540,
-   "y": 8200,
-   "v": 3.141592653589793,
-   "sista": true
-  }
- ]
+omraden: [
+  { nr: 1, id: 'flodbyn', varde: 1, nyans: '#6b5128', namn: 'Flodbyn', vatten: 'söt', kuster: 2,
+    beskrivning: 'Mitt på den stora floden. Brett, brunt vatten med långa sandöar och djungel på båda sidor. Här börjar man.' },
+  { nr: 2, id: 'lillalagunen', varde: 1.05, nyans: '#2c5630', namn: 'Lilla lagunen', vatten: 'söt', kuster: 1,
+    beskrivning: 'En stilla båge som floden har lämnat efter sig. Grönt, varmt vatten runt en djungelö.',
+    passage: [15500, 20000], lasUpp: { fran: 'flodbyn', arter: 5, kr: 250 } },
+  { nr: 3, id: 'svartafloden', varde: 1.15, nyans: '#17120c', namn: 'Svarta floden', vatten: 'söt', kuster: 3,
+    beskrivning: 'Vattnet är svart som te men alldeles klart. Hundratals långsmala öar.',
+    passage: [19100, 14920], lasUpp: { fran: 'flodbyn', arter: 10, kr: 2000 } },
+  { nr: 4, id: 'nackrossjon', varde: 1.35, nyans: '#1d4a38', namn: 'Näckrossjön', vatten: 'söt', kuster: 1,
+    beskrivning: 'Grund sjö med jättenäckrosor, stora som bord. Mycket gömmer sig under bladen.',
+    passage: [20700, 19600], lasUpp: { fran: 'flodbyn', arter: 17, kr: 7000 } },
+  { nr: 5, id: 'skogen', varde: 1.55, nyans: '#2b2613', namn: 'Översvämmade skogen', vatten: 'söt', kuster: 2,
+    beskrivning: 'Floden har stigit över marken, och man åker båt mellan träden.',
+    passage: [17500, 8300], lasUpp: { fran: 'svartafloden', arter: 25, kr: 18000, bat: 'am_bat2' } },
+  { nr: 6, id: 'vitafloden', varde: 1.8, nyans: '#86683a', namn: 'Vita floden', vatten: 'söt', kuster: 2,
+    beskrivning: 'Ljust, grumligt vatten fullt av lera från bergen. Bred flod med sandbankar.',
+    passage: [13200, 16700], lasUpp: { fran: 'flodbyn', arter: 34, kr: 40000, bat: 'am_bat2' } },
+  { nr: 7, id: 'pirayasjon', varde: 2.05, nyans: '#562d18', namn: 'Pirayasjön', vatten: 'söt', kuster: 2,
+    beskrivning: 'Rödbrun, varm sjö djupt inne i djungeln. Sätt inte handen i vattnet.',
+    passage: [24900, 22800], lasUpp: { fran: 'nackrossjon', arter: 44, kr: 80000, bat: 'am_bat3' } },
+  { nr: 8, id: 'forsarna', varde: 2.3, nyans: '#1c665a', namn: 'Forsarna', vatten: 'söt', kuster: 1,
+    beskrivning: 'Klart, strömt vatten som rusar mellan klippor på väg ner från Anderna.',
+    passage: [7550, 15700], lasUpp: { fran: 'vitafloden', arter: 55, kr: 160000, bat: 'am_bat3' } },
+  { nr: 9, id: 'andersjon', varde: 2.6, nyans: '#0b4a86', namn: 'Andersjön', vatten: 'söt', kuster: 2,
+    beskrivning: 'Iskall, djupblå sjö högt uppe bland snötopparna.',
+    passage: [5800, 8600], lasUpp: { fran: 'forsarna', arter: 67, kr: 300000, bat: 'am_bat4' } },
+  { nr: 10, id: 'flodmotet', varde: 2.9, nyans: '#6d5228', namn: 'Flodmötet', vatten: 'söt', kuster: 3,
+    beskrivning: 'Här möts det svarta och det bruna vattnet. De rinner sida vid sida utan att blandas.',
+    passage: [22300, 16700], lasUpp: { fran: 'flodbyn', arter: 80, kr: 600000, bat: 'am_bat4' } },
+  { nr: 11, id: 'deltat', varde: 3.2, nyans: '#4c5630', namn: 'Deltat', vatten: 'bräckt', kuster: 3,
+    beskrivning: 'Floden delar sig i många armar runt stora öar, innan den når havet.',
+    passage: [32600, 14800], lasUpp: { fran: 'flodmotet', arter: 93, kr: 1100000, bat: 'am_bat5' } },
+  { nr: 12, id: 'atlantkusten', varde: 3.5, nyans: '#0c5688', namn: 'Atlantkusten', vatten: 'salt', kuster: 3,
+    beskrivning: 'Havet utanför flodens mynning, med palmstränder i norr och söder.',
+    passage: [38600, 14800], lasUpp: { fran: 'deltat', arter: 106, kr: 1900000, bat: 'am_bat5', boj: true } },
+],
+start: { x: 17600, y: 17000 },
+// (x, y) = där bryggan möter land, v = åt vilket håll den går ut. Vid den med sista ligger skeppet till nästa värld
+bryggor: [{ x: 18330, y: 19510, v: -1.7 }, { x: 33630, y: 23970, v: .43, sista: true }],
+// Fall från Andersjön ner i Forsarna: från kanten till vattnet nedanför, och hur brett det är. Bara utseende, där är land i kartan
+fall: [{ fran: [4350, 10270], till: [4550, 10600], bredd: 480 }],
 });

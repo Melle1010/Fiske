@@ -80,7 +80,9 @@ void main(){
 // ---------------- vad som växer i en bit ----------------
 let gl = null, P = null, bitar = new Map(), yta = null, atlas = null, MAXI = 0, helt = null;
 let TERR = null;                                   // terrang.png som tal, till var träden står
-const BILD = {}, bildFil = n => 'img/natur/' + n + '.webp';
+// de andra världarna har egna växter (varldar/<id>/natur.js och naturatlas.js), men samma mark och moln
+const VN = window.Vaxter.natur, ATLAS = VN ? window.VARLD.data.naturatlas.karta : window.KARTATLAS;
+const BILD = {}, EGNA = ['karta-farg', 'karta-ljus1', 'karta-ljus2', 'karta-tack'], bildFil = n => VN && EGNA.includes(n) ? window.VARLD.bild('natur/' + n + '.webp') : 'img/natur/' + n + '.webp';
 const FILER = ['karta-farg', 'karta-ljus1', 'karta-ljus2', 'karta-tack', 'karta-mark', 'karta-form'];
 const laddade = () => FILER.every(n => BILD[n] && BILD[n].complete && BILD[n].naturalWidth);
 function hamta() { for (const n of FILER) if (!BILD[n]) { BILD[n] = new Image(); BILD[n].src = bildFil(n); } }
@@ -95,14 +97,16 @@ function terrang(x, y) {                           // [skog, berg, myr] i en pun
 }
 // Kronornas form: hur högt upp kanten sitter, och hur högt kronan är halvvägs ut (0-1 av höjden). En gran är en spetsig kon, en björk en rund kupol
 const FORM = { gran: [.10, .53], tall: [.62, .93], bjork: [.30, .86], al: [.25, .85], buske: [.25, .85] };
+if (VN) Object.assign(FORM, VN.former);
 const formAv = n => FORM[n.replace(/\d+$/, '')];
 function bygg(bx, by) {
-  const { hash, brus, trad } = window.Vaxter, A = window.KARTATLAS, B = window.__bat, X0 = bx * RUTA, Y0 = by * RUTA, ox = bx * BIT, oy = by * BIT;
+  const { hash, brus, trad } = window.Vaxter, A = ATLAS, B = window.__bat, X0 = bx * RUTA, Y0 = by * RUTA, ox = bx * BIT, oy = by * BIT;
   const strand = (x, y) => B.strand(x / U, y / U) * U, saker = [];
   const lagg = (sort, x, y, sk, vrid, djup, r, g, b, platt = 1) => saker.push({ sort, x: x / U - ox, y: y / U - oy, sk, vrid, djup, r, g, b, platt });      // platt = hur smal den är åt ena hållet
   for (let j = 0; j < RUTA; j++) for (let i = 0; i < RUTA; i++) {
     const gx = X0 + i, gy = Y0 + j, x = (gx + .1 + .8 * hash(gx, gy)) * 3.2, y = (gy + .1 + .8 * hash(gy, gx + 7)) * 3.2, d = strand(x, y), v = .84 + .3 * hash(gy, gx + 2), vrid = hash(gx + 5, gy + 77) * 6.283;
     const T = trad(gx, gy, strand, terrang); if (T) lagg(T.sort, T.x, T.y, T.sk, vrid, T.djup, T.r, T.g, T.b);
+    if (VN) { iVarlden(gx, gy, x, y, d, v, vrid); continue; }
     if (d > .3) {                                    // i vattnet: vass, näckrosor i lugna vikar
       const V = window.vassVid ? window.vassVid(x / U, y / U) : 0; if (V < .06) { if (d < 1.4) sten(gx, gy, x, y, d, v); continue; }
       const tat = sstep(.10, .40, V);
@@ -122,6 +126,30 @@ function bygg(bx, by) {
     else if (land < 5.5 && k < .62 && K[1] < .35) lagg(hash(gx + 3, gy + 1) < .6 ? 'starr1' : 'starr2', x, y, .7 + .7 * hash(gx + 1, gy + 1), vrid, 0, v * 1.15, v * 1.15, v);
     else if (K[2] > .3 && k < .5) lagg('starr2', x, y, .8 + .8 * hash(gx + 1, gy + 1), vrid, 0, v, v, v);
     else if (k > .9 && K[1] > .3 && K[1] < .7) sten(gx, gy, x, y, d, v, true);
+  }
+  // de andra världarna: samma tanke, men vad som växer står i världens natur.js
+  function iVarlden(gx, gy, x, y, d, v, vrid) {
+    const X = window.Vaxter, m = X.miljoVid(x, y, hash(gx + 27, gy + 91)), k = hash(gx * 3 + 7, gy * 5 + 1), satt = ([sort, , s0, s1, t], px, py, w, q, r = v, djup = 0, platt = 1) => { if (A[sort]) lagg(sort, px, py, s0 + (s1 - s0) * q, w, djup, r * (t ? t[0] : 1) * X.ton[0], r * (t ? t[1] : 1) * X.ton[1], r * (t ? t[2] : 1) * X.ton[2], platt); };
+    const iStrand = brus(x * .09 + 20, y * .09), langs = .10 + .62 * sstep(.5, .75, iStrand);
+    const stenar = () => satt(X.val(m.sten, hash(gx + 9, gy), x, y), x, y, hash(gx, gy + 8) * 6.283, hash(gx + 2, gy + 9) ** 2, v * 1.1);
+    if (d > .3) {
+      const V = window.vassVid ? window.vassVid(x / U, y / U) : 0, salt = B.salt(x / U, y / U);
+      if (V >= .06 && m.vass.length && salt < .6) for (let n = 0; n < 4; n++) {
+        const px = x + (hash(gx * 5 + n, gy * 3) - .5) * 4.2, py = y + (hash(gx * 3, gy * 5 + n) - .5) * 4.2, f = brus(px * .11 + 9, py * .11), V2 = window.vassVid(px / U, py / U);
+        if (hash(gx * 7 + n, gy * 3 + 8) > sstep(.12, .42, V2 + (f - .5) * .22) * (m.vasstat || 1) || strand(px, py) < .1) continue;
+        satt(X.val(m.vass, hash(gx + n * 3, gy + 5), px, py), px, py, vrid + n * 2, hash(gx + n, gy * 3), v * (.86 + .4 * f), 0, .8 + .4 * hash(gy + n, gx * 3));
+      }
+      // det som flyter: i vassen, och i stora fält på lugnt och grunt vatten
+      if (m.flyter.length && salt < .3 && d > .9) { const falt = m.falt ? sstep(.62 - .25 * m.falt, .74 - .25 * m.falt, brus(x * .05 + 40, y * .05)) * sstep(.02, .10, V) : 0; if (hash(gx + 13, gy * 5) < Math.max(sstep(.05, .16, V) * .3, falt * .6)) satt(X.val(m.flyter, hash(gx, gy + 3), x, y), x, y, vrid, hash(gx + 2, gy)); }
+      if (V < .06 && d < 1.4 && m.sten.length && hash(gx * 3 + 9, gy * 7) < langs * m.stentat) stenar();
+      return;
+    }
+    const land = -d, K = terrang(x, y), skog = sstep(.12, .45, K[0]);
+    if (land < 3 && m.sten.length && hash(gx * 3 + 9, gy * 7) < langs * m.stentat) { stenar(); return; }
+    if (K[1] > .3) { if (K[1] < .7 && k > .9 && m.sten.length) { stenar(); return; } if (k > .5 * (1 - sstep(.35, .6, K[1]))) return; }
+    // låga växter: i strandkanten, i myren, i skogen och på öppen mark. Talen är hur vanliga de är på varje ruta
+    let q = hash(gy * 7 + 3, gx * 3 + 11) / (1 - .85 * X.oknen(K) * sstep(3, 9, land)); const L = land < 5.5 ? m.kant : K[2] > .3 && m.mjuk ? m.mjuk : hash(gx + 51, gy + 7) < skog ? m.golv : m.oppet;
+    for (const s of L) if ((q -= s[1] * (A[s[0]] ? 1.6 : 0)) < 0) { satt(s, x, y, vrid, hash(gx, gy + 4), v * 1.05, .1); return; }
   }
   function sten(gx, gy, x, y, d, v, alltid) {        // stenar ligger i samlingar längs stränderna, delvis i vattnet
     if (!alltid && hash(gx * 3 + 9, gy * 7) > .10 + .62 * sstep(.5, .75, brus(x * .09 + 20, y * .09))) return false;
@@ -144,7 +172,7 @@ function bygg(bx, by) {
     }
     if (sh && H > .3) {                            // skuggan och mörkret under kronan
       const b = sb / 2 * s.sk / U, h = sh * s.sk, o = sn; for (const [x, y] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { sf.push(s.x, s.y, y * h, x * b, u0 + (x * .5 + .5) * m, v0 + (1 - y) * m, 0); sn++; } sidx.push(o, o + 1, o + 2, o, o + 2, o + 3);
-      const R = (kron * s.sk * 1.25 + .3) / U, p = sn, mork = 1 + (H > 4 ? .85 : .5); for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { sf.push(s.x + x * R, s.y + y * R, H * .6, 0, x, y, mork); sn++; } sidx.push(p, p + 1, p + 2, p, p + 2, p + 3);
+      const R = (kron * s.sk * 1.25 + .3) / U, p = sn, mork = 1 + (H > 4 ? .85 : .5) * (f && f[2] || 1); for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { sf.push(s.x + x * R, s.y + y * R, H * .6, 0, x, y, mork); sn++; } sidx.push(p, p + 1, p + 2, p, p + 2, p + 3);
     }
   }
   const buf = (typ, d) => { const b = gl.createBuffer(); gl.bindBuffer(typ, b); gl.bufferData(typ, d, gl.STATIC_DRAW); return b; }, AB = gl.ARRAY_BUFFER, EB = gl.ELEMENT_ARRAY_BUFFER;
@@ -223,7 +251,7 @@ function satt(p, v) {                              // det som marken, vattnet oc
 }
 let syns = [];
 function ljus(v) {
-  solen(); if (!TERR && window.__bat.terrBild) lasTerrang(window.__bat.terrBild); if (!atlas && laddade()) atlas = slaIhop();
+  solen(); if (!TERR && window.__bat.terrBild) lasTerrang(window.__bat.terrBild); if (!atlas && laddade() && window.Vaxter.redo) atlas = slaIhop();
   // ljuskartan täcker skärmen, och lite till åt det håll skuggorna faller, för träden läser den där deras solstråle når marken
   const hx = v.w / 2 / v.s, hy = v.h / 2 / v.s, mx = v.cam[0] + (v.w / 2 - v.ctr[0]) / v.s, my = v.cam[1] - (v.h / 2 - v.ctr[1]) / v.s, sx = LJ.skd[0] * LMAX, sy = LJ.skd[1] * LMAX, ax = hx + Math.abs(sx) / 2 + 40, ay = hy + Math.abs(sy) / 2 + 40, jamn = (c, a, n) => Math.round(c * n / 2 / a) * 2 * a / n;
   const w = Math.min(1024, Math.round(v.w * .5 * Math.min(ax / hx, 1.7))), h = Math.min(1536, Math.round(v.h * .5 * Math.min(ay / hy, 1.7)));
@@ -236,7 +264,7 @@ function ljus(v) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); yta = { fb, t, w, h };
   }
   yta.M = [cx - v.cam[0], cy - v.cam[1], .5 / ax, .5 / ay];      // räknas från kameran, så att talen blir små
-  const M = 260; syns = atlas && TERR && window.Vaxter && window.KARTATLAS ? synliga(Math.min(mx - hx, mx - hx - sx) - M, Math.min(my - hy, my - hy - sy) - M, Math.max(mx + hx, mx + hx - sx) + M, Math.max(my + hy, my + hy - sy) + M) : [];
+  const M = 260; syns = atlas && TERR && window.Vaxter && ATLAS ? synliga(Math.min(mx - hx, mx - hx - sx) - M, Math.min(my - hy, my - hy - sy) - M, Math.max(mx + hx, mx + hx - sx) + M, Math.max(my + hy, my + hy - sy) + M) : [];
   gl.bindFramebuffer(gl.FRAMEBUFFER, yta.fb); gl.viewport(0, 0, yta.w, yta.h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enableVertexAttribArray(0);
   if (P.moln && laddad('karta-form') && LJ.styrka > .1) {
     const p = P.moln, q = 1 / 15000, x = (cx - ax) * q, y = (cy - ay) * q, tx = v.t * .0011, ty = v.t * .0006; gl.useProgram(p.pr); gl.uniform1i(p.u.uForm, 8); gl.uniform4f(p.u.uM, (x + tx) % 1, (y + ty) % 1, (x * 2.3 - tx * .6) % 1, (y * 2.3 - ty * .6) % 1); gl.uniform3f(p.u.uV, 2 * ax * q, 2 * ay * q, .30 * LJ.styrka);

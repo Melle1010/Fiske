@@ -26,6 +26,17 @@ Kartan (båtvyn) har egna bilder av samma träd, fotograferade rakt uppifrån. M
     python uppifran_atlas.py ut             sätter ihop dem till karta-farg, -ljus1, -ljus2 och -tack, och skriver prototyp/kartatlas.js
     python kartmark.py                      marken: gräs, berg, stenstrand och bergets lutning
 
+## De andra världarna
+
+Varje värld har egna växter i `varldar.py` (`SAKER` och `UPPIFRAN`), byggda med delarna i `vaxtlara.py` (palmer, akacior, baobab, mangrove, jättenäckrosor, lavaklippor ...). Samma skript gör bilderna, med världens namn efter:
+
+    python rita_natur.py ut-afrika varld=afrika             från sidan, och  python uppifran.py upp-afrika varld=afrika  uppifrån
+    python atlas.py ut-afrika 2048 vanlig varld=afrika      och  python atlas.py ut-afrika 4096 film varld=afrika
+    python uppifran_atlas.py upp-afrika varld=afrika        sist, för den använder trädens form från sidan till skuggorna
+
+De blir `prototyp/img/varldar/<id>/natur/` och `prototyp/varldar/<id>/naturatlas.js`. Marken, himlen, molnen och vågorna är samma bilder som i Norden, med världens färger.
+Ritar man om bara några saker ska de hamna i samma mapp som de andra. Var allt växer, och färgerna, står i `prototyp/varldar/<id>/natur.js` (fälten: `varldar/LASMIG.md`).
+
 ## Ett nytt träd eller en ny växt
 
 1. Skriv en rad i `SAKER` i `rita_natur.py` (namn, höjd, bredd, och funktionen som bygger den) och rita den.

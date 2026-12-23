@@ -1,279 +1,52 @@
-// PLATSHÅLLARE, byts ut (varldar/LASMIG.md). Områdena, startplatsen och bryggorna
+// Områdena, startplatsen och bryggorna i Afrika (varldar/LASMIG.md). Kartan ritas av karta/varldar/afrika.py, och vattnets färg (nyans) läses härifrån.
+// passage = en punkt mitt i passagen från området i lasUpp.fran. Där ligger bommen, eller bojlinjen om boj är true.
 VARLD.lagg('afrika', {
- "omraden": [
-  {
-   "nr": 1,
-   "id": "savannsjon",
-   "namn": "Savannsjön",
-   "varde": 1,
-   "nyans": "#0d456e",
-   "vatten": "söt",
-   "beskrivning": "",
-   "kuster": 1
-  },
-  {
-   "nr": 2,
-   "id": "papyruskarret",
-   "namn": "Papyruskärret",
-   "varde": 1.15,
-   "nyans": "#0d456e",
-   "vatten": "söt",
-   "beskrivning": "",
-   "kuster": 1,
-   "lasUpp": {
-    "fran": "savannsjon",
-    "arter": 4,
-    "kr": 600
-   },
-   "passage": [
-    16000,
-    11000
-   ]
-  },
-  {
-   "nr": 3,
-   "id": "viktoriasjon",
-   "namn": "Viktoriasjön",
-   "varde": 1.3,
-   "nyans": "#0d456e",
-   "vatten": "söt",
-   "beskrivning": "",
-   "kuster": 1,
-   "lasUpp": {
-    "fran": "papyruskarret",
-    "arter": 5,
-    "kr": 1800
-   },
-   "passage": [
-    16000,
-    11000
-   ]
-  },
-  {
-   "nr": 4,
-   "id": "nilen",
-   "namn": "Nilen",
-   "varde": 1.45,
-   "nyans": "#0d456e",
-   "vatten": "söt",
-   "beskrivning": "",
-   "kuster": 1,
-   "lasUpp": {
-    "fran": "viktoriasjon",
-    "arter": 6,
-    "kr": 5400
-   },
-   "passage": [
-    16000,
-    11000
-   ]
-  },
-  {
-   "nr": 5,
-   "id": "flodhastsjon",
-   "namn": "Flodhästsjön",
-   "varde": 1.6,
-   "nyans": "#0d456e",
-   "vatten": "söt",
-   "beskrivning": "",
-   "kuster": 1,
-   "lasUpp": {
-    "fran": "nilen",
-    "arter": 7,
-    "kr": 16200
-   },
-   "passage": [
-    16000,
-    11000
-   ]
-  },
-  {
-   "nr": 6,
-   "id": "okavango",
-   "namn": "Okavango",
-   "varde": 1.75,
-   "nyans": "#0d456e",
-   "vatten": "söt",
-   "beskrivning": "",
-   "kuster": 1,
-   "lasUpp": {
-    "fran": "flodhastsjon",
-    "arter": 8,
-    "kr": 48600
-   },
-   "passage": [
-    16000,
-    11000
-   ]
-  },
-  {
-   "nr": 7,
-   "id": "zambezi",
-   "namn": "Zambezi",
-   "varde": 1.9,
-   "nyans": "#0d456e",
-   "vatten": "söt",
-   "beskrivning": "",
-   "kuster": 1,
-   "lasUpp": {
-    "fran": "okavango",
-    "arter": 9,
-    "kr": 145800
-   },
-   "passage": [
-    16000,
-    11000
-   ]
-  },
-  {
-   "nr": 8,
-   "id": "victoriafallen",
-   "namn": "Victoriafallen",
-   "varde": 2.05,
-   "nyans": "#0d456e",
-   "vatten": "söt",
-   "beskrivning": "",
-   "kuster": 1,
-   "lasUpp": {
-    "fran": "zambezi",
-    "arter": 10,
-    "kr": 437400
-   },
-   "passage": [
-    16000,
-    11000
-   ]
-  },
-  {
-   "nr": 9,
-   "id": "malawisjon",
-   "namn": "Malawisjön",
-   "varde": 2.2,
-   "nyans": "#0d456e",
-   "vatten": "söt",
-   "beskrivning": "",
-   "kuster": 1,
-   "lasUpp": {
-    "fran": "victoriafallen",
-    "arter": 11,
-    "kr": 1312200
-   },
-   "passage": [
-    16000,
-    11000
-   ]
-  },
-  {
-   "nr": 10,
-   "id": "tanganyikasjon",
-   "namn": "Tanganyikasjön",
-   "varde": 2.35,
-   "nyans": "#0d456e",
-   "vatten": "söt",
-   "beskrivning": "",
-   "kuster": 1,
-   "lasUpp": {
-    "fran": "malawisjon",
-    "arter": 12,
-    "kr": 3936600
-   },
-   "passage": [
-    16000,
-    11000
-   ]
-  },
-  {
-   "nr": 11,
-   "id": "kongofloden",
-   "namn": "Kongofloden",
-   "varde": 2.5,
-   "nyans": "#0d456e",
-   "vatten": "söt",
-   "beskrivning": "",
-   "kuster": 1,
-   "lasUpp": {
-    "fran": "tanganyikasjon",
-    "arter": 13,
-    "kr": 11809800
-   },
-   "passage": [
-    16000,
-    11000
-   ]
-  },
-  {
-   "nr": 12,
-   "id": "rodahavet",
-   "namn": "Röda havet",
-   "varde": 2.65,
-   "nyans": "#0d456e",
-   "vatten": "söt",
-   "beskrivning": "",
-   "kuster": 1,
-   "lasUpp": {
-    "fran": "kongofloden",
-    "arter": 14,
-    "kr": 35429400
-   },
-   "passage": [
-    16000,
-    11000
-   ]
-  },
-  {
-   "nr": 13,
-   "id": "zanzibar",
-   "namn": "Zanzibar",
-   "varde": 2.8,
-   "nyans": "#0d456e",
-   "vatten": "söt",
-   "beskrivning": "",
-   "kuster": 1,
-   "lasUpp": {
-    "fran": "rodahavet",
-    "arter": 15,
-    "kr": 106288200
-   },
-   "passage": [
-    16000,
-    11000
-   ]
-  },
-  {
-   "nr": 14,
-   "id": "godahoppsudden",
-   "namn": "Godahoppsudden",
-   "varde": 2.95,
-   "nyans": "#0d456e",
-   "vatten": "söt",
-   "beskrivning": "",
-   "kuster": 1,
-   "lasUpp": {
-    "fran": "zanzibar",
-    "arter": 16,
-    "kr": 318864600
-   },
-   "passage": [
-    16000,
-    11000
-   ]
-  }
- ],
- "start": {
-  "x": 7000,
-  "y": 15600
- },
- "bryggor": [
-  {
-   "x": 6200,
-   "y": 17600,
-   "v": -1.5707963267948966
-  },
-  {
-   "x": 28540,
-   "y": 8200,
-   "v": 3.141592653589793,
-   "sista": true
-  }
- ]
+omraden: [
+  { nr: 1, id: 'savannsjon', varde: 1, nyans: '#356d6b', namn: 'Savannsjön', vatten: 'söt', kuster: 2,
+    beskrivning: 'En varm, grund sjö mitt på savannen, med akacior och gult gräs runt stränderna. Här börjar man.' },
+  { nr: 2, id: 'papyruskarret', varde: 1.05, nyans: '#4a5a28', namn: 'Papyruskärret', vatten: 'söt', kuster: 1,
+    beskrivning: 'Hög papyrus överallt, och smala kanaler mellan de gröna öarna.',
+    passage: [18500, 11300], lasUpp: { fran: 'savannsjon', arter: 5, kr: 250 } },
+  { nr: 3, id: 'viktoriasjon', varde: 1.15, nyans: '#1c5f78', namn: 'Viktoriasjön', vatten: 'söt', kuster: 3,
+    beskrivning: 'Afrikas största sjö, med klippiga öar och långa vikar.',
+    passage: [24900, 13200], lasUpp: { fran: 'savannsjon', arter: 10, kr: 2000 } },
+  { nr: 4, id: 'nilen', varde: 1.3, nyans: '#3d6a4c', namn: 'Nilen', vatten: 'söt', kuster: 3,
+    beskrivning: 'Världens längsta flod. Den rinner norrut genom öknen, med gröna stränder.',
+    passage: [28000, 9300], lasUpp: { fran: 'viktoriasjon', arter: 17, kr: 7000 } },
+  { nr: 5, id: 'flodhastsjon', varde: 1.5, nyans: '#6b5530', namn: 'Flodhästsjön', vatten: 'söt', kuster: 1,
+    beskrivning: 'Grund och lerig. Bara ögon och öron sticker upp ur vattnet.',
+    passage: [21100, 16200], lasUpp: { fran: 'savannsjon', arter: 25, kr: 17000, bat: 'af_bat2' } },
+  { nr: 6, id: 'okavango', varde: 1.75, nyans: '#1f5c52', namn: 'Okavango', vatten: 'söt', kuster: 2,
+    beskrivning: 'En flod som aldrig når havet. Den breder ut sig i ett nät av klara kanaler och palmöar.',
+    passage: [17600, 20000], lasUpp: { fran: 'flodhastsjon', arter: 34, kr: 36000, bat: 'af_bat2' } },
+  { nr: 7, id: 'zambezi', varde: 2, nyans: '#3a5c44', namn: 'Zambezi', vatten: 'söt', kuster: 2,
+    beskrivning: 'Bred och stark flod med långa öar. Tigerfiskens flod.',
+    passage: [17800, 24500], lasUpp: { fran: 'okavango', arter: 44, kr: 70000, bat: 'af_bat3' } },
+  { nr: 8, id: 'victoriafallen', varde: 2.25, nyans: '#1f7a6c', namn: 'Victoriafallen', vatten: 'söt', kuster: 1,
+    beskrivning: 'Floden störtar ner i en djup klyfta. Dånet hörs långt innan man är framme.',
+    passage: [26500, 21000], lasUpp: { fran: 'zambezi', arter: 55, kr: 130000, bat: 'af_bat3' } },
+  { nr: 9, id: 'malawisjon', varde: 2.5, nyans: '#0f5a92', namn: 'Malawisjön', vatten: 'söt', kuster: 2,
+    beskrivning: 'Lång, djup och alldeles klar, med rundade klippor och fiskar i alla färger.',
+    passage: [34300, 25800], lasUpp: { fran: 'victoriafallen', arter: 67, kr: 240000, bat: 'af_bat4' } },
+  { nr: 10, id: 'tanganyikasjon', varde: 2.75, nyans: '#0a3560', namn: 'Tanganyikasjön', vatten: 'söt', kuster: 2,
+    beskrivning: 'En av världens djupaste sjöar, i en smal dal mellan höga berg.',
+    passage: [32900, 18800], lasUpp: { fran: 'malawisjon', arter: 80, kr: 420000, bat: 'af_bat4' } },
+  { nr: 11, id: 'kongofloden', varde: 3, nyans: '#2e2415', namn: 'Kongofloden', vatten: 'söt', kuster: 3,
+    beskrivning: 'Mörk, väldig flod genom tät regnskog, med djupa hålor där jättar bor.',
+    passage: [12000, 9800], lasUpp: { fran: 'papyruskarret', arter: 94, kr: 750000, bat: 'af_bat5' } },
+  { nr: 12, id: 'rodahavet', varde: 3.25, nyans: '#0a6a9c', namn: 'Röda havet', vatten: 'salt', kuster: 3,
+    beskrivning: 'Varmt, salt och klart hav mellan två öknar, med korallrev längs kanterna.',
+    passage: [33000, 4550], lasUpp: { fran: 'nilen', arter: 108, kr: 1300000, bat: 'af_bat5' } },
+  { nr: 13, id: 'zanzibar', varde: 3.5, nyans: '#0c7c9e', namn: 'Zanzibar', vatten: 'salt', kuster: 3,
+    beskrivning: 'Turkost hav med vita stränder, stora öar och små sandrevlar.',
+    passage: [45700, 11950], lasUpp: { fran: 'rodahavet', arter: 122, kr: 2000000, bat: 'af_bat6', boj: true } },
+  { nr: 14, id: 'godahoppsudden', varde: 3.8, nyans: '#0a3a62', namn: 'Godahoppsudden', vatten: 'salt', kuster: 3,
+    beskrivning: 'Där två hav möts. Höga klippor, kallt vatten och långa dyningar.',
+    passage: [42600, 24500], lasUpp: { fran: 'zanzibar', arter: 136, kr: 3000000, bat: 'af_bat6', boj: true } },
+],
+start: { x: 21500, y: 13300 },
+// (x, y) = där bryggan möter land, v = åt vilket håll den går ut. Vid den med sista ligger skeppet till nästa värld
+bryggor: [{ x: 22190, y: 14750, v: -1.81 }, { x: 22770, y: 28990, v: 1.53, sista: true }],
+// Victoriafallen: från kanten till vattnet i klyftan, och hur brett det är. Bara utseende, där är land i kartan och båten tar kanalen norr om
+fall: [{ fran: [26920, 23250], till: [27290, 23250], bredd: 1500 }],
 });

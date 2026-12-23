@@ -164,7 +164,7 @@ function* byggTerrang() {
   const MYR = new THREE.Color(.47, .42, .24), SKOG = new THREE.Color(.27, .29, .15), SNO = new THREE.Color(.94, .96, .99);
   for (let j = 0; j < TM; j++) { yield; for (let i = 0; i < TN; i++) {
     const wx = i * TSTEG, wy = j * TSTEG, x = wx * U, y = wy * U;
-    const d = b.strand(wx, wy) * U, T = karta('terrang', wx, wy);
+    const d = Math.max(b.strand(wx, wy) * U, window.FALLDJUP ? window.FALLDJUP(wx, wy) : -1e9), T = karta('terrang', wx, wy);      // där ett vattenfall rinner över land är marken vatten (varldar/fall.js)
     const h = landHojd(d, T, x, y), k = j * TN + i;
     hojd[k] = h;
     pos[k * 3] = x; pos[k * 3 + 1] = h; pos[k * 3 + 2] = y;

@@ -46,14 +46,19 @@ const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')
     assert.strictEqual(await s.locator('#lager > *').count(), 0); await s.click('#idxFlikar [data-f=fiskar]'); assert.strictEqual(await s.locator('#idxTrofeer').isVisible(), false); assert.strictEqual(await s.locator('#idxGrid .ruta:visible').count(), 124);
     // mindre rörelse i telefonens inställningar: pokalen kommer direkt
     await s.evaluate(() => { Samlingar.fest('havet'); }); await s.waitForSelector('.saml-fest.fram', { timeout: 15000 });
-  })(), (async () => {                // Åk dit: bara i öppna sjöar utan pokal, och inte i den båten redan är i. Båten hittar till sjön, och stannar på öppet vatten där
-    const s = await oppna(['abborre'], { pokaler: { storsjon: 1000 }, omraden: { skogstjarnen: 1, storsjon: 1, langsjon: 1, skargarden: 1, havet: 1 } }); await s.click('#flikar [data-v=index]'); await s.click('#idxFlikar [data-f=trofeer]');
-    for (const [id, text] of [['hemsjon', 'Du är här'], ['storsjon', ''], ['myrtjarnen', ''], ['langsjon', 'Åk dit']]) { await s.click(`[data-sjo=${id}]`); assert.strictEqual((await s.locator('.sjo-dit').allTextContents()).join(), text, id); await s.click('.sjo-blad .stang'); }
+  })(), (async () => {                // Åk dit: bara utan pokal, och inte i sjön som båten redan är i. Båten hittar till sjön, och stannar på öppet vatten där. Är sjön låst åker den till bommen
+    const s = await oppna(['abborre'], { pokaler: { storsjon: 1000 }, omraden: { skogstjarnen: 1, storsjon: 1, skargarden: 1, havet: 1 } }); await s.click('#flikar [data-v=index]'); await s.click('#idxFlikar [data-f=trofeer]');
+    for (const [id, text] of [['hemsjon', 'Du är här'], ['storsjon', ''], ['myrtjarnen', 'Åk dit'], ['fjallsjon', ''], ['havet', 'Åk dit']]) { await s.click(`[data-sjo=${id}]`); assert.strictEqual((await s.locator('.sjo-dit').allTextContents()).join(), text, id); await s.click('.sjo-blad .stang'); }
     await s.click('[data-sjo=skogstjarnen]'); await s.click('[data-a=dit]'); await s.waitForFunction(() => __bat.mal, null, { timeout: 15000 });
     assert.deepStrictEqual(await s.evaluate(() => [omradeVid(__bat.mal.x, __bat.mal.y).id, document.querySelector('#vy-bat').classList.contains('aktiv'), document.querySelectorAll('#lager > *').length]), ['skogstjarnen', true, 0]);
     const framme = await s.evaluate(() => { const B = __bat; for (let t = 0; B.mal && t < 300; t += .05) B.steg(.05, t); return [!B.mal, omradeVid(B.bat.x, B.bat.y).id, B.fritt(B.bat.x, B.bat.y) > 400]; }); assert.deepStrictEqual(framme, [true, 'skogstjarnen', true]);
     await s.click('#flikar [data-v=index]');      // och till Havet, där ett av ställena ligger vid färjan
     assert.deepStrictEqual(await s.evaluate(() => { const B = __bat; B.akTillSjo('havet'); return [omradeVid(B.mal.x, B.mal.y).id, B.fritt(B.mal.x, B.mal.y) > 400]; }), ['havet', true]);
+    // Myrtjärnen är låst men Storsjön framför den är öppen: båten åker till bommen, och där kommer fiskekortet fram, även om man nyss har stängt det
+    await s.click('[data-sjo=myrtjarnen]'); await s.click('[data-a=dit]'); await s.waitForFunction(() => __bat.mal && omradeVid(__bat.mal.x, __bat.mal.y).id === 'storsjon', null, { timeout: 15000 });
+    await s.evaluate(() => { const B = __bat; for (let t = 0; B.mal && t < 300; t += .05) B.steg(.05, t); }); await s.waitForSelector('.omr-kort', { timeout: 10000 }); assert.match(await s.textContent('.omr-kort'), /Myrtjärnen/);
+    await s.click('.omr-kort [data-a=stang]'); await s.click('#flikar [data-v=index]'); await s.click('[data-sjo=myrtjarnen]'); await s.click('[data-a=dit]'); await s.waitForSelector('.omr-kort:not(.borta)', { timeout: 10000 });
+    const boj = await s.evaluate(() => { const B = __bat, U = UPPLASNING; delete SPEL.S.omraden.havet; U.byggOm(); B.akTillSjo('hemsjon'); U.akTillPort('havet'); return Math.min(...U.port('havet').boj.map(b => Math.hypot(b.x - B.mal.x, b.y - B.mal.y))); }); assert(boj < 400, 'intill bojlinjen, så att fiskekortet öppnas: ' + boj);
   })(), (async () => {                // en pokal är för alltid, även om en art skulle saknas, och trasig data stoppar inget
     const s = await oppna(HEM.slice(0, 5), { pokaler: { hemsjon: 1000 } }); assert.strictEqual(await s.evaluate(() => Samlingar.klar('hemsjon')), true);
     const t = await oppna(HEM.slice(0, 5), { pokaler: 'x' }); assert.strictEqual(await t.evaluate(() => Samlingar.klar('hemsjon') || Samlingar.bonus() !== 1), false);

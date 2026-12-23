@@ -160,9 +160,9 @@ function under(ctx, t, b) {      // det som är i och på vattnet, före nattens
   }
   ctx.restore(); if (synlig.length || synTrad.length) maler(synlig.some(q => kronor[q.s].cv === undefined) || synTrad.some(q => q.blad && !q.blad.cv) ? 1.6 : .25);
 }
-function rita(ctx, t, b) {      // eldflugor mellan träden på natten
-  const a = nara(b), n = window.DYGN ? sstep(.45, .9, window.DYGN.morker) : 0; if (a <= 0 || n <= 0 || !synlig.length || !smatt) return; ctx.save(); ctx.globalCompositeOperation = 'lighter';
-  for (const q of synlig) { const s = floor(q.fas * 1000); if (s % 3) continue; for (let k = 0; k < 2; k++) { const f = slump(s, k + 20) * TAU, tt = lugnt ? 0 : t, x = q.x + cos(tt * .13 + f) * 170 + sin(tt * .31 + f * 3) * 60, y = q.y + sin(tt * .11 + f * 2) * 170 + cos(tt * .27 + f) * 60, g = max(0, sin(t * (.7 + .4 * slump(s, k + 30)) + f * 5)) ** 3; if (g < .03) continue; ctx.globalAlpha = a * n * g * .9; ctx.drawImage(smatt.glod, x - 26, y - 26, 52, 52); } }
+function eldflugor(ctx, t, a) {      // de blinkar kring kronorna på natten
+  const n = window.DYGN ? sstep(.45, .9, window.DYGN.morker) : 0; if (n <= 0) return; ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for (const q of synlig) { const s = floor(q.fas * 1000); if (s % 3) continue; for (let k = 0; k < 2; k++) { const f = slump(s, k + 20) * TAU, tt = lugnt ? 0 : t, x = q.x + cos(tt * .13 + f) * 170 + sin(tt * .31 + f * 3) * 60, y = q.y + sin(tt * .11 + f * 2) * 170 + cos(tt * .27 + f) * 60, g = max(0, sin(t * (.7 + .4 * slump(s, k + 30)) + f * 5)) ** 2; if (g < .03) continue; ctx.globalAlpha = a * n * g * .9; ctx.drawImage(smatt.glod, x - 34, y - 34, 68, 68); } }
   ctx.restore();
 }
 const synFor = (b, x, y, r) => { const d = hypot(x - b.bat.x, y - b.bat.y) - r; return mix(.10, 1, sstep(10, 370, d)); };      // hur mycket en krona syns: nästan inget alls när båten är under den
@@ -181,7 +181,7 @@ function over(ctx, t, b) {
     if (q.m >= .3) { const [k0, k1] = rutor(T, q); for (let i = k1 - 1; i <= k1; i++) { const p = frukten(q, i, T); if (!p || p.f > 0) continue; const g = p.t / FALL, h = 5 * (1 - g * g), [x, y, z] = hojd(b, p.x, p.y, h), r = 25 * z * mix(1.25, 1, g); ctx.globalAlpha = a; ctx.drawImage(smatt.frukt, x - r, y - r, r * 2, r * 2); } }
   }
   for (const q of synlig) { const s = kronor[q.s]; if (!s.cv) continue; const [X, Y, k] = hojd(b, q.x + vind * sin(t * .9 + q.x * .004 + q.fas) * 3.2, q.y + vind * sin(t * .7 + q.y * .005) * 3.2, q.h), w = s.stor * q.sk * k; ctx.globalAlpha = a * q.a; ctx.drawImage(s.cv, X - w / 2, Y - w / 2, w, w); }
-  ctx.restore();
+  ctx.restore(); if (synlig.length) eldflugor(ctx, t, a);
 }
 
 // ---------------- 3D-vyn ----------------
@@ -251,5 +251,5 @@ function bygg3D(THREE, h) {
 function prova(vad = '') { provar = vad; kollad = -1; return vad === 'frukt' ? 'alla träd har mogen frukt' : 'som vanligt'; }
 function nu() { const T = tidNu(); return traden().filter(q => mognad(q, T) > .5).map(q => `${q.o} (${round(q.fx)}, ${round(q.fy)})`); }
 
-window.TWIST = { vikt, plats, under, rita, over, bygg3D, prova, nu, TRAD, FRUKTATARE, traden, mognad, frukten, fruktVid, krona, trad3D, tidNu, NAPP };
+window.TWIST = { vikt, plats, under, over, bygg3D, prova, nu, TRAD, FRUKTATARE, traden, mognad, frukten, fruktVid, krona, trad3D, tidNu, NAPP };
 })();

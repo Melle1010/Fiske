@@ -89,11 +89,12 @@ const alla = [0, 1].map(d => [0, 1, 2].map(i => snitt(matt.map(m => m[d][i]))));
 console.log('Andel av kasten på    guld: egna  delade  diamant: egna  delade   minuter mellan nya guldplatser: egna  delade');
 [...matt, alla].forEach((m, o) => console.log((OMR[MED[o]] || 'Alla områden').padEnd(26), pr(m[0][0]), pr(m[1][0]), '        ', pr(m[0][1]), pr(m[1][1]), '                          ', m[0][2].toFixed(1).padStart(5), m[1][2].toFixed(1).padStart(6)));
 if (process.env.MATT) process.exit();                    // bara siffrorna
-// I de andra världarna är sjöarna olika stora och olika många, så där får det skilja lite mer (takten räknas ut av verktyg/guldtakt.mjs)
-const G = HEMMA ? 1 : 1.6;
-assert(Math.abs(alla[1][0] / alla[0][0] - 1) < .2 * G, 'guld är lika sällsynt som med egna platser'); assert(Math.abs(alla[1][1] / alla[0][1] - 1) < .25 * G, 'diamant är lika sällsynt');
+// I de andra världarna är sjöarna olika stora, och några har nästan inga stränder, så där får det skilja mer (takten räknas ut av verktyg/guldtakt.mjs).
+// Utan server är det glesare i de stora haven, för då dyker de bara upp på stränderna nära båten.
+const [UTAN, SJO] = HEMMA ? [[.8, .75], 1] : [[.5, .5], 1.8];
+assert(alla[0][0] / alla[1][0] > UTAN[0] && alla[1][0] / alla[0][0] > .8, 'guld är lika sällsynt som med egna platser'); assert(alla[0][1] / alla[1][1] > UTAN[1] && alla[1][1] / alla[0][1] > .75, 'diamant är lika sällsynt');
 // ungefär lika ofta i alla sjöar, och 15 % mer sällan än förut (Melvin 2026-12-22: 8,6 % guld och 2,3 % diamant blev 7,4 och 2,0)
-matt.forEach((m, o) => { for (const [i, t] of [[0, .2], [1, .35], [2, .2]]) assert(Math.abs(m[1][i] / alla[1][i] - 1) < t * G, `${OMR[MED[o]]} har lika många som de andra`); });
+matt.forEach((m, o) => { for (const [i, t] of [[0, .2], [1, .35], [2, .2]]) assert(Math.abs(m[1][i] / alla[1][i] - 1) < t * SJO, `${OMR[MED[o]]} har lika många som de andra`); });
 assert(Math.abs(alla[1][0] / .074 - 1) < .12, 'andelen guld'); assert(Math.abs(alla[1][1] / .02 - 1) < .2, 'andelen diamant');
 // ---------- två spelare på samma plats, och omstart ----------
 // fyra stränder som ligger var för sig i samma sjö (Storsjön i Norden). Båten ställs vid kanten av platsen, längst bort från mitten

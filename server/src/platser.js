@@ -28,7 +28,12 @@ function slump(zon, nr, omg, k) {
 const perioden = (T, zon, V) => T.period / (V.TAKT[V.OMRADE[zon]] || .8);
 // omgång omg för en zon: { id, typ, o, str, x, y, v, antal, fran, till } (fran och till i ms). Provar några tider tills det finns en ledig
 // strand. null = ingen guldplats den här gången, för att en diamantplats tar upp hela zonen
+const minne = perVarld(() => new Map());      // samma omgång frågas efter många gånger, och i de stora världarna tar den en stund att räkna ut
 function plats(T, zon, omg, V) {
+  const M = minne(V), id = T.nr + '.' + zon + '.' + omg; if (M.has(id)) return M.get(id);
+  if (M.size > 3000) M.clear(); const p = raknaPlats(T, zon, omg, V); M.set(id, p); return p;
+}
+function raknaPlats(T, zon, omg, V) {
   const s = k => slump(zon, T.nr, omg, k), period = perioden(T, zon, V), liv = T.liv[0] + s(0) * (T.liv[1] - T.liv[0]); let nod = null;
   for (let k = 0; k < 5; k++) {
     const fran = (omg + slump(zon, T.nr, 0, 9)) * period + s(k * 10 + 1) * (period - liv); let val = zoner(V)[zon];      // zonerna är inte i takt med varandra

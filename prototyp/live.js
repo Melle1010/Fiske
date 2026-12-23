@@ -9,7 +9,7 @@
 // Dessutom kommer event och bossar av sig själva: när, hur många och hur starka lottas i schema.js. Och en fångad boss lämnar ibland ett
 // kort event efter sig, bara för den spelaren (S.bossevent, lamnar() nedan).
 // "visa": false = eventet gäller, men syns inte: ingen ikon, inget kort och inga realappar.
-// Nya sorters event läggs till i TYPER, i EVENT i server/src/register.js och i EVENT i dashboard/sida.html (test/live.js kollar att de är lika).
+// Nya sorters event läggs till i TYPER, i EVENT i server/src/register.js och i EVENT i dashboard/sida/ord.js (test/live.js kollar att de är lika).
 // De negativa eventen (Melvin 2026-12-22) är motsatserna: mindre tur, långsammare napp, dyrare butik, fler hajar. De startas bara från
 // dashboarden (eller live.json) och kommer aldrig av sig själva, gäller bara en tid och tar aldrig bort något som spelaren har. Finns det flera av samma sort gäller det
 // starkaste, och är både ett bra och ett dåligt event igång räknas båda.

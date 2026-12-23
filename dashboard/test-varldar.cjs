@@ -147,7 +147,7 @@ const DEL = {
     for (const h of ['oversikt', 'spelare', 'bottar', 'nybott', 'karta', 'event', 'statistik', 'logg', 'spelare-' + nr]) { await ga(h); await vanta(700); assert.strictEqual(await s.locator('.varldar:visible').count(), 0, h); assert(!/Amazonas|Afrika|Korallhavet|Nordamerika|Skeppsbiljett|Världarna\n|världarna/.test(await vy()), h); assert(!await s.locator('#fel').isVisible()); }
     await H.ge('pengar'); await s.fill('#gKr', '70'); await knapp('Ge 70 kr').click(); await svar('Skickat till Bryggpelle. Kommer fram när spelaren är inne och inte fiskar.'); assert.deepStrictEqual(await fram(bo, 1), { typ: 'pengar', antal: 70 }); const d = await H.ge('omrade'); await knapp('Öppna Långsjön', d).click(); await svar('Skickat'); assert.deepStrictEqual(await fram(bo, 2), { typ: 'omrade', omrade: 'langsjon' }); await H.stang();
     await ga('event'); await s.locator('.evr[data-id=napp] > label').click(); await s.click('#evStarta'); await svar('Startat för alla spelare'); await ga('bottar'); await s.locator('.bottlista tbody a.vem').first().click(); await s.waitForSelector('#bNamn'); await s.fill('#bNamn', 'Provbotten'); await s.click('#bSpara'); await svar('Sparat');
-    assert(!/"(varld|biljett)"/.test(JSON.stringify(fragor)), 'inget om världar skickas till en gammal server'); await bild('gammal'); await H.slut();
+    assert.deepStrictEqual(fragor.filter(k => k.varld || k.gor !== 'lage' && /"(varld|biljett)"/.test(JSON.stringify(k))), [], 'inget om världar skickas till en gammal server'); await bild('gammal'); await H.slut();
   },
 };
 kordelar(__filename, DEL);

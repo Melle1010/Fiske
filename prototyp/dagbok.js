@@ -6,7 +6,7 @@
 //     Utan nät väntar de, högst MAX stycken. Kommer samma rad två gånger behåller servern bara en.
 //   * En fisk skrivs med sitt nummer (uid), så att man kan följa den från kroken till hinken, akvariet och hajen.
 //   * skriv() får aldrig stoppa spelet: går något fel tappas bara raden.
-// Texterna till dashboarden finns i dashboard/sida.html (HAND). Ny sort: lägg den där också. Integritetspolicyn säger vad som skrivs ner.
+// Texterna till dashboarden finns i dashboard/sida/ord.js (HAND). Ny sort: lägg den där också. Integritetspolicyn säger vad som skrivs ner.
 (() => {
 const NYCKEL = 'fiske-dagbok', MAX = 1500, PER_GANG = 120, TECKEN = 15000;      // servern tar emot högst 24 000 tecken åt gången
 const TATAST = 12, OM_IGEN = 20;       // sekunder mellan sändningarna, och hur länge vi väntar på svar innan raderna skickas igen

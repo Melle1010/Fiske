@@ -178,7 +178,7 @@ För den som bygger sidan. Workflowet frågar alltid Nordens objekt, som hämtar
 
 `inne`, `pass` och `dygn` är gemensamma för alla världar: skriver Melvin 7 är sju inne i varje värld där någon är. `sparapaket`, `dolj`, `stang` och allt om en spelare är också gemensamt.
 
-**Nytt i loggen** (`HAND` i `dashboard/sida.html`), med uppgifterna efter sorten: `varld`, `[id]` = åkte till den världen. `biljett`, `[id, kr]` = köpte biljetten dit. `varldspokal`, `[id]` = fick alla arter i den världen.
+**Nytt i loggen** (`HAND` i `dashboard/sida/ord.js`), med uppgifterna efter sorten: `varld`, `[id]` = åkte till den världen. `biljett`, `[id, kr]` = köpte biljetten dit. `varldspokal`, `[id]` = fick alla arter i den världen.
 
 ### Loggen (dagboken)
 
@@ -190,7 +190,7 @@ svarat `{ dagbok: tid }`, så inget försvinner utan nät (högst 1 500 rader, s
 `src/dagbok.js` sparar dem i tabellen `dagbok` i block om högst 150 rader, så att det blir få skrivningar (gratisnivån har 100 000 per dygn).
 Högst 400 block per spelare och ett halvår. Tas en spelare bort ur registret försvinner loggen också. Bottarna har nummer 0.
 I en annan värld än Norden har raden världens id sist (det nionde elementet). Saknas det hände det i Norden.
-Skriver spelet upp något nytt: lägg till texten i `HAND` i `dashboard/sida.html` och kolla att `prototyp/integritetspolicy.html` stämmer.
+Skriver spelet upp något nytt: lägg till texten i `HAND` i `dashboard/sida/ord.js` och kolla att `prototyp/integritetspolicy.html` stämmer.
 
 **Registret** (`src/register.js`) ligger i objektets SQLite-databas. Spelet berättar hur långt spelaren har kommit när det ansluter, när
 något har ändrats och minst varannan minut: `{ jag: { … } }` (äldre spel som oftast var åttonde sekund). Hela rapporten sparas på en gång, högst

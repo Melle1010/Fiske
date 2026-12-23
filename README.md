@@ -23,6 +23,7 @@ Designen är inte spikad än. Just nu finns en prototyp för att prova fiskarna,
 | `natur/` | Träden, vassen, marken och molnen i 3D-vyn och på kartan: programmen som gör bilderna, samt film och skärmbilder. Se `natur/LASMIG.md`. |
 | `batdesign/` | Båtens utseende: hur det fungerar, vilka filer det är och hur man lägger till något. Film och skärmbilder. Se `batdesign/LASMIG.md`. |
 | `samlingar/` | Film och skärmbilder på pokalerna för hela samlingar. |
+| `pokalbonus/` | Bild och film på hur pokalerna höjer priset på fångstkortet. |
 | `pengahog/` | Film och skärmbilder på pengahögen som visar vad en fisk är värd. |
 | `balans/` | Simuleringen som räknar ut speltiden och hur ofta man får sällsynta fiskar (`simulera.js`), samt film och bilder på den nya balansen, se "Från början till slut". |
 | `akvarium/` | Programmet som gör bilderna till akvariet (`rita_tank.py`, körs i Blender): väggen bakom, gräset på var sida och stenarna framför, var för sig så att fiskarna simmar mellan dem. Bilderna ligger i `prototyp/img/tank/`. |
@@ -78,6 +79,8 @@ Har man fångat alla arter som finns i en sjö får man sjöns pokal, och varje 
 - Det syns bara på fyra ställen: fliken **Troféer** i Index, en rad när man får en ny art, firandet när sjön blir klar, och sjöns namn i guld när man åker in i den.
 - Pokalerna sparas i `S.pokaler` och försvinner aldrig, inte ens om en sjö får fler arter senare.
 - Pokalerna är riktiga 3D-modeller (`prototyp/pokal3d.js`) och går att ställa var som helst i en 3D-vy med `Pokal3D.bygg()`. Fisken formas av artens vanliga bild. Bilderna i `prototyp/img/pokal/` ritas av `node prototyp/verktyg/rita_pokaler.js` (en annan värld: med världens id efter).
+- **Bonusen syns på fångstkortet** (`prototyp/pokalbonus.js`). Priset räknas först upp till vad fisken är värd utan pokalerna (`f.pokal`, sätts av `medPokaler()` i `app.js` och tas bort när kortet visas, så den sparas aldrig). Sedan ställer sig spelarens egna pokaler i en krona ovanför prisrutan och slår ner en i taget. Var och en höjer lappen bredvid ordet Värd med 5 % och lyfter priset en bit. En pokal tar drygt en halv sekund och åtta knappt två. Världspokalerna kommer sist. Bonusen är alltid minst en krona. Test: `node test/pokalbonus.js`.
+- **Flera bonusar på samma fisk** spelas efter varandra i den ordning de har lagts på priset: pokalerna, Lyckopriser och regnet. Listan står i `visaFangst()` och vad en ny bonus måste kunna står ovanför `raknaPris()`. Lapparna kommer från `Regnbonus.lapp()`: när nästa kommer krymper den förra till sin ikon.
 - Test: `node test/samlingar.js`. Speltiden utan bonusen: `POKAL=0 node balans/simulera.js 30`.
 
 ## Priset hoppar uppåt
@@ -400,6 +403,7 @@ Varje spö i butiken har en egen 3D-modell i `prototyp/spomodell.js`: handtag, r
 
 - **3D-vyn:** spöet är en enda form med ett enda material, så det är billigt att rita. Grafikkortet böjer det längs en kurva (`uppdateraSpo` i `prototyp/pov3d.js`), och rullen vevar när man drar. Det byggs lite i taget i bakgrunden när man får ett nytt spö.
 - **När fisken flyger upp:** gubben rycker spöet hårt bakåt över axeln, och linan drar fisken ur vattnet i samma ögonblick. Sedan flyger den fritt i en kastbåge fram till spelaren, med nosen först och vattnet rinnande av sig. Siffrorna för spöet heter `RYCK` och fiskens bana `fiskBana` i `prototyp/pov3d.js`, och hur länge den flyger `UPP_TID` i `prototyp/bat.js`.
+- **Siluetten:** fisken har sällsynthetens färg, men finns arten inte i indexet i den här världen än är den helt svart med ett vitt frågetecken (`okand` i `prototyp/bat.js`). Skenet runt de finaste nivåerna har kvar sin färg. De vanligare får ett svagt vitt sken på natten, så att den svarta fisken syns. `node test/siluett.js` kontrollerar vilka som blir svarta.
 - **Vattendropparna:** när fisken bryter ytan slår vattnet upp i en krona, och sedan slungas droppar av kanten på siluetten när den sprattlar (`brytYtan` och `rinner` i `prototyp/pov3d.js`). Dropparna är genomskinliga, olika stora, får sitt ljus av solen eller månen och gör små ringar där de landar. Grafikkortet räknar ut hela banan från platsen, farten och tiden då droppen föddes (`droppar`), så telefonen behöver inte flytta dem varje bild. Allt annat som stänker i 3D-vyn, som flötet, hajarna och bossarna, använder samma droppar genom `plaska`.
 - **Butiken och båten:** bilder av modellerna, `prototyp/img/spon/` och `prototyp/img/gubbe/spo/`. Kör `node spon/bilder.cjs` när en modell har ändrats.
 - **Ett nytt spö:** en rad i `SPON` i `prototyp/utrustning.js`, en modell med samma id i `BYGG` i `prototyp/spomodell.js`, och `node spon/bilder.cjs`. `node test/spon.js` kontrollerar att inget saknas.

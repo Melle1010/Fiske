@@ -1,5 +1,6 @@
 // ================= BETENA I 3D =================
 // En modell per bete i butiken (utrustning.js). Spelet laddar inte den här filen: bilderna prototyp/img/beten/<id>.webp tas av bilder.cjs.
+// De andra världarnas beten ligger i beten-<värld>.js och är byggda av delarna här och i djur.js.
 // Allt ligger längs x med främre änden åt höger; y är uppåt och z mot kameran. Bilden zoomas och centreras av sig själv.
 import * as THREE from 'three';
 const V = (x, y, z = 0) => new THREE.Vector3(x, y, z), M = (o) => new THREE.MeshPhysicalMaterial(o);
@@ -137,27 +138,28 @@ function fluga() {
   const hu = nat(new THREE.SphereGeometry(.17, 28, 20), massing); hu.position.set(1.13, .1, 0); g.add(hu);
   g.rotation.z = .12; return { g };
 }
+// en räka. Färgerna går att byta: skal = ryggen, sidan, mitten (färger), kant = [ljus, mitt, mörk] på varje led, prick, orange och ljus = benen
+function raka({ skal: sf = ['#ff7a48', '#ffa583', '#ffd9c6'], kant = ['rgba(255,240,228,.85)', 'rgba(255,170,130,.2)', 'rgba(226,70,30,.55)'], prick = '222,66,28', orange: of = 0xff7d4d, ljus: lf = 0xffb08e, extra } = {}) {
+  const k = new THREE.Group(), seg = 7, saga = t => { const q = (t - .3) / .7 * seg; return t < .3 ? 0 : 1 - (q - Math.floor(q)); };
+  const p = []; for (let i = 0; i <= 14; i++) { const v = 2.55 - i / 14 * 3.75; p.push(V(Math.cos(v) * (.92 - i * .012), Math.sin(v) * (.88 - i * .01))); }
+  const r = t => (.335 * Math.pow(Math.min(1, t * 5 + .12), .5) * (1 - .66 * Math.pow(t, 1.7))) * (1 + .1 * saga(t));
+  const karta = farg(1024, 256, (x, b, h) => { const l = x.createLinearGradient(0, 0, 0, h); [[0, sf[0]], [.3, sf[1]], [.5, sf[2]], [.7, sf[1]], [1, sf[0]]].forEach(([o, f]) => l.addColorStop(o, f)); x.fillStyle = l; x.fillRect(0, 0, b, h); for (let i = 0; i < seg; i++) { const q = b * (.3 + .7 * i / seg), w = x.createLinearGradient(q, 0, q + b * .1, 0); w.addColorStop(0, kant[0]); w.addColorStop(.35, kant[1]); w.addColorStop(.9, kant[2]); x.fillStyle = w; x.fillRect(q, 0, b * .1, h); }
+    for (let i = 0; i < 260; i++) { x.fillStyle = `rgba(${prick},${slump(.12, .4)})`; x.beginPath(); x.arc(slump(0, b), slump(0, h), slump(1, 3.4), 0, 7); x.fill(); } });
+  const skal = M({ map: karta, roughness: .25, clearcoat: 1, clearcoatRoughness: .1 }), orange = M({ color: of, roughness: .3, clearcoat: .8 }), ljus = M({ color: lf, roughness: .35, clearcoat: .6 });
+  const kr = svep(p.reverse().reverse(), r, t => r(t) * .74, skal, 300); k.add(kr);
+  const vid = (t, n, z = 0) => { const q = kr.bana.getPointAt(t), T = kr.bana.getTangentAt(t); return V(q.x - T.y * n, q.y + T.x * n, z); };
+  // stjärtfenan
+  for (const [v, s] of [[-.75, .8], [-.38, .95], [0, 1], [.38, .95], [.75, .8]]) { const f = nat(new THREE.SphereGeometry(.3, 24, 16), orange), q = vid(1, 0), T = kr.bana.getTangentAt(1), a = Math.atan2(T.y, T.x) + v; f.scale.set(1 * s, .36, .1); f.position.set(q.x + Math.cos(a) * .24, q.y + Math.sin(a) * .24, v * .1); f.rotation.z = a; k.add(f); }
+  // ben, ögon, horn och känselspröt. Insidan av böjen är negativ
+  const S = -1; for (let i = 0; i < 6; i++) for (const z of [.12, -.1]) { const t = .1 + i * .045; k.add(stra(vid(t, S * .2, z), vid(t + .03, S * .5, z * 1.8), vid(t - .05, S * .74, z), .034, i % 2 ? orange : ljus)); }
+  for (let i = 0; i < 5; i++) { const t = .42 + i * .095; k.add(stra(vid(t, S * .2, .08), vid(t + .03, S * .36, .12), vid(t + .055, S * .46, .06), .05, ljus)); }
+  const o = nat(new THREE.SphereGeometry(.085, 20, 16), M({ color: 0x0c0c10, roughness: .05, clearcoat: 1 })); o.position.copy(vid(.045, .1, .23)); k.add(o);
+  k.add(stra(vid(.1, .24, .02), vid(-0 + .0, .3, .02), vid(0, .22, 0).add(kr.bana.getTangentAt(0).multiplyScalar(-.42)), .05, orange));
+  const b0 = vid(.01, .02, .1), T0 = kr.bana.getTangentAt(0).multiplyScalar(-1); for (const [a, l, z] of [[.9, 1.25, .1], [.35, 1.5, .15], [-.3, .5, .1], [-.55, .42, .12]]) { const d = V(T0.x * Math.cos(a) - T0.y * Math.sin(a), T0.x * Math.sin(a) + T0.y * Math.cos(a)); k.add(stra(b0, b0.clone().add(V(T0.x * l * .45, T0.y * l * .45, z)), b0.clone().add(d.multiplyScalar(l)), .024, orange, 24)); }
+  if (extra) extra(k, vid, kr.bana); return k;
+}
 function rakor() {
   const g = new THREE.Group();
-  const raka = () => {
-    const k = new THREE.Group(), seg = 7, saga = t => { const q = (t - .3) / .7 * seg; return t < .3 ? 0 : 1 - (q - Math.floor(q)); };
-    const p = []; for (let i = 0; i <= 14; i++) { const v = 2.55 - i / 14 * 3.75; p.push(V(Math.cos(v) * (.92 - i * .012), Math.sin(v) * (.88 - i * .01))); }
-    const r = t => (.335 * Math.pow(Math.min(1, t * 5 + .12), .5) * (1 - .66 * Math.pow(t, 1.7))) * (1 + .1 * saga(t));
-    const karta = farg(1024, 256, (x, b, h) => { const l = x.createLinearGradient(0, 0, 0, h); [[0, '#ff7a48'], [.3, '#ffa583'], [.5, '#ffd9c6'], [.7, '#ffa583'], [1, '#ff7a48']].forEach(([o, f]) => l.addColorStop(o, f)); x.fillStyle = l; x.fillRect(0, 0, b, h); for (let i = 0; i < seg; i++) { const q = b * (.3 + .7 * i / seg), w = x.createLinearGradient(q, 0, q + b * .1, 0); w.addColorStop(0, 'rgba(255,240,228,.85)'); w.addColorStop(.35, 'rgba(255,170,130,.2)'); w.addColorStop(.9, 'rgba(226,70,30,.55)'); x.fillStyle = w; x.fillRect(q, 0, b * .1, h); }
-      for (let i = 0; i < 260; i++) { x.fillStyle = `rgba(222,66,28,${slump(.12, .4)})`; x.beginPath(); x.arc(slump(0, b), slump(0, h), slump(1, 3.4), 0, 7); x.fill(); } });
-    const skal = M({ map: karta, roughness: .25, clearcoat: 1, clearcoatRoughness: .1 }), orange = M({ color: 0xff7d4d, roughness: .3, clearcoat: .8 }), ljus = M({ color: 0xffb08e, roughness: .35, clearcoat: .6 });
-    const kr = svep(p.reverse().reverse(), r, t => r(t) * .74, skal, 300); k.add(kr);
-    const vid = (t, n, z = 0) => { const q = kr.bana.getPointAt(t), T = kr.bana.getTangentAt(t); return V(q.x - T.y * n, q.y + T.x * n, z); };
-    // stjärtfenan
-    for (const [v, s] of [[-.75, .8], [-.38, .95], [0, 1], [.38, .95], [.75, .8]]) { const f = nat(new THREE.SphereGeometry(.3, 24, 16), orange), q = vid(1, 0), T = kr.bana.getTangentAt(1), a = Math.atan2(T.y, T.x) + v; f.scale.set(1 * s, .36, .1); f.position.set(q.x + Math.cos(a) * .24, q.y + Math.sin(a) * .24, v * .1); f.rotation.z = a; k.add(f); }
-    // ben, ögon, horn och känselspröt. Insidan av böjen är negativ
-    const S = -1; for (let i = 0; i < 6; i++) for (const z of [.12, -.1]) { const t = .1 + i * .045; k.add(stra(vid(t, S * .2, z), vid(t + .03, S * .5, z * 1.8), vid(t - .05, S * .74, z), .034, i % 2 ? orange : ljus)); }
-    for (let i = 0; i < 5; i++) { const t = .42 + i * .095; k.add(stra(vid(t, S * .2, .08), vid(t + .03, S * .36, .12), vid(t + .055, S * .46, .06), .05, ljus)); }
-    const o = nat(new THREE.SphereGeometry(.085, 20, 16), M({ color: 0x0c0c10, roughness: .05, clearcoat: 1 })); o.position.copy(vid(.045, .1, .23)); k.add(o);
-    k.add(stra(vid(.1, .24, .02), vid(-0 + .0, .3, .02), vid(0, .22, 0).add(kr.bana.getTangentAt(0).multiplyScalar(-.42)), .05, orange));
-    const b0 = vid(.01, .02, .1), T0 = kr.bana.getTangentAt(0).multiplyScalar(-1); for (const [a, l, z] of [[.9, 1.25, .1], [.35, 1.5, .15], [-.3, .5, .1], [-.55, .42, .12]]) { const d = V(T0.x * Math.cos(a) - T0.y * Math.sin(a), T0.x * Math.sin(a) + T0.y * Math.cos(a)); k.add(stra(b0, b0.clone().add(V(T0.x * l * .45, T0.y * l * .45, z)), b0.clone().add(d.multiplyScalar(l)), .024, orange, 24)); }
-    return k;
-  };
   const b = raka(); b.position.set(.82, -.1, -.45); b.rotation.set(0, 0, -.5); b.scale.setScalar(.92); const a = raka(); a.position.set(-.62, .02, .35); g.add(b, a);
   return { g };
 }
@@ -213,4 +215,6 @@ function lysbete() {       // självlysande jigg med tentakler av silikon
 }
 
 const MODELLER = { mask, majs, larver, spinnare, fluga, nattkrypare, rakor, wobbler, pirk, sillbit, blackfisk, lysbete };
-export { MODELLER, THREE };
+// delarna, till de andra världarna. nySlump = samma slump varje gång, så att en bild blir likadan även när den tas ensam
+const nySlump = n => { fro = n; };
+export { MODELLER, THREE, V, M, stal, krokstal, massing, duk, farg, nat, ror, ring, krokben, trekrok, kropp, mjuk, fjall, svep, stra, slump, nySlump, ringat, enkelkrok, maskkropp, prickig, raka };

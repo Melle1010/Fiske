@@ -26,7 +26,7 @@ const LISTA = [
 
   { id: 'korallhavet', namn: 'Korallhavet', i: 'i Korallhavet', arter: 280, klar: false, fran: 'afrika', biljett: { arter: 192, kr: 1000000 } },
 ];
-const FILER = ['arter', 'karta', 'kustdata', 'utrustning', 'batar', 'varianter', 'bossar', 'naturatlas', 'natur', 'faglar'];      // laddas före spelets egna filer, i den här ordningen
+const FILER = ['arter', 'karta', 'kustdata', 'utrustning', 'spon', 'batar', 'varianter', 'bossar', 'naturatlas', 'natur', 'faglar'];      // laddas före spelets egna filer, i den här ordningen
 const POKALBONUS = .1;          // har man fångat alla arter i en värld är alla fiskar i alla världar värda så här mycket mer
 
 const hitta = id => LISTA.find(v => v.id === id), dok = typeof document !== 'undefined', lokal = typeof location !== 'undefined' && /^(localhost|127\.0\.0\.1)$/.test(location.hostname);

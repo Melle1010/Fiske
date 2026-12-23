@@ -1,47 +1,40 @@
-// PLATSHÅLLARE, byts ut (varldar/LASMIG.md). Spön och beten
+// Korallhavets spön och beten. Fälten är desamma som i Nordens utrustning.js. Talen kommer ur varldar/stege.json: node varldar/satt-priser.mjs korallhavet
+// Spönas 3D-modeller finns i spon.js och betenas i butik/beten-korallhavet.js. En rad per sak, i den ordning man köper dem.
 VARLD.lagg('korallhavet', {
- "spon": [
-  {
-   "id": "ko_spo1",
-   "namn": "Palmspöet",
-   "pris": 0,
-   "storlek": 1,
-   "sallsynt": 1,
-   "napp": 1,
-   "farg": "#c9a25a",
-   "text": "Ett enkelt spö att börja med."
-  },
-  {
-   "id": "ko_spo2",
-   "namn": "Nästa spö",
-   "pris": 400,
-   "storlek": 1.15,
-   "sallsynt": 1.1,
-   "napp": 0.92,
-   "farg": "#2a8f48",
-   "text": "Lite bättre."
-  }
- ],
- "beten": [
-  {
-   "id": "ko_bete1",
-   "namn": "Mask",
-   "pris": 0,
-   "sallsynt": 1,
-   "storlek": 1,
-   "napp": 1,
-   "farg": "#c96d6d",
-   "text": "En vanlig mask."
-  },
-  {
-   "id": "ko_bete2",
-   "namn": "Nästa bete",
-   "pris": 150,
-   "sallsynt": 1.04,
-   "storlek": 1.03,
-   "napp": 0.97,
-   "farg": "#f2c230",
-   "text": "Lite bättre."
-  }
- ]
+  spon: [
+    { id: 'ko_spo1', namn: 'Drivvedsspöet', pris: 0, storlek: 1, sallsynt: 1, napp: 1, farg: '#cfc6b8', text: 'En gren som havet har slipat. Sjöstjärnan följde med på köpet.' },
+    { id: 'ko_spo2', namn: 'Palmspöet', pris: 400, storlek: 1.1, sallsynt: 1.07, napp: .95, farg: '#5fae3a', text: 'Smalt som en ung palm, med krona och allt.' },
+    { id: 'ko_spo3', namn: 'Kokosspöet', pris: 940, storlek: 1.2, sallsynt: 1.15, napp: .9, farg: '#6a3e20', text: 'Rullen är en delad kokosnöt. Den luktar fortfarande gott.' },
+    { id: 'ko_spo4', namn: 'Snäckspöet', pris: 3300, storlek: 1.3, sallsynt: 1.25, napp: .86, farg: '#f0a58c', text: 'Lägg örat mot rullen, så hör du havet.' },
+    { id: 'ko_spo5', namn: 'Lagunspöet', pris: 11000, storlek: 1.4, sallsynt: 1.35, napp: .82, farg: '#17b8c2', text: 'Solens ljus dansar över det, precis som i lagunen.' },
+    { id: 'ko_spo6', namn: 'Clownfiskspöet', pris: 33000, storlek: 1.5, sallsynt: 1.47, napp: .79, farg: '#ff7416', text: 'Orange, vitt och svart. Gömmer sig gärna bland havsanemonerna.' },
+    { id: 'ko_spo7', namn: 'Korallspöet', pris: 61000, storlek: 1.6, sallsynt: 1.6, napp: .76, farg: '#ff5c6c', text: 'Små korallgrenar som ser ut att ha vuxit fast. De är gjorda av glas.' },
+    { id: 'ko_spo8', namn: 'Sköldpaddsspöet', pris: 110000, storlek: 1.77, sallsynt: 1.73, napp: .73, farg: '#e08a2a', text: 'Mönstret är målat, inte äkta. Sköldpaddan simmar hellre fritt.' },
+    { id: 'ko_spo9', namn: 'Hajtandsspöet', pris: 180000, storlek: 1.92, sallsynt: 1.9, napp: .71, fler: { max: 2, chans: .07 }, farg: '#5f7688', text: 'Biter tag och släpper inte. Någon gång får du två fiskar på en gång.' },
+    { id: 'ko_spo10', namn: 'Blåringsspöet', pris: 280000, storlek: 2.05, sallsynt: 2.1, napp: .68, fler: { max: 2, chans: .1 }, farg: '#e2b04a', text: 'Ringarna lyser blått, och armarna håller allt på plats.' },
+    { id: 'ko_spo11', namn: 'Skattspöet', pris: 490000, storlek: 2.22, sallsynt: 2.37, napp: .65, fler: { max: 3, chans: .12 }, farg: '#ffc53c', text: 'Hittat i en kista på havets botten. Ibland flera fiskar på en gång.' },
+    { id: 'ko_spo12', namn: 'Pärlemorsspöet', pris: 850000, storlek: 2.4, sallsynt: 2.67, napp: .63, fler: { max: 3, chans: .14 }, farg: '#7fc8c4', text: 'Skimrar i grönt och lila, med en äkta pärla i musslan.' },
+    { id: 'ko_spo13', namn: 'Vulkanspöet', pris: 1500000, storlek: 2.6, sallsynt: 3, napp: .6, fler: { max: 3, chans: .17 }, farg: '#ff7a1a', text: 'Glöder som berget under havet. Fiskarna dras till värmen.' },
+    { id: 'ko_spo14', namn: 'Tyfonspöet', pris: 2400000, storlek: 2.8, sallsynt: 3.4, napp: .57, fler: { max: 4, chans: .2 }, farg: '#2a63b8', text: 'En virvel av moln som drar med sig allt i sin väg.' },
+    { id: 'ko_spo15', namn: 'Lyktspöet', pris: 3900000, storlek: 3, sallsynt: 3.83, napp: .55, fler: { max: 4, chans: .23 }, farg: '#46cfe0', text: 'Lyser upp djupet, där de märkligaste fiskarna bor.' },
+    { id: 'ko_spo16', namn: 'Neptuns treudd', pris: 6700000, storlek: 3.2, sallsynt: 4.3, napp: .52, fler: { max: 5, chans: .26 }, farg: '#12a89c', text: 'Havsgudens eget spö. Med tur får du fem fiskar på en gång!' },
+  ],
+  beten: [
+    { id: 'ko_bete1', namn: 'Tigerräka', pris: 0, sallsynt: 1, storlek: 1, napp: 1, farg: '#7fa58f', text: 'Randig och pigg. Den här vill alla fiskar på revet ha.' },
+    { id: 'ko_bete2', namn: 'Eremitkräfta', pris: 150, sallsynt: 1.03, storlek: 1.02, napp: .98, farg: '#e0482a', text: 'Bär sitt hus på ryggen och tittar nyfiket ut.' },
+    { id: 'ko_bete3', namn: 'Mussla', pris: 400, sallsynt: 1.06, storlek: 1.04, napp: .96, farg: '#2b3a78', text: 'Öppnad och färdig att servera.' },
+    { id: 'ko_bete4', namn: 'Korallkrabba', pris: 1600, sallsynt: 1.09, storlek: 1.07, napp: .95, farg: '#e2382a', text: 'Röd med vita prickar. Kryper fram ur korallen.' },
+    { id: 'ko_bete5', namn: 'Sandål', pris: 5400, sallsynt: 1.12, storlek: 1.1, napp: .93, farg: '#4aa58a', text: 'Smala och blanka. Gräver ner sig om man inte passar på.' },
+    { id: 'ko_bete6', namn: 'Flygfisk', pris: 18000, sallsynt: 1.15, storlek: 1.12, napp: .92, farg: '#1c56b8', text: 'Breder ut vingarna och glider över ytan.' },
+    { id: 'ko_bete7', namn: 'Liten bläckfisk', pris: 29000, sallsynt: 1.19, storlek: 1.15, napp: .9, farg: '#f58a4a', text: 'Åtta armar som aldrig är stilla.' },
+    { id: 'ko_bete8', namn: 'Silverjigg', pris: 45000, sallsynt: 1.23, storlek: 1.17, napp: .89, farg: '#8fd0f4', text: 'Tung nog för djupet utanför revet. Blänker hela vägen ner.' },
+    { id: 'ko_bete9', namn: 'Revpopper', pris: 67000, sallsynt: 1.27, storlek: 1.2, napp: .87, farg: '#ff6f9e', text: 'Plaskar i ytan i alla revets färger.' },
+    { id: 'ko_bete10', namn: 'Clownfiskwobbler', pris: 130000, sallsynt: 1.32, storlek: 1.22, napp: .86, fler: .03, farg: '#ff7d1a', text: 'Vickar fram bland korallerna. Ibland nappar två fiskar samtidigt.' },
+    { id: 'ko_bete11', namn: 'Makrillwobbler', pris: 210000, sallsynt: 1.36, storlek: 1.25, napp: .84, fler: .03, farg: '#0f8f8a', text: 'Lång och snabb. Tonfiskarna kan inte låta bli.' },
+    { id: 'ko_bete12', namn: 'Trollingkjol', pris: 330000, sallsynt: 1.4, storlek: 1.28, napp: .83, fler: .04, farg: '#8a3ff0', text: 'Fladdrar bakom båten och lockar de riktigt stora.' },
+    { id: 'ko_bete13', namn: 'Pärlemorsdrag', pris: 600000, sallsynt: 1.46, storlek: 1.31, napp: .81, fler: .05, farg: '#e4d6ff', text: 'Räfflat som en kammussla, och skimrar i alla färger.' },
+    { id: 'ko_bete14', namn: 'Sjöhäst', pris: 1100000, sallsynt: 1.51, storlek: 1.34, napp: .8, fler: .06, farg: '#ffb62a', text: 'Gyllene och stilla. Fiskarna simmar ända fram för att titta.' },
+    { id: 'ko_bete15', namn: 'Lysmanet', pris: 1900000, sallsynt: 1.58, storlek: 1.37, napp: .78, fler: .07, farg: '#7a4ff0', text: 'Svävar i mörkret och lyser sakta.' },
+    { id: 'ko_bete16', namn: 'Neptuns pärla', pris: 3600000, sallsynt: 1.65, storlek: 1.4, napp: .76, fler: .08, farg: '#18c8ba', text: 'Havets finaste pärla, i ett grepp av guld. Det bästa betet i Korallhavet.' },
+  ],
 });

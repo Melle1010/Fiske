@@ -117,6 +117,30 @@ const DEL = {
     await H.slut();
   },
 
+  // ---------- inloggningarna: spelarnas konton ----------
+  async konton(bilder) {
+    const H = await borja_(bilder), { s, ga, till, text, svar, knapp, kort, bild, ja, fragan, S } = H, { pbkdf2Sync, randomBytes } = require('crypto'), hex = n => randomBytes(n).toString('hex'), nyckel = (losen, salt, varv) => pbkdf2Sync(losen, salt, varv, 32, 'sha256').toString('hex');
+    await ga('konton'); await text('Inga konton än'); await till('Gammelgäddan', 'Hantera'); await text('Spelaren har inte valt något lösenord än');
+    const ny = async (n, namn, losen, enhet, m) => { const salt = hex(16), meta = { id: ID(n), namn, level: 14, xp: 4700, pengar: 18450, fiskar: 167, arter: 3, tid: 22300, start: 1, ...m }; return { ...await S.konto({ gor: 'ny', namn, salt, varv: 100000, nyckel: nyckel(losen, salt, 100000), enhet, ver: 'v' + hex(8), meta, data: 'j{"a":1}' }), meta }; };
+    const in_ = async (namn, losen) => { const { salt, varv } = await S.konto({ gor: 'salt', namn }); return S.konto({ gor: 'in', namn, nyckel: nyckel(losen, salt, varv), enhet: 'Windows-dator, Edge' }); };
+    const a = await ny(1, 'Gammelgäddan', 'hemligt', 'iPhone, Safari'), c = await ny(4, 'Farfar Bo', 'abborre', 'Android-telefon, Chrome', { level: 22, pengar: 48200 }), i = await in_('gammelgäddan', 'hemligt'); assert(i.token); assert.strictEqual((await in_('Farfar Bo', 'fel')).fel, 'losenordet'); await S.konto({ gor: 'undan', token: i.token, meta: { ...a.meta, level: 12, pengar: 900 }, data: 'j{"b":2}' });
+    await ga('konton'); await s.click('#nu'); await text('2 konton'); await text('1 på flera enheter'); await text('skrev fel lösenord'); await text('Windows-dator, iPhone'); await bild('konton', { fullPage: true });
+    const L = await H.fraga({ gor: 'lage', visa: { konton: true, kopior: 1 } }); for (const n of [1, 4]) assert(!JSON.stringify(L).includes(ID(n)), 'det hemliga numret lämnar aldrig servern'); assert(!/"(las|eget|salt|nyckel|token|data)"/.test(JSON.stringify([L.konton, L.kopior])), 'inget hemligt följer med');
+    await s.fill('#kSok', 'farfar'); assert.strictEqual(await s.locator('.kontolista tbody tr').count(), 1); await s.fill('#kSok', '');
+    // ett nytt lösenord: spelets sätt att räkna ger samma nyckel, och det gamla slutar gälla
+    await s.locator('.kontolista button.vem', { hasText: 'Gammelgäddan' }).click(); await H.iRutan('Level 12, 900'); await H.iRutan('låg på Windows-dator'); await bild('konto'); await s.click('#kNyttLosen'); assert.match(await s.inputValue('#kLosen'), /^[a-zåäö]+\d\d$/); await s.fill('#kLosen', 'abc'); await knapp('Sätt lösenordet').click(); await svar('minst 4 tecken'); await s.fill('#kLosen', 'Ålen är 7'); await knapp('Sätt lösenordet').click(); await s.waitForSelector('#kNytt'); assert.strictEqual(await s.textContent('#kNytt'), 'Ålen är 7'); await bild('nytt-losen'); await knapp('Klar').click();
+    assert.strictEqual((await in_('Gammelgäddan', 'hemligt')).fel, 'losenordet'); assert((await in_('Gammelgäddan', 'Ålen är 7')).token); assert(!JSON.stringify(H.fragor).includes('Ålen är 7'), 'lösenordet lämnar aldrig sidan');
+    // lägg tillbaka en kopia, och det går att ångra
+    await knapp('Lägg tillbaka').click(); await fragan('level 12'); await ja('Lägg tillbaka'); await svar('Kopian är tillbaka'); await H.iRutan('Level 14, 18'); { const l = await S.konto({ gor: 'las', token: i.token, ver: [a.ver] }); assert.deepStrictEqual([l.data, l.tvang], ['j{"b":2}', 1]); }
+    await knapp('Logga ut överallt').click(); await fragan('Inget i spelet försvinner'); await ja('Logga ut'); await svar('utloggat överallt'); await H.iRutan('Ingen är inloggad'); assert.strictEqual((await S.konto({ gor: 'las', token: i.token, ver: [] })).fel, 'utloggad'); await s.keyboard.press('Escape');
+    // spelarens egen sida, ett namn som är upptaget, och borttaget konto
+    await till('Gammelgäddan', 'Hantera'); await knapp('Öppna', kort('Inloggning')).click(); await H.iRutan('Säkerhetskopior'); await s.keyboard.press('Escape'); await s.fill('#sNamn', 'farfar bo'); await knapp('Byt').click(); await svar('En annan spelare har redan det namnet');
+    await till('Farfar Bo', 'Hantera'); await knapp('Öppna', kort('Inloggning')).click(); await knapp('Ta bort kontot').click(); await fragan('Spelet på spelarens egen telefon är kvar'); await ja('Ta bort kontot'); await svar('Kontot är borttaget'); await text('Spelaren har inte valt något lösenord än'); assert.strictEqual((await S.konto({ gor: 'las', token: c.token, ver: [] })).fel, 'utloggad');
+    // loggen
+    H.eva.ws.send(JSON.stringify({ dagbok: [[Date.now(), 'konto', ['in', 'Windows-dator, Edge'], 18450, 3, 1, 11500, 13000]] })); await ga('logg'); await text('Loggade in på Windows-dator, Edge'); await text('Tog bort kontot Farfar Bo');
+    await H.slut();
+  },
+
   // ---------- bottarna ----------
   async bottar(bilder) {
     const H = await borja_(bilder), { s, ga, text, svar, knapp, kort, rad, falt, bild, ja, uppg, fraga } = H, NR = String(Date.now() % 1e4), spara = () => s.click('#bSpara');
@@ -239,7 +263,7 @@ const DEL = {
     // Uppdatera själv går att stänga av
     await H.satt('live', false); await vanta(600); const a1 = H.anrop; await vanta(6000); assert.strictEqual(H.anrop, a1, 'hämtar inget när det är avstängt'); await H.satt('live', true); for (let i = 0; i < 40 && H.anrop === a1; i++) await vanta(100); assert(H.anrop > a1);
     const l = await H.fraga({ gor: 'nyttevent', id: 'eprov0000001', event: [{ event: 'extratur', procent: 50, minuter: 60, visa: true }] }), nr = l.spelare.find(p => p.namn === 'Gammelgäddan').nr, bott = l.bottar.find(b => b.inne).id;
-    const SIDOR = ['oversikt', 'spelare', ...['', '-fiskar', '-arter', '-logg', '-karta', '-hantera'].map(f => 'spelare-' + nr + f), 'event', 'karta', 'bottar', 'bott-' + bott, 'nybott', 'statistik', 'logg'], GE = ['pengar', 'level', 'utrustning', 'omrade', 'fisk', 'haj', 'saga', 'event', 'stil', 'handlare', 'tom'];
+    const SIDOR = ['oversikt', 'spelare', ...['', '-fiskar', '-arter', '-logg', '-karta', '-hantera'].map(f => 'spelare-' + nr + f), 'event', 'karta', 'bottar', 'bott-' + bott, 'nybott', 'statistik', 'logg', 'konton'], GE = ['pengar', 'level', 'utrustning', 'omrade', 'fisk', 'haj', 'saga', 'event', 'stil', 'handlare', 'tom'];
     const prova = async (namn, o) => { const m = await H.oppna({ deviceScaleFactor: 1, ...o }); await m.waitForSelector('.sida');
       const kolla = async h => { const f = await m.evaluate(() => { const w = document.documentElement.clientWidth, u = []; if (document.documentElement.scrollWidth > w) u.push('sidan är ' + document.documentElement.scrollWidth); for (const e of document.querySelectorAll('.innehall *,dialog[open],dialog[open] *,#flikar *,#topp *')) { if (!e.offsetParent && e.tagName !== 'DIALOG') continue; const r = e.getBoundingClientRect(); if (!r.width || r.right <= w + 1) continue; let p = e.parentElement; while (p && getComputedStyle(p).overflowX === 'visible') p = p.parentElement; if (!p) u.push(`${e.tagName}.${e.className}: ${Math.round(r.right)}`); }
           // texten på en knapp ska rymmas i den

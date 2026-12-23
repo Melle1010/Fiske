@@ -9,6 +9,7 @@ kvar på GitHub Pages.
 - `src/film.js`: räknar ut bottarna några minuter i förväg, så att servern får sova. Se Filmen nedan.
 - `src/namn.js`: städar namnen som spelarna har valt. Fula ord, telefonnummer och tomma namn blir "Fiskare" för andra spelare.
   Nya ord läggs till i `DELAR` (stoppas överallt i namnet) eller `ORD` (stoppas bara som eget ord).
+- `src/konton.js`: inloggningen och de sparade spelen, se Kontona nedan. `../prototyp/konto.js` är spelets del.
 - `src/register.js`: registret över spelare och gåvorna till dem, se Dashboarden nedan. `../prototyp/gavor.js` är spelets del.
 - `src/bottar.js`: hur bottarna åker och fiskar, se nedan. `src/botterna.js`: vilka de är, femton i varje värld. `src/rutter.js`: deras fiskeplatser och rutter, skapad av `verktyg/rutter.mjs`.
 - `src/platser.js`: guld- och diamantplatserna, se nedan. `src/platsdata.js`: stränderna där de kan dyka upp, skapad av
@@ -26,7 +27,9 @@ kvar på GitHub Pages.
   De fyra senaste gäller Norden, eller en annan värld med `--varld amazonas`. Är kartan där en platshållare säger de det och slutar.
   `varldtest.mjs`: att varje värld är sin egen server, att bottarna bara finns där någon är och att allt som var sparat före världarna finns kvar
   (`gammalt-lage.json` är sparat av den gamla servern). Kör hela servern i node med en låtsasklocka (`verktyg/lokalt.mjs`), både vaken och när den somnar
-  och glömmer mellan varje händelse. `node varldtest.mjs ws://127.0.0.1:8787/v1` gör samma sak mot `npx wrangler dev`.
+  och glömmer mellan varje händelse.
+  `kontotest.mjs`: kontona, att inget sparat spel skrivs över eller försvinner, och att dashboarden aldrig får veta något hemligt.
+  `node varldtest.mjs ws://127.0.0.1:8787/v1` gör samma sak mot `npx wrangler dev`.
 
 ## Prova på den egna datorn
 
@@ -35,6 +38,25 @@ kvar på GitHub Pages.
 3. Öppna `http://localhost:8080/index.html?server=ws://localhost:8787/v1` i två fönster. Utan `?server=` ansluter spelet inte lokalt.
 
 `npx wrangler dev` startar om när något i `src/` ändras. Ska verktygen köras samtidigt: kör servern på en kopia av mappen.
+
+## Kontona
+
+Första gången man öppnar spelet väljer man ett namn och ett lösenord (Melvin 2026-12-23). Den som redan har ett sparat spel får sitt namn ifyllt. På en annan telefon eller dator
+loggar man in med samma namn och lösenord, och då kommer spelet dit. Kontona ligger i ett eget Durable Object (`Konton`, objektet `alla`), skilt från världarna: går det ena
+sönder fungerar det andra. Spelet frågar med vanliga anrop, `POST /konto`, inte genom anslutningen till världen.
+
+- **Lösenordet lämnar aldrig enheten.** Spelet räknar om det till en nyckel (PBKDF2, 600 000 varv, eget salt), och här sparas bara en kontrollsumma av nyckeln med ytterligare ett salt. Ingen
+  kan läsa det, inte heller Melvin. Har någon glömt sitt sätter han ett nytt i dashboarden, som räknar likadant (`dashboard/sida/konton.js`). Varje inloggad enhet har en egen slumpad nyckel.
+  Efter 10 fel i rad får man vänta en kvart, efter 20 en timme och efter 50 ett dygn.
+- **Inget sparat spel får försvinna.** Spelet i webbläsaren gäller alltid medan man spelar. Varje uppladdning har ett nummer (`ver`) och säger vilket den bygger på (`fran`). Bygger den på något annat
+  än det som ligger här säger servern nej, och då hämtar spelet det nya eller låter spelaren välja. Bara enheten som senast öppnade spelet får ladda upp. Det bortvalda spelet läggs undan både
+  på servern och i webbläsaren (`-undan` och `-enhet` i `../prototyp/sparning.js`).
+- **Säkerhetskopior:** en om dagen i sju dagar, och de tio senaste gångerna något byttes ut. De går att lägga tillbaka i dashboarden, och det går också att ångra.
+- Går servern inte att nå syns ingen ruta. Man spelar som vanligt, och det laddas upp sedan. Laddar spelet om sig självt mitt i (`uppdatering.js`) väntar rutan till nästa gång man kommer in.
+- Loggar man in där någon annan har ett spel utan konto kommer det spelet tillbaka när man loggar ut.
+- Ger Melvin en spelare ett nytt namn byts också namnet man loggar in med. Ett konto som ingen har använt på två år tas bort.
+- Test: `node server/kontotest.mjs`, och `node test/konto.js` som provar allt i en riktig webbläsare med flera enheter. `verktyg/kontoserver.mjs` kör kontona i node.
+- Kostnad: en rad per uppladdning, som mest var 25:e sekund medan man fiskar (var 6:e vid köp och liknande), ungefär 140 rader per speltimme.
 
 ## Världarna
 

@@ -5,7 +5,7 @@ const spelnamn = nr => kandSpelare(nr).namn || 'Nr ' + nr;
 // det spelaren har i en värld. I andra världar än den hen är i är det som det var när hen åkte därifrån. null = har inte varit där
 const iVarlden = (d, v) => !d ? null : v === dV(d) ? d : (d.andraVarldar || []).find(x => x.varld === v) || null;
 const varitI = d => VARLDSID.filter(v => iVarlden(d, v)), spelarensVarldar = d => VARLDSID.filter(v => iVarlden(d, v) || varldarna().some(x => x.id === v)).map(v => ({ id: v, namn: W[v].namn }));
-const fleraFor = d => !!(lage.varldar && d) && spelarensVarldar(d).length > 1, forstaI = v => ({ bat: W[v].bat[0][0], spo: W[v].spo[0][0], bete: W[v].bete[0][0], omr: [W[v].omr[0][0]], hinkN: 0, akv: [] });
+const fleraFor = d => !!(lage.varldar && d) && spelarensVarldar(d).length > 1, forstaI = v => ({ bat: W[v].bat[0][0], spo: W[v].spo[0][0], bete: W[v].bete[0][0], omr: [W[v].omr[0][0]], hinkN: 0, akv: [], handlare: [0, 0, 0] });
 const RARITET = { v: 'Vanlig', o: 'Ovanlig', s: 'Sällsynt', m: 'Mycket sällsynt', l: 'Legendarisk' };
 const gavoknapp = (nr, text, gava, klar, egen) => gorknapp(text, () => { const g = typeof gava === 'function' ? gava() : gava; return g && { gor: 'ge', nr: [nr], id: slumpid('g'), gava: g }; }, klar, null, egen);
 
@@ -84,8 +84,11 @@ function ge(nummer_, steg = '', varld) {
       return { el: el('div', {}, falt('Vad som ska låsas upp', 'gBs', s, A('Lås upp', () => ({ typ: 'batsak', sak: listan(s).value }), { stil: 'prim' }), { hjalp: 'Spelaren väljer själv vad som ska sitta på båten.' }), d && d.stil !== undefined && gra(`Nu: ${stiltext(d.stil)}. ${(d.batupp || []).length} av ${LASTA.length} saker upplåsta.`)), rita() {} };
     },
     handlare() {
-      const d = d0(), nu = d && d.handlare ? d.handlare[0] : -1;
-      return { el: el('div', {}, el('div', { class: 'sakrader' }, SPEL.handlare.map((x, i) => el('div', { class: 'sakrad' + (i === nu ? ' har' : '') }, el('span', { class: 'rund' }, String(i)), el('span', { class: 'vad' }, el('b', {}, x[0]), el('small', {}, i === nu ? 'Nivån just nu' : x[1] ? `Från ${tal(x[1])} poäng` : 'Från början')), i !== nu && A('Sätt', () => ({ typ: 'handlare', till: i }), { stil: 'prim liten', titel: `Sätt nivå ${i}, ${x[0]}` })))), gra('Höjs den ser spelaren animationen vid nästa byte.')), rita() {} };
+      const plats = el('div', { class: 'sakrader' }); let sagt;      // han har en egen nivå i varje värld
+      return { el: el('div', {}, plats, gra('Höjs den ser spelaren animationen vid nästa byte.')), rita() {
+        const h = d0() && har(), nu = h && h.handlare ? h.handlare[0] : -1; if (sagt === (sagt = V() + nu)) return;
+        byt(plats, ...SPEL.handlare.map((x, i) => el('div', { class: 'sakrad' + (i === nu ? ' har' : '') }, el('span', { class: 'rund' }, String(i)), el('span', { class: 'vad' }, el('b', {}, x[0]), el('small', {}, i === nu ? 'Nivån just nu' : x[1] ? `Från ${tal(x[1])} poäng` : 'Från början')), i !== nu && G('Sätt', () => ({ typ: 'handlare', till: i }), { stil: 'prim liten', titel: `Sätt nivå ${i}, ${x[0]}` }))));
+      } };
     },
     biljett() { return { el: el('div', {}, el('div', { class: 'sakrader' }, varldarna().filter(v => v.id !== 'norden').map(v => el('div', { class: 'sakrad' }, el('span', { class: 'rund' }, ik('skepp')), el('span', { class: 'vad' }, el('b', {}, v.namn), el('small', {}, 'Får åka dit gratis med skeppet')), A('Ge', () => ({ typ: 'biljett', till: v.id }), { stil: 'prim liten', titel: 'Ge biljett till ' + v.namn }))))), rita() {} }; },
     tom() {

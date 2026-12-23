@@ -16,11 +16,11 @@ const hash = n => { const s = sin(n * 127.1) * 43758.5453; return s - floor(s); 
 
 // ---------------- formen ----------------
 // Varje fall har strömlinjer. linje(q) ger punkterna för q = 0 till 1 tvärs över: [där strömmen börjar, kant, fot, (kant, fot ...), där skummet är slut].
-// vatten(q, x, y) = hur långt innanför vattnets kant punkten är (minus = klippa), utöver sidorna. fart: strömmens, i fallet och ute i sjön, i världsenheter per sekund.
+// oar = stenar och öar i fallet, fast = land som sticker ut i sjön ovanför och murar = klippan mitt emot (ovaler: x, y, halva bredden, halva längden, vridning, för murar i stället höjd i meter). fart: strömmens, i fallet och ute i sjön, i världsenheter per sekund.
 const bage = (cx, cy, rx, ry, v) => [cx + cos(v) * rx, cy + sin(v) * ry];
 const oval = (x, y, a, b, rx, ry, v = 0) => { const c = cos(v), n = sin(v), p = (x - a) * c + (y - b) * n, q = (y - b) * c - (x - a) * n, r = hypot(p / rx, q / ry); return (r - 1) * min(rx, ry); };      // hur långt utanför en oval
 const FORMER = {
-  // tre: fallet i 3D-vyn. hojd = hur högt varje kant ligger och kast = hur långt ut vattnet faller (meter), flank = hur klippan fortsätter åt sidorna (världsenheter från kanten), sten, mark och mossa = färgerna
+  // tre: fallet i 3D-vyn. hojd = hur högt varje kant ligger, ojamn = hur mycket kanten går upp och ner och kast = hur långt ut vattnet faller (meter), flank = hur klippan fortsätter åt sidorna (världsenheter från kanten), sten, mark och mossa = färgerna
   // Niagara: en hästsko. Vattnet kommer söderifrån och faller in mot mitten från tre håll
   nordamerika: {
     linje: q => {
@@ -28,7 +28,7 @@ const FORMER = {
       return [[mix(31200, 31820, q), 10660 - 60 * sin(q * PI)], k, f, [mix(31320, 31840, q) + (brus(q * 5) - .5) * 60, 9560 + 120 * sin(q * PI)]];
     },
     langd: 860, hall: 1, kolumner: 60, fart: [75, 200, 60], skum: 330, ut: [0, -1], farg: [.27, .54, .55], dimma: { a: [31500, 10110], b: [31640, 10110], r: 250 }, bage: [31510, 10040, 215],
-    tre: { hojd: [7.6], kast: 1.7, flank: [[[-120, -70], [-240, -210], [-320, -420], [-380, -700]], [[120, -100], [240, -260], [410, -410], [640, -520]]], sten: [.56, .52, .455], mark: [.56, .53, .48], mossa: .35 },
+    tre: { hojd: [7.6], ojamn: .35, kast: 1.7, flank: [[[-120, -70], [-240, -210], [-320, -420], [-380, -700]], [[120, -100], [240, -260], [410, -410], [640, -520]]], sten: [.56, .52, .455], mark: [.56, .53, .48], mossa: .35 },
   },
   // Forsarna: en å som hoppar ner för tre trappsteg mellan stenarna
   amazonas: {
@@ -36,9 +36,9 @@ const FORMER = {
       const s = q - .5, j = i => (brus(q * 4 + i * 17) - .5) * 64, P = (x, y, w, i, b = 22, v = .9) => { const c = cos(v), n = sin(v), f = j(i) - b * cos(s * PI); return [x + s * w * n + f * c, y - s * w * c + f * n]; };      // v = åt vilket håll vattnet rinner
       return [P(4215, 10170, 300, 9), P(4336, 10334, 200, 1), P(4380, 10388, 206, 1), P(4428, 10446, 250, 2, -26, 1), P(4470, 10510, 262, 2, -26, 1), P(4520, 10560, 330, 3, 16, 1.22), P(4552, 10640, 350, 3, 16, 1.22), P(4680, 10940, 470, 8, 16, 1.2)];
     },
-    vatten: (q, x, y) => min(oval(x, y, 4418, 10398, 30, 22, .9), oval(x, y, 4452, 10596, 34, 22, -.4), oval(x, y, 4590, 10530, 32, 26, .3)),
+    oar: [[4418, 10398, 30, 22, .9], [4452, 10596, 34, 22, -.4], [4590, 10530, 32, 26, .3]],
     langd: 300, hall: -1, kolumner: 34, fart: [75, 165, 50], skum: 190, ut: [.35, .93], farg: [.23, .42, .40], dimma: { a: [4440, 10640], b: [4640, 10600], r: 150 }, bage: [4500, 10540, 135],
-    tre: { hojd: [5.1, 3.4, 1.8], kast: .8, flank: [[[-130, 60], [-260, 170], [-360, 330], [-420, 480]], [[140, -40], [300, -40], [460, 0], [640, 60]]], sten: [.42, .385, .335], mark: [.53, .45, .34], mossa: .9 },
+    tre: { hojd: [5.1, 3.4, 1.8], ojamn: .75, kast: .8, flank: [[[-130, 60], [-260, 170], [-360, 330], [-420, 480]], [[140, -40], [300, -40], [460, 0], [640, 60]]], sten: [.42, .385, .335], mark: [.53, .45, .34], mossa: .9 },
   },
   // Victoriafallen: en lång, tunn ridå av vatten som faller ner i en trång klyfta. Öar på kanten delar den, och ur klyftan rinner vattnet genom några glipor i klippan mitt emot
   afrika: {
@@ -46,20 +46,21 @@ const FORMER = {
       const y = mix(22560, 24230, q), j = (brus(q * 26 + 1) - .5) * 44 + (brus(q * 9 + 9) - .5) * 84;
       return [[26690, y], [27034 + j, y], [27150 + j * .6, y], [27560, y + (brus(q * 6) - .5) * 90]];
     },
-    vatten: (q, x, y) => min(oval(x, y, 27014, 22960, 80, 46, .1), oval(x, y, 27004, 23650, 88, 60, -.1), oval(x, y, 26846, 23290, 150, 44),
-      ...[[22600, 230], [23150, 190], [23590, 170], [24070, 190]].map(([b, h]) => oval(x, y, 27268, b, 44, h))),
+    oar: [[27014, 22960, 80, 46, .1], [27004, 23650, 88, 60, -.1]], fast: [[26846, 23290, 150, 44]], murar: [[27268, 22600, 40, 200, 1.0], [27268, 23150, 46, 165, 1.3], [27268, 23590, 42, 145, 1.1], [27268, 24070, 44, 165, 1.2]],
     langd: 1670, hall: 1, kolumner: 120, fart: [60, 180, 45], skum: 100, ut: [1, .1], farg: [.36, .43, .31], dimma: { a: [27190, 22700], b: [27190, 24040], r: 170 }, bage: [27040, 23420, 250],
-    tre: { hojd: [8.2], kast: 1.5, flank: [[[10, -200], [60, -450], [110, -800]], [[10, 200], [70, 450], [130, 800]]], sten: [.42, .315, .255], mark: [.52, .31, .19], mossa: .3, murar: [[27268, 22600, 40, 200, 1.0], [27268, 23150, 46, 165, 1.3], [27268, 23590, 42, 145, 1.1], [27268, 24070, 44, 165, 1.2]] },
+    tre: { hojd: [8.2], ojamn: .5, kast: 1.5, flank: [[[10, -200], [60, -450], [110, -800]], [[10, 200], [70, 450], [130, 800]]], sten: [.36, .285, .24], mark: [.52, .31, .19], mossa: .3 },
   },
 };
 const F = FORMER[window.VARLD.id]; if (!F) return;
+const utanfor = lista => { const L = lista.filter(Boolean).flat(); return (x, y) => L.reduce((m, o) => min(m, oval(x, y, ...o)), 1e3); };      // hur långt utanför de här ovalerna en punkt är
+const vatten = utanfor([F.oar, F.fast, F.murar && F.murar.map(([x, y, a, b]) => [x, y, a, b * 1.12])]), sjon = utanfor([F.fast]);
 
 // raderna i rutnätet: [hur långt på väg från en punkt till nästa]. steg: från en trappas fot till nästa kant, där mönstret börjar om i mitten
 const RAD = { strom: [0, .12, .25, .38, .5, .62, .72, .81, .88, .94, .98, 1], steg: [0, .1, .2, .3, .4, .499, .5, .6, .7, .8, .9, 1], fall: [0, .07, .18, .34, .5, .66, .82, .93, 1], ut: [0, .03, .07, .12, .18, .26, .35, .45, .56, .68, .8, .9, 1] };
 const UTANFOR = 60;      // så långt utanför vattnets sidor går rutnätet, så att stranden kan slingra sig
 let nat = null;
 function vaven() {      // hörnen: x, y, u (längs kanten), tau, g (0 = kanten, 1 = foten), m (hur långt innanför vattnets kant), k (skum)
-  const N = F.kolumner, L = [...Array(N + 1)].map((_, i) => F.linje(i / N)), D = L[0].length, v = [], idx = [], tau = L.map(() => 0), typer = L[0].slice(1).map((_, d) => d % 2 ? 'fall' : !d ? 'strom' : d === D - 2 ? 'ut' : 'steg'); let n0 = 0, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  const N = F.kolumner, L = [...Array(N + 1)].map((_, i) => F.linje(i / N)), D = L[0].length, v = [], djup = [], idx = [], tau = L.map(() => 0), typer = L[0].slice(1).map((_, d) => d % 2 ? 'fall' : !d ? 'strom' : d === D - 2 ? 'ut' : 'steg'); let n0 = 0, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
   const alla = typer.map((typ, d) => RAD[typ].map(f => L.map(l => {      // en mjuk kurva genom punkterna: rakt i fallet, och strömmen svänger mot kanten
     const a = l[d], b = l[d + 1]; if (typ === 'fall') return [mix(a[0], b[0], f), mix(a[1], b[1], f)]; const sist = typ === 'ut';
     const h = riktn(a, b), ta = d ? riktn(l[d - 1], a) : h, B = sist ? h : riktn(b, l[d + 2]), A = sist ? [ta[0] * .3 + h[0] * .7, ta[1] * .3 + h[1] * .7] : ta, k = hypot(b[0] - a[0], b[1] - a[1]) * (sist ? .5 : .8), f2 = f * f, f3 = f2 * f, h1 = 2 * f3 - 3 * f2 + 1, h2 = f3 - 2 * f2 + f, h4 = f3 - f2;
@@ -77,13 +78,13 @@ function vaven() {      // hörnen: x, y, u (längs kanten), tau, g (0 = kanten,
         const i = klamp(j, 0, N), langt = j === i ? 0 : smala[j < 0 ? 0 : 1].reduce((l, [q, k]) => min(l, hypot(P[i][0] - q[0], P[i][1] - q[1]) * k), UTANFOR), ute = (j - i) * langt, [tx, ty] = hall(r, i), x = P[i][0] - ty * ute * F.hall, y = P[i][1] + tx * ute * F.hall, l = L[i], kvar = hypot(x - l[d + 1][0], y - l[d + 1][1]), gatt = hypot(x - l[d][0], y - l[d][1]);
         const g = typ === 'fall' ? max(f, .001) : sist ? 1 + gatt / F.skum : d ? f < .5 ? 1 + 3 * f : -kvar / 60 : -kvar / 200;
         const k = typ === 'fall' ? 1 : sist ? exp(-gatt / F.skum * 1.3) * (1 - sstep(.75, 1, f)) : d ? .66 : sstep(0, .35, f) * mix(.14, .60, exp(-kvar / 120));
-        v.push(x, y, i / N * F.langd + ute, tau[i], g, min(j === i ? tillSidan(x, y) : -langt, F.vatten ? F.vatten(i / N, x, y) : 1e3), k); x0 = min(x0, x); x1 = max(x1, x); y0 = min(y0, y); y1 = max(y1, y);
+        v.push(x, y, i / N * F.langd + ute, tau[i], g, min(j === i ? tillSidan(x, y) : -langt, vatten(x, y)), k); if (j === i && k > .03) djup.push(x, y, min(tillSidan(x, y), sjon(x, y))); x0 = min(x0, x); x1 = max(x1, x); y0 = min(y0, y); y1 = max(y1, y);
       }
       if (r && !(typ === 'steg' && f === .5)) for (let i = 0; i < N + 2; i++) { const a = n0 + (r - 1) * (N + 3) + i, b = a + N + 3; idx.push(a, b, a + 1, a + 1, b, b + 1); }
     });
     n0 += R.length * (N + 3);
   });
-  return nat = { v: new Float32Array(v), i: new Uint16Array(idx), n: idx.length, ruta: [x0, y0, x1, y1] };
+  return nat = { djup, v: new Float32Array(v), i: new Uint16Array(idx), n: idx.length, ruta: [x0, y0, x1, y1] };
 }
 const riktn = (a, b) => { const l = hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
 
@@ -228,12 +229,17 @@ const nedanfor = b => { const l = F.linje(.5), n = l.length, x = (l[n - 3][0] + 
 let rutor = null;
 window.FALLDJUP = (x, y) => {
   if (!nat) vaven(); const [x0, y0, x1, y1] = nat.ruta; if (x < x0 || x > x1 || y < y0 || y > y1) return -1e3;
-  if (!rutor) { rutor = new Map(); for (let i = 0; i < nat.v.length; i += 7) { const m = nat.v[i + 5]; if (m < 12 || nat.v[i + 6] < .03) continue; const k = floor(nat.v[i] / 50) * 1e4 + floor(nat.v[i + 1] / 50); rutor.set(k, max(rutor.get(k) || 0, m)); } }
+  if (!rutor) { rutor = new Map(); for (let i = 0; i < nat.djup.length; i += 3) { const m = nat.djup[i + 2]; if (m < 12) continue; const k = floor(nat.djup[i] / 50) * 1e4 + floor(nat.djup[i + 1] / 50); rutor.set(k, max(rutor.get(k) || 0, m)); } }
   const m = rutor.get(floor(x / 50) * 1e4 + floor(y / 50)); return m ? .25 + min(m, 60) * .012 : -1e3;
 };
 const RYMD = (x, y, z) => { const i = floor(x), j = floor(y), k = floor(z), f = x - i, g = y - j, h = z - k, s = q => q * q * (3 - 2 * q), H = (a, b, c) => hash((i + a) * 1.7 + (j + b) * 31.3 + (k + c) * 77.9), F2 = c => mix(mix(H(0, 0, c), H(1, 0, c), s(f)), mix(H(0, 1, c), H(1, 1, c), s(f)), s(g)); return mix(F2(0), F2(1), s(h)); };      // slump i tre led
 
+const klumpen = (v, extra, idx, U) => (X, Y, rx, ry, h, fro, vrid = 0) => {      // ett stenblock: mitten och storleken i världsenheter, höjden i meter
+  const n0 = v.length / 3, A = klamp(floor((rx + ry) * .3), 14, 44), B = 8, c = cos(vrid), n = sin(vrid);
+  for (let j = 0; j <= B; j++) for (let i = 0; i < A; i++) { const a = i / A * PI * 2, b = j / B * PI * .5, p = cos(a), q = sin(a), kub = (abs(p) ** 3 + abs(q) ** 3) ** (-1 / 3), k = (1 + (RYMD(p * 1.4 + fro, b * 1.6, q * 1.4) - .5) * .5 + (hash(floor(a * 1.9 + b + fro) + floor(b * 3.2) * 17 + fro) - .5) * .30) * cos(b) ** .5 * kub, x = p * rx * k * U, z = q * ry * k * U; v.push(X * U + x * c - z * n, sin(b) * h * (1 + (RYMD(p * 2.2 * cos(b) + fro, 3, q * 2.2 * cos(b) + X) - .5) * 1.1) - .2, Y * U + x * n + z * c); extra.push(1, mix(.65, 1, j / B)); if (j) { const p0 = n0 + (j - 1) * A + i, q0 = n0 + (j - 1) * A + (i + 1) % A; idx.push(p0, p0 + A, q0, q0, p0 + A, q0 + A); } }
+};
 // klippan: kolumner tvärs över fallet och en bit åt sidorna, där den sjunker ner i marken, och rader från platån bakom kanten, ner för branten och ut under vattnet
+const niva = (s, q) => F.tre.hojd[s] === undefined ? 0 : F.tre.hojd[s] + (brus(q * F.langd * .009 + s * 9 + 2) - .5) * F.tre.ojamn;      // kantens höjd längs fallet
 function berget(U) {
   const T = F.tre, N = F.kolumner, S = T.hojd.length, SLUT = 17, UT = [.3, .7, ...Array.from({ length: 26 }, (_, i) => 1.15 + i * .55 + i * i * .0025), SLUT + .6], kol = [...[...UT].reverse().map(e => ({ q: 0, e, i: 0 })), ...Array.from({ length: N + 1 }, (_, i) => ({ q: i / N, e: 0, i: i / N < .5 ? 0 : 1 })), ...UT.map(e => ({ q: 1, e, i: 1 }))];
   const v = [], extra = [], idx = [], bredd = kol.length; let rader = 0;
@@ -243,29 +249,32 @@ function berget(U) {
     const { p, h: g } = langs(T.flank[c.i], c.e), fram = [g[1], -g[0]], t = fram[0] * F.ut[0] + fram[1] * F.ut[1] < 0 ? -1 : 1, k = sstep(0, 3, c.e), r = riktn([0, 0], [mix(h[0], fram[0] * t, k), mix(h[1], fram[1] * t, k)]); return { x: (a[0] + p[0]) * U, z: (a[1] + p[1]) * U, h: r };
   };
   const rad = f => { kol.forEach((c, i) => { const [x, y, z, vat, mork] = f(c, i); v.push(x, y, z); extra.push(vat, mork); }); if (rader++) for (let i = 0; i < bredd - 1; i++) { const a = (rader - 2) * bredd + i, b = a + bredd; idx.push(a, b, a + 1, a + 1, b, b + 1); } };
-  const kant = kol.map(c => { const l = F.linje(c.q); return c.e ? 0 : F.vatten ? sstep(24, -20, F.vatten(c.q, l[1][0], l[1][1])) : 0; });      // öarna på kanten står ut ur vattnet
   const lang = kol.map(c => (c.i ? 1 : -1) * c.e + c.q * F.langd * U), block = (A, y, n) => hash(floor(A * n + brus(y * .8 + 5) * .9) * 7 + floor(y * n * 1.1 + brus(A * .45) * 1.6 + hash(floor(A * n)) * .8) * 131) - .5;      // avstånd längs klippan, och kantiga block som sticker ut olika mycket
   for (let s = 0; s < S; s++) {
-    const P = kol.map(c => punkt(c, s)), Z = T.hojd[s], Z2 = s < S - 1 ? T.hojd[s + 1] : 0, bred = min(1, Z / 5), ner = c => { const n = sstep(.12, 1, c.e / SLUT + (brus(c.e * .5 + c.i * 17) - .5) * .22 * sstep(0, 4, c.e) * sstep(SLUT, SLUT - 3, c.e)); return mix(n, floor(n * 5 + .5) / 5, .65); };      // i avsatser
-    const topp = kol.map((c, i) => mix(Z + (c.e ? .20 + (.35 + .45 * brus(c.e * .45 + c.i * 31)) * sstep(0, 1.2, c.e) + (hash(floor(c.e * .55) + s * 7 + c.i * 40) - .5) * 1.7 * bred * sstep(.6, 2, c.e) : -.12 + kant[i] * (.75 + .5 * brus(lang[i] * 1.3))), -.8, ner(c)));
+    const P = kol.map(c => punkt(c, s)), Z = T.hojd[s], Z2 = s < S - 1 ? T.hojd[s + 1] : 0, kant = kol.map(c => { const l = F.linje(c.q)[1 + 2 * s]; return c.e ? 0 : sstep(14, -8, vatten(l[0], l[1])); }),      // öarna på kanten står ut ur vattnet
+      bred = min(1, Z / 5), ner = c => { const n = sstep(.12, 1, c.e / SLUT + (brus(c.e * .5 + c.i * 17) - .5) * .22 * sstep(0, 4, c.e) * sstep(SLUT, SLUT - 3, c.e)); return mix(n, floor(n * 5 + .5) / 5, .65); };      // i avsatser
+    const topp = kol.map((c, i) => mix(niva(s, c.q) + (c.e ? .20 + (.35 + .45 * brus(c.e * .45 + c.i * 31)) * sstep(0, 1.2, c.e) + (hash(floor(c.e * .55) + s * 7 + c.i * 40) - .5) * 1.7 * bred * sstep(.6, 2, c.e) : -.12 + kant[i] * (.35 + 1.1 * hash(floor(lang[i] * 1.1) + 4))), -.8, ner(c)));
     const vat = c => 1 - sstep(.3, 3.2, c.e);
     if (!s) for (const [b, h] of [[15, -1], [10, .7], [5.5, .97], [2.6, 1.02], [1, 1.03], [.35, 1]]) rad((c, i) => { const { x, z, h: g } = P[i], y = h < 0 ? -.8 : topp[i] * (c.e ? h : min(h, 1)) + (c.e ? (RYMD(x * .5 + b, z * .5, 3) - .4) * .7 * sstep(0, 3, c.e) : 0); return [x - g[0] * b, y, z - g[1] * b, vat(c), 1]; });
     // branten: lodrät bakom vattnet. Åt sidorna är den kantig överst och slutar i en ras av sten
     const R = Z - Z2 > 4 ? 19 : 9;
     for (let r = 0; r <= R; r++) rad((c, i) => {
-      const { x, z, h: g } = P[i], f = r / R, bas = s < S - 1 ? mix(Z2 - .3, -.7, ner(c)) : -.7, sida = sstep(1, 6, c.e), stolpe = max(sstep(0, .3, c.e) * (1 - sstep(1.2, 5, c.e)), kant[i]), y = mix(topp[i], bas, f), A = lang[i], ras = sstep(.52, 1, f);
-      const knol = (block(A, y, .36) * 1.7 + block(A + 40, y, .85) * .8 + (RYMD(x * .5, y * .5, z * .5) - .5) * .8) * bred, styrka = mix(.32 * sstep(0, .2, f), sstep(0, .06, f), sstep(.2, 1.6, c.e + kant[i])), ut = (f * T.kast * .42 + stolpe * (T.kast * (1.15 * sqrt(f) - .3 * f) + .15) + sida * (f * .8 + ras * ras * 3.2 * bred)) + knol * styrka;
+      const { x, z, h: g } = P[i], f = r / R, bas = s < S - 1 ? mix(niva(s + 1, c.q) - .3, -.7, ner(c)) : -.7, sida = sstep(1, 6, c.e), stolpe = max(sstep(0, .3, c.e) * (1 - sstep(1.2, 5, c.e)), kant[i]), y = mix(topp[i], bas, f), A = lang[i], ras = sstep(.52, 1, f);
+      const knol = (block(A, y, .36) * 1.7 + block(A + 40, y, .85) * .8 + (RYMD(x * .5, y * .5, z * .5) - .5) * .8 + (hash(floor(y * .8 + brus(A * .25) * .7) + s * 3) - .5) * .8) * bred, styrka = mix(.32 * sstep(0, .2, f), sstep(0, .06, f), sstep(.2, 1.6, c.e + kant[i])), ut = (f * T.kast * .42 + stolpe * (T.kast * (1.15 * sqrt(f) - .3 * f) + .15) + max(sida, kant[i] * .35) * (f * .8 + ras * ras * 3.2 * bred)) + knol * styrka;
       return [x + g[0] * ut, y, z + g[1] * ut, vat(c), mix(1, .5, (1 - sida) * sstep(0, .5, f)) * mix(.45, 1.1, sstep(-.9, .7, knol / bred))];
     });
-    if (s < S - 1) for (const f of [.35, .7]) rad((c, i) => { const a = P[i], b = punkt(c, s + 1), l = T.kast * .42, y = mix(Z2 - .3, -.7, ner(c)) + (c.e ? (.55 * sstep(0, 1, c.e) + (RYMD(a.x * .8, s, a.z * .8) - .4) * .7) * (1 - ner(c)) : 0); return [mix(a.x + a.h[0] * l, b.x, f), y, mix(a.z + a.h[1] * l, b.z, f), vat(c), .8]; });
+    if (s < S - 1) for (const f of [.35, .7]) rad((c, i) => { const a = P[i], b = punkt(c, s + 1), l = T.kast * .42, y = mix(niva(s + 1, c.q) - .3, -.7, ner(c)) + (c.e ? (.55 * sstep(0, 1, c.e) + (RYMD(a.x * .8, s, a.z * .8) - .4) * .7) * (1 - ner(c)) : 0); return [mix(a.x + a.h[0] * l, b.x, f), y, mix(a.z + a.h[1] * l, b.z, f), vat(c), .8]; });
   }
   // stenblock vid foten och murarna framför Victoriafallens klyfta
-  const klump = (X, Y, rx, ry, h, fro, vrid = 0) => {
-    const n0 = v.length / 3, A = klamp(floor((rx + ry) * .3), 12, 40), B = 7, c = cos(vrid), n = sin(vrid);
-    for (let j = 0; j <= B; j++) for (let i = 0; i < A; i++) { const a = i / A * PI * 2, b = j / B * PI * .5, p = cos(a), q = sin(a), kub = (abs(p) ** 3 + abs(q) ** 3) ** (-1 / 3), k = (1 + (RYMD(p * 1.4 + fro, b * 1.6, q * 1.4) - .5) * .55 + (RYMD(p * 3.4 + fro, b * 3.5, q * 3.4) - .5) * .22) * cos(b) ** .7 * kub, x = p * rx * k * U, z = q * ry * k * U; v.push(X * U + x * c - z * n, sin(b) * h * (1 + (RYMD(p * 2 + fro, 3, q * 2) - .5) * .7) - .2, Y * U + x * n + z * c); extra.push(1, mix(.65, 1, j / B)); if (j) { const p0 = n0 + (j - 1) * A + i, q0 = n0 + (j - 1) * A + (i + 1) % A; idx.push(p0, p0 + A, q0, q0, p0 + A, q0 + A); } }
-  };
-  (T.murar || []).forEach((m, i) => klump(...m, i * 7));
+  const klump = klumpen(v, extra, idx, U);
+  (F.murar || []).forEach((m, i) => klump(...m, i * 7));
   for (const sida of [0, 1]) { const l = F.linje(sida), n = l.length, a = l[n - 2], b = l[n - 1], h = riktn(a, b), t = (sida ? 1 : -1) * F.hall; for (let i = 0; i < 6; i++) { const k = i + sida * 20, f = -20 + 95 * hash(k + 3) * i / 3, u = (hash(k + 9) - .35) * 34, r = 9 + 17 * hash(k + 14); klump(a[0] + h[0] * f - h[1] * t * u, a[1] + h[1] * f + h[0] * t * u, r * 1.25, r, r * U * .95 + .15, k * 3, hash(k) * 3); } }
+  return { v, extra, idx };
+}
+// ovanifrån sticker öarna och stenarna på kanten upp ur strömmen, och bortom dimman syns klippan mitt emot
+function stenarna(U) {
+  const v = [], extra = [], idx = [], klump = klumpen(v, extra, idx, U), T = F.tre; (F.murar || []).forEach((m, i) => klump(...m, i * 7)); (F.oar || []).forEach(([x, y, a, b, r], i) => { klump(x, y, a * .95, b * .95, .45 + min(a, b) * .008, i * 5 + 2, r); klump(x - a * .8, y + b * .7, b * .5, b * .36, .32, i * 5 + 3, r + 1); });
+  for (const sida of [0, 1]) { const [a, k, f] = F.linje(sida), h = riktn(a, k), t = (sida ? 1 : -1) * F.hall; for (let i = 0; i < 5; i++) { const n = i + sida * 20, l = -10 - 60 * hash(n + 33) * i / 2, u = (hash(n + 39) - .45) * 40, R = 10 + 16 * hash(n + 44); klump(k[0] + h[0] * l - h[1] * t * u, k[1] + h[1] * l + h[0] * t * u, R * 1.3, R, R * U * .9 + .12, n * 3, hash(n) * 3); } }
   return { v, extra, idx };
 }
 // vattnet: strömmen fram till kanten, fallet (som ett kast, snabbare och snabbare), gölarna mellan stegen och skummet där det landar. uppe = bara strömmen, sedd ovanifrån
@@ -273,14 +282,14 @@ function vattnet(U, uppe) {
   const T = F.tre, N = F.kolumner, S = T.hojd.length, G = 7, v = [], a = [], k = [], idx = []; let rader = 0;
   const L = Array.from({ length: N + 3 }, (_, j) => { const i = klamp(j - 1, 0, N), l = F.linje(i / N); return { i, ute: j - 1 - i, l }; }), tau = L.map(() => 0), fore = L.map(() => null);
   const rad = (f, ny) => { L.forEach((c, j) => { let { x, y, z, g, m, sk, h, dt } = f(c); if (c.ute) { x -= h[1] * c.ute * F.hall * .4; z += h[0] * c.ute * F.hall * .4; m = -8; } if (fore[j] && !ny) tau[j] += dt; fore[j] = 1; v.push(x, y, z); a.push(c.i / N * F.langd + c.ute * 16, tau[j], g, m); k.push(sk); }); if (rader++ && !ny) for (let i = 0; i < N + 2; i++) { const p = (rader - 2) * (N + 3) + i, q = p + N + 3; idx.push(p, q, p + 1, p + 1, q, q + 1); } };
-  const kantM = (c, d) => { const q = c.i / N, a = F.linje(0)[d], b = F.linje(1)[d], w = hypot(a[0] - b[0], a[1] - b[1]); return min(16 + min(q, 1 - q) * max(w, F.langd * .6), F.vatten ? F.vatten(q, c.l[d][0], c.l[d][1]) : 1e3); };
-  if (uppe) { const R = [0, .15, .3, .45, .58, .7, .8, .88, .94, .98, 1]; R.forEach((f, r) => rad(c => { const [p, q] = c.l, h = riktn(p, q), kv = (1 - f) * hypot(q[0] - p[0], q[1] - p[1]); return { x: mix(p[0], q[0], f) * U, y: .035, z: mix(p[1], q[1], f) * U, g: -kv / 200, m: min(kantM(c, 1), 30 + kv * .2), sk: sstep(0, .35, f) * mix(.2, .8, exp(-kv / 110)), h, dt: r ? (f - R[r - 1]) * hypot(q[0] - p[0], q[1] - p[1]) / (F.fart[0] * mix(.8, 1.6, f)) : 0 }; })); rad(c => { const h = riktn(c.l[1], c.l[2]); return { x: c.l[1][0] * U + h[0] * .5, y: -.35, z: c.l[1][1] * U + h[1] * .5, g: .12, m: kantM(c, 1), sk: 1, h, dt: .2 }; }); return { v, a, k, idx }; }
+  const kantM = (c, d) => { const q = c.i / N, a = F.linje(0)[d], b = F.linje(1)[d], w = hypot(a[0] - b[0], a[1] - b[1]); return min(16 + min(q, 1 - q) * max(w, F.langd * .6), vatten(c.l[d][0], c.l[d][1])); };
+  if (uppe) { const R = [0, .15, .3, .45, .58, .7, .8, .88, .94, .98, 1]; R.forEach((f, r) => rad(c => { const [p, q] = c.l, h = riktn(p, q), kv = (1 - f) * hypot(q[0] - p[0], q[1] - p[1]); return { x: mix(p[0], q[0], f) * U, y: .035, z: mix(p[1], q[1], f) * U, g: -kv / 200, m: min(kantM(c, 1), 30 + kv * .2), sk: sstep(0, .35, f) * mix(.2, .8, exp(-kv / 110)), h, dt: r ? (f - R[r - 1]) * hypot(q[0] - p[0], q[1] - p[1]) / (F.fart[0] * mix(.8, 1.6, f)) : 0 }; })); return { v, a, k, idx }; }
   for (let s = 0; s < S; s++) {
-    const d = 1 + 2 * s, Z = T.hojd[s], Z2 = s < S - 1 ? T.hojd[s + 1] + .04 : 0, tid = sqrt(2 * (Z - Z2 + .08) / G), R = Z - Z2 > 4 ? 16 : 9, vag = c => riktn(c.l[d], c.l[d + 1]);
-    if (!s) [3.4, 2, 1, .4].forEach((b, r) => rad(c => { const h = vag(c), p = c.l[1]; return { x: p[0] * U - h[0] * b, y: Z + .10, z: p[1] * U - h[1] * b, g: -b / 5, m: kantM(c, 1), sk: .5, h, dt: r ? .5 : 0 }; }));
-    for (let r = 0; r <= R; r++) rad(c => { const h = vag(c), p = c.l[d], f = r / R, t = f * tid, o = T.kast * f * (.86 + .28 * brus(c.i / N * F.langd * U * .9 + s * 5)); return { x: p[0] * U + h[0] * o, y: Z + .04 - G * t * t / 2 + (f ? 0 : .02), z: p[1] * U + h[1] * o, g: max(f, .001), m: kantM(c, d), sk: 1, h, dt: r ? tid / R : .25 }; });
-    if (s < S - 1) [0, .15, .35, .6, .85].forEach((f, r) => rad(c => { const h = vag(c), p = c.l[d], q = c.l[d + 2], x = p[0] * U + h[0] * T.kast * .85, z = p[1] * U + h[1] * T.kast * .85; return { x: mix(x, q[0] * U, f), y: Z2 + .03, z: mix(z, q[1] * U, f), g: f < .5 ? 1.02 + 2.6 * f : -(1 - f) * .5, m: min(kantM(c, d), F.vatten ? F.vatten(c.i / N, mix(x, q[0] * U, f) / U, mix(z, q[1] * U, f) / U) : 1e3), sk: .8, h, dt: r ? .4 : 0 }; }, !r));
-    else [-.25, 0, .04, .09, .15, .23, .33, .46, .62, .8, 1].forEach((f, r, A) => rad(c => { const h = vag(c), p = c.l[d], q = c.l[d + 2], x = p[0] * U + h[0] * T.kast, z = p[1] * U + h[1] * T.kast, X = f < 0 ? x + h[0] * f * 2 : mix(x, q[0] * U, f), Y = f < 0 ? z + h[1] * f * 2 : mix(z, q[1] * U, f), l = hypot(q[0] * U - x, q[1] * U - z), m = max(f, 0) * l / U; return { x: X, y: .035, z: Y, g: 1.02 + m / F.skum, m: min(kantM(c, d) + f * 120, F.vatten ? F.vatten(c.i / N, X / U, Y / U) : 1e3), sk: exp(-m / F.skum) * (1 - sstep(.7, 1, f)), h, dt: r ? (A[r] - A[r - 1]) * l / 1.6 : 0 }; }, !r));
+    const d = 1 + 2 * s, Z = T.hojd[s], Z2 = s < S - 1 ? T.hojd[s + 1] + .04 : 0, topp = c => niva(s, c.i / N), golv = c => s < S - 1 ? niva(s + 1, c.i / N) + .04 : 0, falltid = c => sqrt(2 * (topp(c) - golv(c) + .08) / G), R = Z - Z2 > 4 ? 16 : 9, vag = c => riktn(c.l[d], c.l[d + 1]);
+    if (!s) [3.4, 2, 1, .4].forEach((b, r) => rad(c => { const h = vag(c), p = c.l[1]; return { x: p[0] * U - h[0] * b, y: topp(c) + .10, z: p[1] * U - h[1] * b, g: -b / 5, m: kantM(c, 1), sk: .5, h, dt: r ? .5 : 0 }; }));
+    for (let r = 0; r <= R; r++) rad(c => { const h = vag(c), p = c.l[d], f = r / R, t = f * falltid(c), o = T.kast * f * (.86 + .28 * brus(c.i / N * F.langd * U * .9 + s * 5)); return { x: p[0] * U + h[0] * o, y: topp(c) + .04 - G * t * t / 2 + (f ? 0 : .02), z: p[1] * U + h[1] * o, g: max(f, .001), m: kantM(c, d), sk: 1, h, dt: r ? falltid(c) / R : .25 }; });
+    if (s < S - 1) [0, .15, .35, .6, .85].forEach((f, r) => rad(c => { const h = vag(c), p = c.l[d], q = c.l[d + 2], x = p[0] * U + h[0] * T.kast * .85, z = p[1] * U + h[1] * T.kast * .85; return { x: mix(x, q[0] * U, f), y: golv(c) + .03, z: mix(z, q[1] * U, f), g: f < .5 ? 1.02 + 2.6 * f : -(1 - f) * .5, m: min(kantM(c, d), vatten(mix(x, q[0] * U, f) / U, mix(z, q[1] * U, f) / U)), sk: .8, h, dt: r ? .4 : 0 }; }, !r));
+    else [-.25, 0, .04, .09, .15, .23, .33, .46, .62, .8, 1].forEach((f, r, A) => rad(c => { const h = vag(c), p = c.l[d], q = c.l[d + 2], x = p[0] * U + h[0] * T.kast, z = p[1] * U + h[1] * T.kast, X = f < 0 ? x + h[0] * f * 2 : mix(x, q[0] * U, f), Y = f < 0 ? z + h[1] * f * 2 : mix(z, q[1] * U, f), l = hypot(q[0] * U - x, q[1] * U - z), m = max(f, 0) * l / U; return { x: X, y: .035, z: Y, g: 1.02 + m / F.skum, m: min(kantM(c, d) + f * 120, vatten(X / U, Y / U)), sk: exp(-m / F.skum) * (1 - sstep(.7, 1, f)), h, dt: r ? (A[r] - A[r - 1]) * l / 1.6 : 0 }; }, !r));
   }
   return { v, a, k, idx };
 }
@@ -322,7 +331,7 @@ void main(){
 const FORS_V = `attribute vec4 aA;attribute float aK;uniform float uTid,uVall,uSkum;varying vec3 vW,vN;varying vec4 vA;varying float vK;void main(){vW=position;vN=normal;vA=aA;vK=aK;
  // där det landar ligger skummet i en vall som kokar, och strax före kanten reser sig strömmen i små vågor
  if(aA.z>1.015&&aA.w>0.){float l=(aA.z-1.02)*uSkum;vW.y+=uVall*exp(-l*l*1.1)*(.62+.38*sin(aA.x*.031+uTid*3.7)*sin(aA.x*.083-uTid*5.1+l*2.));}
- else if(aA.z<0.&&position.y<.2)vW.y+=.30*exp(aA.z*3.2)*(.6+.4*sin(aA.x*.043-uTid*2.3)*sin(aA.x*.019+aA.y*2.+uTid*1.7));
+ else if(aA.z<0.&&position.y<.2)vW.y+=.20*exp(aA.z*3.)*(1.-exp(aA.z*18.))*(.55+.45*sin(aA.x*.043-uTid*2.3)*sin(aA.x*.019+aA.y*2.+uTid*1.7));
  gl_Position=projectionMatrix*modelViewMatrix*vec4(vW,1.);}`;
 const FORS_F = N => `varying vec3 vW,vN;varying vec4 vA;varying float vK;uniform vec3 uFa;uniform vec2 uUt;uniform float uTid;uniform sampler2D uM;
 ${N.GEMENSAM}${N.SKUGGA}
@@ -360,7 +369,7 @@ void main(){
 // dimman: mjuka tussar som stiger där vattnet landar, växer, driver med vinden och löses upp. Allt räknas ut på grafikkortet
 const TUSS_V = `attribute vec2 aH;attribute vec4 aF;varying vec2 vU;varying vec3 vW;varying float vA,vF;uniform float uTid,uHog;
 void main(){float p=fract(uTid*aF.y+aF.x),q=1.-pow(1.-p,1.7),r=aF.z*(.45+.75*q);vec3 hoger=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),c=position+vec3(.80,0.,-.60)*q*aF.z*1.1+vec3(0.,q*aF.w*uHog,0.);
- vA=pow(sin(3.1416*min(p*1.15,1.)),1.3)*(aF.y>.35?2.1:1.);if(p>.87)vA=0.;vU=aH;vF=aF.x;vW=c+hoger*aH.x*r+vec3(0.,aH.y*r*.85,0.);gl_Position=projectionMatrix*modelViewMatrix*vec4(vW,1.);}`;
+ vA=pow(sin(3.1416*min(p*1.15,1.)),1.3)*(aF.y>.35?1.5:1.);if(p>.87)vA=0.;vU=aH;vF=aF.x;vW=c+hoger*aH.x*r+vec3(0.,aH.y*r*.85,0.);gl_Position=projectionMatrix*modelViewMatrix*vec4(vW,1.);}`;
 const TUSS_F = N => `varying vec2 vU;varying vec3 vW;varying float vA,vF;uniform float uTid,uTat;uniform sampler2D uM;
 ${N.GEMENSAM}
 void main(){
@@ -368,7 +377,7 @@ void main(){
  if(vW.y<0.)discard;
  #endif
  float r=length(vU),d=distance(uKam,vW);vec2 q=vU*.16+vec2(vF*7.3,vF*3.1);float n=texture2D(uM,q-vec2(0.,uTid*.015625)).b*.6+texture2D(uM,q*2.3+vec2(uTid*.0078125,-uTid*.03125)).b*.4;
- float a=vA*uTat*smoothstep(1.,.0,r)*smoothstep(.22,.80,n+.30*(1.-r))*smoothstep(1.2,5.,d);if(a<.004)discard;
+ float a=vA*uTat*smoothstep(1.,.0,r)*smoothstep(.22,.80,n+.30*(1.-r))*smoothstep(1.2,5.,d)*smoothstep(-.05,.40,vW.y);if(a<.004)discard;
  float s=max(dot((vW-uKam)/d,uSol),0.);vec3 c=vec3(.84,.865,.88)*sqrt(uSolF*(.46+.5*s*s*s*s)+uHimF*.95)*(.88+.22*n);gl_FragColor=vec4(dis(c,vW,d),a);
 }`;
 let tre = null;
@@ -381,17 +390,17 @@ function bygg3D(THREE, h) {
   function bygg() {
     if (klar) return true; hamta(); if (!monster.px) return false; klar = true; film = !!N.markMat.defines.FILM;
     const tx = new THREE.DataTexture(monster.px, monster.S, monster.S, THREE.RGBAFormat); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.magFilter = THREE.LinearFilter; tx.minFilter = THREE.LinearMipmapLinearFilter; tx.generateMipmaps = true; tx.anisotropy = 4; tx.needsUpdate = true;
-    const uM = { value: tx }, V = f => ({ value: new THREE.Vector3(...f) }), sjo = { transparent: true, depthWrite: false, side: THREE.DoubleSide }, vatU = { uM, uVall: { value: .18 + .075 * T.hojd[0] / T.hojd.length }, uSkum: { value: F.skum * U }, uFa: V(F.farg), uUt: { value: new THREE.Vector2(...F.ut) } };
-    const b = berget(U);
-    const bg = geo(b, [['aE', b.extra, 2]]); bg.computeVertexNormals(); const berg = speglad(new THREE.Mesh(bg, mat(BERG_V, BERG_F, { uMark: N.markU.uMark, uBerg: N.markU.uBerg, uM, uSten: V(T.sten), uMarkf: V(T.mark), uMossa: { value: T.mossa } }, { side: THREE.DoubleSide }))); berg.renderOrder = 190; nere.add(berg);
+    const uM = { value: tx }, V = f => ({ value: new THREE.Vector3(...f) }), sjo = { transparent: true, depthWrite: false, side: THREE.DoubleSide }, vatU = { uM, uVall: { value: .16 + .045 * T.hojd[0] / T.hojd.length }, uSkum: { value: F.skum * U }, uFa: V(F.farg), uUt: { value: new THREE.Vector2(...F.ut) } };
+    const bm = mat(BERG_V, BERG_F, { uMark: N.markU.uMark, uBerg: N.markU.uBerg, uM, uSten: V(T.sten), uMarkf: V(T.mark), uMossa: { value: T.mossa } }, { side: THREE.DoubleSide });
+    for (const [G, d] of [[nere, berget(U)], [uppe, stenarna(U)]]) { const g = geo(d, [['aE', d.extra, 2]]); g.computeVertexNormals(); const o = speglad(new THREE.Mesh(g, bm)); o.renderOrder = 190; G.add(o); }
     const fm = mat(FORS_V, FORS_F, vatU, sjo); for (const [G, u] of [[nere, false], [uppe, true]]) { const d = vattnet(U, u), g = geo(d, [['aA', d.a, 4], ['aK', d.k, 1]]); g.computeVertexNormals(); const o = speglad(new THREE.Mesh(g, fm)); o.renderOrder = 510; G.add(o); }
     // tussarna: var de börjar, och [slump, 1/livslängd, storlek, hur högt de stiger]
     const tm = mat(TUSS_V, TUSS_F, { uM }, sjo); for (const [G, u] of [[nere, false], [uppe, true]]) {
-      const v = [], aH = [], aF = [], idx = [], S = T.hojd.length, n = klamp(floor(F.langd * U * 3), 34, 110), STANK = u ? 0 : S * klamp(floor(F.langd * U * 1.7), 18, 70);      // de sista är korta, täta stänk precis där vattnet slår ner
+      const v = [], aH = [], aF = [], idx = [], S = T.hojd.length, n = klamp(floor(F.langd * U * 3), 40, 120), STANK = u ? 0 : S * klamp(floor(F.langd * U * 1.7), 18, 70);      // de sista är korta, täta stänk precis där vattnet slår ner
       for (let i = 0; i < n + STANK; i++) {
         const st = i >= n, s = u ? 0 : st ? i % S : i % 3 ? S - 1 : i / 3 % S | 0, q = st ? (floor((i - n) / S) + hash(i)) / (STANK / S) : (i + hash(i * 3 + 1)) / n, l = F.linje(q), p = l[1 + 2 * s], r = riktn(p, l[2 + 2 * s]), bas = T.hojd[s + 1] || 0, Z = T.hojd[s] - bas, stor = mix(.62, 1, sstep(1, 6, Z));
-        if (F.vatten && F.vatten(q, p[0], p[1]) < -5) continue;
-        const o = T.kast + (u ? .6 : st ? -.1 : .2) + hash(i + 200) * (u ? 1.6 : st ? .7 : 1.4), R = (u ? 1.7 : st ? mix(.5, .95, hash(i + 300)) : mix(.9, 1.9, hash(i + 300))) * stor, y = u ? -.9 : bas + (st ? .1 : .3), tid = st ? mix(1.3, 2.4, hash(i + 500)) : mix(5, 9, hash(i + 500)), hog = u ? mix(1.6, 3.8, hash(i + 600)) : st ? mix(.3, 1.3, hash(i + 600)) * stor : Z * mix(.25, .95, hash(i + 600) ** 1.6), k = v.length / 3;
+        if (vatten(p[0], p[1]) < (st ? 30 : 0)) continue;
+        const o = T.kast + (u ? .6 : st ? -.1 : .2) + hash(i + 200) * (u ? 1.6 : st ? .7 : 1.4), R = (u ? 1.7 : st ? mix(.6, 1.1, hash(i + 300)) : mix(1.2, 2.5, hash(i + 300))) * stor, y = u ? -.9 : bas + (st ? .1 : .3), tid = st ? mix(1.3, 2.4, hash(i + 500)) : mix(5, 9, hash(i + 500)), hog = u ? mix(1.6, 3.8, hash(i + 600)) : st ? mix(.3, 1.3, hash(i + 600)) * stor : Z * mix(.25, .95, hash(i + 600) ** 1.6), k = v.length / 3;
         for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { v.push(p[0] * U + r[0] * o, y, p[1] * U + r[1] * o); aH.push(x, z); aF.push(hash(i + 400), 1 / tid, R, hog); } idx.push(k, k + 1, k + 2, k + 2, k + 1, k + 3);
       }
       const o = speglad(new THREE.Mesh(geo({ v, idx }, [['aH', aH, 2], ['aF', aF, 4]]), tm)); o.frustumCulled = false; o.renderOrder = 520; G.add(o);
@@ -401,7 +410,7 @@ function bygg3D(THREE, h) {
   return tre = { bygg, nere, uppe, uppdatera(t, { p, stod }) {
     const b = window.__bat, inne = p > .25 && !!stod && hypot(stod.x - mx, stod.y - mz) < 260; if (!inne) { nere.visible = uppe.visible = false; return; }
     bruset(b); if (!bygg()) return; if (film !== !!N.markMat.defines.FILM) { film = !film; for (const m of M) { if (film) m.defines.FILM = 1; else delete m.defines.FILM; m.needsUpdate = true; } }      // filmgrafiken kan slås på och av mitt i spelet
-    const ner = nedanfor(b), V = window.VADER; nere.visible = ner; uppe.visible = !ner; rord.uTid.value = tiden(t); rord.uTat.value = .46 * (V ? 1 - .3 * V.regn : 1);
+    const ner = nedanfor(b), V = window.VADER; nere.visible = ner; uppe.visible = !ner; rord.uTid.value = tiden(t); rord.uTat.value = .40 * (V ? 1 - .3 * V.regn : 1);
   } };
 }
 

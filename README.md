@@ -351,6 +351,12 @@ Varje boss finns i tre nivåer (`NIVAER` i `prototyp/boss.js`, `"niva": 1`, `2` 
 - Fiskarna är realistiska: ingen kontur, men skuggade så att de nästan ser 3D ut. Alla är vända åt höger.
 - Gränssnittet har ljusblå bakgrund, vita rundade kort, mörk marinblå text och gröna Kasta/Behåll-knappar med en fet, rundad font.
 
+## Ljud
+
+- Allt ljud görs av webbläsaren i `prototyp/ljud.js`, det finns inga ljudfiler. Nya ljud läggs där.
+- På dator är allt ljud 20 % av vad det är på telefon och surfplatta (`STYRKA`). Ett litet fönster på datorn räknas fortfarande som dator, och en iPad med mus räknas som surfplatta.
+- `node test/ljud.js` provar styrkan på alla sorters enheter, och att inget ljud spelas utanför `ljud.js`.
+
 ## Liggande läge
 
 - Allt för liggande läge ligger i `prototyp/liggande.css`, som laddas sist. Stående läge påverkas inte av filen.

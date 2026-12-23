@@ -295,7 +295,8 @@ function rollCatch(omrade, spo, bete, plats) {
   const vald = S.nasta && S.nasta[0] && !SP[S.nasta[0].sp]?.saga && S.nasta.shift(), kommande = vald && kandFisk(vald) ? skapaFisk(vald.sp, vald.storlek, vald.look, vald.orig) : null;      // Melvin har bestämt nästa fångst (gavor.js)
   if (!kandidater.length) kandidater = ARTER.map(a => ({ id: a.id, p: ART_RAR[a.r].w, r: a.r === 'v' ? 'vanlig' : a.r }));
   const tw = window.TWIST && window.TWIST.vikt ? window.TWIST.vikt(om, pl) : () => 1;      // världens eget påhitt, t.ex. laxvandringen (varldar/<id>/twist.js)
-  const art = valjVar(kandidater, 'p', x => sallsynt(x) * (ovanlig(x) ? ev('art') : 1) * (S.idx[x.id] ? 1 : ev('nyart') * otur()) * tw(x.id));
+  const vanligt = x => sallsynt(x) * (ovanlig(x) ? ev('art') : 1) * (S.idx[x.id] ? 1 : ev('nyart') * otur()), skydd = Sa && window.TWIST ? Sa.skydd(kandidater.map(x => ({ r: x.r, p: x.p * vanligt(x), f: tw(x.id) }))) : 0;
+  const art = valjVar(kandidater, 'p', x => { const f = tw(x.id); return vanligt(x) * ('sml'.includes(x.r) ? Math.max(f, skydd) : f); });
   const stor = (sp.storlek || 1) * (bt.storlek || 1) * (pl.storlek || 1) * ev('storlek'), variant = x => sallsynt(x) * (ovanlig(x) ? ev('variant') : 1);
   const storre = x => sallsynt(x) * (x.m > 1 ? stor : x.m < 1 ? 1 / stor : 1), st = lyft(pl.kust, 'storlek', STORLEK, valjModif(STORLEK, storre, tur), storre, chans);
   const ut = lyft(pl.kust, 'look', UTSEENDE, valjModif(UTSEENDE, variant, tur), variant, chans);
@@ -380,7 +381,7 @@ function registrera(f, fick) {      // fick = från dashboarden ('byte' = från 
   S.totKg = (S.totKg || 0) + f.kg;
   if (!fick && !f.boss) S.otur = niva(f) >= 2 ? 0 : (S.otur || 0) + 1;      // så många fiskar i rad utan något sällsynt (sallsynt.js)
   if (f.pris > e.bast) { e.bast = f.pris; e.bastF = { sp: f.sp, storlek: f.storlek, look: f.look, orig: f.orig }; }
-  S.torka = nya.art ? 0 : (S.torka || 0) + (fick ? 0 : 1);
+  if (nya.art) S.torka = 0;      // kasten räknas i bat.js
   if (nya.art && window.Samlingar) window.Samlingar.kolla();      // var det sjöns sista art? Den firas efter fångstkortet (fanga)
   if (xpMer) S.profil.bonusXp = (S.profil.bonusXp || 0) + Math.round((window.PROFIL.xp - xpFore) * xpMer);
   spara(); if (window.Dagbok) window.Dagbok.fangst(f, nya, fick);
@@ -971,7 +972,7 @@ const besokt = () => VARLD.LISTA.filter(v => v.id === VARLD.id || VARLD.finns(v.
 function idxSida() {
   if (idxVarld === VARLD.id) return { har: true, arter: ARTER, idx: S.idx, saga: S.saga || {}, sagor: SAGOR };
   const h = hamtade[idxVarld], s = S.varldar && S.varldar[idxVarld] || {};
-  if (!h) { const id = idxVarld; hamtade[id] = null; VARLD.hamta(id).then(x => { hamtade[id] = x; if (idxVarld === id) ritaIndex(); }).catch(() => { delete hamtade[id]; }); return null; }
+  if (!h) { const id = idxVarld; if (h !== null) { hamtade[id] = null; VARLD.hamta(id).then(x => { hamtade[id] = x; }, () => { hamtade[id] = false; }).then(() => { if (idxVarld === id) ritaIndex(); }); } return null; }
   return { arter: h.arter, idx: s.idx || {}, saga: s.saga || {}, sagor: h.saga || [], T: h.T || (h.T = varianterI(h.varianter)) };
 }
 function ritaVarldar() {
@@ -1038,11 +1039,11 @@ function ritaTrofeer() { fyll($('#idxToppTrofeer'), window.Samlingar.topp()); fy
 function ritaIndex() {
   indexGammalt = !syns('index'); if (indexGammalt) return;
   ritaTrofeer(); ritaVarldar();
-  const V = idxSida(), totalt = V ? V.arter.length : VARLD.hitta(idxVarld).arter, antal = V ? Object.keys(V.idx).length : 0;
+  const gick = hamtade[idxVarld] !== false, V = gick ? idxSida() : null, totalt = V ? V.arter.length : VARLD.hitta(idxVarld).arter, antal = Object.keys(V ? V.idx : (S.varldar && S.varldar[idxVarld] || {}).idx || {}).length;
   $('#idxTal').textContent = `${antal} av ${totalt} arter`;
   $('#idxPct').textContent = Math.min(antal < totalt ? 99 : 100, Math.round(antal / totalt * 100)) + ' %';      // 100 % först när alla är fångade: 199 av 200 blir annars också 100
   $('#idxBar').style.width = antal / totalt * 100 + '%';
-  if (!V) { fyll($('#idxGrid'), ''); fyll($('#idxSaga'), ''); return; }
+  if (!V) { fyll($('#idxGrid'), gick ? '' : '<p class="tom">Det gick inte att hämta fiskarna. Tryck på världens namn för att försöka igen.</p>'); fyll($('#idxSaga'), ''); return; }
   $('#idxStatistik').hidden = !fiskPoster().length;      // inget att visa innan man har fångat något
   const kPerArt = {};
   if (V.har) for (const k of ordKombos()) { const id = k.slice(0, k.indexOf('|')); kPerArt[id] = (kPerArt[id] || 0) + 1; }
@@ -1171,7 +1172,7 @@ const tryckt = visa => e => {
   if (V.har) visa(b.dataset.art); else { const a = [...V.arter, ...V.sagor].find(x => x.id === b.dataset.art); visaAnnan(a, V.idx[a.id] || V.saga[a.id], V.T); }
 };
 $('#idxGrid').onclick = tryckt(visaArt); $('#idxSaga').onclick = tryckt(visaSaga);
-$('#idxVarldar').onclick = e => { const b = e.target.closest('button'); if (b && b.dataset.varld !== idxVarld) { idxVarld = b.dataset.varld; ritaIndex(); } };
+$('#idxVarldar').onclick = e => { const b = e.target.closest('button'); if (!b) return; const id = b.dataset.varld; if (id === idxVarld && hamtade[id] !== false) return; if (hamtade[id] === false) delete hamtade[id]; idxVarld = id; ritaIndex(); };
 addEventListener('keydown', e => { if (e.key === 'Escape') { const s = [...document.querySelectorAll('#lager .skym')].pop(); if (s && s.querySelector('.blad')) s.remove(); } });
 
 // ================= ÖPPET FÖR ANDRA FILER (bat.js m.fl.) =================

@@ -109,6 +109,8 @@ const plat = (b, h, text) => M(new THREE.BoxGeometry(b, h, .006), [0, 1, 2, 3, 4
 // ---------- troféer ----------
 // Båten följer med till alla världar med Nordens pokaler och rekordfisk på, men där har spelets listor bara den världens sjöar och fiskar. Då tas Nordens härifrån
 const nordens = art => [...(window.NORDENS_ARTER || []), ...(window.VARLD && window.VARLD.NORDENS_SAGA || [])].find(a => a.id === art);
+// och fångades rekordfisken i någon av de andra världarna hämtas den därifrån
+const annans = async art => { const v = window.VARLD.LISTA.find(v => v.tecken && String(art).startsWith(v.tecken + '_')), h = v && await window.VARLD.hamta(v.id).catch(() => null); return h && [...h.arter, ...(h.saga || [])].find(a => a.id === art); };
 function nordensPokal(id) { const [art, farg] = window.VARLD.NORDENS_POKALER[id]; return { namn: window.BATSTIL.SJO[id], farg, fisk: nordens(art) }; }
 // sjöarnas pokaler är desamma som i Index (pokal3d.js)
 async function pokal(id) {
@@ -356,7 +358,7 @@ const BYGG = {
   gadda: () => staty(BILD + 'boss/gadda.webp', .74, GULD, .85, 'STORGÄDDAN'), mal: () => staty(BILD + 'boss/mal.webp', .68, { farg: 0xf0f2f4, matt: .3 }, .8, 'JÄTTEMALEN', .85), stor: () => staty(BILD + 'boss/stor.webp', .76, { farg: 0xc6ced8, matt: .24 }, .8, 'URSTÖREN', .8),
   haj: () => hajkaft(), svartkaft: () => hajkaft(std(0x2b3038, .3, .75), 0x15171c, 'MÖRKA HAJEN'), guldkaft: () => hajkaft(std(0xffc75a, .24, 1, { emissive: linj(0x3a1e00) }), 0x5c1420, 'GULDHAJEN'),
   drake: () => staty(BILD + 'saga/drakgaddan-stor.webp', .8, GULD, .7, 'DRAKGÄDDAN', .6, true), kung: () => staty(BILD + 'saga/sjokungen-stor.webp', .76, GULD, .6, 'SJÖKUNGEN', .6, true),
-  rekord(art) { const SP = window.SPEL.SP, f = SP[art] || nordens(art) || SP.gadda || nordens('gadda'); return rekord(f.img, f.namn.toUpperCase()); },
+  async rekord(art) { const SP = window.SPEL.SP, f = SP[art] || nordens(art) || await annans(art) || SP.gadda || nordens('gadda'); return rekord(f.img, f.namn.toUpperCase()); },
   lykta, slinga: (art, bat) => slinga(bat), livboj, mas, blommor, fika, ankare, hav,
   burk, fotogen, krafta, lanternor: (art, bat) => lanternor(bat), stralk: stralkastare, vatten: (art, bat) => vatten(bat), fyr,
 };

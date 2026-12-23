@@ -9,7 +9,7 @@ const nyckel = t => hex([...t].map(c => c.charCodeAt(0).toString(16)).join('') |
 const meta = (n, o = {}) => ({ id: id(n), namn: 'Kalle ' + n, level: 5, xp: 1000, pengar: 500, fiskar: 30, arter: 12, tid: 3600, start: 1000, ...o });
 
 for (const somna of [false, true]) {
-  const S = await server({ somna }), nytt = (namn, n, o = {}) => S.konto({ gor: 'ny', namn, ...las('hemligt' + n), enhet: 'iPhone', ver: ver(), meta: meta(n, { namn }), data: 'j{"a":1}', ...o });
+  const S = await server({ somna }), nytt = (namn, n, o = {}) => S.konto({ gor: 'ny', namn, ...las('hemligt' + n), losenord: 'Hemligt Å' + n, enhet: 'iPhone', ver: ver(), meta: meta(n, { namn }), data: 'j{"a":1}', ...o });
   assert.deepStrictEqual(await S.konto({ gor: 'hej' }), { hej: 1 });
   for (const k of [null, 5, {}, { gor: 'x' }, { gor: 'constructor' }, { gor: 'taBort' }]) assert.strictEqual((await S.konto(k)).fel, 'okänt');
 
@@ -18,10 +18,13 @@ for (const somna of [false, true]) {
   assert.deepStrictEqual(await nytt(' FARMOR  åsa', 2), { fel: 'upptaget', salt: hex('ab', 32), varv: 600000 }); assert.deepStrictEqual(await S.konto({ gor: 'salt', namn: 'farmor åsa' }), { salt: hex('ab', 32), varv: 600000 }); assert.strictEqual((await S.konto({ gor: 'salt', namn: 'Ingen' })).fel, 'finnsinte');
   for (const n of ['', '  ', 'Kuk', 'Fiskare', '!!!', 5]) assert.strictEqual((await nytt(n, 3)).fel, 'namnet', String(n));
   for (const o of [{ nyckel: 'kort' }, { salt: 'x' }, { varv: 5 }, { ver: 'A' }, { data: '' }, { data: 5 }]) assert.strictEqual((await nytt('Fel ' + Object.keys(o), 4, o)).fel, 'okänt'); assert.strictEqual((await nytt('Stor', 4, { data: 'j'.repeat(1.6e6) })).fel, 'stort');
-  assert(!JSON.stringify(S.lage().alla).includes(nyckel('hemligt1')) && !JSON.stringify(S.lage().alla).includes(a.token), 'varken nyckeln eller enhetens kod går att läsa i databasen');
+  assert(!JSON.stringify(S.lage()).includes('Hemligt Å1'), 'lösenordet ligger aldrig i klartext'); assert(!JSON.stringify(S.lage().alla).includes(nyckel('hemligt1')) && !JSON.stringify(S.lage().alla).includes(a.token), 'varken nyckeln eller enhetens kod går att läsa i databasen');
 
+  // lösenorden: Melvin kan läsa dem när han ber om det, annars följer de aldrig med. Spelet kan inte fråga efter dem
+  const losen = async (visa = true) => { const l = await S.dashboard({ gor: 'lage', visa: { losen: visa } }); assert(!l.fel, l.fel); return l.losen; }; assert.deepStrictEqual(await losen(), [[1, 'Hemligt Å1']]); assert.deepStrictEqual(await losen(1), [[1, 'Hemligt Å1']]); assert.deepStrictEqual(await losen(2), []);
+  { const l = await S.dashboard({ gor: 'lage', visa: { konton: 1, logg: 1 } }); assert.strictEqual(l.konton.konton[0].losen, 1); assert(!JSON.stringify(l).includes('Hemligt')); } for (const gor of ['losenorden', 'oppna', 'gom', 'minns', 'krypto']) assert.strictEqual((await S.konto({ gor, token: a.token })).fel, 'okänt');
   // logga in på datorn: rätt lösenord ger hela spelet, fel ger inget
-  assert.deepStrictEqual(await S.konto({ gor: 'in', namn: 'farmor åsa', nyckel: nyckel('fel'), enhet: 'Dator' }), { fel: 'losenordet' }); assert.strictEqual((await S.konto({ gor: 'in', namn: 'Ingen', nyckel: nyckel('x') })).fel, 'finnsinte');
+  assert.deepStrictEqual(await S.konto({ gor: 'in', namn: 'farmor åsa', nyckel: nyckel('fel'), losenord: 'gissat', enhet: 'Dator' }), { fel: 'losenordet' }); assert.deepStrictEqual(await losen(), [[1, 'Hemligt Å1']], 'ett fel lösenord sparas inte'); assert.strictEqual((await S.konto({ gor: 'in', namn: 'Ingen', nyckel: nyckel('x') })).fel, 'finnsinte');
   const d = await S.konto({ gor: 'in', namn: 'farmor åsa', nyckel: nyckel('hemligt1'), enhet: 'Windows-dator' }); assert.deepStrictEqual([d.namn, d.ver, d.data, d.meta.xp, d.enhet, d.tvang], ['Farmor Åsa', v1, 'j{"a":1}', 1000, 'iPhone', 0]); assert.notStrictEqual(d.token, a.token);
 
   // datorn spelar nu: telefonen får inte skriva över, förrän den har hämtat det nya
@@ -57,13 +60,13 @@ for (const somna of [false, true]) {
 
   // många fel lösenord: man får vänta, och Melvins nya lösenord släpper in direkt. De som är inloggade är det fortfarande
   for (let i = 0; i < 10; i++) assert.strictEqual((await S.konto({ gor: 'in', namn: 'Nytt Namn', nyckel: nyckel('gissning' + i) }, '9.9.9.' + i)).fel, 'losenordet'); const ratt = () => S.konto({ gor: 'in', namn: 'Nytt Namn', nyckel: nyckel('hemligt2') }, '8.8.8.8'); assert.strictEqual((await ratt()).fel, 'vanta'); await S.ga(16 * MIN); assert((await ratt()).token);
-  for (let i = 0; i < 10; i++) await S.konto({ gor: 'in', namn: 'Nytt Namn', nyckel: nyckel('gissning' + i) }, '9.9.9.' + i); l = await S.dashboard({ gor: 'kontolosen', konto: 2, salt: hex('cd', 32), varv: 600000, nyckel: nyckel('fraanmelvin') }); assert(!l.fel, l.fel); assert.strictEqual((await ratt()).fel, 'losenordet');
+  for (let i = 0; i < 10; i++) await S.konto({ gor: 'in', namn: 'Nytt Namn', nyckel: nyckel('gissning' + i) }, '9.9.9.' + i); l = await S.dashboard({ gor: 'kontolosen', konto: 2, salt: hex('cd', 32), varv: 600000, nyckel: nyckel('fraanmelvin'), losenord: 'från Melvin' }); assert.deepStrictEqual(await losen(2), [[2, 'från Melvin']]); assert(!l.fel, l.fel); assert.strictEqual((await ratt()).fel, 'losenordet');
   const m = await S.konto({ gor: 'in', namn: 'Nytt Namn', nyckel: nyckel('fraanmelvin') }, '8.8.8.8'); assert(m.token); assert.strictEqual((await S.konto({ gor: 'las', token: b.token, ver: [] })).namn, 'Nytt Namn'); assert((await S.dashboard({ gor: 'kontolosen', konto: 2, salt: 'x' })).fel);
 
   // eget nytt lösenord loggar ut de andra. Logga ut, och ta bort kontot
-  assert.deepStrictEqual(await S.konto({ gor: 'losen', token: m.token, ...las('nytt') }), { ok: 1 }); assert.strictEqual((await S.konto({ gor: 'las', token: b.token, ver: [] })).fel, 'utloggad'); assert((await S.konto({ gor: 'in', namn: 'nytt namn', nyckel: nyckel('nytt') }, '7.7.7.7')).token);
+  assert.deepStrictEqual(await S.konto({ gor: 'losen', token: m.token, ...las('nytt') }), { ok: 1 }); assert.deepStrictEqual(await losen(2), [], 'det gamla gäller inte längre'); assert.deepStrictEqual(await S.konto({ gor: 'losen', token: m.token, ...las('nytt'), losenord: 'nytt' }), { ok: 1 }); assert.deepStrictEqual(await losen(2), [[2, 'nytt']]); assert.strictEqual((await S.konto({ gor: 'las', token: b.token, ver: [] })).fel, 'utloggad'); assert((await S.konto({ gor: 'in', namn: 'nytt namn', nyckel: nyckel('nytt') }, '7.7.7.7')).token);
   assert.deepStrictEqual(await S.konto({ gor: 'ut', token: m.token }), { ok: 1 }); assert.strictEqual((await S.konto({ gor: 'las', token: m.token, ver: [] })).fel, 'utloggad'); for (const x of [undefined, '', 5, hex('a', 64)]) assert.strictEqual((await S.konto({ gor: 'las', token: x })).fel, 'utloggad');
-  l = await S.dashboard({ gor: 'kontout', konto: 1 }); assert(!l.fel, l.fel); assert.strictEqual((await S.konto({ gor: 'las', token: d.token, ver: [] })).fel, 'utloggad'); l = await S.dashboard({ gor: 'kontobort', konto: 2, visa: { konton: 1, logg: 1 } }); assert.deepStrictEqual(l.konton.konton.map(k => k.namn), ['Farmor Åsa']); assert(l.logg[0].text.includes('Tog bort kontot')); assert((await S.dashboard({ gor: 'kontobort', konto: 2 })).fel);
+  l = await S.dashboard({ gor: 'kontout', konto: 1 }); assert(!l.fel, l.fel); assert.strictEqual((await S.konto({ gor: 'las', token: d.token, ver: [] })).fel, 'utloggad'); l = await S.dashboard({ gor: 'kontobort', konto: 2, visa: { konton: 1, logg: 1 } }); assert.deepStrictEqual(l.konton.konton.map(k => k.namn), ['Farmor Åsa']); assert(l.logg[0].text.includes('Tog bort kontot')); assert.deepStrictEqual((await losen()).map(([nr]) => nr), [1], 'lösenordet försvinner med kontot'); assert((await S.dashboard({ gor: 'kontobort', konto: 2 })).fel);
 
   // spelaren i registret har kontot på sin sida, och Melvin kan inte ge någon annans namn
   const s = await S.anslut({ v: 2, ip: '5.5.5.5' }), jag = (n, namn) => ({ id: id(n), namn, level: 20, xp: 700, start: 1000, pengar: 10, tid: 3600, spo: 'bambu', bete: 'mask', bat: 'traeka', omr: ['hemsjon'], kan: 18, idx: [] }); await s.sag([7000, 15000, 0, 0, 0, 'traeka']); await s.sag({ jag: jag(1, 'Farmor Åsa') }); const s2 = await S.anslut({ v: 2, ip: '5.5.5.6' }); await s2.sag([7000, 15000, 0, 0, 0, 'traeka']); await s2.sag({ jag: jag(7, 'Utan konto') });
@@ -74,7 +77,7 @@ for (const somna of [false, true]) {
   let antal = 0; for (let i = 0; i < 20; i++) if ((await nytt('Massa ' + String.fromCharCode(65 + i), 40 + i, {})).token) antal++; if (!somna) assert(antal <= 15, antal + ' nya');
   for (let i = 0; i < 17; i++) { await S.ga(MIN); assert((await S.konto({ gor: 'in', namn: 'Farmor Åsa', nyckel: nyckel('hemligt1'), enhet: 'nr ' + i }, '6.6.' + i + '.1')).token); } l = await S.dashboard({ gor: 'lage', visa: { konton: 1 } }); assert.strictEqual(l.konton.konton.find(k => k.namn === 'Farmor Åsa').enheter.length, 15);
   // två år utan att spela
-  await S.ga(800 * DAG); await nytt('Efteråt', 90); l = await S.dashboard({ gor: 'lage', visa: { konton: 1 } }); assert.deepStrictEqual(l.konton.konton.map(k => k.namn), ['Efteråt']); assert.deepStrictEqual(S.lage().alla.tabeller.filter(t => t.namn !== 'sqlite_sequence').map(t => [t.namn, t.rader.length]), [['konton', 1], ['spel', 1], ['enheter', 1], ['kopior', 0], ['baser', 0], ['bygger', 0], ['historik', 1]]);
+  await S.ga(800 * DAG); await nytt('Efteråt', 90); l = await S.dashboard({ gor: 'lage', visa: { konton: 1 } }); assert.deepStrictEqual(l.konton.konton.map(k => k.namn), ['Efteråt']); assert.deepStrictEqual(S.lage().alla.tabeller.filter(t => t.namn !== 'sqlite_sequence').map(t => [t.namn, t.rader.length]), [['konton', 1], ['spel', 1], ['enheter', 1], ['kopior', 0], ['baser', 0], ['bygger', 0], ['losenord', 1], ['historik', 1]]);
   assert.deepStrictEqual(S.fel, []); S.slut();
 }
 
@@ -104,7 +107,11 @@ for (const somna of [false, true]) {
   await S.konto(gor(t, 'losen', las('nytt'))); await spara(t, [v[7]], v[8]); r = await S.konto({ ...in_({ ver: [v[7]] }), nyckel: nyckel('nytt') }); assert.deepStrictEqual([r.ver, r.bas], [v[8], 'j"' + v[7] + '"']);
   // en ensam enhet: en skriven rad per uppladdning, som förut. Och de gamla spelen blir aldrig fler än att det går att spara dem
   let fran = v[8]; const d3 = r; S.nolla(); await S.konto(gor(d3, 'las', { ver: [fran] })); await spara(d3, [fran], 'ensam0000'); S.nolla(); fran = 'ensam0000'; for (let i = 0; i < 10; i++) { const ny = 'ensam' + (1000 + i); await spara(d3, [fran], ny); fran = ny; } assert.strictEqual(S.objekt.get('alla').kostar.rader, 10);
-  for (let i = 0; i < 60; i++) { const s = i % 2 ? d3 : t, ny = 'pingis' + (1000 + i); r = await S.konto(gor(s, 'las', { ver: [fran] })); assert(r.lika); assert.deepStrictEqual(await spara(s, [fran], ny), { ok: ny }); fran = ny; } const baser = S.lage().alla.tabeller.find(x => x.namn === 'baser').rader; assert(baser.length <= 7, baser.length + ' baser'); assert.deepStrictEqual(S.fel, []); S.slut();
+  for (let i = 0; i < 60; i++) { const s = i % 2 ? d3 : t, ny = 'pingis' + (1000 + i); r = await S.konto(gor(s, 'las', { ver: [fran] })); assert(r.lika); assert.deepStrictEqual(await spara(s, [fran], ny), { ok: ny }); fran = ny; } const baser = S.lage().alla.tabeller.find(x => x.namn === 'baser').rader; assert(baser.length <= 7, baser.length + ' baser'); assert.deepStrictEqual(S.fel, []);
+  // Melvin loggar ut den som spelar: den får veta det, laddar upp det sista och är sedan utloggad. Svarar den inte loggas den ut ändå
+  await S.konto(gor(t, 'las', { ver: [fran] })); let l = await S.lank(t.token), ut = await S.fraga({ gor: 'kontout', konto: 1 }, '', 'skotsel'); assert.deepStrictEqual(l.hort.at(-1), { ut: 1 }); assert.deepStrictEqual(await spara(t, [fran], 'sista00000'), { ok: 'sista00000' }); assert(!(await ut.svar).fel); assert.strictEqual((await spara(t, ['sista00000'], 'sent000000')).fel, 'utloggad');
+  const nyin = await S.konto({ ...in_({ ver: ['sista00000'] }), nyckel: nyckel('nytt') }); assert.strictEqual(nyin.ver, 'sista00000'); l = await S.lank(nyin.token); ut = await S.fraga({ gor: 'kontout', konto: 1 }, '', 'skotsel'); await S.ga(5000); assert(!(await ut.svar).fel); assert.strictEqual((await S.konto(gor(nyin, 'las', { ver: [] }))).fel, 'utloggad');
+  assert.deepStrictEqual(S.fel, []); S.slut();
 }
 assert.strictEqual(kontonyckel(' ÅSA  B '), 'åsa b'); assert(giltigt('Åsa') && !giltigt('   ') && !giltigt(null));
 console.log('Kontona fungerar.');

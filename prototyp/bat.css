@@ -59,7 +59,7 @@ body:has(#vy-bat.aktiv) #pengar{position:fixed;top:max(14px,env(safe-area-inset-
 .pov-sluta:active{transform:translateY(4px)}
 /* medan man fiskar är vyn fri (pov3d.js sätter klasserna på body): flikarna glider undan, pengarna tonas bort, och Vänta är en liten
    genomskinlig knapp. Dra upp är stor som vanligt och täcker platsen där Vänta satt. (Inget suddfilter: det kostar för mycket över 3D-vyn.) */
-.flikar{transition:transform .45s cubic-bezier(.4,0,.2,1)}
+.flikar{transition:transform .45s cubic-bezier(.4,0,.2,1),opacity .35s}
 body.fritt .flikar{transform:translate(-50%,calc(100% + 40px));pointer-events:none}
 #pengar{transition:transform .15s,opacity .35s}
 body.fritt-pengar #pengar{opacity:0;pointer-events:none}

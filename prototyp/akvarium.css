@@ -79,3 +79,16 @@ html:has(#vy-akvarium.aktiv) .top{position:relative;z-index:1}
   .akv-skylt h2{position:absolute;opacity:0}
   .akv-rad{gap:14px}
 }
+/* akvariet i helskärm när man vilar (akvarievila.js): ett lager över hela skärmen där tanken växer ut. Knapparna och flikarna tonas bort före och kommer tillbaka efteråt */
+#akvVila{position:fixed;inset:0;z-index:30;overflow:hidden;contain:strict;touch-action:none}
+#akvVila.framme{cursor:none}
+#akvVila>*{position:absolute;left:0;top:0;pointer-events:none}
+#akvVila .av-morker{inset:0;background:#071a2c;opacity:0;will-change:opacity}
+#akvVila .av-sken{width:500px;height:500px;margin:-250px 0 0 -250px;background:radial-gradient(closest-side,rgba(110,220,245,.6),rgba(60,160,205,.26) 55%,transparent);opacity:0;will-change:transform,opacity}
+#akvVila .av-ruta{inset:0;will-change:clip-path}
+#akvVila .akv-glas{transform-origin:0 0;will-change:transform,opacity}
+#akvVila .akv-lampa{margin:0;will-change:transform}
+html.akv-ute .akv-hela>*{visibility:hidden}
+.top,.akv-rad{transition:opacity .35s}
+html.akv-vila .top,html.akv-vila .flikar,html.akv-lanad .akv-rad,html.akv-lanad #akvSim{opacity:0}
+html.akv-ute .akv-hamta:not(:disabled){animation:none}

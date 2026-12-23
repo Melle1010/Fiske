@@ -133,7 +133,7 @@ dialog.ruta{border:0;padding:0;margin:auto;background:var(--kort);color:var(--te
 /* ---------------- platta och liggande telefon: smal meny med ikoner ---------------- */
 @media(max-width:1079px){
   #sida{width:88px;padding:14px 8px;align-items:stretch;gap:10px}.logo{justify-content:center;padding:0}.logo b{display:none}.sokknapp{justify-content:center;padding:0}.sokknapp :is(span,kbd){display:none}
-  #meny a{flex-direction:column;justify-content:center;gap:3px;padding:7px 2px;font-size:13px;position:relative;min-height:54px}#meny em{position:absolute;top:4px;right:12px;padding:0 6px;min-width:19px;font-size:12px}
+  #meny a{flex-direction:column;justify-content:center;gap:3px;padding:7px 2px;font-size:13px;position:relative;min-height:54px}#meny a[href="#konton"]{font-size:12px;letter-spacing:-.03em}#meny em{position:absolute;top:4px;right:12px;padding:0 6px;min-width:19px;font-size:12px}
   #sida #lagesrad{padding:10px 4px;justify-items:center;text-align:center}#sida .klockan{grid-template-columns:1fr;justify-items:center;font-size:13px}#sida .klockan>span:first-child{grid-row:auto}#sida .klockan small{font-size:12px;line-height:1.25}#sida .lagetrad>span,#sida #lagesrad .brytare span{display:none}#sida .lagetrad{justify-content:center}
   .innehall{margin-left:88px;padding:22px 20px 80px}.eventsida{grid-template-columns:minmax(0,1fr);grid-template-areas:"pagar" "starta" "resten"}.kartsida{grid-template-columns:minmax(0,1fr)}
 }
@@ -169,4 +169,5 @@ dialog.ruta{border:0;padding:0;margin:auto;background:var(--kort);color:var(--te
 @media(max-width:359px){.spelhuvud .knappar .kn:not(.bara) .ik{display:none}.spelhuvud .knappar{gap:6px}}
 /* inloggningarna (konton.js) */
 button.vem{display:inline-flex;align-items:center;gap:10px;border:0;padding:0;background:none;color:inherit;font:inherit;font-weight:800;text-align:left;cursor:pointer;overflow-wrap:anywhere}button.vem:hover b,.loggrad button.vem:hover{text-decoration:underline}.loggrad button.vem{color:var(--bla)}
+@media(min-width:640px) and (max-width:1000px){.kontolista .brett3{display:none}}@media(min-width:640px) and (max-width:900px){.kontolista .brett2{display:none}}@media(min-width:640px) and (max-width:760px){.kontolista .brett1{display:none}}.kontolista .losen{overflow-wrap:anywhere}.uppg .losen,.kontolista .losen{user-select:all}
 .losenord{display:flex;align-items:center;gap:12px;margin:12px 0;padding:14px 16px;border-radius:14px;background:var(--svag)}.losenord b{flex:1;font-size:24px;overflow-wrap:anywhere;user-select:all}

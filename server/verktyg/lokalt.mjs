@@ -32,7 +32,7 @@ export async function server({ somna = false, start = Date.parse('2026-12-23T12:
   // allt som objektet gör. Det väntas in av lugn(), och tiden som det tar räknas
   const gor = (o, fn) => { const p = (async () => { await o.klar; const t = performance.now(); try { return await fn(o.jag); } finally { o.kostar.ms += performance.now() - t; } })(); igang.add(p); const bort = () => igang.delete(p); p.then(bort, bort); return p; };
   const lugn = async () => { for (let i = 0; i < 3 || igang.size; i++) { await Promise.allSettled([...igang]); await new Promise(r => setImmediate(r)); } if (somna) for (const o of objekt.values()) if (![...klockor.values()].some(k => k.o === o)) o.jag = null; };
-  const vakna = o => { if (o.jag) return; o.kostar.vaknat++; o.klar = null; const ctx = o.ctx; nuvarande = o; o.jag = new (o.namn === 'alla' ? Konton : Varld)(ctx, env); };      // 'alla' = kontona (konton.js)
+  const vakna = o => { if (o.jag) return; o.kostar.vaknat++; o.klar = null; const ctx = o.ctx; nuvarande = o; o.jag = new (['alla', 'nyckel'].includes(o.namn) ? Konton : Varld)(ctx, env); };      // 'alla' = kontona, 'nyckel' = nyckeln till lösenorden (konton.js)
   let nuvarande = null;      // objektet som kör just nu, för klockorna
   globalThis.setTimeout = (fn, ms = 0, ...v) => { const k = { nu: nu + ms, fn: () => fn(...v), o: nuvarande, fran: nu }; klockor.set(++nr, k); return nr; };
   const slack = k => { if (k.o) k.o.kostar.klocka.push([k.fran, Math.min(nu, k.nu)]); };
@@ -104,7 +104,7 @@ export async function server({ somna = false, start = Date.parse('2026-12-23T12:
       S.spelare.push(s); if (token) await s.sag({ token }); return s;
     },
     // samma, men utan att vänta på svaret: servern väntar själv på en annan enhet
-    async fraga(k, ip = '10.0.0.1') { const f = nuvarande, svar = env.KONTON.getByName('alla').svara(k, ip); await new Promise(r => riktigt.setTimeout(r, 40)); igang.clear(); nuvarande = f; return { svar }; },
+    async fraga(k, ip = '10.0.0.1', vad = 'svara') { const f = nuvarande, svar = env.KONTON.getByName('alla')[vad](k, ip); await new Promise(r => riktigt.setTimeout(r, 40)); igang.clear(); nuvarande = f; return { svar }; },
     async konto(k, ip = '10.0.0.1') { const f = nuvarande, r = await env.KONTON.getByName('alla').svara(k, ip); nuvarande = f; await lugn(); return r; },
     lage: () => Object.fromEntries([...objekt.values()].map(o => [o.namn, { kv: Object.fromEntries(o.kv), larm: o.larm, tabeller: o.db.prepare("SELECT sql, name AS namn FROM sqlite_schema WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").all().map(t => ({ ...t, rader: o.db.prepare('SELECT * FROM ' + t.namn).all() })) }])),
     // var ett objekt är i minnet (null om det sover)

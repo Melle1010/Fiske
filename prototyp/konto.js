@@ -11,7 +11,12 @@
 //   * Går de inte att slå ihop, eller loggar man in där det redan finns ett annat spel som har kommit längre, får man välja. Det andra läggs undan, både här
 //     (ENHET och UNDAN i sparning.js) och på servern, där Melvin kan lägga tillbaka det från dashboarden.
 //   * Loggar man in där någon annan har ett spel utan konto kommer det spelet tillbaka när man loggar ut.
-// LÖSENORDET lämnar aldrig enheten. Det görs om till en nyckel (PBKDF2), och det är den som skickas.
+//
+// MAN MÅSTE VARA INLOGGAD FÖR ATT SPELA (Melvin 2026-12-23). Den som är utloggad, till exempel från dashboarden, får inloggningen på skärmen så fort kastet är klart, och den
+// går inte att stänga. Spelet i webbläsaren är kvar och följer med när man loggar in igen. Den som är inloggad men saknar internet märker ingenting, och den som aldrig
+// har haft ett konto får spela så länge servern inte går att nå.
+// LÖSENORDET görs om till en nyckel (PBKDF2), och det är den man loggar in med. Lösenordet skickas också, så att Melvin kan läsa det i dashboarden när någon har glömt
+// sitt (2026-12-23). Det står i rutan (SYNS) och i integritetspolicyn. Det sparas aldrig i webbläsaren och får aldrig skrivas i loggen.
 //
 // localStorage fiske-konto = { namn, token (finns bara när man är inloggad), ver (det spelet här bygger på), tid (speltiden då), skickade: [[ver, tid]] (på väg), ihop (spelet är just ihopslaget) }
 // Laddas direkt efter sparning.js: då hinner frågan till servern ofta få svar innan spelet har startat.
@@ -45,7 +50,7 @@ async function nyckeln(losen, salt, varv) {
   const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(losen.normalize('NFC')), 'PBKDF2', false, ['deriveBits']);
   return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: new TextEncoder().encode(salt), iterations: varv }, k, 256));
 }
-const nyttLas = async losen => { const salt = slump(16); return { salt, varv: VARV, nyckel: await nyckeln(losen, salt, VARV) }; };
+const nyttLas = async losen => { const salt = slump(16); return { salt, varv: VARV, losenord: losen, nyckel: await nyckeln(losen, salt, VARV) }; };
 // spelet som text till servern: 'g' = packat med gzip, 'j' = som det är
 async function packa(text) {
   if (PLATT) return 'j' + text;
@@ -178,13 +183,15 @@ function lanka() {
   const n = nuS(); if (lank) { if (n - pling > 40 && lank.readyState === 1) { pling = n; lank.send('p'); } if (n - hordes > 100) slackLank(); return; } if (n < lankT || pausad || document.hidden) return;
   let w; try { w = new WebSocket(ADRESS.replace(/^http/, 'ws')); } catch (e) { lankT = n + 300; return; } lank = w; pling = hordes = n;
   w.onopen = () => w.send(JSON.stringify({ token: las().token })); w.onclose = w.onerror = () => { if (lank !== w) return; lank = null; lankT = nuS() + lankVila; lankVila = Math.min(300, lankVila * 2); };
-  w.onmessage = e => { hordes = nuS(); if (e.data === 'o') return; let m; try { m = JSON.parse(e.data); } catch (x) { return; } if (m.med) lankVila = 5; else if (m.slapp !== undefined) slapp(m.slapp, w); else if (m.paus !== undefined) { pausa('enhet', m.paus); slackLank(); } };
+  w.onmessage = e => { hordes = nuS(); if (e.data === 'o') return; let m; try { m = JSON.parse(e.data); } catch (x) { return; } if (m.med) lankVila = 5; else if (m.ut) utkastad(w); else if (m.slapp !== undefined) slapp(m.slapp, w); else if (m.paus !== undefined) { pausa('enhet', m.paus); slackLank(); } };
 }
 // någon öppnar spelet på en annan enhet, som väntar på det allra sista härifrån
 async function slapp(namn, w) {
   if (pausad || !redo()) return; const mitt = !stilla(); window.SPEL.spara(); const jobb = klar ? skicka({ sist: true }) : null; pausa('enhet', namn);
   const r = await jobb; if (!(r && r.ok)) try { w.send('{"klar":1}'); } catch (e) {} slackLank(); if (mitt && !document.hidden) location.reload();      // mitt i ett kast eller med ett kort öppet: börja om bakom kortet, så att inget låter eller rör sig
 }
+// utloggad från dashboarden, eller med ett nytt lösenord på en annan enhet: det allra sista laddas upp, och sedan kommer inloggningen
+async function utkastad(w) { if (pausad || !las().token) return; if (redo()) window.SPEL.spara(); const r = klar && redo() ? await skicka({ sist: true }) : null; if (!(r && r.ok)) try { w.send('{"klar":1}'); } catch (e) {} if (las().token) utloggad(); }
 for (const t of ['pointerdown', 'keydown']) addEventListener(t, () => { rord = nuS(); }, { capture: true, passive: true });
 // Bara ett fönster i taget i samma webbläsare: det som öppnades eller kom fram senast. De andra har samma sparade spel och får inte skriva över det
 const JAG = Math.random().toString(36).slice(2), minFonster = () => { try { localStorage.setItem(FONSTER, JAG); } catch (e) {} };
@@ -195,19 +202,20 @@ addEventListener('fiske-annat', () => pausa('fonster'));
   if (forr && !document.hidden) pausa(forr[0], forr[1]); else { if (!document.hidden) minFonster(); if (FINNS) oppna(vill); }
 }
 // det som händer i spelet (dagbok.js)
-const TYST = new Set(['start', 'lager', 'flik', 'borta', 'tillbaka', 'event', 'fel', 'lucka', 'laddarom', 'grafik', 'miss', 'avbrot', 'konto']), STORT = new Set(['kop', 'kort', 'biljett', 'gava', 'byte', 'saljalla', 'level', 'pokal', 'varldspokal', 'varld', 'boss', 'haj', 'handlare', 'batsak', 'utseende']);
+const TYST = new Set(['start', 'lager', 'flik', 'borta', 'tillbaka', 'event', 'fel', 'lucka', 'laddarom', 'grafik', 'miss', 'avbrot', 'konto', 'akvhelt']), STORT = new Set(['kop', 'kort', 'biljett', 'gava', 'byte', 'saljalla', 'level', 'pokal', 'varldspokal', 'varld', 'boss', 'haj', 'handlare', 'batsak', 'utseende']);
 function hant(sort) { if (TYST.has(sort)) return; hande = true; if (STORT.has(sort)) viktigt = true; }
 let dold = document.hidden ? nuS() : 0;
 if (FINNS) {
   setInterval(() => {
-    if (document.hidden || SP.last || stopp || document.querySelector('.konto-skym')) return; const n = nuS(), sedan = n - skickatT;
+    if (document.hidden || SP.last || document.querySelector('.konto-skym')) return; const n = nuS(), sedan = n - skickatT;
+    if (!las().token) { if (n > dorrT) { dorrT = n + 30; dorren(); } return; } if (stopp) return;
     if (!klar) { if (n > forsokT) oppna(n - rord < RORD ? 1 : 0); return; } lanka();
     if (!skickar && (viktigt ? sedan > SNART : hande ? sedan > TAKT : sedan > GLEST)) skicka();
   }, 2000);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { dold = nuS(); if (klar) skicka({ sist: true }); slackLank(); lankT = 0; }
     else if (pausad) return;
-    else { const borta = nuS() - dold; if (las().token) { if (borta > BORTA || !klar) { klar = false; forsokT = 0; oppna(); } } else if (borta > 30) { skjutUpp = false; dorren(); } }
+    else { const borta = nuS() - dold; if (las().token) { if (borta > BORTA || !klar) { klar = false; forsokT = 0; oppna(); } } else dorren(); }
   });
   addEventListener('pagehide', () => { if (klar) skicka({ sist: true, stangs: true }); slackLank(); });
   addEventListener('online', () => { forsokT = 0; if (!las().token) dorren(); });
@@ -218,7 +226,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) retur
 
 // ================= RUTORNA =================
 const esc = t => window.SPEL.esc(t), lager = () => document.getElementById('lager');
-let ruta = null, vantar = false, skjutUpp = false;      // vantar = en helt ny spelare har inte valt än: då ansluter inte online.js
+let ruta = null, vantar = false;      // vantar = inloggningen är på skärmen: då är online.js inte ansluten
 function oppnaRuta(html, namn, sort = '') {
   if (ruta) ruta.remove(); ruta = document.createElement('div'); ruta.className = 'skym konto-skym'; ruta.dataset.sort = sort; ruta.innerHTML = `<form class="blad konto" role="dialog" aria-label="${namn}" novalidate>${html}</form>`; lager().appendChild(ruta); passa();
   const f = ruta.firstElementChild; f.addEventListener('submit', e => e.preventDefault()); return f;
@@ -231,6 +239,7 @@ const falt = (typ, text, egen) => `<label><span>${text}</span><input ${egen} max
 const losenfalt = (text, nytt) => `<div class="konto-los">${falt('losen', text, `type="${nytt ? 'text' : 'password'}" autocomplete="${nytt ? 'new' : 'current'}-password"`)}<button type="button" class="konto-visa">${nytt ? 'Dölj' : 'Visa'}</button></div>`;      // ett nytt lösenord syns medan man skriver, så att det blir rätt
 function visaKnapp(f) { const b = f.querySelector('.konto-visa'), i = f.losen; if (b) b.onclick = () => { const syns = i.type === 'text'; i.type = syns ? 'password' : 'text'; b.textContent = syns ? 'Visa' : 'Dölj'; }; }
 const FEL = { losenordet: 'Fel lösenord. Försök igen.', vanta: 'Det blev fel för många gånger. Vänta en stund och försök igen.', upptaget: 'Namnet är upptaget. Välj ett annat, eller logga in om det är ditt.', namnet: 'Det namnet går inte att ha. Välj ett annat.', nat: 'Det går inte att nå servern just nu. Försök igen om en stund.' };
+const SYNS = nytt => `<p class="konto-not konto-syns">Vi som gör spelet kan se lösenordet${nytt ? '. Välj ett som du bara har här.' : ' om du glömmer det.'}</p>`;
 const FULLT = `Det får inte plats på ${HAR}. Ta bort något annat och försök igen.`;
 const feltext = (f, t) => { const p = f.querySelector('.konto-fel'); p.textContent = t || ''; };
 const NATFEL = Symbol('nat');
@@ -245,23 +254,24 @@ function vidKlar(f, fn, vantetext) {
 }
 
 // ---------------- dörren: välj namn och lösenord, eller logga in ----------------
-// Visas när man kommer in i spelet, aldrig mitt i. Går servern inte att nå visas den nästa gång i stället.
-let dorrPagar = false, nyVer = '';      // nyVer = spelet som skickades med när kontot skapades
+// Visas när man kommer in i spelet eller har blivit utloggad, men aldrig mitt i ett kast. Har man aldrig haft ett konto och servern inte går att nå får man spela så länge.
+let dorrPagar = false, dorrT = 5, nyVer = '';      // nyVer = spelet som skickades med när kontot skapades
 async function dorren() {
-  if (!FINNS || dorrPagar || ruta || skjutUpp || las().token || SP.last || navigator.onLine === false) return; dorrPagar = true;
+  const ut = !!las().namn; if (!FINNS || dorrPagar || ruta || las().token || SP.last || (!ut && navigator.onLine === false)) return; dorrPagar = true;      // ut = man har ett konto men är utloggad
   try {
-    while (!redo()) await vanta(100); const k = las(), ny = tomt();
-    const svarar = fraga({ gor: 'hej' }, { ms: 6000 }).then(r => !!r.hej, () => false);
-    if (ny) { vantar = true; visaDorr(k.ut || k.namn ? 'in' : 'ny'); if (!(await svarar) && ruta && ![...ruta.querySelectorAll('input')].some(i => i.value && i.value !== k.namn)) stang(); return; }
-    if (!(await svarar)) return; await lugn(); if (!las().token && !SP.last && !ruta) visaDorr(k.namn ? 'in' : 'valj');
+    while (!redo()) await vanta(100); if (ut) { await lugn(); if (!las().token && !SP.last && !ruta) visaDorr('in'); return; }
+    const ny = tomt(), svarar = fraga({ gor: 'hej' }, { ms: 6000 }).then(r => !!r.hej, () => false);
+    if (ny) { visaDorr('ny'); if (!(await svarar) && ruta && ![...ruta.querySelectorAll('input')].some(i => i.value)) stang(); return; }
+    if (!(await svarar)) return; await lugn(); if (!las().token && !SP.last && !ruta) visaDorr('valj');
   } finally { dorrPagar = false; }
 }
 const FISK = '<img class="konto-fisk" src="img/01_abborre.webp" alt="">';
 function visaDorr(sort) {
+  vantar = true; if (window.Online) window.Online.koppla();      // båten är inte kvar hos de andra
   const k = las(), in_ = sort === 'in', ny = tomt();
   const f = oppnaRuta(`${FISK}<h3>${in_ ? 'Logga in' : ny ? 'Välkommen!' : 'Välj ett lösenord'}</h3>
     <p>${in_ ? 'Skriv namnet och lösenordet som du har valt.' : ny ? 'Välj ett namn och ett lösenord. Då kan du spela på både telefonen och datorn.' : 'Då kan du spela vidare på en annan telefon eller dator. Allt du har fångat är kvar.'}</p>
-    ${falt('namn', 'Namn', 'type="text" autocomplete="username"')}${losenfalt('Lösenord', !in_)}<p class="konto-fel" role="alert"></p>
+    ${falt('namn', 'Namn', 'type="text" autocomplete="username"')}${losenfalt('Lösenord', !in_)}${SYNS(!in_)}<p class="konto-fel" role="alert"></p>
     <button class="knapp gron monster-gron"><span>${in_ ? 'Logga in' : ny ? 'Börja fiska' : 'Klar'}</span></button><button type="button" class="knapp vit-bla konto-byt"><span>${in_ ? 'Jag har inget konto' : 'Jag har redan ett konto'}</span></button>`, in_ ? 'Logga in' : 'Välj namn och lösenord');
   f.namn.value = in_ ? k.namn || '' : ny ? '' : S().profil.namn; visaKnapp(f);
   if (matchMedia('(pointer:fine)').matches) (f.namn.value ? f.losen : f.namn).focus();
@@ -276,7 +286,7 @@ async function skapa(namn, losen) {
   const p = S().profil, forr = p.namn, l = await nyttLas(losen), ver = nyVer = nyVer || 'v' + slump(8); p.namn = namn; let svar;      // det nya namnet ska vara med i spelet som laddas upp
   try { svar = await fraga({ gor: 'ny', namn, ...l, enhet, ver, meta: meta(), data: await packa(JSON.stringify(SP.allt(S()))) }, { ms: 30000 }); } catch (e) { p.namn = forr; return FEL.nat; }
   if (svar.fel === 'upptaget') {      // är det spelarens eget namn, med rätt lösenord, loggar vi in i stället
-    p.namn = forr; const in_ = await fraga({ gor: 'in', namn, nyckel: await nyckeln(losen, svar.salt, svar.varv), enhet, ver: fran(las()), ...(PLATT && { platt: 1 }) }).catch(() => null);
+    p.namn = forr; const in_ = await fraga({ gor: 'in', namn, nyckel: await nyckeln(losen, svar.salt, svar.varv), losenord: losen, enhet, ver: fran(las()), ...(PLATT && { platt: 1 }) }).catch(() => null);
     return in_ && in_.token ? inloggad(in_) : in_ && in_.fel === 'vanta' ? FEL.vanta : FEL.upptaget;
   }
   if (!svar.token) { p.namn = forr; return FEL[svar.fel] || FEL.nat; }
@@ -284,8 +294,8 @@ async function skapa(namn, losen) {
   klar = true; skickatT = nuS(); if (window.Dagbok) window.Dagbok.skriv('konto', 'ny', enhet); stang(); return null;
 }
 async function loggaIn(namn, losen) {
-  const s = await fraga({ gor: 'salt', namn }).catch(() => NATFEL); if (s === NATFEL) return FEL.nat; if (s.fel) return `Det finns inget konto som heter ${namn}.`;
-  const svar = await fraga({ gor: 'in', namn, nyckel: await nyckeln(losen, s.salt, s.varv), enhet, ver: fran(las()), ...(PLATT && { platt: 1 }) }, { ms: 30000 }).catch(() => NATFEL);
+  const s = await fraga({ gor: 'salt', namn }).catch(() => NATFEL); if (s === NATFEL) return FEL.nat; if (s.fel) return `Det finns inget konto som heter ${namn}. Är det du? Tryck på "Jag har inget konto" och gör ett.`;
+  const svar = await fraga({ gor: 'in', namn, nyckel: await nyckeln(losen, s.salt, s.varv), losenord: losen, enhet, ver: fran(las()), ...(PLATT && { platt: 1 }) }, { ms: 30000 }).catch(() => NATFEL);
   return svar === NATFEL ? FEL.nat : svar.token ? inloggad(svar) : FEL[svar.fel] || FEL.nat;
 }
 // Rätt lösenord. Vilket spel gäller: det på kontot eller det som finns här?
@@ -346,14 +356,14 @@ function loggaUtRuta() {
   vidKlar(f, async () => await loggaUt() ? null : 'Det går inte att logga ut just nu. Spelet måste sparas på servern först.', 'Loggar ut …');
 }
 function nyttLosen() {
-  const f = oppnaRuta(`${KRYSS}<h3>Byt lösenord</h3><p>Andra telefoner och datorer behöver sedan det nya lösenordet.</p><input type="text" name="namn" autocomplete="username" value="${esc(las().namn)}" hidden>${losenfalt('Nytt lösenord', true)}<p class="konto-fel" role="alert"></p><button class="knapp gron monster-gron"><span>Spara</span></button>`, 'Byt lösenord');
+  const f = oppnaRuta(`${KRYSS}<h3>Byt lösenord</h3><p>Andra telefoner och datorer behöver sedan det nya lösenordet.</p><input type="text" name="namn" autocomplete="username" value="${esc(las().namn)}" hidden>${losenfalt('Nytt lösenord', true)}${SYNS(true)}<p class="konto-fel" role="alert"></p><button class="knapp gron monster-gron"><span>Spara</span></button>`, 'Byt lösenord');
   f.querySelector('.stang').onclick = stang; visaKnapp(f); if (matchMedia('(pointer:fine)').matches) f.losen.focus();
   vidKlar(f, async () => { const l = f.losen.value; if ([...l].length < MINST) return `Lösenordet måste ha minst ${MINST} tecken.`; const r = await fraga({ gor: 'losen', token: las().token, ...await nyttLas(l) }).catch(() => null); if (!r || !r.ok) return FEL.nat; if (window.Dagbok) window.Dagbok.skriv('konto', 'losen'); stang(); return null; }, 'Sparar …');
 }
 function taBort() {
-  const f = oppnaRuta(`${KRYSS}<h3>Ta bort kontot?</h3><p>Då går det inte att logga in med <b>${esc(las().namn)}</b> längre. Spelet på ${HAR} är kvar.</p><p class="konto-fel" role="alert"></p><button class="knapp rod"><span>Ta bort</span></button><button type="button" class="knapp vit-bla" data-a="nej"><span>Behåll kontot</span></button>`, 'Ta bort kontot');
+  const f = oppnaRuta(`${KRYSS}<h3>Ta bort kontot?</h3><p>Då går det inte att logga in med <b>${esc(las().namn)}</b> längre. Spelet på ${HAR} är kvar, men du behöver ett nytt konto för att spela vidare.</p><p class="konto-fel" role="alert"></p><button class="knapp rod"><span>Ta bort</span></button><button type="button" class="knapp vit-bla" data-a="nej"><span>Behåll kontot</span></button>`, 'Ta bort kontot');
   f.querySelector('.stang').onclick = stang; f.querySelector('[data-a=nej]').onclick = kontot;
-  vidKlar(f, async () => { const r = await fraga({ gor: 'bort', token: las().token }).catch(() => null); if (!r || !(r.ok || r.fel === 'utloggad')) return FEL.nat; klar = false; skjutUpp = true; try { localStorage.removeItem(NYCKEL); minne = null; } catch (e) {} if (window.Dagbok) window.Dagbok.skriv('konto', 'bort'); stang(); return null; }, 'Tar bort …');
+  vidKlar(f, async () => { const r = await fraga({ gor: 'bort', token: las().token }).catch(() => null); if (!r || !(r.ok || r.fel === 'utloggad')) return FEL.nat; klar = false; slackLank(); try { localStorage.removeItem(NYCKEL); minne = null; } catch (e) {} if (window.Dagbok) window.Dagbok.skriv('konto', 'bort'); stang(); dorren(); return null; }, 'Tar bort …');
 }
 // Loggar ut: allt måste ligga på servern först. Spelet som fanns här innan man loggade in kommer tillbaka, annars börjar nästa spelare från noll
 async function loggaUt() {
@@ -367,13 +377,8 @@ async function loggaUt() {
 }
 
 // ---------------- start ----------------
-// Laddade spelet om sig självt mitt i (uppdatering.js), eller åkte man till en annan värld, visas dörren nästa gång man kommer in i stället
-function borja() {
-  if (!FINNS) return; let mitt = !!document.getElementById('resaTacke');
-  try { const [, t, i] = JSON.parse(sessionStorage.getItem('fiske-omladdad') || '[]'); if (Date.now() - t < 30e3 && i !== 0 && !document.hidden) mitt = true; } catch (e) {}
-  skjutUpp = mitt; if (las().token) nyss(); else dorren();
-}
+function borja() { if (!FINNS) return; if (las().token) nyss(); else dorren(); }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', borja); else borja();
 
-window.KONTO = { hant, bytNamn, kontot, loggaUt: loggaUtRuta, skicka, dorren, get vantar() { return vantar || (FINNS && !las().token && !skjutUpp && navigator.onLine !== false && !!window.SPEL && dorrPagar && tomt()); }, get inloggad() { return FINNS && !!las().token; }, get namn() { return las().namn || ''; }, get klar() { return klar; }, get pausad() { return pausad; }, get lank() { return !!lank && lank.readyState === 1; } };
+window.KONTO = { hant, bytNamn, kontot, loggaUt: loggaUtRuta, skicka, dorren, get vantar() { return vantar || (FINNS && !las().token && !!window.SPEL && dorrPagar && (!!las().namn || (navigator.onLine !== false && tomt()))); }, get inloggad() { return FINNS && !!las().token; }, get namn() { return las().namn || ''; }, get klar() { return klar; }, get pausad() { return pausad; }, get lank() { return !!lank && lank.readyState === 1; } };
 })();

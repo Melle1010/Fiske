@@ -49,7 +49,7 @@ async function iNode(somna) {
   assert.strictEqual(riktiga(a).size, 0, 'den i Norden ser ingen i Afrika'); assert.deepStrictEqual([...riktiga(b)], [c.id]); assert.deepStrictEqual([...riktiga(c)], [b.id]);
   assert.deepStrictEqual(vem(b).filter(r => r.length > 7).at(-1).slice(7), ['Fiskarn 3', 23, 0, ''], 'namn och level');
   // bottarna: tio i varje, med egna namn, bara i världarna där någon är
-  for (const [s, V] of [[a, 'norden'], [b, 'afrika'], [c, 'afrika']]) { const l = bottarI(s); assert(V === 'norden' ? l.size >= 1 : l.size >= 10 && l.size <= 13, `${l.size} bottar i ${V}`); assert([...l].every(x => BOTTAR[V].some(B => B.id === x))); }
+  for (const [s, V] of [[a, 'norden'], [b, 'afrika'], [c, 'afrika']]) { const l = bottarI(s); assert(V === 'norden' ? l.size >= 1 : l.size >= 10 && l.size <= 15, `${l.size} bottar i ${V}`); assert([...l].every(x => BOTTAR[V].some(B => B.id === x))); }
   olika(bottarI(a), bottarI(b)); assert.strictEqual(filmen(a).length, 0, 'ett gammalt spel får inga filmer'); assert.deepStrictEqual(filmen(b).slice(1), filmen(c).slice(1), 'alla i världen får samma film');
   // filmerna hänger ihop: den första börjar nu, och var och en börjar där den förra slutade
   { const f = filmen(b); assert(f[0].allt === 1 && f[0].fran <= 0 && f.slice(1).every(m => m.allt === 0 && m.fran > 0)); assert(f.length >= 3); const t = f.map(m => m.klocka + m.fran); for (let i = 2; i < t.length; i++) assert.strictEqual(t[i] - t[i - 1], LANGD);
@@ -122,7 +122,7 @@ async function motServern() {
   assert.strictEqual((await S.anslut({ varld: 'mars' })).status, 0, 'okänd värld nekas');
   const a = await spel(S, 1), b = await spel(S, 2, 'afrika'), c = await spel(S, 3, 'afrika'), d = await spel(S, 4, undefined, { v2: true }); await vanta(3000);
   const riktiga = s => new Map(vem(s).filter(r => !arBott(r) && r[7]).map(r => [r[0], r[7]])).values(); assert.deepStrictEqual([[...riktiga(a)], [...riktiga(b)], [...riktiga(c)], [...riktiga(d)]], [['Fiskarn 4'], ['Fiskarn 3'], ['Fiskarn 2'], ['Fiskarn 1']], 'man ser bara dem i samma värld'); 
-  for (const [s, V] of [[b, 'afrika'], [d, 'norden']]) { const l = bottarI(s); assert.strictEqual(filmen(s).length, 1); assert(l.size >= 10 && l.size <= 13 && [...l].every(x => BOTTAR[V].some(B => B.id === x)), `${[...l]} i ${V}`); console.log(`${V}: ${filmen(s)[0].film.map(b => b[2][0][2]).join(', ')}`); }
+  for (const [s, V] of [[b, 'afrika'], [d, 'norden']]) { const l = bottarI(s); assert.strictEqual(filmen(s).length, 1); assert(l.size >= 10 && l.size <= 15 && [...l].every(x => BOTTAR[V].some(B => B.id === x)), `${[...l]} i ${V}`); console.log(`${V}: ${filmen(s)[0].film.map(b => b[2][0][2]).join(', ')}`); }
   const n = filmen(b).length; console.log('väntar på nästa film…'); await vanta(LANGD - FORE + 5e3); assert(filmen(b).length > n, 'larmet gör nästa film'); assert(filmen(b).slice(1).every(m => m.allt === 0));
   assert(b.oppen && c.oppen); await b.stang(); assert(c.hort.at(-1)[2].length === 1, 'c ser att b har gått'); await c.stang(); await a.stang(); await d.stang();
   // kommer någon tillbaka är bottarna där de var

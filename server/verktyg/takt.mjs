@@ -22,6 +22,8 @@ const ratt = fs.readFileSync(new URL('../../balans/simulera.js', import.meta.url
 const { window } = starta(VARLD), D = window.VARLD.data, saknas = ['arter', 'karta', 'utrustning', 'batar'].filter(f => platshallare(f));
 if (!HEMMA) {
   const stege = JSON.parse(fs.readFileSync(new URL('../../varldar/stege.json', import.meta.url), 'utf8'))[VARLD], fyll = (lista, rader) => rader.map((r, i) => ({ ...lista[0], ...lista[i], id: lista[i] ? lista[i].id : lista[0].id.replace(/\d+$/, i + 1), ...r, namn: lista[0].id + ' nr ' + (i + 1) }));
+  // en lista som bara är halvklar räknas som platshållare, annars skulle bottarna aldrig få fler båtar än de som finns i den
+  for (const [f, ...listor] of [['utrustning', 'spon', 'beten'], ['batar', 'batar']]) if (!saknas.includes(f) && listor.some(l => D[l].length < stege[l].length)) saknas.push(f);
   if (saknas.includes('utrustning')) { D.spon = fyll(D.spon, stege.spon); D.beten = fyll(D.beten, stege.beten); }
   if (saknas.includes('batar')) D.batar = fyll(D.batar, stege.batar);
   // för få arter: då kostar fiskekorten bara pengar

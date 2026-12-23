@@ -98,7 +98,7 @@ assert(Math.abs(alla[1][0] / .074 - 1) < .12, 'andelen guld'); assert(Math.abs(a
 // ---------- två spelare på samma plats, och omstart ----------
 // fyra stränder som ligger var för sig i samma sjö (Storsjön i Norden). Båten ställs vid kanten av platsen, längst bort från mitten
 const W0 = nyttSpel(), isar = o => { const L = []; W0.GULDDATA[o].forEach((_, i) => { const S = W0.Kuster.stracka(o, i, true); if (L.length < 4 && !L.some(j => W0.Kuster.krockar(S, W0.Kuster.stracka(o, j, true)))) L.push(i); }); return L; };
-const STOR = HEMMA ? 'storsjon' : OMR.find(o => isar(o).length === 4), L = isar(STOR), rad = (id, typ, i, antal, s) => [id, typ, 0, 0, antal, s, STOR, L[i]];
+const STOR = HEMMA ? 'storsjon' : OMR.slice(1).find(o => isar(o).length === 4), L = isar(STOR), rad = (id, typ, i, antal, s) => [id, typ, 0, 0, antal, s, STOR, L[i]];
 function spel(minne) {
   const bat = { x: 0, y: 0 }, B = { redo: true, bat, fritt }, W = nyttSpel(minne, OMR, B), P = W.Platser, K = W.Kuster;
   const till = (i, u = 0) => { const S = K.stracka(STOR, L[i], true); [bat.x, bat.y] = K.punkt(S, S.mitt + S.halv * u, 280); }, niva = () => P.vid(bat.x, bat.y).niva, vanta = (s = 5) => { for (let i = 0; i < s * 20; i++) P.uppdatera(.05, B); };
@@ -123,7 +123,7 @@ const a2 = spel(minne); a2.P.delade(lista, 1); a2.till(0); assert.strictEqual(a2
   klocka += 401e3; const e = spel(lager); e.P.delade([rad('g3-1', 'guld', 1, 5, 900)], 1); e.vanta(1); assert.strictEqual(e.P.ringar[0].syns, 5, 'och är stora igen när man har vilat');
 }
 // låsta sjöar har inga platser för spelaren
-{ const W = nyttSpel({}, [HEM === STOR ? OMR[1] : HEM]); W.Platser.delade(lista, 1); assert.strictEqual(W.Platser.synliga().length, 0); assert.strictEqual(W.Platser.ringar.length, 2); }
+{ const W = nyttSpel({}, [HEM]); W.Platser.delade(lista, 1); assert.strictEqual(W.Platser.synliga().length, 0); assert.strictEqual(W.Platser.ringar.length, 2); }
 // servern försvinner: egna platser i stället, på en ledig strand
 klocka += 301e3; a2.vanta(.1); assert.strictEqual(a2.P.delat, false); a2.till(0);
 for (let i = 0; i < 40000 && !a2.P.ringar.some(q => !q.delad); i++) { klocka += 50; a2.P.uppdatera(.05, a2.B); } const eg = a2.P.ringar.find(q => !q.delad); assert(eg, 'egna platser utan server'); assert(a2.P.ringar.every(q => q === eg || !a2.K.krockar(q.S, eg.S)));

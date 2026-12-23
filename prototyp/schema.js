@@ -3,8 +3,8 @@
 // Filen är en exakt kopia av server/src/schema.js (test/live.js kollar det): servern behöver bossarna till bottarna och allt till dashboarden.
 // Ändra här, kopiera dit, och lägg ut servern samtidigt som spelet.
 //
-// EVENT: varje halvtimme dras en lott. Oftast blir det inget eller ett event, ibland två eller tre samtidigt, och någon enstaka gång en
-// Fiskefest med fem. Det blir aldrig tomt två gånger i rad. När det börjar, hur länge det varar och hur starkt det är lottas också.
+// EVENT: varje halvtimme dras en lott. Oftast blir det inget eller ett event, ibland två eller tre samtidigt. Det blir aldrig tomt två
+// gånger i rad. När det börjar, hur länge det varar och hur starkt det är lottas också. Ungefär varannan dag kommer en Fiskefest med fem.
 // BOSSAR: en lott i timmen. Nästan alltid kommer en boss, och var tionde gång två i olika sjöar.
 // Bara sorterna i EVENT.sorter och EVENT.paket kan komma av sig själva. De negativa eventen är aldrig med (Melvin 2026-12-23): dem startar bara han.
 //
@@ -14,7 +14,7 @@
 (() => {
 const MIN = 6e4, EVENT = {
   pass: 30, minuter: [8, 20],              // minuter: ett pass, och hur länge eventen varar (kortast, längst)
-  antal: [.40, .40, .15, .04, .01],        // chansen att det blir inget, ett, två, tre eller en Fiskefest
+  antal: [.40, .41, .15, .04],             // chansen att det blir inget, ett, två eller tre
   parat: .6,                               // så ofta är två event ett färdigt paket, annars två vilka som helst
   // vikt = hur ofta sorten kommer jämfört med de andra. styrka = [svagast, starkast, steg] i procent. Oftast blir det närmare det svaga.
   sorter: {
@@ -32,7 +32,9 @@ const MIN = 6e4, EVENT = {
     Skattjakt: ['guldrush', 'fiskpris'], Skyfall: ['regn', 'extratur'], Snabbfiske: ['napp', 'flerfisk'], Rekordjakt: ['storfisk', 'merxp'],
     Samlarstund: ['nyaarter', 'varianter'], Sagostund: ['sagofiske', 'stjarnfall'], Marknad: ['allrea', 'lyckopris'], Långtur: ['medvind', 'guldrush'],
   },
-  fest: { namn: 'Fiskefest', antal: 5, sorter: ['extratur', 'napp', 'flerfisk', 'fiskpris', 'guldrush', 'storfisk', 'varianter', 'merxp', 'lyckopris'] },
+  // veckan delas i lika många delar som det blir fester, och i varje del kommer en på en slumpad halvtimme mellan de här klockslagen (UTC, så 8–21 på
+  // vintern och 9–22 på sommaren i Sverige). En ren lott kunde ge tio dagar utan, eller bara fester på natten
+  fest: { namn: 'Fiskefest', perVecka: 4, timmar: [7, 20], antal: 5, sorter: ['extratur', 'napp', 'flerfisk', 'fiskpris', 'guldrush', 'storfisk', 'varianter', 'merxp', 'lyckopris'] },
 };
 const BOSS = {
   pass: 60, minuter: [30, 40],
@@ -72,6 +74,10 @@ function tid(regler, r, start, minst = 0) { const m = Math.max(minst, heltal(r, 
 const event = veckovis(EVENT, (v, antal, start) => {
   const r = slumpare('event' + v), ALLA = Object.keys(EVENT.sorter), PAKET = Object.keys(EVENT.paket), pass = [];
   let lek = [], paketlek = [], forra = [], tom = false;
+  const F = EVENT.fest, rf = slumpare('fest' + v), fester = new Set(Array.from({ length: F.perVecka }, (_, del) => {
+    const kan = []; for (let i = Math.ceil(del * antal / F.perVecka); i < (del + 1) * antal / F.perVecka; i++) { const h = new Date(start(i)).getUTCHours(); if (h >= F.timmar[0] && h < F.timmar[1]) kan.push(i); }
+    return kan[Math.floor(rf() * kan.length)];
+  }));
   // sorterna dras som ur en kortlek, så att alla kommer. Aldrig en som kom förra gången eller som krockar med en som redan är dragen
   const dra = tagna => {
     for (;;) { const i = lek.findIndex(typ => ![...tagna, ...forra].some(x => krockar(typ, x))); if (i >= 0) return lek.splice(i, 1)[0]; lek.push(...blanda(ALLA.flatMap(typ => Array(EVENT.sorter[typ].vikt).fill(typ)), r)); }
@@ -83,8 +89,8 @@ const event = veckovis(EVENT, (v, antal, start) => {
   for (let i = 0; i < antal; i++) {
     let x = r(), n = 0; if (tom || i === antal - 1) x = EVENT.antal[0] + x * (1 - EVENT.antal[0]);      // inte tomt igen, och aldrig sist i veckan, för nästa vecka vet inte det
     while (n < EVENT.antal.length - 1 && x >= EVENT.antal[n]) x -= EVENT.antal[n++];
-    tom = !n; const fest = n === 4; let paket = '', L = [];
-    if (fest) { paket = EVENT.fest.namn; L = blanda(EVENT.fest.sorter, r).slice(0, EVENT.fest.antal); }
+    const fest = fester.has(i); if (fest) n = F.antal; tom = !n; let paket = '', L = [];
+    if (fest) { paket = F.namn; L = blanda(F.sorter, r).slice(0, F.antal); }
     else { if (n > 2 || n === 2 && r() < EVENT.parat) { paket = draPaket(); L = [...EVENT.paket[paket]]; } while (L.length < n) L.push(dra(L)); }
     // reserv = det som kommer i stället för den som inte har nytta av ett av eventen (rea på båtar när man har alla)
     pass.push({ ...tid(EVENT, r, start(i), fest ? 20 : n > 1 ? 12 : 0), paket, fest, event: L.map(typ => ({ typ, procent: styrka(typ, r, fest) })), reserv: blanda(ALLA.filter(typ => EVENT.sorter[typ].vikt > 1 && !L.includes(typ)), r).map(typ => ({ typ, procent: styrka(typ, r) })) });

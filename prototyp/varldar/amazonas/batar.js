@@ -14,7 +14,7 @@ VARLD.lagg('amazonas', { batar: [
         D.svarv(56, 17, 12, [[0, 0], [6, 1], [9, 5], [8.6, 9], [7.8, 9], [8, 5.4], [5.4, 2], [0, 1.4]], D.mat('malat', 0xc08a3e));
         for (let i = 0; i < 3; i++) D.ring(148 - i * .5, 20 + i * 2.3, 2, 8 - i * .4, 1.2, D.mat('rep', 0xc4a878));
       } } },
-  { id: 'am_bat2', namn: 'Plankbåt', pris: 6500, fart: 1.42, broms: 1.33, motor: true, styr: [-113, 0], bild: B + 'am_bat2.webp', lang: 550, mitt: 300,
+  { id: 'am_bat2', namn: 'Plankbåt', pris: 6800, fart: 1.42, broms: 1.33, motor: true, styr: [-113, 0], bild: B + 'am_bat2.webp', lang: 550, mitt: 300,
     text: 'Målad i alla färger. Motorn går även där det är grunt.',
     bygg: { farg: 0xc63a2e, list: LIST, listFarg: 0xeab63e, lack: { rough: .5, coat: .25 }, sida: 'bord', monster: '#f3c23c', form: { smal: [.02, .14], bak: [.03, .05], fram: [.04, .16] },
       malning(x, W, H) { for (const [y, h, f] of [[0, .3, '#2a9d9a'], [.3, .04, '#f7efd8'], [.34, .27, '#f0b832'], [.61, .04, '#f7efd8'], [.65, .35, '#c63a2e']]) { x.fillStyle = f; x.fillRect(0, H * y, W, H * h + 1); } for (let i = 0; i < 17; i++) { const u = (i + .5) / 17 * W, r = H * .1; x.fillStyle = i % 2 ? '#c63a2e' : '#235c9e'; x.beginPath(); x.moveTo(u, H * .475 - r); x.lineTo(u + r * 1.7, H * .475); x.lineTo(u, H * .475 + r); x.lineTo(u - r * 1.7, H * .475); x.fill(); } },
@@ -32,7 +32,7 @@ VARLD.lagg('amazonas', { batar: [
         D.svarv(62, 17, -20, [[0, 0], [7, 0], [12, 8], [11, 18], [5, 24], [5, 27], [7.5, 30], [6, 30], [3.6, 26]], lera, 24); D.ring(62, 33, -20, 11.6, .8, D.mat('malat', 0xf0e2c2)); D.paddel([-92, 47.5, -28], [100, 49, -22], tra, [15, 50]);
         for (const s of [-1, 1]) D.klot(190, 68, s * 21.6, 3.4, D.mat('malat', 0xf7efd8), 1.2, 1, .4), D.klot(191, 68, s * 23, 1.7, D.mat('malat', 0x1c1f24), 1.2, 1, .4);
       } } },
-  { id: 'am_bat3', namn: 'Flodkanot', pris: 30000, fart: 1.83, broms: 1.67, motor: true, styr: [-194, 0], bild: B + 'am_bat3.webp', lang: 542, mitt: 280,
+  { id: 'am_bat3', namn: 'Flodkanot', pris: 36000, fart: 1.83, broms: 1.67, motor: true, styr: [-194, 0], bild: B + 'am_bat3.webp', lang: 542, mitt: 280,
     text: 'Lång och smidig, med soltak mot den heta solen.',
     bygg: { virke: 'virke/stock', grund: .16, list: LIST, listFarg: 0xf4f0e2, lack: { rough: .5, coat: .4 }, sida: 'bord', monster: '#f7efd8', form: { smal: [.02, .22], bak: [.03, .06], fram: [.03, .16] }, motor: { l: 44, b: 31, x: -212, h: 37, kapa: 0x1d3c5a, metall: 0, lyft: -5 },
       malning(x, W, H) { x.fillStyle = '#f4f0e2'; x.fillRect(0, H * .02, W, H * .13); x.fillStyle = '#e8762c'; x.fillRect(0, H * .19, W, H * .1); },
@@ -48,7 +48,7 @@ VARLD.lagg('amazonas', { batar: [
         // en lykta under taket
         D.ror([-64, 178, 0], [-64, 162, 0], .5, undefined, rep, 5); D.svarv(-64, 142, 0, [[0, 0], [6, 0], [6, 3], [5, 4], [5, 15], [6, 16], [3, 21], [0, 22]], D.mat('jarn'), 12); D.skiva(-64, 151.5, 0, 5.4, 10, D.mat('lampa', 0xffd58a));
       } } },
-  { id: 'am_bat4', namn: 'Forsbåt', pris: 89000, fart: 2.3, broms: 2.05, motor: true, styr: [-150, 0], bild: B + 'am_bat4.webp', lang: 530, mitt: 285,
+  { id: 'am_bat4', namn: 'Forsbåt', pris: 110000, fart: 2.3, broms: 2.05, motor: true, styr: [-150, 0], bild: B + 'am_bat4.webp', lang: 530, mitt: 285,
     text: 'Studsar mellan stenarna i forsen och blir aldrig arg.',
     bygg: { farg: 0xee9a20, list: [[6, 62.4], [3, 63], [0, 62.6], [-3, 61.6], [-6, 59.6], [-9.3, 56]], listFarg: 0xee9a20, listMalad: 1, lack: { rough: .42, coat: .2 }, sida: 'tub', monster: '#1f2a33', form: { smal: [0, .5], bak: [0, .12], fram: [0, .14] }, motor: { l: 46, b: 32, x: -226, h: 39, kapa: 0x20242a, metall: 0, lyft: 2 },
       malning(x, W, H) { x.fillStyle = '#ee9a20'; x.fillRect(0, 0, W, H); x.fillStyle = '#2b3138'; for (const u of [55, 143, 267, 355]) x.fillRect((u - 5.5) / 425 * W, 0, 11 / 425 * W, H * .62); x.fillRect(0, H * .62, W, H * .38); },
@@ -64,7 +64,7 @@ VARLD.lagg('amazonas', { batar: [
         const sack = (x, z, L, r, f) => { D.skiva(x, 30 + r, z, r, L, D.mat('malat', f), 'z'); for (const q of [-1, 1]) D.klot(x, 30 + r, z + q * L / 2, r * .96, D.mat('malat', f), 1, 1, .35); for (const q of [-.28, .28]) D.ring(x, 30 + r, z + q * L, r + .4, 1, svart, 'z'); }; sack(-140, 0, 58, 11, 0xc8372c); sack(-166, -2, 48, 10, 0x2773a8); D.klot(-82, 30, 30, 11, D.mat('lack', 0xd8402f), 1.15, .85, 1); D.klot(-60, 30, 40, 11, D.mat('lack', 0x2a86b8), 1.15, .85, 1); D.tross(62, 24, 20, 12, 3, rep);
         for (const s of [-1, 1]) D.slang([ut(.5 + s * .02, 60, -6), ut(.5 + s * .035, 70, -4), ut(.5 + s * .05, 60, -6)], 1.6, svart, 12);
       } } },
-  { id: 'am_bat5', namn: 'Palmbåten', pris: 250000, fart: 2.8, broms: 2.47, motor: true, inne: true, styr: [-120, 0], bild: B + 'am_bat5.webp', lang: 524, mitt: 262,
+  { id: 'am_bat5', namn: 'Palmbåten', pris: 360000, fart: 2.8, broms: 2.47, motor: true, inne: true, styr: [-120, 0], bild: B + 'am_bat5.webp', lang: 524, mitt: 262,
     text: 'Hängmattan gungar i skuggan under palmtaket.',
     bygg: { farg: 0x2f7d68, list: LIST, listFarg: 0xa87444, lack: { rough: .55, coat: .2 }, sida: 'bord', monster: '#f2dca4', form: { smal: [.02, .12], bak: [.02, .05], fram: [.05, .24] },
       malning(x, W, H) { x.fillStyle = '#2f7d68'; x.fillRect(0, 0, W, H); x.fillStyle = '#f2dca4'; x.fillRect(0, H * .05, W, H * .12); x.fillStyle = '#c24a32'; x.fillRect(0, H * .19, W, H * .05); x.fillStyle = '#7a3a28'; x.fillRect(0, H * .76, W, H * .24); },
@@ -83,7 +83,7 @@ VARLD.lagg('amazonas', { batar: [
         D.vagg([[-210, 50], [-226, 46], [-232, -8], [-214, -8]], -2, 2, tra, .8); D.ror([-218, 56, 0], [-186, 72, 0], 2, 1.6, tra, 8); D.tross(152, 55, -20, 13, 3); D.ror([28, 54, -76], [226, 66, -16], 1.7, 1.4, bambu, 9);
         for (let i = 0; i < 5; i++) { const x = -176 + i * 28; D.ror([x, 146, 76], [x, 136, 76], .4, undefined, rep, 4); D.svarv(x, 126, 76, [[0, 0], [3.4, 2], [4, 6], [2.4, 10], [0, 11]], D.mat('lampa', [0xffd27a, 0xff9d5a][i % 2]), 12); }
       } } },
-  { id: 'am_bat6', namn: 'Regnskogskryssare', pris: 710000, fart: 3.33, broms: 2.9, motor: true, inne: true, styr: [-108, 0], bild: B + 'am_bat6.webp', lang: 526, mitt: 262,
+  { id: 'am_bat6', namn: 'Regnskogskryssare', pris: 1300000, fart: 3.33, broms: 2.9, motor: true, inne: true, styr: [-108, 0], bild: B + 'am_bat6.webp', lang: 526, mitt: 262,
     text: 'Byggd för dem som vill dit ingen har varit.',
     bygg: { farg: 0x2f4f36, list: PLATLIST, listFarg: 0x2a2f2c, listMatt: 1, lack: { rough: .5, coat: .3 }, monster: '#e4cf9a', bucklor: 3, form: { smal: [.02, .1], bak: [.02, .03], fram: [.07, .34] },
       malning(x, W, H) { x.fillStyle = '#2f4f36'; x.fillRect(0, 0, W, H); x.fillStyle = '#dcc68e'; x.fillRect(0, H * .1, W, H * .13); x.fillStyle = '#1c2420'; x.fillRect(0, H * .8, W, H * .2); },
@@ -105,7 +105,7 @@ VARLD.lagg('amazonas', { batar: [
         D.skiva(196, 78, 0, 8, 22, stal, 'z'); for (const s of [-1, 1]) D.lada(188, 204, 66, 84, s * 13 - 2, s * 13 + 2, svart, 1); D.skiva(196, 78, 0, 6, 18, D.mat('rep', 0xb9b2a0), 'z'); D.slang([[176, 74, -46], [178, 104, -44], [214, 112, -22], [226, 114, 0], [214, 112, 22], [178, 104, 44], [176, 74, 46]], 2.4, svart, 50); for (const s of [-1, 1]) { D.ror([214, 84, s * 20], [214, 112, s * 22], 2, undefined, svart, 8); D.skiva(212, 104, s * 11, 6, 6, svart, 'x'); D.skiva(215.4, 104, s * 11, 5, 1.2, lampa, 'x'); }
         D.lada(56, 84, 43, 44, -76, -58, D.mat('malat', 0xefe2bc), .3);
       } } },
-  { id: 'am_bat7', namn: 'El Dorado', pris: 2300000, fart: 4, broms: 3.4, motor: true, inne: true, styr: [-120, 0], bild: B + 'am_bat7.webp', lang: 524, mitt: 262,
+  { id: 'am_bat7', namn: 'El Dorado', pris: 3200000, fart: 4, broms: 3.4, motor: true, inne: true, styr: [-120, 0], bild: B + 'am_bat7.webp', lang: 524, mitt: 262,
     text: 'Guldbåten som alla har letat efter. Nu är den din.',
     bygg: { farg: 0xf2b93c, metall: .9, inneMetall: .55, yta: [.95, .26, 0], list: [[7, 58], [6.6, 61], [5, 63.4], [2.6, 64], [.2, 63.2], [-1.4, 60.6], [-1.6, 57.4], [-.4, 54.6]], listFarg: 0xffcf5e, listMetall: 1, lack: { rough: .25, coat: 0 }, monster: '#17938f', form: { smal: [.03, .3], bak: [.05, .3], fram: [.05, .3] },
       malning(x, W, H) { x.fillStyle = '#f2b93c'; x.fillRect(0, 0, W, H); x.fillStyle = '#15908c'; x.fillRect(0, H * .14, W, H * .34); x.fillStyle = '#f6c54e'; const b = W / 30; for (let i = 0; i < 30; i++) { const u = i * b, s = H * .055; for (let k = 0; k < 4; k++) x.fillRect(u + k * b * .11, H * .43 - (k + 1) * s, b * (.86 - k * .22), s + 1); } x.fillStyle = '#a3161f'; x.fillRect(0, H * .5, W, H * .05); },

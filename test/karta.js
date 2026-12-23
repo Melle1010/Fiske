@@ -17,7 +17,7 @@ let antal = 0; for (let y = 0; y < 60; y++) for (let x = 0; x < 60; x++) { const
 assert(antal > 800, 'skogen är tät: ' + antal);
 
 // ---------- de andra världarnas natur (varldar/<id>/natur.js och naturatlas.js) ----------
-const VARLDAR = ['nordamerika', 'amazonas', 'afrika', 'korallhavet'].filter(id => !process.argv[2] || process.argv[2] === id);
+const VARLDAR = ['nordamerika', 'amazonas', 'afrika', 'korallhavet'].filter(id => (!process.argv[2] || process.argv[2] === id) && fs.existsSync(path.join(rot, 'varldar', id)));
 for (const id of VARLDAR) {
   const d = {}, c = vm.createContext({ VARLD: { data: d, lagg: (_, x) => Object.assign(d, x), bild: f => f }, Image: class {} }); c.window = c; for (const f of ['varldar/' + id + '/karta', 'varldar/' + id + '/naturatlas', 'varldar/' + id + '/natur', 'vaxter']) vm.runInContext(fs.readFileSync(path.join(rot, f + '.js'), 'utf8'), c);
   const N = d.natur, K = d.naturatlas, mapp = path.join(rot, 'img/varldar', id, 'natur'), byte = v => fs.readdirSync(mapp).filter(f => v.test(f)).reduce((a, f) => a + fs.statSync(path.join(mapp, f)).size, 0);

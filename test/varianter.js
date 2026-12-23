@@ -3,6 +3,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert'), http = require('http');
 const rot = path.join(__dirname, '..', 'prototyp'), las = f => fs.readFileSync(path.join(rot, f), 'utf8');
 const TECKEN = { nordamerika: 'na-', amazonas: 'am-', afrika: 'af-', korallhavet: 'ko-' }, GRUPPER = { storlek: 'STORLEK', look: 'UTSEENDE', orig: 'URSPRUNG' };
+for (const id in TECKEN) if (!fs.existsSync(path.join(rot, 'varldar', id))) delete TECKEN[id];
 const FALT = ['n', 'klass', 'bak', 'fram', 'gnistor', 'ikoner', 'ton', 'mork', 'fisk'], KUSTFALT = ['namn', 'farg', 'lyser', 'hem', 'vatten', 'hjalp', 'land', 'ritas', 'blixt'];
 const app = las('app.js'), NORDEN = Object.fromEntries(Object.entries(GRUPPER).map(([g, namn]) => [g, vm.runInNewContext(new RegExp(`const ${namn} = (\\[[\\s\\S]*?\\n\\]);`).exec(app)[1], { NASTAN_ALDRIG: 1 })]));
 

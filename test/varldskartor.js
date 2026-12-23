@@ -158,6 +158,6 @@ function prova(id) {
   console.log(`${id}: ${Math.round(vikt / 1024)} kB, ${kortast.toFixed(0)} till ${langst.toFixed(0)} enheter från starten till de första passagerna, ${((Date.now() - start0) / 1000).toFixed(1)} s`);
 }
 
-for (const id of process.argv[2] ? [process.argv[2]] : Object.keys(MATT)) prova(id);
+for (const id of process.argv[2] ? [process.argv[2]] : Object.keys(MATT).filter(id => fs.existsSync(path.join(__dirname, '..', 'prototyp', 'varldar', id)))) prova(id);
 if (fel.length) { console.error(`${fel.length} fel:\n  ` + fel.slice(0, 60).join('\n  ')); process.exit(1); }
 console.log('✓ kartorna');

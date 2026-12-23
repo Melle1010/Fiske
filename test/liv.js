@@ -41,7 +41,7 @@ let L = start(); { let fam = null; for (const f of [false, true]) assert((fam = 
 { lugn = true; L = start(); const g = L.familj(b, 24500, 26000, true); const s = kor(L, 60, (B, t) => { B.x = g.x0 + 500; B.y = g.y0; B.v = 300; }, undefined, 30); assert.strictEqual(s.lyft + s.folj + L.lage.masar.length, 0); assert(!L.lage.plogen); assert(!s.akt.has('flaxa')); }
 assert(ritat > 1e4); lugn = false;
 // de andra världarna: egna ark. Finns inga som simmar syns inga familjer, och finns ingen som ligger på vattnet ligger ingen där
-for (const id of process.argv[2] === 'norden' ? [] : ['nordamerika', 'amazonas', 'afrika', 'korallhavet']) {
+for (const id of process.argv[2] === 'norden' ? [] : ['nordamerika', 'amazonas', 'afrika', 'korallhavet'].filter(id => fs.existsSync(`${__dirname}/../prototyp/varldar/${id}`))) {
   const D = {}; global.VARLD = window.VARLD = { data: D, lagg: (_, x) => Object.assign(D, x), bild: f => `img/varldar/${id}/${f}` }; require(`../prototyp/varldar/${id}/faglar.js`); ARK = D.fagelark; bilden = VARLD.bild('faglar.webp'); arket(); assert(fs.statSync(path.join(rot, bilden)).size < 3e5, id);
   for (const n in ARK) if (n !== 'matt' && NORDEN[n]) assert.strictEqual(ARK[n].b.length, NORDEN[n].b.length, `${id} ${n}`); assert(ARK.mflyga && ARK.mglida && ARK.matt.mas);
   L = start(); b.bat.x = 24500; b.bat.y = 26000; const g = L.familj(b, b.bat.x, b.bat.y); assert.strictEqual(!!g, !!ARK.simma, id); assert.strictEqual(!!L.vilor(b, b.bat.x, b.bat.y), !!ARK.msitta, id); if (g) kor(L, 60, B => { B.x = g.x0 + 1500; B.y = g.y0; B.v = 0; });

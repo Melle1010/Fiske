@@ -23,7 +23,7 @@ function data() {
   for (const x of [...N.ARTER, ...N.Saga.FISKAR, ...N.UTRUSTNING.spon, ...N.UTRUSTNING.beten, ...N.UTRUSTNING.batar]) ny(x.id, 'Norden');
   const latin = new Map(N.ARTER.map(a => [a.latin.toLowerCase(), 'Norden']));
   for (const v of N.VARLD.LISTA.slice(1)) {
-    if (bara && v.id !== bara) continue;
+    if (bara && v.id !== bara) continue; if (!finns(`varldar/${v.id}`)) { console.log(`${v.id}: inte här än`); koll(!v.klar, `${v.id} är klar i varld.js men finns inte`); continue; }
     const id = v.id, p = PREFIX[id], n = ANTAL[id], halv = new Set(FILER.filter(f => las(`varldar/${id}/${f}.js`).startsWith('// PLATSHÅLLARE')));
     if (halv.size) { koll(!v.klar, `${id} är klar i varld.js men har platshållare: ${[...halv]}`); console.log(`${id}: inte klart än: ${[...halv].join(', ')}`); }
     const W = starta(['data.js', 'karta.js', 'utrustning.js', 'saga.js', 'dygn.js'].filter(f => f !== 'karta.js'), id), D = W.VARLD.data, F = (ok, text) => koll(ok, `${id}: ${text}`), har = f => !halv.has(f), bild = f => F(finns(f), `bilden ${f} saknas`);
@@ -111,4 +111,4 @@ async function resa() {
     assert(!sidfel.length, 'fel på sidan:\n' + sidfel.join('\n')); console.log('✓ resan och det sparade spelet');
   } finally { await wb.close(); server.close(); }
 }
-(async () => { if (val !== 'resa') data(); if (val !== 'data') await resa(); })().catch(e => { console.error(e.message || e); process.exit(1); });
+(async () => { if (val !== 'resa') data(); if (val !== 'data') { if (['nordamerika', 'amazonas'].every(v => finns(`varldar/${v}`))) await resa(); else console.log('resan: provas när Nordamerika och Amazonas finns'); } })().catch(e => { console.error(e.message || e); process.exit(1); });

@@ -23,7 +23,7 @@ const nasta = b => b.sista ? V.LISTA.find(v => v.fran === V.id && V.finns(v.id) 
 const antalArter = () => Object.keys(S().idx).length;
 const oppna = () => { const U = window.UPPLASNING, L = U ? U.lista : []; return [L.filter(o => U.upplast(o.id)).length, L.length]; };
 const kan = v => { const [n, m] = oppna(); return n >= m && antalArter() >= v.biljett.arter && S().pengar >= v.biljett.kr; };
-// { xp, arter ... } om världen man lämnar, till leveln, indexet och kortet vid bryggan
+// { xp, arter ... } om världen man lämnar, till leveln och kortet vid bryggan
 const info = () => ({ xp: window.PROFIL.varldsXp, arter: antalArter(), sagor: Object.keys(S().saga || {}).length, omraden: oppna()[0], klar: antalArter() >= window.ARTER.length, t: Date.now() });
 
 // Skrivs också medan man är borta: hamnar man hemma utan att åka (världens filer går inte att hämta, se varld.js) är leveln ändå densamma

@@ -89,7 +89,7 @@ Har man fångat alla arter som finns i en sjö får man sjöns pokal, och varje 
   - En ny bonus ska använda `Regnbonus.lapp()` och läggas till i `priserna()` i `summabonus.js`. Trycker man på Behåll eller Sälj innan de har slagits ihop visas totalen direkt, och hela värdet betalas alltid.
   - Test: `node test/summabonus.js`. Speltiden utan det extra: `IHOP=0 node balans/simulera.js 24` (ingen märkbar skillnad, 23,0 timmar både med och utan).
 
-  ![Lapparna lyfter, snurrar och blir en enda procent](summabonus/en-procent.jpg)
+  ![Lapparna lyfter, blir en enda på 44 %, hoppar till 47 % och lyfter priset](summabonus/en-procent.jpg)
 - Test: `node test/samlingar.js`. Speltiden utan bonusen: `POKAL=0 node balans/simulera.js 30`.
 
 ## Priset hoppar uppåt

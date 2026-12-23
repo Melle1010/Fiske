@@ -33,6 +33,8 @@
   // ett fel i ljudet får aldrig stoppa spelet; t = sekunder från nu
   const kor = fn => (...a) => { try { ctx(); fn(...a); } catch (e) { (window.__ljudFel = window.__ljudFel || []).push(String(e)); } };
   const nu = s => AC.currentTime + (s || 0);
+  // allt som fn spelar får styrkan v (1 = som vanligt)
+  const medStyrka = (v, fn) => (...a) => { const hel = ut; ut = AC.createGain(); ut.gain.value = v; ut.connect(hel); try { fn(...a); } finally { ut = hel; } };
 
   // ---- byggstenar ----
   // brus genom ett filter, med valfritt svep av filtrets frekvens
@@ -195,7 +197,8 @@
       plaskP(0.06, 0.45);
     }),
     // drillning: rullen vevas (spärrklick), bromsen gnisslar när fisken drar, vattnet skvätter
-    drill: kor((dur, n) => {
+    // 35 % lägre än från början på alla enheter (Melvin 2026-12-23)
+    drill: kor(medStyrka(0.65, (dur, n) => {
       n = n || 0;
       let t = 0;
       while (t < dur) {
@@ -214,7 +217,7 @@
       // fisken slåss i vattenytan
       const skvatt = 3 + n * 2;
       for (let i = 0; i < skvatt; i++) plaskP(r(0.05, dur - 0.1), r(0.12, 0.3 + n * 0.05));
-    }),
+    })),
     // fisken slipper: linan slaknar och det plaskar lite
     slapp: kor(() => { sus(0, 0.18, 1500, 900, 500, 0.08); plaskP(0.05, 0.2); }),
     // fisken flyger upp ur vattnet: stort plask, sus uppåt, droppar som regnar ner

@@ -81,7 +81,7 @@
 /* liggande: pratbubblan bredvid huvudet i stället för ovanför */
 .byte-scen.ligg{--syns:.115}
 .byte-scen.ligg .bs-bubbla{top:calc(var(--disk) - var(--g)*.72);translate:none;left:calc(50% + var(--g)*.26);right:auto;transform-origin:-8% 70%}
-.byte-scen.ligg .bs-bubbla span::after{left:-13px;top:58%;margin:0;border:11px solid transparent;border-right:16px solid #fff;border-left:0}
-.byte-scen.ligg .bs-bubbla span{font-size:clamp(19px,calc(var(--g)*.1),36px);padding:10px 20px 11px;max-width:min(calc(50vw - var(--g)*.26 - 16px),13em)}
+.byte-scen.ligg .bs-bubbla span::after{z-index:-1;left:-.62em;top:min(calc(100% - 1em),calc(var(--g)*.16));width:1.4em;height:1em;margin:0;border:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 42 30'%3E%3Cpath fill='%23fff' d='M18.6 0C18 12 12 21 1.5 25.8C.2 26.4.4 27.8 1.8 28C12 29.4 20 30 42 30V0Z'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat}      /* pilen svänger ut från bubblans nedre hörn mot munnen. Har bubblan flera rader sitter den i höjd med munnen i stället. Den ligger under texten */
+.byte-scen.ligg .bs-bubbla span{font-size:clamp(19px,calc(var(--g)*.1),36px);padding:10px 20px 11px;max-width:min(calc(50vw - var(--g)*.26 - 16px),13em);box-shadow:none;filter:drop-shadow(0 5px 0 rgba(6,30,48,.35))}      /* skuggan följer pilen också */
 .byte-scen.ligg .bs-delar{bottom:10px}
 @media (prefers-reduced-motion:reduce){.byte-knapp::after,.bs-stralar::before{animation:none}}

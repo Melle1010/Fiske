@@ -62,7 +62,7 @@ async function webblasare() {
       for (const g in N) for (const n of N[g]) {      // varje variant stort, litet och som kort i hinken
         const f = { sp, ...vanlig, [g]: n.id, kg: 2, pris: 100, uid: 1 }, e = (V[g] || {})[n.id]; L.innerHTML = `<div style="width:300px">${SPEL.fiskbild(f)}</div><div class="post ${SPEL.postKlass(f)}">${SPEL.fiskbild(f, { mini: true })}<div class="chips">${SPEL.chips(f)}</div></div>`;
         const [stor, liten] = L.querySelectorAll('.fv'), bg = (el, vad, p) => getComputedStyle(el.querySelector(vad), p).backgroundImage, b = {}; if (/undefined|NaN|\[object/.test(L.innerHTML)) b.trasig = 1;
-        if (e) for (const el of [stor, liten]) { const klass = { look: 'look-', orig: 'orig-', storlek: 'storlek-' }[g] + e.klass; if (!el.classList.contains(klass)) b.klass = klass; if (g === 'look' ? bg(el, '.fv-ov') === 'none' && bg(el, '.fv-ov2') === 'none' : bg(el, '.fv-back') === 'none') b.syns = 0; }
+        if (e) for (const el of [stor, liten]) { const klass = { look: 'look-', orig: 'orig-', storlek: 'storlek-' }[g] + e.klass; if (!el.classList.contains(klass)) b.klass = klass; if (g === 'look' ? ['.fv-ov', '.fv-ov2'].every(q => [null, '::before', '::after'].every(p => bg(el, q, p) === 'none')) : bg(el, '.fv-back') === 'none') b.syns = 0; }
         ut.push([g, n.id, L.querySelector('.chips').textContent, b, document.getAnimations().length]);
       }
       const trasiga = []; await Promise.all(urlar.map(u => new Promise(ok => { const i = new Image(); i.onload = ok; i.onerror = () => { trasiga.push(u.slice(0, 200)); ok(); }; i.src = u; })));

@@ -371,6 +371,7 @@ Varje boss finns i tre nivåer (`NIVAER` i `prototyp/boss.js`, `"niva": 1`, `2` 
 
 - Allt ljud görs av webbläsaren i `prototyp/ljud.js`, det finns inga ljudfiler. Nya ljud läggs där.
 - På dator är allt ljud 20 % av vad det är på telefon och surfplatta (`STYRKA`). Ett litet fönster på datorn räknas fortfarande som dator, och en iPad med mus räknas som surfplatta.
+- Ljudet när man kämpar med fisken (`drill`) är 35 % lägre än det var från början, på alla enheter. `medStyrka(0.65, …)` sänker allt i ett ljud på en gång.
 - `node test/ljud.js` provar styrkan på alla sorters enheter, och att inget ljud spelas utanför `ljud.js`.
 
 ## Liggande läge
@@ -459,6 +460,12 @@ Båtvyn ser ut som ett flygfoto av samma värld som 3D-vyn. Allt är bara utseen
 - `prototyp/tre.js` är three.js med bara de delar som används. Använder `pov3d.js` något nytt ur `THREE`: kör `sh prototyp/verktyg/bygg_tre.sh`.
 - `prototyp/stod.js` lägger till sådant som saknas i äldre webbläsare (t.ex. iOS 15).
 - Akvariet: det som rör sig flyttas med `transform` i egna lager, och filter ligger innanför på sådant som står still. Medan man rullar pausas korteffekterna (klassen `rullar`).
-- Fångstkortet: bakom det suddiga ritas båtvyn eller 3D-vyn bara ungefär 20 gånger per sekund, och inte alls medan mynt faller eller konfetti sprakar (`bakomKort()` i `prototyp/bat.js`). En enda bild av 3D-vyn kan ta längre tid än två bildrutor på en telefon, så annars hackar det som rör sig framför. Lägger du till något nytt som rör sig mycket på kortet: låt `bakomKort()` känna till det.
+- **Animera bara `transform` och `opacity`** på fiskarna, korten och knapparna. Dem flyttar grafikkortet utan att något ritas om. Animeras `background-position`, `box-shadow`, `drop-shadow`, `blur` eller en egen variabel ritas bilden om i varje bildruta, och med en hink full av sällsynta fiskar laggar det. Ett sken som sveper är därför ett eget lager (`::before`) som är tre gånger så brett och flyttas, och en kant som skiftar färg är två lager som tonas i varandra. Det gäller även `stil.css` i de andra världarna. `node test/effekter.js` säger till om något ritas om (behöver Playwright).
+- Korten med lysande kant (nivå 5 och 6) ligger i en ram, `.post-ram` (`kortRam()` i `prototyp/app.js`), för skenet runt kortet får inte ligga i själva kortet. Fångstkortets vridande kant och strålar är `.kant` och `.kbotten` (`prototyp/fx.css`).
+- Kort i Hinken och Akvariet som är utanför skärmen står still (klassen `utom`), och alla står still medan ett kort eller fiskhandlaren ligger över (klassen `vilar`).
+- Slingorna i `bat.js`, `pov3d.js` och `akvarium.js` sover när man är i en annan flik (`vackSlinga()` i `prototyp/bat.js`), så att telefonen slipper räkna i varje bildruta. Lägger du till en ny slinga: låt den också sova.
+- Bakom ett suddigt kort står båtvyn och 3D-vyn still (`bakomKort()` i `prototyp/bat.js`). En enda bild av 3D-vyn kan ta längre tid än två bildrutor på en telefon, så annars hackar det som rör sig framför. Är det inte suddigt bakom (sagofiskarna) ritas de ungefär 20 gånger per sekund, men inte medan mynt faller eller konfetti sprakar.
+- Fiskhandlaren: bilderna av honom packas upp i förväg vid sidan av spelet, några åt gången (`packaUpp()` och `BILDER` i `prototyp/byte.js`). Får han en ny pose: lägg in bilden i `BILDER`, annars hackar det när den visas.
+- Film med före och efter: `prestanda/fler-stallen.mp4`.
 - Mynten ritas från färdiga små bilder, aldrig som former i varje bildruta. Landade mynt läggs in i högen 24 åt gången, för högens bild är stor och måste skickas om till skärmen varje gång den ändras.
 - Flikarnas bakgrund ligger i `html::before`. Använd inte `background-attachment: fixed`, för då ritas hela sidan om när man rullar.

@@ -203,7 +203,7 @@ Ett dygn i spelet tar 36 minuter (`MINUTER` i `prototyp/dygn.js`): solen är upp
 
 ## Väder och liv på sjön
 
-Vädret räknas ut från samma klocka som dag och natt (`prototyp/vader.js`), så alla spelare har samma väder utan att servern skickar något. Det enda undantaget är regn som är startat från dashboarden. Fiskarna nappar precis som vanligt, men i regn är de värda mer (se Regnbonusen).
+Vädret räknas ut från samma klocka som dag och natt (`prototyp/vader.js`), så alla spelare har samma väder utan att servern skickar något. Undantaget är regn som hör till ett liveevent, från dashboarden eller av sig själv. Fiskarna nappar precis som vanligt, men i regn är de värda mer (se Regnbonusen).
 
 - **Regn:** ungefär 15 % av tiden, lika ofta på natten som på dagen, i skurar på ungefär sex minuter (`SKUR`). Tiden är delad i pass på 30 minuter, och i tre av fyra kommer en skur (`PASS`, `SKURAR`), i snitt var 40:e minut. Himlen blir grå, eller mörkblå på natten, det blir ringar på vattnet och droppar i luften, både på kartan och i 3D-vyn.
 - **Norrsken:** varannan natt (`NORRNATTER`), men bara vid Fjällsjön. Det syns på himlen i 3D-vyn och speglas i vattnet. Regnmoln skymmer det.
@@ -258,34 +258,52 @@ Ett liveevent gäller för alla spelare under en bestämd tid, t.ex. båtrea, ex
 - Öppna spel hämtar schemat var femte minut och när man kommer tillbaka till spelet. Lägg därför in eventet minst en kvart i förväg.
 - Eventet börjar och slutar av sig självt. Gamla rader gör ingen skada, men kan tas bort.
 - `node test/live.js` kontrollerar schemat och körs innan spelet läggs ut, så ett skrivfel stoppas i stället för att eventet tyst uteblir.
-- `"visa": false` på en rad gör att eventet gäller utan att något syns i spelet. Sorterna utan styrka (`boss`, `regn`, `guldfiske`, `diamantfiske`, `hajfri`) skrivs utan `procent`.
+- `"visa": false` på en rad gör att eventet gäller utan att något syns i spelet. Sorterna utan styrka (`boss`, `regn`, `guldrush`, `hajfri`) skrivs utan `procent`.
 - Det finns 42 sorter, till exempel fler fiskar per kast, mer betalt för fisken, snabbare napp, mer level och rea på en eller alla saker. Alla står i `TYPER` i `prototyp/live.js` med högsta tillåtna styrka. En ny sort ska också in i `EVENT` i `server/src/register.js` och `dashboard/sida.html`; `test/live.js` kontrollerar att de är lika.
 - Event kan också startas från dashboarden (`dashboard/LASMIG.md`), för alla eller för en enda spelare, utan att något läggs ut. Då säger servern till de spel som är öppna direkt.
-- De negativa eventen är motsatser till de vanliga: mindre tur, långsammare napp, fler hajar, dyrare butik, långsammare båt. De startas på samma sätt, gäller bara en tid och tar aldrig bort något som spelaren har. Event för alla sparas inte i spelarnas sparade spel.
+- De negativa eventen är motsatser till de vanliga: mindre tur, långsammare napp, fler hajar, dyrare butik, långsammare båt. De startas på samma sätt men kommer aldrig av sig själva, gäller bara en tid och tar aldrig bort något som spelaren har. Event för alla sparas inte i spelarnas sparade spel.
 
 ### Sagofiske
 
-Eventet `sagofiske` gör det lättare att få en sagofisk på kroken (`LIVE.mer('saga')` i `slump()` i `prototyp/saga.js`). Styrkan är från början 400 %, alltså 5 gånger så stor chans: 1 på 200 per kast i stället för 1 på 1000. Kortet i spelet säger hur många gånger större chansen är. Den startas från dashboarden eller `live.json`, och är en av sorterna som kommer av sig själva varannan timme. Sagofisken som ibland ligger som boss på kartan har sin egen chans och påverkas inte.
+Eventet `sagofiske` gör det lättare att få en sagofisk på kroken (`LIVE.mer('saga')` i `slump()` i `prototyp/saga.js`). Styrkan är från början 400 %, alltså 5 gånger så stor chans: 1 på 200 per kast i stället för 1 på 1000. Kortet i spelet säger hur många gånger större chansen är. Den startas från dashboarden eller `live.json`, och är en av sorterna som kommer av sig själva (då med 3 till 10 gånger så stor chans). Sagofisken som ibland ligger som boss på kartan har sin egen chans och påverkas inte.
 
-### Slumpat event varannan timme
+### Guldrush och Lyckopriser
 
-Varannan timme kommer ett slumpat event av sig självt, och det varar i en kvart. På vintertid börjar det klockan 00, 02, 04 och så vidare, på sommartid en timme senare.
+- **Guldrush** (`guldrush`): ungefär var tredje strand i alla sjöar får en guldplats, och en och annan en diamantplats, så länge eventet varar (`guldrush()` i `prototyp/platser.js`). Stränderna lottas av eventets id, så alla spelare ser samma utan servern. Bottarna åker inte till dem.
+- **Lyckopriser** (`lyckopris`): varje fisk får sin egen bonus, minst 5 % och ibland över 1 000 %. Styrkan är hur mycket det blir i genomsnitt. En guldlapp på fångstkortet visar bonusen (`prototyp/lycka.js`). Är fisken också fångad i regn visas den bonus som gav mest.
 
-- Alla spelare får samma event samtidigt. Det räknas ut ur klockan, som bossarna, så det fungerar även när servern inte går att nå.
-- Hur ofta, hur länge och vilka sorter med vilken styrka står i `AUTO` i `prototyp/live.js`. Bara sorterna i den listan kan komma av sig själva. Bossen är inte med, den har ett eget schema.
-- De 21 sorterna blandas som en kortlek: alla kommer en gång innan någon kommer igen, och aldrig samma två gånger i rad.
-- Den som inte har nytta av eventet, till exempel båtrea för den som har alla båtar, får ett annat event i stället.
+### Event som kommer av sig själva
+
+Varje halvtimme lottas det om det kommer något (`prototyp/schema.js`). Starten är på en slumpad minut och det varar i 8 till 20 minuter.
+
+| Vad | Hur ofta |
+| --- | --- |
+| Inget event | 29 % av halvtimmarna, aldrig två gånger i rad |
+| Ett event | 48 % |
+| Två samtidigt | 17 % |
+| Tre samtidigt | 5 % |
+| Fiskefest, fem samtidigt i 20 minuter | 1 %, ungefär varannan dag |
+
+- Två eller tre samtidigt är oftast ett **paket** där eventen passar ihop, till exempel Skattjakt (Guldrush och Bra betalt) eller Skyfall (regn och Extra tur). Paketen står i `EVENT.paket`.
+- Styrkan lottas också, inom gränserna i `EVENT.sorter`. Under en Fiskefest är den alltid från den övre halvan.
+- Alla spelare får samma event samtidigt. Allt räknas ut ur klockan, så det fungerar även när servern inte går att nå.
+- Bara sorterna i `EVENT.sorter` och paketen kan komma av sig själva. Negativa event kan det aldrig, `test/live.js` stoppar det.
+- Sorterna dras som ur en kortlek, så att alla kommer och nästan aldrig samma två gånger i rad.
+- Den som inte har nytta av ett event, till exempel båtrea för den som har alla båtar, får ett annat event i stället.
 - Ett event från dashboarden eller `live.json` går före ett slumpat som ändrar samma sak, även om det är svagare. Då kommer ett annat slumpat event. Ändrar de olika saker gäller båda.
+- `server/src/schema.js` är en exakt kopia av `prototyp/schema.js`. Ändras den ena ska den andra kopieras, och servern läggas ut.
 
 ### Bossar
 
 En boss är en jättefisk som simmar på ett ställe på kartan. Alla spelare ser den på samma plats, men var och en fångar sin egen, en gång per boss.
 
-- **Av sig själv:** var tredje timme kommer en ny boss. Den är kvar i en och en halv timme, eller tills spelaren har fångat den. På vintertid kommer den klockan 01, 04, 07, 10, 13, 16, 19 och 22, på sommartid en timme senare. Tiderna räknas ut ur klockan (`AUTO` i `prototyp/boss.js`), så det fungerar även när servern inte går att nå. De tre bossarna turas om, och området byts från gång till gång. Nivå 3 kommer en gång per dygn (klockan 10, 13, 16 eller 19 på vintertid), och nivå 1 och 2 varannan gång (`autoNiva`).
+- **Av sig själv:** ungefär en gång i timmen, på en slumpad minut, och den är kvar i 30 till 40 minuter eller tills spelaren har fångat den. Var tionde timme kommer ingen, men aldrig två timmar i rad. Nivå 1 kommer 6 gånger av 10, nivå 2 3 av 10 och nivå 3 1 av 10. Allt lottas i `BOSS` i `prototyp/schema.js` och räknas ut ur klockan, så det fungerar även när servern inte går att nå.
+- **Dubbelboss:** var tionde gång kommer två bossar samtidigt i olika sjöar. Har spelaren bara öppnat Hemsjön ligger båda där, långt ifrån varandra.
+- **Gåva:** en fjärdedel av gångerna lämnar bossen ett eget event till den som fångade den, i 5 minuter (`lamnar()` i `prototyp/live.js`, sparas i `S.bossevent`).
 - **Sagofiskarna** kan också komma som boss, väldigt sällan och bara i tio minuter, se [Sagofiskarna](#sagofiskarna). De har ingen nivå. I `live.json`: sagofiskens id som `boss`.
 - **Från dashboarden:** starta eventet Boss, välj vilken, nivån och var. Den kommer fram direkt i alla öppna spel.
 - **I `live.json`:** en rad som i exemplet ovan.
-- Det är aldrig mer än en boss framme åt gången. En boss från dashboarden eller `live.json` går före den som kommer av sig själv, och en sagofisk går före alla.
+- Alla bossar som är framme syns samtidigt, även en från dashboarden eller `live.json`. Kasta-knappen gäller den som är närmast båten.
 - Bottarna åker till bossen och fiskar på den, högst tre åt gången (`server/LASMIG.md`).
 - I kampen spelas låg musik (`bossMusik` i `prototyp/ljud.js`): lugn medan man väntar, lite mer driv under själva kampen. Den görs av webbläsaren, så det finns ingen ljudfil.
 

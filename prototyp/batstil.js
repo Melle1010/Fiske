@@ -6,11 +6,14 @@
 //   batstil.js    den här filen: listorna, det sparade, och bilderna av båtarna ovanifrån till kartan och butiken (även andra spelares)
 //   batvy.js      vyn där man väljer. Den ritar också bilderna        batscen.js  vattnet, himlen och ljuset i vyn
 //   bat3d.js      båten i 3D (ytorna i img/batstil/)                  batsaker.js flaggor, troféer och prylar i 3D, även i 3D-vyn när man fiskar
+//   batvarldar.js det som hör till de andra världarna: varje ny värld man reser till har egna saker, som låses upp av det man gör där (Melvin 2026-12-23)
+//   batsaker-varldar.js   de sakerna i 3D
 //
 // I det sparade spelet (allt får saknas): S.batstil = { farg, monster, flagga, trofeer: [id|null x 3], prylar: [id] }
 //   S.batUpp = { 'flagga-pirat': 1 | 0 }   det man har låst upp. 0 = nytt, man har inte öppnat vyn sedan dess
 //   S.batMott = { haj: 3, mork: 1, guldhaj: 2, storgadda: 1, natt: 40, 'kust-jatte': 2 }   så många gånger man har mött hajarna (haj = alla sorter) och fångat bossarna, och
 //                                          fiskar fångade på natten, och gånger man har fångat något i varje sorts kustområde. Det finns inte någon annanstans i det sparade spelet
+//                                          I en annan värld skrivs samma sak också upp för bara den: { natt: 40, na_natt: 12, 'na_kust-jatte': 1 }. Bossarnas id börjar redan på världens tecken
 // Till servern och de andra spelarna skickas stilen som en kort text, se kod(). Tom text = båten ser ut som vanligt.
 //
 // Lägg till något: se batdesign/LASMIG.md. Byt aldrig namn på ett id.
@@ -104,7 +107,11 @@ const PRYLAR = [
 const PLATSER = 3;
 
 const LISTOR = { farg: FARGER, monster: MONSTER, flagga: FLAGGOR, trofe: TROFEER, pryl: PRYLAR };
+// sist kommer de andra världarnas saker (batvarldar.js). Alla finns alltid i listorna, så att en båt ser likadan ut i alla världar och för alla andra. Vilka som syns i vyn: se synlig()
+const VB = window.BATVARLDAR, VARLDAR = VB ? VB.VARLDAR : {}; if (VB) for (const typ in LISTOR) LISTOR[typ].push(...VB.lista(typ));
 const finns = (typ, id) => LISTOR[typ].some(x => x.id === id);
+// platsen på båten: några av världarnas prylar sitter på samma ställe som en av Nordens, och då får bara en av dem vara med
+const platsen = id => (PRYLAR.find(p => p.id === id) || {}).plats || id, PRYLPLATSER = new Set(PRYLAR.map(p => p.plats || p.id)).size;
 
 // ---------- stilen ----------
 const STANDARD = () => ({ farg: 'original', monster: 'inget', flagga: 'ingen', trofeer: Array(PLATSER).fill(null), prylar: [] });
@@ -113,7 +120,7 @@ function rena(s) {
   const ut = STANDARD(); if (!s || typeof s !== 'object') return ut;
   for (const typ of ['farg', 'monster', 'flagga']) if (finns(typ, s[typ])) ut[typ] = s[typ];
   if (Array.isArray(s.trofeer)) s.trofeer.slice(0, PLATSER).forEach((id, i) => { if (finns('trofe', id) && !ut.trofeer.includes(id)) ut.trofeer[i] = id; });
-  if (Array.isArray(s.prylar)) ut.prylar = PRYLAR.map(p => p.id).filter(id => s.prylar.includes(id));
+  if (Array.isArray(s.prylar)) { const sist = {}; for (const id of s.prylar) if (finns('pryl', id)) sist[platsen(id)] = id; ut.prylar = PRYLAR.map(p => p.id).filter(id => sist[platsen(id)] === id); }      // två på samma plats: den som valdes sist
   return ut;
 }
 // Stilen som text: farg/monster/flagga/trofé,trofé,trofé/pryl,pryl/fisken på rekordtavlan. '' = som vanligt. Servern släpper bara igenom text som ser ut så.
@@ -133,9 +140,10 @@ const malad = s => s.farg !== 'original';   // är insidan också målad, så at
 // grund = det som är målat på sidan från början (bygg.malning i en annan världs batar.js), när båten har sin vanliga färg
 function ritaSida(x, W, H, farg, monster, original, grund) {
   x.clearRect(0, 0, W, H);
-  if (farg.hex) { x.fillStyle = farg.hex; x.fillRect(0, 0, W, H); } else if (grund) { x.save(); grund(x, W, H); x.restore(); }
+  if (farg.rita) { x.save(); farg.rita(x, W, H); x.restore(); } else if (farg.hex) { x.fillStyle = farg.hex; x.fillRect(0, 0, W, H); } else if (grund) { x.save(); grund(x, W, H); x.restore(); }
   const m = farg.m || original; x.fillStyle = x.strokeStyle = m; x.lineJoin = x.lineCap = 'round';
   const band = (y, h) => x.fillRect(0, y, W, h);
+  if (VB && VB.MONSTER[monster]) { x.save(); VB.MONSTER[monster](x, W, H); x.restore(); }
   switch (monster) {
     case 'rand': band(H * .24, H * .17); break;
     case 'dubbel': band(H * .2, H * .12); band(H * .39, H * .055); break;
@@ -188,7 +196,7 @@ const MATT = {
   kust: (D, n) => [D.kuster, n],      // så många av kustområdenas sorter (kuster.js) har man fångat något i
   fisk: (D, id, n) => [D.fisk(id), n], saga: (D, id) => [D.saga(id), 1],
   look: (D, id, n) => [D.med('look', id), n], orig: (D, id, n) => [D.med('orig', id), n],      // så många olika arter har man fångat med det utseendet eller ursprunget
-  omrade: (D, id) => [D.omrade(id) ? 1 : 0, 1], sjo: (D, id) => D.sjo(id), pokaler: D => D.pokaler(), allt: D => D.allt(),
+  omrade: (D, id) => [D.omrade(id) ? 1 : 0, 1], sjo: (D, id) => D.sjo(id), pokaler: D => D.pokaler(), allt: D => D.allt(), varld: D => D.varld(),
 };
 const framsteg = (k, D) => k[0] === 'kop' ? null : MATT[k[0]](D, ...k.slice(1));
 const FISK = { harr: ['en harr', 'harrar'], gadda: ['en gädda', 'gäddor'], gos: ['en gös', 'gösar'], roding: ['en röding', 'rödingar'], lax: ['en lax', 'laxar'], rodspatta: ['en rödspätta', 'rödspättor'] };
@@ -206,8 +214,15 @@ const TEXT = {
   kop: (n, forst) => forst ? 'Går att köpa när du har alla spön, beten och båtar' : `Kostar ${tusen(n)} kr`,
 };
 const kravtext = k => TEXT[k[0]](...k.slice(1));
+// världarnas saker: samma texter, och vilken värld det gäller. Det som bara finns i en värld (områden, bossar, fiskar) behöver inte säga det
+const VID = /(kusten|fallen|bergen|forsarna|udden|branten|revlan|revet|rev|torget|barriären|vraket|motet|mötet|ön|byn|atollen|zanzibar)$/i;
+function sakText(sak) {
+  const k = sak.krav, v = VARLDAR[sak.varld]; if (!v) return kravtext(k); if (sak.text) return sak.text;
+  const namn = k[0] === 'omrade' || k[0] === 'sjo' ? v.pokaler[k[1]][2] : '';
+  return k[0] === 'omrade' ? `Lås upp ${namn}` : k[0] === 'sjo' ? `Fånga alla arter ${VID.test(namn) ? 'vid' : 'i'} ${namn}` : k[0] === 'boss' ? `Fånga ${v.bossar[k[1]]}` : k[0] === 'varld' ? `Fånga alla arter ${v.i}` : `${kravtext(k)} ${v.i}`;
+}
 
-const B = window.BATSTIL = { FARGER, MONSTER, FLAGGOR, TROFEER, PRYLAR, PLATSER, ORIGINAL_M, LISTOR, SJO, STANDARD, rena, kod, tolka, malad, ritaSida, framsteg, kravtext, oppen: false };
+const B = window.BATSTIL = { FARGER, MONSTER, FLAGGOR, TROFEER, PRYLAR, PLATSER, ORIGINAL_M, LISTOR, SJO, VARLDAR, PRYLPLATSER, platsen, STANDARD, rena, kod, tolka, malad, ritaSida, framsteg, kravtext, sakText, oppen: false };
 if (!window.SPEL) return;                   // dashboarden och testerna behöver bara listorna
 
 // ---------- det man har låst upp ----------
@@ -218,9 +233,9 @@ const tal = x => typeof x === 'number' && isFinite(x) ? x : 0;
 // Båtens utseende följer med till alla världar, så allt man har gjort räknas ihop. Nordens sjöar och pokaler ligger i S.varldar.norden medan man är borta (varld.js)
 function siffror() {
   const s = S(), hemma = !window.VARLD || window.VARLD.hemma, V = [s, ...Object.values(s.varldar || {})], N = hemma ? s : (s.varldar || {}).norden || {}, NP = N.pokaler || {};
-  const D = varldens(s), idx = V.flatMap(v => Object.values(v.idx || {})), saga = V.flatMap(v => Object.values(v.saga || {})), sum = (l, f) => l.reduce((n, x) => n + tal(f(x)), 0);
-  if (V.length === 1) return D;
-  return { ...D, antal: sum([...idx, ...saga], e => e && e.antal), arter: idx.length, vikt: sum(V, v => v.totKg), kg: Math.max(0, ...[...idx, ...saga].map(e => tal(e && e.tyngst))),
+  const D = varldens(s), varlden = nyVarldsraknare(), idx = V.flatMap(v => Object.values(v.idx || {})), saga = V.flatMap(v => Object.values(v.saga || {})), sum = (l, f) => l.reduce((n, x) => n + tal(f(x)), 0);
+  if (V.length === 1) return { ...D, varlden };
+  return { ...D, varlden, antal: sum([...idx, ...saga], e => e && e.antal), arter: idx.length, vikt: sum(V, v => v.totKg), kg: Math.max(0, ...[...idx, ...saga].map(e => tal(e && e.tyngst))),
     fisk: id => sum(V, v => ((v.idx || {})[id] || {}).antal), saga: id => sum(V, v => ((v.saga || {})[id] || {}).antal), med: (typ, id) => idx.filter(e => e && e[typ] && e[typ][id]).length,
     ...(hemma ? {} : { omrade: id => id === 'hemsjon' || !!(N.omraden && N.omraden[id]), sjo: id => [NP[id] ? 1 : 0, 1], pokaler: () => [Object.keys(NP).length, Object.keys(SJO).length] }) };
 }
@@ -228,22 +243,39 @@ function varldens(s) {
   const idx = Object.values(s.idx || {}), saga = s.saga || {}, summa = l => l.reduce((n, e) => n + tal(e && e.antal), 0), P = window.Samlingar, U = window.UTRUSTNING;
   return {
     antal: summa(idx) + summa(Object.values(saga)), arter: idx.length, vikt: tal(s.totKg), kg: Math.max(0, ...idx.concat(Object.values(saga)).map(e => tal(e && e.tyngst))), level: window.PROFIL ? window.PROFIL.level : 1,
-    mott: id => tal(mott()[id]), kuster: Object.keys(mott()).filter(k => k.startsWith('kust-')).length, fisk: id => tal((s.idx[id] || {}).antal), saga: id => tal((saga[id] || {}).antal), med: (typ, id) => idx.filter(e => e && e[typ] && e[typ][id]).length,
+    mott: id => tal(mott()[id]), varld: () => [0, 1], kuster: Object.keys(mott()).filter(k => k.startsWith('kust-')).length, fisk: id => tal(((s.idx || {})[id] || {}).antal), saga: id => tal((saga[id] || {}).antal), med: (typ, id) => idx.filter(e => e && e[typ] && e[typ][id]).length,
     omrade: id => !!(window.UPPLASNING && window.UPPLASNING.upplast(id)),
     sjo(id) { const o = P && P.SJOAR.find(x => x.id === id); return !o ? [0, 1] : P.klar(id) ? [o.arter.length, o.arter.length] : [Math.min(P.antal(id), o.arter.length - 1), o.arter.length]; },
     pokaler: () => P ? [P.SJOAR.filter(o => P.klar(o.id)).length, P.SJOAR.length] : [0, 1],
     allt() { const alla = [...U.spon, ...U.beten, ...U.batar].map(x => x.id), kvar = [[U.spon, 'spo'], [U.beten, 'bete'], [U.batar, 'bat']].reduce((n, [l, typ]) => n + l.length - 1 - l.indexOf(window.utrustning[typ]()), 0); return [alla.length - kvar, alla.length]; },
   };
 }
+// Siffrorna i bara en av de andra världarna, för sakerna som hör dit. Är man någon annanstans räknas det man har gjort där. -> varlden('amazonas')
+function nyVarldsraknare() {
+  const klara = {};
+  return id => klara[id] || (klara[id] = (() => {
+    const s = S(), har = window.VARLD.id === id, v = har ? s : (s.varldar || {})[id] || {}, t = VARLDAR[id].tecken + '_', D = varldens(v), vp = s.varldspokaler || {};
+    return { ...D, mott: k => tal(mott()[k.startsWith(t) ? k : t + k]), kuster: Object.keys(mott()).filter(k => k.startsWith(t + 'kust-')).length, varld: () => vp[id] ? [1, 1] : [D.arter, window.VARLD.hitta(id).arter],
+      ...(har ? {} : { omrade: o => !!(v.omraden && v.omraden[o]), sjo: o => [v.pokaler && v.pokaler[o] ? 1 : 0, 1], allt: () => [0, 1] }) };
+  })());
+}
+const iVarlden = id => window.VARLD && window.VARLD.id === id;
+// Världarnas saker syns från den dag man har en biljett dit. Innan dess finns de inte, och de räknas inte heller i "x av y upplåsta". Har man fått en sak av Melvin syns den alltid
+const besokt = id => iVarlden(id) || !!((S().varldar || {})[id] || (S().biljetter || {})[id]);
+const synlig = (typ, sak) => !sak.varld || besokt(sak.varld) || typ + '-' + sak.id in upp();
 const allt = () => { const [n, m] = siffror().allt(); return n >= m; };
 // { klar, text, nu, mal, pris, salu } för en sak. text = vad man ska göra, nu och mal = hur långt man har kommit. pris = den köps, salu = den går att köpa nu
 function krav(typ, sak, D = siffror()) {
   const k = sak.krav; if (!k || typ + '-' + sak.id in upp()) return { klar: true };      // det man har fått en gång har man alltid kvar
+  if (sak.varld) {                          // det som hör till en annan värld köps där, med pengarna man tjänar där
+    if (k[0] === 'kop') { const salu = iVarlden(sak.varld); return { klar: false, text: salu ? `Kostar ${tusen(k[1])} kr` : `Går att köpa när du är ${VARLDAR[sak.varld].i}`, pris: k[1], salu }; }
+    const [nu, mal] = besokt(sak.varld) ? framsteg(k, D.varlden(sak.varld)) : [0, 1]; return { klar: nu >= mal, text: sakText(sak), nu: Math.min(Math.floor(nu), mal), mal: mal > 1 ? mal : 0 };
+  }
   if (k[0] === 'kop') { const salu = !k[2] || allt(); return { klar: false, text: salu ? `Kostar ${tusen(k[1])} kr` : kravtext(k), pris: k[1], salu }; }
   const [nu, mal] = framsteg(k, D); return { klar: nu >= mal, text: kravtext(k), nu: Math.min(Math.floor(nu), mal), mal: mal > 1 ? mal : 0 };
 }
 // så många saker har man låst upp, av alla som går att låsa upp
-function samlat() { const D = siffror(); let nu = 0, mal = 0; for (const typ in LISTOR) for (const x of LISTOR[typ]) if (x.krav) { mal++; if (krav(typ, x, D).klar) nu++; } return [nu, mal]; }
+function samlat() { const D = siffror(); let nu = 0, mal = 0; for (const typ in LISTOR) for (const x of LISTOR[typ]) if (x.krav && synlig(typ, x)) { mal++; if (krav(typ, x, D).klar) nu++; } return [nu, mal]; }
 function kop(typ, id) {
   const x = LISTOR[typ].find(x => x.id === id), k = x && krav(typ, x); if (!k || k.klar || !k.salu || S().pengar < k.pris) return false;
   S().pengar -= k.pris; upp()[typ + '-' + id] = 1; if (window.Dagbok) window.Dagbok.skriv('batsak', typ + '-' + id, k.pris); window.SPEL.spara(); window.SPEL.ritaPengar(); return true;
@@ -253,13 +285,13 @@ function kolla() {
   try {
     const forsta = !arObjekt(S().batUpp), u = upp(), D = siffror(); let nytt = false;
     for (const f of [...(S().hink || []), ...(S().akv || [])]) if (f && f.boss && BOSS[f.boss] && !mott()[f.boss]) { mott()[f.boss] = 1; nytt = true; }      // bossar från innan det här fanns
-    for (const typ in LISTOR) for (const x of LISTOR[typ]) if (x.krav && !(typ + '-' + x.id in u) && krav(typ, x, D).klar) { u[typ + '-' + x.id] = forsta ? 1 : 0; nytt = true; if (!forsta && window.Dagbok) window.Dagbok.skriv('batsak', typ + '-' + x.id); }
+    for (const typ in LISTOR) for (const x of LISTOR[typ]) if (x.krav && !(typ + '-' + x.id in u) && synlig(typ, x) && krav(typ, x, D).klar) { u[typ + '-' + x.id] = forsta ? 1 : 0; nytt = true; if (!forsta && window.Dagbok) window.Dagbok.skriv('batsak', typ + '-' + x.id); }
     if (nytt || forsta) window.SPEL.spara();
   } catch (e) { console.error(e); }
 }
-// från dashboarden (gavor.js): lås upp en sak ('flagga-pirat') eller allt ('*')
+// från dashboarden (gavor.js): lås upp en sak ('flagga-pirat') eller allt ('*'). Allt = allt som spelaren kan se, så att världarna man inte har varit i är kvar att upptäcka
 function lasUpp(id) {
-  for (const typ in LISTOR) for (const x of LISTOR[typ]) { const n = typ + '-' + x.id; if (x.krav && (id === '*' || id === n) && !(n in upp())) upp()[n] = 0; }
+  for (const typ in LISTOR) for (const x of LISTOR[typ]) { const n = typ + '-' + x.id; if (x.krav && (id === '*' && synlig(typ, x) || id === n) && !(n in upp())) upp()[n] = 0; }
 }
 const nagotNytt = () => Object.values(upp()).includes(0);      // något som man inte har sett i vyn än
 const arNy = (typ, id) => upp()[typ + '-' + id] === 0;
@@ -396,11 +428,15 @@ const LJUS = {       // L = var lamporna sitter på just den här båten
   krafta: ({ p, L }) => { p('255,176,66', ...L.krafta, 260, .42); p('255,214,110', ...L.krafta, 48, .95); },
   lanternor: ({ p, L }) => { p('255,60,48', ...L.vanster, 90, .75); p('48,240,138', ...L.hoger, 90, .75); },
   stralk: ({ p, s, L }) => { s(...L.stralk, .3, 420, 170, .8); p('255,240,205', ...L.stralk, 40, .95); },
+  na_pumpa: ({ p, fl, L }) => { p('255,150,48', ...L.burk, 180, .42 * fl); p('255,196,110', ...L.burk, 34, .95); },
+  am_fluga: ({ p, t, L }) => { p('190,255,96', ...L.burk, 170, .26 + .06 * Math.sin(t * 1.7)); p('228,255,160', ...L.burk, 32, .75 + .2 * Math.sin(t * 2.6)); },
+  af_lykta: ({ p, fl, L }) => { p('255,158,70', ...L.fotogen, 230, .42 * fl); p('255,206,140', ...L.fotogen, 38, .95); },
+  ko_tiki: ({ p, fl, t, L }) => { p('255,140,48', ...L.krafta, 280, .44 * fl); p('255,206,110', ...L.krafta, 46 + 4 * Math.sin(t * 11), .95); },
   fyr: ({ p, s, t, L }) => { for (const v of [0, Math.PI]) s(...L.fyr, t * .85 + v, 300, 110, .6); p('255,220,150', ...L.fyr, 170, .34); p('255,236,190', ...L.fyr, 40, .95); },
 };
 const harLjus = s => s.prylar.some(id => LJUS[id]);
 // hur mycket varje lampa lyser upp själva båten i 3D-vyn när man fiskar (pov3d.js): [r, g, b]. Lyktan i fören räknas för sig där.
-const GLANS = { slinga: [.34, .27, .2], burk: [.13, .085, .04], fotogen: [.18, .115, .055], krafta: [.24, .165, .07], stralk: [.05, .047, .04], vatten: [.02, .07, .12], fyr: [.17, .14, .08] };
+const GLANS = { slinga: [.34, .27, .2], burk: [.13, .085, .04], fotogen: [.18, .115, .055], krafta: [.24, .165, .07], stralk: [.05, .047, .04], vatten: [.02, .07, .12], fyr: [.17, .14, .08], na_pumpa: [.14, .08, .03], am_fluga: [.08, .11, .035], af_lykta: [.18, .115, .055], ko_tiki: [.25, .15, .055] };
 const glans = s => s.glans || (s.glans = (() => { const v = [0, 0, 0]; for (const id of s.prylar) if (GLANS[id]) GLANS[id].forEach((x, i) => { v[i] += x; }); const m = Math.max(...v); return m > .5 ? v.map(x => x / m * (.5 + (m - .5) * .35)) : v; })());      // många lampor bländar inte
 const stilar = new Map();                   // text -> stil, så att texten bara tolkas en gång
 const stilAv = text => { let s = stilar.get(text); if (!s) { if (stilar.size > 200) stilar.clear(); stilar.set(text, s = tolka(text)); } return s; };
@@ -428,7 +464,9 @@ async function oppna() {
   try { await window.BATVY.oppna({ bat, stil: rena(S().batstil), art: rekord(), klar(stil) { B.oppen = false; sedda(); satt(stil); } }); }
   catch (e) { B.oppen = false; console.warn('Vyn kunde inte öppnas', e); }
 }
-Object.assign(B, { krav, kolla, lasUpp, arNy, nagotNytt, rekord, kop, samlat, mott(...id) { for (const x of id) mott()[x] = tal(mott()[x]) + 1; if (id.length) window.SPEL.spara(); kolla(); }, bilden, min, satt, oppna, ritaLjus, stilAv, harLjus, glans, morker, vidBild: f => lyssnare.push(f), filnamn, kodAv: s => kod(s, s.art) });
+// det man möter räknas överallt, och i en annan värld också för bara den (bossarna finns bara i sin egen värld)
+const raknaMott = x => { const v = !window.VARLD || window.VARLD.hemma ? null : VARLDAR[window.VARLD.id]; for (const k of v && !x.startsWith(v.tecken + '_') ? [x, v.tecken + '_' + x] : [x]) mott()[k] = tal(mott()[k]) + 1; };
+Object.assign(B, { krav, kolla, lasUpp, arNy, nagotNytt, rekord, kop, samlat, synlig, mott(...id) { for (const x of id) raknaMott(x); if (id.length) window.SPEL.spara(); kolla(); }, bilden, min, satt, oppna, ritaLjus, stilAv, harLjus, glans, morker, vidBild: f => lyssnare.push(f), filnamn, kodAv: s => kod(s, s.art) });
 Object.defineProperty(B, 'kod', { get: () => egenKod === null ? egenKod = minKod() : egenKod });      // spelarens egen stil som text
 addEventListener('DOMContentLoaded', () => { kolla(); min(); });
 })();

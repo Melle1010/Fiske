@@ -5,7 +5,7 @@
 import * as THREE from './tre.js';
 
 const { byggBat, sorten, FARG, linj } = window.BAT3D, { byggSak, stallSak, klocka, arTrofe } = window.BATSAKER, { byggScen, SOL } = window.BATSCEN;
-const { FARGER, MONSTER, FLAGGOR, TROFEER, PRYLAR, PLATSER, ORIGINAL_M, STANDARD, rena, malad, ritaSida, krav, arNy, kop, samlat } = window.BATSTIL;
+const { FARGER, MONSTER, FLAGGOR, TROFEER, PRYLAR, PLATSER, ORIGINAL_M, STANDARD, rena, malad, ritaSida, krav, arNy, kop, samlat, synlig, platsen, PRYLPLATSER, VARLDAR } = window.BATSTIL;
 const lerp = (a, b, k) => a + (b - a) * k, klamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const mjuk = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
 
@@ -93,7 +93,7 @@ function landa(s) {                         // båten gungar till, ringar på va
   if (arTrofe(s.id)) gnistor.forEach((g, i) => { const a = i / 26 * 6.283 * 3.1, r = .16 + .1 * ((i * 7) % 5) / 5; g.position.set(p.x + Math.cos(a) * r, p.y + .1 + .4 * ((i * 11) % 7) / 7, p.z + Math.sin(a) * r); g.userData = { t: -((i * 5) % 9) * .03, v: new THREE.Vector3(Math.cos(a) * .35, .35 + .3 * ((i * 3) % 5) / 5, Math.sin(a) * .35) }; g.visible = true; });
 }
 function till(vy, tidS = 1.1) {
-  let v = VYER[vy] || VYER.start; const tp = bat && bat.plats.trofe; if (tp && /^plats/.test(vy)) v = [v[0], v[1], v[2], [tp[+vy[5]][0], .42, tp[+vy[5]][1] / 2]];      // båtar med egna platser för troféerna
+  let v = VYER[vy] || VYER[platsen(vy)] || VYER.start; const tp = bat && bat.plats.trofe; if (tp && /^plats/.test(vy)) v = [v[0], v[1], v[2], [tp[+vy[5]][0], .42, tp[+vy[5]][1] / 2]];      // båtar med egna platser för troféerna
   if (bat && sorten(batId).babord && /^(start|farg|monster)$/.test(vy)) v = [180 - v[0], ...v.slice(1)];      // utriggaren visas från sidan med flottören
   kam.fran = kam.nu.map(x => x.clone ? x.clone() : x);
   let a = v[0]; while (a - kam.fran[0] > 180) a -= 360; while (a - kam.fran[0] < -180) a += 360;
@@ -148,10 +148,11 @@ function slinga(n) {
 // ---------- små bilder på knapparna ----------
 // Sakernas bilder är färdiga filer (img/batstil/saker/), fotade av verktyg/rita_batsaker.js med sakfoto(). 
 const sakBild = id => `img/batstil/saker/${id}.webp`;
-async function sakfoto(id, B = 236) {       // -> { bild, b, h, y } canvasen, och hur stor den är i meter och hur högt dess mitt sitter
+const VRID = { mas: .5, hav: .5, livboj: .25, ankare: .25, stralk: -1, lanternor: 0, na_hatt: -.55, af_surikat: -.45 };      // hur saken är vänd på bilden (en egen vinkel, eller samma som den som brukar ha platsen)
+async function sakfoto(id, B = 236, vrid = VRID[id] ?? VRID[platsen(id)] ?? .3) {       // -> { bild, b, h, y } canvasen, och hur stor den är i meter och hur högt dess mitt sitter
   // ljusslingan går annars runt hela båten: på knappen syns bara en kort bit av den
   const bit = { bagar: 6, foto: true, kant: t => new THREE.Vector3(id === 'slinga' ? ((t < .5 ? t : 1 - t) - .265) * .75 : t < .5 ? -.062 : .062, .1, 0) };
-  const s = new THREE.Scene(), g = await byggSak(id, art, ['slinga', 'lanternor', 'vatten'].includes(id) ? bit : bat); fixaPokal(g); g.rotation.set(0, id === 'mas' ? .5 : id === 'hav' ? .5 : id === 'livboj' || id === 'ankare' ? .25 : id === 'stralk' ? -1 : id === 'lanternor' ? 0 : .3, 0); s.add(g); s.environment = scen.scene.environment; s.environmentIntensity = .85;
+  const s = new THREE.Scene(), g = await byggSak(id, art, ['slinga', 'lanternor', 'vatten'].includes(id) ? bit : bat); fixaPokal(g); g.rotation.set(0, vrid, 0); s.add(g); s.environment = scen.scene.environment; s.environmentIntensity = .85;
   const bort = []; g.traverse(o => { if (o.userData.sken || o.isPointLight || (o.material && o.material.userData && o.material.userData.styrka)) bort.push(o); }); bort.forEach(o => o.removeFromParent());
   const l = new THREE.DirectionalLight(linj(0xfff1dc), 2.6); l.position.set(1.5, 3, 3); s.add(l); g.updateMatrixWorld(true);
   const del = g.getObjectByName('bild'), b = new THREE.Box3().setFromObject(del || g), c = b.getCenter(new THREE.Vector3()), st = b.getSize(new THREE.Vector3()), k = new THREE.PerspectiveCamera(22, 1.18, .05, 40);
@@ -172,16 +173,24 @@ function sidBild(f, monster) {              // båten från sidan med mönstret 
 }
 
 // ---------- menyn ----------
+// färger som inte är en enda ton (rita i batvarldar.js): en bit av båtens sida
+const fargprov = s => { const c = document.createElement('canvas'); c.width = 330; c.height = c.width / 3; ritaSida(c.getContext('2d'), c.width, c.height, s, 'inget'); return `url(${c.toDataURL('image/jpeg', .9)}) 40% 12%/auto 118%`; };
 const vald = (f, id) => f === 'farg' ? stil.farg === id : f === 'monster' ? stil.monster === id : f === 'flagga' ? stil.flagga === id : f === 'trofe' ? stil.trofeer.includes(id) : stil.prylar.includes(id);
 const $ = s => skal.querySelector(s);
 function rutaBild(f, s) {
-  if (f === 'farg') return `<i class="bd-farg${s.yta ? ' yta' + s.yta[2] + (s.yta[0] === 1 ? ' metall' : '') : ''}" style="--f:${s.hex || 'transparent'}">${s.hex ? '' : `<img src="${sidBild(s, 'inget')}" alt="">`}</i>`;
+  if (f === 'farg') return `<i class="bd-farg${s.yta ? ' yta' + s.yta[2] + (s.yta[0] === 1 ? ' metall' : '') : ''}" style="--f:${s.rita ? fargprov(s) : s.hex || 'transparent'}">${s.hex ? '' : `<img src="${sidBild(s, 'inget')}" alt="">`}</i>`;
   if (f === 'monster') return `<img src="${sidBild(fargAv(stil.farg), s.id)}" alt="">`;
   if (s.id === 'ingen') return '<svg class="bd-ingen" viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><circle cx="20" cy="20" r="14"/><path d="M10.5 29.5 L29.5 10.5"/></svg>';
   if (s.id === 'rekord' && art) return '<img data-rekord alt="">';           // tavlan har spelarens egen fisk
   return `<img src="${sakBild((f === 'flagga' ? 'flagga-' : '') + s.id)}" alt="">`;
 }
 const kr = n => Math.round(n).toLocaleString('sv-SE') + ' kr', kort = n => n >= 1e6 ? n / 1e6 + ' milj.' : kr(n), pengar = () => window.SPEL.S.pengar;
+// Har man varit i flera världar står varje världs saker under dess namn, den man är i först. Annars ser listan ut som en vanlig lista
+function grupper(typ, lista) {              // -> [[världens namn eller '', sakerna]]
+  const V = window.VARLD, l = lista.filter(s => synlig(typ, s)), v = s => s.varld || 'norden', nu = V ? V.id : 'norden', alla = [nu, 'norden', ...Object.keys(VARLDAR)].filter((id, i, a) => a.indexOf(id) === i && l.some(s => v(s) === id && s.krav));
+  if (!l.some(s => s.varld)) return [['', l]];
+  return alla.map((id, i) => [V.hitta(id).namn, l.filter(s => s.krav || typ === 'pryl' ? v(s) === id : !i)]);      // det som betyder "inget" ligger allra först, i vilken värld man än är
+}
 function ruta(s) {                          // det som köps visar priset i stället för ett lås. Gult = man har råd
   const k = krav(flik, s), marke = k.klar ? '' : k.pris ? `<span class="bd-pris${k.salu && pengar() >= k.pris ? ' rad' : ''}">${kort(k.pris)}</span>` : LAS;
   return `<button data-id="${s.id}" class="${k.klar ? '' : 'last'}${k.klar && arNy(flik, s.id) ? ' ny' : ''}"><span class="bd-bild">${rutaBild(flik, s)}${marke}</span><span class="bd-namn">${s.namn}</span></button>`;
@@ -191,7 +200,7 @@ function ritaFlik(kvar = false) {           // kvar = stå kvar där man har rul
   $('.bd-samlat').textContent = `${n} av ${alla} upplåsta`; $('.bd-slump').hidden = n < 4;
   skal.querySelectorAll('.bd-flikar button').forEach(b => b.classList.toggle('vald', b.dataset.f === flik));
   r.className = 'bd-rutor bd-' + flik;
-  r.innerHTML = F.lista.map(ruta).join(''); r.scrollTop = y;
+  r.innerHTML = grupper(flik, F.lista).map(([namn, l]) => { const m = l.filter(s => s.krav); return (namn ? `<h3 class="bd-varld">${namn}<span>${m.filter(s => krav(flik, s).klar).length} av ${m.length}</span></h3>` : '') + l.map(ruta).join(''); }).join(''); r.scrollTop = y;
   const re = r.querySelector('img[data-rekord]'); if (re) sakfoto('rekord').then(f => { re.src = f.bild.toDataURL(); }).catch(() => { re.src = sakBild('rekord'); });
   visad = null; markera();
 }
@@ -204,7 +213,7 @@ function markera() {
   else if (k && k.salu) i.innerHTML = `<b>${s.namn}</b><span>${k.text}, <em>du har ${kr(pengar())}</em></span>${stapel(pengar(), k.pris)}`;
   else if (k && !k.klar) i.innerHTML = `<b>${s.namn}</b><span>${k.text}${k.mal ? ` <em>${n(k.nu)} av ${n(k.mal)}</em>` : ''}</span>${k.mal ? stapel(k.nu, k.mal) : ''}`;
   else {
-    const namn = F.lista.filter(x => vald(flik, x.id)).map(x => x.namn), rubrik = { farg: 'Båtens färg', monster: 'Mönster på sidan', flagga: 'Flagga i aktern', trofe: 'Troféer på båten', pryl: 'Prylar på båten' }[flik], antal = { trofe: PLATSER, pryl: PRYLAR.length }[flik];
+    const namn = F.lista.filter(x => vald(flik, x.id)).map(x => x.namn), rubrik = { farg: 'Båtens färg', monster: 'Mönster på sidan', flagga: 'Flagga i aktern', trofe: 'Troféer på båten', pryl: 'Prylar på båten' }[flik], antal = { trofe: PLATSER, pryl: PRYLPLATSER }[flik];
     i.innerHTML = `<b>${rubrik}</b><span>${antal ? `${namn.length} av ${antal}` : namn[0]}</span>`;
   }
 }
@@ -222,8 +231,8 @@ function valj(id) {
     else { p = stil.trofeer.indexOf(null); if (p < 0) p = turordning.shift() ?? 0; stil.trofeer[p] = id; turordning = turordning.filter(x => x !== p).concat(p); till('plats' + p); }
     ordna();
   } else {
-    if (stil.prylar.includes(id)) { stil.prylar = stil.prylar.filter(x => x !== id); till('pryl'); } else { stil.prylar = [...stil.prylar, id]; till(id); if (s.ljus) kvallMal = 1; }
-    ordna();
+    if (stil.prylar.includes(id)) { stil.prylar = stil.prylar.filter(x => x !== id); till('pryl'); } else { stil.prylar = [...stil.prylar.filter(x => platsen(x) !== platsen(id)), id]; till(id); if (s.ljus) kvallMal = 1; }      // den som satt på samma ställe byts ut
+    const klart = ordna(), mal = kam.till; if (platsen(id) !== id) klart.then(() => { const x = saker.get(id); if (x && x.inne && kam.till === mal) mal[3].set(x.inne.position.x, x.inne.position.y + (platsen(id) === 'livboj' ? .02 : .12), x.inne.position.z * .7); });      // titta dit den hamnade på just den här båten
   }
   markera();
 }
@@ -237,7 +246,7 @@ const slump = l => l[Math.floor(Math.random() * l.length)];
 function slumpa() {                         // en hel design på en gång, bara av sånt man har låst upp
   const har = (typ, l) => l.filter(s => krav(typ, s).klar), blanda = l => l.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1].id), t = blanda(har('trofe', TROFEER)).slice(0, PLATSER);
   const annan = (typ, l, nu) => (slump(har(typ, l).filter(x => x.id !== nu)) || { id: nu }).id;      // helst en annan än den man har
-  stil = { farg: annan('farg', FARGER, stil.farg), monster: slump(har('monster', MONSTER)).id, flagga: (slump(har('flagga', FLAGGOR).slice(1)) || FLAGGOR[0]).id, trofeer: Array.from({ length: PLATSER }, (_, i) => t[i] || null), prylar: blanda(har('pryl', PRYLAR)).slice(0, 2 + Math.floor(Math.random() * 3)) };
+  stil = { farg: annan('farg', FARGER, stil.farg), monster: slump(har('monster', MONSTER)).id, flagga: (slump(har('flagga', FLAGGOR).slice(1)) || FLAGGOR[0]).id, trofeer: Array.from({ length: PLATSER }, (_, i) => t[i] || null), prylar: blanda(har('pryl', PRYLAR)).filter((id, i, a) => a.findIndex(x => platsen(x) === platsen(id)) === i).slice(0, 2 + Math.floor(Math.random() * 3)) };
   turordning = [0, 1, 2]; kvallMal = 0; mala(); ordna(); till('start', 1.4); if (flik === 'monster') ritaFlik(); else { visad = null; markera(); }
 }
 
@@ -322,4 +331,4 @@ window.BATVY = { oppna, fota, get redo() { return !!skal && skal.classList.conta
       kamera.aspect = w / h; kamera.clearViewOffset(); kvallNu = kvallMal = kvall; scen.kvall(kvall); kam.t = 1; kam.drag = kam.dragH = 0;
       return vyer.map(([a, b, c, x, y, z]) => { tid = 0; kam.nu = [a, b, c, new THREE.Vector3(x, y, z)]; steg(.016); steg(.016); scen.rita(kamera, kam.nu[3]); const d = document.createElement('canvas'); d.width = w * dpr; d.height = h * dpr; d.getContext('2d').drawImage(R.domElement, 0, 0); return d; });
     },
-    stang, valj: (f, id) => { if (flik !== f) { flik = f; ritaFlik(); } valj(id); }, get stil() { return stil; }, steg, rita: () => scen.rita(kamera, kam.nu[3]), byt: async id => { await stallIn(id); mala(true); await ordna(true); }, set kvall(v) { kvallNu = kvallMal = v; scen.kvall(v); }, till, info: () => R && R.info.render, start: async (id, a) => { bygg(); start(); art = a; await stallIn(id); }, get lugn() { return [...saker.values()].every(s => s.klar || s.ut !== undefined); } } };
+    stang, valj: (f, id) => { if (flik !== f) { flik = f; ritaFlik(); } valj(id); }, get stil() { return stil; }, steg, rita: () => scen.rita(kamera, kam.nu[3]), byt: async id => { await stallIn(id); mala(true); await ordna(true); }, set kvall(v) { kvallNu = kvallMal = v; scen.kvall(v); }, till, info: () => R && R.info.render, start: async (id, a) => { bygg(); start(); art = a; await stallIn(id); }, plats: id => { const s = [...saker.values()].find(s => s.id === id); return s && s.inne ? s.inne.position.toArray() : null; }, get lugn() { return [...saker.values()].every(s => s.klar || s.ut !== undefined); } } };

@@ -1,6 +1,7 @@
 // ================= SAKERNA PÅ BÅTEN I 3D: flaggor, troféer och prylar =================
 // Varje sak är en funktion som ger en THREE.Group med botten i origo. Var den hamnar på båten står i stallSak längst ner.
 // Används i vyn där man ändrar båtens utseende (batvy.js) och i 3D-vyn när man fiskar (pov3d.js).
+// Sakerna från de andra världarna byggs i batsaker-varldar.js, med verktygen härifrån (VERKTYG), och läggs in med lagg().
 import * as THREE from './tre.js';
 
 const { ror, rundLada, linj } = window.BAT3D;
@@ -59,6 +60,7 @@ const FLAGGOR = {
     x.fillStyle = '#7d1420'; x.beginPath(); const cx = w / 2, y = h * .33, b = h * .17; x.moveTo(cx - b, y); x.lineTo(cx - b * 1.15, y - b * .95); x.lineTo(cx - b * .5, y - b * .45); x.lineTo(cx, y - b * 1.15); x.lineTo(cx + b * .5, y - b * .45); x.lineTo(cx + b * 1.15, y - b * .95); x.lineTo(cx + b, y); x.fill();
   },
 };
+const { VARLDAR, platsen } = window.BATSTIL, VB = window.BATVARLDAR || { FLAGGOR: {} }; Object.assign(FLAGGOR, VB.FLAGGOR);
 function flagga(id) {
   const g = new THREE.Group(), H = 1.32, L = .84, B = .525;
   const stang = grupp(ror([0, 0, 0], [0, H, 0], .016, .012, lack(0xf4f1e8)), M(klot(.026), MASSING(), 0, H + .012, 0), M(new THREE.CylinderGeometry(.03, .034, .05, 20), MASSING(), 0, .025, 0));
@@ -111,11 +113,17 @@ const plat = (b, h, text) => M(new THREE.BoxGeometry(b, h, .006), [0, 1, 2, 3, 4
 const nordens = art => [...(window.NORDENS_ARTER || []), ...(window.VARLD && window.VARLD.NORDENS_SAGA || [])].find(a => a.id === art);
 // och fångades rekordfisken i någon av de andra världarna hämtas den därifrån
 const annans = async art => { const v = window.VARLD.LISTA.find(v => v.tecken && String(art).startsWith(v.tecken + '_')), h = v && await window.VARLD.hamta(v.id).catch(() => null); return h && [...h.arter, ...(h.saga || [])].find(a => a.id === art); };
+// sjöarna i de andra världarna: fisken, färgen och namnet står i batvarldar.js, så att pokalen går att bygga var man än är
+function varldsPokal(id) { for (const v in VARLDAR) { const p = VARLDAR[v].pokaler[id]; if (p) return { namn: p[2], farg: p[1], fisk: { img: `img/varldar/${v}/fisk/${p[0]}.webp` } }; } return null; }
 function nordensPokal(id) { const [art, farg] = window.VARLD.NORDENS_POKALER[id]; return { namn: window.BATSTIL.SJO[id], farg, fisk: nordens(art) }; }
 // sjöarnas pokaler är desamma som i Index (pokal3d.js)
 async function pokal(id) {
-  const grov = fin < 1, o = window.Samlingar.SJOAR.find(x => x.id === id) || nordensPokal(id), im = await lasBild(o.fisk.img); if (document.fonts) await document.fonts.load('900 40px Nunito').catch(() => {});
+  const grov = fin < 1, o = varldsPokal(id) || window.Samlingar.SJOAR.find(x => x.id === id) || nordensPokal(id), im = await lasBild(o.fisk.img); if (document.fonts) await document.fonts.load('900 40px Nunito').catch(() => {});
   const g = window.Pokal3D.bygg({ namn: o.namn, farg: o.farg, bild: im, grov }), ut = grupp(g); g.scale.setScalar(.122); g.traverse(o => { o.castShadow = !!o.isMesh; }); return ut;
+}
+async function varldspokal(id) {            // jordgloben för alla arter i en hel värld (samlingar.js)
+  if (document.fonts) await document.fonts.load('900 40px Nunito').catch(() => {});
+  const g = window.Pokal3D.bygg({ namn: VARLDAR[id].namn, farg: '#1d5f96', bild: { naturalWidth: 1024, naturalHeight: 512 }, jord: true, grov: fin < 1 }), ut = grupp(g); g.scale.setScalar(.122); g.traverse(o => { o.castShadow = !!o.isMesh; }); return ut;
 }
 async function staty(src, langd, metall, boj, text, tjock = .62, levande = false) {      // levande = fisken har sina egna färger, och bara vågorna är av metall
   const f = fiskkropp(await lasBild(src), langd, tjock, boj, levande ? null : metall), g = new THREE.Group(), trad = std(metall.farg, metall.matt, 1, { emissive: linj(metall.sken || 0) });
@@ -365,7 +373,7 @@ const BYGG = {
 const arTrofe = id => window.BATSTIL.TROFEER.some(t => t.id === id);
 // id som i listorna i batstil.js, men flaggorna heter flagga-<id>. art = fisken på rekordtavlan
 async function byggSak(id, art, bat, stil) {
-  const g = id === 'delar' ? await window.BAT3D.delar(bat.id, { fin: Math.max(fin, .7), stil: window.BATSTIL.FARGER.find(f => f.id === stil.farg) }) : id.startsWith('flagga-') ? flagga(id.slice(7)) : id.startsWith('pokal-') ? await pokal(id.slice(6)) : await BYGG[id](art, bat);
+  const g = id === 'delar' ? await window.BAT3D.delar(bat.id, { fin: Math.max(fin, .7), stil: window.BATSTIL.FARGER.find(f => f.id === stil.farg) }) : id.startsWith('flagga-') ? flagga(id.slice(7)) : id.startsWith('pokal-') ? await pokal(id.slice(6)) : id.startsWith('varld-') ? await varldspokal(id.slice(6)) : await BYGG[id](art, bat);
   g.traverse(o => { if (o.userData.sken) o.renderOrder = 5; }); return g;
 }
 // [x, y, z, vridning] på just den här båten. plats: 0 = fören, 1 och 2 = akterbänkens hörn (bara troféer)
@@ -378,7 +386,8 @@ function stallSak(g, id, bat, plats = 0) {
     const [x, z, r] = (P.trofe || [[bat.dack ? 1.52 : 1.07, 0, .5], [-1.68, .43, .25], [-1.68, -.43, .25]])[plats]; s(x, bat.yta(x, z) + .002, z, r); g.scale.multiplyScalar(plats ? 1.2 : 1.35); return;
   }
   const k = t => t.length ? ner(t) : bat.kant(t, 3.4), nere = (id, x, z) => ner(vid(id, [x, z])).toArray();
-  switch (id) {
+  if (EGEN[id]) return EGEN[id](g, s, { bat, P, vid, k, nere });      // sitter inte riktigt som den som brukar ha platsen
+  switch (platsen(id)) {
     case 'lykta': { const p = bat.kant(vid('lykta', .5), 7); return s(p.x, p.y, p.z); }
     case 'slinga': case 'lanternor': case 'vatten': return s(0, 0, 0);
     case 'burk': { const p = k(vid('burk', .74)); return s(p.x, p.y, p.z, .5); }
@@ -400,11 +409,12 @@ function stallSak(g, id, bat, plats = 0) {
 // inga skuggor eller extra lampor, för fartens skull. Därför får sakernas material egna slutsteg här, och speglar himlen med miljo() från batscen.js.
 const SLUT = `{ vec3 c = gl_FragColor.rgb * 1.55; float t = max(max(c.r, c.g), c.b); if (t > .8) c *= (1. - .2 * .2 / (t - .8 + .2)) / t;      // starka glimtar mjukas av
   gl_FragColor.rgb = mix(1.055 * pow(max(c, 0.), vec3(.41666)) - .055, c * 12.92, vec3(lessThan(c, vec3(.0031308)))); }`;
+const EGEN = {};                            // sakens id -> egen placering, från batsaker-varldar.js
 const HANGER = { livboj: 1.25, ankare: 1.08, blommor: 1.35 };      // hänger på utsidan: lite mindre, så att de inte doppas i vattnet
 const HELA = new Set(['slinga', 'lanternor', 'vatten', 'delar']);        // är byggda efter hela båten, inte på ett ställe
 function placera(g, id, bat, plats, skala) {
   stallSak(g, id, bat, plats); g.position.x *= skala; g.position.z *= skala;
-  if (HELA.has(id)) g.scale.set(skala, 1, skala); else g.scale.multiplyScalar(HANGER[id] || skala);
+  if (HELA.has(id)) g.scale.set(skala, 1, skala); else g.scale.multiplyScalar(HANGER[platsen(id)] || skala);
 }
 const allaSaker = stil => [...(stil.flagga === 'ingen' ? [] : [['flagga-' + stil.flagga, 0]]), ...stil.trofeer.map((id, i) => [id, i]).filter(x => x[0]), ...stil.prylar.map(id => [id, 0])];
 // Allt i en sak som har samma material och sitter still blir en enda form, så att den ritas på en gång
@@ -500,4 +510,7 @@ function prov() {
   g.visible = false; return g;
 }
 
-window.BATSAKER = { byggSak, stallSak, klocka, arTrofe, iSpelet, iSpeletGles, prov };
+// fler saker: bygg = { id: funktion som ger en grupp }, egen = { id: placering } (se stallSak), glod och arm som i GLOD och ARM
+const lagg = ({ bygg, egen = {}, glod = {}, arm = {} }) => { Object.assign(BYGG, bygg); Object.assign(EGEN, egen); Object.assign(GLOD, glod); Object.assign(ARM, arm); };
+const VERKTYG = { V, std, lack, M, grupp, klot, svarv, slang, bild, lerp, klamp, hash, MASSING, JARN, REP, SOCKEL, GULD, sken, lampmat, glas, laga, punktljus, vidLampan, hornfarg, stjalkar, staty, get fin() { return fin; } };
+window.BATSAKER = { byggSak, stallSak, klocka, arTrofe, iSpelet, iSpeletGles, prov, lagg, VERKTYG };

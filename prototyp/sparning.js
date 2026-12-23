@@ -135,12 +135,20 @@ function ladda(start, kand) {
   return reparera(Object.assign(start, lyftFram(s, id)), kand);
 }
 function spara(S) {
-  if (last) return;
+  if (last || skrevAnnat()) return;
   const text = packa(S);
   try { localStorage.setItem(NYCKEL, text); skrivet = text; }
   catch (e) {   // fullt: spelet är viktigare än kopian
     try { localStorage.removeItem(KOPIA); localStorage.setItem(NYCKEL, text); skrivet = text; } catch (e2) {}
   }
+}
+// Har ett annat fönster skrivit sedan det här senast läste eller skrev? Då är det spelet nyare, och det här får aldrig skriva över det. Det pausas (konto.js).
+let pausad = false;
+const pausa = (p = true) => { last = pausad = p; };      // p = false: det som pausades fortsätter, precis innan spelet byts och sidan laddas om
+function skrevAnnat() {
+  let text = null; try { text = localStorage.getItem(NYCKEL); } catch (e) {}
+  if (text === null || text === skrivet) return false;
+  pausa(); if (typeof dispatchEvent === 'function') dispatchEvent(new Event('fiske-annat')); return true;
 }
 // Har spelet spelats i ett annat fönster (t.ex. både appen och webbläsaren) sedan det här senast sparade?
 // Ladda då om, annars skulle det här fönstret skriva över det nyare spelet med sitt gamla.
@@ -205,5 +213,5 @@ function bytAllt(delar, { S = null, undan = null, maste = false, efter = null } 
   last = true; return true;
 }
 
-window.SPARNING = { NYCKEL, KOPIA, TRASIG, ladda, spara, reparera, tolka, laddaOm, EGET, varldNu, lyftFram, packa, bytVarld, FORE, borjaOm, taTillbaka, undanlagt, ENHET, UNDAN, allt, bytAllt, get last() { return last; } };
+window.SPARNING = { NYCKEL, KOPIA, TRASIG, ladda, spara, reparera, tolka, laddaOm, EGET, varldNu, lyftFram, packa, bytVarld, FORE, borjaOm, taTillbaka, undanlagt, ENHET, UNDAN, allt, bytAllt, pausa, get last() { return last; }, get pausad() { return pausad; } };
 })();

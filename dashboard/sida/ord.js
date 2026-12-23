@@ -86,7 +86,7 @@ const HAND = {
   bosskamp: d => `Började kämpa mot ${bossen(d[0], d[2])}, ${tal(d[1])} drag kvar`, bossavbrot: d => `Slutade kämpa mot ${bossen(d[0], d[2])}, ${tal(d[1])} drag kvar`,
   event: d => `${d[0] ? 'Event började' : 'Event slutade'}: ${eventtext(d[1], d[2], d[4] && { boss: d[4], niva: d[5] })}${d[3] ? '' : ', dolt'}${d[6] ? ', lämnat av en boss' : ''}`, gava: d => { try { return 'Kom fram: ' + gavotext(d[0]); } catch (e) { return 'Kom fram: ' + (d[0] && d[0].typ); } },
   namn: d => `Bytte namn från ${d[0]} till ${d[1]}`, fel: d => `Fel i spelet: ${d[0]}${d[1] ? ` (${d[1]})` : ''}`, lucka: d => `${tal(d[0])} äldre händelser saknas, spelet var utan nät för länge`, lager: () => 'Skrev ner allt i hinken och akvariet', admin: d => medNamn(d[0]),
-  konto: d => ({ ny: 'Skapade ett konto', in: 'Loggade in', ut: 'Loggade ut', losen: 'Bytte lösenord', bort: 'Tog bort sitt konto' }[d[0]] || d[0]) + (d[1] ? ' på ' + d[1] : ''),
+  konto: d => d[0] === 'ihop' ? 'Hade spelat på två enheter' + (d[1] ? ' (den andra: ' + d[1] + ')' : '') + ', och spelen slogs ihop' : ({ ny: 'Skapade ett konto', in: 'Loggade in', ut: 'Loggade ut', losen: 'Bytte lösenord', bort: 'Tog bort sitt konto' }[d[0]] || d[0]) + (d[1] ? ' på ' + d[1] : ''),
   bottvakna: d => `Bottarna började spela, ${tal(d[0])} inne`, bottsomna: () => 'Bottarna slutade spela, ingen riktig spelare är inne', bottin: d => `${botten(d[0])} loggade in, level ${d[1]}`, bottut: d => `${botten(d[0])} loggade ut`, bottlevel: d => `${botten(d[0])} gick upp till level ${d[1]}`, bottbat: d => `${botten(d[0])} har nu ${saken(d[1])}`,
 };
 const radV = r => W[r[9]] ? r[9] : 'norden', handtext = r => { try { return HAND[r[2]] ? HAND[r[2]](r[3], radV(r)) : r[2]; } catch (e) { return r[2]; } };

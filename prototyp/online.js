@@ -47,7 +47,7 @@ let tatt = false, tittar = 0, sagt = false;      // tatt = så många spelare at
 
 function anslut() {
   clearTimeout(nasta); nasta = 0;
-  if (!adress || ws || document.hidden || (window.KONTO && window.KONTO.vantar)) return;      // en helt ny spelare väljer namn eller loggar in först (konto.js), annars hamnar hen i registret två gånger
+  if (!adress || ws || document.hidden || (window.KONTO && window.KONTO.vantar) || window.SPARNING.pausad) return;      // en helt ny spelare väljer namn eller loggar in först (konto.js), annars hamnar hen i registret två gånger
   let s; try { s = new WebSocket(lank); } catch (e) { return; }
   ws = s;
   const nog = setTimeout(() => tappad(s), 10000);      // inget svar: försök igen senare
@@ -337,5 +337,5 @@ function flyttaSkylt() {
   skylt.style.transform = `translate(${Math.round(Math.max(b + (B.vkant || 0), Math.min(B.W - b, p.x)))}px,${Math.round(y)}px) translate(-50%,0)`;
 }
 
-window.Online = { anslut, andra, kanda, uppdatera, vid, visaNamn, rita, taEmot, get oppen() { return oppen; } };
+window.Online = { anslut, koppla() { if (oppen) rapportera(false, true); koppla(); }, andra, kanda, uppdatera, vid, visaNamn, rita, taEmot, get oppen() { return oppen; } };
 })();

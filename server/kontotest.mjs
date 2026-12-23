@@ -74,8 +74,37 @@ for (const somna of [false, true]) {
   let antal = 0; for (let i = 0; i < 20; i++) if ((await nytt('Massa ' + String.fromCharCode(65 + i), 40 + i, {})).token) antal++; if (!somna) assert(antal <= 15, antal + ' nya');
   for (let i = 0; i < 17; i++) { await S.ga(MIN); assert((await S.konto({ gor: 'in', namn: 'Farmor Åsa', nyckel: nyckel('hemligt1'), enhet: 'nr ' + i }, '6.6.' + i + '.1')).token); } l = await S.dashboard({ gor: 'lage', visa: { konton: 1 } }); assert.strictEqual(l.konton.konton.find(k => k.namn === 'Farmor Åsa').enheter.length, 15);
   // två år utan att spela
-  await S.ga(800 * DAG); await nytt('Efteråt', 90); l = await S.dashboard({ gor: 'lage', visa: { konton: 1 } }); assert.deepStrictEqual(l.konton.konton.map(k => k.namn), ['Efteråt']); assert.deepStrictEqual(S.lage().alla.tabeller.filter(t => t.namn !== 'sqlite_sequence').map(t => [t.namn, t.rader.length]), [['konton', 1], ['spel', 1], ['enheter', 1], ['kopior', 0], ['historik', 1]]);
+  await S.ga(800 * DAG); await nytt('Efteråt', 90); l = await S.dashboard({ gor: 'lage', visa: { konton: 1 } }); assert.deepStrictEqual(l.konton.konton.map(k => k.namn), ['Efteråt']); assert.deepStrictEqual(S.lage().alla.tabeller.filter(t => t.namn !== 'sqlite_sequence').map(t => [t.namn, t.rader.length]), [['konton', 1], ['spel', 1], ['enheter', 1], ['kopior', 0], ['baser', 0], ['bygger', 0], ['historik', 1]]);
   assert.deepStrictEqual(S.fel, []); S.slut();
+}
+
+// ---------------- två enheter samtidigt: länken, och det som behövs för att slå ihop två spel ----------------
+{
+  const S = await server({}), v = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => 'version' + String(i).padStart(3, '0')), m = meta(1, { namn: 'Farmor' }), gor = (s, gor, o) => ({ gor, token: s.token, ...o }), spara = (s, fran, ver, o = {}) => S.konto(gor(s, 'spara', { fran, ver, meta: m, data: 'j"' + ver + '"', ...o }));
+  const t = await S.konto({ gor: 'ny', namn: 'Farmor', ...las('hemligt'), enhet: 'iPhone, Safari', ver: v[0], meta: m, data: 'j"' + v[0] + '"' }), in_ = (o = {}) => ({ gor: 'in', namn: 'Farmor', nyckel: nyckel('hemligt'), enhet: 'Windows-dator, Edge', ...o }), dator = await S.konto(in_());
+  // datorn spelar. Telefonen öppnas: datorn får veta det, laddar upp det sista, och det är det spelet som telefonen får
+  const ld = await S.lank(dator.token); assert.deepStrictEqual(ld.hort, [{ med: 1 }]); await spara(dator, [v[0]], v[1]); let f = await S.fraga(gor(t, 'las', { ver: [v[0]] })); assert.deepStrictEqual(ld.hort.at(-1), { slapp: 'iPhone, Safari' });
+  assert.deepStrictEqual(await spara(dator, [v[1]], v[2]), { ok: v[2] }, 'det sista får komma med'); let r = await f.svar; assert.deepStrictEqual([r.ver, r.data, r.bas], [v[2], 'j"' + v[2] + '"', 'j"' + v[0] + '"'], 'det nya spelet, och det som telefonen bygger på'); assert.deepStrictEqual(ld.hort.at(-1), { paus: 'iPhone, Safari' });
+  assert.deepStrictEqual(await spara(dator, [v[2]], v[9]), { annan: 'iPhone, Safari' }); await ld.stang();
+  // telefonen har inget nytt och säger det, och datorn loggar in på nytt
+  const lt = await S.lank(t.token); assert.deepStrictEqual(await S.konto(gor(t, 'las', { ver: [v[2]] })), { lika: v[2], namn: 'Farmor' }); f = await S.fraga(in_({ ver: [v[2]] })); assert.deepStrictEqual(lt.hort.at(-1), { slapp: 'Windows-dator, Edge' }); await lt.sag({ klar: 1 }); const d2 = await f.svar; assert.deepStrictEqual([d2.ver, d2.bas], [v[2], undefined]);
+  // en länk från en enhet som inte spelar får veta det direkt, och en okänd stängs
+  const lt2 = await S.lank(t.token); assert.deepStrictEqual(lt2.hort, [{ paus: 'Windows-dator, Edge' }]); const fel = await S.lank(hex('f', 64)); assert(!fel.oppen);
+  // nätet kommer tillbaka på telefonen som ingen rör: den tar inte över så länge datorn är öppen
+  const l2 = await S.lank(d2.token); assert.deepStrictEqual(await S.konto(gor(t, 'las', { ver: [v[2]], vill: 0 })), { annan: 'Windows-dator, Edge' }); assert.deepStrictEqual(await spara(d2, [v[2]], v[3]), { ok: v[3] });
+  // datorn svarar inte: telefonen får vänta några sekunder och tar sedan över. Datorns spel som inte kom med har v3 som bas
+  f = await S.fraga(gor(t, 'las', { ver: [v[2]] })); await S.ga(5000); r = await f.svar; assert.deepStrictEqual([r.ver, r.bas], [v[3], 'j"' + v[2] + '"']); assert.deepStrictEqual(await spara(t, [v[3]], v[4]), { ok: v[4] }); await S.ga(200e3);
+  // datorns länk har inte hörts av (nätet är borta): då räknas den inte som öppen
+  for (const s of S.spelare) s.pling = Infinity; await S.ga(200e3); assert.strictEqual((await S.konto(gor(d2, 'las', { ver: [v[3]] }))).bas, 'j"' + v[3] + '"'); await l2.stang();
+  // det ihopslagna laddas upp, och det som låg där är en säkerhetskopia. Telefonen kan sedan bygga på v4
+  assert.deepStrictEqual(await spara(d2, [v[4]], v[5], { ihop: 1 }), { ok: v[5] }); let o = await S.dashboard({ gor: 'lage', visa: { kopior: 1 } }); assert.deepStrictEqual(o.kopior.rader.map(k => [k.sort, k.varfor]), [['undan', 'före ihopslagningen']]); r = await S.konto(gor(t, 'las', { ver: [v[3], v[4]] })); assert.deepStrictEqual([r.ver, r.bas], [v[5], 'j"' + v[4] + '"'], 'det senaste som båda har');
+  // telefonen hämtade v5 men hann inte börja. Datorn skriver över sitt eget v5: det sparas ändå, för telefonen har det
+  await S.konto(gor(d2, 'las', { ver: [v[5]] })); await spara(d2, [v[5]], v[6]); await spara(d2, [v[6]], v[7]); r = await S.konto(gor(t, 'las', { ver: [v[5]] })); assert.deepStrictEqual([r.ver, r.bas], [v[7], 'j"' + v[5] + '"']); r = await S.konto(gor(t, 'las', { ver: ['okand0000'] })); assert.deepStrictEqual([r.ver, r.bas], [v[7], undefined], 'ingen bas: då får man välja');
+  // den som blir utloggad av ett nytt lösenord kan också slå ihop
+  await S.konto(gor(t, 'losen', las('nytt'))); await spara(t, [v[7]], v[8]); r = await S.konto({ ...in_({ ver: [v[7]] }), nyckel: nyckel('nytt') }); assert.deepStrictEqual([r.ver, r.bas], [v[8], 'j"' + v[7] + '"']);
+  // en ensam enhet: en skriven rad per uppladdning, som förut. Och de gamla spelen blir aldrig fler än att det går att spara dem
+  let fran = v[8]; const d3 = r; S.nolla(); await S.konto(gor(d3, 'las', { ver: [fran] })); await spara(d3, [fran], 'ensam0000'); S.nolla(); fran = 'ensam0000'; for (let i = 0; i < 10; i++) { const ny = 'ensam' + (1000 + i); await spara(d3, [fran], ny); fran = ny; } assert.strictEqual(S.objekt.get('alla').kostar.rader, 10);
+  for (let i = 0; i < 60; i++) { const s = i % 2 ? d3 : t, ny = 'pingis' + (1000 + i); r = await S.konto(gor(s, 'las', { ver: [fran] })); assert(r.lika); assert.deepStrictEqual(await spara(s, [fran], ny), { ok: ny }); fran = ny; } const baser = S.lage().alla.tabeller.find(x => x.namn === 'baser').rader; assert(baser.length <= 7, baser.length + ' baser'); assert.deepStrictEqual(S.fel, []); S.slut();
 }
 assert.strictEqual(kontonyckel(' ÅSA  B '), 'åsa b'); assert(giltigt('Åsa') && !giltigt('   ') && !giltigt(null));
 console.log('Kontona fungerar.');

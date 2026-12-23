@@ -29,6 +29,8 @@ for (let t = T0; t < T0 + 365 * 864e5; t += 6e5, n++) {
 assert.strictEqual(framme / n, .5, 'framme halva tiden'); assert(utan.size <= (HEMMA ? 3 : stallen.size / 4), `bottarna hittar dit nästan alltid (inte till ${utan.size} av ${stallen.size})`);
 // nivå 3 kommer en gång varje dygn, aldrig på natten, och nivå 1 och 2 lika ofta
 assert.strictEqual(Object.keys(treor).length, 365); assert(Object.values(treor).every(h => h >= 9 && h <= 18)); assert.strictEqual(Math.round(nivaer[3]), 365); assert(Math.abs(nivaer[1] - nivaer[2]) < 40, 'nivå 1 och 2 varannan gång');
+// samma boss kommer inte alltid vid samma tid på dygnet (Norden har tre bossar på åtta pass, de andra världarna fyra)
+{ const tider = {}; let forra = ''; for (let t = T0; t < T0 + 28 * 864e5; t += 3 * 36e5) { const b = auto(t + 6e4); (tider[b.boss] ||= new Set()).add(new Date(b.start).getUTCHours()); assert.notStrictEqual(b.boss, forra, 'samma boss två gånger i rad'); forra = b.boss; } assert.deepStrictEqual(Object.values(tider).map(s => s.size), BOSSAR.map(() => 8)); }
 // kartan i dashboarden: den automatiska, en inlagd före den, och en som bara en spelare har
 { const t = T0 + 6e5, r = framme_(t, [], []), g = auto(t); assert.deepStrictEqual([r.length, r[0].boss, r[0].lagd, r[0].slut], [1, g.boss, false, g.slut]); assert.deepStrictEqual([r[0].x, r[0].y], [platsFor(g, ALLT).x, platsFor(g, ALLT).y]);
   const [A, C] = [BOSSAR.at(-1).id, (BOSSAR[1] || BOSSAR[0]).id], e = { id: 'eprov', typ: 'boss', boss: A, niva: 3, omrade: SIST, start: t - 1e3, slut: null }, l = framme_(t, [e], [{ nr: 7, namn: 'Eva', id: 'gprov', typ: 'boss', boss: C, omrade: HEM, fran: t - 1e3, till: t + 1e6 }, { nr: 8, namn: 'Bo', id: 'gsen', boss: C, fran: t - 1e6, till: t - 1e3 }]);

@@ -147,10 +147,10 @@ function prova(id) {
   });
 
   // ---------- vattnet ----------
-  const M = O.map(() => ({ n: 0, salt: 0, vass: 0, djup: 0 })); for (let i = 0; i < w * h; i++) if (vat[i]) { const m = M[omr[i]], v = B.vatten.px; m.n++; m.vass += v[i * 3] > 140 ? 1 : 0; m.djup = Math.max(m.djup, v[i * 3 + 1]); m.salt += v[i * 3 + 2] / 255; }
+  const M = O.map(() => ({ n: 0, salt: 0, vass: 0, djup: 0 })); for (let i = 0; i < w * h; i++) if (vat[i]) { const m = M[omr[i]], v = B.vatten.px; m.n++; m.vass += v[i * 3] > 140 ? 1 : 0; m.kal = (m.kal || 0) + (v[i * 3] > 140 && v[i * 3 + 2] >= 153 ? 1 : 0); m.djup = Math.max(m.djup, v[i * 3 + 1]); m.salt += v[i * 3 + 2] / 255; }
   O.forEach((o, i) => {
     const m = M[i], salt = m.salt / m.n; koll(o.vatten === 'salt' ? salt > .85 : o.vatten === 'bräckt' ? salt > .3 && salt < .85 : salt < .3, `${o.id} är ${o.vatten} men saltet är ${salt.toFixed(2)}`);
-    koll(m.vass < m.n * .35, `${o.id}: vassen täcker ${(m.vass / m.n * 100).toFixed(0)} %, där går det inte att fiska`); koll(m.djup > 40, `${o.id} har inget djup`);
+    koll(m.vass < m.n * .35, `${o.id}: vassen täcker ${(m.vass / m.n * 100).toFixed(0)} %, där går det inte att fiska`); koll(!m.kal, `${o.id}: ${m.kal} rutor där det inte går att kasta, men inget växer (salt minst .6, se kartnatur.js)`); koll(m.djup > 40, `${o.id} har inget djup`);
   });
   koll(B.vatten.px[ruta(S.x, S.y) * 3] < 120, 'starten ligger i vassen');
   for (const f of fall) koll(strand(...f.fran) > -60 && strand(...f.till) > -60 && strand((f.fran[0] + f.till[0]) / 2, (f.fran[1] + f.till[1]) / 2) < 0, `fallet vid ${f.fran} ska gå från vatten över land till vatten`);

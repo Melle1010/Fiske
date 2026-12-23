@@ -116,7 +116,7 @@ av de andra loggar in där den var sist. De byts en i taget. De har olika favori
 - Är någon alltid inne går det långsammare framåt efter 3 timmar, annars hade alla klarat spelet på ett par dygn.
 - Timmarna och var de är sparas i objektets lagring (nyckeln `bottar`) med varje film, och när den sista spelaren går. Det som har hänt dem skrivs i loggen var femtonde minut, när den sista går och när dashboarden öppnas.
 - Alla har gjort om sin båt, precis som spelarna kan, och ingen är lik en annan (`src/bottstil.js`, se `../batdesign/LASMIG.md`). Utseendet följer av vilken bott och vilken båt det är.
-- Namnrutan i spelet visar inte att det är en bott. `VISA_BOTT = true` visar "Bott" före leveln.
+- Varken spelet eller det som skickas till det visar att en båt är en bott (Melvin 2026-12-22). Spelet vet det bara för att bottarna kommer som film.
 - Har Nordens karta ändrats: `node verktyg/rutter.mjs`, `node verktyg/kuster.mjs`, `node verktyg/platser.mjs`, `node verktyg/platsvagar.mjs`,
   `node verktyg/bossar.mjs`, sedan `node botttest.mjs`, `node bosstest.mjs`, `node kusttest.mjs` och `node platstest.mjs`, och lägg ut servern.
 

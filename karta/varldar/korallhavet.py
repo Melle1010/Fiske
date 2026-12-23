@@ -161,7 +161,7 @@ def rita():
     nyans = nyans + (hexf("#04174a") / 255 - nyans) * (smoothstep(2.2, 1.7, hal) * (v.omr == 13))[..., None]
     nyans = nyans + (hexf("#0b5a94") / 255 - nyans) * (smoothstep(46.4, 43.6, X + v.brus(1800, 96, 3) * .4) * brant * .8)[..., None]
     vass = v.vassband(dict(mangroven=.8))
-    salt = v.per(dict(mangroven=.6), 1, 300)
+    salt = np.minimum(v.per(dict(mangroven=.5), 1, 300), 1 - .5 * smoothstep(.1, .4, vass))      # under .6 där det är vass, annars växer inga vattenväxter där (kartnatur.js, natur.js)
 
     # ---------------- landet ----------------
     land = -v.D

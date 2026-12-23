@@ -13,7 +13,6 @@ import { BOTTAR } from './botterna.js';
 import { platsFor } from './bossar.js';
 import { bottstil, smaker } from './bottstil.js';
 
-export const VISA_BOTT = false;          // true = namnrutan i spelet visar "Bott" före leveln. Ska inte visas (Melvin 2026-12-22).
 const OMGANG = { norden: 2 };        // höj för att låta alla bottar i en värld börja om från start (1 för de andra världarna)
 export const INNE = 10;           // så många är inne samtidigt, om Melvin inte har valt något annat i dashboarden (skotsel.js)
 export const PASSTID = [12, 40];         // så här många minuter är en bott inne innan den loggar ut och en annan loggar in
@@ -99,7 +98,7 @@ export class Bottar {
         const pass = Math.floor(fore / 864e5 * dygn / PASS * mellan(.75, 1.25) + slump() * (dygn > 0));
         tim = framat(B, tim, pass * PASS, V);
       }
-      const b = { B, id: B.id, bott: VISA_BOTT, namn: B.namn, tim, ork: s ? vila(s.ork, fore, dygn) : ORK, level: levelVid(tim, V, B.fore), nyttNamn: true, andrad: true, t: 0 };
+      const b = { B, id: B.id, namn: B.namn, tim, ork: s ? vila(s.ork, fore, dygn) : ORK, level: levelVid(tim, V, B.fore), nyttNamn: true, andrad: true, t: 0 };
       b.sim = samma && s && s.sim ? s.sim : null;
       b.inne = !!(b.sim && s.inne && !B.av); b.ut = b.sim ? s.ut : 0;      // ut = när den loggar ut, eller när den loggade ut
       if (b.sim && [b.sim.nod, b.sim.fran].some(n => !(oppnaVid(tim, V) >> P[n].omr & 1))) b.sim = null;      // området är inte öppet längre (lägre level): börja någon annanstans

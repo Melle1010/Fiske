@@ -283,7 +283,7 @@ Varje halvtimme lottas det om det kommer något (`prototyp/schema.js`). Starten 
 | Ett event | 48 % |
 | Två samtidigt | 17 % |
 | Tre samtidigt | 5 % |
-| Fiskefest, fem samtidigt i 20 minuter | 1 %, ungefär varannan dag |
+| Fiskefest, fem samtidigt i 20 minuter | fyra i veckan, ungefär varannan dag på en slumpad tid mellan 8 och 22 |
 
 - Två eller tre samtidigt är oftast ett **paket** där eventen passar ihop, till exempel Skattjakt (Guldrush och Bra betalt) eller Skyfall (regn och Extra tur). Paketen står i `EVENT.paket`.
 - Styrkan lottas också, inom gränserna i `EVENT.sorter`. Under en Fiskefest är den alltid från den övre halvan.

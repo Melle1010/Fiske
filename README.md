@@ -24,7 +24,8 @@ Designen är inte spikad än. Just nu finns en prototyp för att prova fiskarna,
 | `batdesign/` | Båtens utseende: hur det fungerar, vilka filer det är och hur man lägger till något. Film och skärmbilder. Se `batdesign/LASMIG.md`. |
 | `samlingar/` | Film och skärmbilder på pokalerna för hela samlingar. |
 | `pokalbonus/` | Bild och film på hur pokalerna höjer priset på fångstkortet. |
-| `summabonus/` | Bild och film på hur bonusarna smälter ihop till en enda procent på fångstkortet. |
+| `summabonus/` | Bild på hur bonusarna smälter ihop till en enda procent på fångstkortet. |
+| `knappbyte/` | Film och bild på hur Kasta, Vänta och den gula fiskknappen går över i varandra. |
 | `pengahog/` | Film och skärmbilder på pengahögen som visar vad en fisk är värd. |
 | `balans/` | Simuleringen som räknar ut speltiden och hur ofta man får sällsynta fiskar (`simulera.js`), samt film och bilder på den nya balansen, se "Från början till slut". |
 | `akvarium/` | Programmet som gör bilderna till akvariet (`rita_tank.py`, körs i Blender): väggen bakom, gräset på var sida och stenarna framför, var för sig så att fiskarna simmar mellan dem. Bilderna ligger i `prototyp/img/tank/`. |
@@ -42,7 +43,7 @@ Designen är inte spikad än. Just nu finns en prototyp för att prova fiskarna,
 - **Testa**: välj exakt vilken fisk och variant du vill se.
 - **Inloggning**: första gången väljer man ett namn och ett lösenord, och sedan kan man spela samma spel på telefonen och datorn (`prototyp/konto.js`, servern i `server/src/konton.js`). Logga ut finns i profilen. Se Kontona i `server/LASMIG.md`. Test: `node test/konto.js`.
 - **Båt**: sjön sedd uppifrån, tryck på vattnet så åker båten dit. Vid en låst sjö visar fiskekortet en bild av sjön, fiskarna som man inte har än och vad som krävs (`omraden.js`). I ett helt nytt spel visar en hand var man ska trycka: på vattnet, på Kasta och på den gula knappen när det nappar. När den första fisken är på väg upp är den borta för alltid (`hand.js`, `S.hand`). Handen är en 3D-bild med skuggan för sig: ändra formen i `prototyp/verktyg/rita_hand.js` och kör den. Test: `node test/hand.js`.
-- **Medan man fiskar** är flikarna och pengarna undan och Vänta är en genomskinlig knapp, så att hela vyn syns (`fritt()` i `pov3d.js`).
+- **Medan man fiskar** är flikarna och pengarna undan och Vänta är en genomskinlig knapp, så att hela vyn syns (`fritt()` i `pov3d.js`). Kasta, Vänta och den gula fiskknappen går mjukt över i varandra (`knappbyte.js`): en kopia av den gamla knappen tonas bort medan båda rör sig till den nya platsen. Den riktiga knappen går att trycka på hela tiden. Ändras hur knappen ser ut i ett läge räcker det att ändra CSS:en. Test: `node test/knappbyte.js`.
 
 `node test/menyer.js` provar fiskekortet på alla skärmar, butiken, Index och den fria vyn.
 
@@ -81,7 +82,7 @@ Har man fångat alla arter som finns i en sjö får man sjöns pokal, och varje 
 - Pokalerna sparas i `S.pokaler` och försvinner aldrig, inte ens om en sjö får fler arter senare.
 - Pokalerna är riktiga 3D-modeller (`prototyp/pokal3d.js`) och går att ställa var som helst i en 3D-vy med `Pokal3D.bygg()`. Fisken formas av artens vanliga bild. Bilderna i `prototyp/img/pokal/` ritas av `node prototyp/verktyg/rita_pokaler.js` (en annan värld: med världens id efter).
 - **Bonusen syns på fångstkortet** (`prototyp/pokalbonus.js`). Priset räknas först upp till vad fisken är värd utan pokalerna (`f.pokal`, sätts av `medPokaler()` i `app.js` och tas bort när kortet visas, så den sparas aldrig). Sedan ställer sig spelarens egna pokaler i en krona ovanför prisrutan och slår ner en i taget. Var och en höjer lappen bredvid ordet Värd med 5 % och lyfter priset en bit. En pokal tar drygt en halv sekund och åtta knappt två. Världspokalerna kommer sist. Bonusen är alltid minst en krona. Test: `node test/pokalbonus.js`.
-- **Flera bonusar på samma fisk** spelas efter varandra i den ordning de har lagts på priset: pokalerna, Lyckopriser och regnet. Listan står i `visaFangst()` och vad en ny bonus måste kunna står ovanför `raknaPris()`. Lapparna kommer från `Regnbonus.lapp()`: när nästa kommer krymper den förra till sin ikon.
+- **Flera bonusar på samma fisk** spelas efter varandra i den ordning de har lagts på priset: pokalerna, området, Lyckopriser och regnet. Listan står i `visaFangst()` och vad en ny bonus måste kunna står ovanför `raknaPris()`. Lapparna kommer från `Regnbonus.lapp()`: när nästa kommer krymper den förra till sin ikon.
 - **En enda procent till slut** (`prototyp/summabonus.js`). Har fisken två bonusar eller fler förvandlas lapparna till en enda när den sista har landat: de lyfter ur prisrutan, ställer sig i en ring ovanför, snurrar fortare och fortare och smälter ihop till en grön lapp som räknar upp till totalen och slår ner bredvid ordet Värd. Det tar knappt två sekunder. Totalen är procenten på lapparna lagda på varandra, så +10 %, +20 % och +20 % blir +58 %, precis så mycket som priset har stigit. En ny bonus kommer med av sig själv om den använder `Regnbonus.lapp()`. Trycker man på Behåll eller Sälj innan dess visas totalen direkt. Test: `node test/summabonus.js`.
 
   ![Lapparna lyfter, snurrar och blir en enda procent](summabonus/en-procent.jpg)
@@ -153,11 +154,11 @@ Då och då växer det fram ett område längs en strand där en viss sorts fisk
 | Kungsviken | Kunglig | röd sammet med guld och kronor |
 
 - Fisken lottas precis som vanligt. Sedan får den ibland områdets egenskap (`andel` i `SORTER`, `prototyp/kuster.js`), men bara om den är finare än den som lottades. Ett område kan alltså aldrig göra en fisk sämre. Ju finare egenskap, desto ovanligare område och desto lägre andel.
-- Var och när de kommer räknas ut ur klockan, så alla spelare ser samma och ingen server behövs. Varje sjö har en eller två platser (`SAMTIDIGT`), och på varje kommer det ett nytt område ungefär var artonde minut (`PASS`) som ligger kvar i 6 till 9 minuter. Det försvinner aldrig medan båten ligger där.
+- Var och när de kommer räknas ut ur klockan, så alla spelare ser samma och ingen server behövs. Varje sjö har en eller två platser (`SAMTIDIGT`), och på varje kommer det ett nytt område ungefär var 26:e minut (`PASS`) som ligger kvar i 6 till 9 minuter. Det försvinner aldrig medan båten ligger där.
 - Ett område räcker till 3–6 fångster för varje spelare (`FANGSTER`) och drar ihop sig mot båten för varje. Det som är uppfiskat minns i `localStorage` under `fiske-kuster`, inte i det sparade spelet.
 - På natten (`dygn.js`) mörknar områdena som allt annat, men sorterna med `lyser: true` i `SORTER` (till exempel mareld, runor och månen) syns nästan lika starkt som på dagen: [så ser alla ut på natten](kuster/pa-natten.jpg).
 - Guld- och diamantplatserna (nedan) går före: där en sådan ligger kommer inget kustområde. Växer den fram där båten redan ligger i ett område gäller båda, och knappen visar guld eller diamant.
-- Ungefär 6,5 % av kasten hamnar i ett kustområde, nästan lika många som på guld (7,4 %) (`node server/kusttest.mjs`). Speltiden med och utan: `node balans/simulera.js 100` och `KUST=0 node balans/simulera.js 100`.
+- Ungefär 4,3 % av kasten hamnar i ett kustområde, nästan lika många som på guld (5,1 %) (`node server/kusttest.mjs`). Alla områdena, även guld och diamant, är sedan 2026-12-23 en tredjedel färre än de var från början men ungefär 10 % bättre. Fiskarna därifrån är dessutom värda 5 % mer (se Områdesbonusen). Speltiden med och utan: `node balans/simulera.js 100` och `KUST=0 node balans/simulera.js 100`.
 - Melvin ser dem i dashboarden och kan lägga ut egna där.
 - Prova: skriv `Kuster.prova('frusen')` i webbläsarens konsol, så läggs ett på den närmaste stranden. Namnen på sorterna står i `SORTER`.
 
@@ -229,6 +230,17 @@ Alla fiskar som fångas medan det regnar är värda 20 % mer (`BONUS` i `prototy
 - På fångstkortet räknas priset först upp till värdet utan regn. Sedan faller fyra droppar ner i prisrutan, och varje droppe höjer lappen bredvid ordet Värd med 5 % och lyfter priset en bit, tills det står +20 %. Pengahögen följer med, så dess final kommer efter den sista droppen. Trycker man på Behåll eller Sälj innan dess får man alltid hela värdet.
 - Dashboarden visar när det regnar nästa gång, och loggen vilka fiskar som är fångade i regn.
 - Ungefär en fisk av sju fångas i regn, så i längden ger bonusen ungefär 3 % mer pengar. Räkna utan: `REGN=0 node balans/simulera.js 15`. Test: `node test/regnbonus.js`.
+
+## Områdesbonusen
+
+Alla fiskar som fångas i ett område med eget vatten är värda 5 % mer (`BONUS` i `prototyp/platsbonus.js`). Det gäller de 18 sorternas kustområden och guld- och diamantplatserna, i alla världar, alla fiskar på samma kast och en sagofisk som nappar där. Ligger båten i ett kustområde och på en guldplats samtidigt är det ändå en bonus. Bossarna får den inte.
+
+![Fyra områden, med vattnet över fisken och dropparna på väg ner i priset](platsbonus/fyra-omraden.jpg)
+
+- Den läggs på när fisken är uppe (`ge()`, anropas i `bat.js`), efter pokalerna men före Lyckopriser och regn. `f.vatten` finns bara tills fångstkortet har visats, så den sparas inte.
+- På fångstkortet är fisken blöt av områdets vatten: en våg sköljer upp över den och rinner av, den skakar till, och fem droppar faller från magen ner i prisrutan. Varje droppe höjer lappen bredvid ordet Värd med 1 % och lyfter priset en bit, tills det står +5 %. Dropparna, vågen, stänket, vattnet i rutan och lappen har områdets egna färger och mönster (`--kf`, `--kb` och de andra i `kuster.css` och världarnas `stil.css`), så en ny sort får sin egen animation av sig själv.
+- Är fisken värd mer av flera skäl spelas bonusarna upp efter varandra: pokaler, område, Lyckopriser, regn. Till sist smälter de ihop till en enda procent (`summabonus.js`).
+- Speltiden med och utan: `node balans/simulera.js 20` och `PLATSBONUS=0 node balans/simulera.js 20`. Test: `node test/platsbonus.js`.
 
 ## Pengahögen
 
@@ -354,6 +366,12 @@ Varje boss finns i tre nivåer (`NIVAER` i `prototyp/boss.js`, `"niva": 1`, `2` 
 
 - Fiskarna är realistiska: ingen kontur, men skuggade så att de nästan ser 3D ut. Alla är vända åt höger.
 - Gränssnittet har ljusblå bakgrund, vita rundade kort, mörk marinblå text och gröna Kasta/Behåll-knappar med en fet, rundad font.
+
+## Ljud
+
+- Allt ljud görs av webbläsaren i `prototyp/ljud.js`, det finns inga ljudfiler. Nya ljud läggs där.
+- På dator är allt ljud 20 % av vad det är på telefon och surfplatta (`STYRKA`). Ett litet fönster på datorn räknas fortfarande som dator, och en iPad med mus räknas som surfplatta.
+- `node test/ljud.js` provar styrkan på alla sorters enheter, och att inget ljud spelas utanför `ljud.js`.
 
 ## Liggande läge
 

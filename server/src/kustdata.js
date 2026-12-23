@@ -20,7 +20,7 @@ export const SORTER = {
   mytisk: ['Trollvirveln', 2],
   kunglig: ['Kungsviken', 1],
 };
-export const TIDER = {"PASS":1060,"LIV":[360,540],"FANGSTER":[3,6],"SAMTIDIGT":{"hemsjon":1,"skogstjarnen":1,"storsjon":2,"myrtjarnen":1,"langsjon":2,"fjallsjon":1,"skargarden":1,"havet":2}};
+export const TIDER = {"PASS":1580,"LIV":[360,540],"FANGSTER":[3,6],"SAMTIDIGT":{"hemsjon":1,"skogstjarnen":1,"storsjon":2,"myrtjarnen":1,"langsjon":2,"fjallsjon":1,"skargarden":1,"havet":2}};
 export const STRACKOR = {
   hemsjon: ['517,1705 607,1723 657,1753', '716,1727 795,1687 850,1669', '498,1562 486,1654 481,1703', '535,1458 505,1503 497,1566', '787,1405 724,1404 650,1410', '475,1685 496,1704 567,1702', '636,1747 686,1747 745,1705', '845,1673 876,1628 916,1578'],
   skogstjarnen: ['475,1005 548,997 562,953', '554,931 527,886 497,857', '305,994 358,1000 447,1056', '281,908 286,948 297,984', '397,864 335,881 291,897'],

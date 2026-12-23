@@ -489,6 +489,7 @@ function hugg() {               // spelaren trycker när det nappar
     const om = F.omradeVid(bat.x, bat.y), antal = F.antalFiskar ? F.antalFiskar(u.spo, u.bete) : 1;
     fiske.fangster = Array.from({ length: antal }, () => F.rollCatch(om, u.spo, u.bete, fiske.plats))
       .map(x => ({ f: x, n: F.niva(x), okand: !F.S.idx[x.sp] })).sort((a, b) => a.n - b.n || a.f.pris - b.f.pris);   // bästa fisken sist. okand = arten finns inte i indexet än: siluetten blir svart med ett frågetecken
+    if (window.Platsbonus) window.Platsbonus.ge(fiske.fangster.map(x => x.f), fiske.plats);      // områdena med eget vatten
     if (window.Lycka) window.Lycka.ge(fiske.fangster.map(x => x.f));                    // liveeventet Lyckopriser
     if (window.Regnbonus) window.Regnbonus.ge(fiske.fangster.map(x => x.f), fiske.kast);
     F.exaktVarde(fiske.fangster.map(x => x.f));                                        // en fisk från dashboarden med bestämt värde är värd precis det
@@ -550,6 +551,7 @@ function uppdateraFiske(dt, t) {
     case 'haj': window.Haj.steg(tFore, f.t); if (f.t > f.langd) { byt('sitter'); visaKort(); } break;
     case 'boss': if (window.Boss.steg(dt)) {   // bossen är uppe: ett vanligt fångstkort
       const F = API(), b = window.Boss.nu, x = b.saga ? F.sagoFisk(b.boss, !b.gast && b.id) : F.bossFisk(b.boss, b.id, b.niva), P = F.S.profil || {};
+      if (window.Platsbonus) window.Platsbonus.ge([x], f.plats);                        // en sagofisk som nappade i ett område
       if (window.Lycka) window.Lycka.ge([x], window.Boss.slump('lycka' + (b.gast ? F.S.sagaNu && F.S.sagaNu.fro : b.id + (P.id || P.start))));
       if (window.Regnbonus) window.Regnbonus.ge([x], f.kast);
       f.fangst = x; f.fangster = [{ f: x, n: F.niva(x) }]; f.boss = true; byt('sitter'); visaKort();
@@ -582,9 +584,12 @@ function ritaKnapp() {
   // Kasta-knappen byter utseende för att platsen blev bättre/sämre: ett lågt, diskret ljud för den nya looken
   if (lage === 'kasta' && knappLage.startsWith('kasta')) { const F = API(); if (F && F.LJ && F.LJ.plats) F.LJ.plats(niva); if (niva !== 'vanlig' && window.VIBRATION) window.VIBRATION.plats(niva); }
   knappLage = lage + niva;
-  knapp.className = 'knapp bat-kasta ' + lage + (lage === 'kasta' ? ' plats-' + niva + (pl && pl.kust && niva === pl.kust.sort ? ' plats-kust' : '') : '');
-  if (lage === 'napp') knappTxt.innerHTML = FISKIKON;   // "Dra upp!" visas som en fisk
-  else knappTxt.textContent = { dold: '', kasta: 'Kasta', vantar: 'Vänta' }[lage];
+  const andra = () => {
+    knapp.className = 'knapp bat-kasta ' + lage + (lage === 'kasta' ? ' plats-' + niva + (pl && pl.kust && niva === pl.kust.sort ? ' plats-kust' : '') : '');
+    if (lage === 'napp') knappTxt.innerHTML = FISKIKON;   // "Dra upp!" visas som en fisk
+    else knappTxt.textContent = { dold: '', kasta: 'Kasta', vantar: 'Vänta' }[lage];
+  };
+  if (window.KNAPPBYTE) window.KNAPPBYTE.byt(andra); else andra();      // mjuk övergång mellan Kasta, Vänta och fisken (knappbyte.js)
   knapp.setAttribute('aria-label', { dold: '', kasta: 'Kasta', vantar: 'Vänta', napp: 'Dra upp' }[lage]);
   knapp.setAttribute('aria-hidden', lage === 'dold');
   knapp.tabIndex = lage === 'dold' ? -1 : 0;
@@ -1072,6 +1077,7 @@ function ritaNu(n) { ritadVid = n; const t = n / 1000; ritaVatten(t); ritaOverla
 // än två bildrutor på en telefon, och då hackade mynten varje gång den ritades.
 function bakomKort(n, senast) {
   if (!lager || !lager.firstElementChild) { kortSedan = 0; return false; }
+  if (window.Platsbonus && window.Platsbonus.igang) return true;      // detsamma medan dropparna faller (platsbonus.js)
   if (!kortSedan) kortSedan = n;
   return n - kortSedan > 400 && (n - senast < 45 || !!(window.Varde && window.Varde.igang) || !!(window.Pokalbonus && window.Pokalbonus.igang) || !!(window.SPEL && window.SPEL.sprakar));
 }

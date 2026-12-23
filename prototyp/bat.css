@@ -50,7 +50,7 @@ body:has(#vy-bat.aktiv){overflow:hidden}
 /* Kasta-knappen göms medan ett kort är öppet i båtvyn (t.ex. fiskekortet vid bommen), så att den inte täcker kortets knappar */
 #vy-bat:has(.omr-kort,.omr-fest,.omr-lista-bakgrund) .bat-kasta{opacity:0;pointer-events:none;animation:none}
 /* pengarna syns även i båtvyn: samma guldbricka som i sidhuvudet, uppe till höger */
-body:has(#vy-bat.aktiv) #pengar{position:fixed;top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));z-index:16;transform-origin:100% 0;box-shadow:0 0 0 3px #14243d}
+body:has(#vy-bat.aktiv) #pengar{position:fixed;top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));z-index:16;transform-origin:100% 0}
 
 /* 3D-VYN FRÅN GUBBENS ÖGON (pov3d.js): ligger ovanpå 2D-vyn när man fiskar, tryck går igenom till 2D-vyn */
 #pov3d{pointer-events:none;visibility:hidden;opacity:0;z-index:2}

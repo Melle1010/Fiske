@@ -4,7 +4,7 @@ function vag() {
   const [typ, ...r] = location.hash.slice(1).split('-'); if (!Object.hasOwn(VYER, typ) || typ === 'spelaren') return ['oversikt', '', ''];
   return typ === 'spelare' && /^\d+$/.test(r[0]) ? ['spelaren', r[0], r[1] || ''] : [typ === 'platser' ? 'karta' : typ, r.join('-'), ''];
 }
-const SIDOR = [['oversikt', 'Översikt', 'hem'], ['spelare', 'Spelare', 'spelare'], ['event', 'Event', 'event'], ['karta', 'Karta', 'karta'], ['bottar', 'Bottar', 'bott'], ['statistik', 'Statistik', 'statistik'], ['logg', 'Logg', 'logg']], HEMMA = { spelaren: 'spelare', gammal: 'spelare', bott: 'bottar', nybott: 'bottar' };
+const SIDOR = [['oversikt', 'Översikt', 'hem'], ['spelare', 'Spelare', 'spelare'], ['event', 'Event', 'event'], ['karta', 'Karta', 'karta'], ['konton', 'Inloggningar', 'nyckel'], ['bottar', 'Bottar', 'bott'], ['statistik', 'Statistik', 'statistik'], ['logg', 'Logg', 'logg']], HEMMA = { spelaren: 'spelare', gammal: 'spelare', bott: 'bottar', nybott: 'bottar' };
 let vy = null, vyNamn = '', vyVarld = '', vyVarldar = '', utkast = null, valtSjalv = false;
 // Sidorna som handlar om en enda värld. En spelares sida visar världen hen är i, och en bott står i sin (#bott-afrika-bottaf4). På de andra gäller den som är vald,
 // och har Melvin inte valt själv visar översikten och kartan den där flest spelar just nu.
@@ -26,7 +26,7 @@ function visa(om) {
 let vyFlik = ''; const skelett = () => el('div', { class: 'skelett' }, el('i'), el('i'), el('i'));
 function menyn(typ) {
   const nu = HEMMA[typ] || typ; for (const a of document.querySelectorAll('#meny a,#flikar a')) a.hash === '#' + nu ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
-  const mer = $('flikar').lastChild; ['bottar', 'statistik', 'logg'].includes(nu) ? mer.setAttribute('aria-current', 'page') : mer.removeAttribute('aria-current');
+  const mer = $('flikar').lastChild; ['konton', 'bottar', 'statistik', 'logg'].includes(nu) ? mer.setAttribute('aria-current', 'page') : mer.removeAttribute('aria-current');
   document.title = `${(SIDOR.find(s => s[0] === nu) || ['', 'Översikt'])[1]} – Fiske`;
 }
 function rita() {
@@ -55,7 +55,7 @@ function sokruta() {
   if (document.querySelector('.palett')) return; let val_ = 0, traff = [];
   oppna({ titel: 'Sök', klass: 'palett', register: true }, r => {
     const f = el('input', { type: 'search', id: 'palett', placeholder: 'Sök spelare, sida, bott eller något att göra', 'aria-label': 'Sök', autocomplete: 'off', spellcheck: false, role: 'combobox', 'aria-expanded': 'true', 'aria-controls': 'traffar' }), ut = el('div', { class: 'traffar', id: 'traffar', role: 'listbox' });
-    const ga = h => () => { location.hash = h; }, GOR = [['Ge något till en spelare', 'gava', () => valjSpelare('Vem ska få något?', nr => ge(nr)), 'gåva pengar skicka'], ['Ge pengar', 'pengar', () => valjSpelare('Vem ska få pengar?', nr => ge(nr, 'pengar')), 'kronor'], ['Ge en fisk', 'fisk', () => valjSpelare('Vem ska få en fisk?', nr => ge(nr, 'fisk')), ''], ['Lägg ut en haj', 'haj', () => valjSpelare('Vem ska få en haj?', nr => ge(nr, 'haj')), 'vit mörk guldhaj'], ['Lägg ut en sagofisk', 'sagofisk', () => valjSpelare('Vem ska få en sagofisk?', nr => ge(nr, 'saga')), ''], ['Starta ett event', 'event', ga('event'), 'liveevent'], ['Starta regn', 'regn', ga('event-regn'), 'väder'], ['Släpp en boss', 'boss', ga('event-boss'), ''], ['Lägg ut en guldplats', 'diamant', ga('karta-ny'), 'diamant kustområde plats'], ['Lägg till en bott', 'bott', ga('nybott'), 'ny']];
+    const ga = h => () => { location.hash = h; }, GOR = [['Ge något till en spelare', 'gava', () => valjSpelare('Vem ska få något?', nr => ge(nr)), 'gåva pengar skicka'], ['Ge pengar', 'pengar', () => valjSpelare('Vem ska få pengar?', nr => ge(nr, 'pengar')), 'kronor'], ['Ge en fisk', 'fisk', () => valjSpelare('Vem ska få en fisk?', nr => ge(nr, 'fisk')), ''], ['Lägg ut en haj', 'haj', () => valjSpelare('Vem ska få en haj?', nr => ge(nr, 'haj')), 'vit mörk guldhaj'], ['Lägg ut en sagofisk', 'sagofisk', () => valjSpelare('Vem ska få en sagofisk?', nr => ge(nr, 'saga')), ''], ['Starta ett event', 'event', ga('event'), 'liveevent'], ['Starta regn', 'regn', ga('event-regn'), 'väder'], ['Släpp en boss', 'boss', ga('event-boss'), ''], ['Lägg ut en guldplats', 'diamant', ga('karta-ny'), 'diamant kustområde plats'], ['Lägg till en bott', 'bott', ga('nybott'), 'ny'], ['Nytt lösenord till en spelare', 'nyckel', ga('konton'), 'glömt inloggning konto']];
     const passar = (s, ...t) => t.some(t => String(t || '').toLowerCase().includes(s)), forst = (s, a) => String(a || '').toLowerCase().startsWith(s) ? 0 : 1;
     const rita = r.rita = () => {
       const s = f.value.trim().toLowerCase(), P = sorteradeSpelare().filter(d => !s || String(d.nr) === s || passar(s, d.namn, d.anteckning)).sort((a, b) => s ? forst(s, a.namn) - forst(s, b.namn) : 0).slice(0, s ? 8 : 5), del = (rubrik, l) => l.length ? [[rubrik], ...l] : [];

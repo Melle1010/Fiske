@@ -178,5 +178,32 @@ function taTillbaka(S) {
   return byt(S, { ...f.delar, [NYCKEL]: JSON.stringify(s) });
 }
 
-window.SPARNING = { NYCKEL, KOPIA, TRASIG, ladda, spara, reparera, tolka, laddaOm, EGET, varldNu, lyftFram, packa, bytVarld, FORE, borjaOm, taTillbaka, undanlagt, get last() { return last; } };
+// ---------------- kontot (konto.js): samma spel på flera telefoner och datorer ----------------
+// ENHET = spelet som fanns här innan någon loggade in på ett konto. Det kommer tillbaka när hen loggar ut. UNDAN = det senaste som byttes ut mot ett nyare från servern.
+const ENHET = NYCKEL + '-enhet', UNDAN = NYCKEL + '-undan';
+// allt som hör till det sparade spelet: { nyckel i webbläsaren: text }. S = spelet som är igång, annars det som är sparat
+function allt(S) {
+  const ut = {}, lagg = (k, t) => { if (typeof t === 'string') ut[k] = t; };
+  lagg(NYCKEL, S ? packa(S) : localStorage.getItem(NYCKEL)); for (const k of [...medAlla(), FORE]) lagg(k, localStorage.getItem(k)); return ut;
+}
+// Byter hela spelet mot delar (från allt). Det som var läggs i undan. Tomma delar = ett helt nytt spel. efter() sparar det som hör till bytet.
+// Ger false om det inte gick, och då är ingenting ändrat. Den som anropar laddar om sidan.
+function bytAllt(delar, { S = null, undan = null, maste = false, efter = null } = {}) {
+  if (last || (Object.keys(delar).length && !tolka(delar[NYCKEL]))) return false;
+  const lat = k => k === NYCKEL || k === FORE || MED.some(m => k === m || k.startsWith(m + '-')), forr = {}, rakna = () => [...new Set([NYCKEL, KOPIA, FORE, ...(undan ? [undan] : []), ...medAlla(delar)])];
+  let nycklar = []; try { nycklar = rakna(); for (const k of nycklar) forr[k] = localStorage.getItem(k); } catch (e) { return false; }
+  try {
+    const gammalt = undan && JSON.stringify({ t: Date.now(), delar: allt(S) }); localStorage.removeItem(KOPIA);      // ger plats. Den skrivs igen när spelet startar
+    if (undan) try { localStorage.setItem(undan, gammalt); } catch (e) { if (maste) throw e; localStorage.removeItem(undan); }
+    for (const k of nycklar) if (lat(k)) { if (typeof delar[k] === 'string') localStorage.setItem(k, delar[k]); else localStorage.removeItem(k); }
+    if (efter) efter();
+  } catch (e) {
+    for (const k of nycklar) try { localStorage.removeItem(k); } catch (e2) {}
+    for (const k of nycklar) if (forr[k] !== null) try { localStorage.setItem(k, forr[k]); } catch (e2) {}
+    return false;
+  }
+  last = true; return true;
+}
+
+window.SPARNING = { NYCKEL, KOPIA, TRASIG, ladda, spara, reparera, tolka, laddaOm, EGET, varldNu, lyftFram, packa, bytVarld, FORE, borjaOm, taTillbaka, undanlagt, ENHET, UNDAN, allt, bytAllt, get last() { return last; } };
 })();

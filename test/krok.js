@@ -13,7 +13,7 @@ const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')
   await s.addInitScript(() => { Element.prototype.requestFullscreen = async () => {}; });
   const starta = async () => {
     await s.goto(`http://localhost:${server.address().port}/`); await s.waitForFunction(() => window.Gavor && window.Regnbonus && window.__bat && window.__bat.redo, null, { timeout: 30000 });
-    await s.evaluate(() => { Fiske.vantetid = () => .3; Haj.slump = () => ''; Saga.slump = () => null; Fiske.niva = () => 0; Fiske.antalFiskar = () => 1; window.regn = r => { VADER.prova = { regn: r }; }; regn(0); });
+    await s.evaluate(() => { Fiske.vantetid = () => .3; Haj.slump = () => ''; Saga.slump = () => null; Fiske.niva = () => 0; Fiske.antalFiskar = () => 1; const folj = Pokalbonus.folj; Pokalbonus.folj = (el, f) => { window.utan = f.pokal && f.pokal.utan; return folj(el, f); }; window.regn = r => { VADER.prova = { regn: r }; }; regn(0); });
   };
   let nr = 0;
   const ge = async g => { const id = 'krok' + nr++; await s.evaluate(g => Gavor.taEmot([g]), { id, t: Date.now(), ...g }); await s.waitForFunction(id => (SPEL.S.fatt || []).includes(id), id, { timeout: 15000 }); };
@@ -40,7 +40,8 @@ const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')
   await ge({ ...exakt, antal: 3 }); await starta(); assert.strictEqual(await ko(), 3);
   await s.evaluate(() => regn(1)); f = await kasta(); assert.deepStrictEqual(ar(f), ska); assert.strictEqual(f.regn, Math.round(69690 / 1.2)); assert.match(f.lapp, /^\+\d+/);
   await s.evaluate(() => { regn(0); LIVE.franServern([['elycka', 'lyckopris', 100, 0, -60, 300], ['epris', 'fiskpris', 100, 0, -60, 300]]); SPEL.S.pokaler = { hemsjon: 1 }; }); assert(await s.evaluate(() => LIVE.mer('pris') > 1 && LIVE.mer('lycka') > 1));
-  f = await kasta(); assert.deepStrictEqual(ar(f), ska); assert(f.lycka > 0 && f.lycka < 69690, 'Lyckopriser'); await s.evaluate(() => regn(1)); f = await kasta(); assert.deepStrictEqual([ar(f), await ko()], [ska, 0]); assert(f.lycka < f.regn && f.regn < f.pris);
+  f = await kasta(); assert.deepStrictEqual(ar(f), ska); assert(f.lycka > 0 && f.lycka < 69690, 'Lyckopriser'); assert(Math.abs(await s.evaluate(() => utan) - f.lycka / 1.05) < 2, 'pokalen lyfter priset 5 % även när värdet är bestämt'); await s.evaluate(() => regn(1)); f = await kasta(); assert.deepStrictEqual([ar(f), await ko()], [ska, 0]); assert(f.lycka < f.regn && f.regn < f.pris);
+  await s.evaluate(() => { regn(0); LIVE.franServern([]); }); await ge(exakt); f = await kasta(); assert.deepStrictEqual([ar(f), await s.evaluate(() => utan), f.pokal], [ska, Math.round(69690 / 1.05), undefined], 'bara pokalen');
 
   // exakt samma fisk direkt i hinken fungerar som förut
   await s.evaluate(() => { SPEL.S.hink.length = 0; }); await ge({ typ: 'ater', fisk: ska, till: 'hink' }); assert.deepStrictEqual([await hinken(), await ko()], [[ska], 0]);

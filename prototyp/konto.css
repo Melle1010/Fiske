@@ -1,0 +1,41 @@
+/* INLOGGNINGEN (konto.js): kortet där man väljer namn och lösenord. Blått som vattnet, och allt på kortet i samma blå */
+.konto-skym{z-index:60}
+.blad.konto{width:min(460px,100%);max-height:100%;background:linear-gradient(180deg,#d3e8f8 0%,#fff 58%);border:4px solid #1f5f99;padding:18px 20px 24px;color:#143a5e}
+.konto h3{padding:0;text-align:center;font-size:32px;line-height:1.15;color:#143a5e}
+.konto .stang~h3{padding:8px 60px}
+.konto .stang{border-color:#1f5f99;color:#1f5f99;box-shadow:0 4px 0 #a9cbe6}
+.konto-fisk{display:block;height:84px;max-width:100%;margin:0 auto 6px;object-fit:contain}
+.konto p{margin:8px 0 16px;text-align:center;font-size:19px;font-weight:700;line-height:1.35;text-wrap:balance;overflow-wrap:anywhere}
+.konto label{display:block;margin-bottom:14px}
+.konto label span{display:block;margin:0 0 5px 4px;font-size:18px;font-weight:800}
+/* fälten måste gå att markera, annars kan man inte skriva i dem på iPhone */
+.konto input{-webkit-user-select:text;user-select:text;display:block;width:100%;height:58px;padding:0 16px;border:3px solid #1f5f99;border-radius:18px;background:#fff;color:#143a5e;font:800 22px 'Nunito',system-ui,sans-serif;outline:none;-webkit-appearance:none;appearance:none}
+.konto input:focus{box-shadow:0 0 0 4px rgba(31,95,153,.28)}
+.konto input:disabled{opacity:1;background:#eef5fb}
+.konto input[hidden]{display:none}
+.konto-los{position:relative;margin-bottom:14px}
+.konto .konto-los label{margin:0}
+.konto-los input{padding-right:88px}
+.konto-visa{position:absolute;right:9px;bottom:9px;height:40px;padding:0 13px;border:none;border-radius:12px;background:#d3e8f8;color:#143a5e;font:800 17px 'Nunito',system-ui,sans-serif;cursor:pointer}
+.konto .konto-fel{margin:-2px 0 14px;color:#a3242f;font-weight:800}
+.konto .konto-fel:empty{display:none}
+.konto .knapp{min-height:64px;font-size:23px}
+.konto .knapp+.knapp{margin-top:16px}
+.konto .vit-bla{min-height:58px;font-size:20px;box-shadow:0 5px 0 #a9cbe6}
+.konto .rod{background:#c8323d;color:#fff;box-shadow:0 6px 0 #8b1d27}
+.konto .konto-bort{border-color:#c8323d;color:#a3242f;box-shadow:0 5px 0 #ecc2c5}
+/* två spel att välja mellan */
+.konto-val{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px}
+.konto-spel{display:flex;flex-direction:column;align-items:center;gap:4px;padding:16px 10px 14px;border:3px solid #1f5f99;border-radius:22px;background:#fff;box-shadow:0 5px 0 #a9cbe6;color:#143a5e;font-family:inherit;text-align:center;cursor:pointer;overflow-wrap:anywhere}
+.konto-spel:active:not(:disabled){transform:translateY(4px);box-shadow:none}
+.konto-spel.vald{background:#d3e8f8}
+.konto-spel b{font-size:20px;font-weight:900;line-height:1.2}
+.konto-spel span{font-size:17px;font-weight:800}
+.konto-spel small{font-size:16px;font-weight:700;line-height:1.35}
+.konto .konto-not{margin:0;font-size:16px}
+/* låga skärmar: liggande telefon, eller tangentbordet uppe */
+@media (max-height:640px){.konto-fisk{display:none}.konto h3{font-size:27px}.konto p{margin:4px 0 10px;font-size:17px}.konto input{height:52px}.konto-visa{bottom:6px}.konto label,.konto-los{margin-bottom:10px}.konto .knapp{min-height:56px}}
+@media (max-height:480px) and (min-width:560px){.blad.konto{width:min(620px,100%);padding:12px 18px 18px}.konto:has([name=namn]:not([hidden])){display:grid;grid-template-columns:1fr 1fr;column-gap:16px;align-items:start}.konto:has([name=namn]:not([hidden]))>:is(h3,p){grid-column:1/-1}.konto:has([name=namn]:not([hidden]))>.knapp{margin-top:0}.konto .knapp,.konto .vit-bla{min-height:52px;font-size:20px}}
+@media (max-width:400px){.konto .stang~h3{font-size:25px}}
+@media (max-width:460px){.konto-val{grid-template-columns:1fr}}
+@media (max-width:380px){.konto .vit-bla{font-size:18px;padding-left:8px;padding-right:8px}}

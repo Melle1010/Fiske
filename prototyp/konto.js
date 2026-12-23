@@ -76,9 +76,11 @@ function bekrafta(ver) {
   const k = las(), L = k.skickade || [], i = L.findIndex(x => x[0] === ver); if (i < 0) return;
   andra({ ver, tid: L[i][1], skickade: L.slice(i + 1) });
 }
+// Namnet på kontot är namnet i spelet. fore = byt bara om spelet hade det namnet (ett nytt namn från dashboarden får vara kvar, och då byter kontot namn)
+async function sammaNamn(fore) { while (!redo()) await vanta(200); const p = S().profil, n = las().namn; if (n && !SP.last && p.namn !== n && (!fore || p.namn === fore)) { p.namn = n; window.SPEL.spara(); } }
 // sist = spelet stängs eller läggs undan. tvinga = spelaren har valt det här spelet. Ger svaret, eller null om det inte gick
 async function skicka({ sist = false, tvinga = false } = {}) {
-  if (skickar && !sist) await skickar; if ((!klar && !tvinga) || !redo() || SP.last || !las().token) return null;
+  if (skickar && !sist) await skickar; if ((!klar && !tvinga) || !redo() || SP.last || !las().token) return null; if (tvinga) await sammaNamn();
   const text = JSON.stringify(SP.allt(S())), m = meta(), ver = 'v' + slump(8); if (sist && text === skickat) return null;
   const k = andra({ skickade: [...(las().skickade || []), [ver, m.tid]].slice(-6) }), kropp = data => ({ gor: 'spara', token: k.token, fran: fran(k).filter(v => v !== ver), ver, meta: m, data, ...(tvinga && { tvinga: 1 }) });
   hande = viktigt = false; skickatT = nuS();
@@ -100,7 +102,7 @@ function oppna() {
   oppnar = (async () => {
     let svar; try { svar = await fraga({ gor: 'las', token: k.token, ver: fran(k), ...(PLATT && { platt: 1 }) }); } catch (e) { forsokT = nuS() + forsok; forsok = Math.min(300, forsok * 2); return; }
     forsok = 5; if (svar.fel === 'utloggad') return utloggad(); if (svar.fel) { forsokT = nuS() + 300; return; }
-    if (svar.namn && svar.namn !== k.namn) andra({ namn: svar.namn });
+    if (svar.namn && svar.namn !== k.namn) { andra({ namn: svar.namn }); sammaNamn(k.namn); }
     if (svar.lika) { bekrafta(svar.lika); klar = true; if (ruta && ruta.dataset.sort === 'annan') stang(); if (redo() && S().profil.tid !== las().tid) hande = true; return; }
     if (svar.tomt) { while (!redo()) await vanta(200); await skicka({ tvinga: true }); klar = true; return; }
     await nyare(svar);
@@ -223,10 +225,10 @@ async function loggaIn(namn, losen) {
 }
 // Rätt lösenord. Vilket spel gäller: det på kontot eller det som finns här?
 async function inloggad(svar) {
-  const forr = las(), samma = !!forr.namn && forr.namn.toLowerCase() === svar.namn.toLowerCase() && !!forr.ver, k = { namn: svar.namn, token: svar.token, ...(samma && { ver: forr.ver, tid: forr.tid, skickade: forr.skickade }) };
+  const forr = las(), samma = !!forr.ver && (fran(forr).includes(svar.ver) || (forr.namn || '').toLowerCase() === svar.namn.toLowerCase()), k = { namn: svar.namn, token: svar.token, ...(samma && { ver: forr.ver, tid: forr.tid, skickade: forr.skickade }) };
   try { spar(k); sessionStorage.setItem(NYSS, enhet); sessionStorage.removeItem(BYTT); } catch (e) { return FEL.nat; }
-  if (samma && fran(k).includes(svar.ver)) { bekrafta(svar.ver); klar = hande = true; nyss(); stang(); return null; }      // man var utloggad, men spelet här är detsamma
-  if (svar.ver === nyVer) { andra({ ver: nyVer, tid: 0 }); klar = hande = true; stang(); return null; }      // kontot skapades förra gången, men svaret kom aldrig fram
+  if (samma && fran(k).includes(svar.ver)) { bekrafta(svar.ver); if (forr.namn !== svar.namn) await sammaNamn(forr.namn); klar = hande = true; nyss(); stang(); return null; }      // man var utloggad, men spelet här är detsamma
+  if (svar.ver === nyVer) { andra({ ver: nyVer, tid: 0 }); await sammaNamn(); klar = hande = true; stang(); return null; }      // kontot skapades förra gången, men svaret kom aldrig fram
   if (!svar.data) { stang(); await skicka({ tvinga: true }); klar = true; return null; }
   if (samma) { stang(); await nyare(svar); return null; }
   let undan = null; if (!tomt()) { try { undan = localStorage.getItem(SP.ENHET) || svar.meta.id === S().profil.id ? SP.UNDAN : SP.ENHET; } catch (e) {} if (window.PROFIL.xp > (svar.meta.xp || 0)) { valj(svar, 'Det finns redan ett spel här. Vilket vill du fortsätta med?', undan); return null; } }

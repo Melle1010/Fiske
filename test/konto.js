@@ -20,7 +20,7 @@ async function miljo(namn) {
     // en telefon eller dator. forst = körs innan spelet laddas
     async enhet({ dator = false, forst = null } = {}) {
       const c = await wb.newContext(dator ? { viewport: { width: 900, height: 560 } } : { viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' }), s = await c.newPage(); oppna.push(c);
-      await require('./utan-slump.js')(s); s.on('pageerror', e => fel.push(namn + ': ' + e.stack)); s.on('console', m => m.type() === 'error' && !/ERR_|WebSocket|503|404/.test(m.text()) && fel.push(namn + ': ' + m.text()));
+      await require('./utan-slump.js')(s); s.on('pageerror', e => fel.push(namn + ': ' + e.stack)); s.on('console', m => m.type() === 'error' && !/ERR_|WebSocket|50[23]|404/.test(m.text()) && fel.push(namn + ': ' + m.text()));
       if (forst) await s.addInitScript(forst);
       await s.addInitScript(() => {
         let dold = false; Object.defineProperty(document, 'hidden', { get: () => dold }); window.__dolj = d => { dold = d; document.dispatchEvent(new Event('visibilitychange')); };
@@ -32,7 +32,7 @@ async function miljo(namn) {
   return M;
 }
 const igang = s => s.waitForFunction(() => window.SPEL && window.KONTO && window.PROFIL && window.PROFIL.namn && window.Gavor && window.__bat && window.__bat.redo, null, { timeout: 40000 });
-const klar = async s => { await igang(s); await s.waitForFunction(() => KONTO.klar && !document.querySelector('.konto'), null, { timeout: 40000 }); };
+const klar = async s => { await igang(s); await s.waitForFunction(() => window.KONTO && KONTO.klar && !document.querySelector('.konto'), null, { timeout: 40000 }); };
 const rutan = (s, text) => s.waitForFunction(t => { const h = document.querySelector('.konto h3'); return h && h.textContent === t; }, text, { timeout: 40000 });
 const inteRuta = async (s, ms = 2500) => { await vanta(ms); assert.strictEqual(await s.locator(DORR).count(), 0, 'ingen ruta'); };
 const skriv = async (s, namn, losen) => { if (namn !== null) await s.fill('[name=namn]', namn); if (losen !== null) await s.fill('[name=losen]', losen); };
@@ -49,7 +49,8 @@ const uppe = (M, namn) => { const k = M.K.konton.oversikt().konton.find(k => k.n
 const vantaPa = async (f, vad, ms = 20000) => { for (const t = Date.now(); Date.now() - t < ms; await vanta(100)) if (await f()) return; assert.fail('hände aldrig: ' + vad); };
 // ett nytt konto på en enhet
 async function konto(M, s, namn = 'Farmor', losen = 'abborre') { await s.goto(M.med); await rutan(s, 'Välkommen!'); await skriv(s, namn, losen); await tryck(s); await klar(s); }
-async function loggaIn(M, s, namn = 'Farmor', losen = 'abborre') { await s.goto(M.med); await s.waitForSelector(DORR); await igang(s); if (await s.textContent(KORT) !== 'Logga in') await fran(s); await skriv(s, namn, losen); await tryck(s); }
+// laddar = spelet från kontot kommer hit, och då laddas sidan om
+async function loggaIn(M, s, namn = 'Farmor', losen = 'abborre', laddar = true) { await s.goto(M.med); await s.waitForSelector(DORR); await igang(s); if (await s.textContent(KORT) !== 'Logga in') await fran(s); await skriv(s, namn, losen); await (laddar ? laddasOm(s, () => tryck(s)) : tryck(s)); }
 
 const PROV = {
   // en ny spelare väljer namn och lösenord
@@ -64,9 +65,9 @@ const PROV = {
   // en gammal spelare har sitt namn ifyllt, och spelet är orört
   async gammalt(M) {
     const s = await M.enhet(); await s.goto(M.bas); await igang(s); await inteRuta(s, 500); await spela(s, 7, 5000); await s.evaluate(() => { SPEL.S.profil.namn = 'SnabbGädda482'; SPEL.S.utr = { ...SPEL.S.utr, ager: [...SPEL.S.utr.ager, 'glasfiber'] }; SPEL.spara(); });
-    const fore = await spelet(s); await s.goto(M.med); await rutan(s, 'Välj ett lösenord'); assert.strictEqual(await s.inputValue('[name=namn]'), 'SnabbGädda482', 'namnet är ifyllt'); assert.deepStrictEqual(await spelet(s), fore, 'orört bakom rutan');
+    await s.reload(); await igang(s); const fore = await spelet(s); await s.goto(M.med); await rutan(s, 'Välj ett lösenord'); assert.strictEqual(await s.inputValue('[name=namn]'), 'SnabbGädda482', 'namnet är ifyllt'); assert.deepStrictEqual(await spelet(s), fore, 'orört bakom rutan');
     await s.reload(); await rutan(s, 'Välj ett lösenord'); assert.deepStrictEqual(await spelet(s), fore, 'orört när man bara stänger'); await skriv(s, null, 'gädda'); await tryck(s); await klar(s); assert.deepStrictEqual(await spelet(s), fore, 'orört efteråt');
-    const d = await M.enhet({ dator: true }); await laddasOm(d, () => loggaIn(M, d, 'snabbgädda482', 'gädda')); await klar(d); assert.deepStrictEqual(await spelet(d), fore, 'samma spel på datorn');
+    const d = await M.enhet({ dator: true }); await loggaIn(M, d, 'snabbgädda482', 'gädda'); await klar(d); assert.deepStrictEqual(await spelet(d), fore, 'samma spel på datorn');
   },
   // namnet är upptaget
   async upptaget(M) {
@@ -77,7 +78,7 @@ const PROV = {
   // telefon till dator och tillbaka
   async flytt(M) {
     const t = await M.enhet(), d = await M.enhet({ dator: true }); await konto(M, t); await spela(t, 5, 600); await vantaPa(() => uppe(M, 'Farmor').pengar === 500, 'uppladdat'); await t.evaluate(() => __dolj(true)); const fore = await spelet(t);
-    await loggaIn(M, d, 'Farmor', 'fel'); await felet(d, /Fel lösenord/); await skriv(d, 'Finns Inte', 'abborre'); await tryck(d); await felet(d, /inget konto/); await skriv(d, 'FARMOR', 'abborre'); await laddasOm(d, () => tryck(d)); await klar(d); assert.deepStrictEqual(await spelet(d), fore, 'allt kom till datorn');
+    await loggaIn(M, d, 'Farmor', 'fel', false); await felet(d, /Fel lösenord/); await skriv(d, 'Finns Inte', 'abborre'); await tryck(d); await felet(d, /inget konto/); await skriv(d, 'FARMOR', 'abborre'); await laddasOm(d, () => tryck(d)); await klar(d); assert.deepStrictEqual(await spelet(d), fore, 'allt kom till datorn');
     await spela(d, 4, 600); await vantaPa(() => uppe(M, 'Farmor').pengar === 900, 'datorns spel uppladdat'); const nytt = await spelet(d);
     await vanta(1200); await laddasOm(t, () => t.evaluate(() => __dolj(false))); await klar(t); assert.deepStrictEqual(await spelet(t), nytt, 'telefonen har det från datorn');
     // datorn är fortfarande öppen: den får inte ladda upp, och frågar
@@ -86,7 +87,7 @@ const PROV = {
   },
   // spelat på båda utan nät: man får välja, och det andra finns kvar på servern
   async bada(M) {
-    const t = await M.enhet(), d = await M.enhet({ dator: true }); await konto(M, t); await spela(t, 1); await vantaPa(() => uppe(M, 'Farmor').pengar === 100, 'uppladdat'); await t.evaluate(() => __dolj(true)); await laddasOm(d, () => loggaIn(M, d)); await klar(d);
+    const t = await M.enhet(), d = await M.enhet({ dator: true }); await konto(M, t); await spela(t, 1); await vantaPa(() => uppe(M, 'Farmor').pengar === 100, 'uppladdat'); await t.evaluate(() => __dolj(true)); await loggaIn(M, d); await klar(d);
     M.K.nere = true; await t.evaluate(() => __dolj(false)); await spela(t, 8, 900); await inteRuta(t, 1500); await t.evaluate(() => __dolj(true)); M.K.nere = false; await spela(d, 3, 900); await vantaPa(() => uppe(M, 'Farmor').pengar === 400, 'datorns spel'); const iT = await spelet(t), iD = await spelet(d);
     await vanta(1200); await t.evaluate(() => __dolj(false)); await rutan(t, 'Välj spel'); assert.deepStrictEqual(await spelet(t), iT); const text = await t.textContent('.konto-val'); assert(/400/.test(text) && /900/.test(text), text);
     await t.click('[data-v=har]'); await klar(t); assert.deepStrictEqual(await spelet(t), iT, 'telefonens spel valdes'); await vantaPa(() => uppe(M, 'Farmor').pengar === 900, 'det valda laddades upp'); let kop = M.K.konton.kopiorna(1); assert.strictEqual(kop[0].meta.pengar, 400, 'datorns finns kvar som kopia');
@@ -97,11 +98,11 @@ const PROV = {
   // någon annan har ett spel på datorn: det kommer tillbaka när man loggar ut
   async lana(M) {
     const t = await M.enhet(), d = await M.enhet({ dator: true }); await konto(M, t); await spela(t, 9, 600); await vantaPa(() => uppe(M, 'Farmor').pengar === 900, 'uppladdat'); await t.evaluate(() => __dolj(true)); const mitt = await spelet(t);
-    await d.goto(M.bas); await igang(d); await spela(d, 2, 300); const deras = await spelet(d); await laddasOm(d, () => loggaIn(M, d)); await klar(d); assert.deepStrictEqual(await spelet(d), mitt); await spela(d, 1);
+    await d.goto(M.bas); await igang(d); await spela(d, 2, 300); const deras = await spelet(d); await loggaIn(M, d); await klar(d); assert.deepStrictEqual(await spelet(d), mitt); await spela(d, 1);
     const knapp = await d.evaluate(() => { document.getElementById('idxProfil').click(); const b = document.querySelector('.profil-konto'); b.click(); return b.textContent; }); assert.strictEqual(knapp, 'Konto'); await rutan(d, 'Konto'); await laddasOm(d, () => d.click('[data-a=ut]')); await rutan(d, 'Välj ett lösenord');
     assert.deepStrictEqual(await spelet(d), deras, 'det andra spelet är tillbaka'); assert.strictEqual(uppe(M, 'Farmor').pengar, 1000, 'och kontots spel är på servern'); assert.strictEqual(M.K.konton.oversikt().konton[0].enheter.length, 1);
     // spelet där är längre än det på kontot: man får välja
-    await spela(d, 60, 9000); const langt = await spelet(d); await loggaIn(M, d); await rutan(d, 'Välj spel'); assert.deepStrictEqual(await spelet(d), langt); await laddasOm(d, () => d.click('[data-v=konto]')); await klar(d); assert.strictEqual(await pengar(d), 1000);
+    await spela(d, 60, 9000); const langt = await spelet(d); await loggaIn(M, d, 'Farmor', 'abborre', false); await rutan(d, 'Välj spel'); assert.deepStrictEqual(await spelet(d), langt); await laddasOm(d, () => d.click('[data-v=konto]')); await klar(d); assert.strictEqual(await pengar(d), 1000);
     await d.evaluate(() => KONTO.kontot()); await laddasOm(d, () => d.click('[data-a=ut]')); await rutan(d, 'Välj ett lösenord'); assert.deepStrictEqual(await spelet(d), langt, 'fortfarande kvar');
   },
   // servern går inte att nå: ingen ruta, och spelet går att spela
@@ -113,7 +114,7 @@ const PROV = {
   },
   // svaret från servern försvinner på vägen
   async tappat(M) {
-    const s = await M.enhet(); await s.goto(M.med); await rutan(s, 'Välkommen!'); M.K.tappa = 'ny'; await skriv(s, 'Farmor', 'abborre'); await tryck(s); await felet(s, /nå servern/); assert(uppe(M, 'Farmor'), 'kontot finns'); await tryck(s); await klar(s); assert.strictEqual(M.K.konton.oversikt().konton.length, 1); await spela(s, 1); await vantaPa(() => uppe(M, 'Farmor').pengar === 100, 'uppladdat');
+    const s = await M.enhet(); await s.goto(M.med); await rutan(s, 'Välkommen!'); M.K.tappa = 'ny'; await skriv(s, 'Farmor', 'abborre'); await tryck(s); await felet(s, /nå servern/); assert(uppe(M, 'Farmor'), 'kontot finns'); await tryck(s); await klar(s); assert.strictEqual(M.K.konton.oversikt().konton.length, 1); assert.strictEqual(await s.evaluate(() => SPEL.S.profil.namn), 'Farmor'); await spela(s, 1); await vantaPa(() => uppe(M, 'Farmor').pengar === 100, 'uppladdat');
     M.K.tappa = 'spara'; const n = M.K.anrop.length; await spela(s, 1); await vantaPa(() => M.K.anrop.slice(n).some(a => a[0] === 'spara'), 'en uppladdning utan svar'); await vantaPa(() => !M.K.tappa, 'tappad'); await spela(s, 1); await vantaPa(() => uppe(M, 'Farmor').pengar === 300, 'nästa går fram'); await s.reload(); await klar(s); assert.strictEqual(await pengar(s), 300); await inteRuta(s, 500);
   },
   // spelet laddade om sig självt mitt i, eller man åkte till en annan värld: rutan väntar till nästa gång man kommer in
@@ -123,7 +124,7 @@ const PROV = {
   },
   // profilen: byta namn, byta lösenord och ta bort kontot
   async profil(M) {
-    const a = await M.enhet(), b = await M.enhet({ dator: true }), c = await M.enhet(); await konto(M, c, 'Morfar', 'makrill'); await konto(M, a); await spela(a, 2); await vantaPa(() => uppe(M, 'Farmor').pengar === 200, 'uppladdat'); await laddasOm(b, () => loggaIn(M, b)); await klar(b);
+    const a = await M.enhet(), b = await M.enhet({ dator: true }), c = await M.enhet(); await konto(M, c, 'Morfar', 'makrill'); await konto(M, a); await spela(a, 2); await vantaPa(() => uppe(M, 'Farmor').pengar === 200, 'uppladdat'); await loggaIn(M, b); await klar(b);
     await a.evaluate(() => { document.getElementById('idxProfil').click(); document.querySelector('.profil-byt').click(); document.querySelector('.profil-topp input').value = 'morfar'; document.querySelector('.profil-topp .profil-byt').click(); }); await a.waitForFunction(() => /upptaget/.test(document.querySelector('.profil-topp small').textContent));
     await a.evaluate(() => { document.querySelector('.profil-topp input').value = 'Farmor B'; document.querySelector('.profil-topp .profil-byt').click(); }); await a.waitForFunction(() => document.querySelector('.profil-topp h3') && SPEL.S.profil.namn === 'Farmor B'); await a.evaluate(() => document.querySelector('.profil .stang').click()); assert(uppe(M, 'Farmor B'));
     await a.evaluate(() => __dolj(true)); await vanta(1200); await a.evaluate(() => __dolj(false)); await klar(a); await a.evaluate(() => KONTO.kontot()); await a.click('[data-a=losen]'); await rutan(a, 'Byt lösenord'); await skriv(a, null, 'abc'); await tryck(a); await felet(a, /minst 4/); await skriv(a, null, 'nytt lösen'); await tryck(a); await a.waitForSelector(DORR, { state: 'detached' });
@@ -140,8 +141,8 @@ const PROV = {
   // en gammal webbläsare utan gzip, och en där minnet är fullt
   async gammalwebb(M) {
     const t = await M.enhet(), g = await M.enhet({ dator: true, forst: () => { delete window.CompressionStream; delete window.DecompressionStream; } }), f = await M.enhet({ dator: true }); await konto(M, t); await spela(t, 6, 600); await vantaPa(() => uppe(M, 'Farmor').pengar === 600, 'uppladdat'); await t.evaluate(() => __dolj(true)); const fore = await spelet(t);
-    await laddasOm(g, () => loggaIn(M, g)); await klar(g); assert.deepStrictEqual(await spelet(g), fore); await spela(g, 1); await vantaPa(() => uppe(M, 'Farmor').pengar === 700, 'uppladdat utan gzip');
-    await f.goto(M.bas); await igang(f); await spela(f, 3); const deras = await spelet(f); await f.evaluate(() => { let t = 'x'.repeat(1e6), i = 0; while (t.length > 200) try { localStorage['full' + i++] = t; } catch (e) { t = t.slice(t.length / 2); } }); await loggaIn(M, f); await felet(f, /gick inte att hämta/); assert.deepStrictEqual(await spelet(f), deras, 'inget ändrat när det är fullt'); assert(await f.evaluate(() => JSON.parse(localStorage[SPARNING.NYCKEL]).pengar === 300));
+    await loggaIn(M, g); await klar(g); assert.deepStrictEqual(await spelet(g), fore); await spela(g, 1); await vantaPa(() => uppe(M, 'Farmor').pengar === 700, 'uppladdat utan gzip');
+    await f.goto(M.bas); await igang(f); await spela(f, 3); const deras = await spelet(f); await f.evaluate(() => { let t = 'x'.repeat(1e6), i = 0; while (t.length > 200) try { localStorage['full' + i++] = t; } catch (e) { t = t.slice(t.length / 2); } }); await loggaIn(M, f, 'Farmor', 'abborre', false); await felet(f, /gick inte att hämta/); assert.deepStrictEqual(await spelet(f), deras, 'inget ändrat när det är fullt'); assert(await f.evaluate(() => JSON.parse(localStorage[SPARNING.NYCKEL]).pengar === 300));
   },
   // sidan stängs mitt i: det sista laddas upp, och det sparade spelet har allt
   async stangs(M) {

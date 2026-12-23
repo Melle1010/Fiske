@@ -23,6 +23,7 @@ Designen är inte spikad än. Just nu finns en prototyp för att prova fiskarna,
 | `natur/` | Träden, vassen, marken och molnen i 3D-vyn och på kartan: programmen som gör bilderna, samt film och skärmbilder. Se `natur/LASMIG.md`. |
 | `batdesign/` | Båtens utseende: hur det fungerar, vilka filer det är och hur man lägger till något. Film och skärmbilder. Se `batdesign/LASMIG.md`. |
 | `samlingar/` | Film och skärmbilder på pokalerna för hela samlingar. |
+| `pokalbonus/` | Bild och film på hur pokalerna höjer priset på fångstkortet. |
 | `pengahog/` | Film och skärmbilder på pengahögen som visar vad en fisk är värd. |
 | `balans/` | Simuleringen som räknar ut speltiden och hur ofta man får sällsynta fiskar (`simulera.js`), samt film och bilder på den nya balansen, se "Från början till slut". |
 | `akvarium/` | Programmet som gör bilderna till akvariet (`rita_tank.py`, körs i Blender): väggen bakom, gräset på var sida och stenarna framför, var för sig så att fiskarna simmar mellan dem. Bilderna ligger i `prototyp/img/tank/`. |

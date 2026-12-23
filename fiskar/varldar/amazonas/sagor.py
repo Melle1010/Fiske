@@ -84,7 +84,7 @@ def eldorado(b):
     return bak, kropp, fram
 
 
-saga('eldorado', 'Eldoradofisken', 'Cichla eldorado', 300, 700, 5.0, .62, eldorado, px=430, form=[(0, 16, 18), (.03, 50, 44), (.1, 104, 82), (.2, 148, 120), (.34, 172, 146), (.5, 166, 146), (.68, 124, 116), (.84, 74, 74), (.94, 56, 56), (1, 56, 55)], farg=['#8a5408', '#d8981a', '#f8cc3a', '#ffe58a', '#c88a18'], fjall=(44, .95, 'rgba(110,60,0,.85)'), glans=.4, inre=.3, fena=None, mon=[('fjallkant', '#fff6b0', .15, .7, (-1, 1), (-.5, .3)), ('zon', (-.03, 1.02), (-1.1, 1.1), '#ffb000', .22, 4)], over=[('zon', (.2, 1.02), (-1.1, 1.1), '#ffc21e', .34, 6)], oga=(.12, -.26, 25, ('#d8ffe8', '#12a868', '#04402a')), gal=dict(t=.255), mun=dict(l=.065, lut=.12, lapp='#fff0a0', w=4), brost=dict(t=.27, v=.4, l=130, vin=16, vid=54, col=('#c88a18', '#ffe88a'), op=(1, .95), kant=('#fff8c8', 9)))
+saga('eldorado', 'Eldoradofisken', 'Cichla eldorado', 300, 700, 5.0, .62, eldorado, px=430, smycken=True, form=[(0, 16, 18), (.03, 50, 44), (.1, 104, 82), (.2, 148, 120), (.34, 172, 146), (.5, 166, 146), (.68, 124, 116), (.84, 74, 74), (.94, 56, 56), (1, 56, 55)], farg=['#8a5408', '#d8981a', '#f8cc3a', '#ffe58a', '#c88a18'], fjall=(44, .95, 'rgba(110,60,0,.85)'), glans=.4, inre=.3, fena=None, mon=[('fjallkant', '#fff6b0', .15, .7, (-1, 1), (-.5, .3)), ('zon', (-.03, 1.02), (-1.1, 1.1), '#ffb000', .22, 4)], over=[('zon', (.2, 1.02), (-1.1, 1.1), '#ffc21e', .34, 6)], oga=(.12, -.26, 25, ('#d8ffe8', '#12a868', '#04402a')), gal=dict(t=.255), mun=dict(l=.065, lut=.12, lapp='#fff0a0', w=4), brost=dict(t=.27, v=.4, l=130, vin=16, vid=54, col=('#c88a18', '#ffe88a'), op=(1, .95), kant=('#fff8c8', 9)))
 
 
 # ================= Yacumama: vattnets moder, en orm så stor som floden =================

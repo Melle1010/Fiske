@@ -262,7 +262,7 @@ class Instrument:
     @staticmethod
     def sago(C):
         """Amazonas sagofiskar: delarna i vanlig ordning, bakom, på och framför kroppen"""
-        def ihop(b, defs0, bak, kropp, fram): bak2, inne, fram2 = b.p['delar'](b); return defs0, f'{bak2}{bak}{kropp}<g clip-path="url(#cBody)">{Instrument.mark(b, "mon", inne) if inne else ""}</g>{fram}{fram2}'
+        def ihop(b, defs0, bak, kropp, fram): bak2, inne, fram2 = b.p['delar'](b); pa = f'<g clip-path="url(#cBody)">{inne if b.p.get("smycken") or not inne else Instrument.mark(b, "mon", inne)}</g>'; return defs0, f'{bak2}{bak}{kropp}{Instrument.mark(b, "del", pa) if b.p.get("smycken") else pa}{fram}{fram2}'
         C.ihop = ihop
 
     # ---------------- svg -> lager ----------------

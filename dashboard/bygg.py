@@ -1,13 +1,17 @@
 #!/usr/bin/env python3
-"""Bygger dashboarden: lägger in kartorna över alla världar (från prototyp/img), dag och natt och regnet (prototyp/dygn.js och vader.js) och namnen på allt i spelet (speldata.cjs) i sida.html och skriver index.html.
-Kör det igen om en karta har ändrats, om något nytt finns i spelet (arter, båtar, spön, områden) eller sida.html har redigerats, och publicera sedan index.html på samma artifact (se LASMIG.md)."""
+"""Bygger dashboarden: lägger in utseendet (sida/stil.css), koden (filerna i sida/), kartorna över alla världar (från prototyp/img), dag och natt och regnet (prototyp/dygn.js och vader.js)
+och namnen på allt i spelet (speldata.cjs) i sida.html och skriver index.html. Bilderna på fiskar, båtar, spön och beten hamnar i mappen bilder (bilder.py).
+Kör det igen om en karta har ändrats, om något nytt finns i spelet (arter, båtar, spön, områden) eller något i sida.html eller sida/ har redigerats, och publicera sedan index.html och bilder/ på samma artifact (se LASMIG.md)."""
 import base64, io, itertools, json, pathlib, subprocess
 import numpy as np
 from PIL import Image
 from scipy.ndimage import distance_transform_edt
+import bilder
 HAR = pathlib.Path(__file__).parent; SPELET = HAR.parent / 'prototyp'
 # var områdenas namn står på Nordens karta. I de andra världarna räknas det ut
 SJOAR = [[.22, .845], [.13, .34], [.43, .735], [.47, .945], [.42, .15], [.185, .03], [.72, .7], [.94, .36]]
+# koden i den ordning den läggs in: varje fil får bara använda det som står i filerna före när sidan startar
+FILER = ['ikoner', 'grund', 'ord', 'delar', 'server', 'karta', 'event', 'ge', 'logg', 'oversikt', 'spelare', 'spelaren', 'bottar', 'kartsidan', 'eventsidan', 'statistik', 'start']
 BRED = 1200        # så breda är kartorna i pixlar. Bara två färger, så varje karta är 7 till 15 kB
 
 def bas36(n):
@@ -39,8 +43,9 @@ def karta(id, namn):
 
 spel = json.loads(subprocess.check_output(['node', HAR / 'speldata.cjs'], text=True))
 for id, v in spel['varldar'].items(): v['karta'] = karta(id, [o[1] for o in v['omr']])
+spel['bilder'] = bilder.gor()
 def js(x): return json.dumps(x, ensure_ascii=False, separators=(',', ':'))
-ut = (HAR / 'sida.html').read_text()
-for namn, v in {'DYGN': (SPELET / 'dygn.js').read_text().strip(), 'VADER': (SPELET / 'vader.js').read_text().strip(), 'SPEL': js(spel)}.items(): ut = ut.replace(f'@@{namn}@@', v)
+kod = '\n'.join((HAR / 'sida' / f'{f}.js').read_text().strip() for f in FILER); ut = (HAR / 'sida.html').read_text()
+for namn, v in {'STIL': (HAR / 'sida' / 'stil.css').read_text().strip(), 'KOD': kod, 'DYGN': (SPELET / 'dygn.js').read_text().strip(), 'VADER': (SPELET / 'vader.js').read_text().strip(), 'SPEL': js(spel)}.items(): ut = ut.replace(f'@@{namn}@@', v)
 assert '@@' not in ut
 (HAR / 'index.html').write_text(ut); print('index.html', len(ut.encode()) // 1024, 'kB')

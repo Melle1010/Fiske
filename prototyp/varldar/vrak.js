@@ -172,8 +172,8 @@ function skenet(ctx, t, a) {      // ljuset ur kratern när det är mörkt
 const LUFT = 'uniform vec3 uKam,uDisF;uniform float uDis;', DIS = 'exp(-pow(distance(uKam,w)*uDis,1.25))';      // luften mellan ögat och det man ser, samma som natur.js
 let forbered3D = null;
 function bygg3D(THREE, h) {
-  const { scene, speglad, natur, hojdVid } = h, G = natur.G, b = window.__bat, grupp = new THREE.Group(); grupp.visible = false; scene.add(grupp); const VX = V ? V.x * U : 0, VZ = V ? V.y * U : 0; let kon = null, rok = null, skot = null, vrak = null, startat = {};
-  const bara = (namn, f) => { if (startat[namn]) return; startat[namn] = 1; f().catch(() => { setTimeout(() => { startat[namn] = 0; }, 8000); }); };      // en gång. Gick det inte att hämta försöker den igen om en stund
+  const { scene, speglad, natur, hojdVid } = h, G = natur.G, b = window.__bat, grupp = new THREE.Group(); grupp.visible = false; scene.add(grupp); const VX = V ? V.x * U : 0, VZ = V ? V.y * U : 0; let kon = null, rok = null, skot = null, vrak = null; const startat = {};
+  const bara = (namn, f) => { if (!startat[namn]) startat[namn] = f().catch(() => { setTimeout(() => { startat[namn] = null; }, 8000); }); };      // en gång. Gick det inte att hämta försöker den igen om en stund
   const bilden = async namn => { hamta(namn); await bilder[namn].decode(); return bilder[namn]; };
   async function byggVulkan() {
     const im = await bilden('vulkan'), S = 512, c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }); c.width = S; c.height = S * 2; x.drawImage(im, 0, 0, S, S * 2); const d = x.getImageData(0, S, S, S).data, sida = HALV * 2 * U, hojd = (a, o) => { const i = klamp((a / sida + .5) * S - .5, 0, S - 1.01), j = klamp((o / sida + .5) * S - .5, 0, S - 1.01), k = i | 0, l = j | 0, f = i - k, g = j - l, q = (m, n) => d[(n * S + m) * 4 + 2]; return mix(mix(q(k, l), q(k + 1, l), f), mix(q(k, l + 1), q(k + 1, l + 1), f), g) / 255 * 40; };
@@ -205,7 +205,7 @@ function bygg3D(THREE, h) {
   }
   const avst = (q, x, y) => hypot(q.x * U - x, q.y * U - y);
   forbered3D = (x, y, marg) => { if (V && avst(V, x, y) < 340 + marg) bara('vulkan', byggVulkan); if (VRAK.some(q => avst(q, x, y) < 150 + marg)) bara('vrak', byggVrak); };
-  return { uppdatera(t, { p, stod }) {
+  return { klar: () => Promise.all(Object.values(startat)), uppdatera(t, { p, stod }) {      // klar: när allt som är på väg har kommit (för verktygen)
     const inne = p > .02 && !!stod; grupp.visible = inne; if (!inne) return; forbered3D(stod.x, stod.y, 450); if (vrak) VRAK.forEach((q, i) => { vrak[i].visible = avst(q, stod.x, stod.y) < 420; });
     if (!skot) return; const a = avst(V, stod.x, stod.y), natt = morker(); kon.visible = rok.visible = a < 1100; skot.visible = kon.visible && natt > .02; if (!kon.visible) return; kon.material.uniforms.uNatt.value = natt; skot.material.opacity = natt * .8 * exp(-a / 520) * (lugnt ? 1 : .94 + .06 * sin(t * .8));
     const { A, B, n } = rok.userData; let i = 0; molnen(tid(t), (nr, u, x, y, z, r, st, al) => { if (i >= n) return; A.setXYZW(i, VX + x * U, 22 + z, VZ + y * U, r * U * 1.4); B.setXYZW(i, min(1, .62 * st), floor(slump(nr, 11) * 6), (slump(nr, 12) - .5) * .5, (.08 + .55 * natt) * exp(-al / 5)); i++; }); rok.geometry.instanceCount = i; A.needsUpdate = B.needsUpdate = true;

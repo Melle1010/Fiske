@@ -31,7 +31,7 @@ window.__kort = {
     for (const o of [gubbe, spo, spoLina, arm, lina, egenKropp, batGrupp, foto]) o.visible = false; if (flote) flote.visible = false;
     batGrupp.position.set(1e5, 0, 1e5); himmel.position.copy(kamera.position); himmel.material.uniforms.uT.value = t; vatten.position.set(Math.round(x * U / 100) * 100, 0, Math.round(y * U / 100) * 100);
     for (let i = 0; i < 60 && (i < batar.length + 1 || andraMod.size < batar.length || [...andraMod.values()].some(a => a.typ.bygg && !a.dm)); i++) { uppdateraAndra(t); await new Promise(r => setTimeout(r, 50)); }
-    uppdateraAndra(t); uppdateraResan(t); for (const T of twisten || []) T.uppdatera(t, { p: 1, stod: { x: x * U, y: y * U, a }, fas: 'vantar' });
+    uppdateraAndra(t); uppdateraResan(t); for (let i = 0; i < 2; i++) for (const T of twisten || []) { T.uppdatera(t, { p: 1, stod: { x: x * U, y: y * U, a }, fas: 'vantar' }); if (T.klar) await T.klar(); }      // två gånger: först hämtas det som ligger i närheten (vrak.js)
     scene.fog.near = 120; scene.fog.far = 760; natur.G.uDis.value = 1 / (520 * (natur.VN && natur.VN.sikt || 1)); natur.G.uT.value = t; natur.blick(kamera); fore = t * 1000; rita(); rita();
     const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(R.domElement, 0, 0); return c.toDataURL('image/png').split(',')[1];
   },

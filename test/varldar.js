@@ -72,7 +72,8 @@ function data() {
 // Ett sparat spel från i dag ska vara exakt likadant efter en resa till en annan värld och tillbaka, och varje värld ska ha sina egna pengar och saker
 async function resa() {
   const http = require('http'), { chromium } = require('playwright'), MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', webp: 'image/webp', png: 'image/png' };
-  const server = http.createServer((q, s) => { const fil = decodeURIComponent(q.url.split('?')[0].slice(1)) || 'index.html'; let d; try { d = fs.readFileSync(path.join(rot, fil)); } catch (e) { s.writeHead(404); s.end(); return; } if (fil === 'varld.js') d = String(d).replace(/klar: false/g, 'klar: true'); s.writeHead(200, { 'content-type': MIME[fil.split('.').pop()] || 'application/octet-stream' }); s.end(d); }); await new Promise(r => server.listen(0, r));
+  let trasig = null;      // filen som inte går att hämta
+  const server = http.createServer((q, s) => { const fil = decodeURIComponent(q.url.split('?')[0].slice(1)) || 'index.html'; let d; if (fil === trasig) { s.writeHead(503); s.end(); return; } try { d = fs.readFileSync(path.join(rot, fil)); } catch (e) { s.writeHead(404); s.end(); return; } if (fil === 'varld.js') d = String(d).replace(/klar: false/g, 'klar: true'); s.writeHead(200, { 'content-type': MIME[fil.split('.').pop()] || 'application/octet-stream' }); s.end(d); }); await new Promise(r => server.listen(0, r));
   const wb = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), c = await wb.newContext({ serviceWorkers: 'block', viewport: { width: 412, height: 860 } }), s = await c.newPage(), sidfel = [];
   s.on('pageerror', e => sidfel.push(e.stack)); await s.routeWebSocket(/.*/, () => {}); await s.route(/^https:/, r => r.abort());
   const start = async () => { await s.goto(`http://localhost:${server.address().port}/`); await s.waitForFunction(() => window.RESA && window.PROFIL && window.__bat && window.__bat.klar); }, sparat = () => s.evaluate(() => { SPEL.spara(); return JSON.parse(localStorage.getItem('fiske-prototyp-v1')); });
@@ -97,6 +98,13 @@ async function resa() {
     const hem = await sparat(); assert(!hem.varld || hem.varld === 'norden'); assert(hem.pengar === fore.pengar - 1e6 && hem.varldar.nordamerika.pengar === 777, 'pengarna i varje värld');
     for (const k of ['hink', 'idx', 'kombo', 'utr', 'omraden', 'pokaler', 'totKg', 'torka', 'uid']) assert.deepStrictEqual(hem[k], fore[k], `${k} efter resan`);
     u = await s.evaluate(() => ({ level: PROFIL.level, spo: utrustning.spo().id })); assert(u.spo === 'glasfiber' && u.level >= level, 'level och spö hemma igen');
+    // dåligt nät: kommer en av världens filer inte fram åker man inte, och fattas den när spelet startar får det inte fortsätta med Nordens listor (alla pokaler på en gång)
+    const framme = id => s.waitForFunction(id => window.VARLD && VARLD.id === id && window.RESA && window.__bat && __bat.klar, id, { timeout: 30000 }), eget = x => { const { akvTid, akvKassa, batPlats, ...r } = x.varldar.nordamerika; return r; };
+    trasig = 'varldar/nordamerika/arter.js'; await s.evaluate(() => RESA.res('nordamerika')); assert.deepStrictEqual(await s.evaluate(() => [VARLD.id, SPARNING.last, !!document.querySelector('.resa-tacke')]), ['norden', false, false], 'man stannar kvar när nätet är borta');
+    trasig = null; await s.evaluate(() => { RESA.res('nordamerika'); }); await framme('nordamerika'); const bra = await sparat(), lev = await s.evaluate(() => PROFIL.level);
+    trasig = 'varldar/nordamerika/arter.js'; await s.reload(); assert(await s.evaluate(() => !window.SPEL && !!document.querySelector('.resa-tacke')), 'spelet startar inte utan världens filer');
+    await framme('norden'); const nod = await sparat(); assert.deepStrictEqual(eget(nod), eget(bra), 'det i Nordamerika är orört'); for (const k of ['pengar', 'hink', 'idx', 'utr', 'omraden', 'pokaler']) assert.deepStrictEqual(nod[k], bra[k], `${k} när man kom hem utan nät`); assert.strictEqual(await s.evaluate(() => PROFIL.level), lev);
+    trasig = null; await s.evaluate(() => { RESA.res('nordamerika'); }); await framme('nordamerika'); assert.deepStrictEqual(eget(await sparat()), eget(bra), 'och finns där när man åker tillbaka');
     assert(!sidfel.length, 'fel på sidan:\n' + sidfel.join('\n')); console.log('✓ resan och det sparade spelet');
   } finally { await wb.close(); server.close(); }
 }

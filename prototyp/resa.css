@@ -34,7 +34,7 @@
 @keyframes resaMoln{to{transform:translateX(-900px)}}
 /* världarna i indexet */
 .idx-varldar{display:flex;gap:10px;margin:12px -4px 4px;padding:0 4px 6px;overflow-x:auto;scrollbar-width:none}
-.idx-varldar::-webkit-scrollbar{display:none}
+.idx-varldar[hidden],.idx-varldar::-webkit-scrollbar{display:none}
 .idx-varldar button{flex:none;padding:9px 18px;border:none;border-radius:16px;background:rgba(255,255,255,.6);box-shadow:0 3px 0 rgba(20,36,61,.18);color:var(--ink);font:inherit;font-size:18px;font-weight:900;cursor:pointer}
 .idx-varldar button.vald{background:var(--ink);color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.35)}
 @media (max-height:719px){.resa-bild{min-height:110px}.resa-lista h3{font-size:22px}.resa-rad{margin-bottom:8px}.resa-rad img{width:76px;height:50px}}

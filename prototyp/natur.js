@@ -374,6 +374,7 @@ window.Natur = { bygg3D(THREE, h) {
         if (avst < NARA && d < 2.6 && d > -17) (VN ? markenV : marken)(L, gx, gy, STEG);
       }
     }
+    if (VN && window.TWIST && window.TWIST.trad3D) window.TWIST.trad3D(cx, cy, RAD, (...q) => lagg(L, ...q));      // träd som världens eget påhitt ställer i vattnet (varldar/<id>/twist.js)
     lista = L; mitt = { x: cx, y: cy };
   };
   const strandM = (x, y) => strand(x / U, y / U) * U, terrangM = (x, y) => karta('terrang', x / U, y / U);

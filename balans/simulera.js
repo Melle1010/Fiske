@@ -56,7 +56,7 @@ const KUST = process.env.KUST !== undefined ? +process.env.KUST : .065, KUSTER =
 const kustsort = om => { let r = Math.random() * KUSTER.reduce((s, x) => s + x.vikt * (x.hem.includes(om.id) ? 3 : 1), 0); return KUSTER.find(x => (r -= x.vikt * (x.hem.includes(om.id) ? 3 : 1)) <= 0) || KUSTER[0]; };
 
 // eventen som är framme just nu, som { typ: styrka }: de slumpade och det som en boss lämnade efter sig (slumpat och lamnar i live.js). Har man ingen
-// nytta av ett event kommer ett annat i stället. EVENT=0 räknar utan. Medvind och Snabbare level räknas inte
+// nytta av ett event kommer ett annat i stället. EVENT=0 räknar utan. Medvind och Snabbare nivåer räknas inte
 const EVENT = process.env.EVENT !== '0', REOR = { batrea: S => S.bat !== U.BATAR.at(-1), sporea: S => S.spo !== U.SPON.at(-1), betesrea: S => S.beten.size < U.BETEN.length, kortrea: S => S.omr.size < K.OMRADEN.length };
 REOR.allrea = S => Object.entries(REOR).some(([typ, har]) => typ !== 'allrea' && har(S));
 const krockar = (a, b) => a === b || a === 'allrea' && b in REOR || b === 'allrea' && a in REOR;
@@ -178,7 +178,6 @@ function ev(om, spo, bete) {
 const N = +process.argv[2] || 5, FIL = process.env.FIL;      // FIL=namn.json sparar allt som spelarna fångade, köpte och tjänade
 function spela(utskrift) {
   const S = { kr: 0, t: 0, arter: new Set(), kombon: new Set(), xp: 0, spo: U.SPON[0], bat: U.BATAR[0], tagna: new Set(), beten: new Set([U.BETEN[0].id]), omr: new Set([HEM]), akv: [], logg: [], pokaler: {}, fangade: 0, vikt: 0, kg: 0, mott: {}, perArt: {}, sagoarter: {}, med: {}, batsaker: BATSAKER, batTid: {}, fisk: [], artTid: [], hink: [], bytLista: [], handlarNiva: [] };
-  if (VARLD) S.handlare = { poang: BR.NIVAER[BR.NIVAER.length - 1].fran, niva: BR.NIVAER.length - 1, sedd: BR.NIVAER.length - 1 };      // fiskhandlarens nivå följer med mellan världarna, och i slutet av Norden är han nästan alltid på den sista
   S.dag = Math.random() * 1e5 | 0;      // dagen i spelets klocka när man börjar, för regnet
   const OMRK = id => K.OMRADEN.find(o => o.id === id);
   const SPILL = 1.15;   // en vanlig spelare är inte perfekt: menyer, åka runt, titta på index

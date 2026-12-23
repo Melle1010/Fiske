@@ -348,7 +348,7 @@ const sjoFor = o => (window.OMRADEN || []).find(x => x.id === o.id) || { arter: 
 const nyaArter = o => { const A = sjoFor(o).arter; return Object.keys(A).filter(id => SPEL.SP[id] && !(S().idx || {})[id]).sort((a, b) => 'vosml'.indexOf(A[a]) - 'vosml'.indexOf(A[b])); };
 const vardMer = o => (sjoFor(o).varde || 1) > Math.max(...OMR.filter(upplast).map(x => sjoFor(x).varde || 1));
 function visaKort(s) {
-  stangKort();
+  stangKort(); if (window.RESA && window.RESA.oppet) window.RESA.stang();      // skeppets kort (resa.js) ligger på samma ställe
   const o = s.o, a = antalArter(), p = pengar();
   const okA = a >= o.arter, okP = p >= pris(o), okB = batOk(o), ok = okA && okP && okB;
   const vad = !o.boj ? 'Bommen till ' + o.namn : window.VARLD.hemma ? 'Bojlinjen ut mot havet' : 'Bojlinjen till ' + o.namn;
@@ -405,7 +405,7 @@ function kollaNarhet(t) {
     if (s.oppen) continue;
     const d = avstand(s);
     if (d > 950) delete avvisad[s.o.id];
-    if (d < NARA && !avvisad[s.o.id] && kortFor !== s) { kortTryckt = null; visaKort(s); }
+    if (d < NARA && !avvisad[s.o.id] && kortFor !== s && !(window.RESA && window.RESA.oppet)) { kortTryckt = null; visaKort(s); }
   }
   if (kortFor && kortFor !== kortTryckt && avstand(kortFor) > 900) stangKort();   // (tryckte man på skylten på håll får kortet vara kvar)
   // håll kortets siffror aktuella (pengar, arter och priset kan ändras medan det är öppet)

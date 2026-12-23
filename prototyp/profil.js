@@ -71,7 +71,7 @@ function visa() {
   el.innerHTML = `<div class="blad profil" role="dialog" aria-label="Profil">
     <button class="rund stang" aria-label="Stäng"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div class="profil-topp"></div>
-    <div class="prog-rad"><span>Level ${l}</span><span>${procent} %</span></div>
+    <div class="prog-rad"><span>Nivå ${l}</span><span>${procent} %</span></div>
     <div class="prog"><i style="width:${procent}%"></i></div>
     <div class="idx-stat">${ruta('Speltid', tidText(p.tid))}${ruta('Började spela', new Date(p.start).toLocaleDateString('sv-SE', { day: 'numeric', month: 'short', year: 'numeric' }).replace('.', ''))}${ruta('Områden', `${oppna} av ${alla}`)}${ruta('Båt', window.utrustning ? window.utrustning.bat().namn : 'Träeka')}</div>
   </div>`;

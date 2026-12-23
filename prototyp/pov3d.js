@@ -1400,6 +1400,16 @@ POV.skarm = o => {
   const h = scen.clientHeight;
   return { x: (tmp.x + 1) / 2 * scen.clientWidth, y: (1 - tmp.y) / 2 * h, r: h * 1.1 / (2 * d * Math.tan(THREE.MathUtils.degToRad(kamera.fov) / 2)) };
 };
-// tryck på skärmen i 3D-vyn: under väntan efter fångstkortet går man ur 3D-vyn direkt, precis som med Tillbaka
-POV.tryck = () => { const b = B(); if (b && b.fiske.fas === 'sitter' && !b.kortOppet && b.avbrytVanta) b.avbrytVanta(); };
+// skeppet till de andra världarna som syns på en punkt på skärmen: går siktlinjen genom en låda runt skrovet och hytten (12 m hög)?
+function skeppPa(x, y) {
+  if (!resan) return null; const o = kamera.position, r = tmp.set(x / scen.clientWidth * 2 - 1, 1 - y / scen.clientHeight * 2, .5).unproject(kamera).sub(o), K = window.RESA.SKEPP;
+  const nara = resan.par.filter(p => p.sk.visible).map(({ q, sk }) => {
+    const c = Math.cos(q.sv), s = Math.sin(q.sv), X = o.x - sk.position.x, Z = o.z - sk.position.z; let fran = 0, till = 1e9;
+    for (const [a, b, min, max] of [[X * c + Z * s, r.x * c + r.z * s, -K.langd / 2 * U, K.langd / 2 * U], [o.y, r.y, 0, 12], [Z * c - X * s, r.z * c - r.x * s, -K.bredd / 2 * U, K.bredd / 2 * U]]) { const e = (min - a) / b, f = (max - a) / b; fran = Math.max(fran, Math.min(e, f)); till = Math.min(till, Math.max(e, f)); }
+    return fran < till ? { q, fran } : null;
+  }).filter(Boolean).sort((a, b) => a.fran - b.fran)[0];
+  return nara ? nara.q : null;
+}
+// tryck på skärmen i 3D-vyn: under väntan efter fångstkortet går man ur 3D-vyn direkt, precis som med Tillbaka. Trycker man på skeppet kommer dess kort upp (resa.js)
+POV.tryck = (x, y) => { const b = B(); if (!b || b.fiske.fas !== 'sitter' || b.kortOppet || !b.avbrytVanta) return; const q = skeppPa(x, y); b.avbrytVanta(); if (q && window.RESA.valj) window.RESA.valj(q); };
 }

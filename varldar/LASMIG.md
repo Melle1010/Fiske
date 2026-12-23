@@ -1,6 +1,6 @@
 # Världarna
 
-Spelet har fem världar: Norden, som ligger i spelets vanliga filer, och fyra till. När alla områden i en värld är öppna och ungefär fyra av fem arter är fångade kan man köpa en biljett med skeppet i det sista området. I den nya världen börjar man från 0 kr med det sämsta spöet, men namn, level, speltid, båtens utseende och alla index följer med. Man kan alltid åka tillbaka gratis.
+Spelet har fem världar: Norden, som ligger i spelets vanliga filer, och fyra till. När alla områden i en värld är öppna och ungefär fyra av fem arter är fångade kan man köpa en biljett med skeppet i det sista området. I den nya världen börjar man från 0 kr med det sämsta spöet, och fiskhandlaren börjar också om, men namn, level, speltid, båtens utseende och alla index följer med. Man kan alltid åka tillbaka gratis.
 
 | | Norden | Nordamerika | Amazonas | Afrika | Korallhavet |
 | --- | --- | --- | --- | --- | --- |
@@ -78,6 +78,7 @@ Hur kartbilderna ritas, vad kanalerna i dem betyder i varje värld och vad som s
 - **Kustområdena** (`kuster` i varianter.js) har samma id, chans och vikt som i Norden. `hem` (var sorten är vanligast) ska finnas för alla 18. Hör området till en variant som har bytts ut har det eget namn, färg, vatten (shaderns kropp, se kustfarg.js) och `ritas` (se kuster.js), och en knapp i stil.css: `[data-varld=amazonas] .plats-frusen`. Titta på det med `Kuster.prova('frusen')`.
 - Egenskaper och priser för spön, beten och båtar står i `stege.json` (räknas av `stege.mjs` ur Nordens). Balansen provas med `balans/simulera.js`.
 - Samma regler som resten av spelet: aldrig ×-värden eller siffror för egenskaper, inga informationstexter som poppar upp, inga byar, inga hoppande fiskar på kartan, och inget köp eller val får göra spelaren sämre.
+- `node test/varldar.js farja` trycker på skeppet i alla världar: kortet ska komma upp direkt, hur man än trycker och var båten än är.
 - `node test/varldar.js data <id>` kontrollerar innehållet på några sekunder. En fil som börjar med `// PLATSHÅLLARE` hoppas över så länge världen har `klar: false`.
 
 ## Spön och beten

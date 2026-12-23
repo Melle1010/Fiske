@@ -24,6 +24,7 @@ Designen är inte spikad än. Just nu finns en prototyp för att prova fiskarna,
 | `batdesign/` | Båtens utseende: hur det fungerar, vilka filer det är och hur man lägger till något. Film och skärmbilder. Se `batdesign/LASMIG.md`. |
 | `samlingar/` | Film och skärmbilder på pokalerna för hela samlingar. |
 | `pokalbonus/` | Bild och film på hur pokalerna höjer priset på fångstkortet. |
+| `knappbyte/` | Film och bild på hur Kasta, Vänta och den gula fiskknappen går över i varandra. |
 | `pengahog/` | Film och skärmbilder på pengahögen som visar vad en fisk är värd. |
 | `balans/` | Simuleringen som räknar ut speltiden och hur ofta man får sällsynta fiskar (`simulera.js`), samt film och bilder på den nya balansen, se "Från början till slut". |
 | `akvarium/` | Programmet som gör bilderna till akvariet (`rita_tank.py`, körs i Blender): väggen bakom, gräset på var sida och stenarna framför, var för sig så att fiskarna simmar mellan dem. Bilderna ligger i `prototyp/img/tank/`. |
@@ -40,7 +41,7 @@ Designen är inte spikad än. Just nu finns en prototyp för att prova fiskarna,
 - **Index**: alla 124 arter och vilka varianter du har hittat. Det lila kortet Profil öppnar profilen med namn, level och speltid (`profil.js`), som i spelet bara visas där. Andra spelare ser namn och level om de trycker på ens båt (`online.js`). Statistiken ligger bakom en egen knapp bredvid. Trycker man på en fisk som saknas står det i vilka vatten den finns (`finnsHar` i `app.js`), med de öppna sjöarna först. Bilderna på sjöarna är tagna ur kartan: kör `node prototyp/verktyg/rita_sjobilder.js` när en sjö ändras.
 - **Testa**: välj exakt vilken fisk och variant du vill se.
 - **Båt**: sjön sedd uppifrån, tryck på vattnet så åker båten dit. Vid en låst sjö visar fiskekortet en bild av sjön, fiskarna som man inte har än och vad som krävs (`omraden.js`). I ett helt nytt spel visar en hand var man ska trycka: på vattnet, på Kasta och på den gula knappen när det nappar. När den första fisken är på väg upp är den borta för alltid (`hand.js`, `S.hand`). Handen är en 3D-bild med skuggan för sig: ändra formen i `prototyp/verktyg/rita_hand.js` och kör den. Test: `node test/hand.js`.
-- **Medan man fiskar** är flikarna och pengarna undan och Vänta är en genomskinlig knapp, så att hela vyn syns (`fritt()` i `pov3d.js`).
+- **Medan man fiskar** är flikarna och pengarna undan och Vänta är en genomskinlig knapp, så att hela vyn syns (`fritt()` i `pov3d.js`). Kasta, Vänta och den gula fiskknappen går mjukt över i varandra (`knappbyte.js`): en kopia av den gamla knappen tonas bort medan båda rör sig till den nya platsen. Den riktiga knappen går att trycka på hela tiden. Ändras hur knappen ser ut i ett läge räcker det att ändra CSS:en. Test: `node test/knappbyte.js`.
 
 `node test/menyer.js` provar fiskekortet på alla skärmar, butiken, Index och den fria vyn.
 

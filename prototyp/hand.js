@@ -86,7 +86,7 @@ function steg() {
   if (!start) start = { x: b.bat.x, y: b.bat.y };
   if (vantar) kastat = true;
   const still = Math.hypot(b.kam.x - kx, b.kam.y - ky) * b.skala < .5; kx = b.kam.x; ky = b.kam.y;      // kameran hinner ikapp först, annars glider handen
-  const knappNu = [knapp.offsetLeft, knapp.offsetTop, knapp.offsetWidth].join(), star = knappNu === knappFore; knappFore = knappNu;      // i liggande läge glider knappen till mitten i 3D-vyn och tillbaka: vänta tills den är framme
+  const knappNu = [knapp.offsetLeft, knapp.offsetTop, knapp.offsetWidth].join(), star = knappNu === knappFore && !(window.KNAPPBYTE && window.KNAPPBYTE.pagar); knappFore = knappNu;      // i liggande läge glider knappen till mitten i 3D-vyn och tillbaka: vänta tills den är framme, och tills bytet mellan två knappar är klart (knappbyte.js)
   const fritt = hand.complete && b.klar && vy.classList.contains('aktiv') && !(lager && lager.firstElementChild) && !b.kortOppet && !document.querySelector('.omr-kort,.omr-fest,.omr-lista-bakgrund');
   let nytt = '', p = null;
   if (fritt && star && fas === 'napp') nytt = 'napp';

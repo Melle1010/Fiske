@@ -27,7 +27,7 @@ function vattnet({ valj, tryck, lankar }) {
     }
     for (const [id, m] of batar) if (!finns.has(id)) { m.remove(); batar.delete(id); }
     const bred = k.clientWidth, tagna = lista.filter(b => /spelare|boss/.test(b.typ)).map(b => [b.x / B * bred - 8, b.y / B * bred - 8, b.x / B * bred + 8, b.y / B * bred + 8, b.id]);      // namnen visas där de får plats, spelarnas och bossarnas först, och aldrig ovanpå en spelares båt
-    for (const b of lista) { if (!b.namn) continue; const m = batar.get(b.id); m.classList.remove('tyst'); const w = m.firstChild.offsetWidth / 2, x = b.x / B * bred, y = b.y / B * bred + 18, r = [x - w, y - 10, x + w, y + 12]; if (tagna.some(t => t[4] !== b.id && r[0] < t[2] && r[2] > t[0] && r[1] < t[3] && r[3] > t[1])) m.classList.add('tyst'); else tagna.push(r); }
+    for (const b of lista) { if (!b.namn) continue; const m = batar.get(b.id); m.classList.remove('tyst'); const w = m.firstChild.offsetWidth / 2, x0 = b.x / B * bred, x = Math.max(w + 3, Math.min(bred - w - 3, x0)), y = b.y / B * bred + 18, r = [x - w, y - 10, x + w, y + 12]; if (tagna.some(t => t[4] !== b.id && r[0] < t[2] && r[2] > t[0] && r[1] < t[3] && r[3] > t[1])) m.classList.add('tyst'); else { tagna.push(r); m.firstChild.style.marginLeft = x === x0 ? '' : x - x0 + 'px'; } }      // nära kanten flyttas namnet inåt
   }
   return { el: el('div', { class: 'kartram' }, rull, el('div', { class: 'zoom' }, inn, ut)), rita, rensa() { mal.hidden = true; } };
 }

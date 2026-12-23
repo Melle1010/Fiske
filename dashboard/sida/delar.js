@@ -61,10 +61,12 @@ const meny = (titel, rader) => oppna({ titel, klass: 'meny' }, r => r.kropp.appe
 // ---------------- världsval ----------------
 // Knapparna för att välja värld, med hur många riktiga spelare som är där. Syns bara när det finns fler än en att välja på.
 function varldsval({ vald = nuV, valj = valjVarld, lista = varldarna, text = 'Värld', antal = v => v.spelare } = {}) {
-  const rad = el('div', { class: 'varldar chips', role: 'group', 'aria-label': text, hidden: true }); let knappar = {};
+  const rad = el('div', { class: 'varldar chips', role: 'group', 'aria-label': text, hidden: true }); let knappar = {}, sedd = null;
   return { el: rad, rita() {
     const l = lista(); rad.hidden = l.length < 2; if (Object.keys(knappar).join() !== l.map(v => v.id).join()) { knappar = Object.fromEntries(l.map(v => [v.id, chip(v.namn, () => valj(v.id), { antal: '', title: W[v.id] ? W[v.id].namn : v.namn })])); rad.replaceChildren(...Object.values(knappar)); }
     for (const v of l) { const k = knappar[v.id], n = antal(v), e = k.querySelector('em'), t = n === undefined || n === null ? '' : String(n); if (e.textContent !== t) e.textContent = t; e.hidden = !t; k.classList.toggle('lever', +n > 0); k.setAttribute('aria-pressed', String(v.id === vald())); }
+    // på telefon går raden att dra i sidled: den som är vald ska synas
+    const v = knappar[vald()]; if (v && sedd !== vald() && rad.clientWidth) { sedd = vald(); rad.scrollLeft = v.offsetLeft - rad.offsetLeft - (rad.clientWidth - v.offsetWidth) / 2; }
   } };
 }
 

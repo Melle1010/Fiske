@@ -24,6 +24,7 @@ Designen är inte spikad än. Just nu finns en prototyp för att prova fiskarna,
 | `batdesign/` | Båtens utseende: hur det fungerar, vilka filer det är och hur man lägger till något. Film och skärmbilder. Se `batdesign/LASMIG.md`. |
 | `samlingar/` | Film och skärmbilder på pokalerna för hela samlingar. |
 | `pokalbonus/` | Bild och film på hur pokalerna höjer priset på fångstkortet. |
+| `summabonus/` | Bild på hur bonusarna smälter ihop till en enda procent på fångstkortet. |
 | `knappbyte/` | Film och bild på hur Kasta, Vänta och den gula fiskknappen går över i varandra. |
 | `pengahog/` | Film och skärmbilder på pengahögen som visar vad en fisk är värd. |
 | `balans/` | Simuleringen som räknar ut speltiden och hur ofta man får sällsynta fiskar (`simulera.js`), samt film och bilder på den nya balansen, se "Från början till slut". |
@@ -81,7 +82,10 @@ Har man fångat alla arter som finns i en sjö får man sjöns pokal, och varje 
 - Pokalerna sparas i `S.pokaler` och försvinner aldrig, inte ens om en sjö får fler arter senare.
 - Pokalerna är riktiga 3D-modeller (`prototyp/pokal3d.js`) och går att ställa var som helst i en 3D-vy med `Pokal3D.bygg()`. Fisken formas av artens vanliga bild. Bilderna i `prototyp/img/pokal/` ritas av `node prototyp/verktyg/rita_pokaler.js` (en annan värld: med världens id efter).
 - **Bonusen syns på fångstkortet** (`prototyp/pokalbonus.js`). Priset räknas först upp till vad fisken är värd utan pokalerna (`f.pokal`, sätts av `medPokaler()` i `app.js` och tas bort när kortet visas, så den sparas aldrig). Sedan ställer sig spelarens egna pokaler i en krona ovanför prisrutan och slår ner en i taget. Var och en höjer lappen bredvid ordet Värd med 5 % och lyfter priset en bit. En pokal tar drygt en halv sekund och åtta knappt två. Världspokalerna kommer sist. Bonusen är alltid minst en krona. Test: `node test/pokalbonus.js`.
-- **Flera bonusar på samma fisk** spelas efter varandra i den ordning de har lagts på priset: pokalerna, Lyckopriser och regnet. Listan står i `visaFangst()` och vad en ny bonus måste kunna står ovanför `raknaPris()`. Lapparna kommer från `Regnbonus.lapp()`: när nästa kommer krymper den förra till sin ikon.
+- **Flera bonusar på samma fisk** spelas efter varandra i den ordning de har lagts på priset: pokalerna, området, Lyckopriser och regnet. Listan står i `visaFangst()` och vad en ny bonus måste kunna står ovanför `raknaPris()`. Lapparna kommer från `Regnbonus.lapp()`: när nästa kommer krymper den förra till sin ikon.
+- **En enda procent till slut** (`prototyp/summabonus.js`). Har fisken två bonusar eller fler förvandlas lapparna till en enda när den sista har landat: de lyfter ur prisrutan, ställer sig i en ring ovanför, snurrar fortare och fortare och smälter ihop till en grön lapp som räknar upp till totalen och slår ner bredvid ordet Värd. Det tar knappt två sekunder. Totalen är procenten på lapparna lagda på varandra, så +10 %, +20 % och +20 % blir +58 %, precis så mycket som priset har stigit. En ny bonus kommer med av sig själv om den använder `Regnbonus.lapp()`. Trycker man på Behåll eller Sälj innan dess visas totalen direkt. Test: `node test/summabonus.js`.
+
+  ![Lapparna lyfter, snurrar och blir en enda procent](summabonus/en-procent.jpg)
 - Test: `node test/samlingar.js`. Speltiden utan bonusen: `POKAL=0 node balans/simulera.js 30`.
 
 ## Priset hoppar uppåt
@@ -235,7 +239,7 @@ Alla fiskar som fångas i ett område med eget vatten är värda 5 % mer (`BONUS
 
 - Den läggs på när fisken är uppe (`ge()`, anropas i `bat.js`), efter pokalerna men före Lyckopriser och regn. `f.vatten` finns bara tills fångstkortet har visats, så den sparas inte.
 - På fångstkortet är fisken blöt av områdets vatten: en våg sköljer upp över den och rinner av, den skakar till, och fem droppar faller från magen ner i prisrutan. Varje droppe höjer lappen bredvid ordet Värd med 1 % och lyfter priset en bit, tills det står +5 %. Dropparna, vågen, stänket, vattnet i rutan och lappen har områdets egna färger och mönster (`--kf`, `--kb` och de andra i `kuster.css` och världarnas `stil.css`), så en ny sort får sin egen animation av sig själv.
-- Är fisken värd mer av flera skäl spelas bonusarna upp efter varandra: pokaler, område, Lyckopriser, regn.
+- Är fisken värd mer av flera skäl spelas bonusarna upp efter varandra: pokaler, område, Lyckopriser, regn. Till sist smälter de ihop till en enda procent (`summabonus.js`).
 - Speltiden med och utan: `node balans/simulera.js 20` och `PLATSBONUS=0 node balans/simulera.js 20`. Test: `node test/platsbonus.js`.
 
 ## Pengahögen

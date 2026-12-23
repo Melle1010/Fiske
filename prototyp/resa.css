@@ -36,4 +36,7 @@
 @media (max-height:500px) and (orientation:landscape){.resa-lista{grid-row:span 2}.resa-fest .resa-bild{display:none}.resa-kort{max-height:calc(100% - 20px)}}
 @media (max-height:500px){.resa-tacke{--b:min(440px,62vw,118vh)}.resa-tacke b{padding-top:74px}}
 @media (prefers-reduced-motion:reduce){.resa-tacke,.resa-tacke::before,.resa-hav::before,.resa-hav::after,.resa-hav img{animation:none}.resa-tacke b::before{display:none}}
+/* välkomstkortet får plats mellan pengarna och flikarna även på små telefoner */
+@media (max-height:760px) and (orientation:portrait){.resa-fest{padding-top:74px;padding-bottom:96px}.resa-fest .resa-bild{min-height:calc(100dvh - 545px)}}
+@media (max-height:619px) and (orientation:portrait){.resa-fest .resa-bild{display:none}}
 .resa-fest p { text-wrap: balance; }

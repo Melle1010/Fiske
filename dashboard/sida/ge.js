@@ -82,8 +82,9 @@ function ge(nummer_, steg = '', varld) {
     },
     event() { const ev = eventval('gEv', lista => skicka({ gavor: lista.map(e => ({ typ: 'event', ...e })) }), klarAllt), v = () => V() ? [V()] : varldarna().length ? varldarna().map(v => v.id) : ['norden']; let sagt = ''; return { el: ev.el, rita() { ev.rita(); if (sagt !== v().join()) { sagt = v().join(); ev.byt(v()); } }, valj: ev.valj }; },
     stil() {
-      const d = d0(), s = val('gBs', [['*', 'Allt som går att låsa upp'], ...LASTA]);
-      return { el: el('div', {}, falt('Vad som ska låsas upp', 'gBs', s, A('Lås upp', () => ({ typ: 'batsak', sak: listan(s).value }), { stil: 'prim' }), { hjalp: 'Spelaren väljer själv vad som ska sitta på båten.' }), d && d.stil !== undefined && gra(`Nu: ${stiltext(d.stil)}. ${(d.batupp || []).length} av ${LASTA.length} saker upplåsta.`)), rita() {} };
+      const d = d0(), s = val('gBs', [['*', 'Allt som går att låsa upp']]);
+      listan(s).append(...VARLDSID.map(v => el('optgroup', { label: W[v].namn }, alternativ(LASTA.filter(x => x[2] === v)))));      // varje värld har sina egna saker
+      return { el: el('div', {}, falt('Vad som ska låsas upp', 'gBs', s, A('Lås upp', () => ({ typ: 'batsak', sak: listan(s).value }), { stil: 'prim' }), { hjalp: 'Spelaren väljer själv vad som ska sitta på båten. Allt gäller världarna som spelaren har varit i.' }), d && d.stil !== undefined && gra(`Nu: ${stiltext(d.stil)}. ${batsakerna(d)}.`)), rita() {} };
     },
     handlare() {
       const plats = el('div', { class: 'sakrader' }); let sagt;      // han har en egen nivå i varje värld

@@ -184,7 +184,7 @@ const V = {
     ],
     flagga: [
       { id: 'am_brasilien', namn: 'Brasilien', krav: ['omrade', 'svartafloden'] },
-      { id: 'am_colombia', namn: 'Colombia', krav: ['fisk', 'am_cariba', 20], text: 'Fånga 20 orinocopirayor' },
+      { id: 'am_colombia', namn: 'Colombia', krav: ['fisk', 'am_cariba', 12], text: 'Fånga 12 orinocopirayor' },
       { id: 'am_peru', namn: 'Peru', krav: ['omrade', 'andersjon'] },
     ],
     pokaler: { flodbyn: ['am_metallmal', '#d9822b', 'Flodbyn'], lillalagunen: ['am_skalar', '#2c6fb3', 'Lilla lagunen'], svartafloden: ['am_kardinal', '#7d1a2c', 'Svarta floden'], nackrossjon: ['am_bladiskus', '#2f8a4c', 'Näckrossjön'], skogen: ['am_tambaqui', '#4a2410', 'Översvämmade skogen'], vitafloden: ['am_rodstjart', '#ddd3bd', 'Vita floden'], pirayasjon: ['am_rodpiraya', '#c62a1c', 'Pirayasjön'], forsarna: ['am_payara', '#38a9d0', 'Forsarna'], andersjon: ['am_gulkarachi', '#6a55b8', 'Andersjön'], flodmotet: ['am_zebramal', '#1f3a5a', 'Flodmötet'], deltat: ['am_robalo', '#7c9a3a', 'Deltat'], atlantkusten: ['am_flamkejsare', '#0e7f8c', 'Atlantkusten'] },
@@ -201,11 +201,11 @@ const V = {
     farg: [
       { id: 'af_ockra', namn: 'Ockra', hex: '#c67f28', m: '#3a1a0c', krav: ['antal', 60] },
       { id: 'af_solned', namn: 'Solnedgång', hex: '#d9552e', m: '#3b1238', krav: ['kust', 6], rita: tona('#5b2a70', '#c93a5c', '#f5782e', '#ffc44d') },
-      { id: 'af_malakit', namn: 'Malakit', hex: '#128a63', m: '#f4e3b2', yta: [.1, .12, 0], krav: ['fisk', 'af_goliattigerfisk', 3], text: 'Fånga 3 goliattigerfiskar', rita: malakit },
+      { id: 'af_malakit', namn: 'Malakit', hex: '#128a63', m: '#f4e3b2', yta: [.1, .12, 0], krav: ['fisk', 'af_goliattigerfisk', 1], text: 'Fånga en goliattigerfisk', rita: malakit },
     ],
     monster: [
       { id: 'af_giraff', namn: 'Giraff', krav: ['look', 'flackig', 15], text: 'Fånga giraffmönstrade fiskar av 15 olika arter' },
-      { id: 'af_zebra', namn: 'Zebra', krav: ['look', 'silvrig', 40], text: 'Fånga zebrarandiga fiskar av 40 olika arter' },
+      { id: 'af_zebra', namn: 'Zebra', krav: ['look', 'silvrig', 55], text: 'Fånga zebrarandiga fiskar av 55 olika arter' },
     ],
     flagga: [
       { id: 'af_kenya', namn: 'Kenya', krav: ['omrade', 'viktoriasjon'] },
@@ -219,7 +219,7 @@ const V = {
       { id: 'af_trumma', namn: 'Trumma', plats: 'fika', krav: ['kop', 3500] },
       { id: 'af_kikare', namn: 'Kikare', plats: 'hav', krav: ['arter', 35] },
       { id: 'af_lykta', namn: 'Kalebasslykta', plats: 'fotogen', ljus: true, krav: ['natt', 150] },
-      { id: 'af_skold', namn: 'Sköld', plats: 'livboj', krav: ['haj', 12] },
+      { id: 'af_skold', namn: 'Sköld', plats: 'livboj', krav: ['haj', 20] },
       { id: 'af_surikat', namn: 'Surikat', plats: 'mas', krav: ['omrade', 'okavango'] },
     ] },
   korallhavet: { tecken: 'ko', i: 'i Korallhavet', namn: 'Korallhavet',
@@ -246,7 +246,7 @@ const V = {
       { id: 'ko_tiki', namn: 'Tikifackla', plats: 'krafta', ljus: true, krav: ['natt', 200] },
       { id: 'ko_ratt', namn: 'Skeppsratt', plats: 'livboj', krav: ['omrade', 'skeppsvraket'] },
       { id: 'ko_pelikan', namn: 'Pelikan', plats: 'mas', krav: ['kust', 10] },
-      { id: 'ko_hjalm', namn: 'Dykarhjälm', plats: 'fika', krav: ['vikt', 400000] },
+      { id: 'ko_hjalm', namn: 'Dykarhjälm', plats: 'fika', krav: ['vikt', 250000] },
     ] },
 };
 

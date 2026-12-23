@@ -71,7 +71,7 @@ I ett nytt spel är nästan alla fiskar vanliga, och varje bättre spö och bete
 
 ## Båtens utseende
 
-I Butik, under Båtar, designar man sin båt i 3D med färger, mönster, flaggor, troféer och prylar (`prototyp/batstil.js`). De 64 sakerna låses upp genom att spela, och några köps. Inget gör båten bättre. Allt om det står i `batdesign/LASMIG.md`. Test: `node test/batstil.js`.
+I Butik, under Båtar, designar man sin båt i 3D med färger, mönster, flaggor, troféer och prylar (`prototyp/batstil.js`). Sakerna låses upp genom att spela, och några köps: 64 i Norden, och ungefär 30 nya i varje annan värld (`prototyp/batvarldar.js`), som låses upp av det man gör där. Inget gör båten bättre. Allt om det står i `batdesign/LASMIG.md`. Test: `node test/batvarldar.js` och `node test/batstil.js`.
 
 ## Pokaler för hela samlingar
 

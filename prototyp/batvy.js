@@ -200,7 +200,7 @@ function ritaFlik(kvar = false) {           // kvar = stå kvar där man har rul
   $('.bd-samlat').textContent = `${n} av ${alla} upplåsta`; $('.bd-slump').hidden = n < 4;
   skal.querySelectorAll('.bd-flikar button').forEach(b => b.classList.toggle('vald', b.dataset.f === flik));
   r.className = 'bd-rutor bd-' + flik;
-  r.innerHTML = grupper(flik, F.lista).map(([namn, l]) => { const m = l.filter(s => s.krav); return (namn ? `<h3 class="bd-varld">${namn}<span>${m.filter(s => krav(flik, s).klar).length} av ${m.length}</span></h3>` : '') + l.map(ruta).join(''); }).join(''); r.scrollTop = y;
+  r.innerHTML = grupper(flik, F.lista).map(([namn, l]) => { const m = l.filter(s => s.krav); return (namn ? `<h3 class="bd-varld">${namn} <span>${m.filter(s => krav(flik, s).klar).length} av ${m.length}</span></h3>` : '') + l.map(ruta).join(''); }).join(''); r.scrollTop = y;
   const re = r.querySelector('img[data-rekord]'); if (re) sakfoto('rekord').then(f => { re.src = f.bild.toDataURL(); }).catch(() => { re.src = sakBild('rekord'); });
   visad = null; markera();
 }

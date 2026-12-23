@@ -24,8 +24,8 @@ const las = f => fs.readFileSync(path.join(__dirname, '../prototyp', f), 'utf8')
     const fil = new Map([...window.ARTER, ...window.Saga.FISKAR].map(f => [f.id, f.img])); bilder.fiskar[id] = [...varldar[id].arter, ...varldar[id].saga].map(f => fil.get(f[0]));
     if (id === 'norden') for (const [haj, bild] of [['vit', 'vithaj'], ['mork', 'morkhaj'], ['guld', 'guldhaj']]) bilder.saker['haj-' + haj] = `img/${bild}.webp`;
     for (const b of U.batar) bilder.saker[b.id] = b.bild; for (const [l, mapp] of [[U.spon, 'spon'], [U.beten, 'beten']]) for (const x of l) bilder.saker[x.id] = window.VARLD.bild(`${mapp}/${x.id}.webp`);
-    // det som är samma i alla världar: båtens utseende [id, namn, låst från början] och vilka nivåer fiskhandlaren har [namn, poängen som behövs]
-    if (id === 'norden') { kor('batstil.js', 'bytesregler.js'); handlare = window.Bytesregler.NIVAER.map(x => [x.namn, x.fran]); batstil = Object.fromEntries(Object.entries(window.BATSTIL.LISTOR).map(([typ, l]) => [typ, l.map(x => [x.id, x.namn, ...(x.krav ? [1] : [])])])); }
+    // det som är samma i alla världar: båtens utseende [id, namn, låst från början, världen den hör till] och vilka nivåer fiskhandlaren har [namn, poängen som behövs]
+    if (id === 'norden') { kor('batvarldar.js', 'batstil.js', 'bytesregler.js'); handlare = window.Bytesregler.NIVAER.map(x => [x.namn, x.fran]); batstil = Object.fromEntries(Object.entries(window.BATSTIL.LISTOR).map(([typ, l]) => [typ, l.map(x => [x.id, x.namn, ...(x.krav ? [1] : []), ...(x.varld ? [x.varld] : [])])])); }
   }
   if (process.argv[2] === 'bilder') return console.log(JSON.stringify(bilder));
   // bottarnas namn, till loggen: läget från servern har bara den valda världens bottar

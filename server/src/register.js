@@ -126,7 +126,7 @@ export class Register {
     p.kort = {
       level: hel(r.level, 999), xp: hel(r.xp), pengar: hel(r.pengar), tid, start, fiskar: antal, arter: fiskar.length, spo: ord(r.spo), bete: ord(r.bete), bat: ord(r.bat), omr: lista(r.omr, 20, ord),
       kg: hel(r.kg), kombo: hel(r.kombo), kassa: hel(r.kassa), tjanat: hel(r.tjanat), hinkN: hel(r.hinkN), hinkV: hel(r.hinkV), stoppat: namn === RESERV && r.namn !== RESERV,
-      stil: typeof r.stil === 'string' && STIL.test(r.stil) ? r.stil : '', batupp: lista(r.batupp, 150, ord),      // båtens utseende, och vad som är upplåst till den
+      stil: typeof r.stil === 'string' && STIL.test(r.stil) ? r.stil : '', batupp: lista(r.batupp, 400, ord),      // båtens utseende, och vad som är upplåst till den
       kan: hel(r.kan, 99), fore: Array.isArray(r.fore) && hel(r.fore[0]) ? [hel(r.fore[0]), hel(r.fore[1], 999)] : null, haj: ord(r.haj), handlare: Array.isArray(r.handlare) ? r.handlare.slice(0, 3).map(x => hel(x, 1e6)) : null, sagaNasta: lista(r.sagaNasta, 50, ord), version: Array.isArray(r.version) && ord(r.version[0]) ? { v: ord(r.version[0]), nr: hel(r.version[1], 1e6), t: hel(r.version[2], 1e11) } : null, ...(varld !== 'norden' && { varld }), ...(forr.andra && { andra: forr.andra }), besok: (forr.besok || 0) + (ny && (!forr.besok || nu - p.senast > 6e5) ? 1 : 0), x: plats[0] || forr.x || 0, y: plats[1] || forr.y || 0,
       event: lista(r.event, 40, e => { const fran = e && ord(e.typ) ? Date.parse(e.start) : NaN; return Number.isFinite(fran) ? { id: ord(e.id) || ord(e.typ) + fran, typ: ord(e.typ), procent: hel(e.procent, 1e4), fran, till: fran + tal(e.timmar, 1e4) * 36e5, visa: e.visa !== false, ...bossdel(e) } : null; }),
     };

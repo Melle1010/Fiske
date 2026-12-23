@@ -28,7 +28,7 @@ function vatten(gl, U) {      // före vattnet: vilka vrak som syns
 // ---------------- stimmen: små fiskar som simmar in i vraken och ut igen ----------------
 // Varje stim har en slinga runt sitt vrak (i meter, x framåt och y åt höger). Det tredje talet är hur väl de syns: 0 = inne i vraket
 const STIM = [
-  [{ L: [[-15, 2, .7], [-9, 6.5, 1], [-2, 5.5, 1], [.5, 1.2, 0], [4, -2.5, 0], [8, -6.5, 1], [1, -8, 1], [-8, -7.5, .9], [-17, -3, .6]], fart: 1.15, n: 30, bild: 0, k: 1 }, { L: [[9, 3.5, 1], [4, 7, 1], [-4, 9.5, .9], [-10, 7, 1], [-7, 2.5, 0], [-1, 1.5, 0], [3.5, 2.5, 1]], fart: .8, n: 20, bild: 1, k: .85 }],
+  [{ L: [[-15, 2, .7], [-9, 6.5, 1], [-2, 5.5, 1], [.5, 1.2, 0], [4, -2.5, 0], [10, -7.5, 1], [2, -9.5, 1], [-8, -9, .9], [-17, -3, .6]], fart: 1.15, n: 30, bild: 0, k: 1 }, { L: [[9, 3.5, 1], [4, 7, 1], [-4, 9.5, .9], [-10, 7, 1], [-7, 2.5, 0], [-1, 1.5, 0], [3.5, 2.5, 1]], fart: .8, n: 20, bild: 1, k: .85 }],
   [{ L: [[2, -6, 1], [.5, -1, 1], [-1.5, 2.5, 1], [-6, 6.5, .9], [-14, 7.5, .8], [-19, 3, .8], [-22, -4, .7], [-12, -9.5, .8], [-4, -7.5, 1]], fart: 1.25, n: 34, bild: 0, k: 1 }, { L: [[1, .5, 1], [5, 1, 0], [9, 5.8, 1], [15, 5.5, .9], [18, -4.5, .9], [10, -6, 1], [4, -2, 0], [0, -2, 1]], fart: .9, n: 22, bild: 2, k: .9 }],
   [{ L: [[-6, 4.5, 1], [-1, 5, 1], [2.5, 2, 0], [6, -1, 0], [8, -5, 1], [1, -6, 1], [-6, -5.5, 1], [-11, -1, .9]], fart: 1.0, n: 28, bild: 1, k: .95 }, { L: [[-3.5, .5, 1], [-6, 1.5, 1], [-9.5, 4.5, .9], [-12, 0, .8], [-8, -4, 1], [-4.5, -1.5, 1]], fart: .6, n: 18, bild: 2, k: .8 }],
 ];
@@ -40,18 +40,18 @@ for (const q of VRAK) q.stim = STIM[q.i].map(s => {      // slingan mäts upp me
 const FL = 28, FB = 14; let fiskar = null;      // tre sorter, fyra lägen på stjärten. 28 x 14 punkter, dubbelt så stora som på kartan
 function fiskbilder() {
   fiskar = document.createElement('canvas'); fiskar.width = FL * 4; fiskar.height = FB * 3; const x = fiskar.getContext('2d');
-  [['#0e4a63', '#d8f6ff', '#7fd0e0'], ['#7a5a10', '#ffe27a', '#e8b838'], ['#123a4a', '#8fc7cf', '#2f7f92']].forEach(([rygg, glans, sida], r) => { for (let i = 0; i < 4; i++) {
+  [['#0b3f58', '#eafbff', '#86d8e8'], ['#7a5206', '#ffee9a', '#f2bd2c'], ['#0c3040', '#a4d8de', '#2a7a90']].forEach(([rygg, glans, sida], r) => { for (let i = 0; i < 4; i++) {
     const v = sin(i / 4 * TAU), w = sin(i / 4 * TAU - 1); x.save(); x.translate(i * FL + 14, r * FB + 7); x.fillStyle = sida; x.beginPath(); x.moveTo(11, 0); x.quadraticCurveTo(5, -4.6, -4, -1.8 + v * .5); x.lineTo(-7, -.4 + v); x.lineTo(-12, -3 + w * 2.4); x.lineTo(-10.4, w * 2); x.lineTo(-12, 3 + w * 2.4); x.lineTo(-7, .4 + v); x.lineTo(-4, 1.8 + v * .5); x.quadraticCurveTo(5, 4.6, 11, 0); x.fill();
     x.fillStyle = rygg; x.beginPath(); x.ellipse(2, 0, 8, 1.5, 0, 0, TAU); x.fill(); x.fillStyle = glans; x.beginPath(); x.ellipse(3.4, -2, 4.6, .8, -.08, 0, TAU); x.fill(); x.restore(); } });
 }
 function stimmen(ctx, t, b, a) {
-  if (!fiskar) fiskbilder(); const T = lugnt ? 300 : t + 300, m = skarm(ctx), kr = b.kam, natt = morker(); a *= mix(.80, .5, natt); ctx.save();
+  if (!fiskar) fiskbilder(); const T = lugnt ? 300 : t + 300, m = skarm(ctx), kr = b.kam, natt = morker(); a *= mix(.92, .55, natt); ctx.save();
   for (const q of VRAK) {
     if (!syns(b, q.x, q.y, 1100)) continue; const c = cos(q.v), s = sin(q.v);
     q.stim.forEach((z, j) => { const tal = z.tal || (z.tal = Float32Array.from({ length: z.n * 6 }, (_, i) => slump(i, q.i * 10 + j)));
       for (let i = 0; i < z.n; i++) {
-        const r = k => tal[i * 6 + k], lag = (r(0) - .5) * 260 + 26 * sin(T * .43 + r(1) * TAU), bred = (r(2) - .5) * 150 * (.75 + .25 * sin(T * .21 + j)) + 14 * sin(T * .9 + r(3) * TAU), d = ((z.fart * T + lag) / z.langd % 1 + 1) % 1 * z.N, k = floor(d), f = d - k, A = k * 3, B = (k + 1) % z.N * 3, C = (k + 3) % z.N * 3, P = z.T;
-        const syn = mix(P[A + 2], P[B + 2], f); if (syn < .04) continue; let hx = P[C] - P[A], hy = P[C + 1] - P[A + 1]; const l = hypot(hx, hy) || 1; hx /= l; hy /= l; const lx = mix(P[A], P[B], f) - hy * bred, ly = mix(P[A + 1], P[B + 1], f) + hx * bred, v = q.v + Math.atan2(hy, hx) + .16 * sin(T * 1.7 + r(4) * TAU), kk = z.k * (.75 + .5 * r(5)) * K, X = q.x + c * lx - s * ly, Y = q.y + s * lx + c * ly;
+        const r = k => tal[i * 6 + k], lag = (r(0) - .5) * 260 + 26 * sin(T * .43 + r(1) * TAU), bred = (r(2) - .5) * 125 * (.75 + .25 * sin(T * .21 + j)) + 14 * sin(T * .9 + r(3) * TAU), d = ((z.fart * T + lag) / z.langd % 1 + 1) % 1 * z.N, k = floor(d), f = d - k, A = k * 3, B = (k + 1) % z.N * 3, C = (k + 3) % z.N * 3, P = z.T;
+        const syn = mix(P[A + 2], P[B + 2], f); if (syn < .04) continue; let hx = P[C] - P[A], hy = P[C + 1] - P[A + 1]; const l = hypot(hx, hy) || 1; hx /= l; hy /= l; const lx = mix(P[A], P[B], f) - hy * bred, ly = mix(P[A + 1], P[B + 1], f) + hx * bred, v = q.v + Math.atan2(hy, hx) + .16 * sin(T * 1.7 + r(4) * TAU), kk = z.k * (.95 + .5 * r(5)) * K, X = q.x + c * lx - s * ly, Y = q.y + s * lx + c * ly;
         const nb = hypot(X - b.bat.x, Y - b.bat.y); ctx.setTransform(cos(v) * kk, sin(v) * kk, -sin(v) * kk, cos(v) * kk, K * X + ME, K * Y + MF); ctx.globalAlpha = a * min(1, syn) * (.55 + .45 * r(4)) * sstep(90, 260, nb); ctx.drawImage(fiskar, floor(T * (5 + 3 * r(3)) + r(1) * 4) % 4 * FL, z.bild * FB, FL, FB, -FL / 2, -FB / 2, FL, FB);
       }
     });

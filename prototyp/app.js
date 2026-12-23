@@ -329,11 +329,16 @@ function rollCatch(omrade, spo, bete, plats) {
   if (kommande && vald.kg > 0 && vald.pris > 0) { f.kg = vald.kg; f.pris = vald.pris; exakta.set(f, vald.pris); if (f.pokal) f.pokal.utan = Math.max(1, Math.round(vald.pris / pokalbonus())); }
   return f;
 }
-// Melvin har bestämt exakt vad fisken på kroken är värd (gavor.js). Regnet och Lyckopriserna läggs på efter kastet (bat.js), så här får den tillbaka sitt
+// Melvin har bestämt exakt vad fisken på kroken är värd (gavor.js). Området, regnet och Lyckopriserna läggs på efter kastet (bat.js), så här får den tillbaka sitt
 // värde. Bonusarna syns ändå på kortet som på alla andra fiskar, för värdet utan dem blir lägre i samma mån (också pokalernas).
 const exakta = new WeakMap();
 function exaktVarde(fiskar) {
-  for (const f of fiskar) { const v = exakta.get(f); if (!v || f.pris === v) continue; for (const k of ['regn', 'lycka']) if (f[k] > 0) f[k] = Math.max(1, Math.round(f[k] * v / f.pris)); if (f.pokal) f.pokal.utan = Math.max(1, Math.round(f.pokal.utan * v / f.pris)); f.pris = v; }
+  for (const f of fiskar) {
+    const v = exakta.get(f); if (!v || f.pris === v) continue; const lika = x => Math.max(1, Math.round(x * v / f.pris));
+    for (const k of ['regn', 'lycka']) if (f[k] > 0) f[k] = lika(f[k]);
+    for (const k of ['pokal', 'vatten']) if (f[k]) f[k].utan = lika(f[k].utan);
+    f.pris = v;
+  }
 }
 // hur många fiskar som nappar på en gång: spöets fler = { max, chans }. Varje extra fisk kommer med chansen,
 // så oftast blir det en, ibland två, och bara sällan ända upp till max.
@@ -575,7 +580,7 @@ async function visaFangst(f, n, nya, byte) {      // byte = fisken kommer från 
   if (byte) { const kn = el.querySelector('.knappar'); kn.style.pointerEvents = 'none'; setTimeout(() => { kn.style.pointerEvents = ''; }, 700); }
   passa(el, kort, el.querySelector('.fv'));
   // Bonusarna som visas på värdet, i samma ordning som de har lagts på priset: folj ger null om fisken inte har bonusen, annars det raknaPris behöver
-  const bonusar = [window.Pokalbonus, window.Lycka, window.Regnbonus].map(b => b && b.folj(el, f)).filter(Boolean); delete f.pokal;      // f.pokal är bara till animationen
+  const bonusar = [window.Pokalbonus, window.Platsbonus, window.Lycka, window.Regnbonus].map(b => b && b.folj(el, f)).filter(Boolean); delete f.pokal; delete f.vatten;      // de två är bara till animationen
   if (window.Varde) window.Varde.folj(el, f.pris);   // extra animation efter vad fisken är värd (varde.js)
   if (sagans) { await sagaInkomst(kort, el, sagans); firaSaga(el.querySelector('.fv'), sagans); }
   else {
@@ -661,7 +666,7 @@ function rakneverk(tal, fran, till, ms, mjuk = 2) {
 }
 // Räknar upp priset hopp för hopp. Pauserna mellan hoppen krymper exponentiellt, så det går fortare och fortare. Knapparna går att
 // trycka på hela tiden: funktionen som kommer tillbaka rusar till hela priset och är klar när man har hunnit läsa det.
-// bonusar = det som gör fisken mer värd, i tur och ordning (pokalbonus.js, regnbonus.js, lycka.js). Hoppen går till vad den hade varit värd utan
+// bonusar = det som gör fisken mer värd, i tur och ordning (pokalbonus.js, platsbonus.js, lycka.js, regnbonus.js). Hoppen går till vad den hade varit värd utan
 // dem, och sedan lyfter bonusarna priset resten av vägen. En bonus är { grund, antal, droppe(i), klar() }:
 //   grund      priset innan just den här bonusen      antal      hur många steg den lyfter priset i
 //   droppe(i)  ett löfte som är klart när steg i slår ner. Det första anropet startar animationen

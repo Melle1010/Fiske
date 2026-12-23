@@ -150,11 +150,11 @@ Då och då växer det fram ett område längs en strand där en viss sorts fisk
 | Kungsviken | Kunglig | röd sammet med guld och kronor |
 
 - Fisken lottas precis som vanligt. Sedan får den ibland områdets egenskap (`andel` i `SORTER`, `prototyp/kuster.js`), men bara om den är finare än den som lottades. Ett område kan alltså aldrig göra en fisk sämre. Ju finare egenskap, desto ovanligare område och desto lägre andel.
-- Var och när de kommer räknas ut ur klockan, så alla spelare ser samma och ingen server behövs. Varje sjö har en eller två platser (`SAMTIDIGT`), och på varje kommer det ett nytt område ungefär var artonde minut (`PASS`) som ligger kvar i 6 till 9 minuter. Det försvinner aldrig medan båten ligger där.
+- Var och när de kommer räknas ut ur klockan, så alla spelare ser samma och ingen server behövs. Varje sjö har en eller två platser (`SAMTIDIGT`), och på varje kommer det ett nytt område ungefär var 26:e minut (`PASS`) som ligger kvar i 6 till 9 minuter. Det försvinner aldrig medan båten ligger där.
 - Ett område räcker till 3–6 fångster för varje spelare (`FANGSTER`) och drar ihop sig mot båten för varje. Det som är uppfiskat minns i `localStorage` under `fiske-kuster`, inte i det sparade spelet.
 - På natten (`dygn.js`) mörknar områdena som allt annat, men sorterna med `lyser: true` i `SORTER` (till exempel mareld, runor och månen) syns nästan lika starkt som på dagen: [så ser alla ut på natten](kuster/pa-natten.jpg).
 - Guld- och diamantplatserna (nedan) går före: där en sådan ligger kommer inget kustområde. Växer den fram där båten redan ligger i ett område gäller båda, och knappen visar guld eller diamant.
-- Ungefär 6,5 % av kasten hamnar i ett kustområde, nästan lika många som på guld (7,4 %) (`node server/kusttest.mjs`). Speltiden med och utan: `node balans/simulera.js 100` och `KUST=0 node balans/simulera.js 100`.
+- Ungefär 4,3 % av kasten hamnar i ett kustområde, nästan lika många som på guld (5,1 %) (`node server/kusttest.mjs`). Alla områdena, även guld och diamant, är sedan 2026-12-23 en tredjedel färre än de var från början men ungefär 10 % bättre. Fiskarna därifrån är dessutom värda 5 % mer (se Områdesbonusen). Speltiden med och utan: `node balans/simulera.js 100` och `KUST=0 node balans/simulera.js 100`.
 - Melvin ser dem i dashboarden och kan lägga ut egna där.
 - Prova: skriv `Kuster.prova('frusen')` i webbläsarens konsol, så läggs ett på den närmaste stranden. Namnen på sorterna står i `SORTER`.
 
@@ -226,6 +226,17 @@ Alla fiskar som fångas medan det regnar är värda 20 % mer (`BONUS` i `prototy
 - På fångstkortet räknas priset först upp till värdet utan regn. Sedan faller fyra droppar ner i prisrutan, och varje droppe höjer lappen bredvid ordet Värd med 5 % och lyfter priset en bit, tills det står +20 %. Pengahögen följer med, så dess final kommer efter den sista droppen. Trycker man på Behåll eller Sälj innan dess får man alltid hela värdet.
 - Dashboarden visar när det regnar nästa gång, och loggen vilka fiskar som är fångade i regn.
 - Ungefär en fisk av sju fångas i regn, så i längden ger bonusen ungefär 3 % mer pengar. Räkna utan: `REGN=0 node balans/simulera.js 15`. Test: `node test/regnbonus.js`.
+
+## Områdesbonusen
+
+Alla fiskar som fångas i ett område med eget vatten är värda 5 % mer (`BONUS` i `prototyp/platsbonus.js`). Det gäller de 18 sorternas kustområden och guld- och diamantplatserna, i alla världar, alla fiskar på samma kast och en sagofisk som nappar där. Ligger båten i ett kustområde och på en guldplats samtidigt är det ändå en bonus. Bossarna får den inte.
+
+![Fyra områden, med vattnet över fisken och dropparna på väg ner i priset](platsbonus/fyra-omraden.jpg)
+
+- Den läggs på när fisken är uppe (`ge()`, anropas i `bat.js`), efter pokalerna men före Lyckopriser och regn. `f.vatten` finns bara tills fångstkortet har visats, så den sparas inte.
+- På fångstkortet är fisken blöt av områdets vatten: en våg sköljer upp över den och rinner av, den skakar till, och fem droppar faller från magen ner i prisrutan. Varje droppe höjer lappen bredvid ordet Värd med 1 % och lyfter priset en bit, tills det står +5 %. Dropparna, vågen, stänket, vattnet i rutan och lappen har områdets egna färger och mönster (`--kf`, `--kb` och de andra i `kuster.css` och världarnas `stil.css`), så en ny sort får sin egen animation av sig själv.
+- Är fisken värd mer av flera skäl spelas bonusarna upp efter varandra: pokaler, område, Lyckopriser, regn.
+- Speltiden med och utan: `node balans/simulera.js 20` och `PLATSBONUS=0 node balans/simulera.js 20`. Test: `node test/platsbonus.js`.
 
 ## Pengahögen
 
@@ -356,6 +367,7 @@ Varje boss finns i tre nivåer (`NIVAER` i `prototyp/boss.js`, `"niva": 1`, `2` 
 
 - Allt ljud görs av webbläsaren i `prototyp/ljud.js`, det finns inga ljudfiler. Nya ljud läggs där.
 - På dator är allt ljud 20 % av vad det är på telefon och surfplatta (`STYRKA`). Ett litet fönster på datorn räknas fortfarande som dator, och en iPad med mus räknas som surfplatta.
+- Ljudet när man kämpar med fisken (`drill`) är 35 % lägre än det var från början, på alla enheter. `medStyrka(0.65, …)` sänker allt i ett ljud på en gång.
 - `node test/ljud.js` provar styrkan på alla sorters enheter, och att inget ljud spelas utanför `ljud.js`.
 
 ## Liggande läge

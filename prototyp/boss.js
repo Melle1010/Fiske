@@ -29,16 +29,18 @@ const BOSSAR = {
   // langd = meter i 3D-vyn, tjock = kroppens bredd mot höjden. look = utseendet på fisken. Storlek, ursprung och värde slumpas (bossFisk i app.js)
   // omrade = där den dyker upp om inget annat sägs, fler = andra områden där den kan komma av sig själv
   // en = så presenteras den på nivå 1, 2 och 3. element = effekterna på nivå 2 och 3 (bosseffekter.js), oga = var ögat är i bilden (0–1)
+  // får saknas: dov = så mycket mörkare kroppen är under mönstret på nivå 2 (en ljus fisk blir annars nästan vit), lykta = [x, y, radie] där fisken bär på ett ljus
   storgadda: { namn: 'Storgäddan', art: 'gadda', en: ['En jättegädda', 'En glödande jättegädda', 'En brinnande jättegädda'], element: 'eld', oga: [.862, .426], omrade: 'hemsjon', fler: ['skogstjarnen', 'skargarden'], bild: 'img/boss/gadda.webp', langd: 6.6, tjock: .62, look: 'guldig' },
   jattemal: { namn: 'Jättemalen', art: 'mal', en: ['En jättemal', 'En frostig jättemal', 'En jättemal av is'], element: 'is', oga: [.9, .432], omrade: 'storsjon', fler: ['hemsjon', 'myrtjarnen'], bild: 'img/boss/mal.webp', langd: 6.8, tjock: .85, look: 'albino' },
   urstor: { namn: 'Urstören', art: 'stor', en: ['En uråldrig jättestör', 'En elektrisk jättestör', 'En jättestör full av blixtar'], element: 'blixt', oga: [.861, .416], omrade: 'langsjon', fler: ['fjallsjon', 'havet'], bild: 'img/boss/stor.webp', langd: 7, tjock: .8, look: 'silvrig' },
 };
+if (window.VARLD) window.VARLD.byt(BOSSAR, 'bossar');      // en annan värld har egna bossar (varld.js)
 for (const id in BOSSAR) BOSSAR[id].id = id;
 // varde = gånger snittet i BOSS_SNITT (app.js), ork = gånger så många drag, stor = hur stor den är i 3D-vyn och på kartan
 const NIVAER = { 1: { varde: .6, ork: 1, stor: 1 }, 2: { varde: 1, ork: 1.5, stor: 1.04 }, 3: { varde: 2, ork: 2.2, stor: 1.14 } }, UTAN = 2;
 const bildFor = (b, niva) => niva > 1 ? b.bild.replace('.webp', `-${niva}.webp`) : b.bild;
 const klass = (b, niva) => b.saga ? 'boss-saga' : niva > 1 ? `boss-${b.element} boss-n${niva}` : '';      // färgerna i boss.css
-const HEM = 'hemsjon';
+const HEM = window.VARLD ? window.VARLD.hem : 'hemsjon';
 const omradet = id => (window.OMRADEN || []).find(o => o.id === id);
 const last = id => id !== HEM && !!window.UPPLASNING && !window.UPPLASNING.upplast(id);
 const slumpOmrade = fro => { const O = Object.keys(window.BOSSPLATSER); return O[hash(fro + 'sjo') % O.length]; };      // en sagofisk har ingen egen sjö
@@ -52,8 +54,8 @@ function typ(e) {
   if (!b || (e.omrade && !omradet(e.omrade)) || !saga && (typeof niva !== 'number' || !NIVAER[niva])) return null;
   return {
     namn: b.namn, boss: b, niva, klass: ['boss', klass(b, niva)].join(' ').trim(), omrade: e.omrade, fro, bild: IKON,
-    topp: saga ? `<span><img src="${b.img}" alt="" draggable="false"></span>` : `<span class="${niva > 1 ? '' : 'look-' + b.look}"><img src="${bildFor(b, niva)}" alt="" draggable="false"></span><b class="live-niva">Nivå ${niva}</b>`,
-    text: () => `${saga ? 'En sagofisk' : b.en[niva - 1]} har kommit till ${(omradet(bossOmrade(b, { omrade: e.omrade, fro })) || { namn: 'Hemsjön' }).namn}. Åk dit och fånga den.`,
+    topp: saga ? `<span><img src="${b.img}" alt="" draggable="false"></span>` : `<span class="${niva > 1 ? '' : 'look-' + window.SPEL.lookKlass(b.look)}"><img src="${bildFor(b, niva)}" alt="" draggable="false"></span><b class="live-niva">Nivå ${niva}</b>`,
+    text: () => `${saga ? 'En sagofisk' : b.en[niva - 1]} har kommit till ${(omradet(bossOmrade(b, { omrade: e.omrade, fro })) || window.OMRADEN[0]).namn}. Åk dit och fånga den.`,
     ga: akDit,
     nyttigt: id => !tagna[id],                           // har man fångat bossen är eventet slut för den spelaren
   };
@@ -81,7 +83,7 @@ function autoSaga(t) {
 
 // ---------------- vilka bossar spelaren redan har fångat ----------------
 // Ligger för sig och inte i det sparade spelet (som platserna i platser.js), och glöms när eventet är slut.
-const NYCKEL = 'fiske-boss';
+const NYCKEL = window.VARLD ? window.VARLD.nyckel('fiske-boss') : 'fiske-boss';
 let tagna = {};
 try { const m = JSON.parse(localStorage.getItem(NYCKEL)); if (m && typeof m === 'object') tagna = m; } catch (e) {}
 function tagen() {                             // fångstkortet är stängt: bossen är fångad
@@ -409,7 +411,7 @@ const FILTER = {                               // varje filter blir [matris, til
   'hue-rotate': v => { const c = Math.cos(v * Math.PI / 180), s = Math.sin(v * Math.PI / 180), S = [[-.213, -.715, .928], [.143, .14, -.283], [-.787, .715, .072]]; return [EN.map((r, i) => r.map((x, j) => LUM[j] + c * (x - LUM[j]) + s * S[i][j])), 0]; },
 };
 function farga(px, look) {
-  const el = document.createElement('div'); el.className = 'look-' + look; el.innerHTML = '<img alt="">'; el.style.display = 'none'; document.body.appendChild(el);
+  const el = document.createElement('div'); el.className = 'look-' + window.SPEL.lookKlass(look); el.innerHTML = '<img alt="">'; el.style.display = 'none'; document.body.appendChild(el);
   const steg = [...getComputedStyle(el.firstChild).filter.matchAll(/([a-z-]+)\((-?[\d.]+)(?:deg)?\)/g)].filter(m => FILTER[m[1]]).map(m => FILTER[m[1]](+m[2])); el.remove();
   if (steg.length) for (let i = 0; i < px.length; i += 4) {
     if (!px[i + 3]) continue;

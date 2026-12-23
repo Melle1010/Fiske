@@ -81,6 +81,9 @@ const BATAR = [
     text: 'Blank mahogny och stor motor. Den finaste båten som finns.' },
 ];
 
+// en annan värld har egna saker, och den första i varje lista har man från början (varld.js)
+if (window.VARLD) { window.VARLD.byt(SPON, 'spon'); window.VARLD.byt(BETEN, 'beten'); window.VARLD.byt(BATAR, 'batar'); }
+
 const typer = { spo: SPON, bete: BETEN, bat: BATAR };
 const hitta = (typ, id) => typer[typ].find(x => x.id === id);
 const typAv = id => Object.keys(typer).find(t => hitta(t, id));
@@ -90,7 +93,7 @@ window.UTRUSTNING = { spon: SPON, beten: BETEN, batar: BATAR, hitta, typAv };
 // spön, beten och båtar: dyrare = bättre i allt, och det bästa man äger används alltid.
 const RANGORDNAT = ['spo', 'bete', 'bat'];   // allt är rangordnat: det bästa man äger används alltid
 const basta = (typ, ager) => typer[typ].filter(x => ager.includes(x.id)).sort((a, b) => b.pris - a.pris)[0] || typer[typ][0];
-const START = () => ({ ager: ['bambu', 'mask', 'traeka'], spo: 'bambu', bete: 'mask', bat: 'traeka' });
+const START = () => ({ ager: [SPON[0].id, BETEN[0].id, BATAR[0].id], spo: SPON[0].id, bete: BETEN[0].id, bat: BATAR[0].id });
 const lage = () => {
   const S = window.SPEL && window.SPEL.S;
   if (!S) return START();

@@ -38,7 +38,7 @@ const TYST = 300e3;         // servern berättar om nya platser oftare än så h
 let delat = false, hordes = 0;
 // Det spelaren har fiskat på de delade platserna. Ligger för sig, inte i det sparade spelet, så att en uppfiskad plats inte kommer
 // tillbaka när spelet startas om. tagna: id -> [fångster kvar, när platsen är slut]. vila: typ -> tid, se fangat().
-const NYCKEL = 'fiske-platser';
+const NYCKEL = window.VARLD ? window.VARLD.nyckel('fiske-platser') : 'fiske-platser';
 const minne = { tagna: {}, vila: {} };
 try { const m = JSON.parse(localStorage.getItem(NYCKEL)); for (const k of ['tagna', 'vila']) if (m && m[k] && typeof m[k] === 'object') minne[k] = m[k]; } catch (e) {}
 

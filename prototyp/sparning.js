@@ -5,9 +5,16 @@
 //   * Nya fält i S måste klara att de saknas i gamla sparade spel.
 // Melvin kan låta en spelare börja om från noll i sin dashboard (borjaOm). Då läggs det gamla spelet undan i FORE, så att det går att ta tillbaka.
 // Går det sparade spelet inte att läsa används säkerhetskopian från förra starten. Det trasiga sparas undan, inget raderas.
+//
+// Världarna (varld.js): EGET är det som är eget för varje värld. I webbläsaren ligger Nordens överst, precis som innan det fanns fler världar, och
+// de andras i varldar: { amazonas: { pengar, idx, ... } }. varld = den man är i. När spelet läses in byter de plats, så att den värld man är i alltid
+// ligger överst i S, och Norden i S.varldar.norden medan man är borta. Då behöver ingen annan fil veta om det. En äldre version av spelet ser bara Norden.
 (() => {
 const NYCKEL = 'fiske-prototyp-v1', KOPIA = NYCKEL + '-kopia', TRASIG = NYCKEL + '-trasig', FORE = NYCKEL + '-fore';
+const EGET = ['pengar', 'hink', 'undanlagda', 'idx', 'kombo', 'uid', 'totKg', 'akv', 'akvKassa', 'akvTid', 'akvTjanat', 'utr', 'spo', 'bete', 'omraden', 'pokaler', 'batPlats', 'saga', 'sagaNu', 'nasta', 'nastaHaj', 'tagna', 'torka', 'twist', 'balans', 'otur'];
 const MED = ['fiske-platser', 'fiske-kuster', 'fiske-boss'];      // det spelaren har fiskat upp på kartan ligger för sig, men hör till spelet: det börjar också om
+// samma sak i de andra världarna: fiske-platser-amazonas och så vidare (VARLD.nyckel). delar = det undanlagda spelet, som kan ha andra
+const medAlla = (delar = {}) => [...new Set([...MED, ...Object.keys(localStorage), ...Object.keys(delar)])].filter(k => MED.some(m => k === m || k.startsWith(m + '-')));
 const arObjekt = x => !!x && typeof x === 'object' && !Array.isArray(x);
 const tal = (x, std) => typeof x === 'number' && isFinite(x) ? x : std;
 
@@ -73,8 +80,42 @@ function reparera(s, kand) {
   return s;
 }
 
+// ---------- världarna ----------
+const varldAv = s => typeof s.varld === 'string' && s.varld || 'norden';
+// det sparade spelet -> S: världen id överst och de andra i varldar
+function lyftFram(s, id) {
+  if (!arObjekt(s.varldar)) { if (id === 'norden') { delete s.varld; delete s.varldar; return s; } s.varldar = {}; }
+  for (const k in s.varldar) if (!arObjekt(s.varldar[k])) delete s.varldar[k];
+  if (id === 'norden') { delete s.varld; return s; }
+  const norden = {}, egen = s.varldar[id] || {};
+  for (const k of EGET) if (k in s) { norden[k] = s[k]; delete s[k]; }
+  delete s.varldar[id]; s.varldar.norden = norden; s.varld = id;
+  return Object.assign(s, egen);
+}
+// S -> texten som sparas: Norden överst igen. Världarna man inte är i ändras aldrig, så deras text görs bara en gång (det sparas vid varje fångst)
+const farskt = new WeakMap(), textAv = x => { let t = farskt.get(x); if (t === undefined) farskt.set(x, t = JSON.stringify(x)); return t; };
+const rad = par => '{' + par.filter(([, t]) => t !== undefined).map(([k, t]) => JSON.stringify(k) + ':' + t).join(',') + '}';
+function packa(S) {
+  const id = varldAv(S), andra = arObjekt(S.varldar) ? S.varldar : {}, delat = [], eget = [];
+  if (!Object.keys(andra).length && id === 'norden') return JSON.stringify(S);
+  for (const k in S) if (k !== 'varldar') (id !== 'norden' && EGET.includes(k) ? eget : delat).push([k, JSON.stringify(S[k])]);
+  const resten = Object.entries(andra).filter(([k]) => k !== 'norden' && k !== id).map(([k, x]) => [k, textAv(x)]);
+  if (id === 'norden') return rad([...delat, ['varldar', rad(resten)]]);
+  const norden = Object.entries(andra.norden || {}).map(([k, x]) => [k, x && typeof x === 'object' ? textAv(x) : JSON.stringify(x)]);
+  return rad([...norden, ...delat, ['varldar', rad([...resten, [id, rad(eget)]])]]);
+}
+// Byter värld. info = det som indexet och leveln behöver veta om världen man lämnar (resa.js). Laddar inte om sidan, det gör den som anropar.
+function bytVarld(S, id, info) {
+  const fran = varldAv(S); if (last || id === fran) return false;
+  S.varldsinfo = { ...(arObjekt(S.varldsinfo) ? S.varldsinfo : {}), [fran]: info };
+  const s = tolka(packa(S)); s.varld = id; if (id === 'norden') delete s.varld;
+  try { const text = JSON.stringify(s); localStorage.setItem(NYCKEL, text); last = true; return true; } catch (e) { return false; }      // last: inget i den här sidan får skriva över det nu
+}
+
 let skrivet = null, last = false;   // skrivet = texten som det här fönstret senast läste eller skrev
-function ladda(start, kand) {
+let inlast = null;                 // det inlästa spelet, så att det bara tolkas en gång
+function las() {
+  if (inlast) return inlast;
   let text = null, s = null;
   try {
     text = localStorage.getItem(NYCKEL);
@@ -86,11 +127,16 @@ function ladda(start, kand) {
     }
   } catch (e) {}
   skrivet = text;
-  return reparera(Object.assign(start, s || {}), kand);
+  return inlast = { s: s || {} };
+}
+const varldNu = () => varldAv(las().s);      // varld.js frågar innan spelet har startat
+function ladda(start, kand) {
+  const { s } = las(), id = typeof window !== 'undefined' && window.VARLD ? window.VARLD.id : 'norden'; inlast = null;
+  return reparera(Object.assign(start, lyftFram(s, id)), kand);
 }
 function spara(S) {
   if (last) return;
-  const text = JSON.stringify(S);
+  const text = packa(S);
   try { localStorage.setItem(NYCKEL, text); skrivet = text; }
   catch (e) {   // fullt: spelet är viktigare än kopian
     try { localStorage.removeItem(KOPIA); localStorage.setItem(NYCKEL, text); skrivet = text; } catch (e2) {}
@@ -115,11 +161,11 @@ function byt(S, delar) {
   if (kollaAnnatFonster()) return false;
   let forra = null;
   try {
-    forra = localStorage.getItem(FORE); const nu = { [NYCKEL]: JSON.stringify(S) }; for (const k of MED) nu[k] = localStorage.getItem(k);
+    forra = localStorage.getItem(FORE); const nu = { [NYCKEL]: packa(S) }; for (const k of medAlla()) nu[k] = localStorage.getItem(k);
     localStorage.removeItem(KOPIA);      // ger plats. Den skrivs igen när spelet startar
     localStorage.setItem(FORE, JSON.stringify({ t: Date.now(), level: window.PROFIL ? window.PROFIL.level : 0, delar: nu })); localStorage.setItem(NYCKEL, delar[NYCKEL]);
   } catch (e) { try { if (forra === null) localStorage.removeItem(FORE); else localStorage.setItem(FORE, forra); } catch (e2) {} return false; }
-  for (const k of MED) try { if (typeof delar[k] === 'string') localStorage.setItem(k, delar[k]); else localStorage.removeItem(k); } catch (e) {}
+  for (const k of medAlla(delar)) try { if (typeof delar[k] === 'string') localStorage.setItem(k, delar[k]); else localStorage.removeItem(k); } catch (e) {}
   last = true; location.reload(); return true;
 }
 const undanlagt = () => { try { const f = tolka(localStorage.getItem(FORE)); return f && arObjekt(f.delar) && tolka(f.delar[NYCKEL]) ? f : null; } catch (e) { return null; } };
@@ -132,5 +178,5 @@ function taTillbaka(S) {
   return byt(S, { ...f.delar, [NYCKEL]: JSON.stringify(s) });
 }
 
-window.SPARNING = { NYCKEL, KOPIA, TRASIG, ladda, spara, reparera, tolka, laddaOm, FORE, borjaOm, taTillbaka, undanlagt, get last() { return last; } };
+window.SPARNING = { NYCKEL, KOPIA, TRASIG, ladda, spara, reparera, tolka, laddaOm, EGET, varldNu, lyftFram, packa, bytVarld, FORE, borjaOm, taTillbaka, undanlagt, get last() { return last; } };
 })();

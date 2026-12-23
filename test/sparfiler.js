@@ -26,6 +26,11 @@ const nu = {
   omraden: idn(las('omraden.js'), 'OMR'), saga: window.Saga.FISKAR.map(f => f.id),
   batstil: Object.entries(window.BATSTIL.LISTOR).flatMap(([typ, L]) => L.map(x => typ + '-' + x.id)),
 };
+// de andra världarna: från den dag en värld släpps (klar: true i varld.js) finns dess fiskar, saker och områden också i sparade spel
+for (const [, id] of las('varld.js').matchAll(/\{ id: '(\w+)'[^}]*?klar: true, fran:/g)) {
+  const D = {}, c = vm.createContext({ VARLD: { lagg: (_, x) => Object.assign(D, x) }, window: {} }); for (const f of ['arter', 'karta', 'utrustning', 'batar']) vm.runInContext(las(`varldar/${id}/${f}.js`), c);
+  nu[id] = [D.arter, D.saga, D.spon, D.beten, D.batar, D.omraden].flatMap(l => l.map(x => x.id));
+}
 
 // 1. Allt som någonsin kan finnas i ett sparat spel ska finnas kvar
 const forr = fs.existsSync(fil) ? JSON.parse(fs.readFileSync(fil, 'utf8')) : {};

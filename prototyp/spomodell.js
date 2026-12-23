@@ -4,6 +4,7 @@
 // när något här har ändrats.
 // Ett spö är en enda form och ett enda material, så det ritas i ett svep. Det byggs rakt en gång, och grafikkortet böjer det längs
 // en kurva i varje bild. Måtten är i meter: x åt höger, y uppåt och s längs spöet från knoppen till toppen.
+// De andra världarnas spön ligger i varldar/<id>/spon.js, som laddas före den här filen och får delarna härifrån (DELAR, långt ner).
 (() => {
 const LANG = 2.85;                          // spöets längd
 const PI2 = Math.PI * 2, lerp = (a, b, k) => a + (b - a) * k, klamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -20,7 +21,7 @@ const LINA = yta(0xe9ecd9, 0, .35, 9);
 // ---------- formbyggaren ----------
 // Allt är svarvat: en profil av punkter [t, radie] runt en axel. Ringar, stag, plattor och kulor är samma sak med olika profil och tvärsnitt.
 function Form() {
-  const P = [], N = [], A = [], F = [], M = [], ko = [], svarv = (...a) => { ko.push(a); };      // delarna ställs i kö och svarvas lite i taget (geo)
+  const P = [], N = [], A = [], F = [], M = [], ko = [], svarv = (...a) => { ko.push([svarva, a]); };      // delarna ställs i kö och svarvas lite i taget (geo)
   // o: var axeln börjar, d: åt vilket håll, u: ungefär åt vilket håll tvärsnittets andra led pekar. kx/ky plattar till tvärsnittet, horn > 2 gör det kantigt.
   // ank: vilken plats på spöet delen sitter fast i (utelämnas den följer varje punkt spöets böj). del: 1 = vevas, 2 = snurrar runt spolen, 3 = klinga
   function svarva(prof, y, { o = [0, 0, 0], d = [0, 0, 1], u = [0, 1, 0], kx = 1, ky = 1, horn = 2, seg = 12, ank = null, del = 0 } = {}) {
@@ -46,13 +47,44 @@ function Form() {
       for (let k = 0; k < seg; k++) { punkt(i, n0, k); punkt(i, n0, k + 1); punkt(i + 1, n1, k); punkt(i, n0, k + 1); punkt(i + 1, n1, k + 1); punkt(i + 1, n1, k); }
     }
   }
+  // ---- det som inte går att svarva: krokiga rör och tunna blad (används av de andra världarnas spön) ----
+  // rutnätet hörn för hörn: p[rad][kolumn] = [plats, normal, yta]
+  function rutnat(p, ank, del) {
+    const h = ([q, n, Y]) => { const fast = ank === null ? q[2] : ank; P.push(q[0], q[1], q[2] - fast); A.push(fast); N.push(...n); F.push(Y.f[0], Y.f[1], Y.f[2]); M.push(Y.m, Y.b, Y.t, del); };
+    for (let i = 0; i < p.length - 1; i++) for (let k = 0; k < p[0].length - 1; k++) { const a = p[i][k], b = p[i][k + 1], c = p[i + 1][k], d = p[i + 1][k + 1]; h(a); h(b); h(c); h(b); h(d); h(c); }
+  }
+  // rör genom punkterna p. r och y får vara funktioner av hur långt man har kommit (0–1), y även av varvet (0–1)
+  function roret(p, r, y, { seg = 8, ank = null, del = 0 } = {}) {
+    const n = p.length - 1, R = typeof r === 'function' ? r : () => r, Y = typeof y === 'function' ? y : () => y, rad = []; let e = null;
+    for (let i = 0; i <= n; i++) {
+      const a = p[Math.max(0, i - 1)], b = p[Math.min(n, i + 1)], t = b.map((v, c) => v - a[c]), l = Math.hypot(...t) || 1e-9, T = t.map(v => v / l), r0 = R(i / n), lut = (R(Math.min(1, (i + 1) / n)) - R(Math.max(0, (i - 1) / n))) / l;
+      if (!e) e = Math.abs(T[1]) > .9 ? [0, 0, 1] : [0, 1, 0];
+      const g = e[0] * T[0] + e[1] * T[1] + e[2] * T[2]; e = e.map((v, c) => v - g * T[c]); const le = Math.hypot(...e) || 1; e = e.map(v => v / le);
+      const f = [T[1] * e[2] - T[2] * e[1], T[2] * e[0] - T[0] * e[2], T[0] * e[1] - T[1] * e[0]], kant = i === 0 || i === n ? .4 : 1, w = Math.hypot(1, lut);
+      rad.push(Array.from({ length: seg + 1 }, (_, k) => { const v = k / seg * PI2, c = Math.cos(v), s = Math.sin(v), d = e.map((q, j) => q * c + f[j] * s); return [p[i].map((q, j) => q + d[j] * r0 * kant), d.map((q, j) => (q - T[j] * lut) / w), Y(i / n, k / seg)]; }));
+    }
+    rutnat(rad, ank, del);
+  }
+  // tunt blad: börjar i o och växer åt d, med ovansidan åt u. form(t) = halva bredden, boj = hur mycket det hänger, vik = hur mycket kanterna viks upp. y(t, q): q går från −1 till 1 tvärs över
+  function bladet(o, d, u, L, form, y, { boj = 0, vik = 0, n = 8, k = 2, ank = null, del = 0, vrid = 0 } = {}) {
+    const nm = v => { const l = Math.hypot(...v) || 1; return v.map(x => x / l); }, X = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], D = nm(d), S0 = nm(X(D, u)), U0 = X(S0, D), Y = typeof y === 'function' ? y : () => y;
+    const plats = (i, j) => { const t = i / n, q = j / k * 2 - 1, v = vrid * t, S = S0.map((x, c) => x * Math.cos(v) + U0[c] * Math.sin(v)), U = U0.map((x, c) => x * Math.cos(v) - S0[c] * Math.sin(v)), b = form(klamp(t, 0, 1)) * q, h = -boj * t * t * L + vik * Math.abs(b); return o.map((x, c) => x + D[c] * t * L * (1 - Math.abs(boj) * t * .25) + S[c] * b + U[c] * h); };
+    for (const sida of [1, -1]) {
+      const rad = []; for (let i = 0; i <= n; i++) rad.push(Array.from({ length: k + 1 }, (_, j) => {
+        const p = plats(i, j), e = 1e-3, a = plats(i + e, j), b = plats(i - e, j), f = form(i / n) < 1e-6 ? Math.min(Math.max(i, .2), n - .2) : i, c1 = plats(f, j + (j === k ? 0 : e)), c2 = plats(f, j - (j === 0 ? 0 : e)), nn = nm(X(a.map((v, c) => (v - b[c]) * 1e4), c1.map((v, c) => (v - c2[c]) * 1e4)));
+        return [p.map((v, c) => v + nn[c] * sida * 1e-4), nn.map(v => v * sida), Y(i / n, j / k * 2 - 1)];
+      }));
+      rutnat(rad, ank, del);
+    }
+  }
+  const ror = (...a) => { ko.push([roret, a]); }, blad = (...a) => { ko.push([bladet, a]); };
   const stag = (a, b, r0, r1, y, o = {}) => { const d = b.map((v, i) => v - a[i]), L = Math.hypot(...d), e = Math.min(r0, L / 3), f = Math.min(r1, L / 3); svarv([[0, 0], [e * .3, r0 * .75], [e, r0], [L - f, r1], [L - f * .3, r1 * .75], [L, 0]], y, { o: a, d, seg: 8, u: Math.abs(d[1]) > L * .9 ? [0, 0, 1] : [0, 1, 0], ...o }); };
   const ring = (c, d, R, r, y, o = {}) => { const n = o.n || 6; svarv(Array.from({ length: n + 1 }, (_, i) => [-Math.sin(i / n * PI2) * r, R + Math.cos(i / n * PI2) * r]).reverse(), y, { o: c, d, seg: o.seg || 16, u: Math.abs(d[1]) > .9 ? [0, 0, 1] : [0, 1, 0], ...o }); };
-  const klot = (c, r, y, o = {}) => svarv(Array.from({ length: 9 }, (_, i) => [-Math.cos(i / 8 * Math.PI) * r * (o.kz || 1), Math.sin(i / 8 * Math.PI) * r]), y, { o: c, ...o });
+  const klot = (c, r, y, o = {}) => { const n = o.n || 8; svarv(Array.from({ length: n + 1 }, (_, i) => [-Math.cos(i / n * Math.PI) * r * (o.kz || 1), Math.sin(i / n * Math.PI) * r]), y, { o: c, ...o }); };
   const trad = (p, r, y, o = {}) => { for (let i = 1; i < p.length; i++) { const d = p[i].map((v, c) => v - p[i - 1][c]), L = Math.hypot(...d); svarv([[-r * .25, r], [L + r * .25, r]], y, { o: p[i - 1], d, seg: 7, u: Math.abs(d[1]) > L * .9 ? [0, 0, 1] : [0, 1, 0], ...o }); } };
   // färdig form, några delar i taget så att spelet inte hackar. Hörnen läggs så att utsidan syns (koordinaterna är spegelvända jämfört med världen)
   function* geo(THREE) {
-    for (const a of ko) { svarva(...a); yield; }
+    for (const [gor, a] of ko) { gor(...a); yield; }
     const LISTOR = [[P, 3], [N, 3], [F, 3], [M, 4], [A, 1]];
     for (let i = 0; i < P.length; i += 9) {
       if (i % 9000 === 0) yield;
@@ -64,7 +96,7 @@ function Form() {
     g.setAttribute('position', B(P, 3)); g.setAttribute('normal', B(N, 3)); g.setAttribute('farg', B(F, 3)); g.setAttribute('mat', B(M, 4)); g.setAttribute('ank', B(A, 1));
     return g;
   }
-  return { svarv, stag, ring, klot, trad, geo };
+  return { svarv, stag, ring, klot, trad, ror, blad, geo };
 }
 
 // ---------- delar som flera spön har ----------
@@ -184,20 +216,56 @@ function handtag(F, { bak, fram = bak, faste: fy, metall, knopp = GUMMI, avtryck
   bit(F, [[.442, .0128 * t], [.45, .0142 * t], [.48, .014 * t], [.53, .0118 * t], [.552, .0098]], fram); krage(F, .556, .008, .0104, ring); krage(F, .563, .004, .0092, metall);
 }
 
+// ett bamburör eller vasstrå med leder. Ger ledernas platser
+function ror(F, r, gul, led, ljus) {
+  const leder = [0]; for (let s = .075, d = .15; s < LANG; s += d, d = Math.min(.235, d * 1.07)) leder.push(s); leder.push(LANG);
+  for (let i = 0; i < leder.length - 1; i++) {
+    const a = leder[i], b = leder[i + 1], l = b - a, p = [[a, r(a) * (i ? 1.02 : .9), led], [a + .0015, r(a) * 1.19, led], [a + .005, r(a) * 1.21, ljus], [a + .0085, r(a) * 1.06, ljus], [a + .011, r(a) * 1.0, gul], [a + l * .5, r(a + l * .5) * .97, gul], [b - .012, r(b) * 1.03, gul], [b, r(b) * 1.12, led]];
+    const q = i === 0 ? [[0, 0, led], [.001, r(0) * .9, led], [.004, r(0), gul], ...p.slice(5)] : p;
+    F.svarv(q, gul, { o: [0, 0, 0], seg: 12, del: 3 });
+    if (i > 2 && i % 2) { const v = i * 2.1, s = b + .004, R = r(b); F.stag([Math.cos(v) * R * .8, Math.sin(v) * R * .8, s], [Math.cos(v) * R * 1.75, Math.sin(v) * R * 1.75, s + R * 1.1], R * .34, R * .2, led, { ank: s, seg: 6 }); }     // rest av en kvist
+  }
+  return leder;
+}
+// ett spö utan rulle: linan är knuten i toppen
+function knutenlina(F, rb, trad, ogla = yta(0xe8e2cc, 0, .3)) {
+  lindning(F, rb, LANG - .035, .03, trad); lindning(F, rb, LANG - .11, .016, trad); F.ring([0, .003, LANG + .003], [1, 0, 0], .004, .0009, ogla, { ank: LANG, seg: 10 });
+  return [[0, .0035, LANG - .035], [0, .003, LANG]];
+}
+// formen på ett blad till F.blad: B = halva bredden, brett nertill och spetsigt i toppen
+const bladform = (B, bas = .6, spets = .85) => { const topp = bas / (bas + spets), m = Math.pow(topp, bas) * Math.pow(1 - topp, spets); return t => B * Math.pow(t, bas) * Math.pow(1 - t, spets) / m; };
+// ett blad, en fjäder eller en fena som sitter på spöet: v = åt vilket håll runt spöet, L = längden, lut = hur mycket det pekar framåt (− = mot handtaget), b = halva bredden mot längden
+const lov = (F, s, r, v, L, y, { lut = .8, b = .1, boj = .35, vik = .35, n = 8, k = 2, form, vrid = 0, ank = null } = {}) => { const c = Math.cos(v), z = Math.sin(v); F.blad([c * r, z * r, s], [c * .75, z * .75, lut], [-c * .6, -z * .6 + .3, .8], L, form || bladform(L * b), y, { boj, vik, n, k, vrid, ank }); };
+// en haspelrulle eller skivrulle hänger under spöet, och spöet vrids lite så att man ser den
+const under = (F, r, rest) => ({ ...r, rull: -.55, ...rest });
+// skivrulle (flugrulle, trärulle): en trumma mellan två skivor, hänger under spöet. Hela trumman vevas. hal = antal hål i skivan, tjock = skivornas tjocklek
+function skivrulle(F, s, k, { flans, nav, fot, lina = LINA, knopp, kant = flans, halyta = SVART, hal = 0, bredd = 1, tjock = 1 }) {
+  const y = -.0135 - .036 * k, a = { ank: s }, b = .0105 * k * bredd, m = q => q.map(p => p.map(v => v * k)), V = { ...a, del: 1, seg: 30 }, tj = .0024 * k * tjock;
+  F.svarv([[-.034 * k, .3], [-.03 * k, .55], [.03 * k, .55], [.036 * k, .25]].map(([t, r]) => [t, r * .011 * k]), fot, { ...a, o: [0, -.0145, s], ky: .32, seg: 10 });
+  F.stag([b + tj * 1.6, -.0135, s], [b + tj * 1.6, y, s], .0062 * k, .0068 * k, fot, { ...a, seg: 10, ky: .5 }); F.stag([-.004, -.015, s], [b + tj * 1.7, -.016, s], .0045 * k, .0045 * k, fot, { ...a, seg: 8 });      // benet på högersidan
+  F.svarv(m([[0, .012], [.003, .0115], [.0045, .008], [.0045, 0]]), nav, { ...a, o: [b + tj * 1.6, y, s], d: [1, 0, 0], seg: 18 });
+  F.svarv([[-b, .0225 * k], [-b * .3, .0238 * k], [b * .3, .0238 * k], [b, .0225 * k]], lina, { ...V, o: [0, y, s], d: [1, 0, 0] });
+  for (const x of [-1, 1]) F.svarv([[-tj * .3, .02 * k], [-tj * .3, .0305 * k], [tj * .15, .0318 * k, kant], [tj * .85, .0318 * k, kant], [tj * 1.3, .0305 * k], [tj * 1.3, .012 * k], [tj * 1.3, 0]], flans, { ...V, o: [x * b, y, s], d: [x, 0, 0] });
+  const x0 = -b - tj * 1.3; for (let i = 0; i < hal; i++) { const v = (i + .5) / hal * PI2; F.svarv([[0, .0034 * k], [.0004 * k, .003 * k], [.0004 * k, 0]], halyta, { ...V, seg: 10, o: [x0, y + Math.sin(v) * .0205 * k, s + Math.cos(v) * .0205 * k], d: [-1, 0, 0] }); }
+  F.svarv(m([[0, .0105], [.003, .0095], [.0045, .006], [.006, .0045], [.0062, 0]]), nav, { ...V, seg: 18, o: [x0, y, s], d: [-1, 0, 0] });
+  F.svarv(m([[0, .0036], [.003, .0036], [.0035, .0062], [.008, .0072], [.015, .0064], [.0175, .0035], [.018, 0]]), knopp, { ...V, seg: 12, o: [x0, y + .0215 * k, s + .0125 * k], d: [-1, 0, 0] });
+  return { y, s: 0, lina: [[0, y + .0235 * k, s + .004]], ank: s };
+}
+// punkter längs en mjuk bana genom p (till F.ror), n per sträcka
+function bana(p, n = 6) {
+  const ut = []; for (let i = 0; i < p.length - 1; i++) { const a = p[Math.max(0, i - 1)], b = p[i], c = p[i + 1], d = p[Math.min(p.length - 1, i + 2)]; for (let j = 0; j < n; j++) { const t = j / n; ut.push(b.map((v, q) => .5 * (2 * v + (c[q] - a[q]) * t + (2 * a[q] - 5 * v + 4 * c[q] - d[q]) * t * t + (3 * v - a[q] - 3 * c[q] + d[q]) * t * t * t))); } }
+  ut.push(p[p.length - 1]); return ut;
+}
+// något som slingrar sig runt spöet från s0 till s1: r(s) = avståndet från mitten, antal varv, var = var det börjar
+const varv = (s0, s1, r, antal, var0 = 0, n = Math.ceil(Math.abs(antal) * 14)) => Array.from({ length: n + 1 }, (_, i) => { const t = i / n, s = lerp(s0, s1, t), v = var0 + t * antal * PI2, q = typeof r === 'function' ? r(s) : r; return [Math.cos(v) * q, Math.sin(v) * q, s]; });
+
 // ---------- spöna ----------
 const RULLE = .365;                         // rullens plats
 const smal = (r0, r1, k = .85) => s => lerp(r0, r1, Math.pow(klamp((s - .56) / (LANG - .56), 0, 1), k));
 const BYGG = {
   // bambukäpp med snöre runt handtaget, linan knuten i toppen
   bambu(F) {
-    const leder = [0]; for (let s = .075, d = .15; s < LANG; s += d, d = Math.min(.235, d * 1.07)) leder.push(s); leder.push(LANG);
-    const rb = s => lerp(.0142, .0026, Math.pow(s / LANG, .9)), gul = yta(0xd9b168, 0, .5, 2), led = yta(0x8d6a34, 0, .3, 2), ljus = yta(0xe9cf94, 0, .4, 2);
-    for (let i = 0; i < leder.length - 1; i++) {
-      const a = leder[i], b = leder[i + 1], l = b - a, r = rb, p = [[a, r(a) * (i ? 1.02 : .9), led], [a + .0015, r(a) * 1.19, led], [a + .005, r(a) * 1.21, ljus], [a + .0085, r(a) * 1.06, ljus], [a + .011, r(a) * 1.0, gul], [a + l * .5, r(a + l * .5) * .97, gul], [b - .012, r(b) * 1.03, gul], [b, r(b) * 1.12, led]];
-      const q = i === 0 ? [[0, 0, led], [.001, r(0) * .9, led], [.004, r(0), gul], ...p.slice(5)] : p;
-      F.svarv(q, gul, { o: [0, 0, 0], seg: 12, del: 3 });
-      if (i > 2 && i % 2) { const v = i * 2.1, s = b + .004, R = r(b); F.stag([Math.cos(v) * R * .8, Math.sin(v) * R * .8, s], [Math.cos(v) * R * 1.75, Math.sin(v) * R * 1.75, s + R * 1.1], R * .34, R * .2, led, { ank: s, seg: 6 }); }     // rest av en kvist
-    }
+    const rb = s => lerp(.0142, .0026, Math.pow(s / LANG, .9)); ror(F, rb, yta(0xd9b168, 0, .5, 2), yta(0x8d6a34, 0, .3, 2), yta(0xe9cf94, 0, .4, 2));
     const R = .0166; bit(F, [[.1, .012], [.103, R], [.415, R - .0014], [.418, .011]], yta(0xb99263, 0, .12, 6));
     for (const s of [.1, .418]) lindning(F, () => R - .0012, s, .014, yta(0x7a3420, 0, .3, 5));
     lindning(F, rb, LANG - .035, .03, yta(0xa8301f, 0, .4, 5)); lindning(F, rb, LANG - .11, .016, yta(0xa8301f, 0, .4, 5));
@@ -294,6 +362,20 @@ const BYGG = {
   },
 };
 
+// ---------- de andra världarnas spön ----------
+// varldar/<id>/spon.js är laddad redan (varld.js) och har lagt in spomodeller(DELAR) → { am_spo1(F) { ... }, ... }, byggda precis som de här ovanför.
+// Egna mönster på ytorna skrivs i GLSL och registreras med DELAR.monster({ namn: kod }) → { namn: numret till yta() }. De hamnar bara i den världens
+// material, så i Norden är materialet lika litet som förut. I koden finns f (färgen), metall, b (blankhet), sjalv (sken), a (vinkeln runt spöet), s, R, N, V och uT,
+// och cell(): rundade fläckar som går ihop runt spöet.
+const EGNA = [];
+const TRA = `vec2 q=vec2(a*3.,s*7.);float n=br(q*vec2(1.6,1.)+br(q)*1.5),r=.5+.5*sin((n*7.+a*2.+br(vec2(a*2.,s*3.))*5.)*2.2);f*=.80+.30*r*r+.16*(br(vec2(a*34.,s*26.))-.5)*syns(a*34.);b*=.8+.3*r;`;      // ådrat trä
+const DELAR = {
+  LANG, RULLE, PI2, lerp, klamp, rgb, yta, bit, krage, lindning, klinga, oglor, faste, haspelrulle, multirulle, lagrulle, skivrulle, ror, knutenlina, handtag, smal, bladform, lov, under, bana, varv, TRA, RAD_S, RAD_M,
+  KORK, BURL, EVA, GUMMI, STAL, MORK, SVART, GULD, MASSING, LINA,
+  monster: o => Object.fromEntries(Object.entries(o).map(([namn, kod]) => [namn, 13 + EGNA.push(kod)])),
+};
+const VARLDENS = window.VARLD && window.VARLD.data.spomodeller, NYA = VARLDENS ? VARLDENS(DELAR) : BYGG; if (VARLDENS) Object.assign(BYGG, NYA);
+
 // ---------- materialet ----------
 const KURVA = `
 uniform vec3 uA,uB,uC,uD,uUpp;uniform float uL,uRull,uVev,uKap,uPx,uTjock;uniform vec2 uAxel;
@@ -356,7 +438,7 @@ void main(){
     float d=9.;for(int i=0;i<2;i++){float o=float(i)*3.1416+1.2,z=a-o+(br(vec2(s*26.,float(i)*9.))-.5)*2.4+(br(vec2(s*90.,float(i)*5.+2.))-.5)*.9;z=abs(mod(z+3.1416,6.2832)-3.1416);d=min(d,z);}
     float g=exp(-d*5.),k=.55+.45*pow(.5+.5*sin(uT*1.3-s*3.),6.);f=mix(f,vec3(.80,.93,1.),clamp(g*1.4,0.,1.)*k);sjalv=g*.55*k;metall*=1.-g;
   }
-  vec3 L=uSol,H=normalize(L+V),r=reflect(-V,N);float nl=max(dot(N,L),0.),nv=max(dot(N,V),0.),fr=pow(1.-nv,5.);
+/*EGNA*/  vec3 L=uSol,H=normalize(L+V),r=reflect(-V,N);float nl=max(dot(N,L),0.),nv=max(dot(N,V),0.),fr=pow(1.-nv,5.);
   vec3 dif=f*(mix(vec3(.30,.29,.24),vec3(.60,.66,.74),N.y*.5+.5)+vec3(.62,.58,.50)*nl);
   float sk=mix(6.,420.,b*b*b);vec3 blank=vec3(1.,.97,.9)*pow(max(dot(N,H),0.),sk)*mix(.03,1.9,b*b)*step(.001,nl);
   vec3 om=omgivning(r,b);om=mix(om,vec3(dot(om,vec3(.3,.5,.2)))*vec3(1.06,1.,.93),metall*.72);vec3 F0=mix(vec3(.045),f,metall),F=F0+(1.-F0)*fr*b;
@@ -364,10 +446,16 @@ void main(){
   c=c*mix(uTon,vec3(1.),.12)+f*sjalv;                  // tiden på dygnet, och det som lyser av sig självt
   gl_FragColor=vec4(c*uLjus,1.);
 }`;
+// närmaste cellen i ett ojämnt rutnät med n celler runt om: [avstånd till mitten, avstånd till nästa cells mitt, cellens slump]
+const CELL = `
+vec3 cell(vec2 p,float n){vec2 i=floor(p),g=fract(p);float d=9.,e=9.,k=0.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 o=vec2(float(x),float(y)),c=vec2(mod(i.x+o.x,n),i.y+o.y),r=o+vec2(h2(c+.5),h2(c+37.7))*.7+.15-g;float q=dot(r,r);if(q<d){e=d;d=q;k=h2(c+91.3);}else if(q<e)e=q;}return vec3(sqrt(d),sqrt(e),k);}
+vec2 runt(float a,float s,float R,vec3 P,float n,float l){return R>.024?vec2(P.y+P.x*.6,s)/l:vec2((a/6.2832+.5)*n,s/l);}      // rutnätet runt spöet, och rakt från sidan på rullen
+`;
 function material(THREE) {
   const v = () => ({ value: new THREE.Vector3() }), t = x => ({ value: x });
   const uniforms = { uA: v(), uB: v(), uC: v(), uD: v(), uUpp: { value: new THREE.Vector3(0, 1, 0) }, uL: t(LANG), uRull: t(0), uVev: t(0), uKap: t(0), uPx: t(0), uTjock: t(1), uAxel: { value: new THREE.Vector2() }, uSol: { value: new THREE.Vector3(-.42, .74, -.52).normalize() }, uT: t(0), uLjus: t(1), uTon: t([1, 1, 1]), uOrto: t(0), uBlick: v() };
-  return new THREE.ShaderMaterial({ uniforms, vertexShader: HORN, fragmentShader: PIXEL, fog: false });
+  const pixel = PIXEL.replace('/*EGNA*/', EGNA.map((kod, i) => `  ${i ? 'else ' : ''}if(typ==${14 + i}.){${kod}}\n`).join('')).replace('void main(){', EGNA.length ? CELL + 'void main(){' : 'void main(){');
+  return new THREE.ShaderMaterial({ uniforms, vertexShader: HORN, fragmentShader: pixel, fog: false });
 }
 // linan längs spöet, från rullen genom öglorna till toppen (delar uniforms med spöet)
 const linjemat = (THREE, m) => new THREE.ShaderMaterial({ uniforms: m.uniforms, transparent: true, fog: false,
@@ -381,5 +469,5 @@ function* byggSteg(THREE, id) {
   return { id, geo: g, lina: l, axel: d.ank === undefined ? null : [d.y, d.s], rull: d.rull || 0, bojning: d.bojning || 1 };
 }
 const bygg = (THREE, id) => { const s = byggSteg(THREE, id); for (;;) { const r = s.next(); if (r.done) return r.value; } };
-window.Spomodell = { LANG, RULLE, ID: Object.keys(BYGG), bygg, byggSteg, material, linjemat };
+window.Spomodell = { LANG, RULLE, ID: Object.keys(NYA), bygg, byggSteg, material, linjemat };
 })();

@@ -40,7 +40,7 @@ function celler(w, h, cell, fro, drag = 1, sned = 0, vrid = 0) {
   return { kant, nr };
 }
 function moln(w, h, cell, fro) { const s = tal(fro), F = new Float32Array(w * h).map(() => 0), nx = Math.ceil(w / cell) + 2, P = Array.from({ length: nx * (Math.ceil(h / cell) + 2) }, s); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = Math.floor(x / cell), j = Math.floor(y / cell), u = sstep(0, 1, x / cell - i), v = sstep(0, 1, y / cell - j); F[y * w + x] = lerp(lerp(P[j * nx + i], P[j * nx + i + 1], u), lerp(P[(j + 1) * nx + i], P[(j + 1) * nx + i + 1], u), v); } return F; }
-function karta(sort, w, h) {                   // w × h = bildens form, här i mindre skala
+function karta(sort, w, h, lykta) {            // w × h = bildens form, här i mindre skala. lykta = [x, y, radie] på en fisk som bär på ett ljus (0–1 av bildens bredd och höjd, radien av bredden)
   const c = document.createElement('canvas'); h = c.height = Math.round(520 * h / w); w = c.width = 520;
   const x = c.getContext('2d', { willReadFrequently: true }), n = w * h; let R = new Float32Array(n), B = moln(w, h, 46, 7), G;
   if (sort === 'eld') {
@@ -62,6 +62,7 @@ function karta(sort, w, h) {                   // w × h = bildens form, här i 
     const px = x.getImageData(0, 0, w, h).data; for (let i = 0; i < n; i++) R[i] = px[i * 4] / 255;
     G = sudda(R.slice(), w, h, 5).map(v => v * 2.2);
   }
+  if (lykta) for (let i = 0; i < n; i++) { const k = sstep(lykta[2], lykta[2] * .6, Math.hypot(i % w / w - lykta[0], (Math.floor(i / w) / h - lykta[1]) * h / w)); R[i] = Math.max(R[i] * (1 - k), k); G[i] = Math.max(G[i] * (1 - k), k); B[i] = Math.max(B[i], k); }      // hela lyktan lyser, och skenet runt den får inga sprickor
   const bild = x.createImageData(w, h); for (let i = 0; i < n; i++) { bild.data[i * 4] = R[i] * 255; bild.data[i * 4 + 1] = Math.min(255, G[i] * 255); bild.data[i * 4 + 2] = B[i] * 255; bild.data[i * 4 + 3] = 255; }
   x.putImageData(bild, 0, 0); return c;
 }
@@ -244,11 +245,11 @@ function bygg(THREE, h, u, boss) {
   function stall(b, n, m) {
     niva = n; sort = b.element; E = ELEMENT[sort] || ELEMENT.eld; form = null;      // sagofiskarna (saga.js) har inget element
     const pa_ = n > 1;
-    f1.set(...E.f1); f2.set(...E.f2); u.uTon.value.set(...(E.ton[n] || [1, 1, 1])); u.uTyp.value = E.typ; u.uNiva.value = 0;
+    f1.set(...E.f1); f2.set(...E.f2); u.uTon.value.set(...(E.ton[n] || [1, 1, 1]).map(x => n === 2 ? x * (b.dov || 1) : x)); u.uTyp.value = E.typ; u.uNiva.value = 0;
     for (const o of [flamma, tagg, ...ogon]) o.visible = false; slackAllt();
     if (!m || !pa_) return;
     form = { rygg: m.rygg, langd: b.langd };
-    if (u.uKarta.value !== h.prick) u.uKarta.value.dispose(); u.uKarta.value = new THREE.CanvasTexture(karta(sort, m.w, m.h)); u.uKarta.value.anisotropy = 4;
+    if (u.uKarta.value !== h.prick) u.uKarta.value.dispose(); u.uKarta.value = new THREE.CanvasTexture(karta(sort, m.w, m.h, b.lykta)); u.uKarta.value.anisotropy = 4;
     u.uNiva.value = n; u.uTonad.value = n === 3 ? 1 : .78; u.uMangd.value = n === 3 ? 1 : .8;
     if (n === 3) {
       tagg.geometry.dispose(); tagg.geometry = taggar(THREE, m.rygg, b.langd, sort); tagg.visible = true;

@@ -9,8 +9,8 @@ const kr = n => Math.round(n).toLocaleString('sv-SE') + ' kr';
 // bilder på sakerna
 function bildFor(typ, s) {
   if (typ === 'bat') { const egen = BS && window.utrustning.bat().id === s.id && BS.min(); return `<img src="${egen ? egen.bild.src : s.bild}" alt="" class="sak-bat">`; }      // båten man har visas som man har gjort den (batstil.js)
-  if (typ === 'spo') return `<img src="img/spon/${s.id}.webp" alt="" width="400" height="400" loading="lazy" class="sak-spo">`;   // samma modell som i 3D-vyn (spon/bilder.cjs)
-  return `<img src="img/beten/${s.id}.webp" alt="" width="330" height="220" loading="lazy" class="sak-bete">`;      // tas av butik/bilder.cjs
+  if (typ === 'spo') return `<img src="${window.VARLD.bild('spon/' + s.id + '.webp')}" alt="" width="400" height="400" loading="lazy" class="sak-spo">`;   // samma modell som i 3D-vyn (spon/bilder.cjs)
+  return `<img src="${window.VARLD.bild('beten/' + s.id + '.webp')}" alt="" width="330" height="220" loading="lazy" class="sak-bete">`;      // tas av butik/bilder.cjs
 }
 // staplarna: det mörkgröna är det man har nu, det ljusa hur mycket bättre det blir. Logaritmisk skala från den sämsta till den bästa
 // saken i butiken, så att varje steg syns ungefär lika mycket (inga siffror: de är dolda, Melvin)

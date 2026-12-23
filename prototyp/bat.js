@@ -8,7 +8,7 @@ const ctx = cv.getContext('2d');
 // Världskartan: img/karta.png (vit = vatten, svart = land), ritad av karta/rita_karta.py.
 // 1 pixel i kartan = VE världsenheter. Kartan blir ett avståndsfält (avstånd till stranden, + i vatten, - på land).
 const VE = 20;
-const START = { x: 700 * 10, y: 1560 * 10 };   // mitt i Hemsjön
+const VARLD = window.VARLD, START = VARLD.data.start || { x: 700 * 10, y: 1560 * 10 };   // mitt i Hemsjön
 const BARR = 40 * VE;        // barriären (bojlinjen) ute till havs ligger så här långt in från kartans kant
 const BOJ_AVST = 520;        // avstånd mellan bojarna
 const KANT = 150;            // båtens avstånd till stranden (växer med båten)
@@ -32,6 +32,28 @@ let zoom = 1;   // kameran zoomar in mot båten när man fiskar, så att gubben,
 const VS = `attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}`;
 // Allt brus kommer ur bilder som går att lägga kant i kant, med mindre kopior för håll (mipmaps): en läsning i stället för tiotals, och inget flimmer.
 // Marken ritas av koden i land.js, som läggs in här nedan (window.LAND). Träden, vassen och stenarna, och alla skuggor, ritas av kartnatur.js.
+// Vraken i Korallhavet (varldar/vrak.js) ligger i vattnet: då blir färgerna, vågorna, ljusnätet och kölvattnet ovanför dem samma som på botten runt om. De har en bild med det
+// som är under vattnet till vänster och det som sticker upp till höger. uVr = mitten och halva bredden och höjden (0 = syns inte), uVrA = riktningen och mitten på bilden, uVrB = halva
+// bredden och höjden på bilden, och om den är vriden ett kvarts varv där. Finns inte i de andra världarna
+const VRAK = VARLD.data.vrak && [`#ifdef VRAK
+uniform vec4 uVr[3],uVrA[3],uVrB[3];uniform sampler2D uVrT;vec4 vrU,vrO;float vrG,vrS,vrK;
+void vraket(vec2 p,vec2 n){vrU=vrO=vec4(0.);vrG=vrS=vrK=0.;
+ for(int i=0;i<3;i++){vec4 q=uVr[i],a=uVrA[i],b=uVrB[i];if(q.z<=0.)continue;vec2 d=p-q.xy,s=uSkd*1.3;d=vec2(a.x*d.x+a.y*d.y,a.x*d.y-a.y*d.x);s=vec2(a.x*s.x+a.y*s.y,a.x*s.y-a.y*s.x);
+  vrG=max(vrG,1.-smoothstep(.30,1.22,length(d/q.zw*vec2(.96,.74))+(noise(p*.0052)-.5)*.55+(noise(p*.017)-.5)*.16));      // de ligger på ett grund
+  vec2 u=d/q.zw,v=(d+n*11.)/q.zw,w=(d-s)/q.zw;float e=smoothstep(1.,.97,max(abs(u.x),abs(u.y)));if(e<=0.)continue;if(b.z>.5){u=vec2(-u.y,u.x);v=vec2(-v.y,v.x);w=vec2(-w.y,w.x);}
+  vrU=texture2D(uVrT,clamp(v,-1.,1.)*b.xy+a.zw);u=clamp(u,-1.,1.)*b.xy+a.zw+vec2(.5,0.);vrO=texture2D(uVrT,u);vrK=max(texture2D(uVrT,u,2.5).a,texture2D(uVrT,u,3.5).a);vrS=texture2D(uVrT,clamp(w,-1.,1.)*b.xy+a.zw+vec2(.5,0.),1.).a;vrU*=e;vrO*=e;vrK*=e;vrS*=e;}      // e: i bildens kant är det tomt, men där blir skärpan fel på grafikkortet
+ vrO*=smoothstep(130.,270.,length(p-uBoat.xy));}      // det som sticker upp sjunker undan när båten åker över det
+#endif
+`, `
+ #ifdef VRAK
+ vraket(p,n.xy);V.g*=1.-.84*vrG;REV*=1.-.70*vrG;
+ #endif`, `
+ #ifdef VRAK
+ if(vrU.a>0.){float s=1.-.35*sh,w1=noise((p+n.xy*14.)*.045+vec2(uT*.12,uT*.07))-noise((p+n.xy*14.)*.0617-vec2(uT*.09,-uT*.11)),cb=clamp(.018/uS,.02,.3),l=clamp(1.-abs(w1)/(cb*2.2),0.,1.);c=c*(1.-vrU.a*s)+(vrU.rgb*(.90+.22*sol)+vrU.a*vec3(.55,1.,.95)*l*l*.13*sol)*s;}      // och ljusnätet dansar över dem
+ #endif`, `
+ #ifdef VRAK
+ if(vrK+vrS>0.){c*=1.-.42*vrS*sol*(1.-vrO.a);float sk=smoothstep(.02,.30,vrK)*(1.-smoothstep(.45,.95,vrK))*(1.-vrO.a);c=mix(c,vec3(.95,.98,.98)*(.72+.28*sol),clamp(sk*smoothstep(.42,.75,noise(p*.05+vec2(uT*.30,-uT*.22))*.6+noise(p*.11-uT*.25)*.4),0.,1.)*.50);c=c*(1.-vrO.a)+vrO.rgb*(.66+.44*sol);}      // skuggan på vattnet, skummet runt det som sticker upp, och själva vraket
+ #endif`] || '';
 const FS = `#ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #define NOGA highp
@@ -39,6 +61,7 @@ precision highp float;
 precision mediump float;
 #define NOGA mediump
 #endif
+${window.Vaxter.natur ? '#define VARLD' : ''}
 uniform vec2 uRes,uCtr,uCam,uKS;uniform float uS,uT,uTrN,uNatt;uniform vec3 uTon,uLyft,uGlans;uniform vec4 uTr[${SPAR_N}];uniform vec4 uTrB,uBoat;uniform sampler2D uN,uTer,uVat,uNy,uMark,uForm;uniform NOGA sampler2D uD;
 ${window.KartNatur.LJUSKOD}
 // avstånd till stranden (världsenheter), lagrat i två kanaler (16 bitar, se laddaAvstand). Många telefoner läser texturer med
@@ -89,21 +112,32 @@ vec2 vagor(vec2 p,float v,bool iSpar){
  if(lod>0.)g+=D*cos(dot(q,D)*.13+t*2.4)*.0364*lod*a+brusL(p*.07+vec2(-t*.25,t*.16)).xy*.0245*lod;
  if(iSpar){float e=max(1.5,.8/uS),h=wake(p);g+=vec2(wake(p+vec2(e,0.))-h,wake(p+vec2(0.,e))-h)/e;}
  return g;}
-// vattnet: vågor och byar som rör sig, himlen och solen som speglas, och botten med solens ljusnät där det är grunt. e = avståndet till land
+${VRAK && VRAK[0]}// vattnet: vågor och byar som rör sig, himlen och solen som speglas, och botten med solens ljusnät där det är grunt. e = avståndet till land
 vec3 vattenFarg(vec2 p,float e,vec3 F,vec4 k){
  vec3 V=vat(p),v=normalize(vec3((uCam-p)*uS,1250.)),sun=vec3(-.421,-.521,.742);     // blicken räknas i skärmpixlar, så att glittret ser likadant ut vid alla zoomnivåer
  bool iSpar=uTrN>0.&&p.x>uTrB.x&&p.y>uTrB.y&&p.x<uTrB.z&&p.y<uTrB.w;
  float vind=smoothstep(.36,.64,form(p*.0001+vec2(uT*.0011,uT*.00064)).b),sol=(1.-k.g*.85)*(1.-k.a);
  vec3 n=normalize(vec3(-vagor(p,vind,iSpar)*4.2*mix(.3,1.,smoothstep(0.,140.,e))*(1.+V.b*.5),1.));
- vec3 djup=nyans(p),grunt=djup*1.25+vec3(.17,.30,.24),c=mix(grunt,djup,pow(clamp(V.g*1.25,0.,1.),.65));
- float sh=smoothstep(0.,.28,V.g);
+ #ifdef VARLD
+ vattenMiljo();float sikt=.06+.44*gKlar;                                                         // hur djupt man ser ner i vattnet, och bottens färg, är olika i de andra världarna
+ #else
+ const vec3 GRUNT=vec3(.17,.30,.24),BOTTEN=vec3(.80,.72,.52),GENOM=vec3(.62,.86,.84),DY=vec3(.30,.24,.12);const float sikt=.28;
+ #endif${VRAK && VRAK[1]}
+ vec3 djup=nyans(p),grunt=djup*1.25+GRUNT,c=mix(grunt,djup,pow(clamp(V.g*1.25,0.,1.),.65));
+ float sh=smoothstep(0.,sikt,V.g);
  if(sh<1.){                                                                                    // botten syns bara på grunt vatten
   vec2 rp=p+n.xy*14.;float c1=noise(rp*.045+vec2(uT*.12,uT*.07)),c2=noise(rp*.0617-vec2(uT*.09,-uT*.11));
   // ljusnätet på botten: medelvärdet av pow(1.-abs(c1-c2),12.) över en pixel, så att de tunna strecken inte flimrar på håll
   float cb=clamp(.018/uS,.02,.3);vec2 c3=c1-c2+vec2(cb,-cb),c4=1.-min(abs(c3),1.),c5=c4*c4;c5*=c5;c4*=c5*c5*c5;c3=sign(c3)*(1.-c4);
-  vec3 bo=vec3(.80,.72,.52)*(.60+.75*mix(mark(rp*.000488),mark(mat2(.6,-.8,.8,.6)*rp*.00131),.35).b)+(c3.x-c3.y)/(26.*cb)*.45*sol;
-  bo=mix(bo,vec3(.30,.24,.12),ter(p).b*.75);bo=mix(bo,bo*grunt*1.7,.4);
-  c=mix(bo*vec3(.62,.86,.84),c,sh);}
+  vec3 bo=BOTTEN*(.60+.75*mix(mark(rp*.000488),mark(mat2(.6,-.8,.8,.6)*rp*.00131),.35).b)+(c3.x-c3.y)/(26.*cb)*.45*sol;
+  bo=mix(bo,DY,ter(p).b*.75);bo=mix(bo,bo*grunt*1.7,.4);
+  #ifdef VARLD
+  if(REV>0.){                                                                                  // korallrevet, eller sjögräset: fläckar på botten, som tunnas ut mot stranden och ner i djupet
+   vec3 r1=form(p*.00062+.3),r2=form(mat2(.8,.6,-.6,.8)*p*.0021);float rv=r1.b*.62+r2.b*.38+(mark(rp*.0011).g-.5)*.30;
+   float re=smoothstep(.63-.22*REV,.72-.22*REV,rv)*smoothstep(26.,90.,e)*(.35+.60*REV),kn=mark(rp*.0021+.2).b;vec3 kf=mix(KORALL1,KORALL2,smoothstep(.44,.58,r2.r*.6+r1.g*.4+(kn-.5)*.2))*(.45+1.1*kn);
+   bo=mix(bo*(1.-.25*smoothstep(.12,.0,abs(rv-.645+.22*REV))*REV),kf*(.72+.28*sol),re);}
+  #endif
+  c=mix(bo*GENOM,c,sh);}${VRAK && VRAK[2]}
  c*=(.62+.55*max(dot(n,sun),0.))*(.9+.22*F.b+.08*(vind-.5))*(1.-.30*smoothstep(.06,.4,V.r));      // mörkare mellan vassens strån
  vec3 r=reflect(-v,n),sky=mix(vec3(.86,.93,.98),vec3(.36,.60,.90),clamp(r.z*1.3-.2,0.,1.));
  sky=mix(sky,vec3(1.),smoothstep(.5,.75,form(r.xy/max(r.z,.2)*.15+uT*.0006).b)*.55);
@@ -113,7 +147,7 @@ vec3 vattenFarg(vec2 p,float e,vec3 F,vec4 k){
  if(w>0.){w*=smoothstep(.15,.75,w*.6+(noise(p*.07+vec2(uT*.3,0.))*.5+noise(p*.16)*.25+.12)*.8);c=mix(c,vec3(.94,.97,1.)*(.72+.28*sol),clamp(w,0.,1.)*.9);}
  // små vågor som slår in mot stranden
  if(e<40.){float b=smoothstep(16.,0.,e)*(.40+.6*brusLangt(p,.11,uT*.35))+smoothstep(40.,24.,e)*smoothstep(10.,24.,e)*.35*brusLangt(p,.2,-uT*.3);
-  c=mix(c,vec3(.95,.97,.97)*(.72+.28*sol),clamp(b,0.,1.)*.70);}
+  c=mix(c,vec3(.95,.97,.97)*(.72+.28*sol),clamp(b,0.,1.)*.70);}${VRAK && VRAK[3]}
  return c;}
 // vattnets ton: tiden på dygnet som för marken (slut i kartnatur.js), men med klarare färger
 vec3 vattenTon(vec3 c,vec2 nb,vec2 q){
@@ -122,6 +156,9 @@ vec3 vattenTon(vec3 c,vec2 nb,vec2 q){
 void main(){
  vec2 fc=gl_FragCoord.xy,r=vec2(fc.x-uCtr.x,uCtr.y-fc.y)/uS,p=uCam+r,q=fc/uRes-.5,nb=p-uBoat.xy;
  vec3 F=form(p*.000488);vec4 k=ljuskarta(r);
+ #ifdef VARLD
+ miljo(p+(F.rg-.5)*900.);
+ #endif
  // strandlinjen är ojämn i naturen: uddar och små vikar på någon meter (bara i bilden, inte i krockarna). Vågorna sköljer upp och ner över den
  float e=sdf(p);
  if(abs(e)<170.)e+=(F.b-.5)*34.+(form(p*.0021).b-.5)*20.+(noise(p*.02+vec2(uT*.35,0.))-.5)*6.+(noise(p*.03+uT*.08)-.5)*7.;
@@ -137,7 +174,7 @@ const KARTBILD = {};          // bilderna till shadern, sparas så att de kan l�
 function startaGL() {
   prog = null;
   const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; };
-  const v = sh(gl.VERTEX_SHADER, VS), fr = sh(gl.FRAGMENT_SHADER, FS), pr = gl.createProgram();
+  const v = sh(gl.VERTEX_SHADER, VS), fr = sh(gl.FRAGMENT_SHADER, (VRAK && gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS) > 8 ? '#define VRAK\n' : '') + FS), pr = gl.createProgram();
   gl.attachShader(pr, v); gl.attachShader(pr, fr);
   gl.linkProgram(pr);
   if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) { if (!gl.isContextLost()) console.error(gl.getShaderInfoLog(v), gl.getShaderInfoLog(fr), gl.getProgramInfoLog(pr)); return; }
@@ -146,7 +183,7 @@ function startaGL() {
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   const a = gl.getAttribLocation(prog, 'a'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0); hela = { buf: b, a };
   if (window.Kuster) window.Kuster.glom();
-  for (const n of ['uRes', 'uCtr', 'uCam', 'uKS', 'uS', 'uT', 'uTr', 'uTrN', 'uTrB', 'uBoat', 'uNatt', 'uTon', 'uLyft', 'uGlans', 'uD', 'uTer', 'uVat', 'uNy', 'uMark', 'uForm', 'uSk', 'uSkM', 'uSkd', 'uSolR', 'uSolF', 'uHimF']) U[n] = gl.getUniformLocation(prog, n);
+  for (const n of ['uRes', 'uCtr', 'uCam', 'uKS', 'uS', 'uT', 'uTr', 'uTrN', 'uTrB', 'uBoat', 'uNatt', 'uTon', 'uLyft', 'uGlans', 'uD', 'uTer', 'uVat', 'uNy', 'uMark', 'uForm', 'uSk', 'uSkM', 'uSkd', 'uSolR', 'uSolF', 'uHimF', 'uMiljo', ...VRAK ? ['uVr', 'uVrA', 'uVrB', 'uVrT'] : []]) U[n] = gl.getUniformLocation(prog, n);
   window.KartNatur.starta(gl); gl.useProgram(prog); gl.uniform1i(U.uMark, 7); gl.uniform1i(U.uForm, 8);
   // 256×256 slumptal till bruset (upprepas, interpoleras i shadern för full precision)
   const N = 256, M = N - 1, r = new Uint8Array(N * N);
@@ -177,7 +214,12 @@ function startaGL() {
     if (im.complete && im.naturalWidth) lagg(); else im.addEventListener('load', lagg);
     if (ny) im.src = src;
   };
-  bildTex(2, 'uTer', 'img/terrang.png'); bildTex(3, 'uVat', 'img/vatten.png'); bildTex(4, 'uNy', 'img/nyans.png');
+  bildTex(2, 'uTer', VARLD.bild('terrang.png')); bildTex(3, 'uVat', VARLD.bild('vatten.png')); bildTex(4, 'uNy', VARLD.bild('nyans.png'));
+  if (window.Vaxter.natur) {                       // texturenhet 6: vilken miljö det är var, och hur klart vattnet är (vaxter.js)
+    const t = gl.createTexture(), lagg = (px, w, h) => { if (gl.isContextLost()) return; gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, px); };
+    lagg(new Uint8Array([0, 0, 0, 128]), 1, 1); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    gl.uniform1i(U.uMiljo, 6); window.Vaxter.bild(lagg);
+  }
   laddaAvstand();
 }
 // Kartans pixlar ger en kantig strandlinje. Bilden (inte krockarna) får därför ett utjämnat avståndsfält: två svep med
@@ -265,7 +307,7 @@ if (gl) {
   gl0.addEventListener('webglcontextlost', e => { e.preventDefault(); prog = null; });
   gl0.addEventListener('webglcontextrestored', startaGL);
 }
-KARTA.src = 'img/karta.png';
+KARTA.src = VARLD.bild('karta.png');
 // avstånd till stranden i (x, y), interpolerat
 function strand(x, y) {
   if (!D) return 1e4;
@@ -310,9 +352,11 @@ function ritaVatten(t) {
   gl.uniform1f(U.uTrN, spar.length);
   if (i) { gl.uniform4fv(U.uTr, trData); gl.uniform4f(U.uTrB, x0 - 250, y0 - 250, x1 + 250, y1 + 250); }
   gl.uniform4f(U.uBoat, bat.x, bat.y, bat.h, Math.min(1, bat.v / VMAX));
+  if (U.uVr) for (const m of window.MARKEN || []) if (m.vatten) m.vatten(gl, U, v);      // vraken
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   // kustområdena och guld- och diamantplatserna läggs ovanpå vattnet med egna små program (kuster.js, kustfarg.js), och vassen och träden ovanpå dem
   if (window.Kuster && D) window.Kuster.ritaVatten(gl, { ...v, res: [v.w, v.h], varld: [KW * VE, KH * VE] });
+  if (D) for (const m of window.MARKEN || []) if (m.mark) m.mark(gl, v, [KW * VE, KH * VE]);      // det i MARKEN som ligger på marken under träden (vulkanen, varldar/vrak.js)
   X.rita(v);
 }
 
@@ -338,13 +382,15 @@ const GUBBE = {
   siktar: [230, 145, 170, 50], kastar: [280, 110, 45, 50], vantar: [285, 120, 45, 50], drillar: [270, 170, 50, 50],
   'fangst-utan-fisk': [115, 100, 45, 50], 'fangst-hander': [115, 100, 45, 50],
 };
+// i de andra världarna har den första båten en paddel, och gubben sitter vänd framåt (rita_gubbe.py C paddla0|paddla|paddla2)
+if (window.VARLD && !window.VARLD.hemma) Object.assign(GUBBE, { paddla0: [150, 170, 50, 60], paddla: [150, 170, 50, 60], paddla2: [150, 170, 50, 60] });
 const GBILD = {};
 for (const k in GUBBE) GBILD[k] = bild('img/gubbe/' + k + '.webp');
 // spöet är en egen bild som ligger mellan gubben och hans händer (<läge>-over.webp), så att det syns vilket spö man har. Bilderna tas av
 // samma modell som i 3D-vyn (spon/bilder.cjs) och laddas när de behövs. Andra spelares spön vet vi inte, de får ett vanligt haspelspö.
 const HANDER = {}, SPOBILD = {}, MED_SPO = ['siktar', 'kastar', 'vantar', 'drillar'];
 for (const k of MED_SPO) HANDER[k] = bild('img/gubbe/' + k + '-over.webp');
-const spoBild = (id, k) => SPOBILD[id + k] || (SPOBILD[id + k] = bild('img/gubbe/spo/' + id + '-' + k + '.webp'));
+const spoBild = (id, k) => SPOBILD[id + k] || (SPOBILD[id + k] = bild(VARLD.bild('gubbe/spo/' + id + '-' + k + '.webp')));
 const mittSpo = () => window.utrustning ? window.utrustning.spo().id : 'bambu';
 const spoBilder = () => MED_SPO.map(k => spoBild(mittSpo(), k));
 spoBilder(); if (window.utrustning) window.utrustning.vidAndring(spoBilder);      // laddas direkt, så att de finns när man kastar
@@ -362,7 +408,8 @@ function gubbBild(k) {
 const STAR = { siktar: 1, kastar: 1, drillar: 1, fangst: 1 };
 // var gubben sitter i båten (cm från båtens mitt) och åt vilket håll han tittar
 const ROD_POS = { x: -3, y: 0, r: Math.PI };       // ror: tittar mot aktern, årtullarna hamnar vid båtens årtullar
-const motorPos = b => ({ x: 70 - b.mitt, y: 0, r: 0 });   // motorbåt: sitter vid motorn i aktern och tittar framåt
+const motorPos = b => b.styr ? { x: b.styr[0], y: b.styr[1], r: 0 } : { x: 70 - b.mitt, y: 0, r: 0 };   // motorbåt: sitter vid motorn i aktern och tittar framåt, eller vid ratten (styr, i de andra världarna)
+const akPos = b => b.motor ? motorPos(b) : b.paddel ? { x: -9, y: 0, r: 0 } : ROD_POS;      // där han sitter medan båten åker
 const FISK_POS = { x: -9, y: 0, r: Math.PI / 2 };  // fiskar: sitter på mittoften och tittar åt styrbord (eller babord, se kasta())
 const TOPP = { siktar: [-160, 82], kastar: [228, 26], vantar: [234, 44], drillar: [168, 70] };   // spötoppen i gubbens cm
 const FLOTE = [300, 58];                            // där flötet landar (gubbens cm)
@@ -395,7 +442,10 @@ const API = () => window.Fiske;
 let kortOppet = false;
 // fiskeplatsen där båten ligger (platser.js): vanlig, guld, diamant eller ett kustområde (kuster.js). Syns på Kasta-knappen
 // eller en boss som har kommit på besök (boss.js)
-const platsHar = () => window.Boss && window.Boss.vid(bat.x, bat.y) || (window.Platser ? window.Platser.vid(bat.x, bat.y) : null);
+const platsHar = () => {
+  const boss = window.Boss && window.Boss.vid(bat.x, bat.y), p = boss || (window.Platser ? window.Platser.vid(bat.x, bat.y) : null), T = window.TWIST;
+  return !boss && T && T.plats ? T.plats(p, bat.x, bat.y) : p;      // världens eget påhitt kan göra platsen bättre (varldar/<id>/twist.js)
+};
 function nappVantan() {
   const F = API(), u = F ? F.utrustning() : {};
   return F ? F.vantetid(u.spo, u.bete, fiske.plats) : slump(2.5, 7);
@@ -582,12 +632,13 @@ function ritaMedSkugga(im, x, y, b, h, oskarpa, alfa, so, egen) {
   ritaTonad(im, x, y, b, h, egen);
 }
 function ritaGubbe(t, f, bn, fiskPos, egen) {
-  const motor = bn.motor, g = f.fas === 'ror' ? (motor ? motorPos(bn) : ROD_POS) : fiskPos;
+  if (f.fas === 'ror' && bn.inne) return;           // båtar med styrhytt (inne, i de andra världarna): han står inne vid ratten medan båten åker
+  const motor = bn.motor, g = f.fas === 'ror' ? akPos(bn) : fiskPos;
   ctx.save();
   ctx.translate(g.x * CM, g.y * CM); ctx.rotate(g.r);
   const so = STAR[f.fas] ? 9 : 5;                      // står han kastar han längre skugga
   let k = f.fas;
-  if (k === 'ror') k = motor ? 'sitter' : ['ror0', 'ror', 'ror2', 'ror'][Math.floor((f.rodd % 1) * 4)];
+  if (k === 'ror') k = motor ? 'sitter' : (bn.paddel ? ['paddla0', 'paddla', 'paddla2', 'paddla'] : ['ror0', 'ror', 'ror2', 'ror'])[Math.floor((f.rodd % 1) * 4)];
   if (k === 'napp') k = 'vantar';
   if (k === 'haj') k = 'sitter';
   if (k === 'boss') k = 'drillar';
@@ -709,7 +760,7 @@ function ritaBat(t, plats = bat, f = fiske, b = batNu(), fiskPos = FISK_POS, sti
   const ror = f.fas === 'ror' && b.ror && batIm(b, stil, true);
   const im = ror && ror.complete && ror.naturalWidth ? ror : batIm(b, stil);
   if (!im.complete || !im.naturalWidth) return;
-  const BL = b.lang * CM, BH = 200 * CM, BOX = b.mitt * CM;
+  const BL = b.lang * CM, BH = (b.bred || 200) * CM, BOX = b.mitt * CM;
   ctx.save();
   ctx.translate(plats.x, plats.y);
   ctx.rotate(plats.h + Math.sin(t * 1.9) * .018);
@@ -826,6 +877,8 @@ function ritaOverlay(t) {
   // bojarna och bommarna först, så att nattens hinna (dygn.js) hamnar på dem men inte på det som ska lysa eller synas tydligt
   if (window.Kuster) window.Kuster.rita(ctx, t, false);      // det som rör sig i kustområdena
   if (window.LIV) window.LIV.under(ctx, t, window.__bat);      // svanarna (liv.js)
+  for (const m of window.MARKEN || []) if (m.under) m.under(ctx, t, window.__bat);      // vattenfall, vrak och vulkan (varldar/fall.js och vrak.js)
+  if (window.TWIST && window.TWIST.under) window.TWIST.under(ctx, t, window.__bat);      // det i världens eget påhitt som ska bli mörkt på natten (varldar/<id>/twist.js)
   ritaBojar(t);
   if (window.batRita) window.batRita(ctx, t);   // spärrar mellan områdena (omraden.js)
   const natt = window.DYGN && window.DYGN.hinna;
@@ -849,6 +902,9 @@ function ritaOverlay(t) {
     }
   }
   ctx.globalAlpha = 1;
+  if (window.RESA) window.RESA.rita(ctx, t);      // bryggan och skeppet till de andra världarna (resa.js)
+  for (const m of window.MARKEN || []) if (m.rita) m.rita(ctx, t, window.__bat);
+  if (window.TWIST && window.TWIST.rita) window.TWIST.rita(ctx, t, window.__bat);      // och det som lyser eller ska synas tydligt på natten
   ritaVag(t);
   if (window.Boss) window.Boss.rita(ctx, t);     // en boss: skuggan i vattnet (boss.js)
   if (window.Online) window.Online.rita(ctx, t);   // andra spelares båtar (online.js)
@@ -856,6 +912,8 @@ function ritaOverlay(t) {
   if (fiske.fas === 'kastar' || fiske.fas === 'vantar' || fiske.fas === 'napp' || fiske.fas === 'drillar') ritaLinaOchFlote(t);
   if (fiske.fas === 'upp') ritaSiluett(t);
   if (fiske.fas === 'haj') window.Haj.rita2D(ctx, fiske.t, gubbeTillVarld, t);
+  for (const m of window.MARKEN || []) if (m.over) m.over(ctx, t, window.__bat);
+  if (window.TWIST && window.TWIST.over) window.TWIST.over(ctx, t, window.__bat);      // och det som är ovanför båten
   if (window.LIV) window.LIV.over(ctx, t, window.__bat);      // måsarna och molnens skuggor
   if (window.VADER) window.VADER.rita(ctx, t, window.__bat);      // regnet
   if (window.BATSTIL) window.BATSTIL.ritaLjus(ctx, t);   // lyktor och ljusslingor på båtarna när det är mörkt
@@ -972,7 +1030,7 @@ cv.addEventListener('pointerup', () => {
   if (ner.annan && !hall) { ner = null; return; }
   // både efter ett kort tryck och när man hållit inne: båten åker till punkten där fingret släpptes
   // (ett kort tryck på skylten vid en bom går till bommen, se omraden.js)
-  const U = window.UPPLASNING, p = !hall && U && U.skyltMal && U.skyltMal(ner.sx, ner.sy) || tillVarld(ner.sx, ner.sy);
+  const U = window.UPPLASNING, p = !hall && U && U.skyltMal && U.skyltMal(ner.sx, ner.sy) || !hall && window.RESA && window.RESA.tryckt(tillVarld(ner.sx, ner.sy).x, tillVarld(ner.sx, ner.sy).y) || tillVarld(ner.sx, ner.sy);
   hall = null;
   if (strand(p.x, p.y) > 0) splash.push({ x: p.x, y: p.y, t: 0, a: Math.random() * 6.28 });
   planera(p); vagT = performance.now() / 1000;
@@ -1026,7 +1084,7 @@ function akTill(x, y) {
 function klar() {
   return ritadVid >= 0 && !!(window.UPPLASNING && window.UPPLASNING.sparrar.length) && [...Object.values(KARTBILD), ...window.KartNatur.bilder, ...Object.values(GBILD), ...Object.values(HANDER), ...spoBilder(), batIm(batNu(), minStil())].every(i => i.complete);
 }
-window.__bat = { get klar() { return klar(); }, ritaBat, gubbBild, flytta, akTill, ritaNu: n => { if (n !== ritadVid) ritaNu(n); }, bakomKort, bat, kam, fiske, kasta, kastSida, hugg, slutaFiska, avbrytVanta: () => { zoomKvar = 0; }, vantaOm: () => { if (zoomKvar > 0) zoomKvar = ZOOM_VANTA; }, get zoom() { return zoom; }, get zoomKvar() { return zoomKvar; }, fiskPos: FISK_POS, CM, batNu, VE, get terrBild() { const im = KARTBILD['img/terrang.png']; return im && im.complete && im.naturalWidth ? im : null; }, salt: (x, y) => window.saltVid ? window.saltVid(x, y) : 0, get kortOppet() { return kortOppet; }, strand, fritt, get bojar() { return bojar; }, get spar() { return spar; }, set spar(v) { spar = v; }, get mal() { return mal; }, get vag() { return vag; }, get kastarSnart() { return kastaSen; }, planera, steg: (dt, t) => uppdatera(dt, t), get hall() { return hall; }, get splash() { return splash.length; }, gl: !!prog };
+window.__bat = { start: START, akPos, get klar() { return klar(); }, ritaBat, gubbBild, flytta, akTill, ritaNu: n => { if (n !== ritadVid) ritaNu(n); }, bakomKort, bat, kam, fiske, kasta, kastSida, hugg, slutaFiska, avbrytVanta: () => { zoomKvar = 0; }, vantaOm: () => { if (zoomKvar > 0) zoomKvar = ZOOM_VANTA; }, get zoom() { return zoom; }, get zoomKvar() { return zoomKvar; }, fiskPos: FISK_POS, CM, batNu, VE, get terrBild() { const im = KARTBILD[VARLD.bild('terrang.png')]; return im && im.complete && im.naturalWidth ? im : null; }, salt: (x, y) => window.saltVid ? window.saltVid(x, y) : 0, get kortOppet() { return kortOppet; }, strand, fritt, get bojar() { return bojar; }, get spar() { return spar; }, set spar(v) { spar = v; }, get mal() { return mal; }, get vag() { return vag; }, get kastarSnart() { return kastaSen; }, planera, steg: (dt, t) => uppdatera(dt, t), get hall() { return hall; }, get splash() { return splash.length; }, gl: !!prog };
 // för omraden.js (spärrarna mellan områdena)
 Object.defineProperties(window.__bat, { skala: { get: () => S }, W: { get: () => W }, H: { get: () => H }, CY: { get: () => CY }, vkant: { get: () => VK }, redo: { get: () => !!D }, varld: { get: () => [KW * VE, KH * VE] }, tillVarld: { value: tillVarld } });
 })();

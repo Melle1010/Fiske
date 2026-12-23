@@ -18,7 +18,7 @@ assert.strictEqual(LIVE.tolka(null).length, 0);
 
 // 2. Rea och tur gäller från start till slut, och bara då
 const spara = { pengar: 3500 }, bat = UTRUSTNING.hitta('bat', 'plast'), spo = UTRUSTNING.hitta('spo', 'glasfiber');
-window.SPEL = { S: spara, spara() {}, ritaPengar() {} };
+window.SPEL = { lookKlass: l => l, S: spara, spara() {}, ritaPengar() {} };
 LIVE.schema = { event: [{ typ: 'batrea', start: '2026-12-27T18:00', timmar: 2, procent: 20 }, { typ: 'extratur', start: '2026-12-27T19:00', timmar: 2, procent: 50 }] };
 const kl = t => LIVE.uppdatera(Date.parse('2026-12-27T' + t)), utanBoss = () => LIVE.aktiva.filter(e => !e.typ.boss);      // en boss kan vara framme av sig själv
 kl('17:59:59'); assert.deepStrictEqual([utrustning.pris(bat), LIVE.tur()], [4000, 1]);

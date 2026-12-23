@@ -9,3 +9,4 @@ window.BOSSPLATSER = {
   skargarden: '223,124 240,121 252,102 248,103 219,126 268,88 216,129 227,124',
   havet: '292,69 294,129 287,104 291,142 291,168 290,116 290,155 286,180 279,76 294,93',
 };
+if (window.VARLD && window.VARLD.data.bossplatser) window.BOSSPLATSER = window.VARLD.data.bossplatser;      // en annan värld (varld.js)

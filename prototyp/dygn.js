@@ -81,6 +81,7 @@ const TIDER = {
   skymning: 'gos gars braxen sutare karp asp vimma faren oring backroding roding kanadaroding regnbage lax sik sikloja nors sill skarpsill majfisk staksill ansjovis sardin torsk vitling kummel lyrtorsk sej kolmule glyskolja halleflundra habrand havsabborre sankt_persfisk',
   dag: 'abborre gadda mort loja sarv ruda silverruda id farna stam bjorkna elritsa sandkrypare harr storspigg smaspigg tangspigg makrill taggmakrill tonfisk hornfisk berggylta stensnultra skarsnultra grassnultra blagylta multe tobis tobiskung kolja knot rodknot rodspatta bergskadda rodtunga lerskadda sandskadda sandstubb lerstubb svart_smorbult svartmunnad_smorbult sjustralig_smorbult tejstefisk tangsnalla storre_havsnal mindre_havsnal stenbit sjokock klumpfisk brugd',
 };
+if (window.VARLD) window.VARLD.byt(TIDER, 'tider');
 const ARTTID = {}; for (const t in TIDER) for (const id of TIDER[t].split(' ')) ARTTID[id] = t;
 const MITT = Array.from({ length: 120 }, (_, i) => klockslag((i + .5) / 120 * MINUTER)), snitt = f => MITT.reduce((s, h) => s + f(h), 0) / MITT.length;
 const MM = snitt(morkerVid), SM = snitt(skymningVid);

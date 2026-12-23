@@ -76,7 +76,7 @@ Har man fångat alla arter som finns i en sjö får man sjöns pokal, och varje 
 - En art räknas var man än fångade den. Gamla sparade spel får därför sina pokaler direkt, utan firande.
 - Det syns bara på fyra ställen: fliken **Troféer** i Index, en rad när man får en ny art, firandet när sjön blir klar, och sjöns namn i guld när man åker in i den.
 - Pokalerna sparas i `S.pokaler` och försvinner aldrig, inte ens om en sjö får fler arter senare.
-- Pokalerna är riktiga 3D-modeller (`prototyp/pokal3d.js`) och går att ställa var som helst i en 3D-vy med `Pokal3D.bygg()`. Fisken formas av artens vanliga bild. Bilderna i `prototyp/img/pokal/` ritas av `node prototyp/verktyg/rita_pokaler.js`.
+- Pokalerna är riktiga 3D-modeller (`prototyp/pokal3d.js`) och går att ställa var som helst i en 3D-vy med `Pokal3D.bygg()`. Fisken formas av artens vanliga bild. Bilderna i `prototyp/img/pokal/` ritas av `node prototyp/verktyg/rita_pokaler.js` (en annan värld: med världens id efter).
 - Test: `node test/samlingar.js`. Speltiden utan bonusen: `POKAL=0 node balans/simulera.js 30`.
 
 ## Priset hoppar uppåt
@@ -210,7 +210,7 @@ Vädret räknas ut från samma klocka som dag och natt (`prototyp/vader.js`), s�
 - **Regn från dashboarden:** eventet Regn på sidan Event, för alla eller för en spelare, så länge man väljer. Det börjar synas efter några sekunder och slutar mjukt. Bonusen gäller precis som i en vanlig skur.
 - **Prova direkt:** `VADER.prova = { regn: 1 }` eller `{ norr: 1 }` i konsolen (norrsken behöver också `DYGN.prova = 0`), och `null` för vanligt väder igen. Test: `node test/vader.js`.
 - **Fåglarna på kartan** (`prototyp/liv.js`) är 3D-modeller fotograferade rakt uppifrån i varje läge av varje rörelse. Varje fågel har en plats, en riktning och en fart och styr sig själv. Svanfamiljer simmar runt med ungarna på rad, dyker med huvudet, putsar sig, flaxar och sover på natten, och den ena föräldern burrar upp sig när båten kommer nära. Svanflockar springer på vattnet, lyfter, flyger i plog och landar någon annanstans. Måsar kretsar, ligger på vattnet och följer efter båten. De är sällsynta med flit, så att de inte stör: ungefär en sjättedel av tiden syns det någon fågel. Hur ofta de kommer står i `OFTA` i `liv.js`. De är inte i vägen för båten och går inte att trycka på. Där finns också skuggor av moln.
-- **Ändra en fågel:** modellerna och rörelserna finns i `faglar/rita_faglar.py` (Blender). Den gör `prototyp/img/faglar.webp` och `prototyp/fagelark.js`. Test: `node test/liv.js`.
+- **Ändra en fågel:** modellerna och rörelserna finns i `faglar/rita_faglar.py` (Blender). Den gör `prototyp/img/faglar.webp` och `prototyp/fagelark.js`. De andra världarna har egna fåglar (kanadagäss, myskankor och aror, flamingor och ibisar, tärnor och fregattfåglar): `python3 faglar/rita_faglar.py varld=afrika`. Test: `node test/liv.js`.
 
 ## Regnbonusen
 

@@ -50,6 +50,10 @@ Flaggan med id `regnbage` är Norrlandsflaggan. Den ersatte en regnbågsflagga 2
 
 Ser en båt eller sak annorlunda ut än förut: höj numret i `LAGER` i `batstil.js`, så att telefonerna ritar om sina sparade bilder, och kör `node prototyp/verktyg/rita_bottbatar.js`.
 
+## De andra världarna
+
+Utseendet följer med när man åker till en annan värld. Allt i listorna fungerar på alla båtar där också: var sakerna står bestäms av `plats` i `prototyp/varldar/<värld>/batar.js` (se `bat/LASMIG.md`). En ny trofé eller pryl behöver alltså också provas på några av dem, helst på de låga (`na_bat4`, `ko_bat2`) och på dem med tak.
+
 ## Bottarna
 
-Alla bottar har ett eget utseende, och inget är likt ett annat. De står i `server/src/bottstil.js`: en rad för varje bott, och tio (`x1` till `x10`) som bottarna från dashboarden får var sin av. Bilderna är ritade i förväg (`img/batstil/fardiga/`), så att telefonerna slipper göra det. De har bara saker som en spelare hade hunnit få med samma båt (`TIM`). Efter en ändring där: `node prototyp/verktyg/rita_bottbatar.js`, lägg ut spelet och sedan servern.
+Alla bottar har ett eget utseende, och inget är likt ett annat. De står i `server/src/bottstil.js`: en rad för varje bott, och tio (`x1` till `x10`) som bottarna från dashboarden får var sin av. Bilderna är ritade i förväg (`img/batstil/fardiga/`, och `img/varldar/<id>/batstil/fardiga/` i de andra världarna), så att telefonerna slipper göra det. De har bara saker som en spelare hade hunnit få med samma båt (`TIM`). De andra världarnas bottar har redan klarat Norden, så de får ha allt därifrån. Efter en ändring där: `node prototyp/verktyg/rita_bottbatar.js` och samma sak med varje världs id efter, lägg ut spelet och sedan servern.

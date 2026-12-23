@@ -20,8 +20,8 @@ const oppnaSjoar = () => (window.OMRADEN || []).filter(o => !window.UPPLASNING |
 
 function gor() {
   if (R.vilar(S(), Date.now()) || R.nej(S(), hjalp)) return null;
-  const H = R.handlare(S()), upp = R.uppgang(H), lista = S().hink.filter(f => R.tar(f, hjalp)), val = R.valj(lista, hjalp, H.niva), { tagna } = val, bort = new Set(tagna.map(f => f.uid)), fore = S().hink, summa = tagna.reduce((s, f) => s + f.pris, 0), perMinut = F.PER_MINUT(window.PROFIL ? window.PROFIL.level : 1);
-  const x = R.fisk(tagna, val, R.utbud(oppnaSjoar(), SP, T, F.niva), hjalp, lattare() * R.NIVAER[H.niva].finare, sp => !!S().idx[sp]?.orig?.kunglig), ny = F.skapaFisk(x.sp, x.storlek, x.look, x.orig);
+  const H = R.handlare(S()), upp = R.uppgang(H), lista = S().hink.filter(f => R.tar(f, hjalp)), val = R.valj(lista, hjalp, H.niva), { tagna } = val, bort = new Set(tagna.map(f => f.uid)), fore = S().hink, summa = tagna.reduce((s, f) => s + f.pris, 0), perMinut = F.PER_MINUT(window.PROFIL ? window.PROFIL.varldslevel : 1);
+  const x = R.fisk(tagna, val, R.utbud(oppnaSjoar(), SP, T, F.niva, window.OVANLIG), hjalp, lattare() * R.NIVAER[H.niva].finare, sp => !!S().idx[sp]?.orig?.kunglig), ny = F.skapaFisk(x.sp, x.storlek, x.look, x.orig);
   ny.pris = x.pris; ny.omrade = x.omrade; ny.byte = 1;
   S().hink = [ny, ...fore.filter(f => !bort.has(f.uid))]; S().bytesTid = Date.now(); S().bytesVila = R.vila(summa, perMinut); H.poang += R.poang(R.vila(summa * R.farskt(tagna), perMinut));
   const nya = F.registrera(ny, 'byte');      // sparar också spelet

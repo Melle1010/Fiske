@@ -23,6 +23,7 @@ Båt-fliken (`prototyp/bat.js`) använder `prototyp/img/gubbe/*.webp` (2 px/cm):
 ror0/ror/ror2 (årtagets tre lägen, när båten åker), sitter, siktar, kastar, vantar, drillar,
 fangst-utan-fisk + fangst-hander (en slumpad art ritas mellan dem).
 Extra states för rodden ritas med `python3 rita_gubbe.py C ror0` och `C ror2`; `LAGER=1 ... C fangst` ger fångstens lager.
+I de andra världarna har den första båten en paddel: paddla0, paddla och paddla2 (`python3 rita_gubbe.py C paddla`).
 Båten utan åror: `UTAN_AROR=1 python3 bat/rita_varianter.py A` -> `prototyp/img/bat-ror.png`.
 
 ## Spöet är en egen bild (2026-12-22)

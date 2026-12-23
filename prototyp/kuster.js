@@ -37,6 +37,13 @@ const SORTER = {
   mytisk:    { namn: 'Trollvirveln',   grupp: 'orig', ger: ['mytisk'],    andel: .07, vikt: 2, hem: [], farg: [.46, .16, .8], lyser: true },
   kunglig:   { namn: 'Kungsviken',     grupp: 'orig', ger: ['kunglig'],   andel: .05, vikt: 1, hem: [], farg: [.66, .05, .1], lyser: true },
 };
+SORTER.stormfodd.blixt = true;      // blixten() lyser upp vattnet då och då
+// I en annan värld heter några av varianterna något annat, och då heter och ser stränderna annorlunda ut också (kuster i världens varianter.js):
+//   { frusen: { namn, farg, lyser, hem: [områden], vatten: 'shadern' (också hjalp och land, se kustfarg.js), ritas(ctx, q, t, K), blixt } }
+// ritas = det som rör sig i vattnet, K = hjälpfunktionerna VERKTYG här nere. Kasta-knappens färger ligger i världens stil.css: [data-varld=amazonas] .plats-frusen.
+// Grupp, vad den ger, chansen och hur ofta den kommer är alltid Nordens.
+const EGNA = window.VARLD && window.VARLD.data.kuster || {}; for (const id in EGNA) Object.assign(SORTER[id], EGNA[id]);
+if (window.VARLD && !window.VARLD.hemma) for (const id in SORTER) if (!(EGNA[id] || {}).hem) SORTER[id].hem = [];
 for (const id in SORTER) SORTER[id].ljus = SORTER[id].lyser ? .75 : .25;      // hur mycket av nattens mörker som inte tar
 // guld- och diamantplatserna (platser.js) lyser starkast av allt på kartan
 const SKATTER = { guld: { lyser: true, ljus: .75, farg: [.98, .53, 0] }, diamant: { lyser: true, ljus: .75, farg: [.50, .84, .96] } }, UT = { ...SORTER, ...SKATTER };
@@ -46,6 +53,8 @@ const FANGSTER = [3, 6];       // så många fångster räcker ett område till
 const PASS = 1060;             // ungefär var artonde minut kommer ett nytt på varje ställe i SAMTIDIGT, vid en slumpad tid
 const LIV = [360, 540];        // så länge ligger det kvar (s)
 const SAMTIDIGT = { hemsjon: 1, skogstjarnen: 1, storsjon: 2, myrtjarnen: 1, langsjon: 2, fjallsjon: 1, skargarden: 1, havet: 2 };   // hur många som kan finnas samtidigt i området
+if (window.VARLD && window.VARLD.data.omraden) window.VARLD.data.samtidigt = window.VARLD.data.samtidigt || Object.fromEntries(window.VARLD.data.omraden.map(o => [o.id, o.kuster || 1]));
+if (window.VARLD) window.VARLD.byt(SAMTIDIGT, 'samtidigt');
 const FULL = .5;               // med en fångst kvar är området så här stor del av hela sträckan
 
 const klamp = (x, a, b) => Math.max(a, Math.min(b, x)), sstep = (a, b, x) => { const t = klamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -56,7 +65,7 @@ function slump(...tal) {
 }
 
 // ---------------- var, när och vilken sort ----------------
-const OMR = Object.keys(SAMTIDIGT), PLATSER = OMR.flatMap((o, i) => Array.from({ length: SAMTIDIGT[o] }, (_, n) => ({ o, nr: i * 10 + n + 1 })));
+const OMR = Object.keys(SAMTIDIGT), PLATSER = OMR.flatMap((o, i) => Array.from({ length: (window.KUSTDATA[o] || []).length ? SAMTIDIGT[o] : 0 }, (_, n) => ({ o, nr: i * 10 + n + 1 })));
 function valjSort(o, r) {
   const v = Object.entries(SORTER).map(([id, x]) => [id, x.vikt * (x.hem.includes(o) ? 3 : 1)]); r *= v.reduce((s, x) => s + x[1], 0);
   for (const [id, n] of v) if ((r -= n) <= 0) return id; return v[0][0];
@@ -113,9 +122,9 @@ const halva = q => q.S.halv * q.del;
 
 // ---------------- områdena som finns just nu ----------------
 const nu = [];                   // { id, sort, S, kvar, max, till, t, syn (0–1), del (hur stor del av sträckan), c (mitten), borta }
-const NYCKEL = 'fiske-kuster';   // det spelaren har fiskat upp ligger för sig, inte i det sparade spelet
+const NYCKEL = window.VARLD ? window.VARLD.nyckel('fiske-kuster') : 'fiske-kuster';   // det spelaren har fiskat upp ligger för sig, inte i det sparade spelet
 let tagna = {}; try { const m = JSON.parse(localStorage.getItem(NYCKEL)); if (m && typeof m === 'object' && !Array.isArray(m)) for (const id in m) if (Array.isArray(m[id])) tagna[id] = m[id]; } catch (e) {}
-const last = o => o !== 'hemsjon' && !!window.UPPLASNING && !window.UPPLASNING.upplast(o);
+const HEM = window.VARLD ? window.VARLD.hem : 'hemsjon', last = o => o !== HEM && !!window.UPPLASNING && !window.UPPLASNING.upplast(o);
 const storlek = q => FULL + (1 - FULL) * (q.kvar - 1) / (q.max - 1 || 1);
 let koll = 0, lagda = [];        // lagda = Melvins egna, utlagda från dashboarden
 const egen = x => String(x.id)[0] === 'm', samma = (a, b) => a.o === b.o && a.str === b.str;
@@ -185,7 +194,7 @@ function ritaVatten(gl, v) {
   for (const q of allaSyns()) {
     if (!synligt(q, B)) continue;
     if (!ritat) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); ritat = true; }
-    const vaxt = mjuk(q), bl = q.sort === 'stormfodd' && blixten(v.t);
+    const vaxt = mjuk(q), bl = UT[q.sort].blixt && blixten(v.t);
     window.KustFarg.rita(gl, v, { sort: q.sort, ljus: UT[q.sort].ljus, nat: nat(gl, q.S), fro: q.fro, mitt: punkt(q.S, q.c - halva(q) * .52, BRED * .5).slice(0, 2), bred: (q.bred || BRED) * (.35 + .65 * vaxt), halva: halva(q) * (.3 + .7 * vaxt), c: q.c, syn: vaxt * tat(q), blixt: q.mangd ?? (bl ? bl.kraft : 0) });
   }
   if (ritat) gl.disable(gl.BLEND);
@@ -313,9 +322,10 @@ RITA.guld = RITA.diamant = (ctx, q, t) => {
   ctx.globalAlpha = a * .5; for (let i = 0; i < 2 + q.mangd; i++) { const [x, y, h] = simmar(q, i + 231, t, 90, 170 * D, 400 * D); fisk(ctx, x, y, h, 138 - i * 12, t * .9 + i, farg); }
   ctx.globalAlpha = a * .85; ctx.fillStyle = ljus; for (let i = 0; i < 2 + 3 * q.mangd; i++) { const p = stund(q, i + 240, t, 2.4 + i % 3 * .7, 90 * D, 430 * D); stjarna(ctx, p.x, p.y, (34 + 12 * (i % 3)) * Math.sin(p.u * 3.14)); }
 };
+const VERKTYG = { norden: RITA, fisk, simmar, stund, sken, stjarna, punkt, halva, bukt, slump, sstep, blixten, morker: () => window.DYGN ? window.DYGN.morker : 0, BRED };      // till andra världars egna områden
 // ritas på vattnet i båtvyn, före båtarna (bat.js): först de som mörknar på natten, sedan de som lyser
 function rita(ctx, t, lyser) {
-  const B = window.__bat; for (const q of allaSyns()) { if (!!UT[q.sort].lyser !== lyser || !synligt(q, B)) continue; ctx.save(); ctx.globalAlpha = mjuk(q) ** 2 * tat(q); RITA[q.sort](ctx, q, t); ctx.restore(); }
+  const B = window.__bat; for (const q of allaSyns()) { if (!!UT[q.sort].lyser !== lyser || !synligt(q, B)) continue; ctx.save(); ctx.globalAlpha = mjuk(q) ** 2 * tat(q); (UT[q.sort].ritas || RITA[q.sort])(ctx, q, t, VERKTYG); ctx.restore(); }
 }
 // i webbläsarens konsol: Kuster.prova('frusen') lägger ett område på den närmaste stranden, helt nytt varje gång
 function prova(sort, antal = 6) {

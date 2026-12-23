@@ -15,6 +15,8 @@ const RAD = 280, NARA = 75;               // meter: så långt bort finns träd,
 const klamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + (b - a) * k;
 const sstep = (a, b, x) => { const t = klamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const { hash, brus } = window.Vaxter;       // slumpen, och var träden står: samma skog som på kartan (vaxter.js)
+const VN = window.Vaxter.natur, X = window.Vaxter;      // de andra världarnas natur (varldar/<id>/natur.js), null i Norden
+const DEF = VN ? { VARLD: 1 } : {};
 
 // ---------------- koden som delas av allt i naturen ----------------
 // dis(): luften mellan ögat och det man ser, blåare och ljusare ju längre bort. Allt ljus räknas som riktigt ljus och blir färg med en rot sist.
@@ -109,7 +111,7 @@ uniform vec3 uKam;uniform float uDis;attribute vec3 color,sort;varying vec3 vW,v
 const MARK_F = `
 uniform sampler2D uMark;varying vec3 vW,vN,vC,vS;varying vec2 vD;
 #ifdef FILM
-uniform sampler2D uGras,uSkog,uGrus,uBerg;
+uniform sampler2D uGras,uSkog,uGrus,uBerg;uniform float uFin;
 #endif
 ${GEMENSAM}${SKUGGA}
 void main(){
@@ -123,6 +125,12 @@ void main(){
  vec3 gr=mix(texture2D(uGras,p*.62).rgb,texture2D(uGras,p.yx*.171).rgb,.4),sk=mix(texture2D(uSkog,p*.62).rgb,texture2D(uSkog,p.yx*.171).rgb,.4),gu=mix(texture2D(uGrus,p*.62).rgb,texture2D(uGrus,p.yx*.23).rgb,.25),be=mix(texture2D(uBerg,p*.31+p.yx*.05+vW.y*.2).rgb,texture2D(uBerg,p*.07).rgb,.5);
  float hg=dot(gu,vec3(.33));c=mix(gr*1.12,sk,smoothstep(.2,.6,vS.z+(v-.5)*.6));
  c=mix(c,be*1.2,berg);c=mix(c,gu*.92,smoothstep(.35,.65,grus+(hg-.5)*.5));c*=mix(vec3(1.),vC/max(dot(vC,vec3(.333)),.05)*.8+.2,.35)*(.75+.5*v);
+ #ifdef VARLD
+ // i de andra världarna bestämmer världens färger, och bilderna ger bara gräset, sanden och stenen sin yta
+ float yt=mix(mix(dot(gr,vec3(.333))*3.97,dot(sk,vec3(.333))*4.25,smoothstep(.2,.6,vS.z+(v-.5)*.6)),dot(be,vec3(.333))*2.52,berg);
+ yt=mix(yt,mix(1.,hg*1.96,uFin),smoothstep(.35,.65,grus+(hg-.5)*.5*uFin));c=vC*yt*(.80+.4*v)*mix(vec3(1.),c/max(dot(c,vec3(.333)),.03),.03+.19*smoothstep(-.02,.05,vC.g-vC.r));
+ c*=1.-.24*smoothstep(.28,.48,1.-vC.b/max(vC.r,.05))*smoothstep(.20,.50,dot(vC,vec3(.333)));  // ljus varm jord bränner annars ut i solen och blir citrongul
+ #endif
  c=mix(c,vC,smoothstep(.80,.90,min(vC.r,vC.b)));                             // snö
  #else
  vec3 a=texture2D(uMark,p*.55).rgb,b=texture2D(uMark,p.yx*.077).rgb;vec3 w=vec3(1.-max(berg,grus),grus,berg);
@@ -186,6 +194,9 @@ const VATTEN = `varying vec3 vW;uniform sampler2D uSpegel,uVag,uDjup;uniform vec
 #ifdef FILM
 uniform sampler2D uGrus;
 #endif
+#ifdef VARLD
+uniform vec3 uAbs,uBotten,uKor1,uKor2;uniform float uRev,uFin;      // hur vattnet släpper igenom ljus, bottens färg och korallerna på den (N.vattenVid)
+#endif
 ${GEMENSAM}${SKUGGA}
 void main(){
  vec2 p=vW.xz;float dist=length(uKam-vW);
@@ -211,8 +222,22 @@ void main(){
  float dr=.006+.016*smoothstep(4.,90.,dist);sp=sp*.4+texture2D(uSpegel,clamp(su+sd*1.25+vec2(0.,dr),.002,.998)).rgb*.3+texture2D(uSpegel,clamp(su+sd*.75-vec2(0.,dr),.002,.998)).rgb*.3;
  // ljuset som går ner i vattnet: botten med solkatter där det är grunt, och vattnets egen färg på djupet
  float sk=skugga(vW,.0006),D=dj*4.;vec3 rf=refract(-v,n,.75);float ner=max(-rf.y,.35);vec2 bp=p+rf.xz/ner*D;float D2=texture2D(uDjup,bp/uVarld).r*4.,vag=D2/ner+D2*.8;
- vec3 bo=texture2D(uGrus,bp*.42).rgb;bo*=bo*vec3(.95,.86,.62);vec2 kp=bp*.19;float k1=texture2D(uVag,kp+uT*.017).b,k2=texture2D(uVag,kp.yx*1.13-uT*.013).b,ka=pow(max(1.-abs(k1-k2)*3.2,0.),7.)*exp(-D2*1.1);
- vec3 T=exp(-vag*vec3(.95,.62,.92)),in1=uSolF*(.6+ka*1.7)*sk+uHimF,dj2=uDjupF*uDjupF*vec3(.34,.42,.34)+vec3(.004,.010,.008);
+ vec3 bo=texture2D(uGrus,bp*.42).rgb;
+ #ifdef VARLD
+ bo=vec3(mix(1.,dot(bo,vec3(.65)),uFin))*uBotten;float dy1=texture2D(uVag,bp*.031).b*.6+texture2D(uVag,bp.yx*.093+.4).b*.4;
+ if(uRev>0.){vec2 kn=texture2D(uVag,bp*.33).rg;float re=smoothstep(.60-.18*uRev,.64-.16*uRev,dy1+(kn.x-.5)*.22)*smoothstep(.5,1.3,D2);bo=mix(bo,mix(uKor1,uKor2,smoothstep(.42,.6,texture2D(uVag,bp*.11+.2).b))*(.45+1.1*kn.y),re);}
+ bo*=bo*.95;
+ #else
+ bo*=bo*vec3(.95,.86,.62);
+ #endif
+ vec2 kp=bp*.19;float k1=texture2D(uVag,kp+uT*.017).b,k2=texture2D(uVag,kp.yx*1.13-uT*.013).b,ka=pow(max(1.-abs(k1-k2)*3.2,0.),7.)*exp(-D2*1.1);
+ 
+ #ifdef VARLD
+ vec3 abs1=uAbs;const vec3 spr=vec3(.46,.42,.36);
+ #else
+ const vec3 abs1=vec3(.95,.62,.92),spr=vec3(.34,.42,.34);
+ #endif
+ vec3 T=exp(-vag*abs1),in1=uSolF*(.6+ka*1.7)*sk+uHimF,dj2=uDjupF*uDjupF*spr+vec3(.004,.010,.008);
  vec3 kr=(bo*T*in1*.55+dj2*(1.-T)*(uSolF*(.35+.45*max(dot(n,uSol),0.))*mix(.55,1.,sk)+uHimF*.9))*(1.-fr);
  vec3 kf=pow(uKust.rgb,vec3(1.3));kr=mix(kr,(kr*.35+kf*(uSolF*.27*mix(.55,1.,sk)+uHimF*.40)*(.75+ka*.9))*(1.-fr),ku);
  vec3 c=sqrt(kr+sp*sp*mix(vec3(1.),kf,ku*.85)*clamp(fr*1.12+.01,0.,1.));
@@ -224,7 +249,14 @@ void main(){
  c=sqrt(c*c+uSolF*sk*fritt*min(pow(s2,2200.)*14.+pow(s,700.)*1.1+pow(s,60.)*.045,7.)*mix(1.,.55,smoothstep(.35,.05,uSol.y)));
  #else
  // vattnets egen färg: mörkt och klart ute på djupet, brunt och ljusare där det är grunt
- vec3 kropp=mix(vec3(.40,.37,.26),mix(uDjupF*.62+vec3(.04,.05,.03),uDjupF*.50+vec3(.0,.012,.02),smoothstep(.1,.8,dj)),smoothstep(.0,.30,dj));
+ #ifdef VARLD
+ // så mycket av botten som syns igenom, färgat av vattnet. Reven är mörkare fläckar på den
+ float D=dj*4.;vec3 T=exp(-D*1.9*uAbs),bo=uBotten;if(uRev>0.){float dy1=texture2D(uVag,p*.031).b*.6+texture2D(uVag,p.yx*.093+.4).b*.4;bo=mix(bo,(uKor1+uKor2)*.5,smoothstep(.58-.18*uRev,.66-.16*uRev,dy1)*smoothstep(.5,1.3,D));}
+ vec3 kropp=mix(mix(uDjupF*.62+vec3(.04,.05,.03),uDjupF*.50+vec3(.0,.012,.02),smoothstep(.1,.8,dj)),bo*.80,T);
+ #else
+ const vec3 grund=vec3(.40,.37,.26);const float dj0=.30;
+ vec3 kropp=mix(grund,mix(uDjupF*.62+vec3(.04,.05,.03),uDjupF*.50+vec3(.0,.012,.02),smoothstep(.1,.8,dj)),smoothstep(.0,dj0,dj));
+ #endif
  kropp=mix(kropp,uKust.rgb*1.3,ku);kropp*=(.66+.42*max(dot(n,uSol),0.)+g.y*.5)*uTon;
  vec3 c=mix(kropp,sp,clamp(fr*1.25+.035,0.,.95));
  vec3 r=reflect(-v,n);float s=max(dot(r,uSol),0.);c+=uSolV*(pow(s,900.)*2.6+pow(s,90.)*.14);
@@ -262,11 +294,15 @@ vec3 batFilm(vec3 farg,vec3 ut,vec3 n,float brant,float metall){
 // Listan byggs lite i taget. Varje sak: x, y (meter), höjd över vattnet, sort, skala, färg och hur djupt inne i skogen den står.
 const STARR = ['starr1', 'starr1', 'starr2'], STENAR = ['sten1', 'sten2', 'sten3'];
 const VINDEN = { gran: .05, tall: .10, bjork: .16, al: .10, buske: .04, vass: .10, dun: .08, starr: .05, kant: .012, bunke: .02, sten: 0, stock: 0 };
+if (VN) Object.assign(VINDEN, VN.vind);
+// det som inte får stå mellan båten och flötet, och träden som man ser igenom (palmer, träd med hög stam): de skymmer inte det som är bakom
+const STORT = new Set(VN ? VN.miljoer.flatMap(m => [...m.vass, ...(m.ivatten || []), ...m.vattenkant]).map(s => s[0]) : ['vass1', 'vass2', 'dun', 'starr1']), LUFTIG = new Set(VN ? VN.luftiga : []);
 const ur = (lista, k) => lista[Math.min(lista.length - 1, Math.floor(k * lista.length))];
 
 window.Natur = { bygg3D(THREE, h) {
   const { scene, karta, strand, hojdVid, varld, U } = h;
-  const V3 = (...x) => new THREE.Vector3(...x), ATLAS = window.NATURATLAS;
+  const V3 = (...x) => new THREE.Vector3(...x), ATLAS = VN ? window.VARLD.data.naturatlas : window.NATURATLAS;
+  const vag = namn => VN && /^(vanlig|film)-(farg|tack|ljus)/.test(namn) ? window.VARLD.bild('natur/' + namn + '.webp') : 'img/natur/' + namn + '.webp';      // moln och mark är samma överallt
   const N = { klar: false, filmKlar: false, film: false };
 
   // ---------- gemensamma värden ----------
@@ -279,9 +315,9 @@ window.Natur = { bygg3D(THREE, h) {
   // De packas upp vid sidan av spelet (createImageBitmap) när telefonen kan det, och läggs in en i taget, så att båten aldrig hackar.
   const APPLE = window.Film ? window.Film.APPLE : 0, packar = !!window.createImageBitmap && !(APPLE > 0 && APPLE < 17), andas = () => new Promise(ok => setTimeout(ok, 25));
   const rak = t => { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return t; };
-  const laddaVanligt = namn => new Promise((ok, fel) => new THREE.TextureLoader().load('img/natur/' + namn + '.webp', t => ok(rak(t)), undefined, () => fel(new Error('img/natur/' + namn))));
+  const laddaVanligt = namn => new Promise((ok, fel) => new THREE.TextureLoader().load(vag(namn), t => ok(rak(t)), undefined, () => fel(new Error('img/natur/' + namn))));
   // hämtar filen, och svarar med en funktion som packar upp den. En uppackad bild är hundra gånger större än filen
-  const hamtaFil = namn => packar ? fetch('img/natur/' + namn + '.webp').then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); })
+  const hamtaFil = namn => packar ? fetch(vag(namn)).then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); })
     .then(b => () => createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }).then(im => { const t = rak(new THREE.Texture(im)); t.flipY = false; t.needsUpdate = true; return t; }).catch(() => laddaVanligt(namn)))
     .catch(() => () => laddaVanligt(namn)) : Promise.resolve(() => laddaVanligt(namn));
   async function laggIn(R, packaUpp) {         // in i grafikminnet, och bort ur telefonens
@@ -306,9 +342,9 @@ window.Natur = { bygg3D(THREE, h) {
     if (!spegel) m.alphaToCoverage = true; return m;
   };
   const platt = plattMat(false), plattS = plattMat(true);      // plattS = i spegelbilden i vattnet
-  const markU = { ...G, ...SK, uMark: { value: tom }, uGras: { value: tom }, uSkog: { value: tom }, uGrus: { value: tom }, uBerg: { value: tom } };
-  N.markMat = new THREE.ShaderMaterial({ vertexShader: MARK_V, fragmentShader: MARK_F, uniforms: markU });
-  N.markMat.userData.spegel = new THREE.ShaderMaterial({ vertexShader: MARK_V, fragmentShader: MARK_F, uniforms: markU, defines: { SPEGEL: 1 } });      // i spegelbilden: inget under vattenytan
+  const markU = { ...G, ...SK, uMark: { value: tom }, uGras: { value: tom }, uSkog: { value: tom }, uGrus: { value: tom }, uBerg: { value: tom }, uFin: { value: 1 } };
+  N.markMat = new THREE.ShaderMaterial({ vertexShader: MARK_V, fragmentShader: MARK_F, uniforms: markU, defines: { ...DEF } });
+  N.markMat.userData.spegel = new THREE.ShaderMaterial({ vertexShader: MARK_V, fragmentShader: MARK_F, uniforms: markU, defines: { SPEGEL: 1, ...DEF } });      // i spegelbilden: inget under vattenytan
   N.himmelMat = uniforms => { const m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, defines: { HETT: '3.', MANE: '1.' }, uniforms: { ...uniforms, uRegn: G.uRegn, uNorr: G.uNorr, uMolnT: { value: klarHimmel }, uMolnV: { value: V3(1, 0, 0) } }, vertexShader: HIMMEL_V, fragmentShader: HIMMEL_F }); N.himmel = m; return m; };
   N.VATTEN = VATTEN; N.BATKOD = BATKOD; N.BAT = { uKam: G.uKam, uSolF: G.uSolF, uHimF: G.uHimF, uBatSk: { value: tom }, uBatM: { value: new THREE.Matrix4() } }; N.GEMENSAM = GEMENSAM; N.SKUGGA = SKUGGA; N.G = G; N.SK = SK; N.tom = tom;
 
@@ -325,7 +361,8 @@ window.Natur = { bygg3D(THREE, h) {
         const [x, y] = window.Vaxter.plats(gx, gy), avst = Math.hypot(x - cx, y - cy);
         if (avst > RAD || x < 0 || y < 0 || x > VX || y > VY) continue;
         const d = strand(x / U, y / U) * U;
-        if (d < -2.2) trad(L, gx, gy);
+        if (VN) { if (d < 3) trad(L, gx, gy); if (d > .4 && avst < 190) iVattnet(L, gx, gy, x, y, d); }
+        else if (d < -2.2) trad(L, gx, gy);
         else if (d > .4 && avst < 190) {                    // vass i grunt vatten vid stranden
           const V = karta('vatten', x / U, y / U)[0]; if (V < .3) continue;
           for (let k = 0; k < 3; k++) {
@@ -334,9 +371,10 @@ window.Natur = { bygg3D(THREE, h) {
             const v = hash(k + 3, gy * 7 + gx), dun = dd < 2.2 && brus(px * .11, py * .11) > .62; lagg(L, dun ? 'dun' : v < .5 ? 'vass1' : 'vass2', px, py, -.12, .82 + .34 * hash(gx + k, gy), 0, .88 + .22 * v, .92 + .12 * v, .9);
           }
         }
-        if (avst < NARA && d < 2.6 && d > -17) marken(L, gx, gy, STEG);
+        if (avst < NARA && d < 2.6 && d > -17) (VN ? markenV : marken)(L, gx, gy, STEG);
       }
     }
+    if (VN && window.TWIST && window.TWIST.trad3D) window.TWIST.trad3D(cx, cy, RAD, (...q) => lagg(L, ...q));      // träd som världens eget påhitt ställer i vattnet (varldar/<id>/twist.js)
     lista = L; mitt = { x: cx, y: cy };
   };
   const strandM = (x, y) => strand(x / U, y / U) * U, terrangM = (x, y) => karta('terrang', x / U, y / U);
@@ -364,6 +402,57 @@ window.Natur = { bygg3D(THREE, h) {
     }
   }
 
+  // ---------- de andra världarna: vad som växer där står i varldar/<id>/natur.js ----------
+  const sattV = (L, [sort, , s0, s1, t], x, y, z, q, v, djup = 0) => lagg(L, sort, x, y, z, s0 + (s1 - s0) * q, djup, v * (t ? t[0] : 1) * X.ton[0], v * (t ? t[1] : 1) * X.ton[1], v * (t ? t[2] : 1) * X.ton[2]);
+  function iVattnet(L, gx, gy, x, y, d) {
+    const m = X.miljoVid(x, y, hash(gx + 27, gy + 91)), [V, , salt] = karta('vatten', x / U, y / U);
+    if (V >= .2 && m.vass.length && salt < .6) for (let k = 0; k < 3; k++) {
+      if (hash(gx * 5 + k, gy * 3 + 8) > V * .78 * (m.vasstat || 1)) continue;
+      const a = hash(gx * 7 + k, gy) * 6.28, r = .5 + hash(gx, gy * 3 + k) * 1.5, px = x + Math.cos(a) * r, py = y + Math.sin(a) * r, dd = strand(px / U, py / U) * U; if (dd < .1) continue;
+      sattV(L, X.val(m.vass, hash(k + 3, gy * 7 + gx), px, py), px, py, -.12, hash(gx + k, gy), .88 + .2 * hash(k + 3, gy * 7 + gx));
+    }
+    if (m.flyter.length && salt < .3 && d > .9) { const falt = m.falt ? sstep(.62 - .25 * m.falt, .74 - .25 * m.falt, brus(x * .05 + 40, y * .05)) * sstep(.02, .10, V) : 0; if (hash(gx + 13, gy * 5) < Math.max(sstep(.05, .16, V) * .3, falt * .6)) sattV(L, X.val(m.flyter, hash(gx, gy + 3), x, y), x, y, .01, hash(gx + 2, gy), .9 + .15 * hash(gx, gy)); }
+  }
+  function markenV(L, gx, gy, STEG) {
+    for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) {
+      const u = gx * 3 + i, w = gy * 3 + j, x = (u + .15 + .7 * hash(u + 5, w)) * STEG / 3, y = (w + .15 + .7 * hash(w + 5, u)) * STEG / 3, land = -strand(x / U, y / U) * U;
+      if (land < -1.3 || land > 16 || X.iFallet(x, y)) continue;
+      const m = X.miljoVid(x, y, hash(u + 27, w + 91)), k = hash(u * 3 + 7, w * 5 + 1), z = Math.max(-.12, hojdVid(x, y)) - .05, v = .86 + .26 * hash(w, u + 2), sten = brus(x * .09 + 20, y * .09), T = karta('terrang', x / U, y / U);
+      if (land < 2.4 && m.sten.length && k < (.02 + .55 * sstep(.52, .8, sten)) * m.stentat) { sattV(L, X.val(m.sten, hash(u, w + 9), x, y), x, y, z - .06, hash(u + 9, w) ** 2 * (land < 0 ? .7 : 1), v); if (hash(w, u) < .5) continue; }
+      if (land < .15) { if (k > .72 && m.vattenkant.length) sattV(L, X.val(m.vattenkant, hash(w, u + 9), x, y), x, y, -.08, hash(u + 1, w + 1), v); continue; }
+      if (T[1] > .4 && land > 4.5) { if (k > .93 && m.sten.length) sattV(L, X.val(m.sten, hash(u, w + 9), x, y), x, y, z - .06, hash(u + 9, w), v); if (k > .3) continue; }
+      const skog = sstep(.12, .45, T[0]), Q = land < 4.5 ? m.kant : T[2] > .3 && m.mjuk ? m.mjuk : hash(u + 51, w + 7) < skog ? m.golv : m.oppet;
+      let q = hash(w * 7 + 3, u * 3 + 11) / (1 - .85 * X.oknen(T) * sstep(2, 6, land)); for (const s of Q) if ((q -= s[1]) < 0) { sattV(L, s, x, y, z, hash(u + 2, w), v, .3 * skog * sstep(3, 8, land)); break; }
+    }
+  }
+  // markens färg i ett hörn av terrängen. c = färgen som fylls i, svaret är [grus eller sand, berg, skogsmark]
+  if (VN) {
+    const w = [], P = VN.miljoer.map(m => ({ ...VN.farg, ...m.farg })), slag = [0, 0, 0], bl2 = (a, b, k) => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)];
+    N.markfarg = (c, x, y, d, T, n) => {
+      X.vikterVid(x, y, w); let r = 0, g = 0, b = 0; const L = -d; slag[0] = slag[1] = slag[2] = 0;
+      for (let i = 0; i < P.length; i++) {
+        const v = w[i]; if (v < .01) continue; const p = P[i]; let f, grus = 1, berg = 0, skog = 0;
+        if (d > 0) f = p.BOTTEN.map(q => q * .62 * (.8 + .3 * n));
+        else {
+          const sn = p.SANDIG + brus(x * .06 + 8, y * .06) * .9 - .45, s1 = 1 - sstep(.8, 2.6 + n * 3.4 + 4 * Math.max(0, p.SANDIG), L); let sa = bl2(p.SAND2, p.SAND1, klamp(sn, 0, 1)); berg = sstep(.22, .42, T[1] + (n - .5) * .25); skog = sstep(.12, .5, T[0]);
+          f = bl2(bl2(p.GRAS1, p.GRAS2, sstep(.3, .7, n)), p.TORRT, sstep(.45, .8, brus(x * .11 + 3, y * .11)) * .5); if (p.OKEN1) f = bl2(f, bl2(p.OKEN1, p.OKEN2, n), X.oknen(T)); f = bl2(f, bl2(p.MYR1, p.MYR2, n), sstep(.15, .6, T[2]) * .8); f = bl2(f, p.SKOG.map(q => q * 1.5), skog * .75);
+          const st = p.STEN.map(q => q * .95 * (.85 + .3 * brus(x * .3, y * .3))); f = bl2(f, st, berg); f = bl2(f, p.SNO3 || [.94, .96, .99], sstep(.72, .82, T[1] - (p.SNOGRANS || 0) + (n - .5) * .15)); f = bl2(f, bl2(sa, st, berg), s1); grus = s1; skog *= (1 - s1) * (1 - berg);
+        }
+        r += f[0] * v; g += f[1] * v; b += f[2] * v; slag[0] += grus * v; slag[1] += berg * v; slag[2] += skog * v;
+      }
+      c.setRGB(r, g, b); return slag;
+    };
+    // hur högt land och berg är: [strandens lutning, bergens höjd], 1 = som i Norden
+    N.hojd = (x, y) => { X.vikterVid(x, y, w); let a = 0, b = 0; VN.miljoer.forEach((m, i) => { const h = m.hojd || [1, 1]; a += h[0] * w[i]; b += h[1] * w[i]; }); return [a, b]; };
+    // vattnet där båten ligger: hur djupt man ser, bottens färg, och korallerna
+    N.vattenU = { uAbs: { value: V3(1, 1, 1) }, uBotten: { value: V3(1, 1, 1) }, uKor1: { value: V3(1, 1, 1) }, uKor2: { value: V3(1, 1, 1) }, uRev: { value: 0 }, uFin: markU.uFin };
+    N.vattenVid = (x, y) => {
+      X.vikterVid(x, y, w); const f = n => P.reduce((s, p, i) => s.map((q, k) => q + p[n][k] * w[i]), [0, 0, 0]), t = n => P.reduce((s, p, i) => s + (p[n] || 0) * w[i], 0), g = f('GENOM'), grum = lerp(1.7, .03, Math.pow(w[4], .7));
+      N.vattenU.uAbs.value.set(...g.map(q => grum - Math.log(Math.max(q, .05)) * .75)); N.vattenU.uBotten.value.set(...f('BOTTEN')); N.vattenU.uKor1.value.set(...f('KORALL1')); N.vattenU.uKor2.value.set(...f('KORALL2')); N.vattenU.uRev.value = t('REV') * sstep(.45, .85, w[4]); markU.uFin.value = t('FIN');
+    };
+  } else N.vattenU = {};
+  N.DEF = DEF; N.VN = VN;
+
   // ---------- det som syns från båten ----------
   // Allt sorteras närmast först (då behöver grafikkortet inte räkna det som ändå är skymt), och träd helt bakom andra träd tas bort.
   const grupp = new THREE.Group(); scene.add(grupp); grupp.visible = false;
@@ -379,7 +468,7 @@ window.Natur = { bygg3D(THREE, h) {
     for (let i = 0; i < n; i++) {
       const dx = L.x[i] - x, dy = L.y[i] - y, d = av[i] = Math.hypot(dx, dy), s = L.sort[i];
       if (d < 7) { const fram = dx * ch + dy * sh, sida = -dx * sh + dy * ch; if (Math.abs(fram) < 3.7 && Math.abs(sida) < 1.9) continue; }      // inget växer upp genom båten
-      if (d < 14 && (s === 'vass1' || s === 'vass2' || s === 'dun' || s === 'starr1')) { const f = (dx * ck + dy * sk) / d; if (f > .955) continue; }      // och inget skymmer flötet
+      if (d < 14 && STORT.has(s)) { const f = (dx * ck + dy * sk) / d; if (f > .955) continue; }      // och inget skymmer flötet
       ordning.push(i);
     }
     ordning.sort((a, b) => av[a] - av[b]); tak1.fill(-9); tak2.fill(-9);
@@ -391,7 +480,7 @@ window.Natur = { bygg3D(THREE, h) {
         let lagst = 9; for (let k = Math.floor(m - half); k <= m + half; k++) lagst = Math.min(lagst, tak2[k % FACK]);
         if (lagst >= topp) continue;
         dold[i] = klamp((ogon + lagst * d - L.z[i]) / hh - .03, 0, .9);
-        const tak = (L.z[i] + hh * .72 - ogon) / d; for (let k = Math.ceil(m - half * .55); k <= m + half * .55; k++) { const f = k % FACK; if (tak > tak1[f]) { tak2[f] = tak1[f]; tak1[f] = tak; } else if (tak > tak2[f]) tak2[f] = tak; }
+        const tak = (L.z[i] + hh * .72 - ogon) / d; if (!LUFTIG.has(L.sort[i])) for (let k = Math.ceil(m - half * .55); k <= m + half * .55; k++) { const f = k % FACK; if (tak > tak1[f]) { tak2[f] = tak1[f]; tak1[f] = tak; } else if (tak > tak2[f]) tak2[f] = tak; }
       }
       per[Math.floor((w / (2 * Math.PI) + 1) * SEKTORER) % SEKTORER].push(i);
     }
@@ -444,6 +533,7 @@ window.Natur = { bygg3D(THREE, h) {
   // ---------- ljuset ----------
   const F = (r, g, b) => V3(r, g, b);
   const DAG = { sol: F(2.15, 1.98, 1.66), him: F(.50, .60, .74), mark: F(.20, .22, .13), dis: F(.70, .80, .90) }, SKYM = { sol: F(2.3, 1.02, .42), him: F(.42, .34, .40), mark: F(.14, .10, .09), dis: F(.88, .62, .50) }, NATT = { sol: F(.20, .29, .50), him: F(.050, .080, .165), mark: F(.012, .018, .034), dis: F(.13, .19, .33) };
+  if (VN && VN.ljus) for (const [A, B] of [[DAG, VN.ljus.dag], [SKYM, VN.ljus.skymning], [NATT, VN.ljus.natt]]) for (const k in B) A[k].set(...B[k]);
   const bl = (ut, k, sk, mo) => ut.copy(DAG[k]).lerp(SKYM[k], sk).lerp(NATT[k], mo);
   const RHIM = F(.44, .50, .58), RDIS = F(.50, .56, .62), RHIMN = F(.050, .086, .172), RDISN = F(.105, .158, .265), NHIM = F(.040, .100, .150), NDIS = F(.085, .165, .265), tmpF = V3();      // under regnmolnen på dagen och natten, och under norrskenet
   // sk = skymning, mo = mörker (0-1), styrka = solens eller månens ljus, natt = det är månen som lyser, tid = klockslag, regn och norr = vädret (0-1)
@@ -453,7 +543,7 @@ window.Natur = { bygg3D(THREE, h) {
     if (regn > 0) { G.uSolF.value.multiplyScalar(1 - .9 * regn); G.uHimF.value.lerp(tmpF.copy(RHIM).lerp(RHIMN, mo), regn); G.uDisF.value.lerp(tmpF.copy(RDIS).lerp(RDISN, mo), regn); }
     if (norr > 0) { G.uHimF.value.lerp(NHIM, norr * mo); G.uDisF.value.lerp(NDIS, norr * mo); }
     // dimman är tätast strax efter soluppgången
-    G.uDim.value = .0008 + .030 * sstep(4, 5.6, tid) * (1 - sstep(6.4, 9, tid)) + .006 * mo + .004 * sk + .0062 * regn;
+    G.uDim.value = (.0008 + .030 * sstep(4, 5.6, tid) * (1 - sstep(6.4, 9, tid)) + .006 * mo + .004 * sk) * (VN && VN.dimma || 1) + .0062 * regn;
     const k = sstep(15, 20, tid), m = 1 - sstep(6, 11, tid); N.himmel.uniforms.uMolnV.value.set(1 - k - m, k, m);
   };
   Object.assign(N, { platt, plattS, markU, bitar, grupp, hamta, hamtaMark, satt });

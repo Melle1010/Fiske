@@ -19,6 +19,7 @@ const OMR = [
   { id: 'skargarden', fran: 'storsjon', namn: 'Skärgården', arter: 38, kr: 90000, bat: 'alu' },
   { id: 'havet', fran: 'skargarden', namn: 'Havet', boj: true, arter: 55, kr: 300000, bat: 'snabb' },
 ];
+if (window.VARLD && window.VARLD.data.omraden) OMR.splice(0, OMR.length, ...window.VARLD.data.omraden.map(o => ({ id: o.id, namn: o.namn, ...o.lasUpp })));      // en annan värld (varld.js)
 const NARA = 430;         // så nära spärren båten ska vara för att kortet ska visas av sig självt
 
 // ---------------- sparat läge ----------------
@@ -95,13 +96,14 @@ function byggSparrar() {
     if (!g.length) continue;
     let s;
     if (o.boj) {
-      // bojar längs gränsen, ungefär var 420:e enhet, i ordning norr till söder
-      g.sort((a, b) => a[1] - b[1] || a[0] - b[0]);
+      // bojar längs gränsen, ungefär var 420:e enhet, i ordning norr till söder (eller väster till öster, om linjen går mest åt det hållet)
+      const spann = k => g.reduce((m, p) => Math.max(m, p[k]), 0) - g.reduce((m, p) => Math.min(m, p[k]), 1e9), led = spann(0) > spann(1) ? 0 : 1;
+      g.sort((a, b) => a[led] - b[led] || a[1 - led] - b[1 - led]);
       const boj = [];
       for (const [x, y] of g) if (!boj.some(b => Math.hypot(b.x - x, b.y - y) < 420)) boj.push({ x, y, f: boj.length });
-      boj.sort((a, b) => a.y - b.y);
+      boj.sort((a, b) => led ? a.y - b.y : a.x - b.x);
       const m = boj[boj.length >> 1];
-      s = { boj, ax: m.x, ay: m.y, bx: m.x, by: m.y + 1 };
+      s = { boj, led, ax: m.x, ay: m.y, bx: m.x + 1 - led, by: m.y + led };
     } else {
       // rak linje genom gränspunkterna (huvudriktning), som går en bit upp på land på båda sidor
       let mx = 0, my = 0; for (const [x, y] of g) { mx += x; my += y; } mx /= g.length; my /= g.length;
@@ -188,7 +190,7 @@ function ritaBojlinje(ctx, s, t) {
     const a = s.boj[i], b = s.boj[i + 1];
     if (Math.hypot(b.x - a.x, b.y - a.y) > 640 || !(syns(a) || syns(b))) continue;
     ctx.beginPath(); ctx.moveTo(a.x, a.y);
-    ctx.quadraticCurveTo(a.x + Math.sin(t * .8 + a.f) * 16, (a.y + b.y) / 2, b.x, b.y); ctx.stroke();
+    ctx.quadraticCurveTo((s.led ? a.x : (a.x + b.x) / 2) + Math.sin(t * .8 + a.f) * 16, (a.y + b.y) / 2, b.x, b.y); ctx.stroke();
   }
   for (const b of s.boj) {
     if (!syns(b)) continue;
@@ -296,8 +298,8 @@ function skyltPlatser(s, hw, hh) {
     return (s.skyltPlatser = [p || { x: s.mx, y: s.my }]);
   }
   // bojlinjen: helst på skären, och minst BOJ_SKYLT emellan
-  const ut = [], alla = s.boj.map(b => hittaPlats(s, b.x, b.y, hw, hh)).filter(p => p && p.y > 900 && p.y < GH * C - 900).sort((a, b) => a.pris - b.pris);
-  for (const p of alla) if (!ut.some(q => Math.abs(q.y - p.y) < BOJ_SKYLT)) ut.push(p);
+  const ut = [], alla = s.boj.map(b => hittaPlats(s, b.x, b.y, hw, hh)).filter(p => p && p.y > 900 && p.y < GH * C - 900 && p.x > 900 && p.x < GW * C - 900).sort((a, b) => a.pris - b.pris);
+  for (const p of alla) if (!ut.some(q => Math.abs(s.led ? q.y - p.y : q.x - p.x) < BOJ_SKYLT)) ut.push(p);
   return (s.skyltPlatser = ut);
 }
 function ritaSkylt(ctx, s) {
@@ -349,7 +351,7 @@ function visaKort(s) {
   stangKort();
   const o = s.o, a = antalArter(), p = pengar();
   const okA = a >= o.arter, okP = p >= pris(o), okB = batOk(o), ok = okA && okP && okB;
-  const vad = o.boj ? 'Bojlinjen ut mot havet' : 'Bommen till ' + o.namn;
+  const vad = !o.boj ? 'Bommen till ' + o.namn : window.VARLD.hemma ? 'Bojlinjen ut mot havet' : 'Bojlinjen till ' + o.namn;
   let tips = '';
   if (!okA) tips = `Fånga ${o.arter - a} ${o.arter - a === 1 ? 'art' : 'arter'} till som du inte har fått förut.`;
   else if (!okB) tips = `Köp en ${batNamn(o.bat)} eller bättre i Butiken.`;
@@ -357,7 +359,7 @@ function visaKort(s) {
   const nya = nyaArter(o), n = nya.length, plats = innerHeight < 720 ? 4 : 8, visa = nya.slice(0, n > plats ? plats - 1 : plats);
   kort = el(`<div class="omr-kort" role="dialog" aria-label="${esc(vad)} är stängd. Fiskekort för ${esc(o.namn)}">
     <div class="omr-sjo">
-      <div class="omr-bild" style="background-image:url(img/sjo/${o.id}.webp)"><b>${esc(o.namn)}</b>${n || vardMer(o) ? `<span>${[n ? `${n} ${n === 1 ? 'ny art' : 'nya arter'}` : '', vardMer(o) ? (n ? 'fisken är värd mer' : 'Fisken är värd mer') : ''].filter(Boolean).join(', och ')}</span>` : ''}</div>
+      <div class="omr-bild" style="background-image:url(${window.VARLD.bild('sjo/' + o.id + '.webp')})"><b>${esc(o.namn)}</b>${n || vardMer(o) ? `<span>${[n ? `${n} ${n === 1 ? 'ny art' : 'nya arter'}` : '', vardMer(o) ? (n ? 'fisken är värd mer' : 'Fisken är värd mer') : ''].filter(Boolean).join(', och ')}</span>` : ''}</div>
       ${n ? `<div class="omr-nya" style="--k:${Math.min(4, n)}">${visa.map(id => `<i><img src="${SPEL.SP[id].img}" alt=""></i>`).join('')}${n > plats ? `<i>+${n - visa.length}</i>` : ''}</div>` : ''}
     </div>
     <div class="omr-kop">
@@ -393,7 +395,7 @@ function avstand(s) {
 // ett område har låsts igen (Testa-fliken eller Nollställ allt): bygg om, och flytta hem båten om den står i ett låst område
 function lastOm() {
   byggLas();
-  if (window.batHinder(B.bat.x, B.bat.y) < 60) { B.bat.x = 7000; B.bat.y = 15600; B.kam.x = B.bat.x; B.kam.y = B.bat.y; B.bat.v = 0; }
+  if (window.batHinder(B.bat.x, B.bat.y) < 60) { B.bat.x = B.start.x; B.bat.y = B.start.y; B.kam.x = B.bat.x; B.kam.y = B.bat.y; B.bat.v = 0; }
 }
 let senast = '';
 function kollaNarhet(t) {
@@ -451,7 +453,7 @@ function fira(o) {
     <div class="omr-fest-kort">
       <p class="omr-liten">Nytt område!</p>
       <h2>${esc(o.namn)}</h2>
-      <p>${o.boj ? 'Bojlinjen är borta. Nu kan du åka ut på havet!' : 'Bommen är öppen. Nu kan du åka till ' + esc(o.namn) + '!'}</p>
+      <p>${o.boj ? `Bojlinjen är borta. Nu kan du åka ${window.VARLD.hemma ? 'ut på havet' : 'till ' + esc(o.namn)}!` : 'Bommen är öppen. Nu kan du åka till ' + esc(o.namn) + '!'}</p>
       <button class="knapp gron"><span>Härligt!</span></button>
     </div>
   </div>`);

@@ -23,6 +23,7 @@
 <link rel="stylesheet" href="bat.css">
 <link rel="stylesheet" href="kuster.css">
 <link rel="stylesheet" href="omraden.css">
+<link rel="stylesheet" href="resa.css">
 <link rel="stylesheet" href="butik.css">
 <link rel="stylesheet" href="kort.css">
 <link rel="stylesheet" href="akvarium.css">
@@ -41,6 +42,9 @@
 <link rel="stylesheet" href="liggande.css">
 </head>
 <body>
+<script>/* man är på väg till en annan värld: täcket från resa.js ligger kvar tills kartan är framme */
+  try { const r = JSON.parse(sessionStorage.getItem('fiske-varldsresa')); sessionStorage.removeItem('fiske-varldsresa'); if (r) { const d = document.createElement('div'), b = document.createElement('b'); d.id = 'resaTacke'; d.className = 'resa-tacke redan'; d.dataset.resa = JSON.stringify(r); d.innerHTML = '<div class="resa-hav"><img src="img/resa/skepp-sida.webp" alt=""></div>'; b.textContent = r[1]; d.appendChild(b); document.currentScript.before(d); } } catch (e) {}
+</script>
 <div id="app">
   <header class="top">
     <h1>Fiske</h1>
@@ -119,6 +123,7 @@
       <div class="kort idx-kort flikbyte">
       <div class="index-topp" id="idxToppFiskar">
         <h2>Fiskeindex</h2>
+        <div class="idx-varldar" id="idxVarldar" role="tablist" hidden></div>
         <div class="prog-rad"><span id="idxTal">0 av 124 arter</span><span id="idxPct">0 %</span></div>
         <div class="prog"><i id="idxBar"></i></div>
         <div class="idx-knappar">
@@ -151,6 +156,8 @@
 <canvas id="fx"></canvas>
 
 <script src="stod.js"></script>
+<script src="sparning.js"></script>
+<script src="varld.js"></script>
 <script src="data.js"></script>
 <script src="karta.js"></script>
 <script src="dygn.js"></script>
@@ -158,7 +165,6 @@
 <script src="utrustning.js"></script>
 <script src="ljud.js"></script>
 <script src="vibration.js"></script>
-<script src="sparning.js"></script>
 <script src="sallsynt.js"></script>
 <script src="saga.js"></script>
 <script src="parmflikar.js"></script>
@@ -187,6 +193,7 @@
 <script src="liv.js"></script>
 <script src="bat.js"></script>
 <script src="omraden.js"></script>
+<script src="resa.js"></script>
 <script src="hand.js"></script>
 <script src="live.js"></script>
 <script src="butik.js"></script>
@@ -205,6 +212,7 @@
 <script src="natur.js"></script>
 <script src="film.js"></script>
 <script src="uppdatering.js"></script>
+<script>VARLD.laddaTwist()</script>
 <script type="module" src="pov3d.js"></script>
 <script type="module" src="pokal3d.js"></script>
 <script type="module" src="bat3d.js"></script>

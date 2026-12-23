@@ -41,6 +41,7 @@ const FARGER = [
 ];
 // mönstrets färg när båten har sin vanliga färg
 const ORIGINAL_M = { traeka: '#f7f1e2', plast: '#1d4e86', alu: '#1b3f78', snabb: '#ffffff', fiskebat: '#f6eec9', lyx: '#f4dca0' };
+if (window.VARLD) for (const b of window.VARLD.data.batar || []) if (b.bygg) ORIGINAL_M[b.id] = b.bygg.monster || '#ffffff';      // båtarna i de andra världarna (varldar/<värld>/batar.js)
 
 const MONSTER = [
   { id: 'inget', namn: 'Inget' },
@@ -129,9 +130,10 @@ const malad = s => s.farg !== 'original';   // är insidan också målad, så at
 
 // ---------- mönstren, ritade på båtens sida ----------
 // Bilden är 2048 x 250: vänster = aktern, höger = fören, överkanten = relingen, nederkanten = under vattnet.
-function ritaSida(x, W, H, farg, monster, original) {
+// grund = det som är målat på sidan från början (bygg.malning i en annan världs batar.js), när båten har sin vanliga färg
+function ritaSida(x, W, H, farg, monster, original, grund) {
   x.clearRect(0, 0, W, H);
-  if (farg.hex) { x.fillStyle = farg.hex; x.fillRect(0, 0, W, H); }
+  if (farg.hex) { x.fillStyle = farg.hex; x.fillRect(0, 0, W, H); } else if (grund) { x.save(); grund(x, W, H); x.restore(); }
   const m = farg.m || original; x.fillStyle = x.strokeStyle = m; x.lineJoin = x.lineCap = 'round';
   const band = (y, h) => x.fillRect(0, y, W, h);
   switch (monster) {
@@ -352,6 +354,17 @@ const sedda = () => { for (const n in upp()) upp()[n] = 1; };
 // Samma ljus som i 3D (batsaker.js), sett uppifrån på kartan. DYGN (dygn.js) säger hur mörkt det är. Alla mått är i cm från båtens mitt, x = framåt.
 const morker = () => window.DYGN ? Math.max(0, Math.min(1, window.DYGN.morker || 0)) : 0;
 const KANT = [[190, 33], [150, 54], [110, 69], [70, 77], [30, 81], [-10, 82], [-50, 82], [-90, 80], [-130, 77], [-170, 72]], LAMPOR = ['255,211,107', '255,107,94', '127,214,255', '155,227,125', '255,154,208'];
+// Var lamporna sitter, i cm. I de andra världarna räknas det ut av båtens kontur (form.json), på samma sätt som i 3D (stallSak i batsaker.js)
+const NORDEN = { lykta: [214, 0], burk: [0, 79], fotogen: [138, -57], krafta: [-75, -88], vanster: [188, -32], hoger: [188, 32], stralk: [56, -75], fyr: [-102, 32], slinga: KANT.flatMap(([x, y], i) => [[x, y, i], [x, -y, i + 2]]) };
+const lagen = {}; let formerna = null;
+function lampLage(bat) {
+  if (!bat || !bat.bygg) return NORDEN; if (lagen[bat.id]) return lagen[bat.id];
+  formerna = formerna || fetch(window.VARLD.bild('bat/form.json')).then(r => r.json()).then(F => { for (const id in F) {
+    const K = F[id].kontur, n = K.length, P = ((window.UTRUSTNING.hitta('bat', id) || {}).bygg || {}).plats || {}, pa = (id, t, dx = 0, dy = 0, inn = 3) => { if (P[id] !== undefined) t = P[id]; if (Array.isArray(t)) return [t[0] * 100 + dx, t[t.length > 2 ? 2 : 1] * 100 + dy]; const p = K[Math.round(t * n) % n], l = Math.hypot(p[0], p[1]); return [p[0] * (1 - inn / l) + dx, p[1] * (1 - inn / l) + dy]; };
+    lagen[id] = { lykta: pa('lykta', .5, 0, 0, 7), burk: pa('burk', .74), fotogen: pa('fotogen', .4), krafta: pa('krafta', .165, 17, -13), vanster: pa('', .455), hoger: pa('', .545), stralk: pa('stralk', .31), fyr: pa('fyr', [-1.02, .32]), slinga: Array.from({ length: 20 }, (_, i) => [...pa('', (i + .5) / 20, 0, 0, 0), i]), kontur: K };
+  } }).catch(() => { formerna = null; });
+  return NORDEN;
+}
 const skenbilder = {}, duk = (b, h) => { const c = document.createElement('canvas'); c.width = b; c.height = h; return [c, c.getContext('2d')]; };
 const skenbild = farg => skenbilder[farg] || (skenbilder[farg] = (() => {
   const [c, x] = duk(128, 128), g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
@@ -363,23 +376,23 @@ const kagla = () => skenbilder.kagla || (skenbilder.kagla = (() => {
   x.fillStyle = g; for (let k = 0; k < 6; k++) { x.globalAlpha = .28; const b = 60 - k * 8; x.beginPath(); x.moveTo(0, 64 - 5); x.lineTo(256, 64 - b); x.lineTo(256, 64 + b); x.lineTo(0, 64 + 5); x.fill(); } return c;
 })());
 // det blå skenet i vattnet runt båten: 640 x 480 cm, med hål där båten är
-const runtBaten = () => skenbilder.runt || (skenbilder.runt = (() => {
-  const [c, x] = duk(320, 240), form = m => { x.beginPath(); [[212, 0], ...KANT, [-205, 60], [-205, -60], ...[...KANT].reverse().map(([a, b]) => [a, -b])].forEach(([a, b], i) => x[i ? 'lineTo' : 'moveTo'](160 + a * m / 2, 120 + b * m / 2)); x.closePath(); };
+const runtBaten = (L = NORDEN) => L.runt || (L.runt = (() => {
+  const [c, x] = duk(320, 240), form = m => { x.beginPath(); (L.kontur || [[212, 0], ...KANT, [-205, 60], [-205, -60], ...[...KANT].reverse().map(([a, b]) => [a, -b])]).forEach(([a, b], i) => x[i ? 'lineTo' : 'moveTo'](160 + a * m / 2, 120 + b * m / 2)); x.closePath(); };
   // (många tunna lager i stället för ett suddfilter, som saknas i Safari)
   for (let k = 0; k < 24; k++) { const u = k / 23; form(1); x.lineJoin = 'round'; x.lineWidth = 6 + u * 92; x.strokeStyle = `rgba(${Math.round(20 + 80 * (1 - u) ** 3)},${Math.round(150 + 80 * (1 - u) ** 3)},255,${.022 + .05 * (1 - u) ** 2})`; x.stroke(); }
   x.globalCompositeOperation = 'destination-out'; form(.97); x.fill(); return c;
 })());
 // Vad varje lampa ritar. p = prick(färg, x, y, radie, styrka), s = kagla(x, y, vinkel, längd, bredd, styrka), fl = lågans fladder, t = sekunder
-const LJUS = {
+const LJUS = {       // L = var lamporna sitter på just den här båten
   vatten: ({ r }) => r(.95),
-  lykta: ({ p, fl }) => { p('255,176,84', 214, 0, 330, .42 * fl); p('255,214,150', 214, 0, 46, .95); },
-  slinga: ({ p }) => { p('255,196,130', 0, 0, 330, .24); KANT.forEach(([x, y], i) => { p(LAMPOR[i % 5], x, y, 26, .9); p(LAMPOR[(i + 2) % 5], x, -y, 26, .9); }); },
-  burk: ({ p, fl }) => { p('255,166,72', 0, 79, 170, .4 * fl); p('255,214,150', 0, 79, 30, .95); },
-  fotogen: ({ p, fl }) => { p('255,160,70', 138, -57, 230, .42 * fl); p('255,206,140', 138, -57, 38, .95); },
-  krafta: ({ p }) => { p('255,176,66', -75, -88, 260, .42); p('255,214,110', -75, -88, 48, .95); },
-  lanternor: ({ p }) => { p('255,60,48', 188, -32, 90, .75); p('48,240,138', 188, 32, 90, .75); },
-  stralk: ({ p, s }) => { s(56, -75, .3, 420, 170, .8); p('255,240,205', 56, -75, 40, .95); },
-  fyr: ({ p, s, t }) => { for (const v of [0, Math.PI]) s(-102, 32, t * .85 + v, 300, 110, .6); p('255,220,150', -102, 32, 170, .34); p('255,236,190', -102, 32, 40, .95); },
+  lykta: ({ p, fl, L }) => { p('255,176,84', ...L.lykta, 330, .42 * fl); p('255,214,150', ...L.lykta, 46, .95); },
+  slinga: ({ p, L }) => { p('255,196,130', 0, 0, 330, .24); for (const [x, y, i] of L.slinga) p(LAMPOR[i % 5], x, y, 26, .9); },
+  burk: ({ p, fl, L }) => { p('255,166,72', ...L.burk, 170, .4 * fl); p('255,214,150', ...L.burk, 30, .95); },
+  fotogen: ({ p, fl, L }) => { p('255,160,70', ...L.fotogen, 230, .42 * fl); p('255,206,140', ...L.fotogen, 38, .95); },
+  krafta: ({ p, L }) => { p('255,176,66', ...L.krafta, 260, .42); p('255,214,110', ...L.krafta, 48, .95); },
+  lanternor: ({ p, L }) => { p('255,60,48', ...L.vanster, 90, .75); p('48,240,138', ...L.hoger, 90, .75); },
+  stralk: ({ p, s, L }) => { s(...L.stralk, .3, 420, 170, .8); p('255,240,205', ...L.stralk, 40, .95); },
+  fyr: ({ p, s, t, L }) => { for (const v of [0, Math.PI]) s(...L.fyr, t * .85 + v, 300, 110, .6); p('255,220,150', ...L.fyr, 170, .34); p('255,236,190', ...L.fyr, 40, .95); },
 };
 const harLjus = s => s.prylar.some(id => LJUS[id]);
 // hur mycket varje lampa lyser upp själva båten i 3D-vyn när man fiskar (pov3d.js): [r, g, b]. Lyktan i fören räknas för sig där.
@@ -387,20 +400,20 @@ const GLANS = { slinga: [.34, .27, .2], burk: [.13, .085, .04], fotogen: [.18, .
 const glans = s => s.glans || (s.glans = (() => { const v = [0, 0, 0]; for (const id of s.prylar) if (GLANS[id]) GLANS[id].forEach((x, i) => { v[i] += x; }); const m = Math.max(...v); return m > .5 ? v.map(x => x / m * (.5 + (m - .5) * .35)) : v; })());      // många lampor bländar inte
 const stilar = new Map();                   // text -> stil, så att texten bara tolkas en gång
 const stilAv = text => { let s = stilar.get(text); if (!s) { if (stilar.size > 200) stilar.clear(); stilar.set(text, s = tolka(text)); } return s; };
-function lysBat(ctx, t, plats, text, alfa, k) {
-  const st = stilAv(text); if (!harLjus(st)) return;
-  const CM = window.__bat.CM, rita = (bild, x, y, b, h, a) => { ctx.globalAlpha = Math.min(1, a * alfa * k); ctx.drawImage(bild, x * CM, y * CM, b * CM, h * CM); };
+function lysBat(ctx, t, plats, text, alfa, k, bat) {
+  const st = stilAv(text), egna = bat && bat.bygg && bat.bygg.ljus; if (!harLjus(st) && !egna) return;      // egna = lampor som alltid sitter på båten
+  const L = lampLage(bat), CM = window.__bat.CM, rita = (bild, x, y, b, h, a) => { ctx.globalAlpha = Math.min(1, a * alfa * k); ctx.drawImage(bild, x * CM, y * CM, b * CM, h * CM); };
   ctx.save(); ctx.translate(plats.x, plats.y); ctx.rotate(plats.h + Math.sin(t * 1.9) * .018); ctx.globalCompositeOperation = 'lighter';
-  const med = { t, fl: 1 + .03 * Math.sin(t * 9 + plats.x) + .02 * Math.sin(t * 23), p: (farg, x, y, r, a) => rita(skenbild(farg), x - r, y - r, r * 2, r * 2, a), r: a => rita(runtBaten(), -320, -240, 640, 480, a),
+  const med = { t, L, fl: 1 + .03 * Math.sin(t * 9 + plats.x) + .02 * Math.sin(t * 23), p: (farg, x, y, r, a) => rita(skenbild(farg), x - r, y - r, r * 2, r * 2, a), r: a => rita(runtBaten(L), -320, -240, 640, 480, a),
     s(x, y, v, langd, bredd, a) { ctx.save(); ctx.translate(x * CM, y * CM); ctx.rotate(v); rita(kagla(), 0, -bredd / 2, langd, bredd, a); ctx.restore(); } };
-  for (const id in LJUS) if (st.prylar.includes(id)) LJUS[id](med);
+  if (egna) egna(med); for (const id in LJUS) if (st.prylar.includes(id)) LJUS[id](med);
   ctx.restore();
 }
 // ritas sist i bat.js ritaOverlay, ovanpå allt
 function ritaLjus(ctx, t) {
   const k = morker(); if (k < .02) return;
-  const O = window.Online, A = window.__bat; if (O) for (const o of O.andra.values()) if (o.stil && o.plats) lysBat(ctx, t, o.plats, o.stil, Math.max(0, o.alfa), k);
-  if (egenKod) lysBat(ctx, t, A.bat, egenKod, 1, k);
+  const O = window.Online, A = window.__bat; if (O) for (const o of O.andra.values()) if ((o.stil || o.typ.bygg) && o.plats) lysBat(ctx, t, o.plats, o.stil || '', Math.max(0, o.alfa), k, o.typ);
+  const min = window.utrustning.bat(); if (egenKod || min.bygg) lysBat(ctx, t, A.bat, egenKod || '', 1, k, min);
   ctx.globalAlpha = 1;
 }
 

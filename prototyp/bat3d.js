@@ -2,6 +2,8 @@
 // Bygger spelarens båt som man kan titta på från alla håll. Ovansidan kommer från samma ritning som resten av spelet
 // (img/batstil/, se batdesign/verktyg/rita_ytor.py), och skrovet, relingen, motorn och årorna byggs här av båtens kontur.
 // Mått i meter: x = framåt, y = upp (0 = vattenytan), z = åt höger.
+// Båtarna i de andra världarna beskrivs i varldar/<värld>/batar.js (bygg: samma fält som i SORT här nere, och delar(D) som bygger allt som sticker upp:
+// tak, master, ratt ... med verktygen i varldar/batdelar.js). Deras ytor ligger i världens egen mapp, och filen med verktygen hämtas bara där.
 import * as THREE from './tre.js';
 
 const lerp = (a, b, k) => a + (b - a) * k, klamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -24,18 +26,21 @@ const SORT = {
   fiskebat: { farg: 0x3d7d58, metall: 0, list: PLATLIST, lack: { rough: .5, coat: .25 }, listFarg: 0x4b8a66, listMalad: 1, bucklor: 3, motor: { l: 68, b: 46, x: -204, h: 58, kapa: 0xe9e9e4, metall: 0 } },
 };
 
+const sorten = id => SORT[id] || (window.UTRUSTNING.hitta('bat', id) || {}).bygg;
+const mappen = id => SORT[id] ? YTOR : window.VARLD.bild('bat/');
+
 // ---------- bilder ----------
 const laddare = new THREE.TextureLoader(), texturer = {};
-const tex = (namn, srgb, vantar) => texturer[namn] || (texturer[namn] = (() => {
+const tex = (namn, srgb, vantar, mapp = YTOR) => texturer[namn] || (texturer[namn] = (() => {
   let klar; vantar.push(new Promise(r => klar = r));
-  const t = laddare.load(YTOR + namn + '.webp', klar, undefined, klar);
+  const t = laddare.load(mapp + namn + '.webp', klar, undefined, klar);
   if (srgb) t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8; return t;
 })());
-let formP = null;
-const formen = () => formP || (formP = fetch(YTOR + 'form.json').then(r => r.json()));
+const formP = {};
+const formen = id => { const m = mappen(id); return (formP[m] || (formP[m] = fetch(m + 'form.json').then(r => r.json()).catch(e => { delete formP[m]; throw e; }))).then(f => f[id]); };
 async function hojdkarta(namn) {
-  const im = await new Promise((ok, fel) => { const i = new Image(); i.onload = () => ok(i); i.onerror = fel; i.src = YTOR + namn + '-hojd.png'; });
+  const im = await new Promise((ok, fel) => { const i = new Image(); i.onload = () => ok(i); i.onerror = fel; i.src = mappen(namn) + namn + '-hojd.png'; });
   const c = document.createElement('canvas'), w = c.width = im.naturalWidth, h = c.height = im.naturalHeight, x = c.getContext('2d', { willReadFrequently: true });
   x.drawImage(im, 0, 0);
   const d = x.getImageData(0, 0, w, h).data, A = new Float32Array(w * h), H = new Float32Array(w * h);
@@ -99,23 +104,23 @@ function sySkarv(g, rader, kol) {
   const N = g.attributes.normal.array;
   for (let r = 0; r < rader; r++) { const a = r * kol * 3, b = (r * kol + kol - 1) * 3; for (let c = 0; c < 3; c++) N[a + c] = N[b + c] = N[a + c] + N[b + c]; const l = Math.hypot(N[a], N[a + 1], N[a + 2]) || 1; for (let c = 0; c < 3; c++) N[a + c] = N[b + c] = N[a + c] / l; }
 }
-// konturen med riktningen utåt i varje punkt; in(p, cm) flyttar en punkt inåt
-function konturen(K) {
-  const n = K.length;
-  return K.map(([x, z], i) => {
-    const a = K[(i + n - 2) % n], b = K[(i + 2) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-    return { x, z, nx: -(b[1] - a[1]) / l, nz: (b[0] - a[0]) / l };
-  }).map(p => { if (p.nx * p.x + p.nz * p.z < 0) { p.nx = -p.nx; p.nz = -p.nz; } return p; });
-}
 // relingen: profilen dras runt hela kanten. Fören lyfts lite, som på en riktig båt.
 const sprang = x => .055 * sstep(20, 215, x) ** 1.4;
+// konturen med riktningen utåt i varje punkt. lyft = hur mycket högre relingen är där än 63 cm: i Norden sprang(), i de andra världarna står höjden i form.json
+function konturen(K) {
+  const n = K.length, cx = K[0][2] === undefined ? 0 : K.reduce((s, p) => s + p[0], 0) / n, cz = K[0][2] === undefined ? 0 : K.reduce((s, p) => s + p[1], 0) / n;
+  return Object.assign(K.map(([x, z, h], i) => {
+    const a = K[(i + n - 2) % n], b = K[(i + 2) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    return { x, z, h, lyft: h === undefined ? sprang(x) : (h - 63) / 100, nx: -(b[1] - a[1]) / l, nz: (b[0] - a[0]) / l };
+  }).map(p => { if (p.nx * (p.x - cx) + p.nz * (p.z - cz) < 0) { p.nx = -p.nx; p.nz = -p.nz; } return p; }), { cx, cz });
+}
 function reling(K, profil) {
   const pos = [], uv = [], idx = [], n = K.length, kol = n + 1; let l = 0;
   profil.forEach(([inn, h], r) => {
     let m = 0; if (r) l += Math.hypot(inn - profil[r - 1][0], h - profil[r - 1][1]);
     for (let i = 0; i <= n; i++) {
       const p = K[i % n], q = K[(i + 1) % n];
-      pos.push((p.x - p.nx * inn) / 100, h / 100 - .1 + sprang(p.x), (p.z - p.nz * inn) / 100); uv.push(m / 340, l / 40); m += Math.hypot(q.x - p.x, q.z - p.z);
+      pos.push((p.x - p.nx * inn) / 100, h / 100 - .1 + p.lyft, (p.z - p.nz * inn) / 100); uv.push(m / 340, l / 40); m += Math.hypot(q.x - p.x, q.z - p.z);
     }
   });
   for (let r = 0; r < profil.length - 1; r++) for (let i = 0; i < n; i++) { const a = r * kol + i, b = a + kol; idx.push(a, a + 1, b, a + 1, b + 1, b); }
@@ -123,13 +128,24 @@ function reling(K, profil) {
 }
 // skrovets utsida: smalnar av neråt, fören lutar bakåt. Klinkbyggda båtar får bordläggning (plankor som ligger omlott).
 const DJUP = 24;                            // cm under vattnet
-function skrovPunkt(p, h, extra = 0) {        // p = punkt på konturen, h = cm (samma mått som höjdkartan)
-  const t = klamp((56 - h) / (56 + DJUP - 10), 0, 1.2), smal = .045 * t + .30 * t ** 2.6, bak = p.x < 0 ? .035 * t + .05 * t * t : .05 * t + .17 * t ** 2;
-  return [(p.x - p.nx * 1) * (1 - bak) + p.nx * extra, h, (p.z - p.nz * 1) * (1 - smal) + p.nz * extra];
+// form = hur mycket skrovet smalnar av neråt: [rakt, krökt] på sidorna (smal), i aktern (bak) och i fören (fram)
+const FORM = { smal: [.045, .30], bak: [.035, .05], fram: [.05, .17] };
+function skrovPunkt(p, h, extra = 0, form = FORM, K = { cx: 0, cz: 0 }) {        // p = punkt på konturen, h = cm (samma mått som höjdkartan)
+  const t = klamp((56 - h) / (56 + DJUP - 10), 0, 1.2), smal = form.smal[0] * t + form.smal[1] * t ** 2.6, k = p.x < K.cx ? form.bak : form.fram, bak = k[0] * t + k[1] * t * t;
+  return [K.cx + (p.x - K.cx - p.nx * 1) * (1 - bak) + p.nx * extra, h, K.cz + (p.z - K.cz - p.nz * 1) * (1 - smal) + p.nz * extra];
 }
+// fler sorters sidor, till de andra världarna: [höjd, hur långt ytan buktar ut]
+const rader = (steg, f) => { const l = []; for (let h = 56; h > -DJUP; h -= steg) l.push([h, f(h)]); return l; };
+const SIDOR = {
+  slat: rader(4, () => 0),
+  bord: [0, 1, 2, 3, 4].flatMap(b => { const o = 56 - b * 16; return [[o, 0], [o - 14.8, 0], [o - 15.3, -.55], [o - 15.8, -.55]]; }).concat([[-24, 0]]),      // plankor kant i kant, med en fog mellan
+  vass: rader(1.5, h => 3.2 * Math.sqrt(Math.abs(Math.sin((56 - h) / 13 * Math.PI)))),      // buntar av vass eller bambu, den ena under den andra
+  tub: rader(2, h => 13 * Math.sqrt(Math.max(0, 1 - ((h - 40) / 23) ** 2))),       // uppblåst tub
+};
 function skrov(K, sort) {
-  const n = K.length, kol = n + 1, pos = [], uv = [], idx = [], rader = [];
-  if (sort.klink) {                         // varje bord: nederkanten sticker ut, sedan ett hack in till nästa
+  const n = K.length, kol = n + 1, pos = [], uv = [], idx = [], rader = [], form = { ...FORM, ...sort.form };
+  if (sort.sida) rader.push(...SIDOR[sort.sida]);
+  else if (sort.klink) {                         // varje bord: nederkanten sticker ut, sedan ett hack in till nästa
     const H = 80 / 6.4;
     for (let b = 0; b < 7; b++) { const o = 56 - b * H, u = o - H; rader.push([o, .1], [o - H * .5, .95], [u + .35, 1.75], [u, 1.55], [u - .02, .15]); }
   } else if (sort.bucklor) {                // pressade åsar i plåten
@@ -138,14 +154,14 @@ function skrov(K, sort) {
     for (let h = 56; h > -DJUP; h -= 2) rader.push([h, .9 * sstep(20, 17.5, h) + .5 * sstep(47, 45.5, h) * sstep(41, 42.5, h)]);
   }
   for (const [h, e] of rader) for (let i = 0; i <= n; i++) {
-    const p = K[i % n], [x, y, z] = skrovPunkt(p, h, e);
-    pos.push(x / 100, y / 100 - .1 + sprang(p.x) * klamp((h - 5) / 50, 0, 1), z / 100);
+    const p = K[i % n], [x, y, z] = skrovPunkt(p, h, e, form, K);
+    pos.push(x / 100, y / 100 - .1 + p.lyft * klamp((h - 5) / 50, 0, 1), z / 100);
     uv.push(klamp((p.x + 205) / 425, 0, 1), klamp((h - 5) / 52, 0, 1));
   }
   for (let r = 0; r < rader.length - 1; r++) for (let i = 0; i < n; i++) { const a = r * kol + i, b = a + kol; idx.push(a, a + 1, b, a + 1, b + 1, b); }
   const g = nat(pos, uv, idx); sySkarv(g, rader.length, kol);
   // virkets bild ska följa bordläggningen: egen uv
-  const u1 = new Float32Array(uv.length); rader.forEach(([h], r) => { const bord = Math.floor((56 - h + .1) / (80 / 6.4)); for (let i = 0; i <= n; i++) { const k = (r * kol + i) * 2; u1[k] = pos[(r * kol + i) * 3] / 3.4 + bord * .37; u1[k + 1] = (56 - h) / 84 + bord * .11; } });
+  const u1 = new Float32Array(uv.length); rader.forEach(([h], r) => { const bord = sort.sida && sort.sida !== 'bord' ? 0 : Math.floor((56 - h + .1) / (80 / 6.4)); for (let i = 0; i <= n; i++) { const k = (r * kol + i) * 2; u1[k] = pos[(r * kol + i) * 3] / 3.4 + bord * .37; u1[k + 1] = (56 - h) / 84 + bord * .11; } });
   g.setAttribute('uv1', new THREE.BufferAttribute(u1, 2));
   return g;
 }
@@ -158,7 +174,7 @@ function insida(hk, form, kant) {
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
     const k = j * w + i; if (!ram[k]) continue;
     nr[k] = pos.length / 3; const x = i + .5 + form.x0;
-    pos.push(x / 100, H[k] / 100 - .1 + sprang(x) * klamp((H[k] - 20) / 38, 0, 1), (j + .5 - h / 2) / 100); uv.push((i + .5) / w, 1 - (j + .5) / h);
+    pos.push(x / 100, H[k] / 100 - .1 + (form.kontur[0].length > 2 ? 0 : sprang(x)) * klamp((H[k] - 20) / 38, 0, 1), (j + .5 - h / 2) / 100); uv.push((i + .5) / w, 1 - (j + .5) / h);
   }
   for (let j = 0; j < h - 1; j++) for (let i = 0; i < w - 1; i++) {
     const a = nr[j * w + i], b = nr[j * w + i + 1], c = nr[(j + 1) * w + i], d = nr[(j + 1) * w + i + 1];
@@ -174,11 +190,11 @@ function ror(a, b, r0, r1, mat, kanter = 14) {
   m.position.copy(A); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); m.castShadow = m.receiveShadow = true; return m;
 }
 // utombordsmotorn: kåpan är samma rundade form som i ritningen ovanifrån
-function motor(m, detalj) {
+function motor(m, detalj, fin = 1) {
   const g = new THREE.Group(), cm = v => v / 100, x0 = m.x - 8 - m.l / 2;
   const kapa = new THREE.MeshPhysicalMaterial({ color: linj(m.kapa), metalness: m.metall, roughness: .26, clearcoat: 1, clearcoatRoughness: .08 });
   const svart = new THREE.MeshStandardMaterial({ color: linj(0x24272c), roughness: .5, metalness: .2 }), stal = new THREE.MeshStandardMaterial({ color: linj(0xaeb4ba), roughness: .32, metalness: .9 });
-  const NU = 64, NR = 26, pos = [], uv = [], idx = [];
+  const NU = Math.round(64 * fin), NR = Math.round(18 * fin) + 8, pos = [], uv = [], idx = [];
   for (let r = 0; r <= NR; r++) for (let i = 0; i <= NU; i++) {     // r: från toppen ut till kanten och sedan ner längs sidan
     const a = i / NU * 2 * Math.PI, c = Math.cos(a), s = Math.sin(a), e = 2 / 2.6, ex = Math.sign(c) * Math.abs(c) ** e, ez = Math.sign(s) * Math.abs(s) ** e;
     const q = Math.min(1, r / (NR - 8)), rk = Math.sin(q * Math.PI / 2), ner = Math.max(0, r - (NR - 8)) / 8, krymp = 1 - .16 * ner * ner;
@@ -188,7 +204,7 @@ function motor(m, detalj) {
   for (let r = 0; r < NR; r++) for (let i = 0; i < NU; i++) { const a = r * (NU + 1) + i, b = a + NU + 1; idx.push(a, a + 1, b, a + 1, b + 1, b); }
   const huv = new THREE.Mesh(nat(pos, uv, idx), kapa); sySkarv(huv.geometry, NR + 1, NU + 1); huv.castShadow = huv.receiveShadow = true;
   // randen på kåpan i båtens färg
-  const rand = new THREE.Mesh(new THREE.CylinderGeometry(1, .985, .045, 64, 1, true), detalj); rand.scale.set(cm(m.l * .485) * 1.012, 1, cm(m.b / 2 - .6) * 1.0);
+  const rand = new THREE.Mesh(new THREE.CylinderGeometry(1, .985, .045, NU, 1, true), detalj); rand.scale.set(cm(m.l * .485) * 1.012, 1, cm(m.b / 2 - .6) * 1.0);
   const p = new Float32Array(rand.geometry.attributes.position.array);
   for (let i = 0; i < p.length; i += 3) { const l = Math.hypot(p[i], p[i + 2]), c = p[i] / l, s = p[i + 2] / l, e = 2 / 2.6; p[i] = Math.sign(c) * Math.abs(c) ** e * l; p[i + 2] = Math.sign(s) * Math.abs(s) ** e * l; }
   rand.geometry.setAttribute('position', new THREE.BufferAttribute(p, 3)); rand.geometry.computeVertexNormals();
@@ -202,8 +218,8 @@ function motor(m, detalj) {
   g.add(huv, rand, ror([cm(m.x - 10), y - .02, .02], [cm(m.x + 40), y + .03, .1], .021, .019, svart), ror([cm(m.x + 26), y + .017, .085], [cm(m.x + 41), y + .032, .103], .027, .026, new THREE.MeshStandardMaterial({ color: linj(0x101113), roughness: .85 })));
   return g;
 }
-function rundLada(l, h, b, r) {      // låda med rundade kanter
-  const N = 5, g = new THREE.BoxGeometry(l, h, b, N * 2, N * 2, N * 2), p = g.attributes.position.array, n = g.attributes.normal.array, L = [l, h, b].map(v => v / 2);
+function rundLada(l, h, b, r, N = 5) {      // låda med rundade kanter. N = hur runda (bara i de andra världarna: färre när man fiskar)
+  const g = new THREE.BoxGeometry(l, h, b, N * 2, N * 2, N * 2), p = g.attributes.position.array, n = g.attributes.normal.array, L = [l, h, b].map(v => v / 2);
   r = Math.min(r, ...L);
   for (let i = 0; i < p.length; i += 3) {
     const q = [0, 1, 2].map(k => { const u = p[i + k] / L[k], v = Math.sign(u) * Math.min(1, Math.abs(u)); return v * L[k]; });
@@ -231,38 +247,49 @@ function aror(mat) {                        // årorna ligger på toftarna
 // ---------- båtens mått ----------
 // Var saker kan stå på båten. lyft = hur mycket fören höjer sig: 1 i vyn, 0 i 3D-vyn när man fiskar (där båten är platt i kanten, som höjdkartan).
 async function matt(id, lyft = 1) {
-  const [form, hk] = await Promise.all([formen().then(f => f[id]), hojdkarta(id)]), K = konturen(form.kontur);
+  const [form, hk] = await Promise.all([formen(id), hojdkarta(id)]), K = konturen(form.kontur), sort = sorten(id), hojd = !SORT[id];      // hojd: relingens höjd står i formen
   // höjden på ytan i en punkt (meter), så att saker kan ställas på bänkar och däck
-  const yta = (x, z) => { const i = Math.round(x * 100 - form.x0), j = Math.round(z * 100 + hk.h / 2), h = hk.H[j * hk.w + i]; return h >= 0 ? h / 100 - .1 + lyft * sprang(x * 100) * klamp((h - 20) / 38, 0, 1) : 0; };
+  const yta = (x, z) => { const i = Math.round(x * 100 - form.x0), j = Math.round(z * 100 + hk.h / 2), h = hk.H[j * hk.w + i]; return h >= 0 ? h / 100 - .1 + (hojd ? 0 : lyft * sprang(x * 100)) * klamp((h - 20) / 38, 0, 1) : 0; };
   // en punkt på relingen: t = 0 mitt bak, .5 = fören, 1 = mitt bak igen
-  const kant = (t, inn = 3) => { const n = K.length, i = ((t % 1) + 1) % 1 * n, a = K[Math.floor(i) % n], b = K[(Math.floor(i) + 1) % n], f = i % 1, x = lerp(a.x, b.x, f), nx = lerp(a.nx, b.nx, f), nz = lerp(a.nz, b.nz, f); return new THREE.Vector3((x - nx * inn) / 100, .53 + lyft * sprang(x), (lerp(a.z, b.z, f) - nz * inn) / 100); };
+  const kant = (t, inn = 3) => { const n = K.length, i = ((t % 1) + 1) % 1 * n, a = K[Math.floor(i) % n], b = K[(Math.floor(i) + 1) % n], f = i % 1, x = lerp(a.x, b.x, f), nx = lerp(a.nx, b.nx, f), nz = lerp(a.nz, b.nz, f); return new THREE.Vector3((x - nx * inn) / 100, .53 + (hojd ? lerp(a.lyft, b.lyft, f) : lyft * sprang(x)), (lerp(a.z, b.z, f) - nz * inn) / 100); };
   const kantvinkel = t => { const a = kant(t - .004), b = kant(t + .004); return Math.atan2(-(a.z - b.z), a.x - b.x); };
-  return { id, form, hk, K, yta, kant, kantvinkel, dack: id === 'plast' || id === 'snabb' };
+  // plats: var troféer och prylar står på båtar som ser annorlunda ut än Nordens (stallSak i batsaker.js). egna: båten har delar att bygga i 3D-vyn när man fiskar
+  return { id, form, hk, K, yta, kant, kantvinkel, dack: id === 'plast' || id === 'snabb', plats: sort.plats || {}, egna: hojd };
 }
 
 // ---------- hela båten ----------
 async function byggBat(id) {
-  const sort = SORT[id], vantar = [], m = await matt(id), { form, hk, K } = m;
+  const sort = sorten(id), hemma = !!SORT[id], vantar = [], m = await matt(id), { form, hk, K } = m, mapp = mappen(id), skroven = form.skrov ? form.skrov.map(konturen) : [K];
   const g = new THREE.Group(), skuggar = o => { o.castShadow = o.receiveShadow = true; return o; };
   const metall = sort.metall || 0;
   // insidan
-  const inneMat = new THREE.MeshPhysicalMaterial({ map: tex(id + '-farg', true, vantar), normalMap: tex(id + '-norm', false, vantar), normalScale: sort.virke ? new THREE.Vector2(.6, -.6) : new THREE.Vector2(.9, -.9), roughness: 1, metalness: metall * .8, clearcoat: sort.virke ? sort.lack.coat * .5 : 0, clearcoatRoughness: .25 });
-  inneMat.userData.yta = tex(id + '-yta', false, vantar);
+  const inneMat = new THREE.MeshPhysicalMaterial({ map: tex(id + '-farg', true, vantar, mapp), normalMap: tex(id + '-norm', false, vantar, mapp), normalScale: sort.virke ? new THREE.Vector2(.6, -.6) : new THREE.Vector2(.9, -.9), roughness: 1, metalness: sort.inneMetall ?? metall * .8, clearcoat: sort.virke ? sort.lack.coat * .5 : 0, clearcoatRoughness: .25 });
+  inneMat.userData.yta = tex(id + '-yta', false, vantar, mapp);
   g.add(skuggar(new THREE.Mesh(insida(hk, form, 2), malbar(inneMat, 'inne'))));
   // utsidan
   const ut = new THREE.MeshPhysicalMaterial({ color: linj(sort.virke ? 0xffffff : sort.farg), roughness: sort.lack.rough, metalness: metall, clearcoat: sort.lack.coat, clearcoatRoughness: .12, side: THREE.DoubleSide });
-  if (sort.virke) { const t = tex(sort.virke, true, vantar).clone(); t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.channel = 1; ut.map = t; ut.userData.grund = sort.virke === 'tra' ? .3 : .06; ut.userData.adring = .3; }
-  g.add(skuggar(new THREE.Mesh(skrov(K, sort), malbar(ut, 'skrov'))));
+  if (sort.virke) { const t = tex(sort.virke, true, vantar).clone(); t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.channel = 1; ut.map = t; ut.userData.grund = sort.grund || (sort.virke === 'tra' ? .3 : .06); ut.userData.adring = .3; }
+  malbar(ut, 'skrov'); skroven.forEach((k, i) => g.add(skuggar(new THREE.Mesh(skrov(k, i && sort.fler ? { ...sort, ...sort.fler } : sort), ut))));
   // relingen
   const lm = new THREE.MeshPhysicalMaterial({ color: linj(sort.listFarg), roughness: sort.listMatt ? .7 : sort.lack.rough, metalness: sort.listMetall || 0, clearcoat: sort.listMatt ? 0 : sort.lack.coat, clearcoatRoughness: .12, side: THREE.DoubleSide });
   if (sort.listTex) { const t = tex(sort.listTex, true, vantar); t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; lm.map = t; }
-  g.add(skuggar(new THREE.Mesh(reling(K, sort.list), sort.listMetall || sort.listMalad ? malbar(lm, 'list') : lm)));
+  if (sort.listMetall || sort.listMalad) malbar(lm, 'list');
+  skroven.forEach((k, i) => g.add(skuggar(new THREE.Mesh(reling(k, i && sort.fler ? sort.fler.list : sort.list), lm))));
   // motor eller åror
   const detalj = malbar(new THREE.MeshPhysicalMaterial({ color: linj(sort.virke ? 0x8a4a2c : sort.farg), roughness: .3, clearcoat: 1, clearcoatRoughness: .1 }), 'list');
-  if (sort.motor) g.add(motor(sort.motor, detalj));
+  if (!hemma) g.add(await delar(id, { malbar: m => malbar(m, 'list') }));
+  else if (sort.motor) g.add(motor(sort.motor, detalj));
   else { const t = tex('tra', true, vantar).clone(); t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; const a = aror(new THREE.MeshPhysicalMaterial({ map: t, color: linj(0xfff0dc), roughness: .45, clearcoat: .4, clearcoatRoughness: .3 })); a.name = 'aror'; g.add(a); }
   await Promise.all(vantar);
   return { ...m, g, sort, motor: !!sort.motor, material: [inneMat, ut, lm] };
 }
 
-window.BAT3D = { byggBat, matt, FARG, ror, rundLada, linj };
+// ---------- det som sticker upp på båtarna i de andra världarna ----------
+// Byggs av båtens delar(D) i varldar/<värld>/batar.js. o: fin = hur runda formerna är (1 i vyn), malbar = gör ett material målbart (bara i vyn), stil = färgen direkt
+let verkstadP = null; const verkstaden = () => verkstadP || (verkstadP = import('./varldar/batdelar.js' + new URL(import.meta.url).search).catch(e => { verkstadP = null; throw e; }));
+async function delar(id, o = {}) {
+  const [{ verkstad }, m] = await Promise.all([verkstaden(), matt(id)]), sort = sorten(id), D = verkstad({ ...o, bat: m, sort, motor }); if (sort.motor) D.motor(sort.motor);
+  if (sort.delar) sort.delar(D); await D.klar(); D.g.name = 'delar'; return D.g;
+}
+
+window.BAT3D = { byggBat, matt, delar, konturen, skrov, reling, sorten, mappen, FARG, ror, rundLada, linj };

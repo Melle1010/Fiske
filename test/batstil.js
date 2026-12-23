@@ -1,6 +1,7 @@
 // Kontrollerar båtens utseende (prototyp/batstil.js, batvy.js och batsaker.js) i det riktiga spelet: vyn i butiken, att det sparas och låses upp,
 // att 3D-vyn fungerar med det egna utseendet och när andra båtar är i närheten, och att en båt utan eget utseende är orörd.
-// Kör: node test/batstil.js (behöver Playwright, tar ungefär en minut). Ingen riktig server används.
+// Sist provas båtarna i de andra världarna (varldar/<värld>/batar.js): att alla filer finns, att formen håller sig till måtten, och att utseendet följer med mellan världarna.
+// Kör: node test/batstil.js (behöver Playwright, tar ett par minuter), eller node test/batstil.js varldar för bara de andra världarna. Ingen riktig server används.
 const { chromium } = require('playwright'), assert = require('assert'), fs = require('fs'), path = require('path'), http = require('http');
 const rot = path.join(__dirname, '..', 'prototyp'), MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', png: 'image/png', webp: 'image/webp', webmanifest: 'application/json' };
 const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')[0].slice(1) || 'index.html'; try { d = fs.readFileSync(path.join(rot, fil)); } catch (e) { s.writeHead(404); s.end(); return; } s.writeHead(200, { 'content-type': MIME[fil.split('.').pop()] || 'application/octet-stream' }); s.end(d); });
@@ -9,18 +10,43 @@ const spel = (o = {}) => ({ pengar: 41250, hink: [], idx: {}, kombo: {}, ljud: f
 (async () => {
   await new Promise(r => server.listen(0, r)); const fel = [];
   const wb = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-proxy-server', '--host-resolver-rules=MAP *.googleapis.com ~NOTFOUND, MAP *.gstatic.com ~NOTFOUND'] });
-  async function oppna(save) {
+  async function oppna(save, varld = '') {
     const s = await (await wb.newContext({ viewport: { width: 390, height: 760 }, serviceWorkers: 'block' })).newPage(); s.on('pageerror', e => fel.push(String(e.stack)));
     await s.routeWebSocket(/.*/, () => {});
     // klockan stegas för hand, så att testet inte beror på hur snabb datorn är
-    await s.addInitScript(save => { localStorage.setItem('fiske-prototyp-v1', JSON.stringify(save)); let ko = [], id = 0, t = performance.now(); window.requestAnimationFrame = f => { ko.push([++id, f]); return id; }; window.cancelAnimationFrame = i => { ko = ko.filter(x => x[0] !== i); }; performance.now = () => t; window.__steg = ms => { t += ms; const k = ko; ko = []; for (const [, f] of k) f(t); }; }, save);
-    await s.goto(`http://localhost:${server.address().port}/`); await s.waitForFunction(() => window.BATVY && window.Pokal3D && window.__bat && window.POV3D && window.Online && window.Samlingar);
+    await s.addInitScript(save => { if (!sessionStorage.getItem('igang')) { sessionStorage.setItem('igang', 1); localStorage.setItem('fiske-prototyp-v1', JSON.stringify(save)); } let ko = [], id = 0, t = performance.now(); window.requestAnimationFrame = f => { ko.push([++id, f]); return id; }; window.cancelAnimationFrame = i => { ko = ko.filter(x => x[0] !== i); }; performance.now = () => t; window.__steg = ms => { t += ms; const k = ko; ko = []; for (const [, f] of k) f(t); }; }, save);
+    const till = async varld => { await s.goto(`http://localhost:${server.address().port}/${varld && '?varld=' + varld}`); await s.waitForFunction(() => window.BATVY && window.Pokal3D && window.__bat && window.POV3D && window.Online && window.Samlingar); }; await till(varld);
     const steg = (n, ms = 33) => s.evaluate(([n, ms]) => { for (let i = 0; i < n; i++) window.__steg(ms); }, [n, ms]);
     const tills = async (fn, vad) => { for (let i = 0; i < 400; i++) { await steg(1); if (await s.evaluate(fn)) return; await s.waitForTimeout(40); } throw new Error('Väntade förgäves på: ' + vad); };
-    return { s, steg, tills };
+    return { s, steg, tills, till };
   }
-  const andra = s => s.evaluate(() => { const b = __bat.bat, a = b.h - __bat.fiskPos.r, q = (d, v) => [Math.round(b.x + Math.cos(a) * d - Math.sin(a) * v), Math.round(b.y + Math.sin(a) * d + Math.cos(a) * v)]; Online.taEmot([1, [['a1', ...q(420, -150), a + 1.2, 0, 0, 'plast', 'Kalle', 12], ['b2', ...q(480, 130), a + 1.9, 0, 1, 'snabb', 'Bo', 40, 1, 'guld/lagor/pirat/gadda,,/slinga,vatten,mas/']], []]); });
+  const andra = (s, [a, c] = ['plast', 'snabb'], fler = []) => s.evaluate(([typA, typB, fler]) => { const b = __bat.bat, a = b.h - __bat.fiskPos.r, q = (d, v) => [Math.round(b.x + Math.cos(a) * d - Math.sin(a) * v), Math.round(b.y + Math.sin(a) * d + Math.cos(a) * v)]; Online.taEmot([1, [['a1', ...q(420, -150), a + 1.2, 0, 0, typA, 'Kalle', 12], ['b2', ...q(480, 130), a + 1.9, 0, 1, typB, 'Bo', 40, 1, 'guld/lagor/pirat/gadda,,/slinga,vatten,mas/'], ...fler.map(([id, typ]) => [id, ...q(640, 10), a + 1, 0, 0, typ, 'Nils', 3])], []]); }, [a, c, fler]);
   const fiska = async ({ s, steg }) => { await s.evaluate(() => __bat.kasta()); await steg(20, 50); await steg(30, 60); const l = await s.evaluate(() => POV3D.lage()); assert.strictEqual(l.lage, 'inne', '3D-vyn ska vara igång'); assert(l.trianglar > 5e4, 'och rita något'); };
+
+  // ---------- båtarna i de andra världarna ----------
+  const FILER = ['', '-skrov', '-farg', '-yta', '-norm'].map(x => x + '.webp').concat('-hojd.png');
+  async function varldarna() {
+    const kod = 'guld/rand/sverige/gadda,haj,/slinga,vatten,fyr,livboj,mas/'; let t = null;
+    for (const [varld, bat, andras] of [['nordamerika', 'na_bat6', ['na_bat1', 'na_bat4']], ['amazonas', 'am_bat4', ['am_bat3', 'am_bat7']], ['afrika', 'af_bat3', ['af_bat8', 'af_bat5']], ['korallhavet', 'ko_bat3', ['ko_bat1', 'ko_bat9']]]) {
+      if (t) await t.till(varld); else t = await oppna(spel({ batstil: { farg: 'guld', monster: 'rand', flagga: 'sverige', trofeer: ['gadda', 'haj', null], prylar: ['slinga', 'vatten', 'fyr', 'livboj', 'mas'] } }), varld);
+      const { s, tills } = t; assert.strictEqual(await s.evaluate(() => BATSTIL.kod), kod, `${varld}: utseendet följer med mellan världarna`);
+      // varje båt: bilderna finns, och formen är inte mycket bredare än mahognybåten (kollisionen på kartan är densamma för alla) och aldrig längre än bilden
+      const batar = await s.evaluate(() => VARLD.data.batar.map(b => ({ id: b.id, paddel: !!b.paddel, motor: !!b.motor, lang: b.lang, mitt: b.mitt, bild: b.bild }))), mapp = path.join(rot, 'img', 'varldar', varld, 'bat'), form = JSON.parse(fs.readFileSync(path.join(mapp, 'form.json'), 'utf8'));
+      for (const [i, b] of batar.entries()) {
+        for (const f of [...FILER, ...(b.paddel ? ['-ror.webp'] : [])]) assert(fs.existsSync(path.join(mapp, b.id + f)), `${b.id}${f} saknas`);
+        assert(b.bild.startsWith(`img/varldar/${varld}/bat/`), `${b.id}: bilden ligger i fel mapp`); assert.strictEqual(b.motor, i > 0, `${b.id}: bara den första är utan motor`); assert.deepStrictEqual([form[b.id].w, -form[b.id].x0], [b.lang, b.mitt], `${b.id}: lang och mitt stämmer inte med form.json`);
+      }
+      const matt = await s.evaluate(async () => { const { Box3 } = await import('./tre.js'), ut = {}; for (const b of VARLD.data.batar) { const g = await BAT3D.delar(b.id, { fin: .3 }), l = new Box3().setFromObject(g), f = await BAT3D.matt(b.id), k = Math.max(...f.form.kontur.map(p => Math.abs(p[1]))) / 100; ut[b.id] = [g.children.length, l.min.x, l.max.x, Math.max(k, -l.min.z, l.max.z), l.max.y, f.yta(-.09, 0), Object.entries(f.plats).flatMap(([id, p]) => id === 'trofe' ? p.map(q => [id, ...q]) : id !== 'hav' && p.length ? [[id, ...p]] : []).filter(([, x, z]) => !(f.yta(x, z) > .02)).map(p => p[0])]; } return ut; });
+      for (const [id, [n, x0, x1, bredd, hojd, sits, utanfor]] of Object.entries(matt)) { const { lang, mitt } = batar.find(b => b.id === id); assert(n > 0 && [x0, x1, bredd, hojd].every(Number.isFinite), `${id}: delarna`); assert(x0 * 100 >= -mitt - 3 && x1 * 100 <= lang - mitt + 3, `${id}: något sticker utanför bilden (${x0.toFixed(2)} till ${x1.toFixed(2)})`); assert(bredd <= (id === 'ko_bat1' ? 1.2 : 1), `${id}: för bred (${bredd.toFixed(2)})`); assert(sits > .26 && sits < .42, `${id}: gubbens plats är på fel höjd (${sits.toFixed(2)})`); assert.deepStrictEqual(utanfor, [], `${id}: står utanför båten`); }
+      // en av dem med färg, mönster, flagga, troféer, prylar och lampor. Båten i en annan värld (plast) ska inte synas
+      await s.evaluate(b => { SPEL.S.utr.ager.push(b); SPEL.S.utr.bat = b; BATSTIL.satt(BATSTIL.tolka(BATSTIL.kod)); }, bat); await tills(() => BATSTIL.min() && BATSTIL.min().kod === BATSTIL.kod, `bilden av ${bat}`); assert(await s.evaluate(() => !!BATSTIL.min().skrov), `${bat}: bilden till 3D-vyn`);
+      await andra(s, andras, [['c3', 'plast'], ['d4', varld === 'amazonas' ? 'af_bat2' : 'am_bat2']]); assert.deepStrictEqual(await s.evaluate(() => [...Online.andra.keys()]), ['a1', 'b2'], `${varld}: bara båtar i samma värld`); await tills(() => [...Online.andra.values()].every(o => !o.stil || o.utseende), 'de andras båtar');
+      if (varld === 'korallhavet') { await tills(() => POV3D.lage().varm === 3, '3D-vyn'); await fiska(t); }
+      assert.deepStrictEqual(fel, [], varld);
+    }
+    await t.s.context().close();
+  }
+  if (process.argv[2] === 'varldar') { await varldarna(); await wb.close(); server.close(); console.log('Båtarna i de andra världarna fungerar.'); return; }
 
   // ---------- en båt utan eget utseende, med andra båtar i närheten ----------
   {
@@ -64,5 +90,6 @@ const spel = (o = {}) => ({ pengar: 41250, hink: [], idx: {}, kombo: {}, ljud: f
   await s.evaluate(() => BATSTIL.satt({ ...SPEL.S.batstil, prylar: BATSTIL.PRYLAR.map(p => p.id) })); await tills(() => BATSTIL.min() && BATSTIL.min().kod === BATSTIL.kod, 'bilden av båten med alla prylar');
   await s.click('#flikar [data-v=bat]'); await andra(s); await s.evaluate(() => { DYGN.prova = 0; }); await tills(() => POV3D.lage().varm === 3 && [...Online.andra.values()].every(o => !o.stil || o.utseende), '3D-vyn'); await fiska(t);
   await s.evaluate(() => { DYGN.prova = 12; }); await steg(3);
+  await s.context().close(); await varldarna();
   assert.deepStrictEqual(fel, []); await wb.close(); server.close(); console.log('Båtens utseende fungerar.');
 })().catch(e => { console.error(e); process.exit(1); });

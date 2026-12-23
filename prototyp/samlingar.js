@@ -111,7 +111,7 @@ function fest(o) {
     const scen = el.querySelector('.saml-scen'), cv = el.querySelector('canvas'), st = el.querySelector('.stampel');
     const plats = el.querySelector('.saml-info').clientWidth; if (st.scrollWidth > plats) st.style.fontSize = Math.floor(parseFloat(getComputedStyle(st).fontSize) * plats / st.scrollWidth) + 'px';      // Skogstjärnen
     // 3D-pokalen laddas medan fiskarna simmar in. Går det inte visas bilden i stället
-    let P = null; const laddar = window.Pokal3D ? window.Pokal3D.visa(cv, { namn: o.namn, farg: o.farg, bild: o.fisk.img }) : Promise.resolve(null);
+    let P = null; const laddar = window.Pokal3D ? window.Pokal3D.visa(cv, o.varld ? { namn: o.namn, farg: '#1d5f96', bild: o.fisk.img, jord: true } : { namn: o.namn, farg: o.farg, bild: o.fisk.img }) : Promise.resolve(null);
     laddar.then(p => { P = p; if (!p) { const i = new Image(); i.src = o.bild; i.alt = ''; cv.replaceWith(i); } else if (!el.isConnected) p.stoppa(); });
 
     const visas = o.arter.length <= MAX_FISK ? o.arter : [...o.arter].sort(() => Math.random() - .5).slice(0, MAX_FISK);

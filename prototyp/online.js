@@ -120,9 +120,12 @@ function beratta() {
 }
 
 // ---------------- de andras båtar ----------------
+// Båten säger vilken värld den hör till (na_, am_, af_ och ko_ först i id:t, inget i Norden). En båt i en annan värld visas aldrig.
+const varldAv = typ => ({ na_: 'nordamerika', am_: 'amazonas', af_: 'afrika', ko_: 'korallhavet' })[String(typ).slice(0, 3)] || 'norden';
 function taEmot([allt, batar, bort]) {
   const nu = nuS(), finns = new Set();
   for (const [id, x, y, h, v, f, typ, namn, level, bott, stil] of batar) {
+    if (varldAv(typ) !== (window.VARLD ? window.VARLD.id : 'norden')) continue;
     finns.add(id);
     let o = andra.get(id);
     if (!o || Math.hypot(o.x - x, o.y - y) > 2500) o = { id, x, y, h, v: 0, dx: 0, dy: 0, alfa: 0, fiske: { fas: 'sitter', t: 0, rodd: Math.random() }, sida: { x: -9, y: 0, r: Math.PI / 2 } };

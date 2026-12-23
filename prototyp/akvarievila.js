@@ -1,7 +1,7 @@
 // ================= AKVARIET I HELSKÄRM NÄR MAN VILAR =================
 // Har man varit på Akvarium-fliken i 15 sekunder utan att röra något växer akvariet ut över hela skärmen, så att man kan ha det framme som en
-// levande bakgrund (Melvin 2026-12-23). Minsta tryck, rullning, tangent eller rörelse med musen tar en tillbaka. Det första trycket väcker bara:
-// det trycker aldrig på något som råkar ligga under.
+// levande bakgrund (Melvin 2026-12-23). Minsta tryck, klick, rullning eller tangent tar en tillbaka. Det första trycket väcker bara: det trycker
+// aldrig på något som råkar ligga under. Att bara röra musen räknas inte, varken innan eller i helskärm (Melvin 2026-12-23).
 //   * Akvariets duk (#akvDuk) flyttas till ett lager över hela skärmen och tillbaka. Samma tank ritas hela tiden, så fiskarna simmar vidare
 //     medan glaset växer. Varje bild ger steg() rutan som tanken ska fylla (akvarium.js, lana), och akvarietank.js ställer om sakerna efter den.
 //   * Lampan åker upp med glasets överkant och ut ur bild, rummet släcks ner, och flikarna och knapparna tonas bort.
@@ -12,7 +12,7 @@ const EFTER = 15e3;              // så länge ska man ha låtit bli att röra n
 const IN = 2, UT = .8;           // sekunder för vägen dit och tillbaka
 const TONA = 350;                // knapparna tonas bort först (ms)
 const VAKEN = 2 * 3600e3;        // så länge hålls skärmen tänd
-const MUS = 10;                  // så många punkter ska musen röra sig (på en sekund) för att räknas: ett darrande bord väcker inte
+const MUS = 2e3;                 // muspekaren syns så länge efter att man har rört den i helskärm (ms), sedan göms den igen
 const A = window.Akvarium, vy = document.getElementById('vy-akvarium'), tank = document.getElementById('akvTank'), duk = document.getElementById('akvDuk'), lager = document.getElementById('lager');
 if (!A || !tank) return;
 const html = document.documentElement, lugn = matchMedia('(prefers-reduced-motion: reduce)'), lerp = (a, b, k) => a + (b - a) * k, klamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -77,15 +77,12 @@ async function vaken() {
 function somna() { clearTimeout(lasT); if (las) las.release().catch(() => {}); las = null; }
 
 // ---------- när någon rör något ----------
-const nere = new Set(); let mus = null;          // fingrarna som är på skärmen just nu, och var musen var nyss
+const nere = new Set(); let musT = 0;            // fingrarna som är på skärmen just nu, och när pekaren ska gömmas
 const ror = () => { rord = performance.now(); if (lage && lage !== 'ut') { sval = lage !== 'tona'; vackas(); } };
 addEventListener('pointerdown', x => { if (x.isPrimary) nere.clear(); nere.add(x.pointerId); sval = lage === 'ut'; ror(); }, { capture: true, passive: true });
 for (const typ of ['pointerup', 'pointercancel']) addEventListener(typ, x => { nere.delete(x.pointerId); rord = performance.now(); }, { capture: true, passive: true });
-addEventListener('pointermove', x => {
-  if (x.pointerType === 'touch') { rord = performance.now(); return; }
-  const nu = performance.now(); if (!mus) { mus = { x: x.screenX, y: x.screenY, t: nu }; return; }
-  if (Math.hypot(x.screenX - mus.x, x.screenY - mus.y) > MUS) { mus = null; const s = sval; ror(); sval = s; }      // musen har inget klick som ska sväljas
-  else if (nu - mus.t > 1000) mus = { x: x.screenX, y: x.screenY, t: nu };
+addEventListener('pointermove', () => {          // musen får röra sig fritt: den visar bara var pekaren är
+  if (lage !== 'hel') return; el.classList.add('mus'); clearTimeout(musT); musT = setTimeout(() => el.classList.remove('mus'), MUS);
 }, { capture: true, passive: true });
 addEventListener('keydown', x => { const vilar = lage === 'in' || lage === 'hel'; ror(); sval = false; if (vilar && !x.ctrlKey && !x.metaKey && !x.altKey && !/^F\d/.test(x.key)) { x.preventDefault(); x.stopPropagation(); } }, true);
 addEventListener('wheel', x => { if (lage && lage !== 'tona') x.preventDefault(); ror(); sval = false; }, { capture: true, passive: false });

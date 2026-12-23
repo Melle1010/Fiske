@@ -81,7 +81,7 @@ html:has(#vy-akvarium.aktiv) .top{position:relative;z-index:1}
 }
 /* akvariet i helskärm när man vilar (akvarievila.js): ett lager över hela skärmen där tanken växer ut. Knapparna och flikarna tonas bort före och kommer tillbaka efteråt */
 #akvVila{position:fixed;inset:0;z-index:30;overflow:hidden;contain:strict;touch-action:none}
-#akvVila.framme{cursor:none}
+#akvVila.framme:not(.mus){cursor:none}
 #akvVila>*{position:absolute;left:0;top:0;pointer-events:none}
 #akvVila .av-morker{inset:0;background:#071a2c;opacity:0;will-change:opacity}
 #akvVila .av-sken{width:500px;height:500px;margin:-250px 0 0 -250px;background:radial-gradient(closest-side,rgba(110,220,245,.6),rgba(60,160,205,.26) 55%,transparent);opacity:0;will-change:transform,opacity}

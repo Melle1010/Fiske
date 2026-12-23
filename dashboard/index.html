@@ -618,7 +618,7 @@ const EVENT = [
   ['varianter', 'Vackra fiskar', 'Ovanliga utseenden och ursprung', 100], ['stjarnfall', 'Nästan omöjliga', 'Galaktisk, Norrsken och Gudomlig', 1000], ['sagofiske', 'Fler sagofiskar', '400 % är fem gånger så stor chans på varje kast. Gäller inte dem på kartan', 400], ['napp', 'Snabbare napp', '', 50], ['flerfisk', 'Flera fiskar per kast', '100 % är alltid en fisk till', 100],
   ['guldrush', 'Guldrush', 'Guld- och diamantplatser längs stränderna i alla sjöar'], ['hajfri', 'Ingen haj', 'Hajen kommer inte'],
   ['Pengar och butik'],
-  ['fiskpris', 'Fisken är mer värd', 'Fiskar som fångas under tiden', 50], ['lyckopris', 'Lyckopriser', 'Varje fisk får sin egen bonus: oftast liten, ibland väldigt stor. Styrkan är hur mycket det blir i snitt', 70], ['akvarium', 'Akvariet tjänar mer', '', 100], ['batrea', 'Rabatt på båtar', '', 20], ['sporea', 'Rabatt på spön', '', 20], ['betesrea', 'Rabatt på beten', '', 20],
+  ['fiskpris', 'Fisken är mer värd', 'Fiskar som fångas under tiden', 50], ['lyckopris', 'Lyckopriser', 'Varje fisk får sin egen bonus: oftast liten, någon gång stor. Styrkan är hur mycket det blir i snitt', 20], ['akvarium', 'Akvariet tjänar mer', '', 100], ['batrea', 'Rabatt på båtar', '', 20], ['sporea', 'Rabatt på spön', '', 20], ['betesrea', 'Rabatt på beten', '', 20],
   ['kortrea', 'Rabatt på fiskekort', 'Nya områden', 20], ['allrea', 'Rabatt på allt', 'Båtar, spön, beten och fiskekort', 20],
   ['Annat'],
   ['merxp', 'Mer xp', 'Leveln går upp fortare', 100], ['medvind', 'Snabbare båt', '', 50],
@@ -636,7 +636,7 @@ const eventV = e => e.boss ? W[varldFor(e.boss)].namn : e.varld ? W[e.varld].nam
 const SORTER = EVENT.filter(e => e.length > 1), BORTTAGNA = { guldfiske: 'Guldvatten överallt', diamantfiske: 'Diamantvatten överallt' }, eventet = id => SORTER.find(e => e[0] === id) || (BORTTAGNA[id] ? [id, BORTTAGNA[id], ''] : [id, id, '', 0]);      // de borttagna står kvar i gamla loggar
 const eventtext = (id, procent, mer) => { const e = eventet(id); if (mer && mer.boss) return 'Boss: ' + bossen(mer.boss, mer.niva) + (mer.omrade ? `, ${namnet('omr', mer.omrade)}` : ''); return e[1] + (e[3] === undefined ? '' : ` ${tal(procent)} %`); };
 const PAKET = Object.entries({
-  Fiskefest: { extratur: 50, napp: 50, flerfisk: 50, guldrush: 100, lyckopris: 70 }, Skattjakt: { guldrush: 100, fiskpris: 50 }, Rekordjakt: { storfisk: 200, arttur: 100 }, Stjärnnatt: { stjarnfall: 1000, varianter: 200 }, Handelsdag: { allrea: 20, fiskpris: 50 }, 'Hjälp i början': { nyaarter: 200, napp: 50, kortrea: 50, merxp: 100 },
+  Fiskefest: { extratur: 50, napp: 50, flerfisk: 50, guldrush: 100, lyckopris: 20 }, Skattjakt: { guldrush: 100, fiskpris: 50 }, Rekordjakt: { storfisk: 200, arttur: 100 }, Stjärnnatt: { stjarnfall: 1000, varianter: 200 }, Handelsdag: { allrea: 20, fiskpris: 50 }, 'Hjälp i början': { nyaarter: 200, napp: 50, kortrea: 50, merxp: 100 },
   Otursdag: { otur: 50, trogt: 50, smafisk: 50 }, Hajattack: { hajvarning: 2000 }, Dyrtid: { alltdyrare: 50, lagtpris: 30 }, Oväder: { motvind: 40, trogt: 100, grumligt: 100 },
 }).map(([namn, e]) => ({ namn, fast: true, event: Object.entries(e).map(([event, procent]) => ({ event, procent, minuter: 60, visa: true })) }));
 const ENHET = [[1, 'min'], [60, 'timmar'], [1440, 'dygn']];

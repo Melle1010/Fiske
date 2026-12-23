@@ -27,7 +27,7 @@ const ny = (klass, stil = '') => { const e = document.createElement('i'); e.clas
 
 // Lappen bredvid ordet Värd i prisrutan. Den ligger där från början men syns inte förrän raden får klassen rb-pa (lycka.js använder den också)
 function lapp(el, text, beskrivning, klass = '') {
-  const rad = el.querySelector('.varde small');
+  const rad = el.querySelector('.varde small'); rad.classList.add('rb-rad');
   rad.innerHTML = `<span class="rb-ord">${rad.textContent}</span><span class="rb-lapp ${klass}" role="img" aria-label="${beskrivning}"><span class="rb-plats"><span class="rb-tal">${text}</span></span></span>`;
   const ord = rad.firstChild, lappen = rad.lastChild, plats = lappen.firstChild;
   // ordet glider åt vänster så att det och lappen tillsammans står mitt i rutan. Bara flyttat, inget läggs om, så priset under står still

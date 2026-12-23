@@ -582,9 +582,12 @@ function ritaKnapp() {
   // Kasta-knappen byter utseende för att platsen blev bättre/sämre: ett lågt, diskret ljud för den nya looken
   if (lage === 'kasta' && knappLage.startsWith('kasta')) { const F = API(); if (F && F.LJ && F.LJ.plats) F.LJ.plats(niva); if (niva !== 'vanlig' && window.VIBRATION) window.VIBRATION.plats(niva); }
   knappLage = lage + niva;
-  knapp.className = 'knapp bat-kasta ' + lage + (lage === 'kasta' ? ' plats-' + niva + (pl && pl.kust && niva === pl.kust.sort ? ' plats-kust' : '') : '');
-  if (lage === 'napp') knappTxt.innerHTML = FISKIKON;   // "Dra upp!" visas som en fisk
-  else knappTxt.textContent = { dold: '', kasta: 'Kasta', vantar: 'Vänta' }[lage];
+  const andra = () => {
+    knapp.className = 'knapp bat-kasta ' + lage + (lage === 'kasta' ? ' plats-' + niva + (pl && pl.kust && niva === pl.kust.sort ? ' plats-kust' : '') : '');
+    if (lage === 'napp') knappTxt.innerHTML = FISKIKON;   // "Dra upp!" visas som en fisk
+    else knappTxt.textContent = { dold: '', kasta: 'Kasta', vantar: 'Vänta' }[lage];
+  };
+  if (window.KNAPPBYTE) window.KNAPPBYTE.byt(andra); else andra();      // mjuk övergång mellan Kasta, Vänta och fisken (knappbyte.js)
   knapp.setAttribute('aria-label', { dold: '', kasta: 'Kasta', vantar: 'Vänta', napp: 'Dra upp' }[lage]);
   knapp.setAttribute('aria-hidden', lage === 'dold');
   knapp.tabIndex = lage === 'dold' ? -1 : 0;

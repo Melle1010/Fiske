@@ -7,8 +7,8 @@ VARLD.lagg('nordamerika', {
     na_jatteharven: { namn: 'Jätteharven', art: 'na_goliatgrouper', en: ['En jättelik goliatgrouper', 'En elektrisk goliatgrouper', 'En goliatgrouper full av blixtar'], element: 'blixt', oga: [.88, .376], omrade: 'golfen', fler: ['floridakusten'], bild: 'img/varldar/nordamerika/boss/na_jatteharven.webp', langd: 6.6, tjock: .72, look: 'guldig' },
   },
   pokaler: {      // fisken på pokalen och färgen på bandet
-    lonnsjon: ['na_solabborre', '#c8501e'], baverdammen: ['na_kedjegadda', '#5a3a1c'], storasjoarna: ['na_glasogongos', '#1c4fa0'], fallen: ['na_stenabborre', '#22a0c4'], klippigabergen: ['na_strupsnittsoring', '#5c6880'],
-    laxfloden: ['na_rodlax', '#b81e2e'], mississippi: ['na_platthuvudmal', '#94701c'], trasket: ['na_bagfena', '#2c6b34'], floridakusten: ['na_tarpon', '#0f9a8c'], golfen: ['na_rodsnapper', '#141f66'],
+    lonnsjon: ['na_solabborre', '#c8501e'], baverdammen: ['na_kedjegadda', '#6e2c10'], storasjoarna: ['na_glasogongos', '#1c4fa0'], fallen: ['na_stenabborre', '#22a0c4'], klippigabergen: ['na_strupsnittsoring', '#5c6880'],
+    laxfloden: ['na_rodlax', '#b81e2e'], mississippi: ['na_platthuvudmal', '#7d8a1c'], trasket: ['na_bagfena', '#2c6b34'], floridakusten: ['na_tarpon', '#0f9a8c'], golfen: ['na_rodsnapper', '#141f66'],
   },
   vader: { regn: .7, skur: [4.5, 7] },      // andelen halvtimmar med en skur, och hur många minuter den är (vader.js)
 });

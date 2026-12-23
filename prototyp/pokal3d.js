@@ -71,7 +71,7 @@ void main(){
 // ---------- former ----------
 function form(delar) {
   const pos = [], nor = [], uv = [], sl = [], idx = [];
-  for (const d of delar) { const b = pos.length / 3; pos.push(...d.pos); nor.push(...d.nor); uv.push(...d.uv); sl.push(...d.sl); for (const i of d.idx) idx.push(b + i); }
+  for (const d of delar) { const b = pos.length / 3; for (const [till, fran] of [[pos, d.pos], [nor, d.nor], [uv, d.uv], [sl, d.sl]]) for (const x of fran) till.push(x); for (const i of d.idx) idx.push(b + i); }      // (inte push(...x): en hög fisk har för många punkter för det)
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('slag', new THREE.Float32BufferAttribute(sl, 2)); g.setIndex(idx);
@@ -120,13 +120,13 @@ function kula(x, y, z, r, typ) {
 }
 // Fisken: bildens kontur blir en uppblåst form, tjockast mitt i kroppen och tunn ute i fenorna. Fram- och baksidan är likadana.
 function fiskform(bild, langd) {
-  const w = Math.round(150 * fin), h = Math.round(w * bild.naturalHeight / bild.naturalWidth), c = document.createElement('canvas'); c.width = w; c.height = h;
+  const kv = bild.naturalHeight / bild.naturalWidth, w = Math.round(150 * fin * Math.min(1, Math.sqrt(.85 / kv))), h = Math.round(w * kv), c = document.createElement('canvas'); c.width = w; c.height = h;
   const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(bild, 0, 0, w, h);
   const A = x.getImageData(0, 0, w, h).data, D = new Float32Array(w * h), g = (i, j) => i < 0 || j < 0 || i >= w || j >= h ? 0 : D[j * w + i];
   for (let i = 0; i < w * h; i++) D[i] = A[i * 4 + 3] > 110 ? 1e3 : 0;
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) D[j * w + i] = Math.min(g(i, j), g(i - 1, j) + 1, g(i, j - 1) + 1, g(i - 1, j - 1) + 1.41, g(i + 1, j - 1) + 1.41);
   for (let j = h - 1; j >= 0; j--) for (let i = w - 1; i >= 0; i--) D[j * w + i] = Math.min(g(i, j), g(i + 1, j) + 1, g(i, j + 1) + 1, g(i + 1, j + 1) + 1.41, g(i - 1, j + 1) + 1.41);
-  const max = Math.max(...D), H = new Float32Array(w * h), tj = Math.min(.2, max / w * langd * .62);
+  const max = D.reduce((a, b) => Math.max(a, b), 0), H = new Float32Array(w * h), tj = Math.min(.2, max / w * langd * .62);
   for (let i = 0; i < w * h; i++) { const k = Math.min(1, D[i] / max); H[i] = D[i] ? tj * (.10 + .90 * Math.sqrt(1 - (1 - k) ** 2) * Math.min(1, k * 2.2)) : .1 * tj; }
   for (let n = 0; n < 5; n++) { const F = H.slice(); for (let j = 1; j < h - 1; j++) for (let i = 1; i < w - 1; i++) { let s = 0; for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) s += F[(j + b) * w + i + a]; H[j * w + i] = s / 9; } }
   const d = tom(), sk = langd / w, q = (i, j) => H[Math.max(0, Math.min(h - 1, j)) * w + Math.max(0, Math.min(w - 1, i))];
@@ -201,8 +201,9 @@ function bygg({ namn, farg, bild, ton = [1, 1, 1], grov = false, jord = false })
   }
   // fisken på väg upp ur vattnet, med droppar runt om
   const tex = new THREE.CanvasTexture(bild); tex.anisotropy = 4;
-  const kvot = bild.naturalHeight / bild.naturalWidth, L = Math.min(2.05, 1.12 / kvot), fisk = lagg([fiskform(bild, L)], tex), v = .5;
-  fisk.rotation.z = v; fisk.position.set(.05, 1.98 + L / 2 * Math.sin(v) + kvot * L * .22, 0);
+  // En fisk som är lika hög som den är lång (skalaren, sjöhästen) skulle försvinna ner i bägaren: hog 0–1 gör den större, rakare och lyfter den
+  const kvot = bild.naturalHeight / bild.naturalWidth, hog = Math.max(0, Math.min(1, (kvot - .8) / .15)), L = Math.min(2.05, (1.12 + .26 * hog) / kvot), fisk = lagg([fiskform(bild, L)], tex), v = .5 - .3 * hog * Math.min(1.6, kvot);
+  fisk.rotation.z = v; fisk.position.set(.05, (1.98 + L / 2 * Math.sin(v) + kvot * L * .22) * (1 - hog) + (1.96 + kvot * L / 2) * hog, 0);
   lagg([[-.62, 2.32, .1, .05], [-.40, 2.24, .26, .04], [.02, 2.2, .3, .035], [.30, 2.30, .16, .045], [.48, 2.2, -.05, .032], [-.15, 2.22, -.3, .045]].map(k => kula(...k, 0)));
   grupp.userData.uniforms = grupp.children.map(x => x.material.uniforms);
   return grupp;

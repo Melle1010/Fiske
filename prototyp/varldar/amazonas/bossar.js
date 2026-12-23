@@ -8,7 +8,7 @@ VARLD.lagg('amazonas', {
   },
   pokaler: {      // en fisk som är typisk för området, och färgen på bandet
     flodbyn: ['am_metallmal', '#d9822b'], lillalagunen: ['am_skalar', '#2c6fb3'], svartafloden: ['am_kardinal', '#7d1a2c'], nackrossjon: ['am_bladiskus', '#2f8a4c'],
-    skogen: ['am_tambaqui', '#5b3a1a'], vitafloden: ['am_rodstjart', '#c9a468'], pirayasjon: ['am_rodpiraya', '#c62a1c'], forsarna: ['am_payara', '#38a9d0'],
+    skogen: ['am_tambaqui', '#4a2410'], vitafloden: ['am_rodstjart', '#ddd3bd'], pirayasjon: ['am_rodpiraya', '#c62a1c'], forsarna: ['am_payara', '#38a9d0'],
     andersjon: ['am_gulkarachi', '#6a55b8'], flodmotet: ['am_zebramal', '#1f3a5a'], deltat: ['am_robalo', '#7c9a3a'], atlantkusten: ['am_flamkejsare', '#0e7f8c']
   },
   vader: { regn: .92, skur: [6, 9] }      // andelen halvtimmar med en skur, och hur många minuter den är (vader.js)

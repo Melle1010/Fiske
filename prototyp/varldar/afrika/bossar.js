@@ -15,7 +15,7 @@ VARLD.lagg('afrika', {
     nilen: ['af_nilabborre', '#1f6fb0'],
     flodhastsjon: ['af_flodhastputsare', '#8a5a78'],
     okavango: ['af_nembwe', '#2f9a6a'],
-    zambezi: ['af_vundu', '#7a5230'],
+    zambezi: ['af_vundu', '#4c2412'],
     victoriafallen: ['af_lilalabeo', '#6a4fc0'],
     malawisjon: ['af_rodzebra', '#e8701e'],
     tanganyikasjon: ['af_frontosa', '#2a4fb8'],

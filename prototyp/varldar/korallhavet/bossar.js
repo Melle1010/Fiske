@@ -9,7 +9,7 @@ VARLD.lagg('korallhavet', {
   pokaler: {      // fisken på pokalen och färgen på bandet
     lagunen: ['ko_picasso', '#18b5b0'], sandrevlan: ['ko_gitarrocka', '#d8a13a'], mangroven: ['ko_sprutfisk', '#4f6b2a'], clownrevet: ['ko_clownfisk', '#f0641e'],
     sjograsangen: ['ko_sjohast', '#3fa34d'], atollen: ['ko_napoleon', '#1f6fd0'], koralltorget: ['ko_kejsarfisk', '#d93a86'], vulkanon: ['ko_eldhok', '#a8231a'],
-    skeppsvraket: ['ko_drakfisk', '#7a5230'], yttrerevet: ['ko_segelsnapper', '#1d8f7a'], hajpasset: ['ko_hammarhaj', '#5a6672'], storabarriaren: ['ko_buffelpapegoj', '#e6b422'],
+    skeppsvraket: ['ko_drakfisk', '#4c2616'], yttrerevet: ['ko_enhorning', '#1d8f7a'], hajpasset: ['ko_hammarhaj', '#5a6672'], storabarriaren: ['ko_buffelpapegoj', '#e6b422'],
     blahalet: ['ko_blixtfisk', '#123c8c'], oppnahavet: ['ko_segelfisk', '#2aa6e0'], djuphavsbranten: ['ko_huggorm', '#5b2e91'], djuphavsgraven: ['ko_djupmarulk', '#14141f'],
   },
   vader: { regn: .75, skur: [4, 7] },      // andelen halvtimmar med en skur, och hur många minuter den är (vader.js)

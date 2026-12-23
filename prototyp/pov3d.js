@@ -896,6 +896,11 @@ function uppdateraResan(t) {
   for (const { q, br, sk } of resan.par) { br.visible = sk.visible = Math.hypot(sk.position.x - x, sk.position.z - z) < 420; sk.position.y = Math.sin(t * .9) * .05; sk.rotation.set(Math.sin(t * .7) * .008, -q.sv, Math.sin(t * .55 + 1) * .004); }
 }
 
+// ---------- världens eget påhitt (varldar/<id>/twist.js) ----------
+// TWIST.bygg3D(THREE, h) ger { uppdatera(t, h) }, byggs i lugn och ro medan man åker båt och ritas bara när man fiskar
+let twisten = null;
+function byggTwist() { const T = window.TWIST; if (twisten || !T || !T.bygg3D) return; twisten = T.bygg3D(THREE, { scene, kamera, speglad, plaska, prick, SOL, OGA, U, tona, natur, vatten, morker }) || { uppdatera() {} }; }
+
 // ---------- läge ----------
 const POV = { aktiv: false, tacker: false };
 window.POV3D = POV;
@@ -1111,7 +1116,7 @@ function forbered(b) {
   }
   if (!natur.klar || (film && film.vantar())) return;      // grafikprogrammen kan byggas först när bilderna är här
   if (!natur.vid()) valjSkog(x, y, 0);
-  if (varm > 1) { forberedAndra(); byggResan(); }
+  if (varm > 1) { forberedAndra(); byggResan(); byggTwist(); }
   if (varm === 0 && window.BATSAKER && !sakprov) { scene.add(sakprov = window.BATSAKER.prov()); return; }
   if (varm === 0 && window.Haj && !hajen) { byggHaj(); return; }
   if (varm === 0 && window.Boss && !bossen) { byggBoss(); return; }      // även utan event: en sagofisk kan nappa när som helst (saga.js)
@@ -1244,6 +1249,7 @@ function uppdatera(t, dt) {
   }
   uppdateraAndra(t);                         // andra spelares båtar
   uppdateraResan(t);
+  if (twisten) twisten.uppdatera(t, { p, stod, fas });
   // gubben ovanifrån syns bara högt upp
   const gk = fas === 'napp' || fas === 'upp' ? 'vantar' : fas === 'boss' ? 'drillar' : GUBBE[fas] ? fas : 'sitter';
   stallGubbe(gk);

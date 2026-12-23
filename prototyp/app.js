@@ -294,7 +294,7 @@ function rollCatch(omrade, spo, bete, plats) {
   }
   const vald = S.nasta && S.nasta[0] && !SP[S.nasta[0].sp]?.saga && S.nasta.shift(), kommande = vald && kandFisk(vald) ? skapaFisk(vald.sp, vald.storlek, vald.look, vald.orig) : null;      // Melvin har bestämt nästa fångst (gavor.js)
   if (!kandidater.length) kandidater = ARTER.map(a => ({ id: a.id, p: ART_RAR[a.r].w, r: a.r === 'v' ? 'vanlig' : a.r }));
-  const tw = window.TWIST && window.TWIST.vikt ? window.TWIST.vikt(om) : () => 1;      // världens eget påhitt, t.ex. laxvandringen (varldar/<id>/twist.js)
+  const tw = window.TWIST && window.TWIST.vikt ? window.TWIST.vikt(om, pl) : () => 1;      // världens eget påhitt, t.ex. laxvandringen (varldar/<id>/twist.js)
   const art = valjVar(kandidater, 'p', x => sallsynt(x) * (ovanlig(x) ? ev('art') : 1) * (S.idx[x.id] ? 1 : ev('nyart') * otur()) * tw(x.id));
   const stor = (sp.storlek || 1) * (bt.storlek || 1) * (pl.storlek || 1) * ev('storlek'), variant = x => sallsynt(x) * (ovanlig(x) ? ev('variant') : 1);
   const storre = x => sallsynt(x) * (x.m > 1 ? stor : x.m < 1 ? 1 / stor : 1), st = lyft(pl.kust, 'storlek', STORLEK, valjModif(STORLEK, storre, tur), storre, chans);

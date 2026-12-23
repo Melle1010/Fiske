@@ -418,7 +418,10 @@ const API = () => window.Fiske;
 let kortOppet = false;
 // fiskeplatsen där båten ligger (platser.js): vanlig, guld, diamant eller ett kustområde (kuster.js). Syns på Kasta-knappen
 // eller en boss som har kommit på besök (boss.js)
-const platsHar = () => window.Boss && window.Boss.vid(bat.x, bat.y) || (window.Platser ? window.Platser.vid(bat.x, bat.y) : null);
+const platsHar = () => {
+  const boss = window.Boss && window.Boss.vid(bat.x, bat.y), p = boss || (window.Platser ? window.Platser.vid(bat.x, bat.y) : null), T = window.TWIST;
+  return !boss && T && T.plats ? T.plats(p, bat.x, bat.y) : p;      // världens eget påhitt kan göra platsen bättre (varldar/<id>/twist.js)
+};
 function nappVantan() {
   const F = API(), u = F ? F.utrustning() : {};
   return F ? F.vantetid(u.spo, u.bete, fiske.plats) : slump(2.5, 7);
@@ -850,6 +853,7 @@ function ritaOverlay(t) {
   // bojarna och bommarna först, så att nattens hinna (dygn.js) hamnar på dem men inte på det som ska lysa eller synas tydligt
   if (window.Kuster) window.Kuster.rita(ctx, t, false);      // det som rör sig i kustområdena
   if (window.LIV) window.LIV.under(ctx, t, window.__bat);      // svanarna (liv.js)
+  if (window.TWIST && window.TWIST.under) window.TWIST.under(ctx, t, window.__bat);      // det i världens eget påhitt som ska bli mörkt på natten (varldar/<id>/twist.js)
   ritaBojar(t);
   if (window.batRita) window.batRita(ctx, t);   // spärrar mellan områdena (omraden.js)
   const natt = window.DYGN && window.DYGN.hinna;
@@ -874,7 +878,7 @@ function ritaOverlay(t) {
   }
   ctx.globalAlpha = 1;
   if (window.RESA) window.RESA.rita(ctx, t);      // bryggan och skeppet till de andra världarna (resa.js)
-  if (window.TWIST && window.TWIST.rita) window.TWIST.rita(ctx, t);      // världens eget påhitt (varldar/<id>/twist.js)
+  if (window.TWIST && window.TWIST.rita) window.TWIST.rita(ctx, t, window.__bat);      // och det som lyser eller ska synas tydligt på natten
   ritaVag(t);
   if (window.Boss) window.Boss.rita(ctx, t);     // en boss: skuggan i vattnet (boss.js)
   if (window.Online) window.Online.rita(ctx, t);   // andra spelares båtar (online.js)
@@ -882,6 +886,7 @@ function ritaOverlay(t) {
   if (fiske.fas === 'kastar' || fiske.fas === 'vantar' || fiske.fas === 'napp' || fiske.fas === 'drillar') ritaLinaOchFlote(t);
   if (fiske.fas === 'upp') ritaSiluett(t);
   if (fiske.fas === 'haj') window.Haj.rita2D(ctx, fiske.t, gubbeTillVarld, t);
+  if (window.TWIST && window.TWIST.over) window.TWIST.over(ctx, t, window.__bat);      // och det som är ovanför båten
   if (window.LIV) window.LIV.over(ctx, t, window.__bat);      // måsarna och molnens skuggor
   if (window.VADER) window.VADER.rita(ctx, t, window.__bat);      // regnet
   if (window.BATSTIL) window.BATSTIL.ritaLjus(ctx, t);   // lyktor och ljusslingor på båtarna när det är mörkt

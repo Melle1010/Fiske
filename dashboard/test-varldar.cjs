@@ -1,6 +1,6 @@
 // Testar det som har med världarna att göra i dashboarden: node test-varldar.cjs [mapp för skärmbilder] [klara | stangda | gammal]. Utan det sista provas allt, efter varandra
 //   klara     alla världar är öppna: en spelare i Afrika som har varit i två andra, en i Korallhavet, bottar i två världar, gåvor och event i en viss värld, loggen
-//   stangda   som servern är nu, när bara Norden är klar: inget om världar syns förrän Melvin trycker på Visa världarna
+//   stangda   som om bara Norden var klar: inget om världar syns förrän Melvin trycker på Visa världarna
 // SERVER=mapp kör en annan kopia av projektets server i de två första.
 //   gammal    en server som är äldre än världarna, i mappen GAMMAL (miljövariabel; lägg in lokalt.mjs och lokalserver.mjs där). Hoppas över om den saknas
 const assert = require('assert'), path = require('path'), { vanta, nu, servern, f, jag, spelarna, webben } = require('./prov.cjs'), MAPP = process.argv[2], DELAR = process.argv[3] ? [process.argv[3]] : ['klara', 'stangda', 'gammal'];
@@ -9,10 +9,10 @@ const VERSION = ['nyaste1234', 68, Math.round(nu / 1000)], utanId = ({ id, t, ..
 const plats = async (v, i = 0) => { const { VARLDAR } = await import('../server/src/varldar.js'), rad = Object.values(VARLDAR[v].STALLEN)[0].split(' ')[i].split(':')[0].split(','); return rad.map(n => n * 100); };      // ett fiskeställe i världens första område
 let sida = null;
 
-// en server, en webbläsare och det som behövs för att trycka runt. klara = gör som om alla världar var öppna för spelarna
+// en server, en webbläsare och det som behövs för att trycka runt. klara = gör som om alla världar var öppna för spelarna, annars som om bara Norden var det
 async function borja({ klara, mapp } = {}) {
   const S = await servern(mapp), fel = [], fragor = [];
-  const kor = async code => { const k = code.match(/params: ("(?:[^"\\]|\\.)*")/); const ut = await new Function('cloudflare', 'accountId', 'return (' + code + ')()')({ request: async r => { if (r.body) fragor.push(JSON.parse(r.body.params)); const x = await S.cloudflare.request(r); if (klara && x.result.output && x.result.output.varldar) for (const v of x.result.output.varldar) v.klar = true; return x; } }, 'x'); return { payload: ut }; };
+  const kor = async code => { const k = code.match(/params: ("(?:[^"\\]|\\.)*")/); const ut = await new Function('cloudflare', 'accountId', 'return (' + code + ')()')({ request: async r => { if (r.body) fragor.push(JSON.parse(r.body.params)); const x = await S.cloudflare.request(r); if (x.result.output && x.result.output.varldar) for (const v of x.result.output.varldar) v.klar = !!klara || v.id === 'norden'; return x; } }, 'x'); return { payload: ut }; };
   const { wb, oppna } = await webben(kor, fel), fraga = async k => { const { result: { id } } = await S.cloudflare.request({ method: 'POST', body: { params: JSON.stringify(k) } }); return (await S.cloudflare.request({ method: 'GET', path: '/' + id })).result.output; };
   const s = sida = await oppna({ viewport: { width: 1280, height: 900 } }), vy = () => s.locator('#vy').innerText().then(t => t.replace(/\u00a0/g, ' '));
   const H = { S, s, fel, fragor, fraga, wb, oppna, vy, spelare: spelarna(S),

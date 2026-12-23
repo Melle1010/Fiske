@@ -1,9 +1,9 @@
 // Skapad av verktyg/takt.mjs, ändra inte för hand. Kör node verktyg/varld.mjs korallhavet. Hur långt en vanlig spelare har kommit efter så här många timmar i världen, och kartans storlek.
 export const B = 55200, H = 38400;      // världsenheter
 export const OMR = ['lagunen', 'sandrevlan', 'mangroven', 'clownrevet', 'sjograsangen', 'atollen', 'koralltorget', 'vulkanon', 'skeppsvraket', 'yttrerevet', 'hajpasset', 'storabarriaren', 'blahalet', 'oppnahavet', 'djuphavsbranten', 'djuphavsgraven'];
-export const XP = [[0, 0], [.5, 2300], [1, 5000], [2, 8600], [3, 12100], [5, 19600], [7, 26900], [9, 33900], [11, 41200], [13, 50300], [15, 58200], [17, 66800], [20, 78800], [23, 91500], [26, 104000], [29, 115700], [33, 134700], [37, 153200], [42, 176000], [47, 199700], [53, 227300], [60, 260000], [68, 298000], [77, 343100], [87, 395500], [98, 455100], [110, 528500], [125, 622600]];      // timmar, xp
-export const XP_SEN = 6000;      // per timme när allt är klart
-export const KLART = 140;      // efter så här många timmar är allt köpt
-export const BATAR = [['ko_bat1', 0, 1, 1], ['ko_bat2', 8.75, 1.31, 1.25], ['ko_bat3', 14.7, 1.63, 1.5], ['ko_bat4', 25.8, 1.94, 1.75], ['ko_bat5', 44.15, 2.3, 2.05], ['ko_bat6', 72.35, 2.68, 2.36], ['ko_bat7', 84.35, 3.05, 2.67], ['ko_bat8', 107.9, 3.5, 3.02], ['ko_bat9', 132.4, 4, 3.4]];      // id, timmar, fart, broms
-export const OPPNA = [0, .6, 4.75, 11.2, 16.2, 22, 31.45, 42.2, 48.15, 68.1, 80.2, 94.55, 100.45, 114.95, 119.45, 135.25];      // timmar till varje område, i samma ordning som OMR
-export const FORE = [1273900, 231];      // xp och timmar från världarna före
+export const XP = [[0, 0], [.5, 2400], [1, 5000], [2, 8700], [3, 12100], [5, 20000], [7, 27400], [9, 34300], [11, 41800], [13, 50500], [15, 58400], [17, 66500], [20, 78300], [23, 90100], [26, 102300], [29, 114800], [33, 131200], [37, 151100], [42, 173800], [47, 197600], [53, 225800], [60, 259700], [68, 299300], [77, 346200], [87, 398900], [98, 459500], [110, 532600], [125, 622800]];      // timmar, xp
+export const XP_SEN = 5900;      // per timme när allt är klart
+export const KLART = 134;      // efter så här många timmar är allt köpt
+export const BATAR = [['ko_bat1', 0, 1, 1], ['ko_bat2', 8.85, 1.31, 1.25], ['ko_bat3', 14.8, 1.63, 1.5], ['ko_bat4', 28.8, 1.94, 1.75], ['ko_bat5', 48.75, 2.3, 2.05], ['ko_bat6', 68.1, 2.68, 2.36], ['ko_bat7', 75.75, 3.05, 2.67], ['ko_bat8', 98.35, 3.5, 3.02], ['ko_bat9', 127, 4, 3.4]];      // id, timmar, fart, broms
+export const OPPNA = [0, .55, 4.3, 11.55, 16.5, 24, 33.5, 45.5, 49.75, 65.25, 73.35, 85.9, 92.5, 109.4, 114.85, 130.55];      // timmar till varje område, i samma ordning som OMR
+export const FORE = [1272300, 230];      // xp och timmar från världarna före

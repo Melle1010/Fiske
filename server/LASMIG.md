@@ -87,7 +87,7 @@ Det skriver `src/varldar/<id>/` och `../prototyp/varldar/<id>/kustdata.js`, aldr
 Kommandot säger vilka av spelets filer som fortfarande är platshållare. För dem används priserna i `varldar/stege.json`, och är kartan en platshållare åker bottarna på Nordens rutter och det finns
 inget guld. **Kör det därför igen för alla fyra världarna när alla delar är hopslagna, innan servern läggs ut:** är kartorna desamma räcker
 `node server/verktyg/varld.mjs kuster bossar takt` (ett par minuter per värld) och sedan `node server/verktyg/varld.mjs prov`. Säger det att ett område inte går att nå är kartan för smal där det står, och då
-kommer spelarna inte heller dit. Hela kommandot tar från en kvart (Nordamerika) till en timme (Korallhavet), mest för guldet (`guldtakt`) och testerna (`prov`). `TRADAR=2` framför använder färre kärnor.
+kommer spelarna inte heller dit. Hela kommandot tar fem till femton minuter per värld, mest för rutterna och testerna (`prov`). `TRADAR=2` framför använder färre kärnor.
 
 En helt ny värld: lägg till den i `LISTA` i `prototyp/varld.js`, gör `src/varldar/<id>.js` som de andra, lägg till den i `DELAR` i `src/varldar.js`, och skriv femton bottar i `src/botterna.js`.
 

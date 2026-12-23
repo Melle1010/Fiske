@@ -134,12 +134,12 @@ def packa():      # varje bild beskärs, och läggs rad för rad på ett enda ar
         i = 0; px = sida / matt
         while os.path.exists(os.path.join(TMP, f'{n}-{i}-v.png')):
             par = [Image.open(os.path.join(TMP, f'{n}-{i}-{s}.png')).convert('RGBA') for s in 'vh']
-            if n == 'hskugga':      # kroppen under vattnet: en enda mörk, mjuk form
-                a = np.asarray(par[0].getchannel('A').filter(ImageFilter.GaussianBlur(3.2)), float) * .92; ut = np.zeros((*a.shape, 4), np.uint8); ut[..., :3] = (14, 26, 24); ut[..., 3] = a; par = [Image.fromarray(ut)] * 2
+            if n == 'hskugga':      # kroppen under vattnet: suddig och färgad av vattnet, så att man anar att huvud och rygg hör ihop
+                a = np.asarray(par[0].getchannel('A').filter(ImageFilter.GaussianBlur(2.6)), float); f = np.asarray(par[0].convert('RGBa').filter(ImageFilter.GaussianBlur(1.6)), float); f = f[..., :3] / np.maximum(f[..., 3:], 40) * 255; ut = np.zeros((*a.shape, 4), np.uint8); ut[..., :3] = np.clip(f * .42 + np.array((10, 30, 28)), 0, 255); ut[..., 3] = np.clip(a * 1.04, 0, 255); par = [Image.fromarray(ut)] * 2
             elif vat:      # en ljus kant där vattnet möter huden, och lite mörkare precis innanför
                 ny = []
                 for p in par:
-                    A = p.getchannel('A'); a = np.asarray(A, float) / 255; ut = np.asarray(A.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(1.3)), float) / 255 * .55; inne = np.asarray(A.filter(ImageFilter.GaussianBlur(2.2)), float) / 255
+                    A = p.getchannel('A'); a = np.asarray(A, float) / 255; ut = np.asarray(A.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(1.3)), float) / 255 * .30; inne = np.asarray(A.filter(ImageFilter.GaussianBlur(2.2)), float) / 255
                     q = np.asarray(p, float); c = q[..., :3] * (.62 + .38 * np.clip(inne * 1.35 - .15, 0, 1))[..., None]; al = a + ut * (1 - a); rgb = (c * a[..., None] + np.array((214, 236, 226)) * (ut * (1 - a))[..., None]) / np.maximum(al, 1e-4)[..., None]
                     ny.append(Image.fromarray(np.dstack([np.clip(rgb, 0, 255), al * 255]).astype(np.uint8)))
                 par = ny

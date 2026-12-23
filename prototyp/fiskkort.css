@@ -92,8 +92,8 @@
 /* Fiskbilden är full av små animationer. I ett eget lager ritas bara den om, inte hela kortlistan runt omkring. */
 .hink-lista .fv,.hink-lista .post::before{will-change:transform}
 /* Medan man rullar står kortens effekter still (klassen sätts i akvarium.js) och fortsätter direkt där de var när man stannar. */
-/* Korten står också still utanför skärmen (utom) och bakom ett öppet fångstkort (vilar). */
-.hink-lista:is(.rullar,.vilar) *,.hink-lista:is(.rullar,.vilar) *::before,.hink-lista:is(.rullar,.vilar) *::after,.utom::before,.utom::after,.utom *,.utom *::before,.utom *::after{animation-play-state:paused!important}
+/* Korten står också still utanför skärmen (utom) och bakom ett öppet fångstkort (vilar) eller akvariet i helskärm (akv-lanad). */
+.akv-lanad .hink-lista *,.akv-lanad .hink-lista *::before,.akv-lanad .hink-lista *::after,.hink-lista:is(.rullar,.vilar) *,.hink-lista:is(.rullar,.vilar) *::before,.hink-lista:is(.rullar,.vilar) *::after,.utom::before,.utom::after,.utom *,.utom *::before,.utom *::after{animation-play-state:paused!important}
 
 /* Hinken: en rad per fisk, så att man ser flera i taget på en telefon (tre hela och nästan hela den fjärde). Bilden till vänster, namnet och priset bredvid, knapparna under. */
 /* Kortets kant och skugga ligger utanför kortet (4 px åt varje håll och 11 px nedåt), så av radernas 21 px syns 6 och av kolumnernas 14 px syns 6. */

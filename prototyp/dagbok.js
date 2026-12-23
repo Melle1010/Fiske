@@ -21,6 +21,7 @@ let sparas = 0, antal = 0, bratt = false;
 function spara() { clearTimeout(sparas); sparas = 0; try { localStorage.setItem(NYCKEL, JSON.stringify({ sist, ko })); } catch (e) {} }      // fullt: det sparade spelet är viktigare
 const fisk = f => [f.sp, f.storlek, f.look, f.orig, Math.round(f.kg * 1000) / 1000, Math.round(f.pris), f.uid, ...(f.boss ? f.bossNiva ? [f.boss, f.bossNiva] : [f.boss] : [])];
 function skriv(sort, ...data) {
+  if (window.SPARNING.pausad) return;      // spelet är öppet på en annan enhet: det som händer här räknas inte
   try {
     const s = S(), B = window.__bat, p = B && B.redo ? B.bat : s.batPlats || {}, nu = Date.now();
     sist = sist > nu + 6e4 ? nu : Math.max(nu, sist + 1);      // varje rad har en egen tid. Har klockan ställts tillbaka gäller den nya tiden

@@ -71,7 +71,7 @@ const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')
         while (kort.isConnected && kort.getBoundingClientRect().width > bredd * .97) { hela = v.dataset.varde + [...document.querySelectorAll('.rb-pa')].map(l => l.textContent).join('') + document.querySelectorAll('.pb-pokal').length; await bild(); }
         while (!klar) await bild(); return { varde, pa, direkt, sedan: sparat(), hela: hela.replace(/\u00a0/g, ' ') };
       }, [knapp, ms]), ratt = knapp === 'behall' ? [String(pris), 0] : ['', pris];
-      assert.deepStrictEqual(r.direkt, ratt, `${knapp} efter ${ms} ms`); assert.deepStrictEqual(r.sedan, ratt); assert.strictEqual(r.hela, `${pris}+15 %${regnet ? '+20 %' : ''}0`, `${knapp} efter ${ms} ms`); r.varde >= pris ? efter++ : r.pa ? mitt++ : fore++;
+      assert.deepStrictEqual(r.direkt, ratt, `${knapp} efter ${ms} ms`); assert.deepStrictEqual(r.sedan, ratt); assert.strictEqual(r.hela, `${pris}${regnet ? '+38 %' : '+15 %'}0`, `${knapp} efter ${ms} ms`); r.varde >= pris ? efter++ : r.pa ? mitt++ : fore++;
       assert.strictEqual(await s.evaluate(() => document.querySelectorAll('[class*=pb-],[class*=rb-]').length), 0, 'inget blir kvar');
     }
     return [fore, mitt, efter];
@@ -87,7 +87,7 @@ const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')
         await framme(s, pris); await s.waitForTimeout(700);
         const r = await s.evaluate(() => { const b = e => e.getBoundingClientRect().toJSON(), q = x => document.querySelector(x), l = [...document.querySelectorAll('.rb-pa:not(.rb-bort) .rb-plats')]; return { ruta: b(q('.varde')), ord: b(q('.rb-ord')), l: l.map(b), tal: b(q('.vtal')) }; }), vad = `${width}x${height}, ${n} pokaler, ${pris} kr: ${JSON.stringify(r)}`, sist = r.l[r.l.length - 1];
         r.l.forEach((l, i) => assert(l.left >= (i ? r.l[i - 1] : r.ord).right + .8, 'lapparna bredvid varandra ' + vad)); assert(r.ord.left >= r.ruta.left + 2 && sist.right <= r.ruta.right - 2 && sist.top >= r.ruta.top, 'i rutan ' + vad); assert(sist.bottom <= r.tal.top + r.tal.height * .2, 'ovanför siffran ' + vad);
-        assert(Math.abs((r.ord.left + sist.right) - (r.ruta.left + r.ruta.right)) < 3, 'mitt i rutan ' + vad); if (regn && width === 390) assert.strictEqual(r.l.length, 2, 'pokalens ikon är kvar bredvid regnet'); await stang(s);
+        assert(Math.abs((r.ord.left + sist.right) - (r.ruta.left + r.ruta.right)) < 3, 'mitt i rutan ' + vad); assert.strictEqual(r.l.length, 1, 'en enda lapp till slut, även när det regnar (summabonus.js) ' + vad); await stang(s);
       }
     }));
   }

@@ -66,6 +66,7 @@ for n, d in delar.items():
     lista[n] = [round(v, 5) for v in ((x + KANT) / S, 1 - (y + KANT + h) / S, (x + KANT + w) / S, 1 - (y + KANT) / S)] + [round(v, 3) for v in (d['b'], d['h'], d['x'])] + [fo]
 q = (80, 72) if S <= 2048 else (82, 70)
 if VARLD: q = (76, 60) if S <= 2048 else (72, 44)          # bara den som är i världen hämtar dem, men de ska gå fort att hämta
+if VARLD == 'nordamerika': q = (60, 42) if S <= 2048 else (52, 28)          # höstskogens kronor är så fulla av små hål att bilderna annars blir för tunga
 Image.fromarray(F).save(f'{UT}/{NAMN}-farg.webp', quality=q[0], method=6); Image.fromarray(A).save(f'{UT}/{NAMN}-tack.webp', quality=q[1], method=6); Image.fromarray(L1).save(f'{UT}/{NAMN}-ljus1.webp', quality=q[0], method=6); Image.fromarray(L2).save(f'{UT}/{NAMN}-ljus2.webp', quality=q[0], method=6)
 if VARLD:
     import varldatlas; varldatlas.skriv(VARLD, NAMN, lista); print({f: os.path.getsize(os.path.join(UT, f)) // 1024 for f in sorted(os.listdir(UT))}, 'kB'); sys.exit()

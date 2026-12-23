@@ -43,5 +43,7 @@ VARLD.lagg('nordamerika', { natur: {
   ],
   // områdets miljö, och hur klart vattnet är (0-1). Fyra tal: en del av en annan miljö blandas in, [miljö, klart, den andra, så mycket]
   omraden: { lonnsjon: [0, .58], baverdammen: [0, .34], storasjoarna: [0, .85, 1, .2], fallen: [0, .72, 1, .15], klippigabergen: [1, .88], laxfloden: [1, .74, 0, .35], mississippi: [2, .14, 0, .30], trasket: [2, .30], floridakusten: [3, .93], golfen: [3, .95] },
+  // längst i söder blir höstskogen och bergsskogen till Mexikanska golfens kust, också långt från vattnet
+  soder: [.67, .76, 3, [0, 1]],
 } });
 })();

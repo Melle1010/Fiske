@@ -89,6 +89,7 @@ function byggKarta(im) {
   let a = new Float32Array(w * h * 5), b = new Float32Array(a.length);
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
     const n = nr[j * w + i] = Math.round(d[(Math.min(H - 1, j * MJUK + MJUK / 2) * W + Math.min(W - 1, i * MJUK + MJUK / 2)) * 4] / 15), [m, klar, m2 = 0, del = 0] = id[n] || [0, .5], o = (j * w + i) * 5; a[o + m] += 1 - del; a[o + m2] += del; a[o + 4] = klar;
+    if (N.soder) { const [y0, y1, till, fran] = N.soder, k = sstep(y0, y1, j / h); for (const q of fran) { a[o + till] += a[o + q] * k; a[o + q] *= 1 - k; } }      // samma landområde kan gå från norr till söder
   }
   for (let n = 0; n < 6; n++) { const lod = n & 1, st = lod ? w : 1, L = lod ? h : w; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const p = lod ? j : i, o = j * w + i; for (let k = 0; k < 5; k++) { let s = 0; for (let q = -2; q <= 2; q++) s += a[(o + (Math.max(0, Math.min(L - 1, p + q)) - p) * st) * 5 + k]; b[o * 5 + k] = s / 5; } } [a, b] = [b, a]; }
   KARTA = { w, h, px: a, nr, egna }; pixlar = new Uint8Array(w * h * 4); for (let i = 0; i < w * h; i++) { for (let k = 0; k < 3; k++) pixlar[i * 4 + k] = a[i * 5 + k + 1] * 255 + .5; pixlar[i * 4 + 3] = a[i * 5 + 4] * 255 + .5; }

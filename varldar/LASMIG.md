@@ -52,6 +52,7 @@ Bilderna ligger i `prototyp/img/varldar/<id>/` (`VARLD.bild('karta.png')`): `kar
 | – träden | `tat` (hur tät skogen är), `glesa` (träd på öppen mark), och listorna `skog`, `strand`, `glest`, `berg`, `myr` och `ivatten` (träd som står i vattnet, `vattentat` och `ut` hur många och hur långt ut) |
 | – det låga | `kant` (vid stranden), `golv` (i skogen), `oppet`, `mjuk` (i myren), `vass` (`vasstat`), `flyter` (näckrosor, `falt` = stora fält), `vattenkant` och `sten` (`stentat`) |
 | `omraden` | `områdets id: [miljö, hur klart vattnet är (0–1), en miljö till, hur mycket av den (0–1), { det som är eget för området, till exempel skog: [...] }]`. De tre sista får saknas |
+| `soder` | `[där det börjar, där det är klart (0–1 av kartans höjd), miljö, [miljöerna som byts ut]]`: långt i söder blir de miljöerna till en annan, även om området är detsamma. Får saknas |
 
 En rad i en lista är `[sort, hur vanlig den är, minsta storlek, största storlek, [färgton]]`. För träd, vass och stenar jämförs talen med varandra. I `kant`, `golv`, `oppet` och `mjuk` är de hur stor del av rutorna som har den.
 

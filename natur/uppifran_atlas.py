@@ -64,7 +64,7 @@ for n, (x, y, w) in plats.items():
     F[r] = np.clip(srgb(np.clip(q[..., :3], 0, 1)), 0, 1) * 255 + .5; g = np.sqrt(q[..., 3:9]) / 1.3 * 255 + .5; L1[r] = g[..., :3]; L2[r] = g[..., 3:]; T[r] = np.stack([a, np.clip(q[..., 9], 0, 1), np.pad(fransidan(n, m), p)], -1) * 255 + .5
     ys, xs = np.where(d['a'] > .25); mitt = d['a'].shape[0] / 2; kron = float(np.percentile(np.hypot(xs - mitt, ys - mitt), 97)) / mitt * d['sida'] / 2
     lista[n] = [round(v, 5) for v in ((x + KANT) / S, (y + KANT) / S, m / S)] + [round(d['sida'], 3), round(d['H'], 2), round(kron, 2), *(round(v, 2) for v in SIDA.get(n, [0] * 6)[4:6])]
-if VARLD: Q = (80, 74, 74, 72)
+if VARLD: Q = (72, 66, 66, 62) if VARLD == 'nordamerika' else (80, 74, 74, 72)
 else: Q = (86, 84, 84, 84)
 for namn, b, q in zip(('farg', 'ljus1', 'ljus2', 'tack'), (F, L1, L2, T), Q): Image.fromarray(b).save(f'{UT}/karta-{namn}.webp', quality=q, method=6); print(namn, os.path.getsize(f'{UT}/karta-{namn}.webp') // 1024, 'kB')
 if VARLD: varldatlas.skriv(VARLD, 'karta', lista); sys.exit()

@@ -1,44 +1,18 @@
-// Testar dashboarden mot servern på den egna datorn: "npx wrangler dev --var VERSION_JSON:http://127.0.0.1:8799/version.json" i server/, sedan node test.cjs [mapp för skärmbilder]
-// Cloudflare-kopplingen byts mot wranglers lokala API, som svarar på samma sätt. Låtsasspelarna pratar med servern som spelet gör (online.js och gavor.js).
-const { chromium } = require('playwright'), assert = require('assert'), path = require('path');
-const API = 'http://127.0.0.1:8787/cdn-cgi/local/explorer/api', MAPP = process.argv[2];
-const vanta = ms => new Promise(r => setTimeout(r, ms));
-const cloudflare = { request: async ({ method, path: p, body }) => {
-  const r = await fetch(API + p.replace('/accounts/x', ''), { method, headers: body && { 'content-type': 'application/json' }, body: body && JSON.stringify(body) }), j = await r.json();
-  if (!j.success) throw new Error(JSON.stringify(j.errors)); return j;
-} };
-const SAGOR = JSON.parse(require('child_process').execFileSync(process.execPath, [path.join(__dirname, 'speldata.cjs')])).saga.map(f => f[0]);
-const NR = String(Date.now() % 1e4);        // servern minns borttagna bottar och spelare från förra gången
+// Testar dashboarden mot spelets server, som körs i node: node test.cjs [mapp för skärmbilder]. Världarna provas i test-varldar.cjs
+const assert = require('assert'), path = require('path'), { vanta, nu, servern, f, jag, spelarna, webben } = require('./prov.cjs'), MAPP = process.argv[2];
+const SAGOR = JSON.parse(require('child_process').execFileSync(process.execPath, [path.join(__dirname, 'speldata.cjs')])).varldar.norden.saga.map(f => f[0]);
+const NR = String(Date.now() % 1e4); let cloudflare;
 let felkod = null, anrop = 0;
 async function kor(code) { anrop++; if (felkod) return { fel: { code: felkod, message: 'prov' } }; return { payload: await new Function('cloudflare', 'accountId', 'return (' + code + ')()')(cloudflare, 'x') }; }
-const nu = Date.now(), ID = n => String(n).padStart(20, 'dashtest');
-const f = (sp, storlek, look, orig, kg, pris, t) => [sp, storlek, look, orig, kg, pris, ...(t ? [nu - t * 60e3] : [])];
-const jag = (n, namn, o = {}) => ({ id: ID(n), namn, level: 5, xp: 700, start: nu - 3 * 864e5, pengar: 1234, tid: 3600, spo: 'bambu', bete: 'mask', bat: 'traeka', omr: ['hemsjon'], kg: 12, kombo: 3, kassa: 0, tjanat: 0, hinkN: 1, hinkV: 80,
-  hink: [f('abborre', 'stor', 'mork', 'vild', 1.2, 80)], akv: [], idx: [['abborre', 7, 1.2, 80, nu - 2 * 864e5], ['gadda', 3, 4, 90, nu - 864e5]], nya: [f('abborre', 'stor', 'mork', 'vild', 1.2, 80, 5)], event: [], kan: 11, ...o });
-// plats = [x, y, h, v, f, båt], rapport = det spelet berättar (null = en äldre version av spelet)
-const spelare = (namn, level, plats, rapport) => new Promise(ok => {
-  const s = { stangd: 0, platser: new Map(), namn: new Map(), gavor: [], ta: true, rapport }, koppla = () => { const ws = s.ws = new WebSocket('ws://127.0.0.1:8787/v1', { headers: { origin: 'https://melle1010.github.io' } });
-    ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (x) { return; } if (Array.isArray(m)) for (const b of m[1] || []) if (b[7]) s.namn.set(b[0], b[7]); if (m.event) s.event = m.event; if (m.kuster) s.kuster = m.kuster; if (m.platser) { if (m.allt) s.platser.clear(); for (const p of m.platser) s.platser.set(p[0], p); } if (m.gava && s.ta) { s.gavor.push(...m.gava); ws.send(JSON.stringify({ fatt: m.gava.map(g => g.id) })); } };
-    ws.onopen = () => { ws.send(JSON.stringify([namn, level])); ws.send(JSON.stringify(plats)); if (rapport) ws.send(JSON.stringify({ jag: s.rapport })); ok(s); }; ws.onclose = () => s.stangd++; ws.onerror = () => {}; };
-  s.koppla = koppla; koppla();
-});
 (async () => {
-  // spelets senaste version, som servern annars hämtar från GitHub Pages
-  require('http').createServer((_, svar) => svar.end(JSON.stringify({ v: 'nyaste1234', commit: 'abc', nr: 68, t: Math.round(nu / 1000) }))).listen(8799).unref();
+  const S = await servern(), spelare = spelarna(S); cloudflare = S.cloudflare;
   await kor(`async () => { for (const k of [{ gor: 'inne', antal: 10 }, { gor: 'pass', min: 12, max: 40 }, { gor: 'dygn', timmar: 3 }]) await cloudflare.request({ method: 'POST', path: '/accounts/x/workflows/fiske-skotsel/instances', body: { params: JSON.stringify(k) } }); }`);
   for (const [n, namn, o] of [[3, 'Snabbmört 41', { level: 3, xp: 180, pengar: 210, tid: 900 }], [4, 'Farfar Bo', { level: 22, xp: 12000, pengar: 48200, tid: 41000, bat: 'alu', spo: 'kastspo', omr: ['hemsjon', 'skogstjarnen', 'storsjon', 'myrtjarnen'] }], [5, 'Lugngös88', { level: 11, xp: 2900, pengar: 5400, tid: 9100, bat: 'plast' }]]) { const p = await spelare(namn, o.level, [6500 + n * 700, 15000, 0, 0, 0, o.bat || 'traeka'], jag(n, namn, o)); await vanta(150); p.ws.close(); }
   const eva = await spelare('Gammelgäddan', 14, [11500, 13000, .4, 0, 1, 'plast'], jag(1, 'Gammelgäddan', { version: ['nyaste1234', 68, Math.round(nu / 1000)], level: 14, xp: 4700, pengar: 18450, tid: 22300, bat: 'plast', spo: 'kastspo', omr: ['hemsjon', 'skogstjarnen', 'storsjon'], kg: 612.4, kombo: 88, kassa: 340, tjanat: 5100, hinkN: 3, hinkV: 2410,
     hink: [f('gadda', 'gigantisk', 'guldig', 'vild', 14.2, 2100), f('abborre', 'normal', 'vanlig', 'vanlig', .4, 30), f('lax', 'stor', 'silvrig', 'djuphavs', 6.1, 280)], akv: [f('gadda', 'kolossal', 'diamant', 'kunglig', 19.8, 9200)],
     idx: [['abborre', 120, 1.9, 210, nu - 3 * 864e5], ['gadda', 41, 19.8, 9200, nu - 2 * 864e5], ['lax', 6, 7.2, 410, nu - 864e5]], nya: [f('gadda', 'gigantisk', 'guldig', 'vild', 14.2, 2100, 4), f('abborre', 'normal', 'vanlig', 'vanlig', .4, 30, 9), f('lax', 'stor', 'silvrig', 'djuphavs', 6.1, 280, 31)] }));
   const kalle = await spelare('Elak Kalle', 6, [9400, 13800, 2, 190, 0, 'traeka'], jag(2, 'Elak Kalle', { level: 6, version: ['gammal1234', 66, Math.round(nu / 1000) - 7200] })), gammal = await spelare('Gammal Version', 9, [8000, 14500, 1, 0, 0, 'traeka']);
-  const wb = await chromium.launch(), fel = [];
-  const oppna = async (o = {}, hash = '') => {
-    const c = await wb.newContext({ viewport: { width: 1200, height: 900 }, deviceScaleFactor: 2, ...o }), s = await c.newPage();
-    s.on('pageerror', e => fel.push(String(e.stack))); s.on('console', m => m.type() === 'error' && !/net::|dashboard/.test(m.text()) && fel.push(m.text()));
-    await s.exposeFunction('__kor', kor);
-    await s.addInitScript(() => { window.claude = { use: async n => n === 'mcp' ? { callTool: async (a, b, i) => { const r = await window.__kor(i.code); if (r.fel) throw r.fel; return r; } } : null }; });
-    await s.goto('file://' + path.join(__dirname, 'index.html') + hash); return s;
-  };
+  const fel = [], { wb, oppna } = await webben(kor, fel);
   const bild = (s, n, o) => MAPP && s.screenshot({ path: path.join(MAPP, n + '.png'), ...o });
   const s = global.sidan = await oppna();
   const text = t => s.waitForFunction(t => document.getElementById('vy').innerText.includes(t), t, { timeout: 15000 }), svar = t => s.waitForFunction(t => document.getElementById('svar').textContent.includes(t), t, { timeout: 8000 });
@@ -168,7 +142,7 @@ const spelare = (namn, level, plats, rapport) => new Promise(ok => {
   // ---------- kartan och loggen ----------
   await ga('karta'); await s.waitForSelector('.bat.spelare'); await vanta(400); await bild(s, 'karta'); assert.strictEqual(await s.locator('.bat.spelare').count(), 2); assert.strictEqual(await s.locator('.bat.bott').count(), 10); await s.locator('.bat.spelare').first().click({ force: true }); await s.waitForSelector('h2:has-text("Spelare nr")');
   // guld- och diamantplatserna: egna hamnar på vattnet, kommer fram till spelarna och går att ta bort
-  await ga('karta'); await s.waitForSelector('.bat.guld');  await ga('platser'); await text('Inga av dem är dina egna'); const antalP = await s.locator('#vy table:not(.evt) tbody tr').count(); assert.strictEqual(await s.locator('.kan .guld, .kan .diamant, .kan .kust').count(), antalP); assert(await s.locator('.kan .kust').count() > 1, 'kustområdena syns'); assert(await s.getByRole('button', { name: 'Lägg ut' }).isDisabled());
+  await ga('karta'); await s.waitForSelector('.bat.guld');  await ga('platser'); await text('Inga av dem är dina egna'); const antalP = await s.locator('#vy table:not(.evt) tbody tr').count(); assert.strictEqual(await s.locator('.kan .guld, .kan .diamant, .kan .kust').count(), antalP); assert.strictEqual(await s.locator('.kan .kust').count(), +(await s.locator('#vy').innerText()).match(/(\d+) kustområden/)[1], 'kustområdena syns'); assert(await s.getByRole('button', { name: 'Lägg ut' }).isDisabled());
   // rutorna för vad som syns på kartan
   assert.strictEqual(await s.locator('.kan .spelare').count(), 2); await s.uncheck('#kVisaguld'); assert.strictEqual(await s.locator('.kan .guld').count(), 0); await s.check('#kVisaguld'); await s.uncheck('#kVisaspelare'); assert.strictEqual(await s.locator('.kan .spelare').count(), 0);
   await ga('karta'); await s.uncheck('#kVisabottar'); assert.strictEqual(await s.locator('.bat.bott').count(), 0); await s.check('#kVisabottar'); assert(!(await s.isChecked('#kVisaspelare')), 'samma val på alla kartor'); await s.check('#kVisaspelare');

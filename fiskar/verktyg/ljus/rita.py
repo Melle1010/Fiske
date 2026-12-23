@@ -58,16 +58,19 @@ def fyll(sc, varld):
     from ljus import rgb; p, F = sc['p'], sc['F']; q = [l for l in sc['lager'] if l['slag'] == 'kropp']
     if not q: return
     l = q[0]; far = p.get('ljus', {})
-    if p.get('slits') or p.get('galspringor') or p.get('springor'): p['ljus'] = far = {**dict(glans=.13, blank=.12, metall=0., m1=7, m2=40, linje=False), **far}      # hajar och rockor: sträv, matt hud
+    if p.get('slits') or p.get('galspringor') or p.get('springor'): p['hajhud'] = True; p['ljus'] = far = {**dict(glans=.13, blank=.12, metall=0., m1=7, m2=40, linje=False), **far}      # hajar och rockor: sträv, matt hud
     if varld == 'amazonas': st, op = (p.get('fjall') or (0, 0))[:2]; o = p['farg']; o = o if isinstance(o[0], tuple) else [(i / (len(o) - 1), c) for i, c in enumerate(o)]; ton = p.get('toning', (min(F.yt(t / 40) for t in range(41)), max(F.yb(t / 40) for t in range(41))))
-    elif varld == 'korallhavet': st, op, o, ton = 0, 0, None, None
+    elif varld == 'korallhavet':
+        o = None; fj = getattr(F, 'fj', []); st, op = (fj[0]['storlek'] * F.L * .95, min(1, fj[0]['op'] * 1.1)) if fj else (0, 0)
     else: st, op = p.get('scales', (22, .5)); o = p['body']; from fishgen import CY; ton = (CY - F.top - F.hump, CY + F.bot)
     if o is not None: l['bas'] = (np.array([a for a, _ in o]), np.stack([rgb(c) for _, c in o])); l['toning'] = ton
-    l['fjall'] = dict(st=st, op=op) if op > 0 else None; l['linje'] = None if far.get('linje') is False or not l['fjall'] else (far.get('linje_v', lambda T: -.30 * (1 - np.clip(T, 0, 1)) ** .8 + .02), far.get('linje', .5))
+    l['fjall'] = dict(st=st, op=op) if op > 0 else None
+    if varld == 'korallhavet' and fj: l['fjall'].update(t=fj[0]['t'], v=fj[0]['v'], farg=[(c, q['op'], q['t'], q['v'], typ) for q in fj for typ in ('prick', 'kant') for c in [q[typ]] if c])
+    l['linje'] = None if far.get('linje') is False or not l['fjall'] else (far.get('linje_v', lambda T: -.30 * (1 - np.clip(T, 0, 1)) ** .8 + .02), far.get('linje', .5))
 
 
 def en(varld, p, saga=False, W=1800):
-    arter, sagor, f, fs, I = ladda(varld); import ljus; q = dict(p); s = (fs if saga else f)(q)
+    arter, sagor, f, fs, I = ladda(varld); import ljus; q = dict(p); I.__class__.nu = None; s = (fs if saga else f)(q)
     sc = I.scen(q, s); fyll(sc, varld); return ljus.mala(sc, bilder(sc, W), W), sc
 
 

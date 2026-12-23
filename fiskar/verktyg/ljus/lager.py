@@ -48,11 +48,11 @@ def fran_defs(b, cid):
         if m: return m.group(1)
 
 
-def lapp_av(d, bas, tip):
+def lapp_av(d, bas, tip, start=6):
     """en fenas kant -> (fästet, framkanten, ytterkanten, bakkanten), var och en som punkter. tip = strålarnas spetsar i ordning"""
     K = plan(d); bas, tip = np.array(bas, float), np.array(tip, float); A = [0]; j = 0
     for t in tip:                                  # var på kanten varje spets sitter
-        q = np.hypot(*(K[j:] - t).T); k = int(np.argmin(q[:max(12 * 3, 1)])) if len(A) > 1 else int(np.argmin(q[:6])); k = int(np.argmin(q)) if q[k] > 3 and q.min() < 1.5 else k; j += k; A.append(j)
+        q = np.hypot(*(K[j:] - t).T); k = int(np.argmin(q[:max(12 * 3, 1)])) if len(A) > 1 else int(np.argmin(q[:start])); k = int(np.argmin(q)) if q[k] > 3 and q.min() < 1.5 else k; j += k; A.append(j)
     A = A[1:]; yt = [K[A[0]]]; u = [0.]
     for i in range(1, len(A)):
         a, c = A[i - 1], A[i]; seg = K[a + 1:c + 1] if c > a else tip[i][None]; n = len(seg); yt += list(seg); u += [(i - 1 + (k + 1) / n) / (len(A) - 1) for k in range(n)]
@@ -120,7 +120,10 @@ class Instrument:
             g(b); b.galle = s.fg_gal(b); b.mun_ = s.fg_mun(b); return ''
         def eye(b, g, t, v, r, iris):
             F = b.F; x = F.x(t); y = F.axis(t) - v * (F.axis(t) - F.yt(t)); return M(b, 'oga', g(b, t, v, r, iris), x=x, y=y, r=r, iris=iris, pupill=b.p['eye'].get('pupil', .55))
-        for n, f in dict(fin_decor=fin_decor, fin=fin, tail=tail, pectoral=pectoral, patterns=patterns, head=head, eye=eye).items(): s.omslag(B, n, f)
+        def build(b, g):
+            if b.p.get('extra_body') and 'data-l' not in b.p['extra_body']: b.p['extra_body'] = M(b, 'mon', b.p['extra_body'])
+            return g(b)
+        for n, f in dict(build=build, fin_decor=fin_decor, fin=fin, tail=tail, pectoral=pectoral, patterns=patterns, head=head, eye=eye).items(): s.omslag(B, n, f)
 
     def solfjader(s, b, x, y, l, ang, spr, col, op, spots=None, stral=None, haj=False):
         """en ny bröstfena: smal vid fästet, rundad som en solfjäder"""
@@ -197,7 +200,7 @@ class Instrument:
             if not q: return ''
             if isinstance(q, list): return ''.join(b.brost(x) for x in q)
             p0 = len(b.extra_pts); stor = q.get('stor'); n = q.get('n', 10); r = dict(q, stral='none'); r.pop('stor', None); ut = g(b, r); tip = b.extra_pts[p0:p0 + n]; ut = re.sub(r'<g clip-path="url\(#cBody\)"><path[^>]*/></g>', '', ut, count=1); ut = re.sub(r'<ellipse[^>]*filter="url\(#b4\)"/>$', '', ut); K = plan(bana(ut)); bas = K[-n:][::-1]
-            ut = M(b, 'fena', ut, form=lapp_av(bana(ut), bas, tip), taggar=0, sida='brost', stral=q.get('stral'), fram=True)
+            ut = M(b, 'fena', ut, form=lapp_av(bana(ut), bas, tip), taggar=0, sida='brost', stral=q.get('stral'), fram=True, slat=q.get('stral') == 'rgba(0,0,0,0)')
             if stor: F = b.F; l, vin, vid = q.get('l', 105), q.get('vin', 14), q.get('vid', 46); x, y = F.x(q.get('t', .24)), F.y(q.get('t', .24), q.get('v', .3)); ut += M(b, 'del', m.horn(b, x + 6, y - l * q.get('bas', .13) * .5, 180 + vin - vid * .3, l * .98, stor[1], stor[0], 6), hog=.8)
             return ut
         def monster(b, g, lista): return M(b, 'mon', g(b, lista)) if lista else ''
@@ -213,14 +216,18 @@ class Instrument:
             l = q.get('l', .07) * F.L; nx, ny = b.munpunkt(); o = (b.p.get('oga') or b.p.get('blick') or (.1,))[0] * .5; b.mun_ = dict(a=(nx, ny), b=(nx - l, ny + l * q.get('lut', .1)), lapp=q.get('lapp'), kake=q.get('kake'), w=q.get('w', 3.2), nas=(F.x(o), F.y(o, -.5)) if q.get('nas', True) else None, under=q.get('bak', 0) > .02); return ''
         def fjall(b, g): return ''
         def ogat(b, g, t, v, q, iris=m.GULD, pupill=.55, ring=None): F = b.F; return M(b, 'oga', g(b, t, v, q, iris, pupill, ring), x=F.x(t), y=F.y(t, v), r=q, iris=iris, pupill=pupill, ring=ring)
-        for n, f in dict(fena=fena, stjart=stjart, brost=brost, monster=monster, huvud=huvud, munnen=munnen, fjall=fjall, ogat=ogat).items(): s.omslag(C, n, f)
+        def bygg(b, g):
+            e = b.p.get('kropp')
+            if e: b.p['kropp'] = lambda x: M(x, 'mon', e(x))
+            return g(b)
+        for n, f in dict(bygg=bygg, fena=fena, stjart=stjart, brost=brost, monster=monster, huvud=huvud, munnen=munnen, fjall=fjall, ogat=ogat).items(): s.omslag(C, n, f)
 
     def korallhavet(s, m):
         M = s.mark; C = m.Bygg
         def vav(b, g, stralar, q, kontur=None):
-            ut = g(b, stralar, dict(q, stral='none'), kontur); d = bana(ut); B, Mi, S = zip(*stralar); K = plan(d, 12); f = lapp_av(d, B, S); q0 = [tuple((1 - t) ** 2 * B[i][k] + 2 * t * (1 - t) * Mi[i][k] + t * t * S[i][k] for k in (0, 1)) for i in (0,) for t in np.linspace(0, 1, 14)]; q1 = [tuple((1 - t) ** 2 * B[-1][k] + 2 * t * (1 - t) * Mi[-1][k] + t * t * S[-1][k] for k in (0, 1)) for t in np.linspace(0, 1, 14)]
+            ut = g(b, stralar, dict(q, stral='none'), kontur); d = re.findall(r'\bd="([^"]+)"', ut)[-1]; B, Mi, S = zip(*stralar); K = plan(d, 12); f = lapp_av(d, B, S, 12); q0 = [tuple((1 - t) ** 2 * B[i][k] + 2 * t * (1 - t) * Mi[i][k] + t * t * S[i][k] for k in (0, 1)) for i in (0,) for t in np.linspace(0, 1, 14)]; q1 = [tuple((1 - t) ** 2 * B[-1][k] + 2 * t * (1 - t) * Mi[-1][k] + t * t * S[-1][k] for k in (0, 1)) for t in np.linspace(0, 1, 14)]
             f['ovan'], f['ned'] = np.array(q0), np.array(q1); f['mitt'] = np.array(stralar, float); nt = q.get('taggar', 0) or 0; nt = round(nt * len(S)) if nt <= 1 else int(nt)
-            return M(b, 'fena', ut, form=f, taggar=nt, sida={'fena': 'back', 'stjart': 'stjart', 'sida': 'brost'}[q['slag']], stral=q.get('stral'), slat=q.get('stral') == 'none' or q.get('sw', 1) == 0, haj=q.get('typ') == 'haj')
+            return M(b, 'fena', ut, form=f, taggar=nt, sida={'fena': 'back', 'stjart': 'stjart', 'sida': 'brost'}.get(q.get('slag'), 'brost'), stral=q.get('stral'), slat=(q.get('stral') or '').replace(' ', '') in ('none', 'rgba(0,0,0,0)') or q.get('sw', 1) == 0, haj=q.get('typ') == 'haj')
         def gall(b, g):
             g(b); F, p = b.F, b.p; tg = p.get('gall', .2); b.galle = {}
             if tg: djup = abs(F.yb(tg) - F.yt(tg)) if isinstance(F, m.Rak) else 2 * F.hmax; bow = p.get('gallbage', .16) * djup / F.L; b.galle = dict(kant=np.array([F.pos(tg - .008 + bow * max(0, math.sin(math.pi * (v + .9) / 1.86)) ** .8, v) for v in np.linspace(-.86, .94, 30)]), t=tg, rod=p.get('gallfarg', '#d0704a'), styrka=p.get('gallstyrka', 1), slat=not p.get('forlock', 1))
@@ -232,13 +239,24 @@ class Instrument:
             b.mun_ = dict(a=(nx, ny), b=(nx - ml, ny + ml * q.get('lut', .15)), lapp=q.get('lapp') and q['lapp'][0], tjock=q.get('lapp') and q['lapp'][1] * L, w=q.get('w', 3.2), nas=F.pos(t * .52, max(-.62, v * .8)) if p.get('nasa', 1) else None, under=q.get('bak', 0) > .02); return ''
         def ogat(b, g, t, v, r, iris=m.GULD, pupill=.55, avlang=1, sken=None): x, y = b.F.pos(t, v); return M(b, 'oga', g(b, t, v, r, iris, pupill, avlang, sken), x=x, y=y, r=r * b.F.L, iris=iris, pupill=pupill, avlang=avlang, sken=sken)
         def skugga(b, g, d, kropp, djup): b.duk = d; return d.rgb
-        for n, f in dict(vav=vav, gall=gall, munnen=munnen, ogat=ogat, skugga=skugga).items(): s.omslag(C, n, f)
+        def fjall(storlek=.03, op=.5, t=(.2, 1), v=(-1, 1), mork='#14190a', ljus='#fffbe0', prick=None, kant=None):      # fjällen ritas i ljus.py, här sparas bara hur de ser ut
+            def f(d): d.F.__dict__.setdefault('fj', []).append(dict(storlek=storlek, op=op, t=t, v=v, prick=prick, kant=kant))
+            return f
+        m.fjall = fjall
+        def rita(b, g, *a):
+            e = b.p.get('egna'); gammal = e
+            if e: b.p['egna'] = lambda x: M(x, 'mon', e(x))
+            ut = g(b, *a); fria = getattr(getattr(e, '__code__', None), 'co_freevars', ())
+            if 'slits' in fria: n, t0, dt, v0, v1 = e.__closure__[fria.index('slits')].cell_contents; b.p['springor'] = n; b.galle = dict(getattr(b, 'galle', None) or {}, spring=[(b.F.pos(t0 + i * dt, 0)[0], b.F.pos(t0 + i * dt, v0)[1], b.F.pos(t0 + i * dt, v1)[1]) for i in range(n)])
+            return ut
+        for n, f in dict(rita=rita, vav=vav, gall=gall, munnen=munnen, ogat=ogat, skugga=skugga).items(): s.omslag(C, n, f)
 
     # ---------------- svg -> lager ----------------
     def scen(s, p, svgtext):
         """svgtext = det ritfunktionen gav. Samma ordning som i svg:n, bakifrån och fram"""
         b = Instrument.nu; rot = ET.fromstring(svgtext); vb = [float(x) for x in rot.get('viewBox').split()]; q = lambda n: f'{{{NS}}}{n}'; defs = ''.join(ET.tostring(e, 'unicode') for d in rot.findall(q('defs')) for e in d); lager = []; ramar = []
         skriv = lambda e: ET.tostring(e, 'unicode')
+        if b is None: return dict(id=p['id'], p=p, b=None, F=None, vy=vb, defs=defs, lager=[dict(slag='hel', svg=''.join(skriv(e) for e in rot if e.tag != q('defs')))], gal={}, mun=None)      # en helt egen ritning
         def oppna(e): return '<' + e.tag.split('}')[1] + ''.join(f' {k.split("}")[-1]}="{v}"' for k, v in e.attrib.items()) + '>'
         def lagg(slag, svg, inf=None):
             hel = ''.join(oppna(e) for e in ramar) + svg + '</g>' * len(ramar)
@@ -246,12 +264,13 @@ class Instrument:
             lager.append(dict(inf or {}, slag=slag, svg=hel))
         def har(e): return e.get('data-l') is not None or any(har(x) for x in e)
         kropp = []
+        def i_kroppen(e): R = [oppna(x) for x in ramar]; kropp.append(''.join(R).replace(' clip-path="url(#cBody)"', '') + skriv(e) + '</g>' * len(R))      # utan kroppens kant, så att färgen räcker ända ut
         def ga(e, inne=False):
             if e.tag == q('defs'): return
             nr = e.get('data-l')
             if nr is not None:
                 i = b.inf[int(nr)]
-                if i['slag'] == 'mon': kropp.append(''.join(oppna(x) for x in ramar) + skriv(e) + '</g>' * len(ramar)); return
+                if i['slag'] == 'mon': i_kroppen(e); return
                 lagg(i['slag'], skriv(e), i); return
             c = e.get('clip-path') or ''
             if not inne and c == 'url(#cBody)':      # kroppen
@@ -259,11 +278,12 @@ class Instrument:
                 for x in e: ga(x, True)
                 ramar.pop(); return
             if e.tag == q('g') and har(e):
+                if p.get('uppner') and 'scale(1 -1)' in (e.get('transform') or ''): e.attrib.pop('transform')      # ljus.py vänder på bilden
                 ramar.append(e)
                 for x in e: ga(x, inne)
                 ramar.pop(); return
             if inne:
-                if e.tag == q('image'): kropp.append(''.join(oppna(x) for x in ramar) + skriv(e) + '</g>' * len(ramar))      # korallhavets färger
+                if e.tag == q('image'): i_kroppen(e)      # korallhavets färger
                 return
             if e.get('fill') == 'url(#gBody)': return
             lagg('ra', skriv(e))

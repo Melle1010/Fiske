@@ -9,7 +9,7 @@ const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')
   const wb = await chromium.launch({ args: ['--no-proxy-server', '--host-resolver-rules=MAP *.googleapis.com ~NOTFOUND, MAP *.gstatic.com ~NOTFOUND'] });
   // ett gammalt sparat spel, utan S.pokaler, där bara arterna i listan är fångade
   async function oppna(arter, mer = {}, o = {}) {
-    const s = await (await wb.newContext({ viewport: { width: 390, height: 760 }, serviceWorkers: 'block', ...o })).newPage(); s.on('pageerror', e => fel.push(e.stack));
+    const s = await (await wb.newContext({ viewport: { width: 390, height: 760 }, serviceWorkers: 'block', ...o })).newPage(); await require('./utan-slump.js')(s); s.on('pageerror', e => fel.push(e.stack));
     await s.addInitScript(([arter, mer]) => {
       Element.prototype.requestFullscreen = async () => {};
       const post = { antal: 2, tyngst: 1, bast: 9, forst: 1000, storlek: { normal: 1 }, look: { vanlig: 1 }, orig: { vanlig: 1 }, bastF: null };

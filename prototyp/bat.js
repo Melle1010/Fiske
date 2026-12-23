@@ -489,6 +489,7 @@ function hugg() {               // spelaren trycker när det nappar
     const om = F.omradeVid(bat.x, bat.y), antal = F.antalFiskar ? F.antalFiskar(u.spo, u.bete) : 1;
     fiske.fangster = Array.from({ length: antal }, () => F.rollCatch(om, u.spo, u.bete, fiske.plats))
       .map(x => ({ f: x, n: F.niva(x) })).sort((a, b) => a.n - b.n || a.f.pris - b.f.pris);   // bästa fisken sist
+    if (window.Lycka) window.Lycka.ge(fiske.fangster.map(x => x.f));                    // liveeventet Lyckopriser
     if (window.Regnbonus) window.Regnbonus.ge(fiske.fangster.map(x => x.f), fiske.kast);
     F.S.torka = (F.S.torka || 0) + 1;                                                 // ett kast till utan en ny art, blir 0 igen när det är en (registrera i app.js)
     fiske.fangst = fiske.fangster[fiske.fangster.length - 1].f;
@@ -547,7 +548,9 @@ function uppdateraFiske(dt, t) {
     case 'upp': if (f.t > f.langd) { f.upp = null; byt('sitter'); const F = API(); if (F && F.LJ && F.LJ.landar) F.LJ.landar(); visaKort(); } break;
     case 'haj': window.Haj.steg(tFore, f.t); if (f.t > f.langd) { byt('sitter'); visaKort(); } break;
     case 'boss': if (window.Boss.steg(dt)) {   // bossen är uppe: ett vanligt fångstkort
-      const F = API(), b = window.Boss.nu, x = b.saga ? F.sagoFisk(b.boss, !b.gast && b.id) : F.bossFisk(b.boss, b.id, b.niva); if (window.Regnbonus) window.Regnbonus.ge([x], f.kast);
+      const F = API(), b = window.Boss.nu, x = b.saga ? F.sagoFisk(b.boss, !b.gast && b.id) : F.bossFisk(b.boss, b.id, b.niva), P = F.S.profil || {};
+      if (window.Lycka) window.Lycka.ge([x], window.Boss.slump('lycka' + (b.gast ? F.S.sagaNu && F.S.sagaNu.fro : b.id + (P.id || P.start))));
+      if (window.Regnbonus) window.Regnbonus.ge([x], f.kast);
       f.fangst = x; f.fangster = [{ f: x, n: F.niva(x) }]; f.boss = true; byt('sitter'); visaKort();
     } break;
     case 'drillar':

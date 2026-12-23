@@ -10,7 +10,7 @@ const NU = 1.79e12;      // provets klocka hos servern
   const wb = await chromium.launch({ args: ['--no-proxy-server', '--host-resolver-rules=MAP *.googleapis.com ~NOTFOUND, MAP *.gstatic.com ~NOTFOUND, MAP *.workers.dev ~NOTFOUND', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   // snett = så mycket telefonens klocka går fel (ms). Spelet har fått veta det av servern och sparat det (fiske-klocka)
   const spela = async (varld, snett = 0, lugnt = false) => {
-    const k = await wb.newContext({ viewport: { width: 390, height: 700 }, serviceWorkers: 'block', reducedMotion: lugnt ? 'reduce' : 'no-preference' }), s = await k.newPage();
+    const k = await wb.newContext({ viewport: { width: 390, height: 700 }, serviceWorkers: 'block', reducedMotion: lugnt ? 'reduce' : 'no-preference' }), s = await k.newPage(); await require('./utan-slump.js')(s);
     s.on('pageerror', e => fel.push(varld + ': ' + e.stack)); s.on('console', m => { if (m.type() === 'error' && !/ERR_NAME|Failed to load|WebSocket|navigator.vibrate/.test(m.text())) fel.push(varld + ': ' + m.text()); });
     await s.routeWebSocket(/.*/, () => {}); await s.route(/^https:/, r => r.abort());
     await s.addInitScript(({ snett, NU }) => { Element.prototype.requestFullscreen = async () => {}; localStorage.setItem('fiske-klocka', String(-snett)); const D0 = Date.now, t0 = D0(); window.__fryst = null; Date.now = () => NU + snett + (window.__fryst === null ? D0() - t0 : window.__fryst); }, { snett, NU });

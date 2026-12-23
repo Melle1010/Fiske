@@ -11,7 +11,7 @@ const spel = (o = {}) => ({ pengar: 41250, hink: [], idx: {}, kombo: {}, ljud: f
   await new Promise(r => server.listen(0, r)); const fel = [];
   const wb = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-proxy-server', '--host-resolver-rules=MAP *.googleapis.com ~NOTFOUND, MAP *.gstatic.com ~NOTFOUND'] });
   async function oppna(save, varld = '') {
-    const s = await (await wb.newContext({ viewport: { width: 390, height: 760 }, serviceWorkers: 'block' })).newPage(); s.on('pageerror', e => fel.push(String(e.stack)));
+    const s = await (await wb.newContext({ viewport: { width: 390, height: 760 }, serviceWorkers: 'block' })).newPage(); await require('./utan-slump.js')(s); s.on('pageerror', e => fel.push(String(e.stack)));
     await s.routeWebSocket(/.*/, () => {});
     // klockan stegas för hand, så att testet inte beror på hur snabb datorn är
     await s.addInitScript(save => { if (!sessionStorage.getItem('igang')) { sessionStorage.setItem('igang', 1); localStorage.setItem('fiske-prototyp-v1', JSON.stringify(save)); } let ko = [], id = 0, t = performance.now(); window.requestAnimationFrame = f => { ko.push([++id, f]); return id; }; window.cancelAnimationFrame = i => { ko = ko.filter(x => x[0] !== i); }; performance.now = () => t; window.__steg = ms => { t += ms; const k = ko; ko = []; for (const [, f] of k) f(t); }; }, save);

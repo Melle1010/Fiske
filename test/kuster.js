@@ -12,7 +12,7 @@ for (const namn of ['STORLEK', 'UTSEENDE', 'URSPRUNG']) for (const x of require(
 (async () => {
   await new Promise(r => server.listen(0, r)); const fel = [];
   const wb = await chromium.launch({ args: ['--no-proxy-server', '--host-resolver-rules=MAP *.googleapis.com ~NOTFOUND, MAP *.gstatic.com ~NOTFOUND, MAP *.workers.dev ~NOTFOUND', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const s = await (await wb.newContext({ viewport: { width: 390, height: 700 }, serviceWorkers: 'block' })).newPage();
+  const s = await (await wb.newContext({ viewport: { width: 390, height: 700 }, serviceWorkers: 'block' })).newPage(); await require('./utan-slump.js')(s);
   s.on('pageerror', e => fel.push(e.stack)); s.on('console', m => { if (m.type() === 'error' && !/ERR_NAME|Failed to load/.test(m.text())) fel.push(m.text()); });
   await s.addInitScript(() => { Element.prototype.requestFullscreen = async () => {}; });
   await s.goto(`http://localhost:${server.address().port}/`); await s.waitForFunction(() => window.__bat && window.__bat.redo && window.UPPLASNING, null, { timeout: 60000 });

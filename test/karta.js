@@ -36,7 +36,7 @@ for (const id of VARLDAR) {
   await new Promise(r => server.listen(0, r)); const fel = [];
   const wb = await chromium.launch({ args: ['--no-proxy-server', '--host-resolver-rules=MAP *.googleapis.com ~NOTFOUND, MAP *.gstatic.com ~NOTFOUND, MAP *.workers.dev ~NOTFOUND', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   async function oppna(utan, varld) {
-    const s = await (await wb.newContext({ viewport: { width: 300, height: 560 }, serviceWorkers: 'block' })).newPage(); s.on('pageerror', e => fel.push(e.stack)); s.on('console', m => { if (m.type() === 'error' && !/ERR_|Failed to load|navigator.vibrate/.test(m.text()) || /GL_INVALID|INVALID_/.test(m.text())) fel.push(m.text()); });
+    const s = await (await wb.newContext({ viewport: { width: 300, height: 560 }, serviceWorkers: 'block' })).newPage(); await require('./utan-slump.js')(s); s.on('pageerror', e => fel.push(e.stack)); s.on('console', m => { if (m.type() === 'error' && !/ERR_|Failed to load|navigator.vibrate/.test(m.text()) || /GL_INVALID|INVALID_/.test(m.text())) fel.push(m.text()); });
     if (utan) await s.route('**/img/natur/karta-*', r => r.fulfill({ status: 404, body: '' }));
     await s.goto(`http://localhost:${server.address().port}/${varld ? '?varld=' + varld : ''}`); await s.waitForFunction(u => window.__bat && __bat.redo && window.KartNatur && (u || KartNatur.klar), utan, { timeout: 60000 });
     // rita på begäran, och läs hur stor del av kartan som är grön (skog och gräs), blå (vatten) och hur ljus den är

@@ -130,7 +130,7 @@ const dygntext = () => { const h = DYGN.tid, uppe = h >= DYGN.SOLUPP && h < DYGN
 // när det regnar är alla fiskar värda mer (prototyp/regnbonus.js)
 const vadret = v => W[v].regn ||= VADERKOD({ DYGN, ...(W[v].vader && { VARLD: { hemma: false, data: { vader: W[v].vader } } }) });
 const regntext = () => {
-  const v = nuV(), har = flera() ? iV(v) : '', om = t => t === null ? Infinity : (t - lage.nu) / 6e4, [regnar, min] = vadret(v).nasta(lage.event.filter(e => e.typ === 'regn' && (!e.varld || e.varld === v)).map(e => [om(e.start), om(e.slut)]));
+  const v = nuV(), har = flera() ? iV(v) : '', om = t => t === null ? Infinity : (t - lage.nu) / 6e4, slumpat = (lage.automatiska || []).filter(e => e.event.some(x => x[0] === 'regn')), [regnar, min] = vadret(v).nasta([...lage.event.filter(e => e.typ === 'regn' && (!e.varld || e.varld === v)), ...slumpat].map(e => [om(e.start), om(e.slut)]));
   return regnar ? `Det regnar${har} ${min > 1440 ? 'tills vidare' : `i ${Math.ceil(min)} min till`}, och då är fiskarna värda 20 % mer.` : `Nästa regn${har} kommer om ${Math.ceil(min)} min.`;
 };
 const ARTEN = new Map(VARLDSID.flatMap(v => W[v].arter).map(a => [a[0], a[2]])), arttid = id => ({ n: 'Natt', s: 'Gryning och skymning', d: 'Dag' }[(ARTEN.get(id) || '')[0]] || '');      // tiden på dygnet och hur sällsynt arten är, en bokstav för varje
@@ -331,9 +331,9 @@ const EVENT = [
   ['Fiske'],
   ['extratur', 'Extra tur', 'Sällsynta fiskar och utseenden', 50], ['arttur', 'Ovanliga arter', 'Bara arten, inte utseendet', 100], ['nyaarter', 'Nya arter', 'Arter som spelaren inte har fångat än', 200], ['storfisk', 'Större fiskar', '', 100],
   ['varianter', 'Vackra fiskar', 'Ovanliga utseenden och ursprung', 100], ['stjarnfall', 'Nästan omöjliga', 'Galaktisk, Norrsken och Gudomlig', 1000], ['sagofiske', 'Fler sagofiskar', '400 % är fem gånger så stor chans på varje kast. Gäller inte dem på kartan', 400], ['napp', 'Snabbare napp', '', 50], ['flerfisk', 'Flera fiskar per kast', '100 % är alltid en fisk till', 100],
-  ['guldfiske', 'Guldvatten överallt', 'Som en guldplats var man än är'], ['diamantfiske', 'Diamantvatten överallt', 'Som en diamantplats var man än är'], ['hajfri', 'Ingen haj', 'Hajen kommer inte'],
+  ['guldrush', 'Guldrush', 'Guld- och diamantplatser längs stränderna i alla sjöar'], ['hajfri', 'Ingen haj', 'Hajen kommer inte'],
   ['Pengar och butik'],
-  ['fiskpris', 'Fisken är mer värd', 'Fiskar som fångas under tiden', 50], ['akvarium', 'Akvariet tjänar mer', '', 100], ['batrea', 'Rabatt på båtar', '', 20], ['sporea', 'Rabatt på spön', '', 20], ['betesrea', 'Rabatt på beten', '', 20],
+  ['fiskpris', 'Fisken är mer värd', 'Fiskar som fångas under tiden', 50], ['lyckopris', 'Lyckopriser', 'Varje fisk får sin egen bonus: oftast liten, ibland väldigt stor. Styrkan är hur mycket det blir i snitt', 70], ['akvarium', 'Akvariet tjänar mer', '', 100], ['batrea', 'Rabatt på båtar', '', 20], ['sporea', 'Rabatt på spön', '', 20], ['betesrea', 'Rabatt på beten', '', 20],
   ['kortrea', 'Rabatt på fiskekort', 'Nya områden', 20], ['allrea', 'Rabatt på allt', 'Båtar, spön, beten och fiskekort', 20],
   ['Annat'],
   ['merxp', 'Mer xp', 'Leveln går upp fortare', 100], ['medvind', 'Snabbare båt', '', 50],
@@ -348,10 +348,10 @@ const EVENT = [
   ['langsamlevel', 'Mindre xp', 'Leveln går upp långsammare, men aldrig ner', 50], ['motvind', 'Långsammare båt', '', 30],
 ];
 const eventV = e => e.boss ? W[varldFor(e.boss)].namn : e.varld ? W[e.varld].namn : 'Alla';
-const SORTER = EVENT.filter(e => e.length > 1), eventet = id => SORTER.find(e => e[0] === id) || [id, id, '', 0];
+const SORTER = EVENT.filter(e => e.length > 1), BORTTAGNA = { guldfiske: 'Guldvatten överallt', diamantfiske: 'Diamantvatten överallt' }, eventet = id => SORTER.find(e => e[0] === id) || (BORTTAGNA[id] ? [id, BORTTAGNA[id], ''] : [id, id, '', 0]);      // de borttagna står kvar i gamla loggar
 const eventtext = (id, procent, mer) => { const e = eventet(id); if (mer && mer.boss) return 'Boss: ' + bossen(mer.boss, mer.niva) + (mer.omrade ? `, ${namnet('omr', mer.omrade)}` : ''); return e[1] + (e[3] === undefined ? '' : ` ${tal(procent)} %`); };
 const PAKET = Object.entries({
-  Fiskefest: { extratur: 50, napp: 50, flerfisk: 50 }, Rekordjakt: { storfisk: 200, arttur: 100 }, Stjärnnatt: { stjarnfall: 1000, varianter: 200 }, Handelsdag: { allrea: 20, fiskpris: 50 }, 'Hjälp i början': { nyaarter: 200, napp: 50, kortrea: 50, merxp: 100 },
+  Fiskefest: { extratur: 50, napp: 50, flerfisk: 50, guldrush: 100, lyckopris: 70 }, Skattjakt: { guldrush: 100, fiskpris: 50 }, Rekordjakt: { storfisk: 200, arttur: 100 }, Stjärnnatt: { stjarnfall: 1000, varianter: 200 }, Handelsdag: { allrea: 20, fiskpris: 50 }, 'Hjälp i början': { nyaarter: 200, napp: 50, kortrea: 50, merxp: 100 },
   Otursdag: { otur: 50, trogt: 50, smafisk: 50 }, Hajattack: { hajvarning: 2000 }, Dyrtid: { alltdyrare: 50, lagtpris: 30 }, Oväder: { motvind: 40, trogt: 100, grumligt: 100 },
 }).map(([namn, e]) => ({ namn, fast: true, event: Object.entries(e).map(([event, procent]) => ({ event, procent, minuter: 60, visa: true })) }));
 const ENHET = [[1, 'min'], [60, 'timmar'], [1440, 'dygn']];
@@ -458,15 +458,14 @@ function gavor(p, vilka, till, har, V = 'norden', visaV = flera) {
 // bossarna på kartan: där de ligger, och reservplatsen i Hemsjön för den som inte har öppnat området
 const bossnamn = b => namnet('boss', b.boss) + (b.niva ? ' nivå ' + b.niva : '');
 function bossarPaKarta() {
-  const forst = (lage.framme || []).find(b => !b.nr);
   return (lage.framme || []).flatMap(b => {
-    const kvar = b.slut === null ? 'tills vidare' : `försvinner om ${lang((b.slut - lage.nu) / 1000)}`, vem = b.nr ? `, bara ${b.namn || 'nr ' + b.nr}` : '', mer = !b.nr && b !== forst ? `. Kommer fram för den som redan har fångat ${namnet('boss', forst.boss)}` : '', id = `boss${b.boss}${b.start}${b.nr || ''}`;
-    return [{ id, typ: 'boss', href: '#event', namn: bossnamn(b) + vem, x: b.x, y: b.y, titel: `${bossnamn(b)}${vem}, ${kvar}${mer}` }, b.hem && { id: id + 'hem', typ: 'boss reserv', href: '#event', namn: `${namnet('boss', b.boss)} för den som inte har öppnat ${namnet('omr', b.omrade)}`, ...b.hem, titel: `Här ligger ${bossnamn(b)} för den som inte har öppnat ${namnet('omr', b.omrade)}` }].filter(Boolean);
+    const kvar = b.slut === null ? 'tills vidare' : `försvinner om ${lang((b.slut - lage.nu) / 1000)}`, vem = b.nr ? `, bara ${b.namn || 'nr ' + b.nr}` : '', id = `boss${b.boss}${b.start}${b.nr || ''}`;
+    return [{ id, typ: 'boss', href: '#event', namn: bossnamn(b) + vem, x: b.x, y: b.y, titel: `${bossnamn(b)}${vem}, ${kvar}` }, b.hem && { id: id + 'hem', typ: 'boss reserv', href: '#event', namn: `${namnet('boss', b.boss)} för den som inte har öppnat ${namnet('omr', b.omrade)}`, ...b.hem, titel: `Här ligger ${bossnamn(b)} för den som inte har öppnat ${namnet('omr', b.omrade)}` }].filter(Boolean);
   });
 }
 function bosstext() {
   const klockan = t => new Date(t).toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' }), alla = (lage.framme || []).filter(b => !b.nr), nasta = (lage.bossar || []).find(b => b.start > lage.nu);
-  return (alla.length ? alla.map((b, i) => `${bossnamn(b)} är i ${namnet('omr', b.omrade)} ${b.slut === null ? 'tills vidare' : 'till ' + klockan(b.slut)}${i ? ', för den som redan har fångat ' + namnet('boss', alla[0].boss) : ''}.`).join(' ') : 'Ingen boss är framme just nu.') + (nasta ? ` Nästa är ${bossnamn(nasta)} i ${namnet('omr', nasta.omrade)} klockan ${klockan(nasta.start)}.` : '');
+  return (alla.length ? alla.map(b => `${bossnamn(b)} är i ${namnet('omr', b.omrade)} ${b.slut === null ? 'tills vidare' : 'till ' + klockan(b.slut)}.`).join(' ') : 'Ingen boss är framme just nu.') + (nasta ? ` Nästa är ${bossnamn(nasta)} i ${namnet('omr', nasta.omrade)} klockan ${klockan(nasta.start)}.` : '');
 }
 
 // rutorna över kartan: vad som ska synas. Samma val gäller på alla kartor och ligger kvar tills sidan stängs.
@@ -495,7 +494,7 @@ const ORDEN = Object.fromEntries([...SORTER.map(e => [e[0], e[1]]), ...['omr', '
 const HAND = {
   in: () => 'Kom in i spelet', ut: d => d[0] ? `Gick ut efter ${sekunder(d[0])}` : 'Gick ut', start: d => 'Öppnade spelet' + (d[0] ? `, version ${d[0]}` : '') + (d[1] ? `. Förra händelsen var för ${sekunder(d[1])} sedan` : ''),
   borta: () => 'Bytte app eller släckte skärmen', tillbaka: d => `Kom tillbaka efter ${sekunder(d[0])}`, laddarom: () => 'Spelet laddade om till en ny version', flik: d => 'Öppnade ' + (FLIK[d[0]] || d[0]),
-  fangst: (d, v) => `Fångade ${hela(d[0])}${d[1] === 'boss' && NAMN.saga.has(d[0][0]) ? ', som var boss på kartan' : platsen(d[1], v)}.${d[4] === 'art' ? ' Ny art.' : d[4] === 'kombo' ? ' Ny kombination.' : ''}` + (d[2] ? ` Väntade ${sek(d[2])}, tryckte efter ${sek(d[3])}.` : '') + (d[5] >= 0 && d[5] !== '' ? ` ${versal(dygnet(d[5]))} i spelet, ${klockslag(d[5])}.` : '') + (d[6] ? ' Det regnade, så den är värd 20 % mer.' : ''), fick: d => `Fick ${hela(d[0])}`,
+  fangst: (d, v) => `Fångade ${hela(d[0])}${d[1] === 'boss' && NAMN.saga.has(d[0][0]) ? ', som var boss på kartan' : platsen(d[1], v)}.${d[4] === 'art' ? ' Ny art.' : d[4] === 'kombo' ? ' Ny kombination.' : ''}` + (d[2] ? ` Väntade ${sek(d[2])}, tryckte efter ${sek(d[3])}.` : '') + (d[5] >= 0 && d[5] !== '' ? ` ${versal(dygnet(d[5]))} i spelet, ${klockslag(d[5])}.` : '') + (d[6] ? ' Det regnade, så den är värd 20 % mer.' : '') + (d[7] ? ` Lyckopriser gav ${tal(d[7])} % mer.` : ''), fick: d => `Fick ${hela(d[0])}`,
   behall: d => `La ${fisken(d[0])} i hinken`, salj: d => `Sålde ${fisken(d[0])} för ${kr(d[0][5])}${d[1] === 'kort' ? ' direkt' : d[1] === 'byte' ? ' direkt efter bytet' : ' ur hinken'}`,
   byte: d => el('details', {}, el('summary', {}, `Bytte ${fiskar(d[1])}, värda ${kr(d[2])}, mot ${hela(d[0])}.${d[3] === 'art' ? ' Ny art.' : d[3] === 'kombo' ? ' Ny kombination.' : ''}${{ fynd: ' Ett fynd.', skatt: ' En skatt!' }[d[5]] || ''}`), 'Fiskhandlaren tog: ' + (d[4] || []).filter(Boolean).map(hela).join(' · ')),
   handlare: d => `Fiskhandlaren gick upp till ${handlaren(d[0])}`,
@@ -507,7 +506,7 @@ const HAND = {
   varld: (d, v) => `Åkte från ${W[v].namn} till ${W[d[0]].namn}`, biljett: d => `Köpte skeppsbiljetten till ${W[d[0]].namn} för ${kr(d[1])}`, varldspokal: d => `Fick världspokalen för alla arter${iV(d[0])}`,
   grafik: d => d[1] === 'klarar' ? 'Telefonen är provad för filmgrafiken: ' + (d[2] ? 'lägre skärpa (steg ' + d[2] + ' av 4)' : 'full skärpa') : d[1] === 'latt' ? 'Fick lättare bilder i filmgrafiken: ' + (d[2] === 'krasch' ? 'spelet kraschade' : 'grafiken i telefonen klarade inte de skarpa') : d[0] ? 'Valde filmgrafik' : d[1] ? 'Fick vanlig grafik: ' + ({ prov: 'telefonen var för långsam för filmgrafiken', langsam: 'telefonen blev för långsam medan man fiskade', krasch: 'spelet kraschade', grafik: 'grafiken i telefonen klarade inte filmgrafiken' }[d[1]] || d[1]) : 'Valde vanlig grafik',
   bosskamp: d => `Började kämpa mot ${bossen(d[0], d[2])}, ${tal(d[1])} drag kvar`, bossavbrot: d => `Slutade kämpa mot ${bossen(d[0], d[2])}, ${tal(d[1])} drag kvar`,
-  event: d => `${d[0] ? 'Event började' : 'Event slutade'}: ${eventtext(d[1], d[2], d[4] && { boss: d[4], niva: d[5] })}${d[3] ? '' : ', dolt'}`, gava: d => { try { return 'Kom fram: ' + gavotext(d[0]); } catch (e) { return 'Kom fram: ' + (d[0] && d[0].typ); } },
+  event: d => `${d[0] ? 'Event började' : 'Event slutade'}: ${eventtext(d[1], d[2], d[4] && { boss: d[4], niva: d[5] })}${d[3] ? '' : ', dolt'}${d[6] ? ', lämnat av en boss' : ''}`, gava: d => { try { return 'Kom fram: ' + gavotext(d[0]); } catch (e) { return 'Kom fram: ' + (d[0] && d[0].typ); } },
   namn: d => `Bytte namn från ${d[0]} till ${d[1]}`, fel: d => `Fel i spelet: ${d[0]}${d[1] ? ` (${d[1]})` : ''}`, lucka: d => `${tal(d[0])} äldre händelser saknas, spelet var utan nät för länge`, lager: () => 'Skrev ner allt i hinken och akvariet', admin: d => medNamn(d[0]),
   bottvakna: d => `Bottarna började spela, ${tal(d[0])} inne`, bottsomna: () => 'Bottarna slutade spela, ingen riktig spelare är inne', bottin: d => `${botten(d[0])} loggade in, level ${d[1]}`, bottut: d => `${botten(d[0])} loggade ut`, bottlevel: d => `${botten(d[0])} gick upp till level ${d[1]}`, bottbat: d => `${botten(d[0])} har nu ${saken(d[1])}`,
 };
@@ -810,11 +809,12 @@ const VYER = {
     ], { nyckel: d => d.id, klass: d => d.start <= lage.nu && 'inne', tom: 'Inget event för alla just nu.', sort: [flera() ? 3 : 2, 1] });
     const enstaka = tabell([['Spelare', d => el('a', { href: '#spelare-' + d.nr }, d.namn || 'Nr ' + d.nr), { sort: d => d.namn }], ['Event', d => eventtext(d.typ, d.procent, d), { sort: d => eventtext(d.typ, d.procent, d) }], ['Visas', d => d.visa ? 'Ja' : 'Nej'], ['Slutar', d => nar(d.till), { sort: d => d.till }],
       ['', d => gorknapp('Avsluta', { gor: 'ge', nr: [d.nr], id: slumpid('g'), gava: { typ: 'avsluta', event: d.id } }, 'Eventet avslutas när spelaren är inne och inte fiskar.')]], { nyckel: d => d.nr + d.id, tom: 'Inget just nu.', sort: [3, 1] });
-    const bossar = tabell([['Boss', d => namnet('boss', d.boss)], ['Nivå', d => d.niva || 'Sagofisk'], ['Område', d => namnet('omr', d.omrade)], ['Kommer', d => d.start <= lage.nu ? 'Är framme nu' : nar(d.start)], ['Försvinner', d => nar(d.slut)]], { nyckel: d => d.boss + d.start, klass: d => d.start <= lage.nu && 'inne' });
-    ut.append(el('h2', {}, 'Liveevent'), summa, t.el, stoppa, el('fieldset', {}, el('legend', {}, 'Starta'), rad('För', 'evVem', vem), dar && rad('Värld', 'evVarld', dar), v.el), el('h3', {}, 'Bossar som kommer av sig själva'), el('p', { class: 'gra' }, 'Var tredje timme, och den är kvar i en och en halv timme. Nivå 3 kommer en gång per dygn, nivå 1 och 2 varannan gång. Varje hel timme är det också 1 procents chans att en sagofisk kommer, och den är bara kvar i 10 minuter. Lägger du in en egen boss visas den i stället så länge den är framme. En sagofisk går alltid före de andra bossarna.'), vv.el, bossar.el, el('h3', {}, 'Event som enstaka spelare har'), el('p', { class: 'gra' }, 'Ge event till en eller flera spelare på sidan Spelare.'), enstaka.el);
+    const automatiska = tabell([['Event', d => d.event.map(([typ, procent]) => eventtext(typ, procent)).join(', ')], ['Paket', d => d.paket || (d.event.length > 1 ? 'Blandat' : '')], ['Kommer', d => d.start <= lage.nu ? 'Pågår nu' : nar(d.start)], ['Slutar', d => nar(d.slut)]], { nyckel: d => d.start, klass: d => d.start <= lage.nu && 'inne' });
+    const bossar = tabell([['Boss', d => namnet('boss', d.boss) + (d.dubbel ? ' (två samtidigt)' : '')], ['Nivå', d => d.niva || 'Sagofisk'], ['Område', d => namnet('omr', d.omrade)], ['Kommer', d => d.start <= lage.nu ? 'Är framme nu' : nar(d.start)], ['Försvinner', d => nar(d.slut)]], { nyckel: d => d.boss + d.start, klass: d => d.start <= lage.nu && 'inne' });
+    ut.append(el('h2', {}, 'Liveevent'), summa, t.el, stoppa, el('fieldset', {}, el('legend', {}, 'Starta'), rad('För', 'evVem', vem), dar && rad('Värld', 'evVarld', dar), v.el), el('h3', {}, 'Event som kommer av sig själva'), el('p', { class: 'gra' }, 'Varje halvtimme lottas det: oftast inget eller ett event, ibland två eller tre samtidigt och någon enstaka gång en Fiskefest med fem. De varar i 8 till 20 minuter och styrkan är olika varje gång. Negativa event kommer aldrig av sig själva. Har en spelare ingen nytta av ett event, som båtrea när alla båtar är köpta, får hen ett annat i stället.'), automatiska.el, el('h3', {}, 'Bossar som kommer av sig själva'), el('p', { class: 'gra' }, 'Ungefär en gång i timmen, och den är kvar i 30 till 40 minuter. Nivå 1 kommer 6 gånger av 10, nivå 2 3 av 10 och nivå 3 1 av 10. Var tionde gång kommer två bossar samtidigt. En fjärdedel av gångerna får den som fångar bossen ett eget event i 5 minuter. Varje hel timme är det också 1 procents chans att en sagofisk kommer, och den är bara kvar i 10 minuter. Lägger du in en egen boss visas den samtidigt som de andra.'), vv.el, bossar.el, el('h3', {}, 'Event som enstaka spelare har'), el('p', { class: 'gra' }, 'Ge event till en eller flera spelare på sidan Spelare.'), enstaka.el);
     return { rita() {
       const nu = lage.event.filter(e => e.start <= lage.nu).length, sen = lage.event.length - nu; summa.textContent = `${nu || 'Inget'} event pågår för alla spelare` + (sen ? `, ${sen} är ${sen === 1 ? 'planerat' : 'planerade'}.` : '.');
-      vv.rita(); bossar.rita(lage.bossar || []); t.rita(lage.event); stoppa.hidden = lage.event.length < 2; v.rita(); if (register) enstaka.rita(register.rader.flatMap(r => (r.event || []).filter(e => e.till > lage.nu).map(e => ({ ...e, nr: r.nr, namn: r.namn }))));
+      vv.rita(); automatiska.rita(lage.automatiska || []); bossar.rita(lage.bossar || []); t.rita(lage.event); stoppa.hidden = lage.event.length < 2; v.rita(); if (register) enstaka.rita(register.rader.flatMap(r => (r.event || []).filter(e => e.till > lage.nu).map(e => ({ ...e, nr: r.nr, namn: r.namn }))));
     } };
   },
 

@@ -6,7 +6,7 @@
 // (node verktyg/varld.mjs amazonas) och samlas här i ett objekt per värld, som i resten av koden heter V:
 //   id, namn, tecken (början på allt som hör till världen: af_), klar (finns för spelarna), B och H (kartans storlek), OMR (områdenas id i ordning),
 //   PLATSER, RUTTER, VAGAR (bottarnas vägar), ZONER, OMRADE, TAKT (guld och diamant), SORTER, TIDER, STRACKOR (kusterna),
-//   BOSSAR, AUTO, STALLEN, SAGOR, SAGA (bossarna), XP, XP_SEN, KLART, BATAR, OPPNA och FORE (hur långt man har kommit efter så många timmar)
+//   BOSSAR, STALLEN, SAGOR, SAGA (bossarna), XP, XP_SEN, KLART, BATAR, OPPNA och FORE (hur långt man har kommit efter så många timmar)
 // Funktionerna i de andra filerna tar V sist, och utan V menas Norden.
 import * as norden from './varldar/norden.js';
 import * as nordamerika from './varldar/nordamerika.js';

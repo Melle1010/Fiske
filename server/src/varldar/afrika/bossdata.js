@@ -1,11 +1,10 @@
-// Skapad av verktyg/bossar.mjs, ändra inte för hand. Bossarna och tiderna i ../prototyp/boss.js: id, namn och områdena där den kan dyka upp.
+// Skapad av verktyg/bossar.mjs, ändra inte för hand. Bossarna i ../prototyp/boss.js: id, namn och områdena där den kan dyka upp.
 export const BOSSAR = [
   { id: 'af_jattenilabborre', namn: 'Jättenilabborren', omraden: ['viktoriasjon', 'nilen', 'flodhastsjon'] },
   { id: 'af_isgoliaten', namn: 'Isgoliaten', omraden: ['kongofloden'] },
   { id: 'af_askmalen', namn: 'Åskmalen', omraden: ['nilen', 'flodhastsjon'] },
   { id: 'af_urvundun', namn: 'Urvundun', omraden: ['zambezi', 'kongofloden'] },
 ];
-export const AUTO = { var: 3, timmar: 1.5 };
 // Sagofiskarna (../prototyp/saga.js) kan också vara boss: chansen varje hel timme, och hur länge den är kvar
 export const SAGOR = [
   { id: 'af_mokele', namn: 'Mokele-mbembe' },

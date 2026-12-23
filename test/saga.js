@@ -24,7 +24,7 @@ if (require.main !== module) return;
 (async () => {
   await new Promise(r => server.listen(0, r));
   const br = await chromium.launch({ args: ['--no-proxy-server', '--host-resolver-rules=MAP *.googleapis.com ~NOTFOUND, MAP *.gstatic.com ~NOTFOUND', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const fel = [], c = await br.newContext({ viewport: { width: 390, height: 780 } }), s = await c.newPage(); s.on('pageerror', e => fel.push(e.stack));
+  const fel = [], c = await br.newContext({ viewport: { width: 390, height: 780 } }), s = await c.newPage(); await require('./utan-slump.js')(s); s.on('pageerror', e => fel.push(e.stack));
   await s.addInitScript(klocka);
   const start = async () => { await s.goto(`http://localhost:${server.address().port}/`); await s.waitForFunction(() => { window.__bild(); return window.__bat && window.__bat.redo && window.POV3D && window.Boss && window.LIVE; }, null, { polling: 30, timeout: 60000 }); await s.evaluate(async auto => { if (!auto) { window.Boss.auto = window.Boss.autoSaga = () => null; window.LIVE.uppdatera(); } await window.__kor(() => auto || !window.Boss.nu); await window.__kor(null, 1); }, event.length > 0); };
   const S = () => s.evaluate(() => { const S = JSON.parse(JSON.stringify(window.SPEL.S)); delete S.akvTid; return S; });      // akvTid är bara klockan och går hela tiden
@@ -42,7 +42,7 @@ if (require.main !== module) return;
   assert.deepStrictEqual(await S(), fore);
 
   // 2. Chansen är 1 på 1000 per kast, och de man inte har kommer först
-  await s.evaluate(() => { window.LIVE.AUTO.minuter = 0; window.LIVE.uppdatera(); });      // det slumpade eventet kan vara Sagofiske
+  await s.evaluate(() => { window.LIVE.uppdatera(); });
   const lott = await s.evaluate(() => { const S = window.SPEL.S, G = window.Saga, N = 400000; let n = 0; const alla = new Set(); for (let i = 0; i < N; i++) { const f = G.slump(); if (f) { n++; alla.add(f.id); } }
     S.saga = Object.fromEntries(G.FISKAR.slice(1).map(f => [f.id, { antal: 1 }])); const sista = new Set(); for (let i = 0; i < N / 4; i++) { const f = G.slump(); if (f) sista.add(f.id); } delete S.saga; return { p: n / N, alla: alla.size, sista: [...sista], forsta: G.FISKAR[0].id }; });
   assert(Math.abs(lott.p * 1000 - 1) < .25, 'chansen: ' + lott.p); assert.strictEqual(lott.alla, 10); assert.deepStrictEqual(lott.sista, [lott.forsta]);

@@ -49,7 +49,7 @@ import { platserNu } from './platser.js';
 import { Filmare, packa, FORE } from './film.js';
 import { finns as bossFinns } from './bossar.js';
 import { Register, bossdel, STIL } from './register.js';
-import { skotsel, iVarlden, spelarnaNu, tomt, visatNamn, natet, arStangd, stada, gemensamt, eventI, EGET } from './skotsel.js';
+import { skotsel, iVarlden, spelarnaNu, tomt, utanBorttagna, visatNamn, natet, arStangd, stada, gemensamt, eventI, EGET } from './skotsel.js';
 
 const TILLATNA = ['https://melle1010.github.io'];
 const LOKALT = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
@@ -113,7 +113,7 @@ export class Varld extends DurableObject {
       const las = async (nyckel, fel) => { try { return await ctx.storage.get(nyckel); } catch (e) { console.error(e); if (fel) this[fel] = true; } };
       const varld = await las('varld'); if (finns(varld)) this.V = VARLDAR[varld];
       this.bottarSparade = await las('bottar', 'utanBottar') || null;      // går det inte att läsa ska de inte börja om från början
-      this.val = { ...tomt(), ...await las('skotsel', 'utanVal'), ...(this.hemma ? null : await las('gemensamt')) };      // och då ska inget heller skrivas över
+      this.val = utanBorttagna({ ...tomt(), ...await las('skotsel', 'utanVal'), ...(this.hemma ? null : await las('gemensamt')) });      // och då ska inget heller skrivas över
       if (this.hemma) this.varldarna = await las('varldarna') || {};
       for (const b of this.batar.values()) { b.eget ??= b.namn; b.namn = this.visat(b); }
     });

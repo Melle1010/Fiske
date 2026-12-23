@@ -43,7 +43,7 @@ const BREDVID = [80, 140];         // så långt från mitten av platsen lägger
 const LUST = .85;                 // chansen att den bryr sig om en plats som den ser, eller ett område som den just har låst upp
 const DELAR = { guld: 1, diamant: 2 };       // så många bottar får vara på samma plats, så att de inte samlas i klunga
 const VID_BOSS = 3;                // så många bottar får vara vid bossen samtidigt
-const BOSS_DROJ = 60, SAGA_DROJ = 4;         // de märker bossen vid olika tid, som mest så här många minuter efter att den har kommit eller de har loggat in. En sagofisk är bara kvar i 10 minuter
+const BOSS_DROJ = 18, SAGA_DROJ = 4;         // de märker bossen vid olika tid, som mest så här många minuter efter att den har kommit eller de har loggat in. En boss är kvar i minst 30 minuter och en sagofisk i 10
 const KAMP = [35, 70], KAMP_NIVA = { 0: .5, 1: 1, 2: 1.5, 3: 2.2 }, FORSOK = [2, 4];         // sekunder den kämpar varje gång (gånger KAMP_NIVA för bossens nivå, 0 är en sagofisk), och hur många gånger innan den är uppe
 
 // bottarnas egen slump. fro = talet som den har kommit till. Varje Bottar tar över den medan den räknar (med)
@@ -181,7 +181,7 @@ export class Bottar {
   // Är en boss framme åker den dit (sant), var den än är. Den fångar varje boss högst en gång, precis som en spelare.
   tillBoss(b) {
     const { P } = this.k, s = b.sim, klara = s.klara || [], boss = this.bossar.find(q => q.slut > this.t && !klara.includes(q.fro)); if (!boss) return false;
-    const klar = () => { s.klara = [...klara, boss.fro].slice(-6); s.boss = null; return false; };      // den bryr sig inte om den bossen (längre)
+    const klar = () => { s.klara = [...klara, boss.fro].slice(-8); s.boss = null; return false; };      // den bryr sig inte om den bossen (längre)
     if (!s.boss || s.boss.fro !== boss.fro) { if (slump() > LUST) return klar(); s.boss = { fro: boss.fro, nar: this.t + mellan(0, boss.niva ? BOSS_DROJ : SAGA_DROJ) * 60e3 }; }
     if (this.t < s.boss.nar) return false;
     const g = platsFor(boss, this.oppna(b), this.V), dar = this.lista.filter(a => a !== b && a.inne && a.sim.plats && a.sim.plats.id === g.id).map(a => a.sim.plats);

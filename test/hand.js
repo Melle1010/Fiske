@@ -9,7 +9,7 @@ const GADDA = { gadda: { antal: 1, tyngst: 2, bast: 5, forst: 1, storlek: { norm
 (async () => {
   await new Promise(r => server.listen(0, r)); const wb = await chromium.launch({ args: ['--no-proxy-server', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   async function oppna(spar, w = 390, h = 844) {
-    const s = await (await wb.newContext({ viewport: { width: w, height: h }, hasTouch: true, serviceWorkers: 'block' })).newPage(); s.on('pageerror', e => fel.push(e.stack));
+    const s = await (await wb.newContext({ viewport: { width: w, height: h }, hasTouch: true, serviceWorkers: 'block' })).newPage(); await require('./utan-slump.js')(s); s.on('pageerror', e => fel.push(e.stack));
     await s.addInitScript(spar => { Element.prototype.requestFullscreen = async () => {}; if (spar && !localStorage.getItem('fiske-prototyp-v1')) localStorage.setItem('fiske-prototyp-v1', JSON.stringify(spar)); }, spar);
     await s.goto(`http://localhost:${server.address().port}/`); await redo(s); return s;
   }

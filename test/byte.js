@@ -7,7 +7,7 @@ const ARTER = ['gadda', 'abborre', 'mort', 'gos', 'braxen', 'id', 'lake', 'sik',
 (async () => {
   await new Promise(r => server.listen(0, r)); const wb = await chromium.launch({ args: ['--no-proxy-server', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   async function oppna(antal, w = 390, h = 844, spar = SPAR) {
-    const s = await (await wb.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, serviceWorkers: 'block' })).newPage(); s.on('pageerror', e => fel.push(e.stack));
+    const s = await (await wb.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, serviceWorkers: 'block' })).newPage(); await require('./utan-slump.js')(s); s.on('pageerror', e => fel.push(e.stack));
     await s.addInitScript(spar => { Element.prototype.requestFullscreen = async () => {}; if (!localStorage.getItem('fiske-prototyp-v1')) localStorage.setItem('fiske-prototyp-v1', JSON.stringify(spar)); }, spar);
     await s.goto(`http://localhost:${server.address().port}/`); await s.waitForFunction(() => window.__bat && window.__bat.redo && window.LIVE && window.UPPLASNING && window.UPPLASNING.sparrar.length && window.Byte, null, { timeout: 60000 });
     await s.evaluate(([antal, ARTER]) => { Boss.auto = Boss.autoSaga = () => null; LIVE.uppdatera(); DYGN.prova = 13; for (let i = 0; i < antal; i++) SPEL.geFisk({ sp: ARTER[i % 12], storlek: 'normal', look: i % 5 ? 'vanlig' : 'silvrig', orig: 'vanlig' }); }, [antal, ARTER]);

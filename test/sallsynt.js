@@ -37,7 +37,7 @@ const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')
   await new Promise(r => server.listen(0, r)); const fel = [];
   const wb = await chromium.launch({ args: ['--no-proxy-server', '--host-resolver-rules=MAP *.googleapis.com ~NOTFOUND, MAP *.gstatic.com ~NOTFOUND'] });
   async function oppna(spar) {
-    const s = await (await wb.newContext({ viewport: { width: 390, height: 760 }, serviceWorkers: 'block' })).newPage(); s.on('pageerror', e => fel.push(e.stack));
+    const s = await (await wb.newContext({ viewport: { width: 390, height: 760 }, serviceWorkers: 'block' })).newPage(); await require('./utan-slump.js')(s); s.on('pageerror', e => fel.push(e.stack));
     if (spar) await s.addInitScript(spar => { if (!localStorage.getItem('fiske-prototyp-v1')) localStorage.setItem('fiske-prototyp-v1', JSON.stringify(spar)); }, spar);
     await s.goto(`http://localhost:${server.address().port}/`); await s.waitForFunction(() => window.Samlingar && window.__bat && window.__bat.redo && window.LIVE, null, { timeout: 30000 }); await s.click('#flikar [data-v=hinken]'); return s;
   }

@@ -46,7 +46,7 @@ async function webb() {
   const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')[0].slice(1) || 'index.html'; try { d = fs.readFileSync(path.join(rot, fil)); } catch (e) { s.writeHead(404); s.end(); return; } s.writeHead(200, { 'content-type': MIME[fil.split('.').pop()] || 'application/octet-stream' }); s.end(d); }); await new Promise(r => server.listen(0, r));
   const wb = await chromium.launch({ args: ['--no-proxy-server', '--host-resolver-rules=MAP *.googleapis.com ~NOTFOUND, MAP *.gstatic.com ~NOTFOUND, MAP *.workers.dev ~NOTFOUND', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   for (const id of VARLDAR) {
-    const fel = [], s = await (await wb.newContext({ viewport: { width: 390, height: 700 }, serviceWorkers: 'block' })).newPage(); await s.routeWebSocket(/.*/, () => {});
+    const fel = [], s = await (await wb.newContext({ viewport: { width: 390, height: 700 }, serviceWorkers: 'block' })).newPage(); await require('./utan-slump.js')(s); await s.routeWebSocket(/.*/, () => {});
     s.on('pageerror', e => fel.push(e.stack)); s.on('console', m => { if (m.type() === 'error' && !/ERR_NAME|ERR_|Failed to load/.test(m.text())) fel.push(m.text()); }); await s.addInitScript(() => { Element.prototype.requestFullscreen = async () => {}; });
     await s.goto(`http://localhost:${server.address().port}/?varld=${id}`); await s.waitForFunction(() => window.__bat && window.__bat.redo && window.KartNatur && window.KartNatur.klar && window.UPPLASNING && window.UPPLASNING.lista, null, { timeout: 60000 });
     const r = await s.evaluate(async id => {

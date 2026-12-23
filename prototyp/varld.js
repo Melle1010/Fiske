@@ -14,17 +14,17 @@
 // Hur en världs filer ska se ut står i varldar/LASMIG.md. Testas av test/varldar.js.
 (() => {
 // biljett = vad som krävs för att åka hit första gången: antal arter i världen man kommer från, och vad det kostar där. Alla områden där måste också vara öppna.
-// arter = hur många som finns här (indexet visar det utan att ladda världen), i = "i Norden"
+// arter = hur många som finns här (indexet visar det utan att ladda världen), i = "i Norden", tecken = så börjar världens alla id (na_kungslax)
 const LISTA = [
   { id: 'norden', namn: 'Norden', i: 'i Norden', arter: 124, klar: true },
 
-  { id: 'nordamerika', namn: 'Nordamerika', i: 'i Nordamerika', arter: 156, klar: false, fran: 'norden', biljett: { arter: 100, kr: 1000000 } },
+  { id: 'nordamerika', tecken: 'na', namn: 'Nordamerika', i: 'i Nordamerika', arter: 156, klar: false, fran: 'norden', biljett: { arter: 100, kr: 1000000 } },
 
-  { id: 'amazonas', namn: 'Amazonas', i: 'i Amazonas', arter: 200, klar: false, fran: 'nordamerika', biljett: { arter: 125, kr: 1000000 } },
+  { id: 'amazonas', tecken: 'am', namn: 'Amazonas', i: 'i Amazonas', arter: 200, klar: false, fran: 'nordamerika', biljett: { arter: 125, kr: 1000000 } },
 
-  { id: 'afrika', namn: 'Afrika', i: 'i Afrika', arter: 240, klar: false, fran: 'amazonas', biljett: { arter: 160, kr: 1000000 } },
+  { id: 'afrika', tecken: 'af', namn: 'Afrika', i: 'i Afrika', arter: 240, klar: false, fran: 'amazonas', biljett: { arter: 160, kr: 1000000 } },
 
-  { id: 'korallhavet', namn: 'Korallhavet', i: 'i Korallhavet', arter: 280, klar: false, fran: 'afrika', biljett: { arter: 192, kr: 1000000 } },
+  { id: 'korallhavet', tecken: 'ko', namn: 'Korallhavet', i: 'i Korallhavet', arter: 280, klar: false, fran: 'afrika', biljett: { arter: 192, kr: 1000000 } },
 ];
 const FILER = ['arter', 'karta', 'kustdata', 'utrustning', 'spon', 'batar', 'varianter', 'bossar', 'naturatlas', 'natur', 'faglar'];      // laddas före spelets egna filer, i den här ordningen
 const POKALBONUS = .1;          // har man fångat alla arter i en värld är alla fiskar i alla världar värda så här mycket mer

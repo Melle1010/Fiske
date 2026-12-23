@@ -263,9 +263,10 @@ function lasUpp(id) {
 }
 const nagotNytt = () => Object.values(upp()).includes(0);      // något som man inte har sett i vyn än
 const arNy = (typ, id) => upp()[typ + '-' + id] === 0;
-// den tyngsta fisken man har fångat, till rekordtavlan
+// den tyngsta fisken man har fångat, i alla världar, till rekordtavlan. Ett id som inte finns längre räknas inte
 function rekord() {
-  let bast = '', kg = 0; for (const lista of [S().idx, S().saga]) for (const id in lista || {}) if (lista[id] && lista[id].tyngst > kg && window.SPEL.SP[id]) { kg = lista[id].tyngst; bast = id; }
+  const V = window.VARLD, SP = window.SPEL.SP, finns = (v, id) => v === V.id ? SP[id] : v === 'norden' ? [...(window.NORDENS_ARTER || []), ...(V.NORDENS_SAGA || [])].some(a => a.id === id) : id.startsWith((V.hitta(v) || {}).tecken + '_');
+  let bast = '', kg = 0; for (const [v, s] of [[V.id, S()], ...Object.entries(S().varldar || {})]) for (const lista of [s.idx, s.saga]) for (const id in lista || {}) if (lista[id] && lista[id].tyngst > kg && finns(v, id)) { kg = lista[id].tyngst; bast = id; }
   return bast;
 }
 const minKod = () => kod(S().batstil, rekord());

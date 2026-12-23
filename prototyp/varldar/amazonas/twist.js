@@ -123,8 +123,13 @@ function samla(b) {      // kronorna som syns, lägst först
 const hojd = (b, x, y, h) => { const k = 1 / (1 - h / 520); return [b.kam.x + (x - b.kam.x) * k, b.kam.y + (y - b.kam.y) * k, k]; };      // högre upp är närmare kameran, och hamnar längre ut från mitten (KAMH i kartnatur.js)
 
 // ---------------- fruktträdet och frukten på kartan ----------------
-let bild = null, pacu = null, framme = 0, smatt = null; const synTrad = [];
-function hamta() { if (bild) return framme >= 2; bild = new Image(); pacu = new Image(); bild.onload = pacu.onload = () => framme++; bild.src = window.VARLD.bild('twist/frukttrad.webp'); pacu.src = window.VARLD.bild('twist/pacu.webp'); return false; }
+let bild = null, pacu = null, smatt = null; const synTrad = [];
+const framme = im => !!im && im.complete && im.naturalWidth > 0;
+function hamta() {      // trädet behövs för att något ska ritas, fisken under det kommer när den kommer. Går det inte att hämta en bild blir det ett nytt försök om en stund
+  if (!bild) { bild = new Image(); bild.onerror = () => setTimeout(() => { bild = null; }, 5000); bild.src = window.VARLD.bild('twist/frukttrad.webp'); }
+  if (!pacu) { pacu = new Image(); pacu.onerror = () => setTimeout(() => { pacu = null; }, 5000); pacu.src = window.VARLD.bild('twist/pacu.webp'); }
+  return framme(bild);
+}
 const STOR = 12.8 / U, UTE = 3.7 / U, TH = 6.4;      // bildens sida i världsenheter, hur långt kronans mitt är från stammen, och hur högt upp den är
 function malningar(q, b) {      // trädets egna två bilder, bladen och frukten, vridna åt dess håll
   if (q.blad) return; const n = klamp(ceil(STOR * upplosning(b)), 64, 320), R = bild.naturalWidth / 4, gor = (rad, tack, ton) => { const s = { lager: [[bild, 0, rad * R, R], [bild, R, rad * R, R], [bild, 2 * R, rad * R, R], [bild, 3 * R, 0, R]], tack, ton, vrid: q.v, n, skuggas: !rad, vill: true, nyckel: -1 }; bilder.push(s); return s; };
@@ -149,7 +154,7 @@ function under(ctx, t, b) {      // det som är i och på vattnet, före nattens
     malningar(q, b); const m = q.m = mognad(q, T); if (m < .3) continue; const [k0, k1] = rutor(T, q);
     for (let k = k0; k <= k1; k++) {
       const f = frukten(q, k, T); if (!f) continue; const till = f.t - f.liv;      // hur långt det är kvar tills fisken kommer
-      if (f.tas && till > -2.6) {      // skuggan stiger upp, tar frukten, vänder och går ner igen
+      if (f.tas && till > -2.6 && framme(pacu)) {      // skuggan stiger upp, tar frukten, vänder och går ner igen
         const s = till / 2.6, fram = till < 0 ? -(1 - (1 + s) ** 1.8) * 250 : min(1, till / 2.2) * 190, v = f.a + (till < 0 ? s * .5 : (1 - exp(-till * 1.6)) * 1.3), syn = till < 0 ? sstep(-2.6, -.4, till) : 1 - sstep(.1, 2, till), l = 150 + 60 * slump(f.n, 9), w = l * 1.12, h = w * 51 / 128, X = f.x + cos(f.a) * (fram - 60 * (till < 0 ? 1 : 1)), Y = f.y + sin(f.a) * (fram - 60) + (till > 0 ? sin(v - f.a) * fram * .5 : 0), bi = lugnt ? 0 : floor(t * 15 + f.n) % 12;
         ctx.save(); ctx.globalAlpha = a * .78 * syn; ctx.translate(X, Y); ctx.rotate(v); ctx.drawImage(pacu, (bi + 12) % 12 * 128, 0, 128, 51, -w / 2, -h / 2, w, h); ctx.restore();
         if (till > 0) { ring(ctx, f.x, f.y, mix(20, 125, 1 - (1 - min(1, till / 1.5)) ** 2), a * .8 * max(0, 1 - till / 1.5)); ring(ctx, f.x, f.y, mix(8, 70, min(1, till / 1.1)), a * .6 * max(0, 1 - till / 1.1)); }

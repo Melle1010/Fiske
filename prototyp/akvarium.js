@@ -10,7 +10,7 @@ const BORTA_TAKT = 0.1;       // ... och en tiondel så mycket som när spelet �
 const vy = document.getElementById('vy-akvarium');
 if (!vy) return;
 const $ = s => vy.querySelector(s);
-const tank = $('#akvTank'), simLager = $('#akvSim');
+const tank = $('#akvTank'), simLager = $('#akvSim'), duk = $('#akvDuk');      // simLager = texterna ovanpå glaset (namnen och +kr)
 
 const lista = () => { const S = SPEL().S; return S.akv || (S.akv = []); };
 const perMin = f => f.pris * RANTA;
@@ -56,7 +56,7 @@ vy.addEventListener('click', e => {
 });
 
 // ---------- rita listan ----------
-let sim = [];   // simmande fiskar: { f, el, x, y, vx, vy, mal... }
+let ritade = -1;   // så många fiskar fanns när listan ritades
 function rita() {
   const { esc, vikt, kr, fiskbild, fiskNamn, chips, postKlass, kortRam } = SPEL(), L = lista(), n = L.length;
   $('#akvInfo').textContent = `${n} av ${PLATSER} platser · ${krMin(totalPerMin())} per minut`;
@@ -68,7 +68,7 @@ function rita() {
       <div class="akv-ger">Ger ${krMin(perMin(f))} per minut</div>
       <button class="knapp vit-bla liten" data-hink="${f.uid}"><span>Till hinken</span></button>
     </div>`)).join('') : '<div class="tom"><b>Akvariet är tomt</b>Gå till Hinken och tryck på<br>"Till akvariet" på en fisk du vill spara.</div>';
-  byggSim();
+  ritade = n; byggSim();
 }
 
 // ---------- simmande fiskar ----------
@@ -78,69 +78,55 @@ function bredd(f) {
   const s = { liten: .8, normal: 1, stor: 1.15, gigantisk: 1.3, kolossal: 1.42, astronomisk: 1.55, galaktisk: 1.7 }[f.storlek] || 1;
   return Math.min(230, b * s);
 }
+// Fiskarna simmar i 3D (akvarietank.js), och bara när tanken syns på skärmen. Tanken byggs första gången man öppnar fliken.
+let T = null, senast = 0, synlig = false, simmar = false, mattHar = '';
 function byggSim() {
-  const W = tank.clientWidth || 600, H = tank.clientHeight || 320;
-  const finns = new Map(sim.map(s => [s.f.uid, s]));
-  const nya = [];
-  for (const f of lista()) {
-    let s = finns.get(f.uid);
-    if (!s) {
-      const el = document.createElement('div');
-      const w = bredd(f), sp = SPEL().SP[f.sp], eget = !f.boss && SPEL().lookStil(f.look);      // en annan världs utseenden är mönster, så de behöver lagren från fiskbild
-      el.className = `akv-fisk ${f.boss && f.bossNiva > 1 ? 'akv-boss' : 'look-' + SPEL().lookKlass(f.look)}`;
-      el.style.width = w + 'px';
-      el.innerHTML = `<div class="akv-kropp"><div class="akv-skugga"${eget ? ` style="--img:url('${SPEL().fiskFil(f)}')"` : ''}><img src="${SPEL().fiskFil(f)}" alt="" draggable="false">${eget ? '<i class="fv-ov"></i><i class="fv-ov2"></i>' : ''}</div></div><span class="akv-namn">${SPEL().esc(SPEL().fiskNamn(f))}</span>`;
-      el.addEventListener('click', () => { el.classList.add('visa'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('visa'), 2200); });
-      simLager.appendChild(el);
-      s = { f, el, kropp: el.firstChild, w, h: w / (sp.ar || 2.5), x: Math.random() * (W - w), y: 20 + Math.random() * (H * .6), vx: 0, vy: 0, dir: 1, fas: Math.random() * 6 };
-      nyttMal(s, W, H);
-    }
-    finns.delete(f.uid); nya.push(s);
-  }
-  for (const s of finns.values()) s.el.remove();
-  sim = nya;
+  if (!T) { if (!synlig) return; T = window.Akvarietank.starta(duk); if (!T) return; mata(); }
+  const w = tank.clientWidth, k = Math.max(.66, Math.min(1.2, w / 440, tank.clientHeight / 330)); T.fiskar(lista().map(f => ({ f, langd: Math.min(w * .56, bredd(f) * k) })));      // lite mindre fiskar i en liten tank
 }
-function nyttMal(s, W, H) {
-  s.mx = Math.random() * Math.max(10, W - s.w);
-  s.my = 16 + Math.random() * Math.max(10, H * .66 - s.h);
-  s.fart = 22 + Math.random() * 28;              // px per sekund, lugnt
-  s.vila = Math.random() < .3 ? 1 + Math.random() * 2 : 0;
+function mata() {                                // måtten läses bara när de ändras (att läsa dem varje bild är dyrt)
+  const b = tank.clientWidth, h = tank.clientHeight, m = `${b} ${h} ${devicePixelRatio}`;
+  if (!T || !b || !h || m === mattHar) return; mattHar = m; T.matt(b, h, devicePixelRatio || 1);
 }
-// Fiskarna simmar bara när tanken syns på skärmen, och måtten läses bara när de ändras (att läsa dem varje bild är dyrt).
-let senast = 0, synlig = false, simmar = false, tankW = 600, tankH = 320;
 new IntersectionObserver(l => {
-  synlig = l[l.length - 1].isIntersecting; if (synlig && !simmar) { simmar = true; requestAnimationFrame(simma); }
-  if (synlig) { tankW = tank.clientWidth; tankH = tank.clientHeight; }
-  tank.classList.toggle('vilar', !synlig);
+  synlig = l[l.length - 1].isIntersecting; if (synlig && !simmar) { simmar = true; requestAnimationFrame(simma); }      // slingan sover när tanken inte syns
+  if (synlig) { byggSim(); mata(); rulla(); rummet(); }
 }).observe(tank);
-addEventListener('resize', () => { if (synlig) { tankW = tank.clientWidth; tankH = tank.clientHeight; } });
+addEventListener('resize', () => { if (synlig) { mata(); byggSim(); } });
+// när man rullar ser man tanken lite mer uppifrån eller nerifrån
+const rulla = () => { if (T) T.blick((document.body.scrollTop || document.documentElement.scrollTop) * .55); };
+addEventListener('scroll', e => { if (synlig && (e.target === document || e.target === document.body)) rulla(); }, { capture: true, passive: true });
 function simma(t) {
   simmar = synlig; if (!synlig) return;
   requestAnimationFrame(simma);
   const dt = Math.min(.05, (t - senast) / 1000 || 0); senast = t;
-  if (!sim.length) return;
-  const W = tankW, H = tankH;
-  for (const s of sim) {
-    s.fas += dt * 3;
-    if (s.vila > 0) { s.vila -= dt; }
-    else {
-      const dx = s.mx - s.x, dy = s.my - s.y, d = Math.hypot(dx, dy);
-      if (d < 8) nyttMal(s, W, H);
-      else { s.x += dx / d * s.fart * dt; s.y += dy / d * s.fart * dt * .6; if (Math.abs(dx) > 4) s.dir = dx > 0 ? 1 : -1; }
-    }
-    const gung = Math.sin(s.fas) * 3;
-    s.el.style.transform = `translate(${s.x}px,${s.y + gung}px)`;
-    s.kropp.style.transform = `scaleX(${s.dir}) rotate(${Math.sin(s.fas * .7) * 2}deg)`;
-  }
+  if (T && !stilla) bild(t / 1000, dt);
 }
+// på natten (dygn.js) är det mörkt i rummet, och akvariet lyser upp det
+let natten = -1;
+function rummet() {
+  const m = window.DYGN ? Math.round((window.DYGN.morker || 0) * 25) / 25 : 0; if (m === natten) return; natten = m;
+  document.documentElement.style.setProperty('--natt', m); document.documentElement.classList.toggle('akv-kvall', m > .45);
+}
+let stilla = false, visad = null;                // stilla = för filmning och prov: då ritas bilderna med Akvarium.bild(t, dt)
+function bild(t, dt) {
+  T.rita(t, dt);
+  if (visad) { const p = T.var(visad.uid); if (p) visad.el.style.transform = `translate(${Math.max(visad.b / 2 + 6, Math.min(tank.clientWidth - visad.b / 2 - 6, p.x))}px,${Math.max(44, p.y - p.h / 2 - 6)}px)`; }
+}
+// tryck på en fisk: namnet visas en stund och följer med den
+tank.addEventListener('click', e => {
+  if (!T || e.target.closest('.knapp')) return; const r = tank.getBoundingClientRect(), f = T.traff(e.clientX - r.left - tank.clientLeft, e.clientY - r.top - tank.clientTop); if (!f) return;
+  if (visad) visad.el.remove(); const el = document.createElement('div'), v = visad = { uid: f.uid, el, b: 0 }; el.className = 'akv-namn'; el.innerHTML = '<span></span>'; el.firstChild.textContent = SPEL().fiskNamn(f); simLager.appendChild(el); v.b = el.firstChild.offsetWidth;
+  setTimeout(() => el.classList.add('bort'), 2200); setTimeout(() => { el.remove(); if (visad === v) visad = null; }, 2500);
+});
 
 // ---------- pengar över tid ----------
 function mynt(belopp) {
-  if (!vy.classList.contains('aktiv') || !sim.length) return;
-  const s = sim[(Math.random() * sim.length) | 0];
+  const L = lista(); if (!vy.classList.contains('aktiv') || !L.length || !T || !synlig) return;
+  const p = T.var(L[(Math.random() * L.length) | 0].uid); if (!p) return;
   const d = document.createElement('div');
   d.className = 'akv-plus'; d.textContent = '+' + belopp + ' kr';
-  d.style.left = (s.x + s.w / 2) + 'px'; d.style.top = s.y + 'px';
+  d.style.left = p.x + 'px'; d.style.top = Math.max(50, p.y - p.h / 2) + 'px';
   simLager.appendChild(d); setTimeout(() => d.remove(), 1600);
 }
 let sparT = 0;
@@ -192,23 +178,14 @@ document.addEventListener('visibilitychange', () => {
 addEventListener('pagehide', () => { if (!document.hidden) { raknaTid(); SPEL().spara(); } });
 setInterval(() => {
   if (document.hidden) return;
-  raknaTid();
+  raknaTid(); if (synlig) rummet();
   if (++sparT % 10 === 0) SPEL().spara();
-  if (sim.length !== lista().length) rita();   // t.ex. efter "Nollställ allt"
+  if (ritade !== lista().length) rita();   // t.ex. efter "Nollställ allt"
 }, 1000);
 
 document.getElementById('flikar').addEventListener('click', e => {
   const b = e.target.closest('button'); if (b && b.dataset.v === 'akvarium') requestAnimationFrame(rita);
 });
-addEventListener('resize', () => { const W = tank.clientWidth, H = tank.clientHeight; sim.forEach(s => { s.x = Math.min(s.x, W - s.w); s.y = Math.min(s.y, H * .66); nyttMal(s, W, H); }); });
-
-// bubblorna (bara utseende). Växterna, stenarna och sanden är bilder, ritade med akvarium/rita_tank.py
-(() => {
-  let h = '';
-  for (let i = 0; i < 14; i++) h += `<i class="akv-bubbla" style="left:${4 + Math.random() * 92}%;--b:${5 + Math.random() * 9}px;--t:${4 + Math.random() * 5}s;animation-delay:${-Math.random() * 9}s"></i>`;
-  $('#akvDekor').innerHTML = h;
-})();
-
 // Medan sidan rullar pausas effekterna på fiskkorten (i Hinken och Akvariet), så att rullningen får all kraft.
 let rullT = 0;
 const listor = document.querySelectorAll('.hink-lista');
@@ -226,6 +203,6 @@ listor.forEach(l => { [...l.children].forEach(k => syns.observe(k)); nyaKort.obs
 const lager = document.getElementById('lager');
 new MutationObserver(() => { const over = !!lager.querySelector('.skym'); listor.forEach(l => l.classList.toggle('vilar', over)); }).observe(lager, { childList: true });
 
-window.Akvarium = { rita, slumpad, dyrast, ta, antal: () => lista().length, PLATSER, RANTA };
+window.Akvarium = { rita, slumpad, dyrast, ta, antal: () => lista().length, PLATSER, RANTA, bild, get tank() { return T; }, set stilla(v) { stilla = v; } };
 rita();
 })();

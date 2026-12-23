@@ -415,7 +415,10 @@ const FILTER = {                               // varje filter blir [matris, til
 };
 function farga(px, look) {
   const el = document.createElement('div'); el.className = 'look-' + window.SPEL.lookKlass(look); el.innerHTML = '<img alt="">'; el.style.display = 'none'; document.body.appendChild(el);
-  const steg = [...getComputedStyle(el.firstChild).filter.matchAll(/([a-z-]+)\((-?[\d.]+)(?:deg)?\)/g)].filter(m => FILTER[m[1]]).map(m => FILTER[m[1]](+m[2])); el.remove();
+  filtrera(px, getComputedStyle(el.firstChild).filter); el.remove();
+}
+function filtrera(px, filter) {                // samma sak för vilket CSS-filter som helst (även akvariet, akvarietank.js)
+  const steg = [...filter.matchAll(/([a-z-]+)\((-?[\d.]+)(?:deg)?\)/g)].filter(m => FILTER[m[1]]).map(m => FILTER[m[1]](+m[2]));
   if (steg.length) for (let i = 0; i < px.length; i += 4) {
     if (!px[i + 3]) continue;
     let r = px[i], g = px[i + 1], b = px[i + 2];
@@ -604,5 +607,5 @@ function bygg3D(THREE, h) {
   return { uppdatera, gom, nytt, ladda, get nya() { const n = nya; nya = false; return n; }, boss, kropp, get effekt() { return effekt; }, get klar() { return !!modell; } };
 }
 
-window.Boss = { BOSSAR, NIVAER, auto, SAGA, autoSaga, slumpOmrade, bildFor, klass, platsFor, slump, typ, uppdatera, rita, vid, borja, steg, tryck, tagen, avsluta, ivagen, spo, bygg3D, get nu() { return nu; }, get framme() { return framme; }, get strid() { return strid; } };
+window.Boss = { filtrera, BOSSAR, NIVAER, auto, SAGA, autoSaga, slumpOmrade, bildFor, klass, platsFor, slump, typ, uppdatera, rita, vid, borja, steg, tryck, tagen, avsluta, ivagen, spo, bygg3D, get nu() { return nu; }, get framme() { return framme; }, get strid() { return strid; } };
 })();

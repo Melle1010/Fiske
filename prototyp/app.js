@@ -959,8 +959,8 @@ function hinkKort(f) {
         <div class="chips">${chips(f)}<span class="kg">${vikt(f.kg)}</span></div>
       </div>
       <div class="post-knappar">
-        <button class="knapp guld liten monster-guld" data-salj="${f.uid}"><span>Sälj</span></button>
         <button class="knapp turkos liten" data-akv="${f.uid}"><span>Till akvariet</span></button>
+        <button class="knapp guld liten monster-guld" data-salj="${f.uid}"><span>Sälj</span></button>
       </div>
     </div>`;
   return mall.content.firstChild;

@@ -6,9 +6,9 @@ const SJO = { hemsjon: [7100, 15700, 5200], skogstjarnen: [4200, 9400, 4200], st
 // I de andra världarna räknas utsnittet ut av områdets form (utsnitt() nedan). De här är valda för hand: antingen
 // syns områdets form bättre (atollens ring, hela det blå hålet), eller så ligger det något där som twist.js ritar (vattenfallen, vraken, vulkanen, flodhästarna)
 const EGNA = {
-  nordamerika: { baverdammen: [9000, 15300, 6800], fallen: [32300, 9500, 5200] },
-  amazonas: { flodbyn: [17400, 17500, 8200], forsarna: [5300, 10900, 4600] },
-  afrika: { savannsjon: [20300, 13500, 6400], flodhastsjon: [20600, 17800, 6800], victoriafallen: [27900, 23400, 5600], malawisjon: [35260, 18000, 5600], tanganyikasjon: [30580, 20000, 5800] },
+  nordamerika: { baverdammen: [9000, 15300, 6800], fallen: [31900, 9900, 3700] },
+  amazonas: { flodbyn: [17400, 17500, 8200], forsarna: [4800, 10600, 3300] },
+  afrika: { savannsjon: [20300, 13500, 6400], flodhastsjon: [20600, 17800, 6800], victoriafallen: [27450, 23400, 4300], malawisjon: [35260, 18000, 5600], tanganyikasjon: [30580, 20000, 5800] },
   korallhavet: { atollen: [21220, 13000, 11600], vulkanon: [27000, 30100, 8200], skeppsvraket: [4500, 6300, 7000], blahalet: [46150, 19000, 7600] },
 };
 // Det utsnitt som visar mest av området: vattnet ska vara områdets eget och fylla ungefär hälften, resten är stränder och öar, och mitten räknas mest

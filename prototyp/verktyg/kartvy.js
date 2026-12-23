@@ -18,7 +18,7 @@ module.exports = async (varld, matt = { width: 920, height: 600 }, tillagg = {})
   await s.goto(`http://localhost:${server.address().port}/${varld ? '?varld=' + varld : ''}`);
   await s.waitForFunction(() => window.__bat && __bat.redo && __bat.klar && KartNatur.klar && (VARLD.hemma || VARLD.data.fagelark), null, { timeout: 90000 });
   await s.evaluate(async () => {
-    window.__stopp = true; Kuster.fast = true; Kuster.glom(); DYGN.prova = 13; if (window.VADER) VADER.prova = { regn: 0, norr: 0 }; await new Promise(r => setTimeout(r, 400));      // det sista: miljökartan (vaxter.js) och bilderna till grafikkortet
+    window.__stopp = true; Kuster.fast = true; Kuster.glom(); DYGN.prova = 13; if (window.VADER) VADER.prova = { regn: 0, norr: 0 }; for (const M of window.MARKEN || []) if (M.ladda) await M.ladda(); await new Promise(r => setTimeout(r, 400));      // det sista: miljökartan (vaxter.js) och bilderna till grafikkortet
     window.__ta = ({ x, y, b, B = innerWidth * 1.5, H = innerHeight * 1.5, klocka = 13, t = 40, ovan = false }) => {
       const A = __bat, gl = document.getElementById('batGL'), sek = t * 1000; DYGN.prova = klocka; window.__syn(4923); window.__syn(4923 * A.skala * b / A.W);
       A.kam.x = x; A.kam.y = y - (A.H / 2 - A.CY) / A.skala; A.bat.x = x; A.bat.y = y; A.bat.v = 0; A.spar = [];

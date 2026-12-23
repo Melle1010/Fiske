@@ -46,7 +46,7 @@ Koraller i vattnet (rött i `terrang.png` där `karta.png` är vatten) syns inte
 
 Spelet läser dem inte än, och kartan fungerar utan dem.
 
-- `fall: [{ fran: [x, y], till: [x, y], bredd }]` i Nordamerika, Amazonas och Afrika. Vattenfall från kanten ovanför till vattnet nedanför. Där är det land i kartan, och båten tar kanalen bredvid.
+- `fall: [{ fran: [x, y], till: [x, y], bredd }]` i Nordamerika, Amazonas och Afrika. Vattenfall från kanten ovanför till vattnet nedanför. Där är det land i kartan, och båten tar kanalen bredvid. Ritas av `prototyp/varldar/fall.js`, som har fallets form i egna siffror.
 - `vrak: [{ x, y, v }]` i Korallhavet. Vrak på grunt vatten i Skeppsvraket. Båten kan åka över dem.
 - `vulkan: { x, y, r }` i Korallhavet. Kratern på Vulkanön.
 

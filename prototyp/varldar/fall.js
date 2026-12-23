@@ -161,9 +161,10 @@ void main(){
 // mönstren (natur/rita_fall.py): strimmor, skum och moln under varandra i en grå bild, som blir rött, grönt och blått på grafikkortet
 let monster = null;
 function hamta() {
-  if (monster) return; monster = { im: new Image(), px: null };
-  monster.im.onload = () => { const S = monster.im.naturalWidth, c = document.createElement('canvas'), x = (c.width = S, c.height = S * 3, c.getContext('2d', { willReadFrequently: true })); x.drawImage(monster.im, 0, 0); const d = x.getImageData(0, 0, S, S * 3).data, n = S * S, ut = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { ut[i * 4] = d[i * 4]; ut[i * 4 + 1] = d[(i + n) * 4]; ut[i * 4 + 2] = d[(i + 2 * n) * 4]; ut[i * 4 + 3] = 255; } monster.px = ut; monster.S = S; };
-  monster.im.src = 'img/varldar/fall/vatten.webp';
+  if (monster) return monster.redo; const m = monster = { im: new Image(), px: null }; let klar; m.redo = new Promise(ok => { klar = ok; });
+  m.im.onload = () => { const S = m.im.naturalWidth, c = document.createElement('canvas'), x = (c.width = S, c.height = S * 3, c.getContext('2d', { willReadFrequently: true })); x.drawImage(m.im, 0, 0); const d = x.getImageData(0, 0, S, S * 3).data, n = S * S, ut = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { ut[i * 4] = d[i * 4]; ut[i * 4 + 1] = d[(i + n) * 4]; ut[i * 4 + 2] = d[(i + 2 * n) * 4]; ut[i * 4 + 3] = 255; } m.S = S; m.px = ut; klar(); };
+  m.im.onerror = () => { klar(); setTimeout(() => { monster = null; }, 5000); };      // dålig uppkoppling: ett nytt försök om en stund
+  m.im.src = 'img/varldar/fall/vatten.webp'; return m.redo;
 }
 const ENHET = 15;      // texturenheten (0-14 används av bat.js, vaxter.js och kartnatur.js)
 let gl = null, P = null;
@@ -390,7 +391,7 @@ function bygg3D(THREE, h) {
   const mat = (V, G, mer, egna = {}) => { const g = { vertexShader: V, fragmentShader: G(N), uniforms: { ...N.G, ...N.SK, ...rord, ...mer }, ...egna }, m = new THREE.ShaderMaterial({ ...g, defines: { ...film && { FILM: 1 } } }), s = new THREE.ShaderMaterial({ ...g, defines: { SPEGEL: 1, ...film && { FILM: 1 } } }); m.userData.spegel = s; M.push(m, s); return m; };
   const geo = (d, namn) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(d.v, 3)); for (const [n, a, k] of namn) g.setAttribute(n, new THREE.Float32BufferAttribute(a, k)); g.setIndex(d.idx); return g; };
   function bygg() {
-    if (klar) return true; hamta(); if (!monster.px) return false; klar = true; film = !!N.markMat.defines.FILM;
+    if (klar) return true; hamta(); if (!monster || !monster.px) return false; klar = true; film = !!N.markMat.defines.FILM;
     const tx = new THREE.DataTexture(monster.px, monster.S, monster.S, THREE.RGBAFormat); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.magFilter = THREE.LinearFilter; tx.minFilter = THREE.LinearMipmapLinearFilter; tx.generateMipmaps = true; tx.anisotropy = 4; tx.needsUpdate = true;
     const uM = { value: tx }, V = f => ({ value: new THREE.Vector3(...f) }), sjo = { transparent: true, depthWrite: false, side: THREE.DoubleSide }, vatU = { uM, uVall: { value: .16 + .045 * T.hojd[0] / T.hojd.length }, uSkum: { value: F.skum * U }, uFa: V(F.farg), uUt: { value: new THREE.Vector2(...F.ut) } };
     const bm = mat(BERG_V, BERG_F, { uMark: N.markU.uMark, uBerg: N.markU.uBerg, uM, uSten: V(T.sten), uMarkf: V(T.mark), uMossa: { value: T.mossa } }, { side: THREE.DoubleSide });
@@ -424,5 +425,5 @@ function bruset(b) {
   const { a: A, b: B } = F.dimma, x = klamp(b.bat.x, min(A[0], B[0]), max(A[0], B[0])), y = klamp(b.bat.y, min(A[1], B[1]), max(A[1], B[1])), v = document.hidden ? 0 : sstep(LANGT, 300, hypot(b.bat.x - x, b.bat.y - y)) ** 1.5;
   if ((v || senast) && window.LJUD && window.LJUD.fall) window.LJUD.fall(v); senast = v;
 }
-(window.MARKEN = window.MARKEN || []).push({ under, over, bygg3D });
+(window.MARKEN = window.MARKEN || []).push({ under, over, bygg3D, ladda: hamta });      // ladda: för verktygen som tar bilder av kartan (verktyg/kartvy.js)
 })();

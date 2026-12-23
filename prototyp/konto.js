@@ -18,7 +18,7 @@ const ADRESS = location.hostname === 'melle1010.github.io' ? 'https://fiske-onli
 const FINNS = !!(ADRESS && window.crypto && crypto.subtle), NYCKEL = 'fiske-konto', BYTT = 'fiske-konto-bytt', NYSS = 'fiske-konto-in';
 const VARV = 600000;                    // så många gånger räknas lösenordet om (OWASP:s råd)
 const MINST = 4;                        // tecken i lösenordet
-const TAKT = 25, SNART = 6, GLEST = 120;      // sekunder mellan uppladdningarna: när något har hänt, när något viktigt har hänt, och när bara tiden har gått
+const TAKT = 60, SNART = 10, GLEST = 300;      // sekunder mellan uppladdningarna: när något har hänt, när något viktigt har hänt, och när bara tiden har gått
 const SPELAT = 120;                     // har man spelat så här många sekunder som servern inte vet om får man välja, annars gäller det nyare spelet
 const BORTA = 10;                       // var man borta så här länge (s) kan man ha spelat på en annan enhet
 const SP = window.SPARNING, PLATT = !(window.CompressionStream && window.DecompressionStream);

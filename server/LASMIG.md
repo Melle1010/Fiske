@@ -56,7 +56,8 @@ sönder fungerar det andra. Spelet frågar med vanliga anrop, `POST /konto`, int
 - Loggar man in där någon annan har ett spel utan konto kommer det spelet tillbaka när man loggar ut.
 - Ger Melvin en spelare ett nytt namn byts också namnet man loggar in med. Ett konto som ingen har använt på två år tas bort.
 - Test: `node server/kontotest.mjs`, och `node test/konto.js` som provar allt i en riktig webbläsare med flera enheter. `verktyg/kontoserver.mjs` kör kontona i node.
-- Kostnad: en rad per uppladdning, som mest var 25:e sekund medan man fiskar (var 6:e vid köp och liknande), ungefär 140 rader per speltimme.
+- Kostnad: en skriven rad per uppladdning, en gång i minuten medan man fiskar (efter 10 sekunder vid köp och liknande) och när spelet stängs. Det blir ungefär 70 rader per speltimme utöver
+  tabellen under "Vad gratisnivån räcker till", så dygnets 100 000 rader räcker till ungefär 500 speltimmar i stället för 750.
 
 ## Världarna
 

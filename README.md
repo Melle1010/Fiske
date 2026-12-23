@@ -9,7 +9,7 @@ Designen är inte spikad än. Just nu finns en prototyp för att prova fiskarna,
 | Mapp | Innehåll |
 | --- | --- |
 | `prototyp/` | Den spelbara prototypen (HTML, CSS och JavaScript, inga byggsteg). |
-| `fiskar/` | 124 svenska fiskarter som `png` och `svg`, `fiskar.json` med namn och fakta, en översiktsbild, stilmallen (abborren) och verktygen som ritar fiskarna. Se `fiskar/LASMIG.md`. |
+| `fiskar/` | Ritningarna till alla fiskar i de fem världarna, sagofiskarna och bossarna, och ritmotorn som målar dem med fjäll, gälar och riktigt ljus (`fiskar/verktyg/ljus`). Se `fiskar/LASMIG.md`. |
 | `server/` | Servern (Cloudflare) som gör att spelare ser varandras båtar och samma guld- och diamantplatser. Se `server/LASMIG.md`. |
 | `kuster/` | Skärmbilder av kustområdena, se nedan. |
 | `dashboard/` | Melvins privata sida för att se och hantera spelare och bottar. Se `dashboard/LASMIG.md`. |
@@ -207,7 +207,7 @@ Tio stora fantasifiskar som bara går att få när man fiskar: Drakgäddan, Enh�
 - **Värdet** följer spelarens level: i snitt tre gånger så mycket som en boss på nivå 2 (`VARDE`), alltså mer än en boss på nivå 3. Det är lika mycket på kroken som på kartan.
 - De har inga varianter och räknas för sig, längst ner i Index. De 124 arterna, kombinationerna och kraven för fiskekorten är desamma som förut. Fältet i det sparade spelet är `S.saga`, och saknas i äldre sparade spel.
 - Prova direkt i webbläsarens konsol: `Saga.nasta = 'drakgaddan'`, så nappar den på nästa kast.
-- Ny sagofisk: rita den i `fiskar/saga/rita_saga.py`, lägg en rad i `FISKAR` i `prototyp/saga.js` och en i var och en av `TEMA`, `RORELSE`, `SHOW` och `BILDER` i `prototyp/sagaeffekter.js`, och kör `node test/sparfiler.js --lagg-till`.
+- Ny sagofisk: rita den i `fiskar/saga/rita_saga.py` och måla den med `fiskar/verktyg/ljus` (se `fiskar/LASMIG.md`), lägg en rad i `FISKAR` i `prototyp/saga.js` och en i var och en av `TEMA`, `RORELSE`, `SHOW` och `BILDER` i `prototyp/sagaeffekter.js`, och kör `node test/sparfiler.js --lagg-till`.
 - `node test/saga.js` provar chansen, kampen och att inget sparat förändras (behöver Playwright). Speltiden med och utan: `node balans/simulera.js 100` och `SAGA=0 node balans/simulera.js 100`.
 
 ## Dag och natt

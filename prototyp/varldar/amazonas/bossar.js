@@ -1,4 +1,4 @@
-// Amazonas bossar, pokaler och väder. Formatet står i varldar/LASMIG.md och prototyp/boss.js. Bilderna på nivå 1 ritas av fiskar/varldar/amazonas/bossar.py, som också räknar ut oga
+// Amazonas bossar, pokaler och väder. Formatet står i varldar/LASMIG.md och prototyp/boss.js. Bilderna på nivå 1 målas av fiskar/verktyg/ljus, ritningarna står i fiskar/varldar/amazonas/bossar.py
 VARLD.lagg('amazonas', {
   bossar: {      // Kungsarapaiman är världens stora boss
     am_kungsarapaima: { namn: 'Kungsarapaiman', art: 'am_arapaima', en: ['En jättearapaima', 'En glödande jättearapaima', 'En brinnande jättearapaima'], element: 'eld', oga: [.913, .421], omrade: 'nackrossjon', fler: ['flodmotet', 'lillalagunen'], bild: 'img/varldar/amazonas/boss/am_kungsarapaima.webp', langd: 7.2, tjock: .78, look: 'guldig' },

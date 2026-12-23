@@ -1,6 +1,6 @@
 // Afrikas bossar, pokalerna och vädret (formatet står i varldar/LASMIG.md)
 VARLD.lagg('afrika', {
-  // Bilderna på nivå 1 ritas av fiskar/varldar/afrika/boss.py. oga = ögats plats i bilden (0-1). Bossen kommer till omrade eller något i fler, och arten finns i alla dem
+  // Bilderna på nivå 1 målas av fiskar/verktyg/ljus, ritningarna står i fiskar/varldar/afrika/bossar.py. oga = ögats plats i bilden (0-1). Bossen kommer till omrade eller något i fler, och arten finns i alla dem
   bossar: {
     af_jattenilabborre: { namn: 'Jättenilabborren', art: 'af_nilabborre', en: ['En jättenilabborre', 'En glödande jättenilabborre', 'En brinnande jättenilabborre'], element: 'eld', oga: [.872, .511], omrade: 'viktoriasjon', fler: ['nilen', 'flodhastsjon'], bild: 'img/varldar/afrika/boss/af_jattenilabborre.webp', langd: 7.2, tjock: .62, look: 'guldig' },
     af_isgoliaten: { namn: 'Isgoliaten', art: 'af_goliattigerfisk', en: ['En jättelik goliattigerfisk', 'En frostig goliattigerfisk', 'En goliattigerfisk av is'], element: 'is', oga: [.872, .475], dov: .62, omrade: 'kongofloden', fler: [], bild: 'img/varldar/afrika/boss/af_isgoliaten.webp', langd: 6.6, tjock: .56, look: 'silvrig' },

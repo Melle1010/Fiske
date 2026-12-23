@@ -93,7 +93,8 @@ class Malare:
         ute = ((A[..., 3] > 60) & (cv2.dilate((mk > .02).astype(np.uint8), el(7)) == 0)).astype(np.uint8)
         if ute.any():
             bort = cv2.distanceTransform((mk <= .02).astype(np.uint8), cv2.DIST_L2, 5); antal, nr = cv2.connectedComponents(ute, connectivity=8); langst = np.zeros(antal); np.maximum.at(langst, nr.ravel(), bort.ravel()); med = cv2.dilate(np.isin(nr, np.nonzero(langst > 34 * s.k)[0][1 if langst[0] > 34 * s.k else 0:]).astype(np.uint8), el(13))
-            if med.any(): R = A.copy(); R[..., 3] = (R[..., 3] * sudd(med.astype(np.float32), 1.5 * s.k)).astype(np.uint8); s.del_(None, l, R)
+            if med.any():
+                q = A.astype(np.float32); vikt = q[..., 3] / 255 * sudd(med.astype(np.float32), 1.5 * s.k); bred = sudd(vikt, 1.5 * s.k); R = np.dstack([np.stack([sudd(q[..., j] * vikt, 1.5 * s.k) for j in range(3)], -1) / np.maximum(bred, 1e-3)[..., None], np.clip(bred * 2.2, 0, 1) * 255]).clip(0, 255).astype(np.uint8); s.del_(None, l, R, .3)      # lite tjockare, så att de syns på små kort
         if (mk[tr == 0] > .02).any() and tr.any():
             _, L = cv2.distanceTransformWithLabels((tr == 0).astype(np.uint8), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL); yy, xx = np.nonzero(tr); lut = np.zeros((L.max() + 1, 4), np.float32); lut[L[yy, xx]] = r[yy, xx]; fyll = (tr == 0) & (mk > .02); r[fyll] = lut[L[fyll]]
         yy, xx = np.nonzero(mk > .003)
@@ -135,12 +136,12 @@ class Malare:
         full = np.zeros((s.H, s.W), np.float32); full[Z] = al; fc = np.zeros((s.H, s.W, 3), np.float32); fc[Z] = np.clip(ut, 0, 1.3); s.lagg(fc, full * s.e['fenop'])
 
     # ================= allt annat: skägg, tänder, horn, hattar ... =================
-    def del_(s, i, l, A=None):
+    def del_(s, i, l, A=None, styrka=1.):
         A = (s.B[i] if A is None else A).astype(np.float32) / 255; a, c = A[..., 3], A[..., :3]
         if a.max() < .02: return
         yy, xx = np.nonzero(a > .01); Z = (slice(max(0, yy.min() - 8), yy.max() + 9), slice(max(0, xx.min() - 8), xx.max() + 9)); a, c = a[Z], c[Z]; z, _ = svall((np.clip(a * 1.6, 0, 1) * 255).astype(np.uint8), 260); hog = l.get('hog', .55); L = lum(c); k = s.k
-        rel = (sudd(L, 1.0 * k) - sudd(L, 9 * k)) * 7 * k; n = s.normal((34 * k * (1 - np.exp(-z / (34 * k))) * hog * 1.15 + rel * .55).astype(np.float32)); ut = s.lys(c, n, glans=.10, tight=.2, botten=.55); st = s.e['delar']; ut = c * (1 - st) + ut * st
-        hel = np.zeros((s.H, s.W), np.float32); hel[Z] = a; s.skugga(np.where(hel > .5, hel, 0), -2, 5, 5, .28); fc = np.zeros((s.H, s.W, 3), np.float32); fc[Z] = ut; s.lagg(fc, hel)
+        rel = (sudd(L, 1.0 * k) - sudd(L, 9 * k)) * 7 * k; n = s.normal((34 * k * (1 - np.exp(-z / (34 * k))) * hog * 1.15 + rel * .55).astype(np.float32)); ut = s.lys(c, n, glans=.10, tight=.2, botten=.55); hard = trappa(.62, .95, a); st = (s.e['delar'] * hard * styrka)[..., None]; ut = c * (1 - st) + ut * st      # sken och annat genomskinligt är ljus, inte saker: ingen relief och ingen skugga
+        hel = np.zeros((s.H, s.W), np.float32); hel[Z] = a; full = np.zeros((s.H, s.W), np.float32); full[Z] = a * hard; s.skugga(full, -2, 5, 5, .28); fc = np.zeros((s.H, s.W, 3), np.float32); fc[Z] = ut; s.lagg(fc, hel)
 
     # ================= kroppen =================
     def former(s):

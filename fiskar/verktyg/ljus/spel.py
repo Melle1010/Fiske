@@ -1,6 +1,6 @@
 """Lägger in fiskarna som rita.py har målat i spelet, och rättar det i spelet som beror på bilderna.
 
-    python3 fiskar/verktyg/ljus/spel.py [värld ...]      utan värld: alla fem
+    python3 fiskar/verktyg/ljus/spel.py [värld ...] [id ...]      utan värld: alla fem, utan id: allt i världen
 
 Bilderna: 560 breda webp på samma ställen och med samma namn som förut (sparade spel pekar på arternas id, aldrig på bilden). Sagofiskarna får också en -stor (1200) och
 bossarna en 1200 bred bild på nivå 1, till kampen i 3D. Sedan ar (bredd/höjd) i data.js och oga (ögats plats, 0-1) i saga.js, boss.js och världarnas bossar.js.
@@ -13,7 +13,9 @@ SAGA = 'drakgaddan enhorningslaxen fenixfisken isdrottningen mankarpen trollmale
 
 
 def spara(a):
-    fran, till, bredd, q = a; im = Image.open(fran).convert('RGBA'); w, h = im.size; k = bredd / max(w, h)
+    fran, till, bredd, q = a; im = Image.open(fran).convert('RGBA')
+    if re.match(r'\d+_', os.path.basename(till)): im = im.crop(im.getchannel('A').point(lambda v: 255 if v > 12 else 0).getbbox())      # Nordens arter har ingen luft runt sig i spelet
+    w, h = im.size; k = bredd / max(w, h)
     if k < 1: im = im.convert('RGBa').resize((max(1, round(w * k)), max(1, round(h * k))), Image.LANCZOS).convert('RGBA')
     im.save(till, quality=q, method=6); return till, im.width, im.height, os.path.getsize(till)
 
@@ -33,14 +35,14 @@ def platser(v):
 
 
 def main():
-    vill = [a for a in sys.argv[1:] if a in VARLDAR] or list(VARLDAR); jobb = [q for v in vill for q in platser(v)]; saknas = [q[0] for q in jobb if not os.path.exists(q[0])]
+    vill = [a for a in sys.argv[1:] if a in VARLDAR] or list(VARLDAR); bara = [a for a in sys.argv[1:] if a not in VARLDAR]; jobb = [q for v in vill for q in platser(v) if not bara or os.path.basename(q[0])[:-4] in bara]; saknas = [q[0] for q in jobb if not os.path.exists(q[0])]
     if saknas: sys.exit(f'{len(saknas)} bilder är inte ritade än: {saknas[:8]}')
     with ProcessPoolExecutor(4) as ex: R = list(ex.map(spara, jobb, chunksize=8))
     print(len(R), 'bilder,', round(sum(r[3] for r in R) / 1e6, 1), 'MB. Korten i snitt', round(sum(r[3] for r in R if max(r[1:3]) == 560) / max(1, sum(max(r[1:3]) == 560 for r in R)) / 1024), 'KB, störst', max((r[3] // 1024, os.path.basename(r[0])) for r in R if max(r[1:3]) == 560))
     ogon = {}
     for v in VARLDAR:
         f = f'/tmp/fiskljus/{v}/ogon.json'
-        if v in vill and os.path.exists(f): ogon.update(json.load(open(f)))
+        if v in vill and os.path.exists(f): ogon.update({i: xy for i, xy in json.load(open(f)).items() if not bara or i.split('/')[-1] in bara})
     # Norden: ar i data.js
     if 'norden' in vill:
         f = os.path.join(SPEL, 'data.js'); s = open(f).read(); n = 0

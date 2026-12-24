@@ -15,7 +15,7 @@
 // Så ofta kommer de i Norden (balans/simulera.js): de första timmarna är de flesta gröna, sedan är blå och lila vanligast, guld är ungefär en fisk på
 // 150 och regnbågen en på 500. Längst in i spelet, i Korallhavet med nästan alla pokaler, är guld och regnbåge vanliga.
 //
-//   ge(fiskar)   lägger på det extra när fiskarna är uppe, sist av bonusarna (bat.js). f.ihop = { utan } är priset utan det. Det är bara till
+//   ge(fiskar)   lägger på det extra när fiskarna är uppe, sist av bonusarna (bat.js, byte.js). f.ihop = { utan } är priset utan det. Det är bara till
 //                animationen: visaFangst tar bort det igen, så det sparas aldrig
 //   folj(el, f)  till raknaPris i app.js, sist i listan, när de andra bonusarna har lagt sina lappar (Regnbonus.lapp)
 //   PER          så mycket mer för varje bonus, som andel av priset utan bonusar. balans/simulera.js läser den

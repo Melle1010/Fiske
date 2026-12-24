@@ -203,7 +203,8 @@ function spela(utskrift) {
   const vilat = () => S.bytt === undefined || (S.t - S.bytt) * 1000 >= S.bytVila;
   function besok() {
     const H = BR.handlare(S); if (BR.uppgang(H)) S.handlarNiva.push(S.t / 3600);
-    const { tagna, ny, tur } = byte(S.hink, S.omr, GAMMAL ? 1 : BR.START + (1 - BR.START) * SALL.framsteg(S.spo.sallsynt * (U.BETEN[S.beten.size - 1].sallsynt || 1), SU), S.med.origkunglig || new Set(), H.niva), summa = tagna.reduce((s, f) => s + f.pris, 0);
+    const { tagna, ny, tur } = byte(S.hink, S.omr, GAMMAL ? 1 : BR.START + (1 - BR.START) * SALL.framsteg(S.spo.sallsynt * (U.BETEN[S.beten.size - 1].sallsynt || 1), SU), S.med.origkunglig || new Set(), H.niva), summa = tagna.reduce((s, f) => s + f.pris, 0), pokal = pokalbonus(S);
+    if (!S.arter.has(ny.sp)) ny.pris *= sammanlagt([pokal, 1 + NYART]) / pokal;      // pokalerna finns redan i priset, men en ny art gör fisken mer värd (byte.js)
     S.bytt = S.t; S.bytVila = BR.vila(summa, BV.PER_MINUT(niva(S))); H.poang += BR.poang(BR.vila(summa * BR.farskt(tagna), BV.PER_MINUT(niva(S)))); S.t += (BYTE_TID + KORT[ny.n]) * SPILL; register(ny); S.byten = (S.byten || 0) + 1; S.byteKr = (S.byteKr || 0) + ny.pris - summa; S.bytSumma = (S.bytSumma || 0) + summa; S.bytLista.push([S.t / 3600, Math.max(...tagna.map(f => f.n)), ny.n, tagna.length, ny.pris / summa, S.bytVila / 1000, tur]); if (FIL) S.fisk.push([+(S.t / 3600).toFixed(4), ny.n, U.SPON.indexOf(S.spo), ny.pris, tagna.length, Math.max(...tagna.map(f => f.n))]);
     S.hink = S.hink.filter(f => !tagna.includes(f));
     if (KEDJA && S.akv.length >= AKV.platser && ny.pris <= KEDJA * Math.min(...S.akv)) { if (!BYTE_ALLT) tom(); S.hink.push({ ...ny, t: S.t }); } else { undan(ny, f => S.kr += f.pris); if (!BYTE_ALLT) tom(); }

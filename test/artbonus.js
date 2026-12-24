@@ -1,7 +1,7 @@
 // Kontrollerar nya arter-bonusen (prototyp/artbonus.js): första gången man fångar en art är fisken värd 5 % mer, precis när kortet säger "Ny i indexet!".
-// Riktiga kast, två av samma nya art på kroken, en sagofisk och en boss, men inte en art man redan har eller en fisk från fiskhandlaren. Kortet och stjärnorna
+// Riktiga kast, två av samma nya art på kroken, en sagofisk och en boss, men inte en art man redan har. Kortet och stjärnorna
 // håller sig på skärmen, knapparna ger alltid hela värdet när man än trycker, och inget extra sparas.
-// Tillsammans med de andra bonusarna provas den i test/platsbonus.js (ihop, allaFem) och test/summabonus.js.
+// Fiskhandlarens fisk (nya arter räknas där också) provas i test/byte.js bonusar. Tillsammans med de andra bonusarna provas den i test/platsbonus.js (ihop, allaFem) och test/summabonus.js.
 // Kör: node test/artbonus.js (behöver Playwright, cirka 2 min), eller bara en del, till exempel node test/artbonus.js skarmar
 const { chromium } = require('playwright'), assert = require('assert'), fs = require('fs'), path = require('path'), http = require('http');
 const rot = path.join(__dirname, '..', 'prototyp'), MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', png: 'image/png', webp: 'image/webp' };
@@ -69,7 +69,7 @@ const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')
     const pris = await s.evaluate(() => { SPEL.S.idx = {}; SPEL.S.nasta = [{ sp: 'mort', storlek: 'normal', look: 'vanlig', orig: 'vanlig', kg: 1, pris: 500 }]; return 500; }), [k] = await kasta(['']); assert.deepStrictEqual([k[0], k[1], k[2]], [true, true, pris], 'bestämt värde'); await s.context().close();
   }
 
-  async function byte() {        // fiskhandlarens fisk är inte fångad
+  async function byte() {        // bytt lägger bara på det som byte.js har räknat ut: utan det finns inga lappar
     const s = await oppna(); await s.evaluate(() => { alla(); delete SPEL.S.idx.mort; const f = Fiske.skapaFisk('mort', 'normal', 'vanlig', 'vanlig'); f.pris = 200; SPEL.S.hink.unshift(f); Fiske.bytt(f, Fiske.registrera(f, 'byte'), async () => {}); }); await kortet(s);
     await s.waitForFunction(() => +document.querySelector('.vtal').dataset.varde === 200, null, { timeout: 15000 }); await s.waitForTimeout(900); assert.deepStrictEqual(await s.evaluate(() => [!!document.querySelector('.ny-art'), SPEL.S.hink[0].pris]), [true, 200]); assert.strictEqual(await rester(s), 0); await s.context().close();
   }

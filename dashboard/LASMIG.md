@@ -55,7 +55,7 @@ när något görs om. Ljust och mörkt följer enheten eller det som är valt i 
 
 ## Världarna
 
-Spelet har fem världar, och servern ett eget objekt för varje (`server/LASMIG.md`). Dashboarden visar en värld i taget. På Karta, Bottar och Event finns en rad med
+Spelet har sex världar, och servern ett eget objekt för varje (`server/LASMIG.md`). Dashboarden visar en värld i taget. På Karta, Bottar och Event finns en rad med
 knappar, en för varje värld med hur många som spelar där. Den valda världen följer med mellan sidorna.
 
 - **Översikt** visar hur många spelare och bottar som är inne i varje värld. **Spelare** säger var varje spelare är, och går att filtrera på värld. Ger man något till flera gäller det världen de är i, eller den man väljer.

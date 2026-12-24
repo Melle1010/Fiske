@@ -1,6 +1,6 @@
 # Fiskar till fiskespelet
 
-Fiskarna i spelet målas av ritmotorn i `verktyg/ljus/`: 1 000 arter i fem världar, 50 sagofiskar och 19 bossar, i samma realistiska stil
+Fiskarna i spelet målas av ritmotorn i `verktyg/ljus/`: 1 435 arter i sex världar, 60 sagofiskar och 24 bossar, i samma realistiska stil
 (ingen kontur, 2D från sidan men med riktigt ljus så att de nästan ser ut att vara i 3D). Alla är vända åt höger och har genomskinlig bakgrund.
 
 ## Så ritas en fisk
@@ -25,6 +25,12 @@ Att tänka på:
 - Sagofiskar och bossar slåss man mot i 3D. Där byggs den runda kroppen av det som är **helt** täckande i bilden, så allt utom kroppen målas med högst 95,5 % täckning (`kamp` i `ljus.py`).
 - Hajar (`hajhud`) har egna regler: sträv hud, mörk rygg, ljus buk och mjuka fenor utan strålar.
 - Rockor, sjöhästar och annat som inte har en vanlig fiskkropp målas som en enda relief (`helfigur`).
+
+## Urtiden
+
+Alla arter står i `varldar/urtiden/omg1.py` till `omg7.py`, en rad per art: namn, latin, vikt, när den nappar, områden och sällsynthet, och hur den ser ut. Utseendet är en form ur `familjer.py` (skalfiskar, kvastfeningar, pansarhajar och så vidare) med egna mått, färger och mönster, eller `tre('form', ...)`. `lista.py` har funktionerna de använder, och `sagor.py` och `bossar.py` är sagofiskarna och bossarna.
+
+De som står som `tre(...)` (ödlor, krokodiler, sköldpaddor, groddjur, trilobiter och bläckfiskar) byggs i 3D av `verktyg/djur3d` i Blender (`pip install bpy`) och fotograferas från sidan i samma ljus. `python3 fiskar/varldar/urtiden/prova.py ut.jpg <id utan ur_ eller område ...>` målar några till ett kontaktark, utan att röra spelets bilder.
 
 ## De gamla bilderna
 

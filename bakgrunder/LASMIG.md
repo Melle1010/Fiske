@@ -1,14 +1,14 @@
 # Bakgrunderna bakom fiskarna
 
-Varje ursprung (Vild, Djuphavs, Inka, Farao …), Galaktisk, sagofiskarna och de största fiskarna i Amazonas, Afrika och Korallhavet har en egen
-bakgrund: 34 scener som byggs och fotograferas i Blender (Cycles), i samma stil som bisonen bakom Bisonstor (`varldar/rita_bison.py`). Träden,
+Varje ursprung (Vild, Djuphavs, Inka, Farao …), Galaktisk, sagofiskarna och de största fiskarna i Amazonas, Afrika, Korallhavet och Urtiden har en egen
+bakgrund: 40 scener som byggs och fotograferas i Blender (Cycles), i samma stil som bisonen bakom Bisonstor (`varldar/rita_bison.py`). Träden,
 buskarna och gräset är samma modeller som i 3D-vyn (`natur/`), och molnen är spelets egna. Spelet behöver bara bilderna i `prototyp/img/bakgrund/`.
 
 | Fil | Vad den gör |
 |---|---|
 | `verktyg.py` | Det gemensamma: scen, kamera, ljus, material, växter, berg, hav, dis efter avstånd, ljusstrålar, filmton och att spara |
 | `rok.c` | Moln, sand, vattenrök och tromben: ljuset följs genom röken. Kompileras av sig självt med gcc |
-| `norden.py`, `nordamerika.py`, `amazonas.py`, `afrika.py`, `korallhavet.py` | En funktion per scen |
+| `norden.py`, `nordamerika.py`, `amazonas.py`, `afrika.py`, `korallhavet.py`, `urtiden.py` | En funktion per scen |
 | `rita.py` | Ritar dem |
 | `mini.py` | De små bilderna till hinken och akvariet, och färgerna som syns tills bilden har hämtats |
 
@@ -37,7 +37,7 @@ Testas med `node test/varianter.js data` (att alla bilder finns) och `node test/
 
 # Kortens yta i Hinken, i Akvariet och när man fångar en fisk
 
-Kortet runt fisken (bakom namnet, priset och knapparna) är gjort av ett riktigt material som hör ihop med bilden bakom fisken: 31 stycken, ett per
+Kortet runt fisken (bakom namnet, priset och knapparna) är gjort av ett riktigt material som hör ihop med bilden bakom fisken: 36 stycken, ett per
 ursprung och ett för sagofiskarna. Materialet byggs som en yta med höjder, färger och glans och fotograferas rakt uppifrån i Blender, i ljuset från
 samma scen.
 

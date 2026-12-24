@@ -9,7 +9,7 @@ Designen är inte spikad än. Just nu finns en prototyp för att prova fiskarna,
 | Mapp | Innehåll |
 | --- | --- |
 | `prototyp/` | Den spelbara prototypen (HTML, CSS och JavaScript, inga byggsteg). |
-| `fiskar/` | Ritningarna till alla fiskar i de fem världarna, sagofiskarna och bossarna, och ritmotorn som målar dem med fjäll, gälar och riktigt ljus (`fiskar/verktyg/ljus`). Se `fiskar/LASMIG.md`. |
+| `fiskar/` | Ritningarna till alla fiskar i de sex världarna, sagofiskarna och bossarna, och ritmotorn som målar dem med fjäll, gälar och riktigt ljus (`fiskar/verktyg/ljus`). Se `fiskar/LASMIG.md`. |
 | `server/` | Servern (Cloudflare) som gör att spelare ser varandras båtar och samma guld- och diamantplatser. Se `server/LASMIG.md`. |
 | `kuster/` | Skärmbilder av kustområdena, se nedan. |
 | `dashboard/` | Melvins privata sida för att se och hantera spelare och bottar. Se `dashboard/LASMIG.md`. |
@@ -110,7 +110,7 @@ Har man fångat alla arter som finns i en sjö får man sjöns pokal, och varje 
     | från 75 % | blankt guld med ett svepande blänk | strålar, kortet skakar till | en fisk på 150 |
     | från 100 % (värd dubbelt) | pärlemor, regnbågens ljusa färger flyter genom hela lappen | strålar, bakgrunden mörknar, konfetti | en fisk på 500 |
 
-    Går ett av hoppen över gränsen, till exempel från 49 till 50 %, byter lappen utseende mitt i hoppet. I slutet av Korallhavet, med nästan alla pokaler, är guld och pärlemor vanliga.
+    Går ett av hoppen över gränsen, till exempel från 49 till 50 %, byter lappen utseende mitt i hoppet. I slutet av Korallhavet och i Urtiden, med nästan alla pokaler, är guld och pärlemor vanliga.
   - En ny bonus ska använda `Regnbonus.lapp()` och läggas till i `priserna()` i `summabonus.js`. Hoppar man över animationen (två tryck på skärmen) innan de har slagits ihop visas totalen direkt, och hela värdet betalas alltid.
   - Test: `node test/summabonus.js`. Speltiden utan det extra: `IHOP=0 node balans/simulera.js 24` (ingen märkbar skillnad, 23,0 timmar både med och utan).
 

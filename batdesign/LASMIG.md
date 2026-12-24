@@ -10,7 +10,7 @@ I Butik, under Båtar, får båten man använder knappen **Ändra utseende**. De
 | Troféer | 17 | Pokalerna man har fått för alla arter i en sjö, bossarna, tre hajkäftar, två sagofiskar och ens tyngsta fisk. Tre får plats. |
 | Prylar | 15 | Nio lampor (se nedan), och till exempel blomlåda, livboj och fiskmås. Alla får plats samtidigt. |
 
-Det här är Nordens saker. De andra världarna har 133 till, se *Varje värld har egna saker* nedan.
+Det här är Nordens saker. De andra världarna har 175 till, se *Varje värld har egna saker* nedan.
 
 - Allt utom den vanliga båten och ljusburken låses upp (Melvin 2026-12-22): 64 saker, genom fångster, vissa arter och varianter, level, nätter, hajar, bossar, sagofiskar, områden, kustområden, sjöarnas pokaler och köp. Några kommer i början, och resten är något att samla på när allt annat är klart. Kraven står i listorna i `batstil.js` (`krav`).
 - Allt är bara utseende. Inget gör båten bättre eller sämre. Silver och Guld (2 och 5 miljoner) går att köpa först när alla spön, beten och båtar är köpta, så att ingen lägger pengar på färg som skulle ha räckt till ett bättre spö. Guldhajen tar ungefär en tiondel av pengarna varje gång, så dyrare än så går det knappt att spara ihop till. Köper man en ny båt följer utseendet med.
@@ -37,7 +37,7 @@ I det sparade spelet: `S.batstil` (utseendet), `S.batUpp` (upplåsta saker, 0 = 
 
 ## Varje värld har egna saker
 
-Varje ny värld har egna färger, mönster, flaggor, troféer och prylar till båten (Melvin 2026-12-23): Nordamerika 30, Amazonas 32, Afrika 34 och Korallhavet 37. De låses upp av det man gör i just den världen, och allt börjar på noll där.
+Varje ny värld har egna färger, mönster, flaggor, troféer och prylar till båten (Melvin 2026-12-23): Nordamerika 30, Amazonas 32, Afrika 34, Korallhavet 37 och Urtiden 42. De låses upp av det man gör i just den världen, och allt börjar på noll där.
 
 - **När de syns:** från den dag man har biljetten dit (`synlig` i `batstil.js`). Innan dess märks de inte, och de räknas inte i "x av y upplåsta". I vyn har varje värld en egen rubrik, och världen man är i står först. Den som bara har varit i Norden ser vyn precis som förut.
 - **Det man har låst upp** går att ha på båten i alla världar, och alla andra ser det.

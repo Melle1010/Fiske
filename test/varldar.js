@@ -98,7 +98,7 @@ async function farja() {
       if (id !== 'norden') { await s.evaluate(id => { RESA.res(id); }, id); await framme(id); await s.click('.resa-fest button'); await s.waitForSelector('.resa-fest', { state: 'detached' }); await s.waitForSelector('#resaTacke', { state: 'detached' }); }
       for (let nr = 0; nr < await s.evaluate(() => RESA.BRYGGOR.length); nr++) {
         const var_ = `${id}, skepp ${nr + 1}`; await s.evaluate(() => { SPEL.S.omraden = Object.fromEntries(UPPLASNING.lista.slice(1).map(o => [o.id, 1])); }); await stall(nr, 0, 1400, true); assert(!await kort(), var_); const d = await tryck(nr, 200, 0, 40);
-        assert(await kort(), `${var_}: ett kort tryck ska visa kortet`); assert(d > 1000, `${var_}: kortet ska inte vänta tills båten är framme (${d | 0})`); assert.strictEqual(await s.locator(KORT + ' [data-res]').count(), 4, var_);
+        assert(await kort(), `${var_}: ett kort tryck ska visa kortet`); assert(d > 1000, `${var_}: kortet ska inte vänta tills båten är framme (${d | 0})`); assert.strictEqual(await s.locator(KORT + ' [data-res]').count(), 5, var_);
       }
       if (id !== 'nordamerika') continue;
       // båten är på väg dit. Säger man "Inte nu" kommer kortet inte upp igen av sig självt när den är framme, men när man trycker på skeppet

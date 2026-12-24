@@ -7,6 +7,7 @@
 //                  och pokalerna man hade då (Samlingar.bonusar)
 //   igang          pokalerna flyger just nu. Under tiden vilar 3D-vyn bakom kortet (bakomKort i bat.js)
 (() => {
+const { performance, setTimeout, clearTimeout } = window.KORTKLOCKA || window;      // går fortare när man trycker på skärmen (kortklocka.js)
 const UPP = 300, STEG = 26, VANTA = 120, SLAG = 210;      // ms: en pokal ställer sig i kronan, tiden till nästa, kronan står still, och en pokal slår ner
 const TAKT = 170, FORT = .84, MINST = 74, SIST = 130;     // tiden till nästa slag, som krymper för varje pokal men aldrig under MINST. Den sista låter vänta på sig lite
 const GULD = ['#ffffff', '#fff1a8', '#f7c948', '#e5a910'];

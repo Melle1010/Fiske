@@ -9,6 +9,7 @@
 //                  fisken. Fem stjärnor lyser upp runt kortet: fyra faller ner i priset, och den femte följer med när kortet slår ner. En procent var
 //   BONUS          balans/simulera.js läser den
 (() => {
+const { performance, setTimeout, clearTimeout } = window.KORTKLOCKA || window;      // går fortare när man trycker på skärmen (kortklocka.js)
 const BONUS = .05;
 function ge(fiskar) {
   const { S, SP } = window.SPEL, nyss = new Set();

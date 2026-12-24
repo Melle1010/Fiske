@@ -8,6 +8,7 @@
 //   folj(el, f)        animationen på fångstkortet (app.js visaFangst): priset räknas upp till f.lycka, och sedan höjer en tärning det till f.pris
 //   bonus(mer, slump)  lottar en bonus. mer = genomsnittet, båda som andel (.2 = 20 %). balans/simulera.js räknar med samma
 (() => {
+const { performance, setTimeout, clearTimeout } = window.KORTKLOCKA || window;      // går fortare när man trycker på skärmen (kortklocka.js)
 const SPRIDNING = 1.6, SNITT = 1.4296, HOGST = 10, MINST = .05;      // SNITT = genomsnittet av (-ln u) ^ 1,6
 const bonus = (mer, slump = Math.random) => MINST + Math.max(0, mer - MINST) * Math.min(HOGST, (-Math.log(1 - slump())) ** SPRIDNING / SNITT);
 let bilden = null; const hamta = () => { if (!bilden && typeof Image !== 'undefined') { bilden = new Image(); bilden.src = 'img/tarning.webp'; } };      // hämtas när fisken är på väg upp, så att den finns när kortet kommer

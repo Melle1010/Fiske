@@ -1,0 +1,19 @@
+/* BOSSBONUSEN på fångstkortet (bossbonus.js): bossen som simmar runt den stora lappen, vågen i prisrutan och lappen i bossens färger (--bf och de andra i boss.css) */
+.bb-duk{position:absolute;z-index:7;pointer-events:none}
+.bb-fram{z-index:9}
+.bb-stor{position:absolute;left:0;top:0;z-index:8;pointer-events:none;will-change:transform}
+.bb-stor .rb-lapp{position:static;display:block;translate:none;transform:none;transition:none;visibility:inherit;font-size:1em;filter:drop-shadow(0 .1em .2em rgba(0,10,40,.5))}
+.bb-stor .rb-plats{margin:0}
+.bb-stor .rb-tal{min-width:0}
+/* skenet bakom lappen, starkare ju högre procenten är. Ingen ring */
+.bb-gloria{position:absolute;z-index:6;pointer-events:none;will-change:opacity;background:radial-gradient(closest-side,#fff 8%,var(--br) 26%,var(--bs) 48%,transparent)}
+
+/* vågen som slår upp i prisrutan, bakom ordet Värd och siffran */
+.bb-vag{position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none}
+.bb-vag>i{position:absolute;inset:0 0 -20%;transform:translateY(105%);opacity:.9;background:linear-gradient(180deg,var(--br),var(--bs) 60%)}
+.fangst.ljus .varde:not(.vd-p3,.vd-p4,.vd-p5) .bb-vag>i{background:linear-gradient(180deg,var(--bl),var(--bf) 34%,var(--bm))}      /* ljus text: då är vågen mörk, så att siffran alltid går att läsa */
+
+/* lappen, med en boss med krona som ikon */
+.bb-lapp .rb-plats{text-shadow:0 1px 2px rgba(10,0,30,.75);background:linear-gradient(180deg,var(--bl),var(--bf) 62%);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.55),0 1.5px 0 var(--bm)}
+.bb-lapp .rb-plats::before{width:1.3em;height:.95em;background-image:url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 82 62%22%3E%3Cpath d=%22M76 38C67 27 50 22 35 27c-8 2-14 8-19 13L4 28c5 11 5 28 0 34l12-8c8 8 24 11 39 7 8-2 15-6 19-10L55 49Z%22 fill=%22%23fff%22/%3E%3Cpath d=%22M34 21L30 4l9 6 7-10 6 11 10-5-5 17c-7-4-15-5-23-2z%22 fill=%22%23ffd84a%22 stroke=%22%23fff%22 stroke-width=%221.5%22 stroke-linejoin=%22round%22/%3E%3C/svg%3E')}
+@media (prefers-reduced-motion:reduce){.bb-vag{display:none}}

@@ -52,7 +52,8 @@ const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')
     }, typ);
     await ligg(''); (await kasta(2)).forEach(vanlig);
     for (const [typ, antal] of [['frusen', 3], ['guld', 1], ['diamant', 2], ['regnbage', 1]]) { assert(await ligg(typ), 'båten kan fiska i ' + typ); (await kasta(antal)).forEach(mer(typ)); }
-    // en sagofisk som nappar i området får bonusen när den är uppe, men inte bossen som är på besök, fast båten ligger i området
+    // en sagofisk som nappar i området får bonusen när den är uppe, men inte bossen som är på besök, fast båten ligger i området (bossbonusen är avstängd här, de provas ihop i test/bossbonus.js)
+    await s.evaluate(() => { Bossbonus.ge = () => {}; });
     for (const saga of [true, false]) {
       await s.evaluate(saga => {
         SPEL.S.hink.length = 0; const nu = saga ? { saga: true, gast: true, boss: Saga.FISKAR[0] } : { boss: Boss.BOSSAR.storgadda, id: 'prov', niva: 1 };

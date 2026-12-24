@@ -25,6 +25,7 @@ Designen är inte spikad än. Just nu finns en prototyp för att prova fiskarna,
 | `batdesign/` | Båtens utseende: hur det fungerar, vilka filer det är och hur man lägger till något. Film och skärmbilder. Se `batdesign/LASMIG.md`. |
 | `samlingar/` | Film och skärmbilder på pokalerna för hela samlingar. |
 | `pokalbonus/` | Bild och film på hur pokalerna höjer priset på fångstkortet. |
+| `bossbonus/` | Bild och film på hur en fångad boss simmar runt sin procent och slår ner den i priset. |
 | `artbonus/` | Bild och film på hur samlarkortet höjer priset när man fångar en ny art. |
 | `summabonus/` | Bilder på hur bonusarna smälter ihop till en enda procent på fångstkortet, och de fem utseendena. |
 | `knappbyte/` | Film och bild på hur Kasta, Vänta och den gula fiskknappen går över i varandra. |
@@ -235,7 +236,7 @@ Tio stora fantasifiskar som bara går att få när man fiskar: Drakgäddan, Enh�
 - **Kampen** är densamma som mot en boss (`prototyp/boss.js`), men en sagofisk orkar bara tre drag (`ORK`). Det går inte att förlora. Slutar man mitt i, eller stänger spelet, är samma fisk kvar på nästa kast och lika trött. Pågår ett boss-event är bossen orörd efteråt.
 - **När kampen börjar** har alla tio samma entré, i sina egna färger (`entre` och `entren` i `prototyp/sagaeffekter.js`): något som lyser simmar runt i djupet tills vattnet virvlar, det blir stilla, och så kommer fisken upp i ett språng. Först är den bara ljus, och högst upp rinner ljuset av den från nosen. Sedan landar den, och mätaren och knappen kommer fram. Den tar drygt fyra sekunder (`ENTRE`). Har man redan dragit i fisken, eller valt mindre rörelse i telefonen, är den kort (`ENTRE_KORT`). De vanliga bossarna börjar som förut.
 - **När den kommer upp** har var och en av de tio sin egen animation (`prototyp/sagaeffekter.js`): Drakgäddan sprutar eld, Fenixfisken brinner upp och föds igen, månen går upp bakom Månkarpen och så vidare. Första gången man får en art är den längre, drygt sex sekunder, och sedan tar den drygt tre. Den stannar i luften och flyger därifrån rakt in i fångstkortet (`sagaInkomst` i `prototyp/app.js`), så att inget poppar fram. Konfettin har fiskens färger. De är mindre än bossarna (`langd` i `FISKAR`), men fortfarande stora.
-- **Värdet** följer spelarens level: i snitt tre gånger så mycket som en boss på nivå 2 (`VARDE`), alltså mer än en boss på nivå 3. Som boss på kartan är den värd 15 % mer än på kroken, precis som de andra bossarna (`BOSS_MER` i `prototyp/app.js`).
+- **Värdet** följer spelarens level: i snitt tre gånger så mycket som en boss på nivå 2 (`VARDE`), innan det som bara bossar får. Som boss på kartan är den värd 15 % mer än på kroken, precis som de andra bossarna (`BOSS_MER` i `prototyp/app.js`), och får dessutom [bossbonusen](#bossbonusen). Med den är en boss på nivå 3 i snitt värd ungefär lika mycket som en sagofisk på kroken.
 - De har inga varianter och räknas för sig, längst ner i Index. De 124 arterna, kombinationerna och kraven för fiskekorten är desamma som förut. Fältet i det sparade spelet är `S.saga`, och saknas i äldre sparade spel.
 - Prova direkt i webbläsarens konsol: `Saga.nasta = 'drakgaddan'`, så nappar den på nästa kast.
 - Ny sagofisk: rita den i `fiskar/saga/rita_saga.py` och måla den med `fiskar/verktyg/ljus` (se `fiskar/LASMIG.md`), lägg en rad i `FISKAR` i `prototyp/saga.js` och en i var och en av `TEMA`, `RORELSE`, `SHOW` och `BILDER` i `prototyp/sagaeffekter.js`, och kör `node test/sparfiler.js --lagg-till`.
@@ -280,7 +281,7 @@ Alla fiskar som fångas i ett område med eget vatten är värda 5 % mer (`BONUS
 
 - Den läggs på när fisken är uppe (`ge()`, anropas i `bat.js`), efter pokalerna och en ny art men före Lyckopriser och regn. `f.vatten` finns bara tills fångstkortet har visats, så den sparas inte.
 - På fångstkortet är fisken blöt av områdets vatten: en våg sköljer upp över den och rinner av, den skakar till, och fem droppar faller från magen ner i prisrutan. Varje droppe höjer lappen bredvid ordet Värd med 1 % och lyfter priset en bit, tills det står +5 %. Dropparna, vågen, stänket, vattnet i rutan och lappen har områdets egna färger och mönster (`--kf`, `--kb` och de andra i `kuster.css` och världarnas `stil.css`), så en ny sort får sin egen animation av sig själv.
-- Är fisken värd mer av flera skäl spelas bonusarna upp efter varandra: pokaler, ny art, område, Lyckopriser, regn. Till sist smälter de ihop till en enda procent och ger en procent till var (`summabonus.js`).
+- Är fisken värd mer av flera skäl spelas bonusarna upp efter varandra: pokaler, ny art, område, Lyckopriser, regn, boss. Till sist smälter de ihop till en enda procent och ger en procent till var (`summabonus.js`).
 - Speltiden med och utan: `node balans/simulera.js 20` och `PLATSBONUS=0 node balans/simulera.js 20`. Test: `node test/platsbonus.js`.
 
 ## Nya arter-bonusen
@@ -293,6 +294,18 @@ Första gången man fångar en art är fisken värd 5 % mer (`BONUS` i `prototyp
 - På fångstkortet far ett samlarkort ut ur "Ny i indexet!", med samma frågetecken som på den svarta siluetten på baksidan. Det vänds, och där är fisken. Fem stjärnor lyser upp runt kortet: fyra faller ner i prisrutan, och den femte följer med när kortet slår ner. Varje stjärna höjer lappen bredvid ordet Värd med 1 %, och kortet blir lappens ikon. Det tar ungefär en och en halv sekund.
 - Är fisken värd mer av flera skäl räknas den nya arten som en sak för sig, och smälter ihop med de andra (`summabonus.js`).
 - Speltiden utan bonusen: `NYART=0 node balans/simulera.js 20`. Test: `node test/artbonus.js`.
+
+## Bossbonusen
+
+En fångad boss är värd 20 till 70 % mer (`MINST` och `MEST` i `prototyp/bossbonus.js`). Alla procent är lika vanliga, så i snitt blir det 45. Det gäller allt som är boss på kartan, på alla nivåer, även en sagofisk som ligger där, men inte sagofisken på kroken.
+
+![Bossen hoppar ur sin bild, simmar runt procenten medan den räknas upp och slår ner den i priset](bossbonus/varvet.jpg)
+
+- Den läggs på när bossen är uppe (`ge()`, anropas i `bat.js`), sist av bonusarna. Procenten är bestämd av bossen och spelaren, så det går inte att ladda om spelet och få en ny. `f.bossbonus` finns bara tills fångstkortet har visats, så den sparas inte.
+- På fångstkortet hoppar bossen ut ur sin bild och simmar varv efter varv runt en stor lapp som räknar upp en procent i taget. Den saktar in mer och mer, så att man inte vet var den stannar. Sedan tar bossen ett språng och slår ner lappen i priset. Det tar 2 sekunder för 20 % och 2,7 för 70 %.
+- Bossen är bilden på kortet, delad i smala remsor som följer en bana i rummet (`folj()`). Därför böjer den sig runt lappen och simmar bakom den på riktigt, och varje boss, nivå och sagofisk får animationen av sig själv, i sina egna färger.
+- Har bossen fler bonusar smälter den ihop med dem (`summabonus.js`).
+- Speltiden är oförändrad inom slumpen. Räkna utan bonusen: `BOSSBONUS=0 node balans/simulera.js 40`. Test: `node test/bossbonus.js`.
 
 ## Pengahögen
 
@@ -409,7 +422,7 @@ Varje boss finns i tre nivåer (`NIVAER` i `prototyp/boss.js`, `"niva": 1`, `2` 
 
 - Området i tabellen gäller när inget annat är valt. Lägg till `"omrade": "havet"` på raden för att flytta bossen (id:n står i `test/sparade-id.json`). Har en spelare inte låst upp området ligger bossen i Hemsjön för den spelaren, så att alla kan vara med.
 - Kampen: vänta när bossen rusar, tryck när den är trött och knappen blir en fisk. Det går inte att förlora. Trycker man inte i tid orkar bossen en stund till, och slutar man mitt i är den lika trött när man kommer tillbaka.
-- Värdet följer spelarens level (`BOSS_SNITT` i `prototyp/app.js`), med mycket slump (`BOSS_SPRIDNING`): på nivå 2 i snitt ungefär 1 800 kr på level 10, 8 600 kr på level 30 och 30 000 kr på level 60. Sedan 2026-12-24 ger alla bossar 15 % mer än förut (`BOSS_MER`). Var tionde boss är värd minst det dubbla, och var tredje hälften eller mindre. Storlek och ursprung väljs så att de passar värdet, och en boss är aldrig mindre värd än en vanlig fisk med samma etiketter brukar vara. Laddar man om spelet får man samma värde igen.
+- Värdet följer spelarens level (`BOSS_SNITT` i `prototyp/app.js`), med mycket slump (`BOSS_SPRIDNING`): på nivå 2 i snitt ungefär 1 800 kr på level 10, 8 600 kr på level 30 och 30 000 kr på level 60. Sedan 2026-12-24 ger alla bossar 15 % mer än förut (`BOSS_MER`). Till det kommer [bossbonusen](#bossbonusen) på 20 till 70 %, som inte är inräknad här. Var tionde boss är värd minst det dubbla, och var tredje hälften eller mindre. Storlek och ursprung väljs så att de passar värdet, och en boss är aldrig mindre värd än en vanlig fisk med samma etiketter brukar vara. Laddar man om spelet får man samma värde igen.
 - Prova direkt i webbläsarens konsol: `LIVE.egna = [{ typ: 'boss', boss: 'storgadda', niva: 3, start: new Date().toISOString(), timmar: 2 }]`. Fånga den igen: `localStorage.removeItem('fiske-boss')` och ladda om.
 - Ny boss: en rad i `BOSSAR` i `prototyp/boss.js` och en bild i `prototyp/img/boss/`. 3D-kroppen byggs av bilden. Kör sedan `node boss/bilder.cjs`, `node server/verktyg/bossar.mjs`, `node server/bosstest.mjs` och `python3 dashboard/bygg.py`, och lägg ut servern. Fisken i det sparade spelet är en vanlig art med vanliga varianter, så gamla sparade spel påverkas inte.
 - Var i varje område bossen kan vara står i `prototyp/bossplatser.js`, som skapas av `server/verktyg/bossar.mjs`. Kör den också när kartan har ändrats.

@@ -47,8 +47,9 @@ function vid(x, y, T = klocka()) {      // meteoren som båten ligger vid
   for (const r of REVIR) if (oppet(r.o)) for (const q of glodande(r, T)) if (q.a > .4 && hypot(q.x - x, q.y - y) < NARA) return q; return null;
 }
 // en meteor som är på väg ner precis där min egen båt ligger faller bredvid i stället
+const provade = new Map();      // vilken meteor som senast provades i varje revir: hackar spelet just när den börjar falla provas den så fort det går igen
 function undvik(b, T) {
-  for (const r of REVIR) { const [n, s] = lagetNu(r, T); if (s < PASS - FALL - .3 || s > PASS - FALL + .3) continue; const id = r.i + '|' + (n + 1), [x, y] = platsen(r, n + 1); if (flyttade.has(id) || hypot(b.bat.x - x, b.bat.y - y) > 240) continue;
+  for (const r of REVIR) { const [n, s] = lagetNu(r, T); if (s < PASS - FALL - .3 || s > PASS - FALL + .3 && provade.get(r.i) === n + 1) continue; provade.set(r.i, n + 1); const id = r.i + '|' + (n + 1), [x, y] = platsen(r, n + 1); if (flyttade.has(id) || hypot(b.bat.x - x, b.bat.y - y) > 240) continue;
     let bast = null; for (let k = 0; k < 16; k++) { const v = k * TAU / 16, q = [b.bat.x + 330 * cos(v), b.bat.y + 330 * sin(v)], d = b.strand(...q); if (!bast || d > bast.d) bast = { d, q }; } if (flyttade.size > 50) flyttade.clear(); if (bast.d > 60) flyttade.set(id, bast.q); }
 }
 
@@ -202,7 +203,7 @@ const TWIST = window.TWIST = {
           vec3 himlen = mix(hemisphereLights[0].groundColor, hemisphereLights[0].skyColor, .5 + .5 * dot(normal, hemisphereLights[0].direction)); vec3 hh = hS * mjuk * 1.25 + himlen * .46;
           float bl = pow(max(dot(normal, normalize(hL + hV)), 0.), mix(12., 260., glans * glans)) * mix(.05, 1.5, glans * glans) * smoothstep(-.05, .15, hd), kant = pow(1. - hv, 4.) * (.10 + .35 * glans);
           vec3 ut = alb * hh + hS * bl + hemisphereLights[0].skyColor * kant * (.35 + .35 * max(0., normal.y)) + alb * step(.97, glans) * uOga.y * .9; ut = sqrt(max(ut, 0.)); reflectedLight.directDiffuse = max(mix(vec3(dot(ut, vec3(.3, .59, .11))), ut, 1.18), 0.);`).replace('#include <lights_fragment_maps>', '').replace('#include <lights_fragment_end>', ''); }; return mat; };
-    const bild = (namn, spar) => new Promise((klar, fel) => new THREE.TextureLoader().load(window.VARLD.bild('twist/' + namn), t => { t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; if (w.skicka) w.skicka(t); klar(t); }, undefined, fel));
+    const bild = (namn, spar) => new Promise((klar, fel) => new THREE.TextureLoader().load(window.VARLD.bild('twist/' + namn), t => { t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; const fram = () => { if (w.skicka) w.skicka(t); klar(t); }; t.image.decode ? t.image.decode().then(fram, fram) : fram(); }, undefined, fel));
     // i spegelbilden används den lätta formen i stället, och marken med skuggan syns inte där: DOLD = ritas inte
     const DOLD = new THREE.MeshBasicMaterial({ visible: false }), varsin = (o, vanlig, spegel) => { o.material = DOLD; speglad(o); o.material = o.userData.vanlig = vanlig; o.userData.spegel = spegel; return o; };
     // skuggorna: varje dinosaurie ritas som en siluett sedd från solen på en egen ruta i en gemensam bild, som läggs på marken med mjuka kanter

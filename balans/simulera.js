@@ -86,6 +86,8 @@ const TORKA = process.env.TORKA ? JSON.parse(process.env.TORKA) : ctx.window.VAR
 
 // områdena med eget vatten (platsbonus.js): så mycket mer är fiskarna värda på en guld- eller diamantplats och i ett kustområde. PLATSBONUS=0 räknar utan det
 const PLATSBONUS = process.env.PLATSBONUS !== undefined ? +process.env.PLATSBONUS : +(/const BONUS = ([\d.]+)/.exec(P('platsbonus.js'))[1]);
+// första gången man fångar en art (artbonus.js): så mycket mer är den fisken värd. NYART=0 räknar utan det
+const NYART = process.env.NYART !== undefined ? +process.env.NYART : +(/const BONUS = ([\d.]+)/.exec(P('artbonus.js'))[1]);
 // flera bonusar på samma fisk (summabonus.js): så mycket mer av grundpriset för varje bonus, när de är två eller fler. IHOP=0 räknar utan det
 const IHOP = process.env.IHOP !== undefined ? +process.env.IHOP : +(/const PER = ([\d.]+)/.exec(P('summabonus.js'))[1]);
 const sammanlagt = delar => { const n = delar.filter(x => x > 1).length; return delar.reduce((a, b) => a * b, 1) + (n > 1 ? n * IHOP : 0); };
@@ -243,7 +245,7 @@ function spela(utskrift) {
       continue;
     }
     if (Math.random() < SAGA * (1 + (handelse(S).sagofiske || 0))) {
-      const pris = BV.BOSS_SNITT(niva(S)) * SAGOR.VARDE * (.7 + .6 * Math.random()) * pokalbonus(S) * regnbonus(S); S.sagor = (S.sagor || 0) + 1; S.fangade++; const vem = SAGOR.FISKAR[Math.random() * SAGOR.FISKAR.length | 0].id; S.sagoarter[vem] = (S.sagoarter[vem] || 0) + 1; S.sagaKr = (S.sagaKr || 0) + pris; S.xp += XP.XP_FISK.l + (S.sagor <= SAGOR.FISKAR.length ? XP.XP_ART : 0); S.t += (2.5 + Math.random() * 4.5 + 2.2 + SAGA_TID) * SPILL;
+      const vem = SAGOR.FISKAR[Math.random() * SAGOR.FISKAR.length | 0].id; const pris = BV.BOSS_SNITT(niva(S)) * SAGOR.VARDE * (.7 + .6 * Math.random()) * pokalbonus(S) * regnbonus(S) * (S.sagoarter[vem] ? 1 : 1 + NYART); S.sagor = (S.sagor || 0) + 1; S.fangade++; S.sagoarter[vem] = (S.sagoarter[vem] || 0) + 1; S.sagaKr = (S.sagaKr || 0) + pris; S.xp += XP.XP_FISK.l + (S.sagor <= SAGOR.FISKAR.length ? XP.XP_ART : 0); S.t += (2.5 + Math.random() * 4.5 + 2.2 + SAGA_TID) * SPILL;
       if (S.akv.length < AKV.platser) S.akv.push(pris); else { const min = Math.min(...S.akv); if (pris > 3 * min) { S.akv[S.akv.indexOf(min)] = pris; S.kr += min; } else S.kr += pris; }
       continue;
     }
@@ -267,7 +269,8 @@ function spela(utskrift) {
       continue;
     }
     const har = medEvent(plats, hand); if (VARLD) har.nyart = (har.nyart || 1) * (1 + Math.max(0, (S.torka || 0) - TORKA[0]) / TORKA[1]); const antal = antalFiskar(S.spo, bast.b), fiskar = Array.from({ length: hand.flerfisk ? Math.max(antal, Math.min(5, antal + Math.floor(hand.flerfisk + Math.random()))) : antal }, () => fanga(bast.om, S.spo, bast.b, har, S.arter, DYGN ? DYGN.tidVid(S.t * 1000) : 0, S.otur));
-    for (const f of fiskar) f.pris = Math.round(f.pris * sammanlagt([pokalbonus(S), f.kust || har.eget ? 1 + PLATSBONUS : 1, lycka(hand), regnbonus(S)]));
+    const nyss = new Set(), forsta = f => !S.arter.has(f.sp) && !nyss.has(f.sp) && nyss.add(f.sp) ? 1 + NYART : 1;
+    for (const f of fiskar) f.pris = Math.round(f.pris * sammanlagt([pokalbonus(S), forsta(f), f.kust || har.eget ? 1 + PLATSBONUS : 1, lycka(hand), regnbonus(S)]));
     const dt = (kastTid(S.spo, har, fiskar, bast.b) + (hand.guldrush ? RUSH.akning : 0)) * SPILL / (1 + TWISTVINST), hade = S.arter.size; S.t += dt; kast++;
     for (const f of fiskar) {
       S.otur = f.n >= 2 ? 0 : (S.otur || 0) + 1; if (FIL) S.fisk.push([+(S.t / 3600).toFixed(4), f.n, U.SPON.indexOf(S.spo), f.pris]);

@@ -357,6 +357,13 @@
       plaskP(0, .3); not(.03, f, .8, .09); not(.07, f * 1.5, .9, .07);
       for (let j = 0; j < 6; j++) bubbla(r(.12, .5), r(1000, 2300), r(.015, .035));
     }),
+    // nya arter-bonusen på fångstkortet (artbonus.js): kortet far ut med ett sus, vänds med en klang som öppnar sig, varje stjärna är en ton högre än den förra, och kortet smäller i
+    artkort: kor((del, i = 0) => {
+      if (del === 'ut') { brusP(0, .34, { typ: 'bandpass', f1: 500, f2: 2600, q: 1.4, vol: .13, a: .05 }); tonP(0, 294, 587, .32, 'triangle', .06, .04); for (let j = 0; j < 4; j++) klick(j * .07, 1500 + j * 200, .03); }
+      if (del === 'vands') { klick(0, 1900, .08); [659, 880, 1109, 1319].forEach((f, j) => { not(j * .03, f, .9, .075); metall(j * .03, f * 2, .02, .7, [1, 2.0, 2.76]); }); for (let j = 0; j < 5; j++) metall(.08 + r(0, .3), r(3000, 4600), .012, .25); }
+      if (del === 'stjarna') { const f = [659, 740, 880, 988][i] || 988; not(0, f, .28, .1); metall(0, f * 2, .04, .35, [1, 2.0, 2.76]); }
+      if (del === 'slar') { tonP(0, 190, 70, .22, 'sine', .2, .003); klick(0, 1200, .12); [880, 1109, 1319, 1760].forEach((f, j) => { not(.01 + j * .045, f, .9, .085); metall(.01 + j * .045, f * 2, .022, .8, [1, 2.0, 2.76, 5.4]); }); }
+    }),
     // regnbonusen på fångstkortet (regnbonus.js): varje droppe låter en ton högre än den förra, och den sista är ett plask med en ljus klang
     regndroppe: kor((i, stor) => {
       const f = [523, 659, 784, 1047][i] || 1047;
@@ -377,10 +384,10 @@
     // bonusarna smälter ihop till en enda procent på fångstkortet (summabonus.js): varje lapp lyfter med en ton, ringen snurrar med ett sus som stiger,
     // smältan är en mjuk smäll med ett öppet ackord, totalen hoppar upp en ton för varje bonus, alltid till samma sista ton, och slår ner med en klang
     summa: kor((del, i = 0, n = 0) => {
-      if (del === 'lyfter') { const f = [523, 659, 784, 1047][i] || 1047; tonP(0, f * .75, f, .16, 'triangle', .09, .006); metall(0, f * 2, .018, .25, [1, 2.76]); }
+      if (del === 'lyfter') { const f = [523, 659, 784, 1047, 1319][i] || 1319; tonP(0, f * .75, f, .16, 'triangle', .09, .006); metall(0, f * 2, .018, .25, [1, 2.76]); }
       if (del === 'snurrar') { brusP(0, .56, { typ: 'bandpass', f1: 380, f2: 3400, q: 1.6, vol: .15, a: .3 }); tonP(0, 220, 880, .54, 'triangle', .07, .3); tonP(.04, 331, 1319, .5, 'sine', .045, .3); }
       if (del === 'smalter') { tonP(0, 170, 55, .34, 'sine', .28, .003); brusP(0, .22, { typ: 'lowpass', f1: 2400, f2: 260, q: .7, vol: .16, a: .002 }); [523, 784, 1047, 1568].forEach((f, j) => { not(.01 + j * .035, f, .9, .07); metall(.02 + j * .035, f * 2, .018, .7, [1, 2.0, 2.76]); }); }
-      if (del === 'hoppar') { const f = [784, 880, 1047, 1319][Math.max(0, 4 - n + i)] || 1319, sista = i === n - 1; klick(0, 1400 + i * 250, .09); not(0, f, sista ? .7 : .2, sista ? .13 : .1); metall(0, f * 2, .04, sista ? .8 : .25, [1, 2.0, 2.76]); if (sista) { not(.03, f * 1.26, .7, .07); not(.06, f * 1.5, .8, .07); } }
+      if (del === 'hoppar') { const f = [659, 784, 880, 1047, 1319][Math.max(0, 5 - n + i)] || 1319, sista = i === n - 1; klick(0, 1400 + i * 250, .09); not(0, f, sista ? .7 : .2, sista ? .13 : .1); metall(0, f * 2, .04, sista ? .8 : .25, [1, 2.0, 2.76]); if (sista) { not(.03, f * 1.26, .7, .07); not(.06, f * 1.5, .8, .07); } }
       if (del === 'landar') { klick(0, 1500, .1); tonP(0, 240, 120, .1, 'triangle', .16, .002); not(0, 1047, .5, .1); not(.05, 1319, .7, .09); metall(.03, 2637, .045, .9, [1, 2.0, 2.76, 5.4]); }
     }),
     // fyrverkeri: visslande raket och en smäll med gnistor

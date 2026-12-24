@@ -25,6 +25,7 @@ Designen är inte spikad än. Just nu finns en prototyp för att prova fiskarna,
 | `batdesign/` | Båtens utseende: hur det fungerar, vilka filer det är och hur man lägger till något. Film och skärmbilder. Se `batdesign/LASMIG.md`. |
 | `samlingar/` | Film och skärmbilder på pokalerna för hela samlingar. |
 | `pokalbonus/` | Bild och film på hur pokalerna höjer priset på fångstkortet. |
+| `artbonus/` | Bild och film på hur samlarkortet höjer priset när man fångar en ny art. |
 | `summabonus/` | Bild på hur bonusarna smälter ihop till en enda procent på fångstkortet. |
 | `knappbyte/` | Film och bild på hur Kasta, Vänta och den gula fiskknappen går över i varandra. |
 | `pengahog/` | Film och skärmbilder på pengahögen som visar vad en fisk är värd. |
@@ -88,7 +89,7 @@ Har man fångat alla arter som finns i en sjö får man sjöns pokal, och varje 
 - Pokalerna sparas i `S.pokaler` och försvinner aldrig, inte ens om en sjö får fler arter senare.
 - Pokalerna är riktiga 3D-modeller (`prototyp/pokal3d.js`) och går att ställa var som helst i en 3D-vy med `Pokal3D.bygg()`. Fisken formas av artens vanliga bild. Bilderna i `prototyp/img/pokal/` ritas av `node prototyp/verktyg/rita_pokaler.js` (en annan värld: med världens id efter).
 - **Bonusen syns på fångstkortet** (`prototyp/pokalbonus.js`). Priset räknas först upp till vad fisken är värd utan pokalerna (`f.pokal`, sätts av `medPokaler()` i `app.js` och tas bort när kortet visas, så den sparas aldrig). Sedan ställer sig spelarens egna pokaler i en krona ovanför prisrutan och slår ner en i taget. Var och en höjer lappen bredvid ordet Värd med 5 % och lyfter priset en bit. En pokal tar drygt en halv sekund och åtta knappt två. Världspokalerna kommer sist. Bonusen är alltid minst en krona. Test: `node test/pokalbonus.js`.
-- **Flera bonusar på samma fisk** spelas efter varandra i den ordning de har lagts på priset: pokalerna, området, Lyckopriser och regnet. Listan står i `visaFangst()` och vad en ny bonus måste kunna står ovanför `raknaPris()`. Lapparna kommer från `Regnbonus.lapp()`: när nästa kommer krymper den förra till sin ikon.
+- **Flera bonusar på samma fisk** spelas efter varandra i den ordning de har lagts på priset: pokalerna, en ny art, området, Lyckopriser och regnet. Listan står i `visaFangst()` och vad en ny bonus måste kunna står ovanför `raknaPris()`. Lapparna kommer från `Regnbonus.lapp()`: när nästa kommer krymper den förra till sin ikon.
 - **En enda procent till slut** (`prototyp/summabonus.js`). Har fisken två bonusar eller fler förvandlas lapparna till en enda när den sista har landat: de lyfter ur prisrutan, ställer sig i en ring ovanför, snurrar fortare och fortare och smälter ihop till en grön lapp med totalen. Precis då hoppar den upp **en procent för varje bonus**, i bonusens färg, och sedan slår den ner bredvid ordet Värd och lyfter priset det sista. Det tar drygt två sekunder.
   - Totalen är procenten på lapparna lagda på varandra, så +10 %, +9 % och +20 % blir +44 %. Tre bonusar ger tre procent till: +47 %. En procent är en procent av priset utan bonusar, minst en krona, så siffran är precis så mycket som priset har stigit. Alla pokaler räknas som en bonus. En ensam bonus ger inget extra.
   - Det läggs på av `Summabonus.ge()` när fisken är uppe, efter de andra bonusarna (`f.ihop`, tas bort när kortet visas, så det sparas aldrig). Hur mycket det är står i `PER`. En fisk från dashboarden med bestämt värde är fortfarande värd precis det.
@@ -248,10 +249,21 @@ Alla fiskar som fångas i ett område med eget vatten är värda 5 % mer (`BONUS
 
 ![Fyra områden, med vattnet över fisken och dropparna på väg ner i priset](platsbonus/fyra-omraden.jpg)
 
-- Den läggs på när fisken är uppe (`ge()`, anropas i `bat.js`), efter pokalerna men före Lyckopriser och regn. `f.vatten` finns bara tills fångstkortet har visats, så den sparas inte.
+- Den läggs på när fisken är uppe (`ge()`, anropas i `bat.js`), efter pokalerna och en ny art men före Lyckopriser och regn. `f.vatten` finns bara tills fångstkortet har visats, så den sparas inte.
 - På fångstkortet är fisken blöt av områdets vatten: en våg sköljer upp över den och rinner av, den skakar till, och fem droppar faller från magen ner i prisrutan. Varje droppe höjer lappen bredvid ordet Värd med 1 % och lyfter priset en bit, tills det står +5 %. Dropparna, vågen, stänket, vattnet i rutan och lappen har områdets egna färger och mönster (`--kf`, `--kb` och de andra i `kuster.css` och världarnas `stil.css`), så en ny sort får sin egen animation av sig själv.
-- Är fisken värd mer av flera skäl spelas bonusarna upp efter varandra: pokaler, område, Lyckopriser, regn. Till sist smälter de ihop till en enda procent och ger en procent till var (`summabonus.js`).
+- Är fisken värd mer av flera skäl spelas bonusarna upp efter varandra: pokaler, ny art, område, Lyckopriser, regn. Till sist smälter de ihop till en enda procent och ger en procent till var (`summabonus.js`).
 - Speltiden med och utan: `node balans/simulera.js 20` och `PLATSBONUS=0 node balans/simulera.js 20`. Test: `node test/platsbonus.js`.
+
+## Nya arter-bonusen
+
+Första gången man fångar en art är fisken värd 5 % mer (`BONUS` i `prototyp/artbonus.js`), minst en krona. Det är precis de fiskar som får "Ny i indexet!" på fångstkortet: vanliga fiskar, sagofiskar och bossar, i varje värld för sig. Är det två av samma nya art på kroken får den första bonusen. En fisk från fiskhandlaren är inte fångad och får ingen.
+
+![Samlarkortet far ut, vänds och slår ner i priset](artbonus/samlarkortet.jpg)
+
+- Den läggs på när fisken är uppe (`ge()`, anropas i `bat.js`), efter pokalerna men före de andra. `f.forsta` finns bara tills fångstkortet har visats, så den sparas inte.
+- På fångstkortet far ett samlarkort ut ur "Ny i indexet!", med samma frågetecken som på den svarta siluetten på baksidan. Det vänds, och där är fisken. Fem stjärnor lyser upp runt kortet: fyra faller ner i prisrutan, och den femte följer med när kortet slår ner. Varje stjärna höjer lappen bredvid ordet Värd med 1 %, och kortet blir lappens ikon. Det tar ungefär en och en halv sekund.
+- Är fisken värd mer av flera skäl räknas den nya arten som en sak för sig, och smälter ihop med de andra (`summabonus.js`).
+- Speltiden utan bonusen: `NYART=0 node balans/simulera.js 20`. Test: `node test/artbonus.js`.
 
 ## Pengahögen
 

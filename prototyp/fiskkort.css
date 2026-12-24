@@ -7,12 +7,12 @@
 /* --- teman (ursprung) --- */
 .tema-vanlig{--txt:#113f5e;--ring:#4f93bd;--bgk:#33729b}
 .tema-vild{--txt:#23481a;--ring:#6f8f4e;--bgk:#4a6633}
-.tema-djuphavs{--txt:#a8d8ff;--ring:#0b2547;--bgk:#041022}
+.tema-djuphavs{--txt:#c4e5ff;--ring:#0b2547;--bgk:#041022}
 .tema-frusen{--txt:#134264;--ring:#6aa6cc;--bgk:#8fbfdb}
 .tema-spoklik{--txt:#ddd0ff;--ring:#3a2a66;--bgk:#170f2b}
 .tema-uraldrig{--txt:#4a3418;--ring:#8f826b;--bgk:#5d5343}
 .tema-manfisk{--txt:#f3e9b0;--ring:#1a2858;--bgk:#060b1d}
-.tema-stormfodd{--txt:#d3e2f5;--ring:#3a4357;--bgk:#171b25}
+.tema-stormfodd{--txt:#e4effc;--ring:#3a4357;--bgk:#171b25}
 .tema-mytisk{--txt:#f6cfff;--ring:#3d1180;--bgk:#14032e}
 .tema-kunglig{--txt:#ffd970;--ring:#6e0a10;--bgk:#260204}
 .tema-gudomlig{--txt:#5c3c00;--ring:#d9a327;--bgk:#9a6d0c}
@@ -56,15 +56,6 @@
 .post .rad span{color:var(--txt,var(--ink2))}
 .post.ljus .akv-ger,.post.ljus .rad span{text-shadow:0 1px 2px rgba(0,0,0,.45)}
 
-/* ===== Fångstkortet: kanten och skuggan i kortets egen färg (samma regel som korten ovan) ===== */
-.fangst-skym .fangst.n0{background:#fff padding-box,linear-gradient(135deg,#b7c4d3,#6b7c93,#b7c4d3) border-box;box-shadow:0 8px 0 #4f5e73}
-.fangst-skym .fangst.n1{background:linear-gradient(180deg,#f6fcf3,#dcf0d4) padding-box,linear-gradient(135deg,#8fd6a2,#2a8f48,#8fd6a2) border-box;box-shadow:0 8px 0 #1c6532,0 0 34px rgba(42,143,72,.35)}
-.fangst-skym .fangst.n1 .fakta div{background:rgba(255,255,255,.7)}
-.fangst-skym .fangst.n2{box-shadow:0 8px 0 #174a78,0 0 40px rgba(31,95,153,.45)}
-.fangst-skym .fangst.n3{box-shadow:0 8px 0 #2a0f50,0 0 50px rgba(160,100,255,.55)}
-.fangst-skym .fangst.n4{box-shadow:0 8px 0 #3d1203,0 0 60px rgba(255,120,30,.7)}
-.fangst-skym .fangst.n5{box-shadow:0 8px 0 #4a3200,0 0 70px rgba(255,200,40,.8)}
-
 /* Fiskbilden är full av små animationer. I ett eget lager ritas bara den om, inte hela kortlistan runt omkring. */
 /* Bara fiskbilden: mönstret bakom texten (.post::before) får inget eget lager, för då måste texten och knappen också ha ett, och varje lager kostar grafikminne.
    Tar minnet slut hoppar telefonen över lager, och då blir kort utan text eller knapp (Melvin 2026-12-23). Prov: node test/kortlager.js */
@@ -72,6 +63,10 @@
 /* Medan man rullar står kortens effekter still (klassen sätts i akvarium.js) och fortsätter direkt där de var när man stannar. */
 /* Korten står också still utanför skärmen (utom) och bakom ett öppet fångstkort (vilar) eller akvariet i helskärm (akv-lanad). */
 .akv-lanad .hink-lista *,.akv-lanad .hink-lista *::before,.akv-lanad .hink-lista *::after,.hink-lista:is(.rullar,.vilar) *,.hink-lista:is(.rullar,.vilar) *::before,.hink-lista:is(.rullar,.vilar) *::after,.utom::before,.utom::after,.utom *,.utom *::before,.utom *::after{animation-play-state:paused!important}
+
+/* Bakom ett kort som har legat uppe en liten stund är de helt borta, så att hela listan är ett enda lager (akvarium.js). Det syns inte i suddet. */
+.hink-lista.platt .fv{will-change:auto}
+.hink-lista.platt *,.hink-lista.platt *::before,.hink-lista.platt *::after{animation:none!important}
 
 /* Hinken: en rad per fisk, så att man ser flera i taget på en telefon (tre hela och nästan hela den fjärde). Bilden till vänster, namnet och priset bredvid, knapparna under. */
 /* Kortets kant och skugga ligger utanför kortet (4 px åt varje håll och 11 px nedåt), så av radernas 21 px syns 6 och av kolumnernas 14 px syns 6. */

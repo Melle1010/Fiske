@@ -368,6 +368,16 @@
       if (del === 'stjarna') { const f = [659, 740, 880, 988][i] || 988; not(0, f, .28, .1); metall(0, f * 2, .04, .35, [1, 2.0, 2.76]); }
       if (del === 'slar') { tonP(0, 190, 70, .22, 'sine', .2, .003); klick(0, 1200, .12); [880, 1109, 1319, 1760].forEach((f, j) => { not(.01 + j * .045, f, .9, .085); metall(.01 + j * .045, f * 2, .022, .8, [1, 2.0, 2.76, 5.4]); }); }
     }),
+    // bossbonusen på fångstkortet (bossbonus.js): bossen plaskar ut ur bilden med ett morrande, varje procent är ett klick som blir ljusare, var tionde en ton
+    // högre, sedan ett ackord när den stannar, ett sus i dyket och en tung smäll när lappen slås ner i priset. i = procenten
+    bossbonus: kor((del, i = 0) => {
+      if (del === 'ut') { plaskP(0, .45); tonP(0, 70, 150, .5, 'sawtooth', .05, .08); tonP(0, 105, 220, .45, 'triangle', .1, .06); brusP(.04, .5, { typ: 'bandpass', f1: 300, f2: 1700, q: 1.2, vol: .14, a: .12 }); }
+      if (del === 'tick' || del === 'tio') { klick(0, 900 + i * 26, .07); tonP(0, 300 + i * 9, 0, .045, 'triangle', .05, .002); }
+      if (del === 'tio') { const f = [0, 392, 440, 523, 587, 659, 784, 880][Math.floor(i / 10)] || 880; not(0, f, .3, .11); metall(0, f * 2, .03, .35, [1, 2.0, 2.76]); }
+      if (del === 'stopp') { klick(0, 2400, .1); [523, 659, 784, 1047].slice(0, i >= 45 ? 4 : 3).forEach((f, j) => { not(j * .03, f * (i >= 60 ? 1.26 : 1), .8, .095); metall(j * .03, f * 2, .024, .7, [1, 2.0, 2.76]); }); }
+      if (del === 'dyk') { brusP(0, .2, { typ: 'bandpass', f1: 2800, f2: 500, q: 1.2, vol: .18, a: .03 }); tonP(0, 880, 220, .18, 'triangle', .07, .01); }
+      if (del === 'slar') { tonP(0, 150, 36, .5, 'sine', .34, .003); brusP(0, .32, { typ: 'lowpass', f1: 1900, f2: 160, q: .7, vol: .24, a: .002 }); plaskP(.02, .4); [523, 784, 1047, 1319, ...(i >= 60 ? [1568, 2093] : [])].forEach((f, j) => { not(.03 + j * .04, f, 1, .085); metall(.04 + j * .04, f * 2, .022, .8, [1, 2.0, 2.76, 5.4]); }); }
+    }),
     // regnbonusen på fångstkortet (regnbonus.js): varje droppe låter en ton högre än den förra, och den sista är ett plask med en ljus klang
     regndroppe: kor((i, stor) => {
       const f = [523, 659, 784, 1047][i] || 1047;

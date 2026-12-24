@@ -326,7 +326,7 @@ function exaktVarde(fiskar) {
   for (const f of fiskar) {
     const v = exakta.get(f); if (!v || f.pris === v) continue; const lika = x => Math.max(1, Math.round(x * v / f.pris));
     for (const k of ['regn', 'lycka']) if (f[k] > 0) f[k] = lika(f[k]);
-    for (const k of ['pokal', 'forsta', 'vatten', 'ihop']) if (f[k]) f[k].utan = lika(f[k].utan);
+    for (const k of ['pokal', 'forsta', 'vatten', 'bossbonus', 'ihop']) if (f[k]) f[k].utan = lika(f[k].utan);
     f.pris = v;
   }
 }
@@ -554,7 +554,7 @@ async function visaFangst(f, n, nya, byte) {      // byte = fisken kommer från 
   if (sagans) { el.classList.add('saga-in'); el.style.setProperty('--sagans', sagans[0]); }
   el.innerHTML = (sagans ? '<div class="stralfalt sagans"></div>' : n >= 4 ? `<div class="stralfalt ${n === 6 ? 'regn' : ''}" style="--sf:${n === 5 ? 'rgba(255,215,90,.32)' : 'rgba(255,150,60,.28)'}"></div>` : '') +
     ((n === 5 || n === 6) && !sagans ? `<div class="ljusstrale ${n === 6 ? 'regn' : ''}"></div>` : '') +
-    `<div class="ikonfalt"></div><div class="fangst n${n} ${n >= 3 ? 'ljus' : ''} ${sp.saga ? 'saga' : ''} ${nya.rekord ? 'rekordet' : ''}" role="dialog" aria-label="Fångst">${n >= 3 ? `<i class="kant"><i></i></i><i class="kbotten">${n >= 5 ? '<i></i>' : ''}</i>` : ''}
+    `<div class="ikonfalt"></div><div class="fangst n${n} ${kortKlass(f)} ${sp.saga ? 'saga' : ''} ${nya.rekord ? 'rekordet' : ''}" style="${window.Fiskbakgrund.yta(kortTema(f))}" role="dialog" aria-label="Fångst"><i class="kant"><i></i></i><i class="kbotten"><b></b></i>
     <div class="band ${bandKlass}" style="--tc:${niv.c}">${niv.n}</div>
     <div class="fv-hallare">${fiskbild(f)}<div class="taggar">${nya.art ? '<span class="tagg ny-art">Ny i indexet!</span>' : ''}${nya.kombo ? '<span class="tagg ny-kombo">Ny kombination!</span>' : ''}</div></div>
     <h3>Du fick ${bossen(f) || sp.saga ? esc(fiskNamn(f)) : 'en ' + esc(sp.namn.toLowerCase())}!</h3>
@@ -572,7 +572,7 @@ async function visaFangst(f, n, nya, byte) {      // byte = fisken kommer från 
   const visaKnappar = window.Valknappar ? window.Valknappar.gom(el) : () => {};      // Behåll och Sälj syns först när hela priset är framme (valknappar.js)
   passa(el, kort, el.querySelector('.fv'), visaKnappar.matt);
   // Bonusarna som visas på värdet, i samma ordning som de har lagts på priset: folj ger null om fisken inte har bonusen, annars det raknaPris behöver
-  const bonusar = [window.Pokalbonus, window.Artbonus, window.Platsbonus, window.Lycka, window.Regnbonus, window.Summabonus].map(b => b && b.folj(el, f)).filter(Boolean); for (const k of ['pokal', 'forsta', 'vatten', 'ihop']) delete f[k];      // de fyra är bara till animationen
+  const bonusar = [window.Pokalbonus, window.Artbonus, window.Platsbonus, window.Lycka, window.Regnbonus, window.Bossbonus, window.Summabonus].map(b => b && b.folj(el, f)).filter(Boolean); for (const k of ['pokal', 'forsta', 'vatten', 'bossbonus', 'ihop']) delete f[k];      // de fem är bara till animationen
   if (window.Varde) window.Varde.folj(el, f.pris);   // extra animation efter vad fisken är värd (varde.js)
   if (sagans) { await sagaInkomst(kort, el, sagans); firaSaga(el.querySelector('.fv'), sagans); }
   else {
@@ -669,7 +669,7 @@ function rakneverk(tal, fran, till, ms, mjuk = 2, text = kr(till)) {
 // tillbaka rusar till hela priset om en knapp trycks innan dess, och är klar när man har hunnit läsa det. Med direkt = true (det andra trycket på
 // skärmen) är hela priset framme i samma ögonblick, och kortet ligger kvar.
 // vidFramme() anropas när hela priset syns: då kommer Behåll och Sälj fram (valknappar.js).
-// bonusar = det som gör fisken mer värd, i tur och ordning (pokalbonus.js, artbonus.js, platsbonus.js, lycka.js, regnbonus.js, summabonus.js). Hoppen går till vad den hade varit värd utan
+// bonusar = det som gör fisken mer värd, i tur och ordning (pokalbonus.js, artbonus.js, platsbonus.js, lycka.js, regnbonus.js, bossbonus.js, summabonus.js). Hoppen går till vad den hade varit värd utan
 // dem, och sedan lyfter bonusarna priset resten av vägen. En bonus är { grund, antal, droppe(i), klar() }:
 //   grund      priset innan just den här bonusen      antal      hur många steg den lyfter priset i
 //   droppe(i)  ett löfte som är klart när steg i slår ner. Det första anropet startar animationen
@@ -996,7 +996,9 @@ function ritaPengar() {
 const MORKA = ['djuphavs', 'spoklik', 'manfisk', 'stormfodd', 'mytisk', 'kunglig'];
 // de allra finaste korten har ett sken som pulserar: det ligger i en ram bakom kortet (fiskkort.css). kort = kortets html
 const kortRam = (f, kort) => niva(f) < 5 || SP[f.sp].saga ? kort : `<div class="post-ram n${niva(f)}">${niva(f) > 5 ? '<i></i>' : ''}${kort}</div>`;
-function postKlass(f) { const egen = (UR[f.orig] || {}).stil; return SP[f.sp].saga ? 'tema-saga n6 ljus' : `tema-${egen ? egen.klass : f.orig} n${niva(f)}${(egen ? egen.mork : MORKA.includes(f.orig)) ? ' ljus' : ''}`; }
+// kortets material efter fiskens ursprung (kortyta.css), och ljus = mörkt material med ljus text
+const kortTema = f => SP[f.sp].saga ? 'saga' : klassAv(UR, f.orig), kortKlass = f => { const egen = (UR[f.orig] || {}).stil; return `tema-${kortTema(f)}${SP[f.sp].saga || (egen ? egen.mork : MORKA.includes(f.orig)) ? ' ljus' : ''}`; };
+const postKlass = f => `${kortKlass(f)} n${SP[f.sp].saga ? 6 : niva(f)}`;
 // Flikar som inte syns ritas inte förrän man öppnar dem (annars byggs hundratals kort om efter varje fångst)
 const syns = v => $('#vy-' + v).classList.contains('aktiv');
 let hinkGammal = true, indexGammalt = true;

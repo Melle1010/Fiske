@@ -44,7 +44,7 @@ const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')
     const s = await oppna({ viewport: { width: 240, height: 400 } }, true);
     await s.evaluate(() => {
       Fiske.vantetid = () => .3; Haj.slump = () => ''; Saga.slump = () => null; Fiske.niva = () => 0; Kuster.fast = true; Kuster.nu.length = Platser.ringar.length = 0; Platser.vid = () => Platser.NIVAER.vanlig;
-      const ge = Artbonus.ge; window.fore = {}; Artbonus.ge = l => { for (const f of l) fore[f.uid] = f.pris; ge(l); };
+      Bossbonus.ge = () => {}; const ge = Artbonus.ge; window.fore = {}; Artbonus.ge = l => { for (const f of l) fore[f.uid] = f.pris; ge(l); };
       window.sorter = []; const roll = Fiske.rollCatch; Fiske.rollCatch = (...a) => { const f = roll(...a), sp = sorter.shift(); if (sp) f.sp = sp; return f; };
     });
     const korten = async antal => { const ut = []; for (let i = 0; i < antal; i++) { await kortet(s); ut.push(await s.evaluate(async () => { const kort = document.querySelector('.fangst'), svar = [!!kort.querySelector('.ny-art'), !!kort.querySelector('.ab-lapp')]; document.querySelector('#lager [data-a=behall]').click(); while (kort.isConnected) await bild(); const f = SPEL.S.hink[0]; return [...svar, f.pris, fore[f.uid], 'forsta' in f || 'ihop' in f]; })); } return ut; };

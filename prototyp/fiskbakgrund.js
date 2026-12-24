@@ -54,9 +54,11 @@ window.Fiskbakgrund = (() => {
   const fram = (orig, mini) => { const S = SCENER[orig]; return S && S[3] && !mini ? S[3].map(d => `<i class="bg-ram">${lager(S[0], d, `fram ${S[0]}`)}</i>`).join('') : ''; };
   // hämtar bilderna i förväg: en fisk som är på väg upp (bat.js), och hela världens i lugn och ro efter starten
   const hamtade = {}, hamta1 = url => hamtade[url] || (hamtade[url] = new Promise(klar => { const b = new Image(); b.onload = b.onerror = () => klar(); b.src = url; }));
-  const UTAN_KORT = ['galaktisk', 'am-anakonda', 'af-elefant', 'ko-val'], kort = klass => klass === 'vanlig' || SCENER[klass] && !UTAN_KORT.includes(klass) ? ['hog', 'bred'].map(d => `img/kort/${klass}-${d}.webp`) : [];      // kortets yta i hinken och akvariet (kortyta.css): en för varje ursprung, men inte för storlekarna
+  // kortens yta (kortyta.css): en för varje ursprung, men inte för storlekarna. hog = akvariet, bred = hinken, stor = fångstkortet, lang = fångstkortet på en telefon som ligger ner
+  const UTAN_KORT = ['galaktisk', 'am-anakonda', 'af-elefant', 'ko-val'], kort = (klass, former = ['hog', 'bred', 'stor', 'lang']) => klass === 'vanlig' || SCENER[klass] && !UTAN_KORT.includes(klass) ? former.map(d => `img/kort/${klass}-${d}.webp`) : [];
+  const yta = klass => kort(klass, ['stor', 'lang']).map((url, i) => `--${['stor', 'lang'][i]}:url(${url})`).join(';'), fangst = klass => kort(klass, [matchMedia('(orientation:landscape) and (max-height:680px)').matches ? 'lang' : 'stor']);
   const filer = klass => { const S = SCENER[klass]; return S ? ['bak', ...S[2].concat(S[3] || [], S[4] || []).filter(d => typeof d === 'string')].map(d => fil(S[0], d)) : []; };
-  const hamta = klasser => { const f = Promise.all(klasser.flatMap(filer).map(hamta1)); klasser.flatMap(kort).forEach(hamta1); return f; };      // kortets yta behövs först i hinken, så ingen väntar på den
-  const alla = async klasser => { if ((navigator.connection || {}).saveData) return; for (const k of klasser) await Promise.all([hamta([k]), ...kort(k).map(hamta1)]); };
-  return { bak, fram, hamta, alla, kort, SCENER };
+  const lista = klass => kort(klass, ['hog', 'bred']), hamta = klasser => { const f = Promise.all(klasser.flatMap(k => [...filer(k), ...fangst(k)]).map(hamta1)); klasser.flatMap(lista).forEach(hamta1); return f; };      // korten i hinken behövs först senare, så ingen väntar på dem
+  const alla = async klasser => { if ((navigator.connection || {}).saveData) return; for (const k of klasser) await Promise.all([hamta([k]), ...lista(k).map(hamta1)]); };
+  return { bak, fram, hamta, alla, kort, yta, SCENER };
 })();

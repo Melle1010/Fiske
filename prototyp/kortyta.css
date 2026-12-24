@@ -73,3 +73,26 @@
 #hinkLista .tema-ko-vrak{--bild:url(img/kort/ko-vrak-bred.webp)}
 #hinkLista .tema-ko-tyfon{--bild:url(img/kort/ko-tyfon-bred.webp)}
 #hinkLista .tema-ko-neptun{--bild:url(img/kort/ko-neptun-bred.webp)}
+
+/* FÅNGSTKORTET (visaFangst i app.js) är gjort av samma material, i större bilder: --stor, och --lang på en telefon som ligger ner (yta i fiskbakgrund.js).
+   Materialet ligger i .kbotten > b, som är lika hög som det färdiga kortet hela tiden (fx.css). Hur sällsynt fisken är syns i bandet, kanten och skenet. */
+.kbotten>b{border-radius:inherit;background:var(--stor) top center/cover no-repeat,linear-gradient(var(--farg));box-shadow:inset 0 -18px 22px -14px rgba(0,0,0,.30),inset 0 0 0 1.5px rgba(255,255,255,.35)}
+.fangst.ljus>.kbotten>b{box-shadow:inset 0 -18px 22px -14px rgba(0,0,0,.55),inset 0 0 0 1.5px rgba(255,255,255,.14)}
+@media (orientation:landscape) and (max-height:680px){.kbotten>b{background:var(--lang) center/cover no-repeat,linear-gradient(var(--farg))}}
+.fangst>.kbotten{background:var(--bgk)}      /* syns bara när kortets nederkant fjädrar lite för långt ner */
+.fangst>.kant{background:var(--bgk);box-shadow:0 8px 0 var(--bgk),var(--glow,0 0 0 transparent)}
+.kant>i{background:linear-gradient(135deg,rgba(255,255,255,.6),rgba(255,255,255,0) 50%,rgba(255,255,255,.6)),linear-gradient(var(--ram,var(--ring)) 0 0)}
+.fangst.n1{--ram:#2a8f48;--glow:0 0 34px rgba(42,143,72,.35)}
+.fangst.n2{--ram:#1f5f99;--glow:0 0 40px rgba(31,95,153,.45)}
+.fangst.n3{--glow:0 0 50px rgba(160,100,255,.55)}
+.fangst.n4{--glow:0 0 60px rgba(255,120,30,.7)}
+.fangst.n5{--glow:0 0 70px rgba(255,200,40,.8)}
+.fangst.n6{--glow:0 0 70px rgba(255,120,240,.8)}
+/* texten i materialets färger. Vikt och Värd står i två fält som är nedsänkta i kortet */
+.fangst .latin,.fangst .fakta small{color:var(--txt)}
+.fangst .fakta div{background:rgba(255,255,255,.74);box-shadow:inset 0 2px 4px rgba(0,0,0,.24),0 1.5px 0 rgba(255,255,255,.5)}
+.fangst .fakta .varde b{color:#855400}
+.fangst.ljus h3,.fangst.ljus .fakta b{color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.3)}
+.fangst.ljus .latin{text-shadow:0 1px 2px rgba(0,0,0,.55)}
+.fangst.ljus .fakta div{background:rgba(0,0,0,.36);box-shadow:inset 0 2px 5px rgba(0,0,0,.5),0 1.5px 0 rgba(255,255,255,.16)}
+.fangst.ljus .fakta .varde b{color:#ffe27a}

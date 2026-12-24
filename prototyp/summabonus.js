@@ -1,5 +1,5 @@
 // ================= EN ENDA PROCENT: flera bonusar på samma fisk smälter ihop på fångstkortet =================
-// Melvin 2026-12-23: är fisken mer värd av flera skäl (pokaler, ny art, område, Lyckopriser, regn) ska alla lapparna, när var och en har spelat klart,
+// Melvin 2026-12-23: är fisken mer värd av flera skäl (pokaler, ny art, område, Lyckopriser, regn, boss) ska alla lapparna, när var och en har spelat klart,
 // förvandlas till en enda som visar den totala procenten, med en snygg animation. Det händer så fort det är två eller fler.
 // Melvin samma kväll: hur många olika saker det är ska ge lika många procent till. Blir tre saker 44 % ska det bli 47 %, och det hoppet ska komma
 // precis när de slås ihop. Fisken blir värd det på riktigt. Alla pokaler räknas som en sak.
@@ -51,7 +51,7 @@ function glitter() {
 const ny = (klass, inuti = '') => { const e = document.createElement('div'); e.className = klass; e.setAttribute('aria-hidden', 'true'); e.innerHTML = inuti; return e; };
 
 // priset innan var och en av fiskens bonusar, i den ordning de har lagts på. Det första är alltså priset utan bonusar
-const priserna = f => [f.pokal && f.pokal.utan, f.forsta && f.forsta.utan, f.vatten && f.vatten.utan, f.lycka, f.regn].filter(x => x > 0);
+const priserna = f => [f.pokal && f.pokal.utan, f.forsta && f.forsta.utan, f.vatten && f.vatten.utan, f.lycka, f.regn, f.bossbonus && f.bossbonus.utan].filter(x => x > 0);
 function ge(fiskar) {
   for (const f of fiskar) { const p = priserna(f), utan = f.pris; if (p.length > 1) { f.ihop = { utan }; f.pris = Math.max(utan + 1, Math.round(utan + p[0] * PER * p.length)); } }      // minst en krona, även för den billigaste fisken
 }

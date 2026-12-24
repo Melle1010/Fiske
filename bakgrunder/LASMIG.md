@@ -35,9 +35,9 @@ Allt på en gång (`rita.py` utan namn) tar drygt en timme.
 
 Testas med `node test/varianter.js data` (att alla bilder finns) och `node test/varianter.js`. Före och efter för alla: `fore-efter/`.
 
-# Kortens yta i Hinken och Akvariet
+# Kortens yta i Hinken, i Akvariet och när man fångar en fisk
 
-Kortet runt fisken (bakom namnet, priset och knappen) är gjort av ett riktigt material som hör ihop med bilden bakom fisken: 31 stycken, ett per
+Kortet runt fisken (bakom namnet, priset och knapparna) är gjort av ett riktigt material som hör ihop med bilden bakom fisken: 31 stycken, ett per
 ursprung och ett för sagofiskarna. Materialet byggs som en yta med höjder, färger och glans och fotograferas rakt uppifrån i Blender, i ljuset från
 samma scen.
 
@@ -48,9 +48,13 @@ samma scen.
 | `kort.py` | Ritar dem |
 
     python bakgrunder/kort.py uraldrig snabb       ett utkast på några sekunder
-    python bakgrunder/kort.py uraldrig             på riktigt, en till två minuter (alla tar ungefär en kvart om fyra ritas samtidigt)
+    python bakgrunder/kort.py uraldrig             på riktigt, några minuter (alla tar ungefär tre kvart om fyra ritas samtidigt)
+    python bakgrunder/kort.py uraldrig stor lang   bara de formaten
 
-- Varje material blir två bilder i `prototyp/img/kort/`: `<klass>-hog.webp` till Akvariets stående kort och `<klass>-bred.webp` till Hinkens liggande.
+- Varje material blir fyra bilder i `prototyp/img/kort/`: `<klass>-hog.webp` till Akvariets stående kort, `-bred.webp` till Hinkens liggande, `-stor.webp` till fångstkortet och
+  `-lang.webp` till fångstkortet på en telefon som ligger ner. De två sista är större, med fler droppar, tecken och lavar i stället för uppförstorade.
+- Fångstkortet får materialet av `kortKlass` i `app.js` (samma klasser som de andra korten) och bilderna av `yta` i `fiskbakgrund.js`. Hur sällsynt fisken är syns i bandet, kanten och
+  skenet runt kortet. Bilden ligger i `.kbotten > b`, som är så hög som kortet blir med knapparna på plats (`--kh`), så att den står still när kortet växer.
 - `prototyp/kortyta.css` lägger dem på korten. `kort.py` skriver själv in reservfärgerna (`--farg`) som syns tills bilden har hämtats.
 - Färgerna på text, kant och skugga står kvar i `fiskkort.css`, `saga.css` och världarnas `stil.css` (`--txt`, `--ring`, `--bgk`). Byter man material ska de passa det nya.
 - `@material(namn, ljus, sprid, ...)`: `ljus` är hur ljust kortet är upptill och nertill, `sprid` hur stora skillnaderna får vara. Är texten svår att läsa: sänk `sprid`.

@@ -1,4 +1,4 @@
-/* EN ENDA PROCENT på fångstkortet (summabonus.js): lapparna i ringen, skenet när de smälter ihop och den gröna lappen med totalen */
+/* EN ENDA PROCENT på fångstkortet (summabonus.js): lapparna i ringen, skenet när de smälter ihop och lappen med totalen i nivåns färg */
 .su-los{position:absolute;left:0;top:0;z-index:8;pointer-events:none;will-change:transform}
 .su-summa{z-index:9}
 /* kopiorna ser ut precis som lapparna i prisrutan (regnbonus.css, lycka.css och de andra) men ligger löst ovanpå kortet */
@@ -8,8 +8,35 @@
 /* skenet där de möts: bara ett mjukt ljus, ingen ring */
 .su-sken{position:absolute;width:calc(110px*var(--s));height:calc(110px*var(--s));margin:calc(-55px*var(--s)) 0 0 calc(-55px*var(--s));z-index:7;opacity:0;pointer-events:none;will-change:transform,opacity;background:radial-gradient(closest-side,#fff 12%,rgba(255,250,215,.9) 34%,rgba(255,226,130,.45) 62%,transparent)}
 
-/* lappen med totalen: spelets gröna färg, och en kant med en färg från varje bonus (--kant) */
-.su-lapp .rb-plats{color:#fff;text-shadow:0 1px 1px rgba(4,50,20,.7);padding:.15em .5em 0;border:.11em solid transparent;background:linear-gradient(180deg,#3fb562,#1f7a3b) padding-box,var(--kant,#ffd75e) border-box;box-shadow:0 0 0 1px rgba(8,60,28,.55),0 1.5px 0 1px rgba(8,60,28,.7);transform-origin:50% 60%}
-.su-lapp .rb-plats::before{content:none}
+/* nivåernas ljus, strålarna, blixtarna och skymningen bakom regnbågen (NIVAER i summabonus.js) */
+.su-ljus1{background:radial-gradient(closest-side,#f2faff 10%,rgba(130,205,255,.9) 36%,rgba(47,123,255,.4) 64%,transparent)}
+.su-ljus2{background:radial-gradient(closest-side,#fdf5ff 10%,rgba(214,150,255,.9) 36%,rgba(150,60,255,.42) 64%,transparent)}
+.su-ljus3{background:radial-gradient(closest-side,#fffdf0 14%,rgba(255,226,110,.95) 40%,rgba(255,176,20,.45) 66%,transparent)}
+.su-ljus4{background:radial-gradient(closest-side,#fff 18%,rgba(255,236,150,.95) 34%,rgba(120,240,190,.7) 50%,rgba(90,160,255,.55) 66%,rgba(220,90,255,.35) 82%,transparent)}
+.su-stralar,.su-blixt{position:absolute;pointer-events:none;will-change:transform,opacity;opacity:0}
+.su-stralar{z-index:7}.su-blixt{z-index:8}
+.su-stralar svg,.su-blixt svg{display:block;width:100%;height:100%}
+.su-skymning{position:absolute;inset:0;z-index:6;pointer-events:none;opacity:0;will-change:opacity;background:radial-gradient(circle at var(--x) var(--y),rgba(16,8,52,.3),rgba(10,6,38,.66) 260px)}
+
+/* lappen med totalen: en färg för varje nivå, och en kant med en färg från varje bonus (--kant) */
+.su-lapp .rb-plats{color:#fff;text-shadow:0 1px 1px rgba(4,50,20,.7);padding:.15em .5em 0;border:.11em solid transparent;background:var(--su-yta) padding-box,var(--kant,#ffd75e) border-box;box-shadow:0 0 0 1px var(--su-rand),0 1.5px 0 1px var(--su-rand);transform-origin:50% 60%;position:relative;overflow:hidden;isolation:isolate}
+.su-lapp{--su-yta:linear-gradient(180deg,#3fb562,#1f7a3b);--su-rand:rgba(8,60,28,.65)}
+.su-n1{--su-yta:linear-gradient(180deg,#3f8dff,#1c3fc4);--su-rand:rgba(10,26,96,.7)}
+.su-n2{--su-yta:linear-gradient(180deg,#b45cff,#6a1fc0);--su-rand:rgba(48,8,96,.7)}
+.su-n3{--su-yta:linear-gradient(180deg,#ffe88a,#f5b301 62%,#e79a00);--su-rand:rgba(110,62,0,.75)}
+.su-n4{--su-yta:linear-gradient(#3d1f86,#3d1f86);--su-rand:rgba(24,8,64,.85)}
+.su-n1 .rb-plats{text-shadow:0 1px 1px rgba(6,16,80,.75)}
+.su-n2 .rb-plats{text-shadow:0 1px 1px rgba(40,0,84,.75)}
+.su-n3 .rb-plats{color:#4a2700;text-shadow:0 1px 0 rgba(255,250,205,.75)}
+.su-n4 .rb-plats{text-shadow:0 0 .16em rgba(20,4,60,.9),0 0 .1em rgba(20,4,60,.9),0 1px 1px rgba(20,4,60,.9)}
+.su-lapp .rb-plats::before,.su-lapp .rb-plats::after{content:none}
+/* guld och regnbåge: ett blänk som far över lappen, bakom siffrorna */
+.su-lapp.su-n3:not(.rb-liten) .rb-plats::after,.su-lapp.su-n4:not(.rb-liten) .rb-plats::after{content:"";position:absolute;inset:-20% auto -20% 0;width:36%;z-index:-1;pointer-events:none;background:linear-gradient(100deg,transparent,rgba(255,255,255,.8),transparent);transform:translateX(-140%);animation:su-blank 1.9s .25s ease-in-out 4}
+@keyframes su-blank{0%{transform:translateX(-140%) skewX(-14deg)}45%,100%{transform:translateX(330%) skewX(-14deg)}}
+/* regnbågens färger rinner genom lappen: två varv breda, och flyttas ett varv */
+.su-n4 .rb-plats::before{content:"";position:absolute;inset:0 auto 0 0;width:300%;height:auto;margin:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,#f0384f,#f58216,#d9a400,#1fae62,#1b8fe6,#7b48f5,#e23ab8,#f0384f) 0 0/50% 100%;animation:su-rinner 2.6s linear infinite}
+@keyframes su-rinner{to{transform:translateX(-50%)}}
+.su-blank{position:absolute;inset:0;z-index:-1;background:#fff;opacity:0;pointer-events:none}
+@media (prefers-reduced-motion:reduce){.su-lapp .rb-plats::before,.su-lapp .rb-plats::after{animation:none!important}}
 .su-lapp .rb-tal{min-width:0}
 .su-vantar .rb-plats{opacity:0}

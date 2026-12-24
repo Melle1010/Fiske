@@ -35,7 +35,7 @@ Varje fil anropar `VARLD.lagg('<id>', { ... })`. De laddas i den här ordningen,
 | Fil | Innehåll (i samma form som Nordens lista i filen inom parentes) |
 | --- | --- |
 | `arter.js` | `arter: [{ nr, id, namn, latin, vatten, img, ar, min, max, r }]` (data.js). `saga: [tio sagofiskar]` med `img` och `bild` (saga.js). `fiskar: { områdets id: { artens id: 'v' } }` (arter i karta.js). `tider: { natt, skymning, dag }`, varje art precis en gång (dygn.js) |
-| `karta.js` | `omraden: [{ nr, id, namn, vatten, beskrivning, nyans, varde, kuster, passage: [x, y], lasUpp: { fran, arter, kr, bat, boj } }]` (karta.js och omraden.js). `start: { x, y, h }`. `bryggor: [{ x, y, v }, { x, y, v, sista: true }]` (resa.js) |
+| `karta.js` | `omraden: [{ nr, id, namn, vatten, beskrivning, nyans, varde, kuster, passage: [x, y], lasUpp: { fran, arter, kr, bat, boj } }]` (karta.js och omraden.js). `start: { x, y, h }`. `bryggor: [{ x, y, v }, { x, y, v, sista: true }]` (resa.js). Skeppet vid en brygga går att använda först när området är upplåst, så **den första bryggan måste ligga i området där man börjar**, annars kommer man inte hem |
 | `kustdata.js` | `kustdata`, `gulddata`, `bossplatser` (kustdata.js, bossplatser.js). Skapas av verktyg |
 | `utrustning.js` | `spon`, `beten` (utrustning.js). En rad per sak, så att ett skript kan byta talen |
 | `spon.js` | `spomodeller(D) → { na_spo1(F) { ... }, ... }`, spönas 3D-modeller (spomodell.js). Se Spön och beten nedan |

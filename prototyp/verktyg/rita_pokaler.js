@@ -9,6 +9,10 @@ const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')
   await new Promise(r => server.listen(0, r)); fs.mkdirSync(ut, { recursive: true });
   const wb = await chromium.launch(), s = await (await wb.newContext({ serviceWorkers: 'block' })).newPage();
   await s.routeWebSocket(/.*/, () => {});
+  if (process.env.TYPSNITT) {               // utan nät till Google Fonts, som i spelsida.js
+    await s.route(/fonts\.googleapis\.com/, r => r.fulfill({ contentType: 'text/css', body: [600, 700, 800, 900].map(v => `@font-face{font-family:Nunito;font-weight:${v};src:url(https://fonts.gstatic.com/${v}.woff2) format('woff2')}`).join('') }));
+    await s.route(/fonts\.gstatic\.com/, r => r.fulfill({ contentType: 'font/woff2', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync(path.join(process.env.TYPSNITT, `nunito-latin-${r.request().url().match(/(\d+)\.woff2/)[1]}-normal.woff2`)) }));
+  }
   await s.goto(`http://localhost:${server.address().port}/${VARLD ? '?varld=' + VARLD : ''}`); await s.waitForFunction(() => window.Pokal3D && window.Samlingar);
   await s.click('#flikar [data-v=hinken]');      // kartan ritas inte där, så det går fortare
   if (!await s.evaluate(async () => { await document.fonts.load('900 40px Nunito'); return document.fonts.check('900 40px Nunito') && [...document.fonts].some(f => f.family.includes('Nunito') && f.status === 'loaded'); })) console.warn('Typsnittet Nunito gick inte att hämta: skyltarna får fel bokstäver');

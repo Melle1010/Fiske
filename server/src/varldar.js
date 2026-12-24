@@ -13,9 +13,10 @@ import * as nordamerika from './varldar/nordamerika.js';
 import * as amazonas from './varldar/amazonas.js';
 import * as afrika from './varldar/afrika.js';
 import * as korallhavet from './varldar/korallhavet.js';
+import * as urtiden from './varldar/urtiden.js';
 import { LISTA } from './varldar/lista.js';
 
-const DELAR = { norden, nordamerika, amazonas, afrika, korallhavet };
+const DELAR = { norden, nordamerika, amazonas, afrika, korallhavet, urtiden };
 export const VARLDAR = Object.fromEntries(LISTA.map((v, nr) => [v.id, Object.freeze({ ...DELAR[v.id], ...v, nr })]));
 export const NORDEN = VARLDAR.norden, ALLA = Object.values(VARLDAR);
 export const finns = id => typeof id === 'string' && Object.hasOwn(VARLDAR, id);

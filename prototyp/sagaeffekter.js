@@ -110,6 +110,20 @@ const TEMA = {
   sjokungen: { farger: [[1, .85, .32], [1, .96, .66], [.4, .86, 1]], form: BUBBLA, natt: [.3, .4, .58], kant: [1, .8, .3], g: 3, ljud: 'klang' },
   storsjoodjuret: { farger: [[.75, .95, .9], [.5, .82, .78], [1, 1, 1]], form: BUBBLA, natt: [.3, .4, .42], kant: [.4, .85, .76], g: 3, ljud: 'dimma' },
 };
+// Entréns färger för sagofiskar i andra världar, som inte har någon egen animation. De som inte står här får Sjökungens guld
+const VARLDSTEMA = {
+  ur_tyrannofisken: { farger: [[1, .5, .2], [1, .82, .4], [.8, .24, .1]], form: PRICK, natt: [.4, .24, .18], kant: [1, .42, .14], g: 2.4, ljud: 'eld' },
+  ur_trehornsfisken: { farger: [[.62, .9, .4], [1, .86, .42], [.9, 1, .7]], form: BLAD, natt: [.28, .4, .26], kant: [.72, .95, .36], g: .8, klar: .7, ljud: 'klang' },
+  ur_stegofisken: { farger: [[1, .66, .28], [.5, .85, .5], [1, .9, .5]], form: BLAD, natt: [.34, .38, .24], kant: [1, .68, .26], g: .8, klar: .7, ljud: 'klang' },
+  ur_mammutfisken: { farger: [[1, 1, 1], [.72, .9, 1], [.9, .8, .68]], form: FLINGA, natt: [.36, .46, .62], kant: [.66, .88, 1], g: 1.2, klar: .5, ljud: 'is' },
+  ur_barnstensfisken: { farger: [[1, .7, .16], [1, .88, .45], [.95, .48, .06]], form: BUBBLA, natt: [.42, .3, .16], kant: [1, .68, .14], g: 1.4, ljud: 'klang' },
+  ur_fossilkungen: { farger: [[.95, .88, .7], [.6, .9, 1], [.8, .7, .5]], form: PRICK, natt: [.36, .34, .32], kant: [.6, .9, 1], g: 2.6, klar: .4, ljud: 'dimma' },
+  ur_ammonitdrottningen: { farger: [[1, .55, .85], [.45, 1, .85], [.65, .6, 1], [1, .85, .45]], form: BUBBLA, natt: [.36, .32, .56], kant: [.55, .95, 1], g: -.4, ljud: 'klang' },
+  ur_magmaodlan: { farger: [[1, .42, .06], [1, .8, .3], [.7, .12, .03]], form: LAGA, natt: [.36, .15, .11], kant: [1, .3, .04], g: -.9, ljud: 'eld' },
+  ur_tidsalen: { farger: [[.4, 1, .85], [.7, .65, 1], [1, .95, .7]], form: RUNA, natt: [.16, .24, .4], kant: [.35, 1, .85], g: -.5, ljud: 'dimma' },
+  ur_meteorfisken: { farger: [[1, .5, .12], [1, .9, .55], [.62, .4, 1]], form: STJARNA, natt: [.2, .12, .26], kant: [1, .46, .1], g: 2, ljud: 'blixt' },
+};
+const temat = id => TEMA[id] || VARLDSTEMA[id] || TEMA.sjokungen;
 const duk = (b, h, rita) => { const c = document.createElement('canvas'); c.width = b; c.height = h; const x = c.getContext('2d'); x.translate(b / 2, h / 2); rita(x, b, h); return c; };
 const rund = (x, r, stopp) => { const g = x.createRadialGradient(0, 0, 0, 0, 0, r); stopp.forEach(([p, f]) => g.addColorStop(p, f)); x.fillStyle = g; x.beginPath(); x.arc(0, 0, r, 0, 7); x.fill(); };
 // en låga, spetsen uppåt, foten i (0, 0)
@@ -418,7 +432,7 @@ function bygg(THREE, h, u, boss) {
   }
   // bilderna till just den här fisken ritas medan man väntar på att den ska hugga
   function stall(b, n, m) {
-    slack(); T = TEMA[b.id] || TEMA.sjokungen; id = b.id; modell = m; langd = b.langd; rest = {}; uN.uFarg.value.set(...T.natt); u.uF1.value.set(...T.kant); aura.material.color.setRGB(...T.kant); ljus.material.color.setRGB(...T.kant);
+    slack(); T = temat(b.id); id = b.id; modell = m; langd = b.langd; rest = {}; uN.uFarg.value.set(...T.natt); u.uF1.value.set(...T.kant); aura.material.color.setRGB(...T.kant); ljus.material.color.setRGB(...T.kant);
     if (ritad === b.id) return; ritad = b.id;
     for (const k in KARTOR) KARTOR[k].value = h.prick; for (const k in bilder) bilder[k].dispose(); bilder = {}; kvar = Object.entries(BILDER[b.id] || {});
   }
@@ -495,5 +509,5 @@ function bygg(THREE, h, u, boss) {
   return { stall, forbered, uppdatera, handelse, gom: slack, slapp: slack };
 }
 const css = f => `rgb(${f.map(x => Math.round(x * 255)).join(',')})`;
-window.SagaEffekter = { borja, steg, entre, entreSteg, bygg, TID, IGEN, ENTRE, ENTRE_KORT, delar: { TEMA, RORELSE, SHOW, BILDER, ENTREBILDER }, farger: id => (TEMA[id] || TEMA.sjokungen).farger.map(css) };
+window.SagaEffekter = { borja, steg, entre, entreSteg, bygg, TID, IGEN, ENTRE, ENTRE_KORT, delar: { TEMA, RORELSE, SHOW, BILDER, ENTREBILDER }, farger: id => temat(id).farger.map(css) };
 })();

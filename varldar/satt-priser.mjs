@@ -1,7 +1,7 @@
 // Skriver in priserna och egenskaperna ur stege.json i världarnas utrustning.js och batar.js. Varje sak står på en egen rad där,
 // och bara talen byts: namn, färger och texter rörs inte.   node varldar/satt-priser.mjs [värld ...]
 import fs from 'node:fs';
-const rot = new URL('..', import.meta.url), stege = JSON.parse(fs.readFileSync(new URL('varldar/stege.json', rot))), PREFIX = { nordamerika: 'na_', amazonas: 'am_', afrika: 'af_', korallhavet: 'ko_' };
+const rot = new URL('..', import.meta.url), stege = JSON.parse(fs.readFileSync(new URL('varldar/stege.json', rot))), PREFIX = { nordamerika: 'na_', amazonas: 'am_', afrika: 'af_', korallhavet: 'ko_', urtiden: 'ur_' };
 const TYP = { spon: ['utrustning', 'spo', ['pris', 'storlek', 'sallsynt', 'napp', 'fler']], beten: ['utrustning', 'bete', ['pris', 'sallsynt', 'storlek', 'napp', 'fler']], batar: ['batar', 'bat', ['pris', 'fart', 'broms']] };
 const tal = v => typeof v === 'object' ? `{ max: ${v.max}, chans: ${String(v.chans).replace(/^0/, '')} }` : v === 0 ? '0' : String(v).replace(/^0/, '');
 const valda = process.argv.slice(2);

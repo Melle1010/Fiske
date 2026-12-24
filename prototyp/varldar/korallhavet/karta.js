@@ -55,7 +55,7 @@ omraden: [
 ],
 start: { x: 4300, y: 15300 },
 // (x, y) = där bryggan möter land, v = åt vilket håll den går ut
-bryggor: [{ x: 2470, y: 15450, v: -.15 }, { x: 45770, y: 31450, v: 2.74 }],
+bryggor: [{ x: 2470, y: 15450, v: -.15 }, { x: 45770, y: 31450, v: 2.74, sista: true }],
 // Bara utseende (karta/LASMIG.md): vraken på grunt vatten i Skeppsvraket, och kratern på Vulkanön. Kartan har ingenting där, så man kan åka över vraken
 vrak: [{ x: 5040, y: 4710, v: .6 }, { x: 12220, y: 2460, v: .15 }, { x: 15462, y: 5608, v: 2.1 }],
 vulkan: { x: 27100, y: 31200, r: 600 },

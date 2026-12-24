@@ -5,7 +5,7 @@ import numpy as np
 from PIL import Image
 ROT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'prototyp'); UT = os.path.join(ROT, 'img', 'bakgrund'); JS = os.path.join(ROT, 'fiskbakgrund.js'); B, H = 1020, 618; LITEN = (420, 254)
 # var lagren ligger i bilden: vänster, topp, bredd och höjd som andelar av den, samma som i fiskbakgrund.css
-PLATS = {'manet': (.765, .05, .165, None), 'orn': (.66, .04, .25, None), 'buske': (.13, None, .11, None), 'blixt': (0, 0, 1, 1), 'dimma': (0, .52, 2, .46), 'djur': (0, 0, 1, None), 'fram': (-.02, None, 1.04, None)}
+PLATS = {'meteor': (.62, .02, .39, None), 'manet': (.765, .05, .165, None), 'orn': (.66, .04, .25, None), 'buske': (.13, None, .11, None), 'blixt': (0, 0, 1, 1), 'dimma': (0, .52, 2, .46), 'djur': (0, 0, 1, None), 'fram': (-.02, None, 1.04, None)}
 EGNA = {('af-stormfodd', 'dimma'): (0, .44, 2, .62), ('gudomlig', 'fram'): (-.05, None, 1.1, None), ('af-kolossal', 'djur'): (1 - 760 / B, 0, 760 / B, 1)}
 spara = lambda bild, mapp, del_, q=80: bild.save(os.path.join(UT, mapp, del_ + '.webp'), quality=q, method=6)
 lager = lambda mapp, del_: Image.open(os.path.join(UT, mapp, del_ + '.webp')).convert('RGBA')
@@ -14,7 +14,7 @@ def lagg(b, mapp, del_):
     under = {'fram': 1.03, 'buske': .96}.get(del_, 1); yta = Image.new('RGBA', b.size); yta.paste(l, (round(x * B), round(y * H) if y is not None else round(under * H) - h)); return Image.alpha_composite(b, yta)
 def gor(mapp):
     delar = [f[:-5] for f in sorted(os.listdir(os.path.join(UT, mapp))) if f.endswith('.webp') and 'mini' not in f]; bak = lager(mapp, 'bak').resize((B, H), Image.LANCZOS); b = bak
-    for d in ('dimma', 'manet', 'orn', 'buske', 'blixt', 'djur', 'fram'):
+    for d in ('dimma', 'manet', 'orn', 'buske', 'blixt', 'meteor', 'djur', 'fram'):
         if d in delar: b = lagg(b, mapp, d)
     spara(b.convert('RGB').resize(LITEN, Image.LANCZOS), mapp, 'mini')
     if 'djur' in delar: spara(lagg(Image.new('RGBA', (B, H)), mapp, 'djur').resize(LITEN, Image.LANCZOS), mapp, 'djurmini')

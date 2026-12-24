@@ -20,6 +20,10 @@
 .orig-af-sandstorm .fv-back .bg-dimma{height:62%;bottom:-6%;animation-duration:9s}
 @keyframes bg-driv{to{transform:translateX(-50%)}}
 
+/* meteoren som slår ner bakom fisken. Bilden pekar redan ner åt vänster, så den flyttas bara längs sin egen svans */
+.fv-back .bg-meteor{width:39%;aspect-ratio:400/240;right:-6%;top:-20%;opacity:0;animation:bg-meteor 6.4s linear infinite}
+@keyframes bg-meteor{0%,58%{transform:translate(62%,-62%);opacity:0}64%{opacity:1}82%{opacity:1}90%,100%{transform:translate(-190%,190%);opacity:0}}
+
 /* det som lever i bilderna */
 .fv-back .bg-manet{width:16.5%;aspect-ratio:420/620;right:7%;top:5%;animation:bg-manet 6s ease-in-out infinite alternate}
 @keyframes bg-manet{from{transform:translateY(7%) rotate(-3deg)}to{transform:translateY(-7%) rotate(4deg)}}
@@ -34,6 +38,8 @@
 @keyframes bg-andas{to{transform:scale(1.014,1.02)}}
 .fv-back .bg-djur.ko-kolossal{animation:bg-simma 9s ease-in-out infinite alternate}
 @keyframes bg-simma{from{transform:translate(-2.4%,1.5%) rotate(.8deg)}to{transform:translate(2.4%,-1.5%) rotate(-1deg)}}
+.fv-back .bg-djur.ur-kolossal{transform-origin:104% 78%;animation:bg-hals 8s ease-in-out infinite alternate}
+@keyframes bg-hals{from{transform:rotate(-1.6deg)}to{transform:rotate(2.2deg)}}
 .fv:not(.orig-vanlig) .fv-back .bg-djur{opacity:.92}
 .fv-back .bg-galax{left:50%;top:50%;width:150%;aspect-ratio:1;transform:translate(-50%,-50%) rotate(-13deg) scaleY(.46)}
 .fv-back .bg-galax i{position:absolute;inset:0;background-size:100% 100%;animation:snurr 90s linear infinite}

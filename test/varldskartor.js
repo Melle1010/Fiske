@@ -3,7 +3,7 @@
 // där man kan åka. Kör: node test/varldskartor.js [världens id] (cirka 30 sekunder för alla fyra)
 const fs = require('fs'), path = require('path'), vm = require('vm'), zlib = require('zlib');
 const rot = path.join(__dirname, '..', 'prototyp'), VE = 20, C = 40, BARR = 800, KANT = 150;      // samma mått som i prototyp/bat.js
-const MATT = { nordamerika: [36800, 25200, 10, 3.2, 'na_'], amazonas: [41600, 28800, 12, 3.5, 'am_'], afrika: [47200, 32800, 14, 3.8, 'af_'], korallhavet: [55200, 38400, 16, 4.2, 'ko_'] };
+const MATT = { nordamerika: [36800, 25200, 10, 3.2, 'na_'], amazonas: [41600, 28800, 12, 3.5, 'am_'], afrika: [47200, 32800, 14, 3.8, 'af_'], korallhavet: [55200, 38400, 16, 4.2, 'ko_'], urtiden: [64000, 44800, 17, 4.6, 'ur_'] };
 const fel = []; let var_ = ''; const koll = (ok, text) => { if (!ok) fel.push(var_ + ': ' + text); return !!ok; };
 
 // PNG med 1 eller 8 bitars gråskala, eller 8 bitars RGB -> { w, h, k (kanaler), px }
@@ -118,7 +118,7 @@ function prova(id) {
   koll(kortast > 1800 && langst < 9500, `från starten är det ${kortast.toFixed(0)} till ${langst.toFixed(0)} till de första passagerna`);      // startbåten gör 190 i sekunden
 
   // ---------- bryggorna och skeppet (resa.js) ----------
-  koll(BR.length === 2 && omrade(BR[0].x + Math.cos(BR[0].v) * 600, BR[0].y + Math.sin(BR[0].v) * 600) === 0, 'den första bryggan ska ligga i det första området'); koll(id === 'korallhavet' ? !BR.some(b => b.sista) : BR[1].sista && !BR[0].sista, 'sista på bryggorna');
+  koll(BR.length === 2 && omrade(BR[0].x + Math.cos(BR[0].v) * 600, BR[0].y + Math.sin(BR[0].v) * 600) === 0, 'den första bryggan ska ligga i det första området'); koll(id === 'urtiden' ? !BR.some(b => b.sista) : BR[1].sista && !BR[0].sista, 'sista på bryggorna');
   BR.forEach((b, i) => {
     const c = Math.cos(b.v), s = Math.sin(b.v), P = (ut, sida) => [b.x + c * ut - s * sida, b.y + s * ut + c * sida], o = omrade(...P(600, 0)), n = `bryggan vid ${b.x}, ${b.y}`; if (b.sista) koll(o === antal - 1, `${n} ska ligga i det sista området`);
     koll(Math.abs(strand(b.x, b.y)) < 50, `${n} börjar inte vid stranden`); for (let u = 100; u <= 430; u += 30) koll(strand(...P(u, 0)) > 0, `${n} går över land`);

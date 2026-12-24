@@ -1,4 +1,4 @@
-# Korten i de andra världarna: Nordamerika, Amazonas, Afrika och Korallhavet. Varje funktion är ett material och ger en bild (0-1) av kortets yta
+# Korten i de andra världarna: Nordamerika, Amazonas, Afrika, Korallhavet och Urtiden. Varje funktion är ett material och ger en bild (0-1) av kortets yta
 from kortverktyg import *
 from kort_norden import lavar, snodd, ruta
 from nordamerika import ammonit
@@ -99,3 +99,67 @@ def neptun(k):      # havsgudens rustning: skimrande fjäll av pärlemor med kan
         for j in range(-1, int(k.B / s_) + 2):
             cx = (j + .5 * (i % 2)) * s_ + 2; dx, dy = (k.X - cx) / (s_ * .56), (k.Y - cy) / (s_ * .74); d = np.hypot(dx, np.where(dy < 0, dy * .55, dy)); m = d < 1; z = 2.0 + 2.4 * dy + 1.7 * np.sqrt(np.clip(1 - d * d, 0, 1)); m = m & (dy > -1.35); q = rng.uniform(-.16, .16); h = np.where(m, z, h); fa = np.clip(.5 + .38 * dy + .22 * dx + q, 0, 1); F = np.where(m[..., None], skala(fa, '#1a5f98', '#2499b4', '#5ccdb8', '#a99be0'), F); gu = np.where(m, sstep(.86, .91, d) * (dy > -.2), gu)
     F = F * (.86 + .28 * k.brus((14, 2.2), 7, 2))[..., None]; F = mix(F, hexa('#d9a63c'), gu[..., None]); return farga(foto(k, h + .5 * gu, F, [(SOL, (1, .95, .85), 2.6, .06), ((.7, -.4, .5), (.55, .45, 1.), 1.0, .3)], 'ko-kunglig', .85, grov=.2, metall=.35 + .5 * gu, glans=.6, lack=.4))
+
+# ---------------- Urtiden ----------------
+def blad_i(k, P, langd, fro):      # en ormbunke längs linjen P: ger var stjälken och småbladen är, 0-1. langd = hur långa bladen är vid roten
+    P = np.array(P, float); t = np.linspace(0, 1, 60)[:, None]; K = (1 - t) ** 2 * P[0] + 2 * t * (1 - t) * P[1] + t * t * P[2]; ut = k.linje(K, 1.5) * .9; rng = np.random.default_rng(fro); n = 19
+    for i in range(n):
+        u = .12 + .86 * i / n; j = int(u * 58); p, d = K[j], K[j + 1] - K[j]; d = d / np.linalg.norm(d); l = langd * math.sin(math.pi * min(1, .28 + u * .74)) ** .8 * (1 - u) ** .22
+        for s_ in (1, -1):
+            a = math.radians(62 - 22 * u) * s_ + rng.normal(0, .05); r = np.array([d[0] * math.cos(a) - d[1] * math.sin(a), d[0] * math.sin(a) + d[1] * math.cos(a)]); x, y = k.X - p[0], k.Y - p[1]; q = np.clip((x * r[0] + y * r[1]) / l, 0, 1); b = np.abs(-x * r[1] + y * r[0]); innan = (x * r[0] + y * r[1] > -.5) & (x * r[0] + y * r[1] < l); w = langd * .135 * np.sin(math.pi * np.clip(q * .86 + .12, 0, 1)) ** .7 * (1 + .22 * np.sin(q * 30)); ut = np.maximum(ut, np.where(innan, sstep(w, w * .55, b), 0))
+    return ut
+@material('ur-istid', (.88, .72), .066, .95, .04, .40, .3)
+def istid(k):      # inlandsisen på nära håll: blå is i lager, med luftbubblor och en ormbunke som frös in för länge sedan
+    x, y = k.vrid(46, 9, 5, 3); lag_ = k.brus((13, 190), 7, 4, x, y + .34 * x); fin = k.brus((3.4, 120), 8, 3, x, y + .34 * x); spr = np.zeros_like(k.X)
+    for stor, fro, st in ((78, 21, 1.), (36, 24, .5)): e = k.celler(stor, fro, 1.1, x, y)[0]; spr = np.maximum(spr, st * np.exp(-(e / .5) ** 2) * sstep(.40, .56, k.brus(44, fro + 1, 2)))
+    B_ = np.zeros_like(k.X); rng = np.random.default_rng(12)
+    for _ in range(round(130 * k.mer)):
+        cx, r = rng.uniform(0, k.B), .35 + 1.9 * rng.random() ** 4; cy = rng.uniform(0, k.H); cy = np.round((cy + .34 * cx) / 24) * 24 - .34 * cx + rng.normal(0, 3.4); d = np.hypot(k.X - cx, (k.Y - cy) * 1.25) / r; B_ = np.maximum(B_, sstep(1.1, .75, d) * (.45 + .55 * sstep(.35, .95, d)))      # bubblorna ligger i lager, som i riktig is
+    g = [((k.B * 1.04, k.H * .60), (k.B * .74, k.H * .70), (k.B * .80, k.H * 1.0))] if k.hog else [((k.B * 1.02, k.H * .02), (k.B * .90, k.H * .34), (k.B * .955, k.H * .98))]; bunke = gaussian_filter(np.max([blad_i(k, q, 30 if k.hog else 27, 3) for q in g], 0), .8 * k.k)
+    F = skala(np.clip(.62 * lag_ + .38 * fin, 0, 1), '#6fb0d6', '#a6d2e8', '#d3eaf4', '#f3fafc'); F = mix(F, hexa('#3f7a72'), (bunke * .55)[..., None]); F = mix(F, V(1, 1, 1), (np.clip(spr * .8 + B_ * .75, 0, 1))[..., None]); h = 1.5 * k.brus(34, 3, 3) + .9 * lag_ - .7 * spr + .35 * k.brus(4, 4, 3); return farga(foto(k, h, F, [(SOL, (1, .98, .95), 2.5, .04)], 'ur-frusen', .9, grov=.24 + .3 * sstep(.5, .8, fin), glans=.5, lack=.5), 1.05)
+def fiskben(k, h, cx, cy, l, vrid, fro=1):      # ett fossil av en fisk: huvud, ryggrad, revben och fenor. Ger (hur upphöjt det är, var stenen är mörk av den)
+    c, s_ = math.cos(vrid), math.sin(vrid); x, y = k.X - cx, k.Y - cy; u, v = (x * c + y * s_) / l, (-x * s_ + y * c) / l; v = v - .10 * np.sin(u * 3.1 + .4); ben = np.zeros_like(u); inne = lambda a, b: (u > a) & (u < b)      # u går från nosen (-.5) till stjärten (.5)
+    hojd = np.interp(u, [-.5, -.42, -.2, .05, .30, .40], [.015, .085, .155, .125, .042, .03]); ben = np.maximum(ben, inne(-.30, .40) * sstep(.0125, .006, np.abs(v)) * (.72 + .28 * np.cos(u * 2 * math.pi * 46)))      # ryggraden, kota för kota
+    f = np.abs(np.mod((u + .55 * np.abs(v) * np.sign(1) * -1) * 38, 1) - .5) * 2; reva = inne(-.29, .37) * sstep(.42, .16, 1 - f) * sstep(1.02, .86, np.abs(v) / hojd) * sstep(.006, .02, np.abs(v)); ben = np.maximum(ben, reva * .62)
+    hu = ((u + .385) / .125) ** 2 + (v / .105) ** 2; huv = sstep(1.05, .86, hu); oga = np.hypot(u + .425, v + .022) / .022; ben = np.maximum(ben, huv * (.55 + .30 * k.brus(l * .05, fro + 9, 3)) * (1 - .8 * sstep(1.1, .7, oga))); ben = np.maximum(ben, sstep(.30, .1, np.abs(oga - 1.15)) * .9); ben = np.maximum(ben, .8 * inne(-.35, -.24) * sstep(.008, .003, np.abs(u + .27 + .9 * v * v * 4)) * (np.abs(v) < .12))
+    r, a = np.hypot(u - .36, v), np.arctan2(v, u - .36); str_ = .5 + .5 * np.cos(a * 62); ben = np.maximum(ben, (np.abs(a) < .74) * (r > .02) * sstep(.20 - .07 * np.cos(a * 2.1), .17 - .07 * np.cos(a * 2.1), r) * (.35 + .5 * str_))      # stjärtfenan
+    for u0, sida, bredd, lang in ((-.02, -1, .15, .13), (.10, 1, .09, .085), (-.12, 1, .06, .075)):
+        q = (u - u0) / bredd; w = sida * v - np.interp(u, [-.5, -.42, -.2, .05, .30, .40], [.015, .085, .155, .125, .042, .03]); ben = np.maximum(ben, (np.abs(q - .4 * w / lang) < .5) * (w > -.012) * sstep(lang * (1 - .5 * (q + .5)), lang * (.9 - .5 * (q + .5)), w) * (.30 + .5 * (.5 + .5 * np.cos((q - .4 * w / lang) * 2 * math.pi * 9))))
+    kropp_ = np.where(inne(-.5, .42), sstep(1.25, .85, np.abs(v) / hojd), 0); return ben, np.maximum(gaussian_filter(ben, 1.2 * k.k), kropp_ * .55)
+@material('ur-fossil', (.80, .66), .070, .92, .06, .50, .3)
+def fossilfisk(k):      # en skiva kalksten som någon har klyvt: en fisk och ormbunkar som har legat där i 150 miljoner år
+    a = k.brus((48, 120), 5, 6) * 5; t = np.floor(a); f = a - t; steg = t + sstep(0, .07, f); kant = np.exp(-(f / .035) ** 2); h = 1.0 * steg + .28 * k.brus(1.6, 6, 2) + .5 * k.brus((10, 40), 7, 4); g = [((k.B * .60, k.H * .885), 118, -.12)] if k.hog else [((k.B * .885, k.H * .40), 92, -.30)]; ben = np.zeros_like(h); mork = np.zeros_like(h)
+    if k.stora: g = [((k.B * .60, k.H * .93), 170, -.12)] if k.hog else [((k.B * .24, k.H * .84), 150, -.10)]
+    for (cx, cy), l, v in g: b, m_ = fiskben(k, h, cx, cy, l, v); ben, mork = np.maximum(ben, b), np.maximum(mork, m_)
+    Q = [((k.B * -.04, k.H * .98), (k.B * .10, k.H * .74), (k.B * .02, k.H * .46)), ((k.B * 1.03, k.H * .72), (k.B * .90, k.H * .62), (k.B * .97, k.H * .45))] if k.hog else [((k.B * .44, k.H * 1.05), (k.B * .60, k.H * .90), (k.B * .74, k.H * 1.0)), ((k.B * .98, k.H * 1.06), (k.B * 1.0, k.H * .84), (k.B * .90, k.H * .72))]; bl = np.max([blad_i(k, q, 17, 4 + i) for i, q in enumerate(Q)], 0) * (.55 + .45 * k.brus(5, 41, 3))
+    dend = sstep(.60, .66, k.brus(2.2, 31, 3)) * kant * .8; F = skala(np.clip(.5 * k.brus((20, 60), 11, 5) + .5 * np.mod(t * .37, 1), 0, 1), '#cfae78', '#e2c795', '#f0dcb4'); F = mix(F, hexa('#8a5a2c'), (np.clip(mork * .52 + ben * .48, 0, .92))[..., None]); F = mix(F, hexa('#6d4a26'), (np.clip(bl * .62, 0, 1))[..., None]); F = mix(F, hexa('#5a3a1c'), dend[..., None]); F = F * (1 - .28 * kant)[..., None]
+    return farga(vitt(foto(k, h * (1 - .8 * np.clip(mork, 0, 1)) + 1.7 * gaussian_filter(ben, .3 * k.k) - .5 * bl, F, [((-.72, .55, .40), (1, .90, .72), 3.5, .03)], 'ur-uraldrig', .75), .35))
+def ben_i(k, h, cx, cy, l, v, r):      # ett ben: ett smalt skaft med två knölar i var ände. Ger höjden över marken
+    c, s_ = math.cos(v), math.sin(v); x, y = k.X - cx, k.Y - cy; u, w = x * c + y * s_, -x * s_ + y * c; w = w + .05 * l * np.sin((u / l + .5) * math.pi) - .03 * l; q = np.clip(np.abs(u) / (l / 2), 0, 1); rad = r * (.62 + .55 * q ** 3); z = np.where(np.abs(u) < l / 2, rad * np.sqrt(np.clip(1 - (w / rad) ** 2, 0, 1)), 0)
+    for a in (-1, 1):
+        for b in (-1, 1): d = np.hypot(u - a * l / 2, w - b * r * .62) / (r * .95); z = np.maximum(z, r * .98 * np.sqrt(np.clip(1 - d * d, 0, 1)))
+    return z
+@material('ur-benspok', (.29, .155), .074, .52, .05, .45, .3)
+def benspok(k):      # urtidens kyrkogård i månsken: ben som sticker upp ur den mörka jorden och lyser av sig själva
+    h = 4.5 * k.brus(26, 3, 5) + 1.3 * k.brus(4, 4, 4) + .6 * k.brus(1.6, 5, 2); rng = np.random.default_rng(5); z = np.zeros_like(h); sten = np.zeros_like(h)
+    for _ in range(round(70 * k.mer)): cx, cy, r = rng.uniform(0, k.B), rng.uniform(0, k.H), .8 + 3.2 * rng.random() ** 3; d = np.hypot((k.X - cx) * rng.uniform(.7, 1.), k.Y - cy) / r; sten = np.maximum(sten, r * .7 * np.sqrt(np.clip(1 - d * d, 0, 1)))
+    if k.hog: L = [(.80, .93, 74, -.35, 6.2), (.16, .80, 46, 1.15, 4.6), (.44, .985, 40, .22, 3.6), (.965, .66, 40, 1.35, 4.2), (.03, .56, 26, -.5, 3.2)]
+    else: L = [(.90, .27, 62, -.55, 5.8), (.63, .93, 58, .12, 4.8), (.965, .80, 44, 1.2, 4.4), (.40, .05, 40, -.10, 3.8), (.025, .90, 40, .7, 3.8)]
+    for cx, cy, l, v, r in L: z = np.maximum(z, ben_i(k, h, cx * k.B, cy * k.H, l * (1.2 if k.stora else 1), v, r * (1.2 if k.stora else 1)) - 1.1 * k.brus(9, int(l) + 7, 2))
+    ben = sstep(.0, .5, z); sprick = np.exp(-((k.brus((5, 5), 17, 4) - .5) / .03) ** 2); F = skala(np.clip(k.brus(12, 8, 4), 0, 1), '#1b2032', '#2b3246', '#424b60'); F = mix(F, hexa('#565f74'), (sstep(0, .4, sten) * .6)[..., None]); F = mix(F, skala(k.brus(8, 21, 3), '#a7bfe4', '#dfeaff'), ben[..., None]); F = F * (1 - .35 * sprick * ben)[..., None]
+    G = foto(k, np.maximum(h + sten, h.min() + np.where(z > .05, h * .35 + 3 + z * 1.25, 0)), F, [((-.62, .55, .46), (.62, .78, 1.), 3.0, .05)], 'ur-spoklik', .7, grov=.7, glans=.3); sken_ = gaussian_filter(ben, 9 * k.k) * .8 + gaussian_filter(ben, 3 * k.k) * .5; return farga(G + V(.05, .20, .42) * (sken_ * (1 - ben * .4))[..., None] * .8)
+@material('ur-meteor', (.28, .185), .078, .80, .05, .40, .25)
+def meteorjarn(k):      # järnet från rymden: när en meteorit slipas syns långa kristaller i kors, som inte går att göra på jorden. Kanten är bränd och glöder i sprickorna
+    x, y = k.vrid(60, 4, 5, 2); L = np.zeros_like(x); h = np.zeros_like(x)
+    for i, v in enumerate((.20, 1.27, 2.30)):      # tre riktningar: plattorna ligger som ett flätverk
+        u, w = x * math.cos(v) + y * math.sin(v), -x * math.sin(v) + y * math.cos(v); br = 5.2; nr = np.floor(w / br).astype(int); nr0 = nr - nr.min(); sl = np.random.default_rng(40 + i).random((nr0.max() + 1, 3))[nr0]; bit = np.floor((u + sl[..., 0] * 300) / (34 + 60 * sl[..., 1])).astype(int); s_ = np.random.default_rng(50 + i).random(4096)[(nr0 * 131 + (bit - bit.min()) * 17) % 4096]; e = np.minimum(w % br, br - w % br); pa = sstep(.30 + .10 * i, .27 + .10 * i, s_) if i else np.ones_like(x); ton_ = .25 + .6 * np.random.default_rng(60 + i).random(4096)[(nr0 * 71 + (bit - bit.min()) * 29) % 4096]; L = mix(L, ton_ * sstep(.1, .7, e) + .95 * np.exp(-(e / .38) ** 2) * .8, pa); h = mix(h, .35 * sstep(0, .9, e) + .25 * ton_, pa)
+    t = k.Y / k.H; ut = np.minimum(np.minimum(k.X, k.B - k.X), k.H - k.Y); br_ = sstep(16, 2, ut + 17 * (k.brus(24, 9, 5) - .5)) if not k.hog else sstep(17, 2, ut + 20 * (k.brus(26, 9, 5) - .5)); e, nr, c, _ = k.celler(11, 14, 1., *k.vrid(9, 2.4, 15, 3)); glo = np.exp(-(e / .75) ** 2) * br_; F = skala(np.clip(L, 0, 1), '#4c4a54', '#8a8792', '#d2ccd2'); F = mix(F, skala(k.brus(6, 16, 4), '#1a1112', '#3a2624'), br_[..., None]); h = mix(h, 2.2 + 1.6 * k.brus(5, 17, 4) + 1.4 * np.sqrt(np.clip(e / 4, 0, 1)), br_)
+    G = foto(k, h, F, [(SOL, (.92, .92, 1.), 2.6, .10), ((.7, -.4, .5), (1., .50, .34), .7, .3)], None, 1., grov=mix(.30 + .2 * L, .85, br_), metall=.75 * (1 - br_), glans=.5); varm = glo * (.35 + .9 * k.brus(20, 18, 3)); return farga(bland(G + np.stack([varm * 1.7, varm * .42, varm * .06], -1) + V(.50, .10, .02) * (gaussian_filter(glo, 4 * k.k) * .35)[..., None], .4, (.8, 1.8), (2, 7)))
+@material('ur-tyrann', (.27, .165), .062, 1.0, .05, .40, .3)
+def tyrannhud(k):      # tyrannens egen hud: tusentals små fjäll i mörkrött, några stora mitt i, och märken efter tre klor med guld under
+    x, y = k.vrid(34, 7, 5, 3); stort = sstep(.45, .75, k.brus(70, 4, 2)); e1, n1, c1, _ = k.celler(5.0, 6, .85, x, y); e2, n2, c2, m2 = k.celler(27, 7, 1.0, x, y); knol = sstep(7.2, 5.2, c2 + 2.2 * (k.brus(5, 8, 2) - .5)) * (k.var(n2, 9) > .35); kupol = np.sqrt(np.clip(1 - (c2 / 8.) ** 2, 0, 1)); h = .95 * np.sqrt(np.clip(e1 / 1.7, 0, 1)) * (.7 + .5 * k.var(n1, 3)); h = mix(h, 2.7 * kupol + .3 * k.brus(1.8, 10, 2), knol); h = h + 3.4 * k.brus(46, 11, 3); veck = np.exp(-((k.brus((80, 26), 12, 3, x, y) - .5) / .035) ** 2); h = h - 1.3 * veck * (1 - knol)
+    F = skala(np.clip(.55 * k.brus(30, 13, 4) + .25 * k.var(n1, 5) + .2, 0, 1), '#4a0c12', '#74181a', '#9a3328'); rand_ = sstep(.52, .66, k.brus((150, 24), 14, 3, x + .5 * y, y)); F = F * (1 - .38 * rand_)[..., None]; F = mix(F, hexa('#a5532f'), (knol * .34)[..., None]); gu = np.zeros_like(h); mitt = [(k.B * .74, k.H * .885, 62)] if k.hog else [(k.B * .875, k.H * .60, 62)]
+    for cx, cy, l in mitt:
+        l = l * (1.3 if k.stora else 1)
+        for i in (-1, 0, 1): u, w = (k.X - cx) * .42 + (k.Y - cy) * .91, -(k.X - cx) * .91 + (k.Y - cy) * .42; w = w - i * l * .23 + 5.5 * (u / l) ** 2 * 4 - 1.2 * (k.brus(7, 20 + i, 3) - .5) * 2; q = u / (l * (.5 - .07 * abs(i))); br = l * .052 * np.sqrt(np.clip(1 - q * q, 0, 1)) * (1 + .5 * q * -1) ; gu = np.maximum(gu, np.where(np.abs(q) < 1, sstep(br + .5, br - .7, np.abs(w)), 0))
+    kant = np.clip(gaussian_filter(gu, 1.1 * k.k) - gu, 0, 1); F = mix(F, hexa('#e8ac3a'), gu[..., None]); h = mix(h, h.mean() - 1.6 + .5 * k.brus(3, 30, 3), gu) + 1.5 * kant; return farga(foto(k, h, F, [(SOL, (1, .92, .80), 3.2, .05), ((.7, -.35, .5), (1, .50, .22), .8, .3)], 'ur-kunglig', .85, grov=mix(.44, .24, gu), metall=gu * .85, glans=.5, lack=.10))

@@ -11,6 +11,7 @@ const KORT = {
   amazonas: { x: 14676, y: 17495, a: 1.2, upp: -.015, h: 2.3, fov: 42, klocka: 9.5, t: 140, spegla: true, batar: [{ typ: 'am_bat3', fram: 19, sida: -4, v: -1.9, f: -1 }] },          // floden vid Flodbyn, med det gula trädet
   afrika: { x: 29854, y: 13450, a: -.36, upp: -.015, h: 2.2, fov: 36, klocka: 18.6, t: 500, spegla: true, batar: [{ typ: 'af_bat3', fram: 26, sida: -4.8, v: 1.2, f: 1 }] },              // Viktoriasjön med baobabträden och berget med snö på toppen
   korallhavet: { x: 15757, y: 14338, a: 1.1, upp: -.015, h: 2.6, fov: 42, klocka: 9.5, t: 300, spegla: true, batar: [{ typ: 'ko_bat3', fram: 24, sida: -5, v: 1.2, f: 1 }] },            // Clownrevet, med vulkanen långt borta
+  urtiden: { x: 6104, y: 24452, a: 3.2, upp: .01, h: 2.2, fov: 43, klocka: 9.5, tid: 1000, batar: [{ typ: 'ur_bat9', fram: 15, sida: 3.5, v: -1.9, f: -1 }] },            // Ormbunkssjön, där långhalsarna dricker. tid = dinosauriernas klocka (TWIST)
 };
 const VY = `
 window.__kort = {
@@ -18,8 +19,8 @@ window.__kort = {
     const b = B(); b.bat.v = 0; for (let i = 0; i < 4000 && !(varm === 3 && natur.film); i++) { forbered(b); if (i % 5 === 0) await new Promise(r => setTimeout(r)); } return { varm, film: !!film && film.igang, skarpa: natur.film };
   },
   // (x, y) i världsenheter, h = kamerans höjd i meter, a = åt vilket håll (som båtens riktning), upp = blicken uppåt i radianer, fov = grader i höjdled
-  async ta({ x, y, h = 2, a, upp = 0, fov = 40, B: W = 1280, H = 840, klocka = 13, t = 40, batar = [] }) {
-    const b = B(); DYGN.prova = klocka; b.bat.x = x; b.bat.y = y; b.bat.h = a; b.ritaNu(t * 1000 + Math.random()); ljusVid = ''; const O = window.Online; O.andra.clear(); uppdateraAndra(t); scene.traverse(o => { if (o.material === bojMat || o.userData.vanlig === bojMat) o.visible = false; });      // båtarna från förra bilden försvinner, och bojarna skymmer utsikten
+  async ta({ x, y, h = 2, a, upp = 0, fov = 40, B: W = 1280, H = 840, klocka = 13, t = 40, tid, batar = [] }) {
+    const b = B(); if (tid !== undefined) { TWIST.tid(0); TWIST.tid(tid - TWIST.klocka()); } DYGN.prova = klocka; b.bat.x = x; b.bat.y = y; b.bat.h = a; b.ritaNu(t * 1000 + Math.random()); ljusVid = ''; const O = window.Online; O.andra.clear(); uppdateraAndra(t); scene.traverse(o => { if (o.material === bojMat || o.userData.vanlig === bojMat) o.visible = false; });      // båtarna från förra bilden försvinner, och bojarna skymmer utsikten
     // en båt: { typ, fram, sida (meter från kameran), v = riktning räknat från kamerans, f = 1 eller -1 åt vilket håll gubben fiskar, 0 = han ror eller kör }
     batar.forEach(({ typ, fram, sida, v = Math.PI / 2, f = 1 }, i) => { const m = 1 / U, T = window.UTRUSTNING.hitta('bat', typ); if (!T) throw Error('Ingen båt heter ' + typ);
       O.andra.set('kort' + i, { id: 'kort' + i, typ: T, plats: { x: x + (Math.cos(a) * fram - Math.sin(a) * sida) * m, y: y + (Math.sin(a) * fram + Math.cos(a) * sida) * m, h: a + v }, v: 0, alfa: 1, fiske: { fas: f ? 'vantar' : 'ror', t: 1, rodd: .2 }, sida: { x: b.fiskPos ? b.fiskPos.x : -9, y: 0, r: (f || 1) * Math.PI / 2 } }); });

@@ -56,7 +56,7 @@ export const FORE = [${FORE.join(', ')}];      // xp och timmar från världarna
 }
 // listan över världarna, i samma ordning som i spelet
 {
-  const tecken = { norden: '', nordamerika: 'na_', amazonas: 'am_', afrika: 'af_', korallhavet: 'ko_' };
+  const tecken = { norden: '', nordamerika: 'na_', amazonas: 'am_', afrika: 'af_', korallhavet: 'ko_', urtiden: 'ur_' };
   fs.writeFileSync(new URL('../src/varldar/lista.js', import.meta.url), `// Skapad av verktyg/takt.mjs ur LISTA i ../prototyp/varld.js, ändra inte för hand. tecken = början på id för allt som hör till världen.
 export const LISTA = [
 ${LISTA.map(v => { if (!(v.id in tecken)) throw new Error('ny värld: skriv dess tecken i verktyg/takt.mjs och lägg till den i src/varldar.js'); return `  { id: '${v.id}', namn: '${v.namn}', tecken: '${tecken[v.id]}', klar: ${!!v.klar} },`; }).join('\n')}

@@ -219,6 +219,38 @@ elif VARLD == 'korallhavet':      # tärna på vattnet och efter båten, och fre
         vinge=dict(MASVINGE, arm=3.2, hand=4.3, svep=(34, -30), tjock=.15, bredd=.50, smal=.72, langd=([0, .3, .5, .75, 1], [1.9, 1.75, 1.6, 2.0, 2.9]), farg=lambda u, t, k, rad: skift((.17, .13, .10), .8 + .5 * t) if rad in (1, 2) and u < .5 else skift(FB, .75 + .5 * t)),
         extra=lambda F, h, r: F.klot(h - r * .12 + V(0, 0, -.34), (.50, .46, .36), (.72, .03, .02), r))
     ROR = {k: v for k, v in ROR.items() if k[0] == 'm'}; ROR['msitta'] = (88, 11, *ROR['msitta'][2:]); ROR['kflyga'] = (152, 21.7143, 0, lambda: [mas(vingslag(T * i / 16, 24, 26, 6), M=FREGATT) for i in range(16)]); ROR['kglida'] = (152, 21.7143, 0, lambda: [mas(dict(sl=9, sh=-7, flex=.05), roll=-r, M=FREGATT) for r in (0, 9, 18, 27, 36)])
+elif VARLD == 'urtiden':      # inga fåglar än: små flygödlor med lång svans efter båten, och jättarna som seglar högt upp. Vingen är en hud mellan ett långt finger och benen
+    MATT = dict(mas=13, k=22)
+    def flyghud(F, D, s, sl, sh, vik=0, flex=0, bak=0):      # samma mått som i vinge(): sl och sh = armens och fingrets lutning, bak = hur mycket den dras bakåt
+        ax = V(D['axel'][0], s * D['axel'][1], D['axel'][2]); az1, az2 = R(D['svep'][0] - bak * .4), R(D['svep'][1] - bak); d = lambda az, l: V(math.sin(az) * math.cos(R(l)), s * math.cos(az) * math.cos(R(l)), math.sin(R(l))); p1 = ax + d(az1, sl) * D['arm']; n, m, k = 34, 13, D['arm'] / (D['arm'] + D['hand'])
+        def ben(u): return ax + (p1 - ax) * (u / k) if u < k else p1 + d(az2, sh) * D['hand'] * (u - k) / (1 - k) + V(-1, 0, 0) * D['boj'] * ((u - k) / (1 - k)) ** 2
+        fot = V(*D['fot']) * (1, s, 1); P = []
+        for i in range(n):
+            u = i / (n - 1); a = ben(u); slut = ben(1.); e = mix(fot, slut, u ** .82); e = e + V(D['djup'] * math.sin(math.pi * min(1, u * 1.05)) ** 1.2, 0, 0) + V(0, 0, flex * D['hand'] * 1.4 * sstep(.2, 1, u) * (1 - u) * 2); P.append([a + (e - a) * v + V(0, 0, D['valv'] * math.sin(math.pi * v) * (1 - .7 * u)) for v in np.linspace(0, 1, m)])
+        F.rutnat(P, lambda i, j, p: D['farg'](i, j, p)); B_ = [ben(u) + V(.02, 0, .03) for u in np.linspace(0, .985, 22)]; F.ror(B_, [D['tjock'] * mix(1, .24, sstep(.1, 1, i / 21)) * (1.25 if abs(i / 21 - k) < .035 else 1) for i in range(22)], lambda i, j, p: D['arm_f'], platt=.9)
+        for a in (-24, 4, 30): r = d(az1 + R(62 + a), 4) ; F.ror([p1, p1 + r * D['klo'] * .6, p1 + r * D['klo'] + V(0, 0, -.05)], [D['tjock'] * .42, D['tjock'] * .34, .01], lambda i, j, p: D['arm_f'] if i < .6 else (.05, .045, .04))      # tre små fingrar med klor
+        F.ror([V(D['fot'][0] + D['lar'], s * .28, D['fot'][2] + .12), mix(V(D['fot'][0] + D['lar'], s * .28, .5), fot, .5) + V(0, s * .1, .06), fot], [D['tjock'] * .8, D['tjock'] * .55, D['tjock'] * .3], lambda i, j, p: D['arm_f'])
+    def flygodla(S, roll=0, **vingar):
+        F = Form(); F.kropp(S['kropp'], S['farg'], ludd=.03); [flyghud(F, S['vinge'], s, **vingar) for s in (1, -1)]; S['huvud'](F); S.get('svans', lambda F: 0)(F)
+        if roll: c, q = math.cos(R(roll)), math.sin(R(roll)); F.v = [(x, y * c - (z - .7) * q, y * q + (z - .7) * c + .7) for x, y, z in F.v]
+        return F
+    # den lilla (Rhamphorhynchus): brun päls, gulbrun hud med mörka tvärband, tänder i näbben och en ruter längst ut på svansen
+    PALS, HUD_, MORK = (.34, .19, .095), np.array((.66, .40, .20)), np.array((.20, .095, .050))
+    def lhud(u, v, p): b = max(0, math.sin(u * 27 + .8 * math.sin(v * 5))) ** 2 * sstep(.25, .8, v); k = 1 - .20 * abs(math.sin(u * 90 + v * 7)) * v; return tuple(mix(HUD_, MORK, .62 * b + .30 * sstep(.86, 1, v) + .18 * (v < .06)) * k * (.92 + .16 * _prick(p)))
+    def lhuvud(F): h = V(2.75, 0, 1.02); F.ror([V(1.5, 0, .82), V(2.15, 0, .98), h], [.44, .30, .34], lambda i, j, p: skift(PALS, .9 + .3 * _prick(p))); F.klot(h + V(.18, 0, .02), (.60, .37, .36), skift(PALS, 1.15)); F.ror([h + V(.5, 0, 0), h + V(1.15, 0, -.04), h + V(1.95, 0, .02)], [.25, .16, .03], lambda i, j, p: (.72, .50, .26) if i < .7 else (.10, .06, .04), platt=.9); [F.klot(h + V(.22, s * .31, .14), (.11, .07, .11), (.02, .015, .01)) for s in (1, -1)]; [F.ror([h + V(.75 + .22 * i, s * (.17 - .02 * i), -.04), h + V(.98 + .22 * i, s * (.34 - .03 * i), -.10)], [.045, .008], (.92, .88, .76)) for i in range(4) for s in (1, -1)]
+    def lsvans(F): F.ror([V(-1.6, 0, .55), V(-3.0, 0, .60), V(-5.6, 0, .62)], [.17, .09, .05], skift(PALS, .8)); q = [(-5.0, 0), (-5.75, .46), (-6.7, 0)]; P = [[V(mix(-4.95, -6.75, u), s * .46 * math.sin(math.pi * u ** 1.15) , .64) for s in (-1, -.5, 0, .5, 1)] for u in np.linspace(0, 1, 9)]; F.rutnat(P, lambda i, j, p: tuple(mix(np.array((.74, .22, .08)), MORK, abs(j - .5) * .9)))
+    LITEN = dict(kropp=[(-2.0, .1, .40, .62), (-1.4, .38, .18, .82), (-.4, .60, .0, 1.02), (.7, .68, -.05, 1.12), (1.5, .46, .15, 1.05), (1.9, .25, .4, .95)], farg=lambda i, j, p: skift(PALS, (.75 + .45 * _prick(p)) * (1.15 if p[2] > .9 else 1)), huvud=lhuvud, svans=lsvans,
+        vinge=dict(axel=(1.05, .45, .85), arm=1.9, hand=4.6, svep=(24, -12), boj=.9, fot=(-2.0, .62, .55), lar=.7, djup=1.05, valv=.22, tjock=.15, klo=.55, farg=lhud, arm_f=(.38, .21, .11)))
+    # jätten (Pteranodon): ljus päls, grå vingar med ljus framkant, lång näbb utan tänder och en stor röd kam bakåt
+    LJ, GRA_, MOR = (.74, .66, .54), np.array((.40, .345, .305)), np.array((.135, .110, .105))
+    def shud(u, v, p): k = 1 - .16 * abs(math.sin(u * 75 + v * 5)) * v; return tuple(mix(mix(np.array((.62, .52, .43)), GRA_, sstep(.0, .35, v)), MOR, .75 * sstep(.55, 1, v) * (.5 + .5 * u) + .55 * sstep(.75, 1, u)) * k * (.92 + .16 * _prick(p)))
+    def shuvud(F):
+        h = V(3.7, 0, 1.15); F.ror([V(1.6, 0, .85), V(2.6, 0, 1.05), h], [.52, .32, .38], lambda i, j, p: skift(LJ, .9 + .2 * _prick(p))); F.klot(h + V(.1, 0, .02), (.78, .42, .42), skift(LJ, 1.05)); F.ror([h + V(.55, 0, .02), h + V(1.7, 0, -.02), h + V(3.6, 0, -.02)], [.34, .21, .03], lambda i, j, p: (.90, .66, .26) if i < .55 else (.30, .17, .10), platt=.95)
+        F.ror([h + V(.35, 0, .30), h + V(-.9, 0, .62), h + V(-2.3, 0, .92), h + V(-3.0, 0, .98)], [.24, .27, .16, .02], lambda i, j, p: tuple(mix(np.array((.82, .16, .06)), np.array((.30, .05, .06)), sstep(.3, 1, i))), platt=1.7); [F.klot(h + V(.30, s * .36, .14), (.12, .07, .12), (.02, .015, .01)) for s in (1, -1)]
+    STOR = dict(kropp=[(-2.1, .1, .40, .62), (-1.5, .42, .15, .85), (-.4, .74, -.1, 1.10), (.8, .86, -.15, 1.25), (1.7, .56, .15, 1.15), (2.1, .3, .4, 1.0)], farg=lambda i, j, p: skift(LJ, (.72 + .34 * _prick(p)) * (1.1 if p[2] > .95 else 1)), huvud=shuvud, svans=lambda F: F.ror([V(-1.9, 0, .55), V(-2.6, 0, .55)], [.18, .03], skift(LJ, .8)),
+        vinge=dict(axel=(1.2, .55, .95), arm=3.0, hand=6.9, svep=(26, -15), boj=1.5, fot=(-2.5, .75, .55), lar=.9, djup=1.55, valv=.30, tjock=.20, klo=.62, farg=shud, arm_f=(.66, .55, .43)))
+    ROR = {'mflyga': (112, 16, 0, lambda: [flygodla(LITEN, **vingslag(T * i / 16, 28, 22, 6)) for i in range(16)]), 'mglida': (112, 16, 0, lambda: [flygodla(LITEN, sl=9, sh=-4, flex=.04, roll=-r) for r in (0, 9, 18, 27, 36)]),
+        'kflyga': (196, 23, 0, lambda: [flygodla(STOR, **vingslag(T * i / 16, 20, 20, 6)) for i in range(16)]), 'kglida': (196, 23, 0, lambda: [flygodla(STOR, sl=7, sh=-5, flex=.04, roll=-r) for r in (0, 9, 18, 27, 36)])}
 if VARLD in ('amazonas', 'afrika'): del ROR['msitta']      # aror och ibisar lägger sig inte på vattnet
 
 def rita(namn):

@@ -26,7 +26,10 @@ def main():
     ut = os.environ.get('FISKUT', f'/tmp/fiskljus/{varld}'); bild = os.path.join(ROT, 'prototyp', 'img', 'varldar', varld); alla = M.ARTER + M.SAGA
     if '--ark' in resten: return ark(alla, ut, vill)
     if '--bara-js' not in resten:      # spel.py kör det här skriptet en gång till med --bara-js när bilderna ligger på plats
-        for f in ('rita.py', 'spel.py'): subprocess.run([sys.executable, os.path.join(LJUS, f), varld, *vill], check=True)
+        tre = {p['id'] for p in alla if p.get('tre')}; malas = [i for i in vill if i not in tre]      # tre = byggs i 3D (fiskar/verktyg/djur3d) i stället för att målas
+        if malas or not vill: subprocess.run([sys.executable, os.path.join(LJUS, 'rita.py'), varld, *malas], check=True)
+        if tre and (not vill or vill & tre): subprocess.run([sys.executable, os.path.join(LJUS, '..', 'djur3d', 'rita.py'), varld, *(vill & tre)], check=True)
+        subprocess.run([sys.executable, os.path.join(LJUS, 'spel.py'), varld, *vill], check=True)
         return
     f = os.path.join(HAR, 'ogon.json'); ogon = json.load(open(f)) if os.path.exists(f) else {}
     # arter.js

@@ -43,6 +43,12 @@ window.Fiskbakgrund = (() => {
     'ko-tyfon': ['ko-stormfodd', '#89a4a9,#3e8381,#407479', ['blixt', regn]],
     'ko-neptun': ['ko-kunglig', '#9ee3ea,#78acd9,#ced1d1', [bubblor(9)]],
     'ko-val': ['ko-kolossal', '#91d0de,#4c8db9,#3c6f85', [bubblor(6)], [], 'djur'],
+    'ur-istid': ['ur-frusen', '#75a9cd,#6b5f55,#c9c6c3', [korn('ned', 14, '#fff', [4, 9], [5, 10])]],
+    'ur-fossil': ['ur-uraldrig', '#b69a70,#c5ac82,#a68b64', [korn('glim', 9, '#fff1cf', [3, 5], [3, 6])]],
+    'ur-benspok': ['ur-spoklik', '#6481ae,#668ac1,#203342', [korn('glim', 8, ['#bfe0ff', '#8fb8ff'], [3, 7], [3, 6]), 'dimma']],
+    'ur-meteor': ['ur-stormfodd', '#a16a4c,#af643d,#673323', ['meteor', korn('upp', 10, ['#ffc060', '#ff7a30'], [3, 7], [3, 6], [2, 98], [0, 104])]],
+    'ur-tyrann': ['ur-kunglig', '#a16430,#ce9649,#915625', [korn('upp', 12, ['#ffd27a', '#ff9a3c'], [3, 7], [3, 6], [2, 98], [0, 104])]],
+    'ur-langhals': ['ur-kolossal', '#c0a3b3,#d7be8c,#a07c63', [], [], 'djur'],
   };
   const visa = (S, del, mini) => typeof del !== 'string' ? del.html(mini) : mini ? '' : lager(S[0], del);      // i de små korten finns lagren redan i bilden
   const galax = (mapp, mini) => `<i class="bg-galax"><i style="background-image:url(${fil(mapp, mini ? 'galaxmini' : 'galax')})"></i></i>`, stor = (S, mini) => S[4] === 'galax' ? galax(S[0], mini) : lager(S[0], mini ? S[4] + 'mini' : S[4], `djur ${S[0]}`);
@@ -55,7 +61,7 @@ window.Fiskbakgrund = (() => {
   // hämtar bilderna i förväg: en fisk som är på väg upp (bat.js), och hela världens i lugn och ro efter starten
   const hamtade = {}, hamta1 = url => hamtade[url] || (hamtade[url] = new Promise(klar => { const b = new Image(); b.onload = b.onerror = () => klar(); b.src = url; }));
   // kortens yta (kortyta.css): en för varje ursprung, men inte för storlekarna. hog = akvariet, bred = hinken, stor = fångstkortet, lang = fångstkortet på en telefon som ligger ner
-  const UTAN_KORT = ['galaktisk', 'am-anakonda', 'af-elefant', 'ko-val'], kort = (klass, former = ['hog', 'bred', 'stor', 'lang']) => klass === 'vanlig' || SCENER[klass] && !UTAN_KORT.includes(klass) ? former.map(d => `img/kort/${klass}-${d}.webp`) : [];
+  const UTAN_KORT = ['galaktisk', 'am-anakonda', 'af-elefant', 'ko-val', 'ur-langhals'], kort = (klass, former = ['hog', 'bred', 'stor', 'lang']) => klass === 'vanlig' || SCENER[klass] && !UTAN_KORT.includes(klass) ? former.map(d => `img/kort/${klass}-${d}.webp`) : [];
   const yta = klass => kort(klass, ['stor', 'lang']).map((url, i) => `--${['stor', 'lang'][i]}:url(${url})`).join(';'), fangst = klass => kort(klass, [matchMedia('(orientation:landscape) and (max-height:680px)').matches ? 'lang' : 'stor']);
   const filer = klass => { const S = SCENER[klass]; return S ? ['bak', ...S[2].concat(S[3] || [], S[4] || []).filter(d => typeof d === 'string')].map(d => fil(S[0], d)) : []; };
   const lista = klass => kort(klass, ['hog', 'bred']), hamta = klasser => { const f = Promise.all(klasser.flatMap(k => [...filer(k), ...fangst(k)]).map(hamta1)); klasser.flatMap(lista).forEach(hamta1); return f; };      // korten i hinken behövs först senare, så ingen väntar på dem

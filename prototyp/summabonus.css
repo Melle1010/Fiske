@@ -46,10 +46,12 @@
 .su-n2 .su-b{background-position:2.3em 1.1em;animation-delay:-1.1s}
 .su-n3 .su-a{animation-duration:.8s;--su-mest:.55}
 @keyframes su-tindra{0%{opacity:.12}100%{opacity:var(--su-mest,1)}}
-.su-n1 .su-a,.su-n4 .su-a{inset:-10% auto -10% 0;width:260%;opacity:1;background:var(--su-farger);animation:su-flyter 3.4s linear infinite}
-.su-n1 .su-a{--su-farger:linear-gradient(112deg,#0b54dc,#1a9ef4 12%,#aef1ff 19%,#1fa8f6 25%,#0e5be2 36%,#3cc6f6 44%,#0b54dc 50%,#1a9ef4 62%,#aef1ff 69%,#1fa8f6 75%,#0e5be2 86%,#3cc6f6 94%,#0b54dc);animation-duration:2.6s}
+.su-n1 .su-a,.su-n4 .su-a{inset:-10% auto -10% 0;width:260%;opacity:1;background:var(--su-farger);animation:su-flyter 2.1s linear infinite}
+.su-n1 .su-a{--su-farger:linear-gradient(112deg,#0b54dc,#1a9ef4 12%,#aef1ff 19%,#1fa8f6 25%,#0e5be2 36%,#3cc6f6 44%,#0b54dc 50%,#1a9ef4 62%,#aef1ff 69%,#1fa8f6 75%,#0e5be2 86%,#3cc6f6 94%,#0b54dc);animation-duration:1.8s}
 .su-n4 .su-a{--su-farger:linear-gradient(112deg,#ff97d2,#fff2fa 5%,#ffc48a 11%,#fff08e 17%,#fdfff0 20%,#95f5c0 26%,#7fd9ff 33%,#f3fbff 37%,#ac98ff 44%,#ff97d2 50%,#fff2fa 55%,#ffc48a 61%,#fff08e 67%,#fdfff0 70%,#95f5c0 76%,#7fd9ff 83%,#f3fbff 87%,#ac98ff 94%,#ff97d2)}
 @keyframes su-flyter{to{transform:translateX(-50%)}}
+/* när den har landat bredvid ordet Värd skimrar den lugnare */
+.su-lapp.rb-klar .su-a,.su-lapp.rb-klar .su-b{animation-duration:4.5s}.su-n2.rb-klar .su-a,.su-n2.rb-klar .su-b,.su-n3.rb-klar .su-a{animation-duration:1.4s}.su-lapp.rb-klar{--su-takt:3s}
 /* skenet runt lappen medan den svävar. Det sitter på lappen och följer med den */
 .su-gloria{position:absolute;inset:-75% -34%;z-index:-1;background:radial-gradient(closest-side,var(--su-sken,transparent) 30%,transparent)}
 .su-vit{position:absolute;inset:0;z-index:-1;background:#fff;opacity:0;pointer-events:none}

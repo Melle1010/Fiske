@@ -60,7 +60,7 @@ function samla(forst, { sist, ofta }) {
 // ---------------- gåvorna ----------------
 // Hör gåvan till världen som spelaren är i? Servern skickar bara sådana, men spelaren kan just ha åkt, och en fisk eller sak med ett id från en annan värld finns
 // inte här. Då får den vänta: den ligger kvar på servern, och kommer igen när spelaren är där.
-const TECKEN = { nordamerika: 'na_', amazonas: 'am_', afrika: 'af_', korallhavet: 'ko_' }, dess = id => (Object.entries(TECKEN).find(([, t]) => id.startsWith(t)) || ['norden'])[0];
+const TECKEN = { nordamerika: 'na_', amazonas: 'am_', afrika: 'af_', korallhavet: 'ko_', urtiden: 'ur_' }, dess = id => (Object.entries(TECKEN).find(([, t]) => id.startsWith(t)) || ['norden'])[0];
 function harhemma(g) {
   if (g.varld) return g.varld === VARLDEN; const U = window.UPPLASNING;
   if (g.typ === 'omrade' || g.vad === 'omrade') return !U || U.lista.some(o => o.id === g.omrade);

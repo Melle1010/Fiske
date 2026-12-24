@@ -90,5 +90,61 @@
 "na_palsoringen": [
 0.887,
 0.436
+],
+"ur_ammonitdrottningen": [
+0.791,
+0.624
+],
+"ur_barnstensfisken": [
+0.848,
+0.513
+],
+"ur_fossilkungen": [
+0.849,
+0.51
+],
+"ur_liopleurodon": [
+0.805,
+0.229
+],
+"ur_magmaodlan": [
+0.76,
+0.307
+],
+"ur_mammutfisken": [
+0.677,
+0.482
+],
+"ur_meteorfisken": [
+0.889,
+0.508
+],
+"ur_mosasaurus": [
+0.813,
+0.363
+],
+"ur_ocepechelon": [
+0.81,
+0.374
+],
+"ur_spinosaurus": [
+0.843,
+0.476
+],
+"ur_stegofisken": [
+0.905,
+0.623
+],
+"ur_tidsalen": [
+0.92,
+0.565
+],
+"ur_trehornsfisken": [
+0.761,
+0.544
+],
+"ur_tyrannofisken": [
+0.773,
+0.369
 ]
 }

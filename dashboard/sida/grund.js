@@ -8,7 +8,7 @@ const KOPPLING = 'Cloudflare', FLODE = 'fiske-skotsel';
 // Varje värld har egna arter, saker, områden och bossar, och en egen karta (speldata.cjs och bygg.py). Id:n är olika överallt, utom varianternas och kustområdenas:
 // de är desamma men kan heta något annat i en annan värld. Läget från servern visar alltid en värld i taget, nuV(). En server från före världarna säger inget om dem
 // (lage.varldar saknas). Då finns bara Norden, och inget om världar syns på sidan.
-const W = SPEL.varldar, VARLDSID = Object.keys(W), TECKEN = { na_: 'nordamerika', am_: 'amazonas', af_: 'afrika', ko_: 'korallhavet' };
+const W = SPEL.varldar, VARLDSID = Object.keys(W), TECKEN = { na_: 'nordamerika', am_: 'amazonas', af_: 'afrika', ko_: 'korallhavet', ur_: 'urtiden' };
 const varldFor = id => TECKEN[String(id).slice(0, 3)] || 'norden', omrVarld = id => VARLDSID.find(v => W[v].omr.some(o => o[0] === id)) || 'norden', dV = d => d.varld || 'norden', iV = v => ' i ' + W[v].namn;
 let valdVarld = 'norden', visaAlla = false; try { visaAlla = localStorage.getItem('varldar') === 'alla'; } catch (e) {}      // världen som ska hämtas, och om Melvin vill se dem som inte är klara
 const nuV = () => lage && lage.varld || 'norden';

@@ -4,7 +4,7 @@
 import importlib, os, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 SCENER = {}
-for v in ('norden', 'nordamerika', 'amazonas', 'afrika', 'korallhavet'):
+for v in ('norden', 'nordamerika', 'amazonas', 'afrika', 'korallhavet', 'urtiden'):
     if os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), v + '.py')): SCENER.update(importlib.import_module(v).SCENER)
 if __name__ == '__main__':
     for n in [a for a in sys.argv[1:] if a in SCENER] or SCENER: t = time.time(); SCENER[n](); print(n, round(time.time() - t), 's', flush=True)

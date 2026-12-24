@@ -23,8 +23,9 @@
 // Sagofiskarna (saga.js) lånar kampen: då är nu.gast fisken, och eventets boss väntar i undan tills kortet är stängt.
 //
 // En sagofisk kan också vara boss på kartan (Melvin 2026-12-22): varje hel timme är chansen 1 %, och den finns bara i 10 minuter
-// (autoSaga). Då är nu.saga sant. Den har ingen nivå, orkar tre drag och är värd lika mycket som den på kroken. I live.json och
-// dashboarden är den en vanlig boss med sagofiskens id: { "typ": "boss", "boss": "drakgaddan", ... }. Utan omrade: en slumpad sjö.
+// (autoSaga). Då är nu.saga sant. Den har ingen nivå, orkar tre drag och är värd 15 % mer än den på kroken, som alla bossar
+// (BOSS_MER i app.js). I live.json och dashboarden är den en vanlig boss med sagofiskens id: { "typ": "boss", "boss": "drakgaddan", ... }.
+// Utan omrade: en slumpad sjö.
 (() => {
 const BOSSAR = {
   // langd = meter i 3D-vyn, tjock = kroppens bredd mot höjden. look = utseendet på fisken. Storlek, ursprung och värde slumpas (bossFisk i app.js)

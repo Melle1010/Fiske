@@ -343,10 +343,12 @@ function antalFiskar(spo, bete) {
 const vantetid = (spo, bete, plats) => (2.5 + Math.random() * 4.5) / ((hamta(SPON, spo, 'start').napp || 1) * (hamta(BETEN, bete, 'mask').napp || 1) * ((plats && plats.napp) || 1) * (window.LIVE ? window.LIVE.mer('napp') : 1));
 // ---------- vad en boss är värd (boss.js) ----------
 // Melvin 2026-12-22: värdet följer spelarens level, med mycket slump. I snitt mycket mer än en vanlig fisk, men inte så att bossar blir
-// bästa sättet att tjäna pengar. Snittet är ungefär åtta minuters fiske på samma level (balans/simulera.js räknar med samma siffror).
+// bästa sättet att tjäna pengar. Snittet är ungefär nio minuters fiske på samma level (balans/simulera.js räknar med samma siffror).
+// Melvin 2026-12-24: bossarna gav för lite, så allt som är boss på kartan är värt 15 % mer än förut (BOSS_MER), på alla levlar och nivåer.
 // Leveln är den man har nått i världen man är i (varldslevel i profil.js), annars vore en enda boss värd mer än all utrustning när man börjar om i en ny värld.
 const BOSS_SNITT = level => 400 + 40 * level + 6.5 * level * level;
 const PER_MINUT = level => BOSS_SNITT(level) / 16;      // ungefär så mycket fångar man fisk för på en minut på den leveln, från början till slut i ett nytt spel (simulerat). Fiskhandlarens vila räknas ut från det
+const BOSS_MER = 1.15;                         // läggs på sist, så att en sagofisk på kroken och fiskhandlarens vila (PER_MINUT) är som förut
 const BOSS_SPRIDNING = .8;                     // 0 = alltid snittet. 0,8 ger hälften av snittet eller mindre var tredje gång, och minst det dubbla var tionde
 const BOSS_TUR = slump => Math.max(.2, Math.min(6, Math.exp(BOSS_SPRIDNING * Math.sqrt(-2 * Math.log(1 - slump())) * Math.cos(2 * Math.PI * slump()) - BOSS_SPRIDNING ** 2 / 2)));   // 1 i snitt
 // etiketterna följer värdet: finare ju mer den är värd, och de finaste bara när man har tur (talet är den tur som krävs)
@@ -360,7 +362,7 @@ function bossFisk(b, id, niva) {
     if (BOSS_STORLEK[st] <= tur && BOSS_URSPRUNG[ur] <= tur && vanligt(st, ur) <= varde && vanligt(st, ur) > vanligt(storlek, orig)) { storlek = st; orig = ur; }
   const f = skapaFisk(b.art, storlek, b.look, orig);
   f.kg = SP[b.art].max * ST[storlek].m * (.9 + Math.random() * .2);
-  medPokaler(f, Math.max(varde, vanligt(storlek, orig) * (.75 + slump() * .5)) * (window.LIVE ? window.LIVE.mer('pris') : 1), 10);      // aldrig mindre värd än en vanlig fisk med samma etiketter brukar vara
+  medPokaler(f, Math.max(varde, vanligt(storlek, orig) * (.75 + slump() * .5)) * BOSS_MER * (window.LIVE ? window.LIVE.mer('pris') : 1), 10);      // aldrig mindre värd än en vanlig fisk med samma etiketter brukar vara
   f.boss = b.id; if (niva > 1) f.bossNiva = niva;      // saknas = nivå 1, eller fångad innan det fanns nivåer
   return f;
 }
@@ -369,7 +371,7 @@ function bossFisk(b, id, niva) {
 function sagoFisk(b, id) {
   const slump = window.Boss.slump('saga' + (id ? id + (S.profil && (S.profil.id || S.profil.start)) : S.sagaNu && S.sagaNu.fro)), f = skapaFisk(b.id, 'normal', 'vanlig', 'vanlig');
   f.kg = b.min + (b.max - b.min) * slump();
-  medPokaler(f, BOSS_SNITT(window.PROFIL ? window.PROFIL.varldslevel : 1) * window.Saga.VARDE * (.7 + .6 * slump()) * (window.LIVE ? window.LIVE.mer('pris') : 1), 10);
+  medPokaler(f, BOSS_SNITT(window.PROFIL ? window.PROFIL.varldslevel : 1) * window.Saga.VARDE * (id ? BOSS_MER : 1) * (.7 + .6 * slump()) * (window.LIVE ? window.LIVE.mer('pris') : 1), 10);
   return f;
 }
 const bossen = f => f.boss && window.Boss && window.Boss.BOSSAR[f.boss] || null;

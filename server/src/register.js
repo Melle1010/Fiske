@@ -24,7 +24,6 @@ export const EVENT = {
   lagtpris: 90, akvarietrott: 100, langsamlevel: 100, motvind: 80, dyrabatar: 500, dyraspon: 500, dyrabeten: 500, dyrakort: 500, alltdyrare: 500,
 };
 export const NEGATIVA = ['otur', 'vanligaarter', 'sammaarter', 'smafisk', 'graafiskar', 'trogt', 'snabbfisk', 'enfisk', 'grumligt', 'hajvarning', 'lagtpris', 'akvarietrott', 'langsamlevel', 'motvind', 'dyrabatar', 'dyraspon', 'dyrabeten', 'dyrakort', 'alltdyrare'];      // spel från före KAN 8 känner inte till dem
-export const ENSKILDA = ['autofiske'];      // går bara att ge till valda spelare, inte att starta för alla
 const NYA_EVENT = { regn: 13, sagofiske: 14, guldrush: 17, lyckopris: 17, autofiske: 19 };      // event som har kommit efter det
 // gåvor som äldre versioner av spelet inte förstår: de väntar tills spelet har laddat om (KAN i prototyp/gavor.js)
 const NYARE = { event: 2, avsluta: 2, nasta: 2, haj: 3, ta: 3, lamna: 3, ater: 5, satt: 5, xp: 5, rensa: 5, saga: 9, batsak: 10, nollstall: 11, aterta: 11, handlare: 15, biljett: 16 };

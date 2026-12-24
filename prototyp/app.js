@@ -229,6 +229,12 @@ function medPokaler(f, pris, jamn = 1) {
   const bonus = pokalbonus(), runt = x => Math.round(x / jamn) * jamn; f.pris = runt(pris * bonus); if (!(bonus > 1)) return;
   const utan = Math.max(1, runt(pris)); f.pris = Math.max(utan + 1, f.pris); if (window.Samlingar && window.Samlingar.bonusar) f.pokal = { utan, lista: window.Samlingar.bonusar() };
 }
+// Fisken från fiskhandlaren (byte.js), när f.pris är satt. Fiskarna han tog är redan värda mer för pokalerna, så det är hans fisk också: priset är detsamma, och här räknas
+// bara ut vad den är värd utan dem, så att de syns på kortet. Lades de på en gång till skulle fisken bli dyrare för varje byte, och då gick det att byta sig uppåt hur långt som helst
+function medPokalernaI(f) {
+  const bonus = pokalbonus(); if (!(bonus > 1) || !window.Samlingar || !window.Samlingar.bonusar) return;
+  const utan = Math.max(1, Math.min(f.pris - 1, Math.round(f.pris / bonus))); f.pris = Math.max(utan + 1, f.pris); f.pokal = { utan, lista: window.Samlingar.bonusar() };
+}
 function skapaFisk(spId, storlek, look, orig) {
   const sp = SP[spId];
   const r = Math.pow(Math.random(), 1.6);
@@ -435,14 +441,15 @@ async function fanga(f) {
   } finally { upptagen = false; ritaAllt(); }
 }
 
-// en fisk från fiskhandlaren (byte.js). Den ligger redan i hinken och är räknad i indexet, så kortet visar den bara. scen = animationen före kortet
+// en fisk från fiskhandlaren (byte.js). Den ligger redan i hinken och är räknad i indexet, så kortet visar den bara. scen = animationen före kortet,
+// bonusar = det som visas på värdet, f.pokal och de andra: de läggs på fisken först nu, för den är redan sparad (visaFangst tar bort dem igen)
 // f = null: han ville inte byta, och då finns det inget kort att visa
-async function bytt(f, nya, scen) {
+async function bytt(f, nya, scen, bonusar) {
   if (upptagen) return; upptagen = true;
   try {
     await scen(); if (!f) return;
     if (nya.art) await nyArt(f);
-    await visaFangst(f, niva(f), nya, true);
+    await visaFangst(Object.assign(f, bonusar), niva(f), nya, true);
     if (window.Samlingar) await window.Samlingar.fira();
   } finally { upptagen = false; ritaAllt(); }
 }
@@ -1205,7 +1212,7 @@ window.Fiske = {
   omradeVid: (x, y) => { if (!window.arterVid) return null; const o = window.omradeVid ? window.omradeVid(x, y) || {} : {}; return { id: o.id || null, varde: o.varde || 1, lista: window.arterVid(x, y) }; },
   // spö och bete köps i Butik-fliken (utrustning.js, butik.js); utan den: S.spo / S.bete
   utrustning: () => window.utrustning ? { spo: window.utrustning.spo().id, bete: window.utrustning.bete().id } : { spo: S.spo || 'start', bete: S.bete || 'mask' },
-  niva, SP, skapaFisk, registrera, bytt, PER_MINUT, tabeller: { ART_RAR, STORLEK, UTSEENDE, URSPRUNG },      // till fiskhandlaren (byte.js)
+  niva, SP, skapaFisk, registrera, bytt, medPokalernaI, PER_MINUT, tabeller: { ART_RAR, STORLEK, UTSEENDE, URSPRUNG },      // till fiskhandlaren (byte.js)
   visaFangst: f => fanga(f),                // visar fångstkortet (Behåll / Sälj); löser när kortet stängts
   get upptagen() { return upptagen; },
   get S() { return S; }, spara, ritaAllt, LJ,

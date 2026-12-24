@@ -8,7 +8,7 @@
 // tills de smälter ihop i ett sken. Ur skenet kommer en grön lapp med totalen, och den hoppar upp en procent för varje bonus, i bonusens färg. Sedan
 // slår den ner bredvid ordet Värd och lyfter priset det sista. Kanten på den har en färg från varje bonus.
 //
-//   ge(fiskar)   lägger på det extra när fiskarna är uppe, sist av bonusarna (bat.js). f.ihop = { utan } är priset utan det. Det är bara till
+//   ge(fiskar)   lägger på det extra när fiskarna är uppe, sist av bonusarna (bat.js, byte.js). f.ihop = { utan } är priset utan det. Det är bara till
 //                animationen: visaFangst tar bort det igen, så det sparas aldrig
 //   folj(el, f)  till raknaPris i app.js, sist i listan, när de andra bonusarna har lagt sina lappar (Regnbonus.lapp)
 //   PER          så mycket mer för varje bonus, som andel av priset utan bonusar. balans/simulera.js läser den

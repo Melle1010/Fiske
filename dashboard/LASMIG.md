@@ -34,8 +34,8 @@ när något görs om. Ljust och mörkt följer enheten eller det som är valt i 
 - **Karta:** alla som är inne, guld- och diamantplatser, kustområden och bossar (var de ligger, reservplatsen i Hemsjön och när nästa kommer). Tryck på en båt för att öppna den. Det finns bara en
   sorts karta (`karta()` i `sida/karta.js`), med samma rutor för vad som ska synas överallt: Översikt, Karta och varje spelares och botts sida.
   Under kartan finns alla platser just nu, och egna som man lägger ut och tar bort själv (förut en egen sida, Platser). Det man lägger ut hamnar vid den strand som är närmast där man trycker och där det får plats. Sorterna läses ur `prototyp/kuster.js`.
-- **Event:** 42 sorters liveevent för alla spelare, med styrka, tid, starttid och en ruta för om spelaren ska se eventet. Färdiga paket och egna sparade.
-  Den 43:e, autofiske, går bara att ge till valda spelare och finns därför inte här. Den ligger överst när man öppnar en spelare och trycker på Event (`ENSKILDA` i `sida/ord.js`).
+- **Event:** 43 sorters liveevent för alla spelare, med styrka, tid, starttid och en ruta för om spelaren ska se eventet. Färdiga paket och egna sparade.
+  Autofiske ligger överst. För alla är det förvalt i fem minuter (`alla` i `sida/ord.js`), som när det kommer av sig självt. Till en spelare är det en timme.
   19 av dem är negativa (mindre tur, långsammare napp, fler hajar, dyrare butik, motvind) och startas på samma sätt. De tar aldrig bort något som spelaren har.
   Överst ligger Regn (Melvin 2026-12-23): det börjar regna för alla eller för en spelare, 6 minuter om inget annat väljs, och då är fiskarna värda 20 % mer.
   Sedan Boss, där man väljer vilken, nivån (1 till 3) och i vilket område. Där finns också de tio sagofiskarna, som inte har någon nivå och

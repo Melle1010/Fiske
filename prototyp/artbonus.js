@@ -1,9 +1,9 @@
 // ================= NYA ARTER-BONUSEN: första gången man fångar en art är fisken värd mer =================
 // Melvin 2026-12-23: fångar man en art för första gången är fisken värd 5 % mer, och det ska synas med en snygg animation. Det gäller precis när kortet
 // säger "Ny i indexet!": vanliga fiskar, sagofiskar och bossar, i varje värld för sig. Är det två av samma nya art på kroken får den första bonusen.
-// En fisk från fiskhandlaren är inte fångad, så den får ingen.
+// En ny art från fiskhandlaren räknas också (Melvin 2026-12-24, byte.js).
 //
-//   ge(fiskar)     lägger på bonusen när fiskarna är uppe (bat.js), efter pokalerna men före de andra. f.forsta = priset utan den. Det är bara till
+//   ge(fiskar)     lägger på bonusen när fiskarna är uppe (bat.js) eller bytta (byte.js), efter pokalerna men före de andra. f.forsta = priset utan den. Det är bara till
 //                  animationen: visaFangst tar bort det igen, så det sparas aldrig
 //   folj(el, f)    animationen på fångstkortet: ett samlarkort far ut ur "Ny i indexet!" med frågetecknet från siluetten på baksidan. Det vänds, och där är
 //                  fisken. Fem stjärnor lyser upp runt kortet: fyra faller ner i priset, och den femte följer med när kortet slår ner. En procent var

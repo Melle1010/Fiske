@@ -1,4 +1,7 @@
-/* BEHÅLL OCH SÄLJ (valknappar.js): göms tills värdet på fångstkortet är klart och fälls sedan ner som två skyltar. De har sin plats hela tiden, så att kortet inte hoppar */
+/* BEHÅLL OCH SÄLJ (valknappar.js): göms tills värdet på fångstkortet är klart och fälls sedan ner som två skyltar. Så länge slutar kortet direkt under rutorna Vikt och Värd, utan ett tomt rum för dem */
+.vk-trang .knappar{display:none}
+.fangst.vk-trang{padding-bottom:6px}
+.fangst-skym .fangst{transition:none!important}      /* med mindre rörelse är alla övergångar ett ögonblick långa (style.css), och då mäts höjden innan den har ändrats */
 .vk-gomd .knapp{visibility:hidden}
 .vk-last .knapp{pointer-events:none}
 .vk-faller{transform-origin:50% 0;will-change:transform}

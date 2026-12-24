@@ -89,8 +89,9 @@ function folj(el, pris) {
   }
   function mat() {
     const r = kort.getBoundingClientRect(), y = lager.getBoundingClientRect(), t = TATT(), k = parseFloat(kort.style.scale) || 1;
-    // kortet kan vara mitt i sin inkomst-animation: räkna från dess plats i lagret i stället för från rutan på skärmen
-    const h = (kort.offsetHeight || r.height) * k, b = (kort.offsetWidth || r.width) * k;
+    // kortet kan vara mitt i sin inkomst-animation: räkna från dess plats i lagret i stället för från rutan på skärmen.
+    // Och det blir högre när Behåll och Sälj kommer (valknappar.js)
+    const h = (kort.offsetHeight || r.height) * k + (+kort.dataset.vaxer || 0), b = (kort.offsetWidth || r.width) * k;
     bredd = y.width; golv = y.height; const s = getComputedStyle(el), po = parseFloat(s.paddingTop) || 0, pn = parseFloat(s.paddingBottom) || 0;
     const mittY = po + (golv - po - pn) / 2;
     tak = { left: (bredd - b) / 2, right: (bredd + b) / 2, top: mittY - h / 2, bottom: mittY + h / 2, height: h };

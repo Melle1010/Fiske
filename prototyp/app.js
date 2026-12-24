@@ -612,9 +612,14 @@ async function visaFangst(f, n, nya, byte) {      // byte = fisken kommer från 
       mynten(knapp);
       el.remove(); ritaAllt(); res();
     };
-    // Ett tryck någon annanstans på skärmen spelar resten av uppräkningen fem gånger så fort (kortklocka.js), så att man ser vad fisken är värd och sedan
-    // kan välja. Det gäller först när kortet har landat, så trycket som drog upp fisken, eller som stängde kortet före, snabbar inte på något
-    el.addEventListener('click', e => { if (!valt && !e.target.closest('.knapp') && +el.querySelector('.vtal').dataset.varde < f.pris) KORTKLOCKA.snabba(el); });
+    // Ett tryck någon annanstans på skärmen spelar resten av uppräkningen 3,5 gånger så fort (kortklocka.js), och ett tryck till medan den går fort hoppar
+    // över det som är kvar, så att man ser vad fisken är värd och sedan kan välja. Det gäller först när kortet har landat, så trycket som drog upp fisken,
+    // eller som stängde kortet före, räknas inte
+    let snabbt = false;
+    el.addEventListener('click', e => {
+      if (valt || e.target.closest('.knapp') || +el.querySelector('.vtal').dataset.varde >= f.pris) return;
+      if (snabbt) { visaPris(true); visaVikt(true); } else { snabbt = true; KORTKLOCKA.snabba(el); }
+    });
   });
 }
 
@@ -659,13 +664,14 @@ function rakneverk(tal, fran, till, ms, mjuk = 2, text = kr(till)) {
   return visa;
 }
 // Räknar upp priset hopp för hopp. Pauserna mellan hoppen krymper exponentiellt, så det går fortare och fortare. Funktionen som kommer
-// tillbaka rusar till hela priset om en knapp trycks innan dess, och är klar när man har hunnit läsa det.
+// tillbaka rusar till hela priset om en knapp trycks innan dess, och är klar när man har hunnit läsa det. Med direkt = true (det andra trycket på
+// skärmen) är hela priset framme i samma ögonblick, och kortet ligger kvar.
 // vidFramme() anropas när hela priset syns: då kommer Behåll och Sälj fram (valknappar.js).
 // bonusar = det som gör fisken mer värd, i tur och ordning (pokalbonus.js, artbonus.js, platsbonus.js, lycka.js, regnbonus.js, summabonus.js). Hoppen går till vad den hade varit värd utan
 // dem, och sedan lyfter bonusarna priset resten av vägen. En bonus är { grund, antal, droppe(i), klar() }:
 //   grund      priset innan just den här bonusen      antal      hur många steg den lyfter priset i
 //   droppe(i)  ett löfte som är klart när steg i slår ner. Det första anropet startar animationen
-//   klar()     man har tryckt på en knapp eller vill ha mindre rörelse: visa hela bonusen direkt
+//   klar()     man har hoppat över resten, tryckt på en knapp eller vill ha mindre rörelse: visa hela bonusen direkt
 //   del(i)     (får saknas) hur stor del av bonusen som är framme efter steg i, annars lika stora steg
 //   ms(i)      (får saknas) hur länge siffrorna rullar i steg i
 // Allt går efter kortets klocka (kortklocka.js), som går fortare när man trycker på skärmen. Bonusarna har en rad om den först i sina filer.
@@ -687,6 +693,7 @@ function raknaPris(tal, pris, bonusar = [], vidFramme = () => {}) {
   const topp = Math.max(1, Math.min(ryms / 1.14, 1 + Math.min(1.3, Math.max(.08, Math.log10(Math.max(1, pris) / 40) * .38)))), studs = Math.max(0, Math.min(.14, ryms / topp - 1));
   const toppUtan = stegen ? 1 + (topp - 1) * .6 : topp;                // siffran sparar lite till bonusarna
   const spela = (ms, fn) => anim(ms, k => { if (!av && tal.isConnected) fn(k); });
+  const krymp = k => { const u = Math.max(0, (k - .3) / .7); skala(1 + (topp * (1 + studs * (1 - k) ** 3) - 1) * (1 - u * u * (3 - 2 * u))); };      // hela priset står stort en stund och går sedan tillbaka
   const rulla = (fran, till, ms, s0, s1, mjuk, studsa = 0) => {
     const visa = rakneverk(tal, fran, till, ms, mjuk);
     return spela(ms, k => {
@@ -719,7 +726,7 @@ function raknaPris(tal, pris, bonusar = [], vidFramme = () => {}) {
     }
     if (av) return;
     KORTKLOCKA.vanlig(); vidFramme();                               // hela priset är framme: det sista går i vanlig fart, så att man hinner läsa det, och knapparna kommer fram
-    await spela(750, k => { const u = Math.max(0, (k - .3) / .7); skala(1 + (topp * (1 + studs * (1 - k) ** 3) - 1) * (1 - u * u * (3 - 2 * u))); });
+    await spela(750, krymp);
     tal.style.transform = '';
   })().catch(e => { vidFramme(); throw e; });                       // går något fel ska man ändå kunna välja
   function landa(i, klart) {
@@ -730,9 +737,15 @@ function raknaPris(tal, pris, bonusar = [], vidFramme = () => {}) {
     for (const x of [ruta.left, ruta.right]) burst(x, ruta.top + ruta.height / 2, klart ? 4 + sist * 2 : 3 + i, { farger: ['#f7c948', '#fff1a8', '#e5a910', '#ffffff'], form: klart ? 'stjarna' : 'gnista', fart: klart ? 7 + sist : 5 + i, g: .06, st: klart ? 8 : 6, liv: klart ? 70 : 35 });
     if (klart && sist >= 3) skaka(1);
   }
-  return async () => {
+  return async direkt => {
     const nu = +tal.dataset.varde, s0 = +(tal.style.transform.match(/[\d.]+/) || [1])[0]; av = true; KORTKLOCKA.vanlig();
+    if (direkt) { rakneverk(tal, pris, pris, 0); vidFramme(true); }
     for (const b of bonusar) b.klar();
+    if (direkt) {
+      if (sist) landa(sist, true);
+      await anim(90, k => skala(s0 + (topp * (1 + studs) - s0) * k)); await anim(750, krymp);
+      tal.style.transform = ''; return;
+    }
     if (nu < pris) {
       const visa = rakneverk(tal, nu, pris, 320);
       await anim(lugn ? 1 : 320, k => { visa(k); skala(s0 + (topp - s0) * k); });
@@ -744,16 +757,16 @@ function raknaPris(tal, pris, bonusar = [], vidFramme = () => {}) {
 }
 
 // Räknar upp vikten bredvid priset: rakt från noll till hela vikten, utan hopp. Tyst, för priset tickar samtidigt. Den är alltid klar
-// senast när priset är det. Funktionen som kommer tillbaka rusar till hela vikten när man trycker på en knapp.
+// senast när priset är det. Funktionen som kommer tillbaka rusar till hela vikten när man trycker på en knapp, eller visar den direkt (direkt = true).
 function raknaVikt(tal, kg, ms) {
   const { anim } = KORTKLOCKA, text = vikt(kg), hela = +text.replace(/\D/g, ''), lugn = reducera.matches;
   let av = false;
   tal.setAttribute('role', 'img'); tal.setAttribute('aria-label', text);
   const visa = rakneverk(tal, 0, hela, ms, 2.4, text);
   anim(lugn ? 1 : ms, k => { if (!av) visa(lugn ? 1 : k); });
-  return async () => {
+  return async direkt => {
     const nu = +tal.dataset.varde; av = true;
-    if (nu < hela) await anim(lugn ? 1 : 320, rakneverk(tal, nu, hela, 320, 2, text));
+    if (nu < hela && !direkt) await anim(lugn ? 1 : 320, rakneverk(tal, nu, hela, 320, 2, text));
     rakneverk(tal, hela, hela, 0, 2, text);
   };
 }

@@ -220,7 +220,7 @@ function spela(utskrift) {
     const nBete = U.BETEN.find(b => !S.beten.has(b.id)); if (nBete) val.push({ pris: nBete.pris * rea(hand, 'betesrea'), namn: nBete.namn, gor: () => S.beten.add(nBete.id) });   // låst: bara nästa bete
     for (const o of OMR) if (o.arter && !S.omr.has(o.id) && S.omr.has(o.fran) && S.arter.size >= o.arter && (!o.bat || U.BATAR.indexOf(S.bat) >= U.BATAR.findIndex(b => b.id === o.bat)))
       val.push({ pris: o.kr * rea(hand, 'kortrea'), namn: 'Fiskekort ' + o.namn, gor: () => S.omr.add(o.id) });
-    if (!val.length && !OMR.some(o => o.arter && !S.omr.has(o.id))) { S.klart ??= S.t; if (S.t >= VIDARE * 3600 && (!VARLD || S.arter.size >= ARTER.length || S.t > 900 * 3600)) break; }
+    if (!val.length && !OMR.some(o => o.arter && !S.omr.has(o.id))) { S.klart ??= S.t; if (S.t >= VIDARE * 3600 && (!VARLD || process.env.BARAKOP || S.arter.size >= ARTER.length || S.t > 900 * 3600)) break; }
     val.sort((a, b) => a.pris - b.pris);
     if (val.length && S.kr >= val[0].pris) { S.kr -= val[0].pris; val[0].gor(); kopt(val[0].namn); continue; }
     if (BYTE && S.hink.length) {

@@ -3,7 +3,7 @@
 //   node balans/trappa.mjs amazonas            räknar och visar
 //   node balans/trappa.mjs amazonas skriv      skriver också in dem i varldar/stege.json, utrustning.js, batar.js och karta.js (fiskekorten)
 // SPELARE=12 VARV=4 går att ändra. TIMMAR = när allt ska vara köpt, MEST = längsta tiden mellan två köp på slutet.
-import fs from 'node:fs'; import vm from 'node:vm'; import { execFileSync } from 'node:child_process';
+import fs from 'node:fs'; import vm from 'node:vm'; import { execFile, execFileSync } from 'node:child_process';
 const MAL = { nordamerika: [45, 3], amazonas: [65, 3.4], afrika: [90, 3.7], korallhavet: [130, 4], urtiden: [190, 4.3] }, PREFIX = { nordamerika: 'na_', amazonas: 'am_', afrika: 'af_', korallhavet: 'ko_', urtiden: 'ur_' };
 const rot = new URL('..', import.meta.url).pathname, varld = process.argv[2], skriv = process.argv[3] === 'skriv', N = +process.env.SPELARE || 10, VARV = +process.env.VARV || 4; if (!MAL[varld]) throw Error('Skriv en värld: ' + Object.keys(MAL).join(', '));
 const [TIMMAR, MEST] = [+process.env.TIMMAR || MAL[varld][0], +process.env.MEST || MAL[varld][1]], P = f => fs.readFileSync(`${rot}prototyp/varldar/${varld}/${f}.js`, 'utf8');
@@ -15,8 +15,10 @@ const n = alla.length, G0 = .11, snitt = TIMMAR / n, bojd = Math.max(.6, (MEST -
 let ordning = null, forra = null;
 for (let v = 1; v <= VARV; v++) {
   fs.writeFileSync(tmp + '.json', JSON.stringify(pris));
-  const ut = execFileSync('node', [rot + 'balans/simulera.js', String(N)], { env: { ...process.env, VARLD: varld, PRISER: tmp + '.json', FIL: tmp + '-ut.json' }, maxBuffer: 1e9 }).toString(); console.log(`varv ${v}: ` + ut.split('\n').filter(r => r.startsWith(varld) || r.startsWith('  första')).join('\n        '));
-  const R = JSON.parse(fs.readFileSync(tmp + '-ut.json')).map(r => Object.fromEntries(r.kop.map(([h, namn]) => [namn, h])));
+// några processer samtidigt (SAMTIDIGT=3): i en stor värld tar varje spelare en minut
+  const D_ = Math.min(N, +process.env.SAMTIDIGT || 3), ut = await Promise.all(Array.from({ length: D_ }, (_, i) => new Promise((klar, fel) => execFile('node', [rot + 'balans/simulera.js', String(Math.floor((N + i) / D_))], { env: { ...process.env, BARAKOP: '1', VARLD: varld, PRISER: tmp + '.json', FIL: `${tmp}-ut${i}.json` }, maxBuffer: 1e9 }, (e, o) => e ? fel(e) : klar(o)))));
+  console.log(`varv ${v}: ` + ut[0].split('\n').filter(r => r.startsWith(varld) || r.startsWith('  första')).join('\n        '));
+  const R = ut.flatMap((_, i) => JSON.parse(fs.readFileSync(`${tmp}-ut${i}.json`))).map(r => Object.fromEntries(r.kop.map(([h, namn]) => [namn, h])));
   const nar = Object.fromEntries(alla.map(x => [x.id, med(R.map(r => r[x.namn] ?? 999))])); forra = nar; ordning = [...alla].sort((a, b) => nar[a.id] - nar[b.id]); if (v === VARV) break;
   // allt man har betalat fram till tiden t, utjämnat (viktad linje i log-log), så att slumpen i några få spelare inte syns i priserna
   const Tid = ordning.map(x => nar[x.id]), Sum = []; ordning.reduce((s, x, i) => Sum[i] = s + pris[x.id], 0);

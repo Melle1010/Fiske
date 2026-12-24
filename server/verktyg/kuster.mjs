@@ -55,19 +55,21 @@ const NAR = OMR.map((_, o) => nabart(o)), leta = ({ antal, langd, isar: minst, p
   const nar = NAR[o]; let kand = letaStrander(langd, .9, .72);
   // trångt mellan öarna i en annan värld: kortare sträckor, och lite mindre öppet utanför
   if (!HEMMA) for (const [k, bat, oppet] of [[.75, .88, .66], [.6, .85, .55]]) if (kand.length < antal[o] * 3) kand = kand.concat(letaStrander(langd.map(l => l * k), bat, oppet));
+  // ett träsk med bara smala vatten (Kolträsket i Urtiden): ännu kortare, och ännu mindre öppet
+  if (!HEMMA && kand.length < 10) kand = kand.concat(letaStrander(langd.map(l => l * .58), .8, .3));
   function letaStrander(langd, bat, oppet) { const kand = [];
   for (const k of kurvor) for (let i = 0; i < k.p.length; i += prova) {
     const n = Math.round((langd[0] + slump() * (langd[1] - langd[0])) / STEG), N = k.p.length; if (n + 2 * EXTRA + 4 > N || (!k.sluten && (i < EXTRA || i + n + EXTRA >= N))) continue;
-    const p = Array.from({ length: n + 1 }, (_, j) => k.p[(i + j) % N]); let ok = 0, fel = false, ryms = 0;
+    const p = Array.from({ length: n + 1 }, (_, j) => k.p[(i + j) % N]); let ok = 0, fel = false, ryms = 0, ute = 0;
     for (let j = 0; j <= n && !fel; j++) {
       const a = p[Math.max(0, j - 1)], b = p[Math.min(n, j + 1)], l = avst(a, b), nx = (b[1] - a[1]) / l, ny = -(b[0] - a[0]) / l, [x, y] = p[j];
       const q = d => [x + nx * d, y + ny * d];
       if (omrade(...q(60)) !== o || omrade(...q(BRED)) !== o || SPARRAR.some(m => tillLinje(m, p[j]) < FRITT_FRAN_SPARR)) fel = true;      // inte vid en gräns eller en spärr
       const lagen = [180, 240, 300, 360].filter(d => fritt(...q(d)) >= KANT && nar(...q(d))); if (lagen.length >= 2) ok++;   // båten får plats
       ryms += Math.max(0, Math.min(1, (strand(...q(BRED * .8)) - 200) / 200));                                             // öppet vatten utanför, inte en smal vik
-      if (Math.min(x, y, bredd - x, hojd - y) < 1500) fel = true;
+      ute += fritt(...q(300)) > 0; if (Math.min(x, y, bredd - x, hojd - y) < 1500) fel = true;
     }
-    if (fel || ok < (n + 1) * bat || ryms < (n + 1) * oppet) continue;
+    if (fel || ok < (n + 1) * bat || ryms < (n + 1) * oppet || ute < (n + 1) * .66) continue;      // ute: kusttest.mjs vill ha vatten utanför på mer än .6
     kand.push({ p: Array.from({ length: n + 1 + 2 * EXTRA }, (_, j) => k.p[(i + j - EXTRA + N) % N]), mitt: p[n >> 1] });
   }
   return kand; }

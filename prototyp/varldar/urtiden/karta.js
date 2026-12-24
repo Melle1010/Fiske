@@ -3,6 +3,7 @@
 VARLD.lagg('urtiden', {
 // Hur ovanliga arterna är (de som saknas är som i Norden, karta.js), och skyddet mot otur: efter så här många kast utan en ny art stiger chansen för de som fattas, och så många kast till för varje gång den blir en gång större (otur i app.js)
 vikt: { m: .05, l: .025 }, torka: [590, 5],
+svara: 'ur_strepsodus ur_amphicotylus ur_axelrodichthys ur_holoptychius ur_gyrodus ur_onchopristis ur_priscosturion ur_peytoia ur_fadenia ur_macrospondylus ur_atopodentatus ur_gorgonichthys ur_ptychodus ur_hastalis ur_rhinconichthys ur_orthacanthus ur_egertonodus ur_calamopleurus ur_eusthenopteron ur_hypsocormus ur_bawitius ur_axestemys ur_astraspis ur_akmonistion ur_stenopterygius ur_placodus ur_onychodus ur_platecarpus ur_dorudon ur_ocepechelon',
 omraden: [
   { nr: 1, id: 'ormbunkssjon', varde: 1, nyans: '#1f5a4c', namn: 'Ormbunkssjön', vatten: 'söt', kuster: 2,
     beskrivning: 'En varm sjö bland jättelika ormbunkar. Här börjar man, 150 miljoner år tillbaka i tiden.' },

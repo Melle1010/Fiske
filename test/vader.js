@@ -12,9 +12,9 @@ for (let d = 20600; d < 20600 + DAGAR; d++) {
   }
   natter += n;
 }
-// Melvin 2026-12-23: regn ungefär 15 % av tiden, även på natten, i skurar på ungefär sex minuter
+// Melvin 2026-12-23: regn ungefär 15 % av tiden, även på natten, i skurar på ungefär sex minuter. 2026-12-24: 25 % vanligare, alltså 18,75 %
 const andel = (regn[0] + regn[1]) / (tid[0] + tid[1]), snitt = skurar.reduce((a, b) => a + b, 0) / skurar.length;
-assert(Math.abs(andel - .15) < .01, `regn ${andel} av tiden`); assert(Math.abs(regn[0] / tid[0] - regn[1] / tid[1]) < .015, 'lika mycket på natten som på dagen'); assert(Math.abs(snitt - 6) < .2, `en skur är ${snitt} minuter`);
+assert(Math.abs(andel - .1875) < .01, `regn ${andel} av tiden`); assert(Math.abs(regn[0] / tid[0] - regn[1] / tid[1]) < .015, 'lika mycket på natten som på dagen'); assert(Math.abs(snitt - 6) < .2, `en skur är ${snitt} minuter`);
 assert(skurar.every(x => x > 4.4 && x < 7.6)); assert(Math.abs(natter / DAGAR - V.NORRNATTER) < .03, `norrsken ${natter / DAGAR} av nätterna`); assert(hopp < .25, 'regnet kommer och går mjukt');
 // samma väder fast telefonens klocka går några minuter fel, när servern har sagt vad den är
 const riktig = Date.now, svar = fel => { Date.now = () => T + fel; D.synka(T); Date.now = () => T + fel + 6000; T += 6000; const s = [V.regn, V.norr]; T -= 6000; return s; }; let T = 0, provade = 0;

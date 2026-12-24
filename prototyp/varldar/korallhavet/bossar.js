@@ -12,5 +12,5 @@ VARLD.lagg('korallhavet', {
     skeppsvraket: ['ko_drakfisk', '#4c2616'], yttrerevet: ['ko_enhorning', '#1d8f7a'], hajpasset: ['ko_hammarhaj', '#5a6672'], storabarriaren: ['ko_buffelpapegoj', '#e6b422'],
     blahalet: ['ko_blixtfisk', '#123c8c'], oppnahavet: ['ko_segelfisk', '#2aa6e0'], djuphavsbranten: ['ko_huggorm', '#5b2e91'], djuphavsgraven: ['ko_djupmarulk', '#14141f'],
   },
-  vader: { regn: .75, skur: [4, 7] },      // andelen halvtimmar med en skur, och hur många minuter den är (vader.js)
+  vader: { regn: .75, skur: [4, 7] },      // andelen pass på 24 minuter med en skur, och hur många minuter den är (vader.js)
 });

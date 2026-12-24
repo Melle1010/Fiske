@@ -11,5 +11,5 @@ VARLD.lagg('amazonas', {
     skogen: ['am_tambaqui', '#4a2410'], vitafloden: ['am_rodstjart', '#ddd3bd'], pirayasjon: ['am_rodpiraya', '#c62a1c'], forsarna: ['am_payara', '#38a9d0'],
     andersjon: ['am_gulkarachi', '#6a55b8'], flodmotet: ['am_zebramal', '#1f3a5a'], deltat: ['am_robalo', '#7c9a3a'], atlantkusten: ['am_flamkejsare', '#0e7f8c']
   },
-  vader: { regn: .92, skur: [6, 9] }      // andelen halvtimmar med en skur, och hur många minuter den är (vader.js)
+  vader: { regn: .92, skur: [6, 9] }      // andelen pass på 24 minuter med en skur, och hur många minuter den är (vader.js)
 });

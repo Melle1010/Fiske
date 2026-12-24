@@ -28,7 +28,7 @@ const spel = (o = {}) => ({ pengar: 41250, hink: [], idx: {}, kombo: {}, ljud: f
   const FILER = ['', '-skrov', '-farg', '-yta', '-norm'].map(x => x + '.webp').concat('-hojd.png');
   async function varldarna() {
     const kod = 'guld/rand/sverige/gadda,pokal-hemsjon,rekord/slinga,vatten,fyr,livboj,mas/'; let t = null; const { allaStilar } = await import('../server/src/bottstil.js'), { VARLDAR } = await import('../server/src/varldar.js'), bottar = Object.fromEntries(Object.values(VARLDAR).map(v => [v.id, allaStilar(v)]));
-    for (const [varld, bat, andras] of [['nordamerika', 'na_bat6', ['na_bat1', 'na_bat4']], ['amazonas', 'am_bat4', ['am_bat3', 'am_bat7']], ['afrika', 'af_bat3', ['af_bat8', 'af_bat5']], ['korallhavet', 'ko_bat3', ['ko_bat1', 'ko_bat9']]]) {
+    for (const [varld, bat, andras] of [['nordamerika', 'na_bat6', ['na_bat1', 'na_bat4']], ['amazonas', 'am_bat4', ['am_bat3', 'am_bat7']], ['afrika', 'af_bat3', ['af_bat8', 'af_bat5']], ['korallhavet', 'ko_bat3', ['ko_bat1', 'ko_bat9']], ['urtiden', 'ur_bat3', ['ur_bat1', 'ur_bat10']]]) {
       if (t) await t.till(varld); else t = await oppna(spel({ batstil: { farg: 'guld', monster: 'rand', flagga: 'sverige', trofeer: ['gadda', 'pokal-hemsjon', 'rekord'], prylar: ['slinga', 'vatten', 'fyr', 'livboj', 'mas'] } }), varld);
       const { s, tills } = t; assert.strictEqual(await s.evaluate(() => BATSTIL.kod), kod, `${varld}: utseendet följer med mellan världarna`);
       // varje båt: bilderna finns, och formen är inte mycket bredare än mahognybåten (kollisionen på kartan är densamma för alla) och aldrig längre än bilden

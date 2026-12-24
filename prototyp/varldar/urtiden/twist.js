@@ -87,6 +87,16 @@ function rita(ctx, namn, i, x, y, r, k, a, spegel) {      // en bild ur arket: d
 function skugga(ctx, namn, i, x, y, r, k, a, spegel) { if (a < .01) return; const A = ARK[namn], [w, h, dx, dy, vx, vy] = A.b[i], s = k / A.px; ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); ctx.rotate(r); ctx.scale(s, spegel ? -s : s); ctx.drawImage(mork, vx * SK, vy * SK, w * SK, h * SK, dx, dy, w, h); ctx.restore(); }
 const duk = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d')); return c; };
 let ringen = null, dis = null, fiskar = null, moln = null, glod = null, sten = null, svans = null;
+// dinosauriernas hud, gråskala runt mitten: runda fjäll i olika storlek med mörka fåror emellan. Bilden går ihop i kanterna
+function hudbild() {
+  const n = 256, m = 13, c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d'), I = x.createImageData(n, n), P = Array.from({ length: m * m }, (_, i) => [(i % m + .15 + .7 * slump(i, 61)) / m, (floor(i / m) + .15 + .7 * slump(i, 62)) / m, slump(i, 63)]);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const u = i / n, v = j / n, a = floor(u * m), b = floor(v * m); let d1 = 9, d2 = 9, s = 0;
+    for (let q = -1; q <= 1; q++) for (let r = -1; r <= 1; r++) { const p = P[mod(b + q, m) * m + mod(a + r, m)]; let dx = abs(u - p[0]), dy = abs(v - p[1]); dx = min(dx, 1 - dx); dy = min(dy, 1 - dy); const d = hypot(dx, dy) * m; if (d < d1) { d2 = d1; d1 = d; s = p[2]; } else if (d < d2) d2 = d; }
+    const g = 255 * (.18 + .42 * sstep(.02, .30, d2 - d1) + .10 * (1 - d1) + .20 * (s - .5)), k = (j * n + i) * 4; I.data[k] = I.data[k + 1] = I.data[k + 2] = g; I.data[k + 3] = 255;
+  }
+  x.putImageData(I, 0, 0); return c;
+}
 function smabilder() {
   ringen = duk(96, 96, x => { const g = x.createRadialGradient(48, 48, 0, 48, 48, 48); for (const [k, f] of [[0, '6,48,58,0'], [.44, '6,48,58,0'], [.54, '232,248,245,.38'], [.63, '6,48,58,.30'], [.74, '6,48,58,.12'], [.86, '240,251,250,.95'], [.93, '240,251,250,.35'], [1, '240,251,250,0']]) g.addColorStop(k, `rgba(${f})`); x.fillStyle = g; x.fillRect(0, 0, 96, 96); });
   dis = duk(64, 64, x => { const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); for (let k = 0; k <= 8; k++) g.addColorStop(k / 8, `rgba(255,255,255,${(.8 * (1 - sstep(0, 1, k / 8))).toFixed(3)})`); x.fillStyle = g; x.fillRect(0, 0, 64, 64); });
@@ -185,13 +195,20 @@ const TWIST = window.TWIST = {
   // i 3D-vyn: dinosaurierna går på stranden där de går på kartan, glöden och ångan syns framför båten, och nya meteorer faller från himlen
   bygg3D(THREE, w) {
     const { scene, speglad, plaska, tona, U } = w, grupp = new THREE.Group(); scene.add(grupp); if (!ringen) smabilder(); const FORMER = {}, V = Math.exp;
+    // huden: fjäll och rynkor ur en liten bild, som läggs på från tre håll efter var på kroppen punkten är, så att den följer med när den går
+    const LJUSHET = { langhals: [2.3, 2.2, 1.95], rex: [2.35, 2.05, 1.75], trehorning: [1.6, 1.5, 1.34], plattodla: [2.15, 2.05, 1.8], hornkam: [1.7, 1.62, 1.45] }; let hud = null;
+    const hudpa = mat => { if (!hud) { hud = new THREE.CanvasTexture(hudbild()); hud.wrapS = hud.wrapT = THREE.RepeatWrapping; hud.anisotropy = 4; } mat.onBeforeCompile = s => {
+      s.uniforms.uHud = { value: hud }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vHudP, vHudN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvHudP = position; vHudN = normal;');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uHud; varying vec3 vHudP, vHudN;\nfloat hudVid(vec3 p, vec3 w) { return dot(w, vec3(texture2D(uHud, p.zy).g, texture2D(uHud, p.xz + .37).g, texture2D(uHud, p.xy + .71).g)); }')
+        .replace('#include <color_fragment>', '#include <color_fragment>\nvec3 hw = pow(abs(normalize(vHudN)) + .001, vec3(4.)); hw /= hw.x + hw.y + hw.z; float hl = 1. - .8 * smoothstep(.52, .78, min(vColor.r, vColor.g)); diffuseColor.rgb *= mix(vec3(1.), vec3((.52 + .96 * hudVid(vHudP * .9, hw)) * (.84 + .32 * hudVid(vHudP * .11 + .5, hw))), hl);'); };
+      return mat; };
     function hamta(sort) {      // en fil per sort, när en flock är i närheten
       if (FORMER[sort]) return FORMER[sort]; const F = FORMER[sort] = { mesh: [], klar: false };
-      fetch(window.VARLD.bild(`twist/${sort}.bin`)).then(r => r.ok ? r.arrayBuffer() : null).then(d => {
+      F.hamtas = fetch(window.VARLD.bild(`twist/${sort}.bin`)).then(r => r.ok ? r.arrayBuffer() : null).then(d => {
         if (!d) return; const m = new Uint32Array(d, 0, 1)[0], { n, i, former } = JSON.parse(new TextDecoder().decode(new Uint8Array(d, 4, m))), jamn = x => x + 3 & ~3, start = 4 + m + former * jamn(n * 6);      // punkterna i filen är x framåt, y åt vänster och z upp
         const P = k => { const q = new Int16Array(d, 4 + m + k * jamn(n * 6), n * 3), ut = new Float32Array(n * 3); for (let j = 0; j < n * 3; j += 3) { ut[j] = q[j] / 2000; ut[j + 1] = q[j + 2] / 2000; ut[j + 2] = -q[j + 1] / 2000; } return new THREE.BufferAttribute(ut, 3); };
         const g = new THREE.BufferGeometry(), f = new Uint8Array(d, start, n * 3), c = new Float32Array(n * 3); for (let j = 0; j < c.length; j++) c[j] = (f[j] / 255) ** 1.55; g.setAttribute('position', P(0)); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(d, start + jamn(n * 3), i), 1)); g.computeVertexNormals(); g.morphAttributes.position = Array.from({ length: former - 1 }, (_, k) => P(k + 1)); g.computeBoundingSphere(); g.boundingSphere.radius *= 1.3;
-        const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, color: new THREE.Color(1.45, 1.38, 1.25) }); for (let k = 0; k < 4; k++) { const o = speglad(new THREE.Mesh(g, mat)); o.visible = false; grupp.add(o); F.mesh.push(o); } F.klar = true;
+        const mat = hudpa(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, color: new THREE.Color(...LJUSHET[sort]) })); for (let k = 0; k < 4; k++) { const o = speglad(new THREE.Mesh(g, mat)); o.visible = false; grupp.add(o); F.mesh.push(o); } F.klar = true;
       }).catch(() => { delete FORMER[sort]; }); return F;
     }
     const plan = (n, m) => Array.from({ length: n }, () => { const o = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), m()); o.visible = false; grupp.add(o); return { o, t: 99, lang: 1 }; }), text = c => new THREE.CanvasTexture(c), ljus = map => () => new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, opacity: 0, blending: THREE.AdditiveBlending, fog: false }), gT = text(glod), dT = text(dis), rT = text(ringen), sT = text(svans);
@@ -200,7 +217,7 @@ const TWIST = window.TWIST = {
     const ringa = (x, z, r, a, lang = 2.2) => { const q = ringar.find(q => q.t > q.lang); if (q) Object.assign(q, { t: 0, x, z, r, a, lang }); }, puffa = (x, z, v, k, lang = 2.6) => { const q = puffar.find(q => q.t > q.lang); if (q) Object.assign(q, { t: 0, x, z, v, k, lang }); };
     const fiskTex = text(duk(72, 30, x => x.drawImage(fiskar, 0, 0, 72, 30, 0, 0, 72, 30))), SKUGGOR = 18, sk = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, .42).rotateX(-PI / 2), tona(new THREE.MeshBasicMaterial({ map: fiskTex, transparent: true, depthWrite: false, opacity: .5 })), SKUGGOR); sk.renderOrder = 1; sk.frustumCulled = false; sk.visible = false; grupp.add(sk); const Mx = new THREE.Matrix4(), Q = new THREE.Quaternion(), P0 = new THREE.Vector3(), S0 = new THREE.Vector3(), UPP = new THREE.Vector3(0, 1, 0), A3 = new THREE.Vector3(), B3 = new THREE.Vector3(), C3 = new THREE.Vector3();
     let dju = 0, nastaPuff = 0, nastaRing = 0, slog = '';
-    return { FORMER, sk, eld, uppdatera(t, { p, stod, fas }) {
+    return { FORMER, sk, eld, klar: () => Promise.all(Object.values(FORMER).map(F => F.hamtas)), uppdatera(t, { p, stod, fas }) {
       const b = window.__bat, inne = p > .3 && !!stod; grupp.visible = inne; if (!inne) { dju = 0; return; } stega(t, b); const ca = cos(stod.a), sa = sin(stod.a), natt = morker(), pl = b.fiske.plats, bx = stod.x / U, by = stod.y / U;
       // dinosaurierna
       let sn = 0; for (const s in FORMER) FORMER[s].n = 0;

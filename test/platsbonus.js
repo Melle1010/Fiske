@@ -192,7 +192,7 @@ const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')
   }
 
   async function varldar() {     // alla sorters vatten har egna färger i alla världar, och texten på lappen går att läsa
-    await Promise.all(['', 'nordamerika', 'amazonas', 'afrika', 'korallhavet'].map(async varld => {
+    await Promise.all(['', 'nordamerika', 'amazonas', 'afrika', 'korallhavet', 'urtiden'].map(async varld => {
       const s = await oppna({}, { varld }), r = await s.evaluate(() => [...Object.keys(Kuster.SORTER), 'guld', 'diamant'].map(sort => {
         const e = document.createElement('i'); e.className = 'plats-' + sort; document.body.append(e); const c = getComputedStyle(e), v = k => c.getPropertyValue(k).trim(), ut = [sort, ...['--kf', '--km', '--kt', '--kg', '--ks', '--kb'].map(v)];
         const lapp = document.createElement('span'); lapp.className = 'pt-lapp plats-' + sort + (Platsbonus.svag(e) ? ' pt-mork' : ''); lapp.innerHTML = '<span class="rb-plats"></span>'; document.body.append(lapp);

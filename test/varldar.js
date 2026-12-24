@@ -6,8 +6,8 @@
 // En fil som börjar med "// PLATSHÅLLARE" är inte klar än och hoppas över, men bara så länge världen har klar: false i varld.js.
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
 const rot = path.join(__dirname, '..', 'prototyp'), las = f => fs.readFileSync(path.join(rot, f), 'utf8'), finns = f => fs.existsSync(path.join(rot, f));
-const FILER = ['arter', 'karta', 'kustdata', 'utrustning', 'spon', 'batar', 'varianter', 'bossar', 'naturatlas', 'natur', 'faglar'], PREFIX = { nordamerika: 'na_', amazonas: 'am_', afrika: 'af_', korallhavet: 'ko_' };
-const ANTAL = { nordamerika: { omr: 10, spon: 12, beten: 12, batar: 6 }, amazonas: { omr: 12, spon: 13, beten: 13, batar: 7 }, afrika: { omr: 14, spon: 14, beten: 14, batar: 8 }, korallhavet: { omr: 16, spon: 16, beten: 16, batar: 9 } };
+const FILER = ['arter', 'karta', 'kustdata', 'utrustning', 'spon', 'batar', 'varianter', 'bossar', 'naturatlas', 'natur', 'faglar'], PREFIX = { nordamerika: 'na_', amazonas: 'am_', afrika: 'af_', korallhavet: 'ko_', urtiden: 'ur_' };
+const ANTAL = { nordamerika: { omr: 10, spon: 12, beten: 12, batar: 6 }, amazonas: { omr: 12, spon: 13, beten: 13, batar: 7 }, afrika: { omr: 14, spon: 14, beten: 14, batar: 8 }, korallhavet: { omr: 16, spon: 16, beten: 16, batar: 9 }, urtiden: { omr: 17, spon: 17, beten: 17, batar: 10 } };
 const val = process.argv[2] || 'allt', bara = process.argv[3];
 
 function starta(filer, varld) {      // kör spelets datafiler utan webbläsare, i Norden eller i en annan värld
@@ -49,7 +49,7 @@ function data() {
         F(o.nr === i + 1 && o.namn && o.vatten && o.beskrivning && /^#[0-9a-f]{6}$/.test(o.nyans) && o.varde >= 1 && o.kuster >= 1, `området ${o.id} saknar något`);
         if (i) { const l = o.lasUpp || {}; F(OM.slice(0, i).includes(l.fran) && l.arter > 0 && l.kr > 0 && o.passage, `området ${o.id}: lasUpp`); if (l.bat && har('batar')) F(D.batar.some(b => b.id === l.bat), `${o.id}: båten ${l.bat} finns inte`); }
       });
-      F(D.start && D.bryggor.length === 2 && D.bryggor.filter(b => b.sista).length === (id === 'korallhavet' ? 0 : 1), 'start eller bryggor'); for (const b of ['karta.png', 'terrang.png', 'vatten.png', 'nyans.png', 'omraden.png']) bild(eget + b);
+      F(D.start && D.bryggor.length === 2 && D.bryggor.filter(b => b.sista).length === (id === 'urtiden' ? 0 : 1), 'start eller bryggor'); for (const b of ['karta.png', 'terrang.png', 'vatten.png', 'nyans.png', 'omraden.png']) bild(eget + b);
     }
     if (har('kustdata')) for (const o of OM) { F((D.kustdata[o] || []).length >= 1, `${o} har inga stränder i kustdata`); F((D.gulddata[o] || []).length >= 1, `${o} har inga i gulddata`); F((D.bossplatser[o] || '').split(' ').length >= 5, `${o} har för få bossplatser`); }
     for (const [fil, typ] of [['utrustning', 'spon'], ['utrustning', 'beten'], ['batar', 'batar']]) if (har(fil)) {

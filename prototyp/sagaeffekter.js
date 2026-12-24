@@ -109,6 +109,17 @@ const TEMA = {
   askhajen: { farger: [[.8, .92, 1], [.55, .55, 1], [1, 1, 1]], form: STJARNA, natt: [.2, .22, .36], kant: [.5, .62, 1], g: 5, ljud: 'blixt' },
   sjokungen: { farger: [[1, .85, .32], [1, .96, .66], [.4, .86, 1]], form: BUBBLA, natt: [.3, .4, .58], kant: [1, .8, .3], g: 3, ljud: 'klang' },
   storsjoodjuret: { farger: [[.75, .95, .9], [.5, .82, .78], [1, 1, 1]], form: BUBBLA, natt: [.3, .4, .42], kant: [.4, .85, .76], g: 3, ljud: 'dimma' },
+  // Urtidens tio: egna färger i entrén (varldar/urtiden). De andra världarnas får Sjökungens guld
+  ur_tyrannofisken: { farger: [[1, .5, .2], [1, .82, .4], [.8, .24, .1]], form: PRICK, natt: [.4, .24, .18], kant: [1, .42, .14], g: 2.4, ljud: 'eld' },
+  ur_trehornsfisken: { farger: [[.62, .9, .4], [1, .86, .42], [.9, 1, .7]], form: BLAD, natt: [.28, .4, .26], kant: [.72, .95, .36], g: .8, klar: .7, ljud: 'klang' },
+  ur_stegofisken: { farger: [[1, .66, .28], [.5, .85, .5], [1, .9, .5]], form: BLAD, natt: [.34, .38, .24], kant: [1, .68, .26], g: .8, klar: .7, ljud: 'klang' },
+  ur_mammutfisken: { farger: [[1, 1, 1], [.72, .9, 1], [.9, .8, .68]], form: FLINGA, natt: [.36, .46, .62], kant: [.66, .88, 1], g: 1.2, klar: .5, ljud: 'is' },
+  ur_barnstensfisken: { farger: [[1, .7, .16], [1, .88, .45], [.95, .48, .06]], form: BUBBLA, natt: [.42, .3, .16], kant: [1, .68, .14], g: 1.4, ljud: 'klang' },
+  ur_fossilkungen: { farger: [[.95, .88, .7], [.6, .9, 1], [.8, .7, .5]], form: PRICK, natt: [.36, .34, .32], kant: [.6, .9, 1], g: 2.6, klar: .4, ljud: 'dimma' },
+  ur_ammonitdrottningen: { farger: [[1, .55, .85], [.45, 1, .85], [.65, .6, 1], [1, .85, .45]], form: BUBBLA, natt: [.36, .32, .56], kant: [.55, .95, 1], g: -.4, ljud: 'klang' },
+  ur_magmaodlan: { farger: [[1, .42, .06], [1, .8, .3], [.7, .12, .03]], form: LAGA, natt: [.36, .15, .11], kant: [1, .3, .04], g: -.9, ljud: 'eld' },
+  ur_tidsalen: { farger: [[.4, 1, .85], [.7, .65, 1], [1, .95, .7]], form: RUNA, natt: [.16, .24, .4], kant: [.35, 1, .85], g: -.5, ljud: 'dimma' },
+  ur_meteorfisken: { farger: [[1, .5, .12], [1, .9, .55], [.62, .4, 1]], form: STJARNA, natt: [.2, .12, .26], kant: [1, .46, .1], g: 2, ljud: 'blixt' },
 };
 const duk = (b, h, rita) => { const c = document.createElement('canvas'); c.width = b; c.height = h; const x = c.getContext('2d'); x.translate(b / 2, h / 2); rita(x, b, h); return c; };
 const rund = (x, r, stopp) => { const g = x.createRadialGradient(0, 0, 0, 0, 0, r); stopp.forEach(([p, f]) => g.addColorStop(p, f)); x.fillStyle = g; x.beginPath(); x.arc(0, 0, r, 0, 7); x.fill(); };

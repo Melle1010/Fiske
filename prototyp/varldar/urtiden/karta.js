@@ -58,7 +58,7 @@ omraden: [
 ],
 start: { x: 8600, y: 22600 },
 // (x, y) = där bryggan möter land, v = åt vilket håll den går ut
-bryggor: [{ x: 5210, y: 21700, v: .08 }],
+bryggor: [{ x: 5210, y: 21700, v: .08 }, { x: 51700, y: 9000, v: 0 }],
 // Bara utseende (karta/LASMIG.md): kratern på den stora vulkanen i Vulkanhavet
 vulkan: { x: 46200, y: 8600, r: 620 },
 });

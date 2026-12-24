@@ -22,7 +22,7 @@ const RITAS_OM = 1 << 12 | 1 << 13;      // Chromes koder för en animation som 
   const flik = (s, v) => s.evaluate(v => document.querySelector(`#flikar [data-v=${v}]`).click(), v), vanta = (s, ms) => s.waitForTimeout(ms);
   // en hink med varje utseende, ursprung och storlek
   const fyll = s => s.evaluate(() => { const t = Fiske.tabeller, L = [], sp = ARTER.filter(a => !a.saga); for (const [g, tab] of [['look', t.UTSEENDE], ['orig', t.URSPRUNG], ['storlek', t.STORLEK]]) for (const x of tab) L.push({ [g]: x.id }); SPEL.S.hink = L.map((v, i) => ({ uid: 1000 + i, sp: sp[i % sp.length].id, storlek: 'normal', look: 'vanlig', orig: 'vanlig', kg: 2, pris: 9000 - i, t: 1, ...v })); SPEL.ritaAllt(); return L.length; });
-  for (const varld of ['norden', 'nordamerika', 'amazonas', 'afrika', 'korallhavet']) {
+  for (const varld of ['norden', 'nordamerika', 'amazonas', 'afrika', 'korallhavet', 'urtiden']) {
     const s = await oppna(varld); await flik(s, 'butik'); const antal = await fyll(s);
     // hela listan på en gång, så att alla kort syns
     const dyra = await ritasOm(s, async () => { await s.setViewportSize({ width: 1500, height: 2400 }); await flik(s, 'hinken'); await vanta(s, 900); });

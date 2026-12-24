@@ -97,6 +97,21 @@ const VARLDARNA = {
   bottko13: 'vit/blixt/fiske/gadda,pokal-storsjon,pokal-skargarden/blommor,fika,hav',
   bottko14: 'himmel/inget/norge/pokal-fjallsjon,pokal-langsjon,/lykta,stralk,blommor,hav,mas',
   bottko15: 'guld/lagor/ingen/,,pokal-havet/burk,krafta,livboj,mas,ankare',
+  bottur1: 'turkos/dubbel/fiske/pokal-hemsjon,,haj/lykta,blommor,livboj',
+  bottur2: 'gron/fjall/pirat/stor,,pokal-havet/burk,stralk,mas,ankare',
+  bottur3: 'original/vagor/danmark/pokal-langsjon,,/fotogen,krafta,fika',
+  bottur4: 'marin/rutor/sverige/gadda,pokal-myrtjarnen,/lanternor,vatten,hav',
+  bottur5: 'rosa/blixt/ingen/pokal-storsjon,,pokal-skargarden/lykta,slinga,blommor',
+  bottur6: 'svart/lagor/regnbage/haj,stor,pokal-havet/burk,fyr,stralk,ankare',
+  bottur7: 'gul/rand/finland/pokal-fjallsjon,,/krafta,livboj,mas',
+  bottur8: 'rod/hajgap/pirat/pokal-havet,haj,rekord/lykta,stralk,hav,ankare/gadda',
+  bottur9: 'himmel/inget/fiske/pokal-skogstjarnen,pokal-langsjon,/fotogen,vatten,fika',
+  bottur10: 'parlemor/vagor/norge/pokal-skargarden,,pokal-myrtjarnen/burk,lanternor,blommor,livboj',
+  bottur11: 'orange/rutor/skane/pokal-hemsjon,gadda,/krafta,slinga,mas',
+  bottur12: 'silver/dubbel/sverige/pokal-fjallsjon,,stor/fotogen,stralk,livboj,ankare',
+  bottur13: 'lila/blixt/skane/rekord,,/burk,vatten,hav/abborre',
+  bottur14: 'vit/fjall/pirat/pokal-storsjon,haj,/lykta,fyr,blommor,mas',
+  bottur15: 'guld/hajgap/norge/pokal-myrtjarnen,pokal-havet,pokal-fjallsjon/lanternor,fika,livboj,hav',
 };
 // efter ungefär så här många timmar har en spelare låst upp saken (BATSAK=180 node balans/simulera.js 12), och när båtarna köps (BATAR i bottar.js).
 // Med den första båten räknas det som har hunnit låsas upp en bit in. Den som har en båt från en annan värld (med _ i id) har låst upp allt i Norden

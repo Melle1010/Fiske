@@ -4,7 +4,7 @@
 //   node test/sparvarldar.js [frö]      (några sekunder)
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
 const kod = fs.readFileSync(path.join(__dirname, '..', 'prototyp', 'sparning.js'), 'utf8'), NYCKEL = 'fiske-prototyp-v1', SPEL = 200, STEG = 60;
-const TECKEN = { norden: '', nordamerika: 'na_', amazonas: 'am_', afrika: 'af_', korallhavet: 'ko_' }, V = Object.keys(TECKEN);
+const TECKEN = { norden: '', nordamerika: 'na_', amazonas: 'am_', afrika: 'af_', korallhavet: 'ko_', urtiden: 'ur_' }, V = Object.keys(TECKEN);
 let fro = +process.argv[2] || 1;
 const slump = () => (fro = (fro * 1103515245 + 12345) % 2147483648) / 2147483648, heltal = n => Math.floor(slump() * n), ren = x => x === undefined ? undefined : JSON.parse(JSON.stringify(x));
 const FALT = ['pengar', 'hink', 'idx', 'utr', 'pokaler', 'omraden', 'akv', 'torka', 'saga', 'handlare'], TOMT = { pengar: 0, hink: [], idx: {} };

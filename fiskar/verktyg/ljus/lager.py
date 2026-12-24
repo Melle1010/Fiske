@@ -235,7 +235,7 @@ class Instrument:
         def vav(b, g, stralar, q, kontur=None):
             ut = g(b, stralar, dict(q, stral='none'), kontur); d = re.findall(r'\bd="([^"]+)"', ut)[-1]; B, Mi, S = zip(*stralar); K = plan(d, 12); f = lapp_av(d, B, S, 12); q0 = [tuple((1 - t) ** 2 * B[i][k] + 2 * t * (1 - t) * Mi[i][k] + t * t * S[i][k] for k in (0, 1)) for i in (0,) for t in np.linspace(0, 1, 14)]; q1 = [tuple((1 - t) ** 2 * B[-1][k] + 2 * t * (1 - t) * Mi[-1][k] + t * t * S[-1][k] for k in (0, 1)) for t in np.linspace(0, 1, 14)]
             f['ovan'], f['ned'] = np.array(q0), np.array(q1); f['mitt'] = np.array(stralar, float); nt = q.get('taggar', 0) or 0; nt = round(nt * len(S)) if nt <= 1 else int(nt)
-            return M(b, 'fena', ut, form=f, taggar=nt, sida={'fena': 'back', 'stjart': 'stjart', 'sida': 'brost'}.get(q.get('slag'), 'brost'), stral=q.get('stral'), slat=(q.get('stral') or '').replace(' ', '') in ('none', 'rgba(0,0,0,0)') or q.get('sw', 1) == 0, haj=q.get('typ') == 'haj')
+            return M(b, 'fena', ut, form=f, taggar=nt, sida={'fena': 'back', 'stjart': 'stjart', 'sida': 'brost'}.get(q.get('slag'), 'brost'), stral=q.get('stral'), slat=(q.get('stral') or '').replace(' ', '') in ('none', 'rgba(0,0,0,0)') or q.get('sw', 1) == 0, haj=q.get('typ') == 'haj' and not q.get('benig'))
         def gall(b, g):
             g(b); F, p = b.F, b.p; tg = p.get('gall', .2); b.galle = {}
             if tg: djup = abs(F.yb(tg) - F.yt(tg)) if isinstance(F, m.Rak) else 2 * F.hmax; bow = p.get('gallbage', .16) * djup / F.L; b.galle = dict(kant=np.array([F.pos(tg - .008 + bow * max(0, math.sin(math.pi * (v + .9) / 1.86)) ** .8, v) for v in np.linspace(-.86, .94, 30)]), t=tg, rod=p.get('gallfarg', '#d0704a'), styrka=p.get('gallstyrka', 1), slat=not p.get('forlock', 1))
@@ -258,6 +258,8 @@ class Instrument:
             if 'slits' in fria: n, t0, dt, v0, v1 = e.__closure__[fria.index('slits')].cell_contents; b.p['springor'] = n; b.galle = dict(getattr(b, 'galle', None) or {}, spring=[(b.F.pos(t0 + i * dt, 0)[0], b.F.pos(t0 + i * dt, v0)[1], b.F.pos(t0 + i * dt, v1)[1]) for i in range(n)])
             return ut
         for n, f in dict(rita=rita, vav=vav, gall=gall, munnen=munnen, ogat=ogat, skugga=skugga).items(): s.omslag(C, n, f)
+
+    def urtiden(s, m): s.korallhavet(m)      # samma motor
 
     @staticmethod
     def sago(C):

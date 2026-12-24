@@ -1,6 +1,6 @@
 """Lägger in fiskarna som rita.py har målat i spelet, och rättar det i spelet som beror på bilderna.
 
-    python3 fiskar/verktyg/ljus/spel.py [värld ...] [id ...]      utan värld: alla fem, utan id: allt i världen
+    python3 fiskar/verktyg/ljus/spel.py [värld ...] [id ...]      utan värld: alla, utan id: allt i världen
 
 Bilderna: 560 breda webp på samma ställen och med samma namn som förut (sparade spel pekar på arternas id, aldrig på bilden). Sagofiskarna får också en -stor (1200) och
 bossarna en 1200 bred bild på nivå 1, till kampen i 3D. Sedan ar (bredd/höjd) i data.js och oga (ögats plats, 0-1) i saga.js, boss.js och världarnas bossar.js.
@@ -8,7 +8,7 @@ Världarnas arter.js skrivs av fiskar/varldar/rita.py <värld> --bara-js, som l�
 import json, os, re, subprocess, sys
 from concurrent.futures import ProcessPoolExecutor
 from PIL import Image
-HAR = os.path.dirname(os.path.abspath(__file__)); ROT = os.path.abspath(os.path.join(HAR, '..', '..', '..')); SPEL = os.path.join(ROT, 'prototyp'); VARLDAR = ('norden', 'nordamerika', 'amazonas', 'afrika', 'korallhavet')
+HAR = os.path.dirname(os.path.abspath(__file__)); ROT = os.path.abspath(os.path.join(HAR, '..', '..', '..')); SPEL = os.path.join(ROT, 'prototyp'); VARLDAR = ('norden', 'nordamerika', 'amazonas', 'afrika', 'korallhavet', 'urtiden')
 SAGA = 'drakgaddan enhorningslaxen fenixfisken isdrottningen mankarpen trollmalen nackrosfisken askhajen sjokungen storsjoodjuret'.split()
 
 
@@ -57,10 +57,10 @@ def main():
     for i, xy in ogon.items():
         if i in SAGA: k = oga(os.path.join(SPEL, 'saga.js'), f"id: '{i}'", xy)
         elif i in ('boss/gadda', 'boss/mal', 'boss/stor'): k = oga(os.path.join(SPEL, 'boss.js'), dict(gadda='storgadda', mal='jattemal', stor='urstor')[i[5:]] + ':', xy)
-        elif i.startswith('boss/'): k = oga(os.path.join(SPEL, 'varldar', dict(na='nordamerika', am='amazonas', af='afrika', ko='korallhavet')[i[5:7]], 'bossar.js'), i[5:] + ':', xy)
+        elif i.startswith('boss/'): k = oga(os.path.join(SPEL, 'varldar', dict(na='nordamerika', am='amazonas', af='afrika', ko='korallhavet', ur='urtiden')[i[5:7]], 'bossar.js'), i[5:] + ':', xy)
         else: continue
         if not k: print('hittade inte oga för', i)
-    f = os.path.join(ROT, 'fiskar', 'varldar', 'ogon.json'); G = json.load(open(f)) if os.path.exists(f) else {}; G.update({i: xy for i, xy in ogon.items() if re.match(r'(na|am|af|ko)_', i)}); open(f, 'w').write(json.dumps(G, indent=0, sort_keys=True) + '\n')
+    f = os.path.join(ROT, 'fiskar', 'varldar', 'ogon.json'); G = json.load(open(f)) if os.path.exists(f) else {}; G.update({i: xy for i, xy in ogon.items() if re.match(r'(na|am|af|ko|ur)_', i)}); open(f, 'w').write(json.dumps(G, indent=0, sort_keys=True) + '\n')
     for v in vill:
         if v != 'norden': subprocess.run([sys.executable, os.path.join(ROT, 'fiskar', 'varldar', 'rita.py'), v, '--bara-js'], check=True)
 

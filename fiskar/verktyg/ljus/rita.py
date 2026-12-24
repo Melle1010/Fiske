@@ -2,11 +2,12 @@
 
     python3 fiskar/verktyg/ljus/rita.py <värld> [id ...] [--arter] [--saga] [--boss] [--utkast]
 
-Värld = norden, nordamerika, amazonas, afrika eller korallhavet. Stora bilder (1200 breda, png) hamnar i $FISKUT eller /tmp/fiskljus/<värld>, bossarna i boss/ där
+Värld = norden, nordamerika, amazonas, afrika, korallhavet eller urtiden. Stora bilder (1200 breda, png) hamnar i $FISKUT eller /tmp/fiskljus/<värld>, bossarna i boss/ där
 och ögonens platser i ogon.json. Sedan lägger spel.py in dem i spelet. --utkast ritar i halva storleken, när man provar."""
 import hashlib, importlib.util, json, os, subprocess, sys, time
 from concurrent.futures import ProcessPoolExecutor
-HAR = os.path.dirname(os.path.abspath(__file__)); ROT = os.path.abspath(os.path.join(HAR, '..', '..', '..')); VARLDAR = ('nordamerika', 'amazonas', 'afrika', 'korallhavet')
+HAR = os.path.dirname(os.path.abspath(__file__)); ROT = os.path.abspath(os.path.join(HAR, '..', '..', '..')); VARLDAR = ('nordamerika', 'amazonas', 'afrika', 'korallhavet', 'urtiden')
+FRI = ('korallhavet', 'urtiden')      # de som ritas med korallhavets former.py
 sys.path[:0] = [HAR, os.path.join(HAR, '..'), os.path.join(HAR, '..', '..', 'saga')]
 import cv2
 import numpy as np
@@ -62,12 +63,12 @@ def fyll(sc, varld):
     if p.get('kamp') == 'saga': p['ljus'] = far = {**dict(fjallfarg=.04, skev=.3, silver=.8), **far}      # stjärnor, blixtar och annat fint på kroppen ska synas skarpt
     if p.get('slits') or p.get('galspringor') or p.get('springor') or any('hajstjart' in getattr(f, '__qualname__', '') for f in (p.get('bak') if isinstance(p.get('bak'), list) else [])): p['hajhud'] = True; p['ljus'] = far = {**dict(glans=.20, blank=.16, metall=0., m1=9, m2=46, linje=False, moln=.35, pigment=.2, hud=.6), **far}      # hajar och rockor: sträv, matt hud
     if varld == 'amazonas': st, op = (p.get('fjall') or (0, 0))[:2]; o = p['farg']; o = o if isinstance(o[0], tuple) else [(i / (len(o) - 1), c) for i, c in enumerate(o)]; ton = p.get('toning', (min(F.yt(t / 40) for t in range(41)), max(F.yb(t / 40) for t in range(41))))
-    elif varld == 'korallhavet':
+    elif varld in FRI:
         o = None; fj = getattr(F, 'fj', []); st, op = (fj[0]['storlek'] * F.L * .95, min(1, fj[0]['op'] * 1.1)) if fj else (0, 0)
     else: st, op = p.get('scales', (22, .5)); o = p['body']; from fishgen import CY; ton = (CY - F.top - F.hump, CY + F.bot)
     if o is not None: l['bas'] = (np.array([a for a, _ in o]), np.stack([rgb(c) for _, c in o])); l['toning'] = ton
     l['fjall'] = dict(st=st, op=op) if op > 0 else None
-    if varld == 'korallhavet' and fj: l['fjall'].update(t=fj[0]['t'], v=fj[0]['v'], farg=[(c, q['op'], q['t'], q['v'], typ) for q in fj for typ in ('prick', 'kant') for c in [q[typ]] if c])
+    if varld in FRI and fj: l['fjall'].update(t=fj[0]['t'], v=fj[0]['v'], farg=[(c, q['op'], q['t'], q['v'], typ) for q in fj for typ in ('prick', 'kant') for c in [q[typ]] if c])
     l['linje'] = None if far.get('linje') is False or not l['fjall'] else (far.get('linje_v', lambda T: -.30 * (1 - np.clip(T, 0, 1)) ** .8 + .02), far.get('linje', .5))
 
 

@@ -19,18 +19,20 @@ const ARTER = ['gadda', 'abborre', 'mort', 'gos', 'braxen', 'id', 'lake', 'sik',
     // tusentals byten: rätt värde i snitt men ibland sämre, det går alltid med två fiskar, och ingen kedja uppåt
     async regler() {
       const s = await oppna(0), m = await s.evaluate(() => {
-        const F = Fiske, S = SPEL.S, T = F.tabeller, R = Bytesregler, alla = Object.keys(SPEL.SP), fel = [], v = a => a[Math.random() * a.length | 0], infall = {}, humor = {}, vila = [0, 0, 0], nivaer = [0, 0, 0, 0, 0, 0, 0], tur = { fynd: [0, 0, 0], skatt: [0, 0, 0] }, legend = [0, 0, 0, 0, 0, 0, 0]; let gjorda = 0, samre = 0, egna = 0;
+        const F = Fiske, S = SPEL.S, T = F.tabeller, R = Bytesregler, alla = Object.keys(SPEL.SP), fel = [], v = a => a[Math.random() * a.length | 0], infall = {}, humor = {}, vila = [0, 0, 0], nivaer = [0, 0, 0, 0, 0, 0, 0], tur = { fynd: [0, 0, 0], skatt: [0, 0, 0] }, legend = [0, 0, 0, 0, 0, 0, 0]; let gjorda = 0, samre = 0, egna = 0, nyaArter = 0;
         const spara = localStorage.setItem; Storage.prototype.setItem = () => {};      // sparandet provas i sparat()
         const fisk = () => { const vanlig = Math.random() < .7; return F.skapaFisk(v(alla.filter(id => !SPEL.SP[id].saga)), vanlig ? 'normal' : v(T.STORLEK).id, vanlig ? 'vanlig' : v(T.UTSEENDE).id, vanlig ? 'vanlig' : v(T.URSPRUNG).id); };
         for (let k = 0; k < 1500; k++) {
           S.omraden = {}; for (const o of OMRADEN) if (Math.random() < k / 1500) S.omraden[o.id] = 1;
           const oppna = new Set(OMRADEN.filter(o => UPPLASNING.upplast(o.id)).flatMap(o => Object.keys(o.arter)));
           S.hink = Array.from({ length: 1 + Math.random() * 40 | 0 }, () => { const f = fisk(); if (Math.random() < .2) f.byte = 1; if (Math.random() < .03) f.boss = 1; return f; }); S.bytesTid = 0; S.handlare = { poang: 0, niva: k % 5, sedd: k % 5 };
-          const fore = S.hink.slice(), far = fore.filter(f => !f.boss), level = PROFIL.level, byte = Byte.gor();
+          const fore = S.hink.slice(), far = fore.filter(f => !f.boss), level = PROFIL.level, pokalerFore = Samlingar.bonusar().length, byte = Byte.gor();
           if (!byte) { if (far.length >= 2 || S.hink.length !== fore.length) fel.push('inget byte'); continue; }
           const { tagna, ny, kvot, tur: t } = byte, summa = tagna.reduce((a, f) => a + f.pris, 0), kvar = new Set(S.hink.map(f => f.uid)), n = F.niva(ny), fina = tagna.filter(f => F.niva(f) >= 5).length; gjorda++; if (ny.pris < summa) samre++; if (tagna.some(f => f.byte)) egna++; nivaer[n]++; if (t) { const q = tur[t]; q[0]++; q[1] += n > Math.max(...tagna.map(F.niva)); q[2] += n; if (kvot < 1.5) fel.push('ett fynd som inte är något fynd'); }
           infall[byte.infall] = (infall[byte.infall] || 0) + 1; humor[byte.humor.id] = (humor[byte.humor.id] || 0) + 1;
-          if (ny.pris !== Math.max(1, Math.round(summa * kvot)) || kvot < .25 || kvot > 10) fel.push(`värd ${ny.pris} mot ${summa}`);
+          // priset är detsamma med och utan pokaler, och bara en ny art gör fisken mer värd (och lite till när den smälter ihop med pokalerna)
+          const { pokal, forsta, ihop } = byte.bonusar; let ska = Math.max(1, Math.round(summa * kvot)); if (pokal) ska = Math.max(ska, pokal.utan + 1); if (forsta) ska = Math.max(ska + 1, Math.round(ska * 1.05)); if (ihop) ska = Math.max(ska + 1, Math.round(ska + pokal.utan * .02));
+          if (ny.pris !== ska || kvot < .25 || kvot > 10 || !!forsta !== byte.nya.art || !!ihop !== !!(pokal && forsta) || !!pokal !== pokalerFore > 0 || 'pokal' in ny || 'forsta' in ny || 'ihop' in ny) fel.push(`värd ${ny.pris} mot ${summa}: ${JSON.stringify(byte.bonusar)}`); if (forsta) nyaArter++;
           if (tagna.length < 2 || tagna.length > R.MAX || new Set(tagna).size !== tagna.length || tagna.some(f => f.boss || !fore.includes(f))) fel.push('tog fel fisk');
           if (fina > 1 && far.filter(f => F.niva(f) < 5).length) fel.push('mer än en legendarisk');
           const lang = R.vila(summa, F.PER_MINUT(level)); if (S.bytesVila !== lang || lang < 20e3 || lang > 120e3) fel.push('vilan: ' + S.bytesVila); vila[lang <= 20e3 ? 0 : lang < 120e3 ? 1 : 2]++;
@@ -49,15 +51,18 @@ const ARTER = ['gadda', 'abborre', 'mort', 'gos', 'braxen', 'id', 'lake', 'sik',
         // kedjan: byter man samma fina fisk om och om igen med lite småfisk blir den inte dyrare, och inte finare heller
         const mort = () => F.skapaFisk('mort', 'normal', 'vanlig', 'vanlig'), kedja = { slut: 0, finare: 0, lika: 0 };
         for (let i = 0; i < 200; i++) { const f = stor(); f.byte = 1; f.pris = 10000; let l = [f], pris = 0; for (let j = 0; j < 20; j++) { l.push(mort(), mort()); const x = R.valj(l, Byte.hjalp, 4); if (!x.tagna.includes(l.find(q => q.byte))) continue; const ny = R.fisk(x.tagna, x, allt, Byte.hjalp, 1.6); if (F.niva(ny) > Math.max(...x.tagna.map(F.niva))) kedja.finare++; else kedja.lika++; l = [...l.filter(q => !x.tagna.includes(q)), Object.assign(F.skapaFisk(ny.sp, ny.storlek, ny.look, ny.orig), { pris: ny.pris, byte: 1 })]; pris = ny.pris; } kedja.slut += (pris || 10000) / 200; }
+        // med alla pokaler: hans egen fisk byts om och om igen med lite småfisk. Lades pokalerna på en gång till varje gång skulle den bli 1,4 gånger dyrare per byte
+        for (const a of ARTER) S.idx[a.id] ||= { antal: 1, tyngst: 1e6, bast: 1e12, forst: 1, storlek: {}, look: {}, orig: {} }; S.pokaler = Object.fromEntries(Samlingar.SJOAR.map((o, i) => [o.id, i + 1])); for (const o of OMRADEN) S.omraden[o.id] = 1;
+        let stegring = 0; for (let i = 0; i < 60; i++) { let f = Object.assign(mort(), { pris: 10000 }); for (let j = 0; j < 12; j++) { S.hink = [f, mort()]; S.bytesTid = 0; S.handlare = { poang: 300, niva: 4, sedd: 4 }; f = Byte.gor().ny; } stegring += Math.log(f.pris / 10000) / 12 / 60; } stegring = Math.exp(stegring);
         const egen = [0, .5, 1].map(ny => { let sum = 0; for (let i = 0; i < 40000; i++) sum += R.utfall(R.HUMOR[i % 7].utfall, 24, 0, ny).kvot / 40000; return sum; });
         // turen, efter hur många fiskar man har, hur nya de är och hur högt han har kommit: ungefär vart tionde byte ett fynd och vart hundrade en skatt
         const ofta = (antal, niva, ny) => { const m = { fynd: 0, skatt: 0 }; for (let i = 0; i < 120000; i++) { let k = i % 100; const x = R.utfall(R.HUMOR.find(h => (k -= h.vikt) < 0).utfall, antal, niva, ny); if (x.tur) m[x.tur] += 100 / 120000; } return [m.fynd, m.skatt]; };
         const turen = { full: ofta(10, 0, 1), tva: ofta(2, 0, 1), egna: ofta(10, 0, 0), kung: ofta(10, 4, 1) };
         // en vanlig hink: ett fynd är minst sällsynt, och en skatt är legendarisk om värdet räcker till det
         const hink = Array.from({ length: 12 }, () => F.skapaFisk('gadda', 'normal', 'vanlig', 'vanlig')), far = { fynd: [0, 0, 0, 0, 0, 0, 0], skatt: [0, 0, 0, 0, 0, 0, 0] }; for (const t in far) for (let i = 0; i < 300; i++) far[t][F.niva(R.fisk(hink, { kvot: t === 'fynd' ? 2.1 : 7, tur: t }, allt, Byte.hjalp))]++;
-        andel.sort((a, b) => a - b); return { tur, turen, far, egna, kedja, egen,  fel: [...new Set(fel)].slice(0, 5), gjorda, samre: samre / gjorda, snitt, niva, paslag: [2, 8, 24, 60].map(n => R.paslag(n)), median: andel[andel.length >> 1], infall, humor, vila, nivaer, legend, vill: [R.INFALL.length, R.HUMOR.length] };
+        andel.sort((a, b) => a - b); return { tur, turen, far, egna, kedja, egen,  fel: [...new Set(fel)].slice(0, 5), nyaArter, stegring, gjorda, samre: samre / gjorda, snitt, niva, paslag: [2, 8, 24, 60].map(n => R.paslag(n)), median: andel[andel.length >> 1], infall, humor, vila, nivaer, legend, vill: [R.INFALL.length, R.HUMOR.length] };
       });
-      assert.deepStrictEqual(m.fel, []); assert(m.gjorda > 1200 && m.samre > .2 && m.samre < .5, JSON.stringify(m)); assert.deepStrictEqual(m.paslag.map(x => +x.toFixed(3)), [.04, .13, .22, .22]); Object.values(m.snitt).forEach((x, i) => assert(Math.abs(x - 1 - m.paslag[i]) < .04, 'snittet: ' + JSON.stringify(m.snitt)));
+      assert.deepStrictEqual(m.fel, []); assert(m.nyaArter > 50 && m.stegring < 1, 'med pokaler: ' + JSON.stringify([m.nyaArter, m.stegring])); assert(m.gjorda > 1200 && m.samre > .2 && m.samre < .5, JSON.stringify(m)); assert.deepStrictEqual(m.paslag.map(x => +x.toFixed(3)), [.04, .13, .22, .22]); Object.values(m.snitt).forEach((x, i) => assert(Math.abs(x - 1 - m.paslag[i]) < .04, 'snittet: ' + JSON.stringify(m.snitt)));
       m.niva.forEach(([tva, , full, daligt, mal], n) => assert(tva > .99 && tva < 1.09 && Math.abs(full - 1 - mal) < .025 && (!n || full > m.niva[n - 1][2] && daligt < m.niva[n - 1][3]) && full < 1.4, `nivå ${n}: ${m.niva[n]}`));
       assert(m.egna > 500 && m.kedja.slut < 10000 && m.kedja.finare < m.kedja.lika * .02 && [.9, 1.06, 1.22].every((x, i) => Math.abs(m.egen[i] - x) < .025), 'kedjan: ' + JSON.stringify([m.egna, m.kedja, m.egen]));
       const nara = ([a, b], x, y) => Math.abs(a - x) < x * .12 + .01 && Math.abs(b - y) < y * .25 + .01; assert(nara(m.turen.full, 10, 1) && nara(m.turen.tva, 5, .5) && nara(m.turen.egna, 0, 0) && nara(m.turen.kung, 14, 1.4), 'turen: ' + JSON.stringify(m.turen));
@@ -126,6 +131,23 @@ const ARTER = ['gadda', 'abborre', 'mort', 'gos', 'braxen', 'id', 'lake', 'sik',
       for (let i = 0; i < 4; i++) { await s.mouse.click(290, 700); await s.mouse.click(100, 700); await s.waitForTimeout(60); } assert.strictEqual(await s.locator('#lager .knappar').count(), 1, 'kortet är kvar'); assert(tid < 8000, `${tid} ms`);
       const pengar = await s.evaluate(() => SPEL.S.pengar), n = (await hinken(s)).length; await s.waitForTimeout(900); await s.locator('#lager .knappar .knapp', { hasText: 'Sälj' }).click(); await s.waitForFunction(() => !Fiske.upptagen, null, { timeout: 20000 });
       assert.strictEqual(await s.evaluate(() => SPEL.S.pengar), pengar + ny.pris); const h = await hinken(s); assert(h.length === n - 1 && !h.some(f => f.uid === ny.uid));
+    },
+    // pokalerna och en ny art syns på kortet som på en fångad fisk, men aldrig regn eller Lyckopriser. Inget extra sparas, och Sälj ger exakt vad kortet visar
+    async bonusar() {
+      await Promise.all([[3, true, ['pb-lapp', 'ab-lapp', 'su-lapp']], [3, false, ['pb-lapp']], [0, true, ['ab-lapp']], [0, false, []]].map(async ([pokaler, ny, ska]) => {
+        const s = await oppna(10), vad = `${pokaler} pokaler, ${ny ? 'ny' : 'gammal'} art`;
+        await s.evaluate(([pokaler, ny]) => {
+          const S = SPEL.S; Samlingar.kolla = () => {}; VADER.prova = { regn: 1 }; const mer = LIVE.mer, har = LIVE.har; LIVE.mer = t => t === 'pris' ? 2 : mer(t); LIVE.har = t => t === 'lyckopris' || har(t);
+          for (const a of ARTER) S.idx[a.id] = { antal: 1, tyngst: 1e6, bast: 1, forst: 1, storlek: {}, look: {}, orig: {} }; S.pokaler = Object.fromEntries(Samlingar.SJOAR.slice(0, pokaler).map((o, i) => [o.id, i + 1]));
+          const fisk = Bytesregler.fisk; Bytesregler.fisk = (...a) => { const x = fisk(...a); if (ny) delete S.idx[x.sp]; window.UTAN = x.pris; return x; };
+          window.SETT = new Set(); const kolla = () => { for (const e of document.querySelectorAll('.rb-pa')) SETT.add([...e.classList].find(k => /^(?!rb)..-lapp$/.test(k)) || 'regn'); requestAnimationFrame(kolla); }; kolla();
+        }, [pokaler, ny]);
+        await s.click('#byteKnapp'); const lage = () => s.evaluate(() => [SPEL.S.hink[0].pris, UTAN, /"(pokal|forsta|ihop|regn|lycka|vatten)":/.test(JSON.stringify(SPEL.S.hink) + JSON.stringify(JSON.parse(localStorage['fiske-prototyp-v1']).hink))]), [pris, utan, extra] = await lage(); assert(!extra, vad + ': sparat med något extra');
+        const fem = Math.max(utan + 1, Math.round(utan * 1.05)); assert(ny ? pokaler ? pris > fem && pris <= fem + Math.max(1, Math.ceil(utan * .02)) : pris === fem : pris === utan, `${vad}: ${pris} mot ${utan}`);
+        for (const t0 = Date.now(); !await s.locator('#lager .knappar').count() && Date.now() - t0 < 40000;) { await s.evaluate(() => { const n = document.querySelector('.nyart.avslojd'); if (n) n.parentElement.click(); else dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' })); }); await s.waitForTimeout(120); }
+        await s.waitForFunction(([p, n]) => +document.querySelector('.vtal')?.dataset.varde === p && SETT.size >= n && !document.querySelector('.vtal').style.transform, [pris, ska.length], { timeout: 40000 }); assert.deepStrictEqual((await s.evaluate(() => [...SETT])).sort(), [...ska].sort(), vad);
+        const pengar = await s.evaluate(() => SPEL.S.pengar); assert(!(await lage())[2], vad); await s.locator('#lager .knappar .knapp', { hasText: 'Sälj' }).click(); await s.waitForFunction(() => !Fiske.upptagen, null, { timeout: 20000 }); assert.strictEqual(await s.evaluate(() => SPEL.S.pengar), pengar + pris, vad); await s.context().close();
+      }));
     },
     // stängs spelet mitt i animationen är fisken kvar när man kommer tillbaka
     async sparat() {

@@ -46,8 +46,8 @@ assert.deepStrictEqual([utrustning.pris(bat), LIVE.lapp('bat'), LIVE.tur(), LIVE
 LIVE.schema = { event: [dag('akvarium', 100), dag('akvarium', 40)] };
 const vid = t => Date.parse('2026-12-27T' + t); assert.deepStrictEqual([LIVE.snitt('akvarium', vid('17:00'), vid('19:00')), LIVE.snitt('akvarium', vid('21:00'), vid('22:00')), LIVE.snitt('akvarium', vid('18:00'), vid('18:30'))], [1.5, 1, 2]);
 // serverns lista: tiderna är sekunder från nu, null = tills vidare, och okända sorter hoppas över
-LIVE.schema = null; LIVE.franServern([['e1', 'medvind', 900, 1, -60, 600], ['e2', 'fiskpris', 20, 1, 0, null], ['e3', 'finnsinte', 5, 1, 0, 9], ['e4', 'merxp', 50, 1, 500, 900]]);
-assert.deepStrictEqual([LIVE.mer('fart'), LIVE.mer('pris'), LIVE.mer('xp'), LIVE.aktiva[1].vidare], [2, 1.2, 1, true]);
+LIVE.schema = null; LIVE.franServern([['e1', 'medvind', 900, 1, -60, 600], ['e2', 'fiskpris', 20, 1, 0, null], ['e3', 'finnsinte', 5, 1, 0, 9], ['e4', 'napp', 50, 1, 500, 900]]);
+assert.deepStrictEqual([LIVE.mer('fart'), LIVE.mer('pris'), LIVE.mer('napp'), LIVE.aktiva[1].vidare], [2, 1.2, 1, true]);
 LIVE.franServern([]); assert.strictEqual(utanBoss().length, 0);
 
 // negativa event: motsatserna. Bra och dåliga räknas ihop, och av två dåliga av samma sort gäller det starkaste

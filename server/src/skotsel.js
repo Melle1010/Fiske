@@ -67,7 +67,7 @@ export const EGET = ['bottar', 'egna', 'egnaPlatser', 'egnaKuster'];
 export const gemensamt = ({ inne, pass, dygn, dolda, stangda, event }) => ({ inne, pass, dygn, dolda, stangda, event });
 // eventen som gäller i världen V
 export const eventI = (val, V) => val.event.filter(e => !e.varld || e.varld === V.id);
-// sorter som har tagits bort ur spelet (guldfiske och diamantfiske 2026-12-23) försvinner ur det som redan är sparat, annars går ett gammalt paket inte att starta
+// sorter som har tagits bort ur spelet (guldfiske och diamantfiske 2026-12-23, merxp 2026-12-24) försvinner ur det som redan är sparat, annars går ett gammalt paket inte att starta
 export function utanBorttagna(val) {
   const finns = typ => Object.hasOwn(EVENT, typ);
   return { ...val, event: val.event.filter(e => finns(e.typ)), paket: val.paket.map(p => ({ ...p, event: p.event.filter(e => finns(e.event)) })).filter(p => p.event.length) };

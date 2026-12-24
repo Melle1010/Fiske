@@ -206,7 +206,7 @@ const DEL = {
     // Sagofiske: 400 % från början, alltså 5 gånger så stor chans
     await valj('sagofiske'); assert.strictEqual(await s.inputValue('#evsagofiskeP'), '400'); await bara('sagofiske'); await svar('Startat för alla'); await text('Fler sagofiskar 400 %'); assert.deepStrictEqual(await hos(1, e => [e[1], e[2], e[3]]), [['sagofiske', 400, 1]]); await knapp('Avsluta', pag('Fler sagofiskar')).click(); await svar('Eventet är avslutat'); await hos(0);
     // ett event till en enda spelare, från den här sidan
-    await knapp('Ge event').click(); await s.locator('dialog.valjruta').getByRole('button', { name: /Elak Kalle/ }).click(); n = kalle.gavor.length; await s.locator('dialog.ge .evr[data-id=merxp] > label').click(); await knapp('Ge event', s.locator('dialog.ge')).click(); await svar('Skickat till Elak Kalle'); assert.strictEqual((await fram(kalle, n + 1)).event, 'merxp'); await H.stang();
+    await knapp('Ge event').click(); await s.locator('dialog.valjruta').getByRole('button', { name: /Elak Kalle/ }).click(); n = kalle.gavor.length; await s.locator('dialog.ge .evr[data-id=medvind] > label').click(); await knapp('Ge event', s.locator('dialog.ge')).click(); await svar('Skickat till Elak Kalle'); assert.strictEqual((await fram(kalle, n + 1)).event, 'medvind'); await H.stang();
     // regn, bossar och paketen från översikten
     await ga('oversikt'); await s.locator('.snabbrad a', { hasText: 'Släpp en boss' }).click(); await s.waitForSelector('#evboss'); assert(await s.isChecked('#evboss'));
     await H.slut();

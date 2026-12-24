@@ -391,7 +391,7 @@ function niva(f) {
   return n;
 }
 function registrera(f, fick) {      // fick = från dashboarden ('byte' = från fiskhandlaren), inte från kroken
-  const xpMer = window.LIVE && window.PROFIL ? window.LIVE.mer('xp') - 1 : 0, xpFore = xpMer && window.PROFIL.xp;      // liveevent med mer eller mindre xp
+  const xpMer = window.LIVE && window.PROFIL ? window.LIVE.mer('xp') - 1 : 0, xpFore = xpMer && window.PROFIL.xp;      // liveevent med mindre xp
   if (SP[f.sp].saga) return registreraSaga(f, xpMer, xpFore, fick);
   const e = S.idx[f.sp] || (S.idx[f.sp] = { antal: 0, tyngst: 0, bast: 0, forst: Date.now(), storlek: {}, look: {}, orig: {}, bastF: null });
   const nya = { art: e.antal === 0, storlek: !e.storlek[f.storlek], look: !e.look[f.look], orig: !e.orig[f.orig], kombo: !S.kombo[kNyckel(f)] };

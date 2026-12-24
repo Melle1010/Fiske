@@ -24,25 +24,25 @@ const MIN = 6e4, EVENT = {
     autofiske: { vikt: 4, ensam: 5 },      // (Melvin 2026-12-24: bara fem minuter)
     storfisk: { vikt: 2, styrka: [60, 300, 20] }, varianter: { vikt: 2, styrka: [60, 300, 20] }, nyaarter: { vikt: 2, styrka: [100, 500, 50] },
     sagofiske: { vikt: 2, styrka: [200, 900, 100] }, stjarnfall: { vikt: 1, styrka: [500, 3000, 100] },
-    merxp: { vikt: 2, styrka: [50, 300, 10] }, akvarium: { vikt: 2, styrka: [50, 300, 10] }, medvind: { vikt: 1, styrka: [30, 100, 10] },
+    akvarium: { vikt: 2, styrka: [50, 300, 10] }, medvind: { vikt: 1, styrka: [30, 100, 10] },
     allrea: { vikt: 2, styrka: [10, 40, 5], rea: true }, batrea: { vikt: 1, styrka: [15, 50, 5], rea: true }, sporea: { vikt: 1, styrka: [15, 50, 5], rea: true },
     betesrea: { vikt: 1, styrka: [15, 50, 5], rea: true }, kortrea: { vikt: 1, styrka: [15, 50, 5], rea: true },
     regn: { vikt: 0 },                     // bara i paket, vanliga skurar kommer ändå (vader.js)
   },
   // event som passar ihop. Namnet står på korten
   paket: {
-    Skattjakt: ['guldrush', 'fiskpris'], Skyfall: ['regn', 'extratur'], Snabbfiske: ['napp', 'flerfisk'], Rekordjakt: ['storfisk', 'merxp'],
+    Skattjakt: ['guldrush', 'fiskpris'], Skyfall: ['regn', 'extratur'], Snabbfiske: ['napp', 'flerfisk'], Rekordjakt: ['storfisk', 'napp'],
     Samlarstund: ['nyaarter', 'varianter'], Sagostund: ['sagofiske', 'stjarnfall'], Marknad: ['allrea', 'lyckopris'], Långtur: ['medvind', 'guldrush'],
   },
   // veckan delas i lika många delar som det blir fester, och i varje del kommer en på en slumpad halvtimme mellan de här klockslagen (UTC, så 8–21 på
   // vintern och 9–22 på sommaren i Sverige). En ren lott kunde ge tio dagar utan, eller bara fester på natten
-  fest: { namn: 'Fiskefest', perVecka: 4, timmar: [7, 20], antal: 5, sorter: ['extratur', 'napp', 'flerfisk', 'fiskpris', 'guldrush', 'storfisk', 'varianter', 'merxp', 'lyckopris'] },
+  fest: { namn: 'Fiskefest', perVecka: 4, timmar: [7, 20], antal: 5, sorter: ['extratur', 'napp', 'flerfisk', 'fiskpris', 'guldrush', 'storfisk', 'varianter', 'lyckopris'] },
 };
 const BOSS = {
   pass: 60, minuter: [30, 40],
   ingen: .1, dubbel: .1,                   // chansen att det inte kommer någon (aldrig två gånger i rad), och att det kommer två
   nivaer: [.6, .3, .1],                    // nivå 1, 2 och 3
-  bonus: { chans: .25, minuter: 5, sorter: ['extratur', 'napp', 'flerfisk', 'fiskpris', 'lyckopris', 'storfisk', 'varianter', 'merxp'] },
+  bonus: { chans: .25, minuter: 5, sorter: ['extratur', 'napp', 'flerfisk', 'fiskpris', 'lyckopris', 'storfisk', 'varianter'] },
 };
 
 // slumptal 0–1 som alltid blir desamma för samma text

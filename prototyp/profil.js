@@ -15,7 +15,7 @@ const stada = t => [...String(t).replace(/\p{C}/gu, '').replace(/\s+/g, ' ').tri
 
 // ---------- level ----------
 // Räknas ut från det som redan sparas (fångade fiskar, arter, kombinationer, områden), så gamla sparade spel får rätt level direkt.
-// Inget av det kan minska, så man kan aldrig gå ner i level. bonusXp = det extra från liveevent med mer xp (app.js registrera), kan saknas.
+// Inget av det kan minska, så man kan aldrig gå ner i level. bonusXp = det extra från dashboarden och från eventet Snabbare nivåer (borttaget 2026-12-24), kan saknas.
 // Efter ett event med mindre xp kan den vara under noll, men aldrig med mer än det som just fångades gav.
 const XP_FISK = { v: 10, o: 15, s: 25, m: 50, l: 120 };   // per fångad fisk, efter hur sällsynt arten är
 const XP_ART = 40, XP_KOMBO = 8, XP_OMRADE = 150;

@@ -58,7 +58,7 @@ const KUST = process.env.KUST !== undefined ? +process.env.KUST : .043, KUSTER =
 const kustsort = om => { let r = Math.random() * KUSTER.reduce((s, x) => s + x.vikt * (x.hem.includes(om.id) ? 3 : 1), 0); return KUSTER.find(x => (r -= x.vikt * (x.hem.includes(om.id) ? 3 : 1)) <= 0) || KUSTER[0]; };
 
 // eventen som är framme just nu, som { typ: styrka }: de slumpade och det som en boss lämnade efter sig (slumpat och lamnar i live.js). Har man ingen
-// nytta av ett event kommer ett annat i stället. EVENT=0 räknar utan. Medvind och Snabbare nivåer räknas inte
+// nytta av ett event kommer ett annat i stället. EVENT=0 räknar utan. Medvind räknas inte
 const EVENT = process.env.EVENT !== '0', REOR = { batrea: S => S.bat !== U.BATAR.at(-1), sporea: S => S.spo !== U.SPON.at(-1), betesrea: S => S.beten.size < U.BETEN.length, kortrea: S => S.omr.size < K.OMRADEN.length };
 REOR.allrea = S => Object.entries(REOR).some(([typ, har]) => typ !== 'allrea' && har(S));
 const krockar = (a, b) => a === b || a === 'allrea' && b in REOR || b === 'allrea' && a in REOR;

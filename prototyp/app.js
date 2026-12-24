@@ -552,7 +552,7 @@ async function visaFangst(f, n, nya, byte) {      // byte = fisken kommer från 
   if (sagans) { el.classList.add('saga-in'); el.style.setProperty('--sagans', sagans[0]); }
   el.innerHTML = (sagans ? '<div class="stralfalt sagans"></div>' : n >= 4 ? `<div class="stralfalt ${n === 6 ? 'regn' : ''}" style="--sf:${n === 5 ? 'rgba(255,215,90,.32)' : 'rgba(255,150,60,.28)'}"></div>` : '') +
     ((n === 5 || n === 6) && !sagans ? `<div class="ljusstrale ${n === 6 ? 'regn' : ''}"></div>` : '') +
-    `<div class="ikonfalt"></div><div class="fangst n${n} ${n >= 3 ? 'ljus' : ''} ${sp.saga ? 'saga' : ''} ${nya.rekord ? 'rekordet' : ''}" role="dialog" aria-label="Fångst">${n >= 3 ? `<i class="kant"><i></i></i><i class="kbotten">${n >= 5 ? '<i></i>' : ''}</i>` : ''}
+    `<div class="ikonfalt"></div><div class="fangst n${n} ${n >= 3 ? 'ljus' : ''} ${sp.saga ? 'saga' : ''} ${nya.rekord ? 'rekordet' : ''}" role="dialog" aria-label="Fångst"><i class="kant"><i></i></i><i class="kbotten"><b></b>${n >= 5 ? '<i></i>' : ''}</i>
     <div class="band ${bandKlass}" style="--tc:${niv.c}">${niv.n}</div>
     <div class="fv-hallare">${fiskbild(f)}<div class="taggar">${nya.art ? '<span class="tagg ny-art">Ny i indexet!</span>' : ''}${nya.kombo ? '<span class="tagg ny-kombo">Ny kombination!</span>' : ''}</div></div>
     <h3>Du fick ${bossen(f) || sp.saga ? esc(fiskNamn(f)) : 'en ' + esc(sp.namn.toLowerCase())}!</h3>

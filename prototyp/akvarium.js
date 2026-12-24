@@ -212,7 +212,13 @@ const nyaKort = new MutationObserver(l => { for (const x of l) { x.removedNodes.
 listor.forEach(l => { [...l.children].forEach(k => syns.observe(k)); nyaKort.observe(l, { childList: true }); });
 // Detsamma medan ett fångstkort eller fiskhandlaren ligger över: då är fliken bakom kraftigt suddig, och att den står still syns inte.
 const lager = document.getElementById('lager');
-new MutationObserver(() => { const over = !!lager.querySelector('.skym'); listor.forEach(l => l.classList.toggle('vilar', over)); }).observe(lager, { childList: true });
+// När suddet har tonats fram släpps kortens effekter helt (platt, fiskkort.css). Varje effekt är ett eget lager i grafikminnet även när den står still, och med
+// en full hink tog minnet slut mitt i fångstkortets animation efter ett byte: då försvann kortet och kom tillbaka (Melvin 2026-12-24)
+let platt = 0;
+new MutationObserver(() => {
+  const over = !!lager.querySelector('.skym'), satt = (klass, pa) => listor.forEach(l => l.classList.toggle(klass, pa)); satt('vilar', over);
+  if (!over) { clearTimeout(platt); platt = 0; satt('platt', false); } else if (!platt) platt = setTimeout(() => satt('platt', true), 400);
+}).observe(lager, { childList: true });
 
 window.Akvarium = { rita, slumpad, dyrast, ta, antal: () => lista().length, PLATSER, RANTA, bild, lana, get tank() { return T; }, set stilla(v) { stilla = v; } };
 rita();

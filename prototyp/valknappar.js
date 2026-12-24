@@ -12,6 +12,7 @@
 //             priset syns, och VILA senare faller de (direkt om man har hoppat över uppräkningen). Skulle det aldrig hända, för att något
 //             har gått fel, kommer de efter SENAST så att ingen fastnar
 //   .matt(fn) passa() i app.js mäter kortet inne i fn, med knapparna på plats, så att storleken redan är rätt när de kommer
+// Kortets kant och botten är från början målade lika höga som det färdiga kortet (--kh på el, se fx.css), så att inget behöver målas om medan det växer.
 // Så länge knapparna saknar plats står det i kort.dataset.vaxer hur många px kortet kommer att växa på skärmen. Det som ställs ut runt kortet (pengahögen
 // och ikonerna) räknar med det.
 // Den som trycker fort för att snabba på uppräkningen ska inte råka träffa en knapp i samma ögonblick som den dyker upp. Knapparna tar därför emot tryck först
@@ -44,7 +45,7 @@ function gom(el) {
   const marginal = (h, hel, k) => ({ marginTop: -h * (1 - k) / 2 + 'px', marginBottom: -h * (1 - k) / 2 + (hel - h) * k + 'px' });
   const krympt = () => parseFloat(kort.style.scale) || 1;
   function trang() {
-    const hel = hojd(), k = krympt(); kort.classList.add('vk-trang'); trangt = true; const h = hojd(); Object.assign(kort.style, marginal(h, hel, k)); kort.dataset.vaxer = (hel - h) * k;
+    const hel = hojd(), k = krympt(); kort.classList.add('vk-trang'); trangt = true; const h = hojd(); Object.assign(kort.style, marginal(h, hel, k)); kort.dataset.vaxer = (hel - h) * k; el.style.setProperty('--kh', hel + 'px');
   }
   function rymlig() { for (const a of vaxer) a.cancel(); vaxer = []; if (!trangt) return; trangt = false; kort.classList.remove('vk-trang'); kort.style.marginTop = kort.style.marginBottom = ''; delete kort.dataset.vaxer; }
   function vax() {
@@ -77,7 +78,7 @@ function gom(el) {
   }
 
   const visa = direkt => { if (slappt) return; slappt = true; clearTimeout(vakt); setTimeout(slapp, direkt ? 0 : VILA); }, vakt = setTimeout(visa, window.Valknappar.SENAST);
-  visa.matt = fn => { rymlig(); fn(); if (rad.classList.contains('vk-gomd')) trang(); }; return visa;
+  visa.matt = fn => { rymlig(); el.style.removeProperty('--kh'); fn(); if (rad.classList.contains('vk-gomd')) trang(); }; return visa;
 }
 
 window.Valknappar = { gom, SENAST: 45000 };      // den längsta uppräkningen tar ungefär en tredjedel så lång tid

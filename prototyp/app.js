@@ -497,7 +497,7 @@ function passa(el, kort, bild, matt = fn => fn()) {
       kort.style.width = b / k + 'px'; kort.style.scale = k;
       kort.style.margin = `${-kort.offsetHeight * (1 - k) / 2}px ${-b / k * (1 - k) / 2}px`;
     }
-    el.style.overflow = 'hidden';
+    el.style.overflow = 'hidden'; kort.style.setProperty('--hel', kort.offsetHeight + 'px');      // bilden på kortet har rätt storlek redan innan kortet växer (kortyta.css)
   };
   rakna(); addEventListener('resize', rakna);
 }
@@ -554,7 +554,7 @@ async function visaFangst(f, n, nya, byte) {      // byte = fisken kommer från 
   if (sagans) { el.classList.add('saga-in'); el.style.setProperty('--sagans', sagans[0]); }
   el.innerHTML = (sagans ? '<div class="stralfalt sagans"></div>' : n >= 4 ? `<div class="stralfalt ${n === 6 ? 'regn' : ''}" style="--sf:${n === 5 ? 'rgba(255,215,90,.32)' : 'rgba(255,150,60,.28)'}"></div>` : '') +
     ((n === 5 || n === 6) && !sagans ? `<div class="ljusstrale ${n === 6 ? 'regn' : ''}"></div>` : '') +
-    `<div class="ikonfalt"></div><div class="fangst n${n} ${n >= 3 ? 'ljus' : ''} ${sp.saga ? 'saga' : ''} ${nya.rekord ? 'rekordet' : ''}" role="dialog" aria-label="Fångst">${n >= 3 ? `<i class="kant"><i></i></i><i class="kbotten">${n >= 5 ? '<i></i>' : ''}</i>` : ''}
+    `<div class="ikonfalt"></div><div class="fangst n${n} ${kortKlass(f)} ${sp.saga ? 'saga' : ''} ${nya.rekord ? 'rekordet' : ''}" style="${window.Fiskbakgrund.yta(kortTema(f))}" role="dialog" aria-label="Fångst">${n >= 3 ? '<i class="kant"><i></i></i><i class="kbotten"></i>' : ''}
     <div class="band ${bandKlass}" style="--tc:${niv.c}">${niv.n}</div>
     <div class="fv-hallare">${fiskbild(f)}<div class="taggar">${nya.art ? '<span class="tagg ny-art">Ny i indexet!</span>' : ''}${nya.kombo ? '<span class="tagg ny-kombo">Ny kombination!</span>' : ''}</div></div>
     <h3>Du fick ${bossen(f) || sp.saga ? esc(fiskNamn(f)) : 'en ' + esc(sp.namn.toLowerCase())}!</h3>
@@ -996,7 +996,9 @@ function ritaPengar() {
 const MORKA = ['djuphavs', 'spoklik', 'manfisk', 'stormfodd', 'mytisk', 'kunglig'];
 // de allra finaste korten har ett sken som pulserar: det ligger i en ram bakom kortet (fiskkort.css). kort = kortets html
 const kortRam = (f, kort) => niva(f) < 5 || SP[f.sp].saga ? kort : `<div class="post-ram n${niva(f)}">${niva(f) > 5 ? '<i></i>' : ''}${kort}</div>`;
-function postKlass(f) { const egen = (UR[f.orig] || {}).stil; return SP[f.sp].saga ? 'tema-saga n6 ljus' : `tema-${egen ? egen.klass : f.orig} n${niva(f)}${(egen ? egen.mork : MORKA.includes(f.orig)) ? ' ljus' : ''}`; }
+// kortets material efter fiskens ursprung (kortyta.css), och ljus = mörkt material med ljus text
+const kortTema = f => SP[f.sp].saga ? 'saga' : klassAv(UR, f.orig), kortKlass = f => { const egen = (UR[f.orig] || {}).stil; return `tema-${kortTema(f)}${SP[f.sp].saga || (egen ? egen.mork : MORKA.includes(f.orig)) ? ' ljus' : ''}`; };
+const postKlass = f => `${kortKlass(f)} n${SP[f.sp].saga ? 6 : niva(f)}`;
 // Flikar som inte syns ritas inte förrän man öppnar dem (annars byggs hundratals kort om efter varje fångst)
 const syns = v => $('#vy-' + v).classList.contains('aktiv');
 let hinkGammal = true, indexGammalt = true;

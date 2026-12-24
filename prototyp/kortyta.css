@@ -73,3 +73,29 @@
 #hinkLista .tema-ko-vrak{--bild:url(img/kort/ko-vrak-bred.webp)}
 #hinkLista .tema-ko-tyfon{--bild:url(img/kort/ko-tyfon-bred.webp)}
 #hinkLista .tema-ko-neptun{--bild:url(img/kort/ko-neptun-bred.webp)}
+
+/* FÅNGSTKORTET (visaFangst i app.js) är gjort av samma material, i större bilder: --stor, och --lang på en telefon som ligger ner (yta i fiskbakgrund.js).
+   Hur sällsynt fisken är syns i bandet, kanten (fx.css), skenet och det som händer runt kortet. --hel är kortets höjd när knapparna är på plats: bilden har
+   den storleken från början, så att den står still när kortet växer. Från nivå 3 ligger materialet i .kbotten, framför kanten som snurrar. */
+.fangst{--material:var(--stor) top center/max(100%,calc(var(--hel,0px)*.65)) auto no-repeat padding-box,linear-gradient(var(--farg)) padding-box;
+  --djup:inset 0 -18px 22px -14px rgba(0,0,0,.30),inset 0 0 0 1.5px rgba(255,255,255,.35)}
+.fangst.ljus{--djup:inset 0 -18px 22px -14px rgba(0,0,0,.55),inset 0 0 0 1.5px rgba(255,255,255,.14)}
+.fangst-skym .fangst{--glow:0 0 0 transparent;box-shadow:0 8px 0 var(--bgk),var(--glow)}
+.fangst-skym .fangst:is(.n0,.n1,.n2){background:var(--material),linear-gradient(135deg,rgba(255,255,255,.6),rgba(255,255,255,0) 50%,rgba(255,255,255,.6)) border-box,linear-gradient(var(--ram,var(--ring)) 0 0) border-box;box-shadow:0 8px 0 var(--bgk),var(--glow),var(--djup)}
+.fangst-skym .fangst:is(.n3,.n4,.n5,.n6){background:none}
+.fangst>.kbotten{background:var(--material);box-shadow:var(--djup)}
+.fangst-skym .fangst.n1{--ram:#2a8f48;--glow:0 0 34px rgba(42,143,72,.35)}
+.fangst-skym .fangst.n2{--ram:#1f5f99;--glow:0 0 40px rgba(31,95,153,.45)}
+.fangst-skym .fangst.n3{--glow:0 0 50px rgba(160,100,255,.55)}
+.fangst-skym .fangst.n4{--glow:0 0 60px rgba(255,120,30,.7)}
+.fangst-skym .fangst.n5{--glow:0 0 70px rgba(255,200,40,.8)}
+.fangst-skym .fangst.n6{--glow:0 0 70px rgba(255,120,240,.8)}
+@media (orientation:landscape) and (max-height:680px){.fangst{--material:var(--lang) center/cover no-repeat padding-box,linear-gradient(var(--farg)) padding-box}}
+/* texten i materialets färger. Vikt och Värd står i två fält som är nedsänkta i kortet */
+.fangst .latin,.fangst .fakta small{color:var(--txt)}
+.fangst .fakta div{background:rgba(255,255,255,.74);box-shadow:inset 0 2px 4px rgba(0,0,0,.24),0 1.5px 0 rgba(255,255,255,.5)}
+.fangst .fakta .varde b{color:#855400}
+.fangst.ljus h3,.fangst.ljus .fakta b{color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.3)}
+.fangst.ljus .latin{text-shadow:0 1px 2px rgba(0,0,0,.55)}
+.fangst.ljus .fakta div{background:rgba(0,0,0,.36);box-shadow:inset 0 2px 5px rgba(0,0,0,.5),0 1.5px 0 rgba(255,255,255,.16)}
+.fangst.ljus .fakta .varde b{color:#ffe27a}

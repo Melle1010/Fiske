@@ -27,13 +27,14 @@ function bakgrunder() {
 
 // kortens yta i hinken och akvariet (kortyta.css): varje ursprung har en stående och en liggande bild och en färg som syns tills bilden har hämtats
 function kortytor() {
-  const css = las('kortyta.css'), { kort } = BAKGRUND.Fiskbakgrund, klasser = ['vanlig', ...Object.keys(SCENER)].filter(k => kort(k).length);
+  const css = las('kortyta.css'), { kort, yta } = BAKGRUND.Fiskbakgrund, klasser = ['vanlig', ...Object.keys(SCENER)].filter(k => kort(k).length);
   for (const k of klasser) {
     for (const u of kort(k)) assert(fs.existsSync(path.join(rot, u)), `${u} finns inte: python bakgrunder/kort.py ${k}`);
     assert(new RegExp(`\\n\\.tema-${k}\\{--bild:url\\(img/kort/${k}-hog\\.webp\\);--farg:#[0-9a-f]{6},#[0-9a-f]{6}\\}`).test(css), `.tema-${k} saknar bild eller färg i kortyta.css`);
+    assert.strictEqual(yta(k), `--stor:url(img/kort/${k}-stor.webp);--lang:url(img/kort/${k}-lang.webp)`, `fångstkortet till ${k} saknar yta`);
     assert(css.includes(`\n#hinkLista .tema-${k}{--bild:url(img/kort/${k}-bred.webp)}`), `.tema-${k} saknar den liggande bilden i kortyta.css`);
   }
-  assert.deepStrictEqual(fs.readdirSync(path.join(rot, 'img', 'kort')).sort(), klasser.flatMap(k => [`${k}-bred.webp`, `${k}-hog.webp`]).sort(), 'filerna i img/kort');
+  assert.deepStrictEqual(fs.readdirSync(path.join(rot, 'img', 'kort')).sort(), klasser.flatMap(k => ['bred', 'hog', 'lang', 'stor'].map(d => `${k}-${d}.webp`)).sort(), 'filerna i img/kort');
   for (const x of NORDEN.orig) assert(klasser.includes(x.id), `kortet till ${x.id} saknar yta`); console.log(`✓ alla ${klasser.length} kort har en egen yta`);
 }
 

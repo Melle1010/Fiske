@@ -77,7 +77,7 @@ Varje ursprung, Galaktisk, sagofiskarna och de största fiskarna i de andra vär
 
 Mellan bilden och fisken ligger ett mjukt ljus och en suddig skugga (`prototyp/fiskskugga.css`), så att fisken syns bättre (`fiskskugga/fore-efter.jpg`). Skuggan är fiskens egen form och ritas en gång. Suddet ligger aldrig på det som rör sig, bara innanför. Skuggor hör hemma där, inte i filtret på `.fv-fish`: det är till för varianternas färgade sken.
 
-Kortet runt fisken i Hinken och Akvariet är gjort av ett material som passar bilden: runstenen är av granit, det frusna kortet av is, det kungliga av sammet (`prototyp/kortyta.css`, bilderna i `prototyp/img/kort/`). De ritas av `bakgrunder/kort.py` och beskrivs i slutet av `bakgrunder/LASMIG.md`. Ytan står alltid stilla och är en enda bild per kort, så att många kort inte kostar något. Texten på korten har alltid minst 4,5 i kontrast mot ytan.
+Kortet runt fisken i Hinken, i Akvariet och när man fångar den är gjort av ett material som passar bilden: runstenen är av granit, det frusna kortet av is, det kungliga av sammet (`prototyp/kortyta.css`, bilderna i `prototyp/img/kort/`). De ritas av `bakgrunder/kort.py` och beskrivs i slutet av `bakgrunder/LASMIG.md`. Ytan står alltid stilla och är en enda bild per kort, så att många kort inte kostar något. På fångstkortet syns det i bandet, kanten och skenet hur sällsynt fisken är. Texten på korten har alltid minst 4,5 i kontrast mot ytan.
 
 ## Båtens utseende
 
@@ -296,7 +296,7 @@ Första gången man fångar en art är fisken värd 5 % mer (`BONUS` i `prototyp
 
 ## Pengahögen
 
-Färgerna, strålarna och konfettin på fångstkortet visar hur sällsynt fisken är. Ovanpå det kommer en extra animation som bara beror på vad fisken är värd (`prototyp/varde.js`): mynt sprutar ur prisrutan och samlas i en hög bakom kortet.
+Bandet, kanten, strålarna och konfettin på fångstkortet visar hur sällsynt fisken är. Ovanpå det kommer en extra animation som bara beror på vad fisken är värd (`prototyp/varde.js`): mynt sprutar ur prisrutan och samlas i en hög bakom kortet.
 
 | Värde | Det som händer |
 | --- | --- |

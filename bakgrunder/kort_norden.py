@@ -25,14 +25,14 @@ def frusen(k):      # klar is på en sjö: vita sprickor som går ner på djupet
     for stor, fro, styrka, slut in ((92, 41, 1., 15), (47, 44, .55, 7)):
         e, nr, c, mitt = k.celler(stor, fro, 1.1, x, y); ok = k.brus(50, fro + 1, 2); b = sstep(.36, .52, ok); S = np.maximum(S, styrka * b * np.exp(-(e / .55) ** 2)); sida = sstep(.35, .75, k.var(nr, fro + 2)); slojor = np.maximum(slojor, styrka * b * sida * np.exp(-e / slut) * (.35 + .9 * k.brus((5, 5), fro + 3, 4)))
     B_ = np.zeros_like(h); rng = np.random.default_rng(8)
-    for i in range(16 if k.hog else 18):      # bubblor som frös fast på väg upp
+    for i in range(round((16 if k.hog else 18) * k.mer)):      # bubblor som frös fast på väg upp
         cx, cy = rng.uniform(4, k.B - 4), rng.uniform(4, k.H);
         for j in range(rng.integers(2, 7)): r = rng.uniform(.6, 2.9) * (1 - .08 * j); d = np.hypot(k.X - cx - rng.uniform(-2.6, 2.6), (k.Y - cy) * 1.15) / r; cy -= r + rng.uniform(1.6, 4.5); B_ = np.maximum(B_, (.30 * sstep(1.05, .85, d) + .70 * np.exp(-((d - .92) / .16) ** 2)) * rng.uniform(.4, .95))
     u = np.minimum(np.minimum(k.X, k.B - k.X), np.minimum(k.Y, k.H - k.Y)); fr = sstep(.40, .75, k.brus(9, 61, 6) * .65 + .62 * np.exp(-u / 9)); nal = asar((k.n, k.m), (k.H / 9, k.B / 9), 63, 5, .9, 1.4); fr = np.clip(fr * (.4 + 1.0 * nal), 0, 1); djup = k.brus(46, 71, 4) * .65 + .35 * k.brus(15, 72, 4); F = skala(np.clip(djup, 0, 1), '#4f9cc8', '#8cc6e2', '#c3e4f2'); F = F + (1 - F) * np.clip(slojor * .75 + S * .95 + B_ * .8, 0, .97)[..., None]; F = mix(F, V(.93, .97, 1.), fr[..., None] * .92)
     G = foto(k, h - S * .9 + fr * 1.3, F, [(SOL, (1, .98, .95), 2.4, .04)], 'frusen', .9, grov=.22 + .6 * fr, glans=.5, lack=.5); return farga(G, 1.05)
 def lavar(k, antal, fro, storst):      # runda lavar med ljusare kant och fransig form, 0-1
     rng = np.random.default_rng(fro); x, y = k.vrid(5, 1.7, fro + 60, 4); x, y = x + (k.brus(1.6, fro + 64, 2) - .5) * 1.6, y + (k.brus(1.6, fro + 65, 2) - .5) * 1.6; ut = np.zeros_like(k.X); yta_ = k.brus(1.7, fro + 66, 3)
-    for i in range(antal): cx, cy, r, v = rng.uniform(0, k.B), rng.uniform(0, k.H), 1.5 + storst * rng.random() ** 2.2, rng.uniform(.7, 1.4); d = np.hypot((x - cx) * v, y - cy) / r; ut = np.maximum(ut, sstep(1.06, .82, d) * (.35 + .65 * np.exp(-((d - .8) / .2) ** 2)) * (.25 + .95 * yta_))
+    for i in range(round(antal * k.mer)): cx, cy, r, v = rng.uniform(0, k.B), rng.uniform(0, k.H), 1.5 + storst * rng.random() ** 2.2, rng.uniform(.7, 1.4); d = np.hypot((x - cx) * v, y - cy) / r; ut = np.maximum(ut, sstep(1.06, .82, d) * (.35 + .65 * np.exp(-((d - .8) / .2) ** 2)) * (.25 + .95 * yta_))
     return np.clip(ut, 0, 1)
 def skiffer(k, fro, lager_=5, stor=70):      # klyvd sten: platta trappsteg med taggiga kanter. Ger höjden och var stegen är
     a = k.brus((stor, stor * 1.5), fro, 6) * lager_; t = np.floor(a); f = a - t; steg = t + sstep(0, .10, f); return steg * 1.15 + .30 * k.brus(3, fro + 1, 4) + .5 * k.brus((14, 40), fro + 2, 4), np.exp(-(f / .05) ** 2)
@@ -61,7 +61,7 @@ def uraldrig(k):      # en runsten av granit: ristade band med runor, nötta av 
 @material('manfisk', (.32, .15), .070, 1.05, .05)
 def manfisk(k):      # månens yta på nära håll: kratrar och damm i blått nattljus
     h = 3.4 * k.brus(60, 3, 4) + 1.3 * k.brus(9, 4, 4) + .5 * k.brus(1.8, 5, 2); a = k.brus(70, 6, 4); rng = np.random.default_rng(14); x, y = k.vrid(16, 1.6, 8, 3)
-    for s_ in sorted(1.1 + 22 * rng.random(150 if k.hog else 170) ** 7)[::-1]:      # de stora först, så att de små ligger ovanpå
+    for s_ in sorted(1.1 + 22 * rng.random(round((150 if k.hog else 170) * k.mer)) ** 7)[::-1]:      # de stora först, så att de små ligger ovanpå
         cx, cy = rng.uniform(-5, k.B + 5), rng.uniform(-5, k.H + 5); d = np.hypot(x - cx, y - cy) / s_; p = (int(np.clip(cy, 1, k.H - 1) * k.k), int(np.clip(cx, 1, k.B - 1) * k.k)); h = mix(h, h[p] + (h - h[p]) * .25, sstep(1.25, .8, d)); h = h + s_ * .34 * (np.exp(-((d - 1) / .20) ** 2) * .62 - .95 * np.exp(-(d / .78) ** 4) + .20 * np.exp(-((d - 1.5) / .5) ** 2)); a = a + .16 * np.exp(-(d / 1.9) ** 2) * (rng.random() < .35)
     F = skala(np.clip(a, 0, 1), '#6f7690', '#98a0b8', '#c3c9da'); G = foto(k, h, F, [((-.72, .52, .36), (.82, .90, 1.), 4.2, .012), ((.7, -.4, .5), (.20, .32, .75), .8, .4)], None, .16); return farga(G * V(.62, .78, 1.22), 1.)
 def ruta(k, scen_, lj, fro, antal, flytt=0.):      # en fönsterruta i regn med scenen suddig bakom
@@ -85,7 +85,7 @@ def snodd(k, y0, r, fro=1):      # ett tvinnat guldsnöre längs hela bredden: g
     d = (k.Y - y0) / r; z = np.sqrt(np.clip(1 - d * d, 0, 1)); w = np.abs(np.mod(k.X / (r * 1.5) + d * .55, 1) * 2 - 1); return z * r * (.72 + .42 * np.sqrt(np.clip(1 - w ** 2, 0, 1))), np.abs(d) < 1
 @material('kunglig', (.25, .145), .060, 1.05, .05)
 def kunglig(k):      # tung röd sammet i djupa veck, med ett snöre av guld längst ner
-    t = k.Y / k.H; x = k.X + (k.brus((150, 40), 5, 2) - .5) * 26 + 7 * np.sin(t * 2.2) * (k.X / k.B - .5) * 4; u = k.brus((900, 30), 7, 3, x, k.Y * 0 + 40) ; f = np.sin(x / (27 if k.hog else 31) * 6.283 + 2.4 * u); h = 7.5 * (f * .5 + .5) ** .8 + 3.2 * k.brus((110, 14), 8, 3, x, k.Y) + .22 * k.brus(1.2, 9, 1); g, ar = snodd(k, k.H - 6.5, 3.8); g2, ar2 = snodd(k, k.H - 13.2, 1.7); ar = ar | ar2; g = np.maximum(g, g2)
+    t = k.Y / k.H; x = k.X + (k.brus((150, 40), 5, 2) - .5) * 26 + 7 * np.sin(t * 2.2) * (k.X / k.B - .5) * 4; u = k.brus((900, 30), 7, 3, x, k.Y * 0 + 40) ; f = np.sin(x / (27 if k.hog else 31) * 6.283 + 2.4 * u); h = 7.5 * (f * .5 + .5) ** .8 + 3.2 * k.brus((110, 14), 8, 3, x, k.Y) + .22 * k.brus(1.2, 9, 1); g, ar = snodd(k, k.golv - 6.5, 3.8); g2, ar2 = snodd(k, k.golv - 13.2, 1.7); ar = ar | ar2; g = np.maximum(g, g2)
     F = np.where(ar[..., None], hexa('#e9b44a'), skala(k.brus(30, 11), '#8e0a14', '#a80f1b', '#bd1a24')); h = np.where(ar, 9.5 + g * 1.4, h); m = bild_ = None
     def fix(): p = bpy.data.materials['yta'].node_tree.nodes['Principled BSDF']; p.inputs['Sheen Weight'].default_value = .8; p.inputs['Sheen Roughness'].default_value = .35; p.inputs['Sheen Tint'].default_value = (1., .32, .28, 1)
     G = foto(k, h, F, [((-.62, .55, .48), (1, .86, .72), 3.6, .05)], 'kunglig', .8, grov=np.where(ar, .28, .72), metall=np.where(ar, .9, 0.), extra=fix); return farga(G)
@@ -97,6 +97,6 @@ def gudomlig(k):      # vit marmor med ådror av guld, i morgonljus
 def saga(k):      # barken på det förtrollade trädet, med mossa och små lyktor av svamp och eldflugor
     x = k.X + (k.brus((60, 26), 3, 4) - .5) * 34; r = asar((k.n, k.m), (k.H / 95, k.B / 15), 5, 6, .9, 1.5); v = np.abs(np.sin(x / 17 * 3.1416 + 3 * k.brus((120, 30), 8, 3))) ** .7; h = 5.4 * v + 3.8 * r + .9 * k.brus((9, 2.2), 9, 4); F = skala(np.clip(.65 * v * k.brus(20, 10) * 1.6 + .35 * r, 0, 1), '#1d1a4a', '#3c3786', '#6660b8'); mo = sstep(.52, .70, k.brus(26, 12, 5)) * (1 - v * .4); F = mix(F, skala(k.brus(3, 13, 3), '#0d4f55', '#2f9c8e', '#7fe0c4'), (mo * .8)[..., None]); G = foto(k, h + 1.6 * mo * k.brus(2, 15, 3), F, [(SOL, (.72, .78, 1.), 3.2, .05), ((.8, -.45, .35), (.25, .85, .85), 1.3, .15)], 'saga', .8)
     rng = np.random.default_rng(11)
-    for i in range(38): cx, cy, s_ = rng.uniform(0, k.B), rng.uniform(0, k.H), rng.uniform(.5, 1.25); d = np.hypot(k.X - cx, k.Y - cy) / s_; f = (hexa('#ffe08a'), hexa('#8ff5e6'), hexa('#d8b8ff'))[i % 3]; G = G + f * (2.2 * np.exp(-d ** 2) + .22 * np.exp(-d / 3.2))[..., None] * rng.uniform(.4, 1)
+    for i in range(round(38 * k.mer)): cx, cy, s_ = rng.uniform(0, k.B), rng.uniform(0, k.H), rng.uniform(.5, 1.25); d = np.hypot(k.X - cx, k.Y - cy) / s_; f = (hexa('#ffe08a'), hexa('#8ff5e6'), hexa('#d8b8ff'))[i % 3]; G = G + f * (2.2 * np.exp(-d ** 2) + .22 * np.exp(-d / 3.2))[..., None] * rng.uniform(.4, 1)
     return farga(G)
 

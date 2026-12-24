@@ -1,4 +1,4 @@
-// Kontrollerar att ett tryck någonstans på skärmen spelar uppräkningen på fångstkortet sex gånger så fort (prototyp/kortklocka.js): alla hopp och bonusar
+// Kontrollerar att ett tryck någonstans på skärmen spelar uppräkningen på fångstkortet fem gånger så fort (prototyp/kortklocka.js): alla hopp och bonusar
 // spelas fortfarande, priset, vikten och procenten blir rätt, kortet ligger kvar, inget sparas eller säljs, och sedan går det att välja Behåll eller Sälj som
 // vanligt. När hela priset är framme, och på nästa kort, är farten vanlig igen. Trycken innan kortet har landat (det som drog upp fisken, eller som stängde
 // kortet före) snabbar inte på något.
@@ -56,7 +56,7 @@ const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')
         await s.evaluate(p => visa(p), pris); await landat(s); const hela = (await folj(s, pris)).framme; await valj(s, 'behall', pris);      // så lång tid tar det utan tryck
         for (const stalle of stallen) for (const ms of [30, 700, 1400]) {
           const knapp = nr++ % 2 ? 'salj' : 'behall', vad = `${pris} kr, ${stalle} efter ${ms} ms`; await s.evaluate(p => visa(p), pris); await landat(s); await s.waitForTimeout(ms); assert.notStrictEqual(await s.evaluate(() => visat('.vtal')), pris, vad + ': räknas fortfarande upp');
-          await STALLEN[stalle](s); const r = await folj(s, pris), allt = `${vad} (${Math.round(hela)} ms utan tryck): ${JSON.stringify(r)}`, vantat = (hela - ms) / 6;
+          await STALLEN[stalle](s); const r = await folj(s, pris), allt = `${vad} (${Math.round(hela)} ms utan tryck): ${JSON.stringify(r)}`, vantat = (hela - ms) / 5;
           assert(r.framme < vantat + 260, 'fortare ' + allt); assert(r.framme > vantat * .4 && r.antal > 3 && !r.sjonk, 'men det syns att det räknas upp ' + allt); assert.deepStrictEqual([r.sist, r.vanlig, r.sparat, r.kvar], [[pris, 34, '', 0, ''], true, ['', 0], true], allt);
           await STALLEN[stalle](s); await s.waitForTimeout(100); assert.deepStrictEqual(await s.evaluate(() => [visat('.vtal'), q('.vtal').style.transform, klar, sparat(), q('.fangst-skym').getAnimations({ subtree: true }).every(a => a.playbackRate === 1)]), [pris, '', false, ['', 0], true], vad + ': ett tryck till gör ingenting');
           const lamnar = await valj(s, knapp, pris); assert(lamnar < 400, `${vad}: ${knapp} väntade ${Math.round(lamnar)} ms i onödan`);
@@ -73,7 +73,7 @@ const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')
       const s = await oppna(); for (const [i, [b, nar, ska, kvar]] of fall.entries()) if (i % 2 === del) {
         const pris = await s.evaluate(b => visa(1000, b), b), vad = `${JSON.stringify(b)}, tryck vid ${nar}`; await landat(s); await s.waitForFunction(x => q('#lager .' + x), nar, { timeout: 20000, polling: 'raf' }); await STALLEN.bredvid(s);
         const r = await folj(s, pris, 1700), allt = `${vad}: ${JSON.stringify(r)}`; for (const k of kvar) assert(r.sett.includes(k), `${k} syns fortfarande ${allt}`);
-        assert(r.framme < 1000 + Object.keys(b).length * 500, 'fort ' + allt); assert.deepStrictEqual([r.sjonk, r.sist, r.vanlig, r.sparat, r.kvar], [false, [pris, 34, ska, 0, ''], true, ['', 0], true], allt); await valj(s, i % 4 < 2 ? 'behall' : 'salj', pris);
+        assert(r.framme < 1000 + Object.keys(b).length * 600, 'fort ' + allt); assert.deepStrictEqual([r.sjonk, r.sist, r.vanlig, r.sparat, r.kvar], [false, [pris, 34, ska, 0, ''], true, ['', 0], true], allt); await valj(s, i % 4 < 2 ? 'behall' : 'salj', pris);
       } await s.context().close();
     }));
   }

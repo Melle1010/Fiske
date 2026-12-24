@@ -64,6 +64,9 @@ const text = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), ut = (
 const iSpelet = Object.fromEntries(Object.values(LIVE.TYPER).map(t => [t.id, t.hogst]));
 assert.deepStrictEqual({ ...ut('server/src/register.js', /const EVENT = (\{[\s\S]*?\});/) }, iSpelet, 'EVENT i server/src/register.js');
 assert.deepStrictEqual(Array.from(ut('server/src/register.js', /export const NEGATIVA = (\[[\s\S]*?\]);/)).sort(), Object.values(LIVE.TYPER).filter(t => t.negativ).map(t => t.id).sort(), 'NEGATIVA i server/src/register.js');
+const enskilda = Array.from(ut('server/src/register.js', /export const ENSKILDA = (\[[\s\S]*?\]);/));      // de som bara ges till en spelare i taget: aldrig i schemat, aldrig av sig själva
+assert.deepStrictEqual(Array.from(ut('dashboard/sida/ord.js', /const ENSKILDA = (\[[\s\S]*?\]);/)), enskilda, 'ENSKILDA i dashboard/sida/ord.js'); assert(enskilda.includes('autofiske') && enskilda.every(id => id in iSpelet));
+assert(!schema.event.some(e => enskilda.includes(e.typ)), 'live.json'); for (const id of enskilda) assert(!text('prototyp/schema.js').includes(`'${id}'`), id + ' får inte komma av sig självt');
 assert.deepStrictEqual(Array.from(ut('dashboard/sida/ord.js', /const EVENT = (\[[\s\S]*?\n\]);/).filter(e => e.length > 1), e => e[0]).sort(), Object.keys(iSpelet).sort(), 'EVENT i dashboard/sida/ord.js');
 for (const t of Object.values(LIVE.TYPER)) if (t.id !== 'boss') for (const p of [1, 50, t.hogst]) for (const x of [t.namn, t.marke(p), t.text(p), t.knapp, t.bild, t.vy, t.klass]) assert(typeof x === 'string' && x && !/undefined|NaN/.test(x), t.id);
 

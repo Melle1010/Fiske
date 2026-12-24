@@ -427,7 +427,7 @@ const H = window.Haj = { chans: CHANS, morkChans: MORK_CHANS, guldChans: GULD_CH
   slump() {
     const n = this.nasta, r = Math.random(); bestamd = !!n && KAN_TA[n]();
     if (bestamd) return n;
-    if (window.LIVE && window.LIVE.har('hajfri')) return '';
+    if (window.LIVE && window.LIVE.har('hajfri') || window.Autofiske && window.Autofiske.pa) return '';
     const k = window.LIVE ? window.LIVE.mer('haj') : 1, mork = this.morkChans * k, vit = mork + this.chans * k, guld = vit + this.guldChans * k;      // k = liveeventet hajvarning
     return r < mork ? 'mork' : r < vit ? 'vit' : r < guld ? 'guld' : '';
   },

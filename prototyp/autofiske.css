@@ -1,0 +1,19 @@
+/* AUTOFISKE (autofiske.js): knappen Sluta autofiska ligger överst hela tiden, även ovanpå korten, på samma plats som Sluta fiska. Bredvid står hur många fiskar det har blivit */
+.auto-rad{position:fixed;z-index:45;top:max(16px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));display:flex;align-items:center;gap:12px;visibility:hidden;opacity:0;pointer-events:none;transition:opacity .3s,visibility 0s .3s}
+.auto-pa .auto-rad{visibility:visible;opacity:1;transition:opacity .4s .35s}      /* flikarna i liggande läge hinner undan först */
+.auto-sluta{width:auto;min-height:0;padding:12px 22px;border:2px solid rgba(255,255,255,.75);border-radius:999px;background:rgba(8,38,58,.5);color:#fff;text-shadow:0 1px 4px rgba(0,20,40,.8);font-size:20px;white-space:nowrap}
+.auto-pa .auto-sluta{pointer-events:auto}
+.auto-rad span{color:#fff;font-size:18px;font-weight:800;white-space:nowrap;text-shadow:0 1px 3px rgba(0,20,40,.9),0 0 10px rgba(0,20,40,.55)}
+/* korten börjar nedanför knappen. passa() i app.js krymper dem om höjden inte räcker */
+.auto-rum #lager .skym.skym{padding-top:calc(max(16px,env(safe-area-inset-top)) + 60px)}
+/* knappen som snart trycks fylls med ljus */
+.auto-ljus{position:absolute;inset:0;background:rgba(255,255,255,.34);transform-origin:0 50%;pointer-events:none;animation:auto-ljus linear both}
+@keyframes auto-ljus{from{transform:scaleX(0)}to{transform:none}}
+/* Kasta-knappen när eventet gäller */
+.auto-kan .bat-kasta.kasta span::after{content:"auto";position:absolute;left:0;right:0;top:100%;font-size:.5em;line-height:1.1;font-weight:800}
+/* låg skärm: knappen är mindre, så att kortet får plats under den */
+@media (max-height:500px){
+  .auto-rad{top:max(8px,env(safe-area-inset-top));left:max(14px,env(safe-area-inset-left))}
+  .auto-sluta{padding:7px 18px;font-size:18px}
+  .auto-rum #lager .skym.skym{padding-top:calc(max(8px,env(safe-area-inset-top)) + 46px)}
+}

@@ -250,7 +250,7 @@ Regn till en enda spelare kräver 13, Sagofiske 14, Guldrush och Lyckopriser 17 
 **Liveevent för alla** ligger i `val.event` och skickas till alla spel när de ansluter och när något ändras:
 `{ event: [[id, typ, procent, visa 1/0, börjar om (s), slutar om (s) eller null, {boss, niva, omrade}]] }` (det sista bara för bossar). Listan ersätter den förra. Tiderna är sekunder från nu, eftersom
 telefonernas klockor går olika. Sorterna och högsta styrkan står i `EVENT` i `src/register.js` och ska vara desamma som i `../prototyp/live.js`.
-Event för en enda spelare är gåvor (`event` och `avsluta`), och hur det har gått syns i spelarens rapport.
+Event för en enda spelare är gåvor (`event` och `avsluta`), och hur det har gått syns i spelarens rapport. Sorterna i `ENSKILDA` (`autofiske`, `KAN` 19) går bara att ge så: `nyttevent` säger nej till dem.
 
 **Bossarna och eventen som kommer av sig själva** lottas i `src/schema.js`, som är en exakt kopia av `../prototyp/schema.js` (`../test/live.js` kollar det). `platsFor()` i `src/bossar.js`
 ger samma ställe som i `../prototyp/boss.js`. Servern skickar dem inte till spelen, utan behöver dem för bottarna och för listorna i dashboarden. Bossar från dashboarden är vanliga event.

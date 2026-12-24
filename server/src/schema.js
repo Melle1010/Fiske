@@ -17,9 +17,11 @@ const MIN = 6e4, EVENT = {
   antal: [.40, .41, .15, .04],             // chansen att det blir inget, ett, två eller tre
   parat: .6,                               // så ofta är två event ett färdigt paket, annars två vilka som helst
   // vikt = hur ofta sorten kommer jämfört med de andra. styrka = [svagast, starkast, steg] i procent. Oftast blir det närmare det svaga.
+  // ensam = kommer aldrig tillsammans med något annat, och varar alltid precis så många minuter
   sorter: {
     extratur: { vikt: 3, styrka: [30, 150, 10] }, napp: { vikt: 3, styrka: [30, 120, 10] }, flerfisk: { vikt: 3, styrka: [50, 200, 50] },
     fiskpris: { vikt: 3, styrka: [20, 150, 10] }, lyckopris: { vikt: 3, styrka: [10, 25, 5] }, guldrush: { vikt: 3 },
+    autofiske: { vikt: 4, ensam: 5 },      // (Melvin 2026-12-24: bara fem minuter)
     storfisk: { vikt: 2, styrka: [60, 300, 20] }, varianter: { vikt: 2, styrka: [60, 300, 20] }, nyaarter: { vikt: 2, styrka: [100, 500, 50] },
     sagofiske: { vikt: 2, styrka: [200, 900, 100] }, stjarnfall: { vikt: 1, styrka: [500, 3000, 100] },
     merxp: { vikt: 2, styrka: [50, 300, 10] }, akvarium: { vikt: 2, styrka: [50, 300, 10] }, medvind: { vikt: 1, styrka: [30, 100, 10] },
@@ -69,7 +71,7 @@ function veckovis(regler, rakna) {
   };
 }
 // när i passet: en slumpad längd och en slumpad start, så att allt ryms i passet
-function tid(regler, r, start, minst = 0) { const m = Math.max(minst, heltal(r, ...regler.minuter)), fran = start + heltal(r, 0, regler.pass - m) * MIN; return { start: fran, slut: fran + m * MIN }; }
+function tid(regler, r, start, minst = 0, precis = 0) { const m = precis || Math.max(minst, heltal(r, ...regler.minuter)), fran = start + heltal(r, 0, regler.pass - m) * MIN; return { start: fran, slut: fran + m * MIN }; }
 
 const event = veckovis(EVENT, (v, antal, start) => {
   const r = slumpare('event' + v), ALLA = Object.keys(EVENT.sorter), PAKET = Object.keys(EVENT.paket), pass = [];
@@ -78,9 +80,10 @@ const event = veckovis(EVENT, (v, antal, start) => {
     const kan = []; for (let i = Math.ceil(del * antal / F.perVecka); i < (del + 1) * antal / F.perVecka; i++) { const h = new Date(start(i)).getUTCHours(); if (h >= F.timmar[0] && h < F.timmar[1]) kan.push(i); }
     return kan[Math.floor(rf() * kan.length)];
   }));
-  // sorterna dras som ur en kortlek, så att alla kommer. Aldrig en som kom förra gången eller som krockar med en som redan är dragen
-  const dra = tagna => {
-    for (;;) { const i = lek.findIndex(typ => ![...tagna, ...forra].some(x => krockar(typ, x))); if (i >= 0) return lek.splice(i, 1)[0]; lek.push(...blanda(ALLA.flatMap(typ => Array(EVENT.sorter[typ].vikt).fill(typ)), r)); }
+  // sorterna dras som ur en kortlek, så att alla kommer. Aldrig en som kom förra gången eller som krockar med en som redan är dragen. En som ska vara
+  // ensam ligger kvar i leken tills det bara blir ett event
+  const dra = (tagna, n) => {
+    for (;;) { const i = lek.findIndex(typ => !(n > 1 && EVENT.sorter[typ].ensam) && ![...tagna, ...forra].some(x => krockar(typ, x))); if (i >= 0) return lek.splice(i, 1)[0]; lek.push(...blanda(ALLA.flatMap(typ => Array(EVENT.sorter[typ].vikt).fill(typ)), r)); }
   };
   const draPaket = () => {
     for (let varv = 0; varv < 2; varv++) { const i = paketlek.findIndex(p => !EVENT.paket[p].some(typ => forra.includes(typ))); if (i >= 0) return paketlek.splice(i, 1)[0]; paketlek.push(...blanda(PAKET, r)); }
@@ -91,9 +94,9 @@ const event = veckovis(EVENT, (v, antal, start) => {
     while (n < EVENT.antal.length - 1 && x >= EVENT.antal[n]) x -= EVENT.antal[n++];
     const fest = fester.has(i); if (fest) n = F.antal; tom = !n; let paket = '', L = [];
     if (fest) { paket = F.namn; L = blanda(F.sorter, r).slice(0, F.antal); }
-    else { if (n > 2 || n === 2 && r() < EVENT.parat) { paket = draPaket(); L = [...EVENT.paket[paket]]; } while (L.length < n) L.push(dra(L)); }
+    else { if (n > 2 || n === 2 && r() < EVENT.parat) { paket = draPaket(); L = [...EVENT.paket[paket]]; } while (L.length < n) L.push(dra(L, n)); }
     // reserv = det som kommer i stället för den som inte har nytta av ett av eventen (rea på båtar när man har alla)
-    pass.push({ ...tid(EVENT, r, start(i), fest ? 20 : n > 1 ? 12 : 0), paket, fest, event: L.map(typ => ({ typ, procent: styrka(typ, r, fest) })), reserv: blanda(ALLA.filter(typ => EVENT.sorter[typ].vikt > 1 && !L.includes(typ)), r).map(typ => ({ typ, procent: styrka(typ, r) })) });
+    pass.push({ ...tid(EVENT, r, start(i), fest ? 20 : n > 1 ? 12 : 0, n === 1 && EVENT.sorter[L[0]].ensam), paket, fest, event: L.map(typ => ({ typ, procent: styrka(typ, r, fest) })), reserv: blanda(ALLA.filter(typ => EVENT.sorter[typ].vikt > 1 && !EVENT.sorter[typ].ensam && !L.includes(typ)), r).map(typ => ({ typ, procent: styrka(typ, r) })) });
     if (n) forra = L;
   }
   return pass;

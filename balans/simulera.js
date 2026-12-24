@@ -250,7 +250,7 @@ function spela(utskrift) {
       if (S.akv.length < AKV.platser) S.akv.push(pris); else { const min = Math.min(...S.akv); if (pris > 3 * min) { S.akv[S.akv.indexOf(min)] = pris; S.kr += min; } else S.kr += pris; }
       continue;
     }
-    const lott = hand.hajfri ? 1 : Math.random();
+    const lott = hand.hajfri || hand.autofiske ? 1 : Math.random();
     if (lott < MORK) {
       S.morka = (S.morka || 0) + 1; mott('haj', 'mork'); S.t += (2.5 + Math.random() * 4.5 + 2.2 + HAJ_TID) * SPILL;
       if (S.akv.length) { const [f] = S.akv.splice(S.akv.indexOf(Math.max(...S.akv)), 1); S.morkKr = (S.morkKr || 0) + f; }

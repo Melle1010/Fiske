@@ -44,7 +44,7 @@ const TYPER = {
     text: p => p >= 100 ? `Du får alltid minst ${['två', 'tre', 'fyra'][Math.floor(p / 100) - 1]} fiskar på varje kast.` : 'Ibland får du en fisk till på samma kast.', bild: fisk(38, 18, .8) + fisk(46, 42, .8) + fisk(34, 65, .8) },
   guldrush: { namn: 'Guldrush', klass: 'guld', ger: 'guldrush', utan: true, ...FISKA, marke: () => 'Mer guld',         // guld- och diamantplatser i alla sjöar på en gång (platser.js)
     text: () => 'Nu finns det guldplatser längs stränderna i alla sjöar. Leta upp en och fiska där.', bild: glans(36, 40, 26) + glans(63, 18, 12) + glans(62, 62, 10) },
-  autofiske: { namn: 'Autofiske', klass: 'sjo', ger: 'autofiske', utan: true, ...FISKA, marke: () => 'Auto',         // (autofiske.js). Ges till en spelare i taget i dashboarden, kommer aldrig av sig själv och går inte att starta för alla
+  autofiske: { namn: 'Autofiske', klass: 'sjo', ger: 'autofiske', utan: true, ...FISKA, marke: () => 'Auto', van: true,         // (autofiske.js). Kommer det av sig självt varar det alltid i fem minuter (schema.js)
     text: () => 'Tryck på Kasta en gång, så fortsätter det av sig självt. Alla fiskar hamnar i hinken.', bild: fisk(40, 41, .72) + stig('M14 34 A28 28 0 0 1 64 25 M66 46 A28 28 0 0 1 16 55') + stig('M65 11 V26 H50 M15 69 V54 H30') },
   hajfri: { namn: 'Lugnt vatten', klass: 'sjo', ger: 'hajfri', utan: true, ...FISKA, marke: () => 'Ingen haj',         // (haj.js)
     text: () => 'Hajen kommer inte alls just nu.', bild: yta('M16 54 C22 30 38 14 58 12 C50 24 50 40 56 54Z') + stig('M6 66 q9 -6 17 0 t17 0 t17 0 t17 0') + '<path d="M12 12 L68 62" stroke="var(--lc)" stroke-width="13"/>' + stig('M14 10 L68 60', 6) },
@@ -129,11 +129,13 @@ function uppdatera(nu = Date.now()) {
 // ändrar två sorter samma sak? Då gäller Melvins event och inte det slumpade, även om hans är svagare. ('haj' = fler hajar)
 const samma = (a, b) => !!a.ger && a.ger === b.ger || a.ger === 'hajfri' && b.ger === 'haj' || a.ger === 'guldrush' && b.ger === 'grumligt' || !!a.rea && !!b.rea && a.rea.some(k => b.rea.includes(k));
 // Eventen i passet som t ligger i. Har spelaren ingen nytta av ett av dem (rea på båtar när man har alla), eller har Melvin startat ett av samma
-// sort, kommer ett annat i stället (reserv).
+// sort, kommer ett annat i stället (reserv). Det gör det också för den som är helt ny och får ett event som kräver att man är van: autofisket
+// skulle trycka på knapparna innan handen (hand.js) har hunnit visa hur man gör.
+const van = () => !window.PROFIL || window.PROFIL.level > 2;      // har fångat några fiskar
 function slumpat(t) {
   if (!LIVE.slump || !window.SCHEMA) return [];
   const pass = window.SCHEMA.event(t), andra = alla().filter(e => e.start < pass.slut && e.slut > pass.start).map(e => e.typ), valda = [];
-  const gar = r => nyttigt({ typ: TYPER[r.typ] }) && ![...andra, ...valda.map(v => TYPER[v.typ])].some(typ => samma(TYPER[r.typ], typ));
+  const gar = r => nyttigt({ typ: TYPER[r.typ] }) && (!TYPER[r.typ].van || van()) && ![...andra, ...valda.map(v => TYPER[v.typ])].some(typ => samma(TYPER[r.typ], typ));
   for (const r of pass.event) { const v = [r, ...pass.reserv].find(gar); if (v) valda.push(v); }
   return tolka({ event: valda.map(r => ({ ...r, start: pass.start, timmar: (pass.slut - pass.start) / 3600e3 })) }).map(e => ({ ...e, auto: true, paket: valda.length > 1 ? pass.paket : '', fest: pass.fest }));
 }

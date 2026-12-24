@@ -312,7 +312,7 @@ Ett liveevent gäller för alla spelare under en bestämd tid, t.ex. båtrea, ex
 
 ### Autofiske
 
-Autofiske går bara att ge till valda spelare från dashboarden (`ENSKILDA` i `server/src/register.js`). Det kommer aldrig av sig självt, går inte att starta för alla och finns inte på sidan Event.
+Autofiske kommer av sig självt ungefär tre gånger om dygnet, samtidigt för alla, alltid ensamt och i precis fem minuter (`ensam` i `prototyp/schema.js`). Den som är helt ny (level 1 och 2) får ett annat event i stället, så att handen hinner visa hur man gör. Från dashboarden går det att starta för alla (förvalt i fem minuter) eller ge till en spelare, hur länge som helst.
 
 - Spelaren trycker på Kasta en gång, och sedan fiskar spelet av sig självt tills eventet är slut eller någon trycker på **Sluta autofiska** överst. Bredvid står hur många fiskar det har blivit.
 - `prototyp/autofiske.js` trycker på samma knappar som spelaren, så kast, napp, kamp och kort är som vanligt. Allt behålls och inget säljs. Knappen på kortet fylls med ljus innan den trycks, och spelaren får trycka själv när som helst, även på Sälj.
@@ -332,7 +332,7 @@ Eventet `sagofiske` gör det lättare att få en sagofisk på kroken (`LIVE.mer(
 
 ### Event som kommer av sig själva
 
-Varje halvtimme lottas det om det kommer något (`prototyp/schema.js`). Starten är på en slumpad minut och det varar i 8 till 20 minuter.
+Varje halvtimme lottas det om det kommer något (`prototyp/schema.js`). Starten är på en slumpad minut och det varar i 8 till 20 minuter, men autofiske alltid i precis 5.
 
 | Vad | Hur ofta |
 | --- | --- |

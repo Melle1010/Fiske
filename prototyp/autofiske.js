@@ -1,7 +1,7 @@
 // ================= AUTOFISKE =================
 // Liveeventet autofiske (Melvin 2026-12-23): spelaren trycker på Kasta en enda gång, och sedan fiskar spelet av sig självt tills eventet är slut
-// eller någon trycker på Sluta autofiska. Allt som fångas hamnar i hinken, inget säljs. Eventet finns bara i dashboarden, där det ges till en
-// spelare i taget: det kommer aldrig av sig självt och går inte att starta för alla (ENSKILDA i server/src/register.js).
+// eller någon trycker på Sluta autofiska. Allt som fångas hamnar i hinken, inget säljs. Eventet kommer av sig självt ungefär tre gånger om dygnet,
+// alltid ensamt och i precis fem minuter (ensam i schema.js, Melvin 2026-12-24). Från dashboarden går det att ge och starta hur länge som helst.
 //   * Det är samma kast, napp, kamp och kort som annars. Här trycks bara knapparna, en liten stund efter att de går att trycka på. Knappen på ett
 //     kort fylls sakta med ljus medan tiden går, så att man ser vad som är på väg att hända. Spelaren får trycka själv när som helst, även på Sälj.
 //   * Hajarna håller sig borta så länge (slump() i haj.js), för spelaren är kanske inte där. En haj som är bestämd i dashboarden kommer ändå.

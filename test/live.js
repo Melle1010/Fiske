@@ -64,9 +64,6 @@ const text = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), ut = (
 const iSpelet = Object.fromEntries(Object.values(LIVE.TYPER).map(t => [t.id, t.hogst]));
 assert.deepStrictEqual({ ...ut('server/src/register.js', /const EVENT = (\{[\s\S]*?\});/) }, iSpelet, 'EVENT i server/src/register.js');
 assert.deepStrictEqual(Array.from(ut('server/src/register.js', /export const NEGATIVA = (\[[\s\S]*?\]);/)).sort(), Object.values(LIVE.TYPER).filter(t => t.negativ).map(t => t.id).sort(), 'NEGATIVA i server/src/register.js');
-const enskilda = Array.from(ut('server/src/register.js', /export const ENSKILDA = (\[[\s\S]*?\]);/));      // de som bara ges till en spelare i taget: aldrig i schemat, aldrig av sig själva
-assert.deepStrictEqual(Array.from(ut('dashboard/sida/ord.js', /const ENSKILDA = (\[[\s\S]*?\]);/)), enskilda, 'ENSKILDA i dashboard/sida/ord.js'); assert(enskilda.includes('autofiske') && enskilda.every(id => id in iSpelet));
-assert(!schema.event.some(e => enskilda.includes(e.typ)), 'live.json'); for (const id of enskilda) assert(!text('prototyp/schema.js').includes(`'${id}'`), id + ' får inte komma av sig självt');
 assert.deepStrictEqual(Array.from(ut('dashboard/sida/ord.js', /const EVENT = (\[[\s\S]*?\n\]);/).filter(e => e.length > 1), e => e[0]).sort(), Object.keys(iSpelet).sort(), 'EVENT i dashboard/sida/ord.js');
 for (const t of Object.values(LIVE.TYPER)) if (t.id !== 'boss') for (const p of [1, 50, t.hogst]) for (const x of [t.namn, t.marke(p), t.text(p), t.knapp, t.bild, t.vy, t.klass]) assert(typeof x === 'string' && x && !/undefined|NaN/.test(x), t.id);
 
@@ -123,11 +120,11 @@ const E = SCHEMA.EVENT, PASS = E.pass * MIN, VECKA = 7 * 24 * 60 * MIN, slumpade
 for (const typ of [...Object.keys(E.sorter), ...Object.values(E.paket).flat(), ...E.fest.sorter, ...SCHEMA.BOSS.bonus.sorter]) { const t = LIVE.TYPER[typ], [fran, till] = E.sorter[typ].styrka || [1, 1]; assert(t && typ !== 'boss' && !t.negativ && !t.minus && fran > 0 && till >= fran && till <= t.hogst, 'schema.js: ' + typ); }
 const ANTAL = 20 * VECKA / PASS, hur = [0, 0, 0, 0, 0, 0], kom = {}, styrkor = {}; let forra = null, F0 = Math.ceil(T0 / VECKA) * VECKA, sammaIgen = 0; const fester = [];
 for (let i = 0; i < ANTAL; i++) {
-  const p = SCHEMA.event(F0 + i * PASS), langd = (p.slut - p.start) / MIN; hur[p.event.length]++; assert(p.start >= F0 + i * PASS && p.slut <= F0 + (i + 1) * PASS && langd >= 8 && langd <= 20, 'tiden: ' + langd);
+  const p = SCHEMA.event(F0 + i * PASS), langd = (p.slut - p.start) / MIN; hur[p.event.length]++; assert(p.start >= F0 + i * PASS && p.slut <= F0 + (i + 1) * PASS && (p.event.some(e => e.typ === 'autofiske') ? langd === 5 && p.event.length === 1 && !p.paket : langd >= 8 && langd <= 20), 'tiden: ' + langd); assert(!p.reserv.some(e => e.typ === 'autofiske'), 'autofiske får inte ersätta ett längre event');
   assert(p.event.length || !forra || forra.event.length, 'aldrig tomt två gånger i rad'); assert.strictEqual(p.fest, p.event.length === 5); assert.strictEqual(new Set(p.event.map(e => e.typ)).size, p.event.length); if (p.fest) { assert(p.paket === 'Fiskefest' && langd === 20); fester.push(p.start); const h = new Date(p.start).getUTCHours(); assert(h >= 7 && h < 20, 'fest på natten'); }
   for (const e of p.event) { kom[e.typ] = (kom[e.typ] || 0) + 1; (styrkor[e.typ] ||= new Set()).add(e.procent); if (forra && forra.event.some(f => f.typ === e.typ)) sammaIgen++; } if (p.event.length) forra = p; else forra = { event: [] };
 }
-const del = n => hur[n] / ANTAL; assert(Math.abs(del(0) - .29) < .03 && Math.abs(del(1) - .48) < .04 && Math.abs(del(2) - .17) < .03 && Math.abs(del(3) - .05) < .02 && del(5) > .005 && del(5) < .02 && !hur[4], 'hur många på en gång: ' + hur);
+const del = n => hur[n] / ANTAL; { const dygn = kom.autofiske / ANTAL * 48; assert(dygn > 2.5 && dygn < 3.7, 'autofiske per dygn: ' + dygn); } assert(Math.abs(del(0) - .29) < .03 && Math.abs(del(1) - .48) < .04 && Math.abs(del(2) - .17) < .03 && Math.abs(del(3) - .05) < .02 && del(5) > .005 && del(5) < .02 && !hur[4], 'hur många på en gång: ' + hur);
 assert.strictEqual(fester.length, 80, 'fyra fester i veckan'); assert(fester.every((t, i) => !i || t - fester[i - 1] < 84 * 60 * MIN), 'aldrig långt mellan festerna'); assert(new Set(fester.map(t => new Date(t).getUTCHours())).size > 8, 'festerna kommer på olika tider');
 assert(Object.keys(E.sorter).every(typ => kom[typ]) && kom.regn, 'alla sorter kommer'); assert(['extratur', 'fiskpris', 'lyckopris', 'storfisk', 'flerfisk'].every(typ => styrkor[typ].size > 3), 'styrkan är olika varje gång'); assert(sammaIgen < ANTAL * .02, 'nästan aldrig samma två gånger i rad: ' + sammaIgen);
 // spelet visar just det som schemat säger, från start till slut. Den som har köpt allt får något annat i stället för rea
@@ -138,6 +135,11 @@ for (let i = 0; i < 1500; i++) {
   rik(); const R = Array.from(slumpade(p.start), e => e.typ.id); assert.strictEqual(R.length, p.event.length, 'lika många'); assert(!R.some(reor)); assert(p.event.every(e => reor(e.typ) || R.includes(e.typ)));
 }
 ny();
+// autofiske: precis fem minuter, Melvins eget fortsätter efteråt, och den som är helt ny får något annat tills handen har visat hur man gör (level 3)
+{ let p; for (let i = 0; ; i++) if ((p = SCHEMA.event(F0 + i * PASS)).event.some(e => e.typ === 'autofiske')) break;
+  slumpade(p.start); assert(LIVE.har('autofiske') && LIVE.syns('autofiske')); slumpade(p.start + 5 * MIN - 1); assert(LIVE.har('autofiske')); slumpade(p.start + 5 * MIN); assert(!LIVE.har('autofiske'));
+  for (const [level, far] of [[1, false], [2, false], [3, true]]) { window.PROFIL = { level }; const L = ihop(slumpade(p.start)); assert.strictEqual(L === 'autofiske', far, 'level ' + level); assert(L); } window.PROFIL = { level: 1 };
+  LIVE.schema = { event: [{ typ: 'autofiske', start: p.start - 60 * MIN, timmar: 2 }] }; assert.notStrictEqual(ihop(slumpade(p.start)), 'autofiske', 'inte två på en gång'); slumpade(p.start + 5 * MIN); assert(LIVE.har('autofiske'), 'Melvins eget fortsätter, även för en ny'); LIVE.schema = { event: [] }; delete window.PROFIL; }
 // Melvins eget event går före ett slumpat som ändrar samma sak, även när hans är svagare. Annars gäller båda
 { const hitta = typ => { for (let i = 0; ; i++) { const p = SCHEMA.event(F0 + i * PASS); if (p.event.length === 1 && p.event[0].typ === typ) return p; } }, eget = (p, typ, procent, o) => { LIVE.schema = { event: [{ typ, procent, start: p.start - 60 * MIN, timmar: 2, ...o }] }; return ihop(slumpade(p.start)); }, p = hitta('extratur');
   assert.notStrictEqual(eget(p, 'extratur', 5), 'extratur'); assert.deepStrictEqual([LIVE.tur(), LIVE.aktiva.filter(e => e.auto).length], [1.05, 1]); assert.notStrictEqual(eget(p, 'extratur', 5, { visa: false }), 'extratur');

@@ -32,7 +32,7 @@ if (require.main !== module) return;
   const dra = antal => s.evaluate(async n => { const f = window.__bat.fiske, k = document.getElementById('batKasta'), B = window.Boss; for (let i = 0; i < n; i++) { await window.__kor(() => B.strid.lage === 'trott' && B.strid.t > .2); k.click(); } return B.nu.kraft; }, antal);
   const hugg = () => s.evaluate(() => { document.getElementById('batKasta').click(); const b = window.Boss.nu; return { fas: window.__bat.fiske.fas, gast: b.gast, namn: b.boss.namn, max: b.max, kraft: b.kraft }; });
   const kort = () => s.evaluate(async () => { await window.__kor(() => document.querySelector('.fangst')); const k = document.querySelector('.fangst'); while (!k.querySelector('[data-a=salj]').onclick) await new Promise(r => setTimeout(r, 50)); await window.__kor(null, 1); return { band: k.querySelector('.band').textContent, h3: k.querySelector('h3').textContent, text: k.innerText }; });
-  const valj = a => s.evaluate(async a => { document.querySelector(`.fangst [data-a=${a}]`).click(); const f = window.__bat; await window.__kor(null, .5); await new Promise(r => setTimeout(r, 600)); await window.__kor(() => !f.kortOppet); }, a);
+  const valj = a => s.evaluate(async a => { document.querySelector(`.fangst [data-a=${a}]`).click(); const f = window.__bat; await window.__kor(null, .5); for (let i = 0; i < 300 && (i < 12 || f.kortOppet); i++) { window.__bild(); await new Promise(r => setTimeout(r, 50)); } await window.__kor(() => !f.kortOppet); }, a);      // kortet går i riktig tid, och tar längre tid på sig i regn
 
   // 1. Ett gammalt sparat spel är orört: inget nytt fält förrän man har mött en sagofisk
   await start();

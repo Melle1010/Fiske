@@ -559,6 +559,7 @@ function uppdateraFiske(dt, t) {
       if (window.Platsbonus) window.Platsbonus.ge([x], f.plats);                        // en sagofisk som nappade i ett område
       if (window.Lycka) window.Lycka.ge([x], window.Boss.slump('lycka' + (b.gast ? F.S.sagaNu && F.S.sagaNu.fro : b.id + (P.id || P.start))));
       if (window.Regnbonus) window.Regnbonus.ge([x], f.kast);
+      if (window.Bossbonus && !b.gast) window.Bossbonus.ge(x, b.id);                    // 20 till 70 % till för allt som är boss på kartan
       if (window.Summabonus) window.Summabonus.ge([x]);
       f.fangst = x; f.fangster = [{ f: x, n: F.niva(x) }]; f.boss = true; byt('sitter'); visaKort();
     } break;
@@ -1080,13 +1081,13 @@ function ritaNu(n) { ritadVid = n; const t = n / 1000; ritaVatten(t); ritaOverla
 // Medan ett kort är öppet är allt bakom det kraftigt suddigt. Då står bakgrunden still (det syns inte), så att telefonen kan lägga kraften
 // på kortets animationer: en enda bild av 3D-vyn kan ta längre tid än två bildrutor. Används även av 3D-vyn (pov3d.js).
 // Är världen bakom inte suddig (sagofiskarna, saga.css) ritas den ungefär 20 gånger per sekund, men inte medan mynt faller (varde.js),
-// pokalerna eller samlarkortet flyger (pokalbonus.js, artbonus.js), bonusarna slås ihop (summabonus.js) eller konfetti sprakar (app.js). De första 400 ms ritas allt som vanligt, medan suddet tonas fram.
+// pokalerna eller samlarkortet flyger (pokalbonus.js, artbonus.js), bossen simmar (bossbonus.js), bonusarna slås ihop (summabonus.js) eller konfetti sprakar (app.js). De första 400 ms ritas allt som vanligt, medan suddet tonas fram.
 const suddigt = () => [...lager.children].some(k => k.classList.contains('skym') && !k.classList.contains('saga-in'));
 function bakomKort(n, senast) {
   if (!lager || !lager.firstElementChild) { kortSedan = 0; return false; }
   if (window.Platsbonus && window.Platsbonus.igang) return true;      // detsamma medan dropparna faller (platsbonus.js)
   if (!kortSedan) kortSedan = n;
-  return n - kortSedan > 400 && (suddigt() || n - senast < 45 || !!(window.Varde && window.Varde.igang) || !!(window.Pokalbonus && window.Pokalbonus.igang) || !!(window.Artbonus && window.Artbonus.igang) || !!(window.Summabonus && window.Summabonus.igang) || !!(window.SPEL && window.SPEL.sprakar));
+  return n - kortSedan > 400 && (suddigt() || n - senast < 45 || !!(window.Varde && window.Varde.igang) || !!(window.Pokalbonus && window.Pokalbonus.igang) || !!(window.Artbonus && window.Artbonus.igang) || !!(window.Bossbonus && window.Bossbonus.igang) || !!(window.Summabonus && window.Summabonus.igang) || !!(window.SPEL && window.SPEL.sprakar));
 }
 // vrids telefonen eller kommer man tillbaka till spelet kan bilden bakom kortet vara tom: då ritas den om en stund
 for (const [o, h] of [[window, 'resize'], [document, 'visibilitychange']]) o.addEventListener(h, () => { kortSedan = 0; });

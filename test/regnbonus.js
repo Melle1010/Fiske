@@ -39,7 +39,8 @@ const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')
     // regn som är startat från dashboarden (vädret i sig provas i test/vader.js) ger samma bonus
     await s.evaluate(() => { LIVE.franServern([['eregn', 'regn', 100, 0, -60, 300]]); window.regn = () => { VADER.prova = null; }; regn(); }); assert(await s.evaluate(() => Regnbonus.regnar() && !LIVE.synliga.some(e => e.typ.ger === 'regn')));
     (await kasta(0, 0)).forEach(blot); await s.evaluate(() => { LIVE.franServern([]); window.regn = r => { VADER.prova = { regn: r }; }; });
-    // en sagofisk och en boss går samma väg när de är uppe
+    // en sagofisk och en boss går samma väg när de är uppe (bossbonusen är avstängd här, de provas ihop i test/bossbonus.js)
+    await s.evaluate(() => { Bossbonus.ge = () => {}; });
     for (const saga of [true, false]) {
       await s.evaluate(saga => {
         regn(1); SPEL.S.hink.length = 0; const nu = saga ? { saga: true, gast: true, boss: Saga.FISKAR[0] } : { boss: Boss.BOSSAR.storgadda, id: 'prov', niva: 1 };

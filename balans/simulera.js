@@ -40,6 +40,8 @@ const SCHEMA = ctx.window.SCHEMA, nuI = S => (S.dag * ctx.window.DYGN.MINUTER * 
 // bossarna (boss.js): spelaren åker till alla, och de är värda efter leveln och bossens nivå (bossFisk i app.js). BOSS=0 räknar utan dem
 const BOSS = process.env.BOSS !== '0';
 const BV = vm.runInContext(`(()=>{${del(P('app.js'), 'const BOSS_SNITT', '// etiketterna')}; return { BOSS_SNITT, BOSS_TUR, BOSS_MER, PER_MINUT }; })()`, ctx);
+// bossbonusen (bossbonus.js): 20 till 70 % till, alla lika vanliga. BOSSBONUS=0 räknar utan den
+const [BB0, BB1] = process.env.BOSSBONUS === '0' ? [0, -1] : /const MINST = (\d+), MEST = (\d+)/.exec(P('bossbonus.js')).slice(1).map(Number), bossbonus = () => 1 + (BB0 + Math.floor(Math.random() * (BB1 - BB0 + 1))) / 100;
 const XP = vm.runInContext(`(()=>{${del(P('profil.js'), 'const XP_FISK', 'const omraden')}; return { XP_FISK, XP_ART, XP_KOMBO, XP_OMRADE }; })()`, ctx);
 const niva = S => Math.floor((1 + Math.sqrt(1 + (S.xp + (S.omr.size - 1) * XP.XP_OMRADE) * 4 / 25)) / 2);   // leveln, som i profil.js
 const NIVAER = vm.runInContext('(' + /const NIVAER = (\{.*?\} \})/.exec(P('boss.js'))[1] + ')', ctx);
@@ -240,7 +242,7 @@ function spela(utskrift) {
     if ((platsTid -= 1) <= 0) { plats = slumpPlats(); platsTid = 25; }
     const nu = nuI(S), framme = BOSS && SCHEMA.bossar(nu, BOSSLISTA).find(b => b.start < nu && !S.tagna.has(b.fro) && nu + BOSS_TID(NIVAER[b.niva]) * 1000 < b.slut);
     if (framme) {
-      const n = NIVAER[framme.niva], pris = BV.BOSS_SNITT(niva(S)) * BV.BOSS_TUR(Math.random) * n.varde * BV.BOSS_MER * pokalbonus(S) * regnbonus(S) * (1 + (hand.fiskpris || 0)) * lycka(hand); S.tagna.add(framme.fro); S.bossar = (S.bossar || 0) + 1; mott(framme.boss); S.fangade++; S.bossKr = (S.bossKr || 0) + pris; S.t += BOSS_TID(n) * SPILL; S.omHar = '';
+      const n = NIVAER[framme.niva], pris = BV.BOSS_SNITT(niva(S)) * BV.BOSS_TUR(Math.random) * n.varde * BV.BOSS_MER * bossbonus() * pokalbonus(S) * regnbonus(S) * (1 + (hand.fiskpris || 0)) * lycka(hand); S.tagna.add(framme.fro); S.bossar = (S.bossar || 0) + 1; mott(framme.boss); S.fangade++; S.bossKr = (S.bossKr || 0) + pris; S.t += BOSS_TID(n) * SPILL; S.omHar = '';
       const b = SCHEMA.bonus(framme.fro + Math.random()); if (b) { S.lamnat = { ...b.event[0], slut: S.t + b.minuter * 60 }; S.bonusar = (S.bonusar || 0) + 1; }      // den lämnar något efter sig ibland
       if (S.akv.length < AKV.platser) S.akv.push(pris); else { const min = Math.min(...S.akv); if (pris > 3 * min) { S.akv[S.akv.indexOf(min)] = pris; S.kr += min; } else S.kr += pris; }
       continue;

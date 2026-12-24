@@ -304,7 +304,7 @@ const V = {
   urtiden: { tecken: 'ur', i: 'i Urtiden', namn: 'Urtiden',
     farg: [
       { id: 'ur_lava', namn: 'Lava', hex: '#3a201c', m: '#ffb13a', krav: ['antal', 100], rita: lava },
-      { id: 'ur_skinn', namn: 'Dinoskinn', hex: '#5f7d38', m: '#f6dc8c', krav: ['fisk', 'ur_spinosaurus', 3], text: 'Fånga 3 spinosaurusar', rita: skinn },
+      { id: 'ur_skinn', namn: 'Dinoskinn', hex: '#5f7d38', m: '#f6dc8c', krav: ['fisk', 'ur_spinosaurus', 1], text: 'Fånga en spinosaurus', rita: skinn },
       { id: 'ur_barnsten', namn: 'Bärnsten', hex: '#ea961c', m: '#4a2206', yta: [.12, .1, 0], krav: ['look', 'kristall', 50], text: 'Fånga bärnstensfiskar av 50 olika arter', rita: tona('#ffd668', '#f6a424', '#cf6a0c', '#8f3f04') },
       { id: 'ur_opal', namn: 'Opal', hex: '#4fb4cc', m: '#ffffff', yta: [.12, .16, 1], krav: ['omrade', 'meteorkratern'], rita: opal },
     ],
@@ -315,7 +315,7 @@ const V = {
     ],
     flagga: [
       { id: 'ur_fot', namn: 'Dinospår', krav: ['omrade', 'kottepalmsviken'] },
-      { id: 'ur_trilobit', namn: 'Trilobit', krav: ['fisk', 'ur_isotelus', 10], text: 'Fånga 10 jättetrilobiter' },
+      { id: 'ur_trilobit', namn: 'Trilobit', krav: ['fisk', 'ur_phacops', 10], text: 'Fånga 10 grodögda trilobiter' },
       { id: 'ur_komet', namn: 'Meteor', krav: ['omrade', 'vulkanhavet'] },
     ],
     pokaler: { ormbunkssjon: ['ur_sinamia', '#3f8f3a', 'Ormbunkssjön'], kottepalmsviken: ['ur_mastodonsaurus', '#c2852a', 'Kottepalmsviken'], koltrasket: ['ur_rhizodus', '#3a3f34', 'Kolträsket'], langhalsfloden: ['ur_scheenstia', '#2f7f86', 'Långhalsfloden'], flygodlelagunen: ['ur_anhanguera', '#18a7b8', 'Flygödlelagunen'], rodaklyftan: ['ur_tiktaalik', '#c2502a', 'Röda klyftan'], kalklagunen: ['ur_rhamphorhynchus', '#d9c48a', 'Kalklagunen'], spinosaurusfloden: ['ur_spinosaurus', '#e0622c', 'Spinosaurusfloden'], tyrannosjon: ['ur_deinosuchus', '#8a3324', 'Tyrannosjön'], trilobitrevet: ['ur_anomalocaris', '#d93a6e', 'Trilobitrevet'], saltoknen: ['ur_helicoprion', '#e8d6b0', 'Saltöknen'], fiskodlebukten: ['ur_ichthyosaurus', '#1f6fb0', 'Fisködlebukten'], vulkanhavet: ['ur_shonisaurus', '#a8231a', 'Vulkanhavet'], pansarhavet: ['ur_dunkleosteus', '#5a6672', 'Pansarhavet'], kritahavet: ['ur_elasmosaurus', '#2aa6c8', 'Kritahavet'], megalodonhavet: ['ur_megalodon', '#123c8c', 'Megalodonhavet'], meteorkratern: ['ur_albertonectes', '#5b2e91', 'Meteorkratern'] },

@@ -4,7 +4,7 @@
 (() => {
 const SPEL = () => window.SPEL;
 const PLATSER = 8;            // så många fiskar får plats
-const RANTA = 0.01;           // 1 % av fiskens värde per minut
+const RANTA = 0.0125;         // 1,25 % av fiskens värde per minut (25 % mer än förut, Melvin 2026-12-24)
 const BORTA_MAX = 200 * 3600; // när man inte är inne i spelet tjänar fiskarna i högst 200 timmar (Melvin) ...
 const BORTA_TAKT = 0.1;       // ... och en tiondel så mycket som när spelet är igång
 const vy = document.getElementById('vy-akvarium');

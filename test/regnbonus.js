@@ -13,7 +13,7 @@ const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')
     await s.addInitScript(() => { Element.prototype.requestFullscreen = async () => {}; });
     await s.goto(`http://localhost:${server.address().port}/`); await s.waitForFunction(() => window.Regnbonus && window.__bat && window.__bat.redo, null, { timeout: 30000 });
     await s.evaluate(() => {
-      for (const a of window.ARTER) SPEL.S.idx[a.id] = { antal: 1, tyngst: 1e6, bast: 1, forst: 1, storlek: {}, look: {}, orig: {} };
+      for (const a of window.ARTER) SPEL.S.idx[a.id] = { antal: 1, tyngst: 1e6, bast: 1, forst: 1, storlek: {}, look: {}, orig: {} }; SPEL.S.saga = Object.fromEntries(Saga.FISKAR.map(b => [b.id, { antal: 1, tyngst: 1e6, bast: 1, forst: 1 }]));      // inget är nytt (artbonus.js)
       window.sparat = () => { const d = JSON.parse(localStorage['fiske-prototyp-v1']); return [d.hink.map(f => f.pris).join(), d.pengar]; };
       window.regn = r => { VADER.prova = { regn: r }; }; regn(0);
     });

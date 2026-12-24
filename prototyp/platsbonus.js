@@ -3,7 +3,7 @@
 // synas med en snygg animation med droppar. Det gäller kustområdena (kuster.js) och guld- och diamantplatserna (platser.js). Ligger båten i båda är
 // det ändå en bonus. Bossar får den inte, för de har inget eget vatten.
 //
-//   ge(fiskar, plats)  lägger på bonusen när fiskarna är uppe (bat.js), efter pokalerna men före Lyckopriser och regn. f.vatten = priset utan den och
+//   ge(fiskar, plats)  lägger på bonusen när fiskarna är uppe (bat.js), efter pokalerna och en ny art men före Lyckopriser och regn. f.vatten = priset utan den och
 //                      vilket vatten det var. Det är bara till animationen: visaFangst tar bort det igen, så det sparas aldrig
 //   folj(el, f)        animationen på fångstkortet: fisken är blöt av områdets vatten. En våg sköljer över den, den skakar av sig, och fem droppar faller
 //                      från magen ner i prisrutan. Varje droppe höjer lappen med 1 %, och rutan fylls av områdets vatten (raknaPris i app.js)

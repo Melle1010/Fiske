@@ -432,11 +432,13 @@ const LJUS = {       // L = var lamporna sitter på just den här båten
   am_fluga: ({ p, t, L }) => { p('190,255,96', ...L.burk, 170, .26 + .06 * Math.sin(t * 1.7)); p('228,255,160', ...L.burk, 32, .75 + .2 * Math.sin(t * 2.6)); },
   af_lykta: ({ p, fl, L }) => { p('255,158,70', ...L.fotogen, 230, .42 * fl); p('255,206,140', ...L.fotogen, 38, .95); },
   ko_tiki: ({ p, fl, t, L }) => { p('255,140,48', ...L.krafta, 280, .44 * fl); p('255,206,110', ...L.krafta, 46 + 4 * Math.sin(t * 11), .95); },
+  ur_lykta: ({ p, t, L }) => { p('255,160,48', ...L.burk, 185, .36 + .03 * Math.sin(t * 1.3)); p('255,214,120', ...L.burk, 36, .95); },
+  ur_meteor: ({ p, fl, L }) => { p('255,104,32', ...L.krafta, 290, .44 * fl); p('255,190,96', ...L.krafta, 46, .95); },
   fyr: ({ p, s, t, L }) => { for (const v of [0, Math.PI]) s(...L.fyr, t * .85 + v, 300, 110, .6); p('255,220,150', ...L.fyr, 170, .34); p('255,236,190', ...L.fyr, 40, .95); },
 };
 const harLjus = s => s.prylar.some(id => LJUS[id]);
 // hur mycket varje lampa lyser upp själva båten i 3D-vyn när man fiskar (pov3d.js): [r, g, b]. Lyktan i fören räknas för sig där.
-const GLANS = { slinga: [.34, .27, .2], burk: [.13, .085, .04], fotogen: [.18, .115, .055], krafta: [.24, .165, .07], stralk: [.05, .047, .04], vatten: [.02, .07, .12], fyr: [.17, .14, .08], na_pumpa: [.14, .08, .03], am_fluga: [.08, .11, .035], af_lykta: [.18, .115, .055], ko_tiki: [.25, .15, .055] };
+const GLANS = { slinga: [.34, .27, .2], burk: [.13, .085, .04], fotogen: [.18, .115, .055], krafta: [.24, .165, .07], stralk: [.05, .047, .04], vatten: [.02, .07, .12], fyr: [.17, .14, .08], na_pumpa: [.14, .08, .03], am_fluga: [.08, .11, .035], af_lykta: [.18, .115, .055], ko_tiki: [.25, .15, .055], ur_lykta: [.16, .1, .035], ur_meteor: [.25, .11, .04] };
 const glans = s => s.glans || (s.glans = (() => { const v = [0, 0, 0]; for (const id of s.prylar) if (GLANS[id]) GLANS[id].forEach((x, i) => { v[i] += x; }); const m = Math.max(...v); return m > .5 ? v.map(x => x / m * (.5 + (m - .5) * .35)) : v; })());      // många lampor bländar inte
 const stilar = new Map();                   // text -> stil, så att texten bara tolkas en gång
 const stilAv = text => { let s = stilar.get(text); if (!s) { if (stilar.size > 200) stilar.clear(); stilar.set(text, s = tolka(text)); } return s; };

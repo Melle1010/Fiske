@@ -182,7 +182,8 @@ function centrum(el) { const r = el.getBoundingClientRect(); return [r.left + r.
 
 // ================= FISKBILD =================
 const slump = (a, b) => a + Math.random() * (b - a);
-const gnista = farg => `<i class="gnista" style="left:${slump(8, 90)}%;top:${slump(15, 80)}%;--g:${slump(10, 24)}px;animation-delay:${-slump(0, 1.6)}s;background:${farg}"></i>`;
+// En fyruddig stjärna som glimmar. Den är en liten bild och inte clip-path: klipps något som rör sig får det en mask som är stor som hela skärmen, och det tömmer telefonens grafikminne
+const gnista = farg => `<svg class="gnista" viewBox="0 0 10 10" aria-hidden="true" style="left:${slump(8, 90)}%;top:${slump(15, 80)}%;--g:${slump(10, 24)}px;animation-delay:${-slump(0, 1.6)}s;fill:${farg}"><path d="M5 0 6 4 10 5 6 6 5 10 4 6 0 5 4 4Z"/></svg>`;
 const klassAv = (tab, id) => (tab[id] && tab[id].stil || {}).klass || id;      // css-klassen look-... och orig-...
 function framfor(o, look, mini) {
   const eo = UR[o] && UR[o].stil, el = UT[look] && UT[look].stil; let h = window.Fiskbakgrund.fram(klassAv(UR, o), mini) + (eo && eo.fram ? eo.fram(mini, slump) : '') + (el && el.fram ? el.fram(mini, slump) : '');

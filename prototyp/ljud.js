@@ -234,6 +234,10 @@
       brusP(0, 0.09, { typ: 'lowpass', f1: 2200, f2: 400, q: 0.7, vol: 0.3, a: 0.002 });
       [0.22, 0.38, 0.5].forEach((t, i) => { brusP(t, 0.06, { typ: 'bandpass', f1: 1400, f2: 600, q: 0.9, vol: 0.12 / (i + 1), a: 0.002 }); tonP(t, 130, 70, 0.06, 'sine', 0.08 / (i + 1)); });
     }),
+    // man tar tag i fisken i luften (svep.js): ett litet blött klatsch
+    grepp: kor(() => { brusP(0, 0.05, { typ: 'bandpass', f1: 1700, f2: 700, q: 0.8, vol: 0.13, a: 0.002 }); bubbla(0.02, 900, 0.03); }),
+    // och sveper ner den i båten: ett kort sus neråt
+    svep: kor(() => { sus(0, 0.24, 2400, 1300, 380, 0.17); }),
     // vita hajen (haj.js). På väg: dova hjärtslag som kommer tätare och tätare, över ett mullrande brus
     hajNara: kor(dur => {
       let t = .35, d = .72;

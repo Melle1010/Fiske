@@ -29,6 +29,7 @@ Designen är inte spikad än. Just nu finns en prototyp för att prova fiskarna,
 | `artbonus/` | Bild och film på hur samlarkortet höjer priset när man fångar en ny art. |
 | `summabonus/` | Bilder på hur bonusarna smälter ihop till en enda procent på fångstkortet, och de fem utseendena. |
 | `knappbyte/` | Film och bild på hur Kasta, Vänta och den gula fiskknappen går över i varandra. |
+| `svep/` | Film och bild på hur man sveper ner fisken i båten, och provsidan där man kan testa det (`prov/`). |
 | `pengahog/` | Film och skärmbilder på pengahögen som visar vad en fisk är värd. |
 | `balans/` | Simuleringen som räknar ut speltiden och hur ofta man får sällsynta fiskar (`simulera.js`), samt film och bilder på den nya balansen, se "Från början till slut". |
 | `akvarium/` | Programmet som gör sakerna i akvariet (`rita_tank.py`, körs i Blender): växterna, stenarna, roten, skattkistan, filtret, sanden och bänken. Bilderna ligger i `prototyp/img/tank/`. Film och skärmbilder på akvariet, och filmen på helskärmen (`helskarm.mp4`). Se "Akvariet". |
@@ -503,11 +504,24 @@ Varje spö i butiken har en egen 3D-modell i `prototyp/spomodell.js`: handtag, r
 - **3D-vyn:** spöet är en enda form med ett enda material, så det är billigt att rita. Grafikkortet böjer det längs en kurva (`uppdateraSpo` i `prototyp/pov3d.js`), och rullen vevar när man drar. Det byggs lite i taget i bakgrunden när man får ett nytt spö.
 - **När fisken flyger upp:** gubben rycker spöet hårt bakåt över axeln, och linan drar fisken ur vattnet i samma ögonblick. Sedan flyger den fritt i en kastbåge fram till spelaren, med nosen först och vattnet rinnande av sig. Siffrorna för spöet heter `RYCK` och fiskens bana `fiskBana` i `prototyp/pov3d.js`, och hur länge den flyger `UPP_TID` i `prototyp/bat.js`.
 - **Siluetten:** fisken har sällsynthetens färg, men finns arten inte i indexet i den här världen än är den helt svart med ett vitt frågetecken (`okand` i `prototyp/bat.js`). Skenet runt de finaste nivåerna har kvar sin färg. De vanligare får ett svagt vitt sken på natten, så att den svarta fisken syns. `node test/siluett.js` kontrollerar vilka som blir svarta.
+- **Svepa ner fisken:** medan fisken flyger upp går det att ta tag i den, dra runt den och svepa den ner i båten, se "Svepa ner fisken i båten".
 - **Vattendropparna:** när fisken bryter ytan slår vattnet upp i en krona, och sedan slungas droppar av kanten på siluetten när den sprattlar (`brytYtan` och `rinner` i `prototyp/pov3d.js`). Dropparna är genomskinliga, olika stora, får sitt ljus av solen eller månen och gör små ringar där de landar. Grafikkortet räknar ut hela banan från platsen, farten och tiden då droppen föddes (`droppar`), så telefonen behöver inte flytta dem varje bild. Allt annat som stänker i 3D-vyn, som flötet, hajarna och bossarna, använder samma droppar genom `plaska`.
 - **Butiken och båten:** bilder av modellerna, `prototyp/img/spon/` och `prototyp/img/gubbe/spo/`. Kör `node spon/bilder.cjs` när en modell har ändrats.
 - **Ett nytt spö:** en rad i `SPON` i `prototyp/utrustning.js`, en modell med samma id i `BYGG` i `prototyp/spomodell.js`, och `node spon/bilder.cjs`. `node test/spon.js` kontrollerar att inget saknas.
 - Bambuspöet och glasfiberspöet har ingen rulle, precis som riktiga metspön. Rullen kommer med Kastspö med rulle.
 - Andra spelares spön visas som ett haspelspö, eftersom servern inte skickar vilket spö de har.
+
+## Svepa ner fisken i båten
+
+Medan fisken flyger upp som en siluett går det att ta tag i den med fingret (eller musen), dra runt den och svepa den neråt. Då far den rakt ner i båten på 0,2 sekunder, båten guppar till och fångstkortet kommer direkt. Gör man ingenting flyger den precis som vanligt. Allt ligger i `prototyp/svep.js`.
+
+- **Man kan inte tappa fisken:** släpper man den utan att svepa flyger den resten av vägen själv, minst lika fort som annars. Fisken, priset och kortet är desamma hur man än gör.
+- **Lätt att träffa:** det räcker att trycka i närheten av fisken (`NARA` och `MINST`), och ett svep som börjar bredvid tar med sig fisken om det går över den. Ett snabbt kort svep (`FART` och `KORT`) räcker, eller ett lugnt drag en femtedel av skärmen (`LANGT`).
+- **Flera fiskar på kroken** följer med på samma lina, och alla landar.
+- **Så fungerar det:** medan man håller i fisken står flyktens klocka (`fiske.t` i `bat.js`) stilla, och ett svep gör bara att den tar slut tidigare. Vyn (`pov3d.js`, eller kartan i `bat.js`) talar om var fiskarna är på skärmen (`Svep.plats`), och får tillbaka var den ska rita dem när spelaren har tagit över.
+- Bossar, hajar och sagofiskar påverkas inte.
+- `node test/svep.js` provar alla sätt att svepa, avbrott mitt i, flera fingrar, 150 slumpade fångster och 3D-vyn på båda hållen.
+- **Provsidan:** `python3 svep/prov/bygg.py <mapp> svep/prov/filer.txt` bygger en egen sida där det hela tiden flyger upp nya fiskar, med inställningar för fisk, antal och slow motion. Den har ett eget tomt minne och rör aldrig ett sparat spel. Behövs en ny bild i den: lägg till den i `filer.txt`.
 
 ## App-ikon och Google Play
 

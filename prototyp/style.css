@@ -357,7 +357,7 @@ button{font-family:inherit}
 @keyframes norrsken{to{transform:translateX(-50%)}}
 
 /* gnistor (glitter, diamant, glödande) */
-.gnista{position:absolute;width:var(--g,16px);height:var(--g,16px);background:#fff;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);animation:gnista 1.6s ease-in-out infinite;filter:drop-shadow(0 0 4px #fff)}
+.gnista{position:absolute;width:var(--g,16px);height:var(--g,16px);fill:#fff;animation:gnista 1.6s ease-in-out infinite}
 @keyframes gnista{0%,100%{transform:scale(0) rotate(0)}50%{transform:scale(1) rotate(90deg)}}
 
 /* ursprung (bakgrunderna finns i fiskbakgrund.js och fiskbakgrund.css) */

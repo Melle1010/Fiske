@@ -26,7 +26,7 @@ Designen är inte spikad än. Just nu finns en prototyp för att prova fiskarna,
 | `samlingar/` | Film och skärmbilder på pokalerna för hela samlingar. |
 | `pokalbonus/` | Bild och film på hur pokalerna höjer priset på fångstkortet. |
 | `artbonus/` | Bild och film på hur samlarkortet höjer priset när man fångar en ny art. |
-| `summabonus/` | Bild på hur bonusarna smälter ihop till en enda procent på fångstkortet. |
+| `summabonus/` | Bilder på hur bonusarna smälter ihop till en enda procent på fångstkortet, och de fem nivåerna. |
 | `knappbyte/` | Film och bild på hur Kasta, Vänta och den gula fiskknappen går över i varandra. |
 | `pengahog/` | Film och skärmbilder på pengahögen som visar vad en fisk är värd. |
 | `balans/` | Simuleringen som räknar ut speltiden och hur ofta man får sällsynta fiskar (`simulera.js`), samt film och bilder på den nya balansen, se "Från början till slut". |
@@ -110,6 +110,8 @@ Har man fångat alla arter som finns i en sjö får man sjöns pokal, och varje 
   - Test: `node test/summabonus.js`. Speltiden utan det extra: `IHOP=0 node balans/simulera.js 24` (ingen märkbar skillnad, 23,0 timmar både med och utan).
 
   ![Lapparna lyfter, blir en enda på 44 %, hoppar till 47 % och lyfter priset](summabonus/en-procent.jpg)
+
+  ![De fem nivåerna: grön under 30 %, blå från 30, lila från 50, guld från 75 och regnbåge från 100 %](summabonus/nivaer.jpg)
 - Test: `node test/samlingar.js`. Speltiden utan bonusen: `POKAL=0 node balans/simulera.js 30`.
 
 ## Priset hoppar uppåt

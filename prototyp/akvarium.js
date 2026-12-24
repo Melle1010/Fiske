@@ -158,7 +158,7 @@ function ritaHamta() {
   if (hela === hamtaVisar) return;
   hamtaVisar = hela;
   b.disabled = hela < 1;
-  b.classList.toggle('monster-guld', hela >= 1);
+  b.classList.toggle('monster-mynt', hela >= 1);
   b.firstElementChild.textContent = hela < 1 ? 'Samlar pengar …' : `Hämta ${hela.toLocaleString('sv-SE')} kr`;
 }
 $('#akvHamta').addEventListener('click', e => {

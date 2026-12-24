@@ -55,7 +55,7 @@ const MONSTER = [
   { id: 'fjall', namn: 'Fiskfjäll', krav: ['arter', 100] },
   { id: 'blixt', namn: 'Blixt', krav: ['orig', 'stormfodd', 50] },
   { id: 'lagor', namn: 'Lågor', krav: ['look', 'glodande', 100] },
-  { id: 'hajgap', namn: 'Hajgap', krav: ['haj', 60] },
+  { id: 'hajgap', namn: 'Hajgap', krav: ['haj', 48] },
 ];
 const FLAGGOR = [
   { id: 'ingen', namn: 'Ingen' },
@@ -81,8 +81,8 @@ const TROFEER = [
   { id: 'gadda', namn: 'Storgäddan', krav: ['boss', 'storgadda'] },
   { id: 'mal', namn: 'Jättemalen', krav: ['boss', 'jattemal'] },
   { id: 'stor', namn: 'Urstören', krav: ['boss', 'urstor'] },
-  { id: 'svartkaft', namn: 'Svarta käften', krav: ['mork', 6] },
-  { id: 'guldkaft', namn: 'Guldkäften', krav: ['guldhaj', 20] },
+  { id: 'svartkaft', namn: 'Svarta käften', krav: ['mork', 5] },
+  { id: 'guldkaft', namn: 'Guldkäften', krav: ['guldhaj', 16] },
   { id: 'drake', namn: 'Drakgäddan', krav: ['saga', 'drakgaddan'] },
   { id: 'kung', namn: 'Sjökungen', krav: ['saga', 'sjokungen'] },
 ];

@@ -219,7 +219,7 @@ const V = {
       { id: 'af_trumma', namn: 'Trumma', plats: 'fika', krav: ['kop', 3500] },
       { id: 'af_kikare', namn: 'Kikare', plats: 'hav', krav: ['arter', 35] },
       { id: 'af_lykta', namn: 'Kalebasslykta', plats: 'fotogen', ljus: true, krav: ['natt', 150] },
-      { id: 'af_skold', namn: 'Sköld', plats: 'livboj', krav: ['haj', 20] },
+      { id: 'af_skold', namn: 'Sköld', plats: 'livboj', krav: ['haj', 16] },
       { id: 'af_surikat', namn: 'Surikat', plats: 'mas', krav: ['omrade', 'okavango'] },
     ] },
   korallhavet: { tecken: 'ko', i: 'i Korallhavet', namn: 'Korallhavet',

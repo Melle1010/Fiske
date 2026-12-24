@@ -1,6 +1,6 @@
 // Kontrollerar att bonusarna smälter ihop till en enda procent på fångstkortet (prototyp/summabonus.js) och ger en procent till var: hoppet kommer när de har smält
 // ihop, totalen stämmer med priset, det börjar först när den sista bonusen är klar, en ensam bonus rörs inte, knapparna ger alltid hela värdet och visar totalen
-// när man än trycker, och allt ryms på alla skärmar.
+// när man än trycker, allt ryms på alla skärmar, och lappen får rätt utseende och effekter efter hur stor procenten är.
 // Kör: node test/summabonus.js (behöver Playwright, cirka 2 min), eller en del i taget: node test/summabonus.js trycken
 const { chromium } = require('playwright'), assert = require('assert'), fs = require('fs'), path = require('path'), http = require('http');
 const rot = path.join(__dirname, '..', 'prototyp'), MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', png: 'image/png', webp: 'image/webp' };
@@ -22,7 +22,7 @@ const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')
         SPEL.S.hink.length = 0; SPEL.S.pengar = 0; SPEL.spara(); window.klar = false; Fiske.visaFangst(f).then(() => { window.klar = true; }); return [f.pris, innan];
       };
       window.bild = () => new Promise(requestAnimationFrame); window.lappar = () => [...document.querySelectorAll('.fakta .rb-pa')].map(l => l.textContent.replace(/\u00a0/g, ' '));
-      window.losa = () => document.querySelectorAll('.su-los,.su-sken').length;
+      window.losa = () => document.querySelectorAll('.su-los,.su-sken,.su-stralar,.su-skymning').length;
     });
     await s.click('#flikar [data-v=hinken]'); return s;
   }
@@ -61,7 +61,7 @@ const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')
   async function trycken() {     // ms = så långt in i förvandlingen man trycker, minus = så långt innan den börjar (räknat från att priset är framme)
     await Promise.all([0, 1, 2].map(async del => {
       const s = await oppna();
-      for (const [i, ms] of [-1, -200, 0, 200, 500, 800, 1100, 1350, 1560, 1700, 2000, 3000].entries()) if (i % 3 === del) {
+      for (const [i, ms] of [-1, -200, 0, 200, 500, 800, 1100, 1350, 1560, 1700, 2200, 4200].entries()) if (i % 3 === del) {
         const knapp = i % 2 ? 'salj' : 'behall', [pris, innan] = await s.evaluate(() => visa(300, { p: 1, l: 20, r: 1 })); await kortet(s);
         const r = await s.evaluate(async ([knapp, ms, innan]) => {
           const q = x => document.querySelector(x), v = q('.vtal'), kort = q('.fangst'), bredd = kort.getBoundingClientRect().width; if (ms === -1) while (!q('.pb-lapp.rb-pa')) await bild(); else if (ms < 0) { while (+v.dataset.varde !== innan) await bild(); } else while (!losa()) await bild();
@@ -69,7 +69,7 @@ const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')
           q(`#lager [data-a=${knapp}]`).click(); const direkt = sparat(), t1 = performance.now(); let hela = ''; while (kort.isConnected && kort.getBoundingClientRect().width > bredd * .97) { hela = v.dataset.varde + lappar().join('') + ' ' + losa(); await bild(); }
           const stod = performance.now() - t1; while (!klar) await bild(); return { direkt, sedan: sparat(), hela, stod };
         }, [knapp, ms, innan]), ratt = knapp === 'behall' ? [String(pris), 0] : ['', pris];
-        assert.deepStrictEqual([r.direkt, r.sedan, r.hela], [ratt, ratt, `${pris}+54 % 0`], `${knapp} efter ${ms} ms`); if (ms < 3000) assert(r.stod > 400, `totalen syns bara ${r.stod} ms (tryck efter ${ms} ms)`); assert.strictEqual(await rester(s), 0, 'inget blir kvar');
+        assert.deepStrictEqual([r.direkt, r.sedan, r.hela], [ratt, ratt, `${pris}+54 % 0`], `${knapp} efter ${ms} ms`); if (ms < 4200) assert(r.stod > 400, `totalen syns bara ${r.stod} ms (tryck efter ${ms} ms)`); assert.strictEqual(await rester(s), 0, 'inget blir kvar');
       } await s.context().close();
     }));
   }
@@ -92,6 +92,25 @@ const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')
     assert.deepStrictEqual(await s.evaluate(() => [lappar(), losa()]), [['+34 %'], 0]); await stang(s); await s.context().close();
   }
 
-  const vilka = process.argv[2]; for (const d of [[totalen, priset], [trycken, lugnt], [skarmar]]) await Promise.all(d.filter(f => !vilka || vilka === f.name).map(f => f()));
+  async function nivaer() {      // lappen har rätt utseende från början, så den är bara grön när procenten är liten. Ett hopp kan ta den över en gräns, och trycker man mitt i allt städas det bort
+    await Promise.all([[{ p: 1, o: 'guld' }, 12, [0], ''], [{ p: 2, l: 9, r: 1 }, 47, [1], ''], [{ p: 7, r: 1 }, 64, [2], ''], [{ p: 8, o: 'guld', r: 1 }, 79, [3], 'stralar'], [{ p: 8, l: 36, r: 1 }, 131, [4], 'stralar skymning'], [{ l: 23, r: 1 }, 50, [1, 2], '']].map(async ([b, ska, nivaer, effekter]) => {
+      const s = await oppna(), vad = JSON.stringify(b); if (ska === 12) assert.deepStrictEqual(await s.evaluate(() => [0, 29, 30, 49, 50, 74, 75, 99, 100, 527].map(Summabonus.niva)), [0, 0, 1, 1, 2, 2, 3, 3, 4, 4]);
+      await s.evaluate(b => visa(1000, b), b); await kortet(s);
+      const r = await s.evaluate(async () => {
+        const q = x => document.querySelector(x), vilken = l => +(l.className.match(/su-n(\d)/) || [])[1], steg = [], sett = new Set();
+        while (!q('.su-lapp.rb-klar')) { const l = q('.su-summa .rb-lapp'); if (l && l.parentNode.style.visibility !== 'hidden') { const x = [vilken(l), parseInt(l.textContent.replace(/\D/g, ''))]; if (String(steg.at(-1)) !== String(x)) steg.push(x); } for (const e of ['stralar', 'skymning']) if (q('.su-' + e)) sett.add(e); await bild(); }
+        return { steg, sett: ['stralar', 'skymning'].filter(e => sett.has(e)).join(' '), slut: vilken(q('.su-lapp')), kvar: losa(), igang: Summabonus.igang };
+      }), utseenden = [...new Set(r.steg.map(x => x[0]))], niva = nivaer.at(-1);
+      assert.deepStrictEqual([utseenden, r.sett, r.slut, r.kvar, r.igang], [nivaer, effekter, niva, 0, false], `${vad}: ${JSON.stringify(r)}`); assert.strictEqual(r.steg.at(-1)[1], ska, vad);
+      assert.strictEqual(r.steg.length, Object.keys(b).length + 1, `${vad}: varje procent syns`); for (const [n, p] of r.steg) assert.strictEqual(n, await s.evaluate(p => Summabonus.niva(p), p), `${vad}: utseendet stämmer med ${p} %`); await stang(s);
+      if (niva === 4) for (const ms of [1300, 1700, 2300, 2900]) {
+        const [pris] = await s.evaluate(b => visa(1000, b), b); await kortet(s);
+        assert.deepStrictEqual(await s.evaluate(async ms => { while (!losa()) await bild(); const t0 = performance.now(); while (performance.now() - t0 < ms) await bild(); document.querySelector('#lager [data-a=salj]').click(); await bild(); const kvar = losa(), n = document.querySelector('.su-lapp').className.includes('su-n4'); while (!klar) await bild(); return [kvar, n, sparat()[1]]; }, ms), [0, true, pris], `tryck efter ${ms} ms`); assert.strictEqual(await rester(s), 0, 'inget blir kvar');
+      }
+      await s.context().close();
+    }));
+  }
+
+  const vilka = process.argv[2]; for (const d of [[totalen, priset], [trycken, lugnt], [skarmar], [nivaer]]) await Promise.all(d.filter(f => !vilka || vilka === f.name).map(f => f()));
   assert.deepStrictEqual(fel, []); await wb.close(); server.close(); console.log('En enda procent: alla prov går igenom');
 })().catch(e => { console.error(e); process.exit(1); });

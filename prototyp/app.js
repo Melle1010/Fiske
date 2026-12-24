@@ -320,7 +320,7 @@ function exaktVarde(fiskar) {
   for (const f of fiskar) {
     const v = exakta.get(f); if (!v || f.pris === v) continue; const lika = x => Math.max(1, Math.round(x * v / f.pris));
     for (const k of ['regn', 'lycka']) if (f[k] > 0) f[k] = lika(f[k]);
-    for (const k of ['pokal', 'vatten', 'ihop']) if (f[k]) f[k].utan = lika(f[k].utan);
+    for (const k of ['pokal', 'forsta', 'vatten', 'ihop']) if (f[k]) f[k].utan = lika(f[k].utan);
     f.pris = v;
   }
 }
@@ -565,7 +565,7 @@ async function visaFangst(f, n, nya, byte) {      // byte = fisken kommer från 
   if (byte) { const kn = el.querySelector('.knappar'); kn.style.pointerEvents = 'none'; setTimeout(() => { kn.style.pointerEvents = ''; }, 700); }
   passa(el, kort, el.querySelector('.fv'));
   // Bonusarna som visas på värdet, i samma ordning som de har lagts på priset: folj ger null om fisken inte har bonusen, annars det raknaPris behöver
-  const bonusar = [window.Pokalbonus, window.Platsbonus, window.Lycka, window.Regnbonus, window.Summabonus].map(b => b && b.folj(el, f)).filter(Boolean); for (const k of ['pokal', 'vatten', 'ihop']) delete f[k];      // de tre är bara till animationen
+  const bonusar = [window.Pokalbonus, window.Artbonus, window.Platsbonus, window.Lycka, window.Regnbonus, window.Summabonus].map(b => b && b.folj(el, f)).filter(Boolean); for (const k of ['pokal', 'forsta', 'vatten', 'ihop']) delete f[k];      // de fyra är bara till animationen
   if (window.Varde) window.Varde.folj(el, f.pris);   // extra animation efter vad fisken är värd (varde.js)
   if (sagans) { await sagaInkomst(kort, el, sagans); firaSaga(el.querySelector('.fv'), sagans); }
   else {
@@ -652,7 +652,7 @@ function rakneverk(tal, fran, till, ms, mjuk = 2, text = kr(till)) {
 }
 // Räknar upp priset hopp för hopp. Pauserna mellan hoppen krymper exponentiellt, så det går fortare och fortare. Knapparna går att
 // trycka på hela tiden: funktionen som kommer tillbaka rusar till hela priset och är klar när man har hunnit läsa det.
-// bonusar = det som gör fisken mer värd, i tur och ordning (pokalbonus.js, platsbonus.js, lycka.js, regnbonus.js, summabonus.js). Hoppen går till vad den hade varit värd utan
+// bonusar = det som gör fisken mer värd, i tur och ordning (pokalbonus.js, artbonus.js, platsbonus.js, lycka.js, regnbonus.js, summabonus.js). Hoppen går till vad den hade varit värd utan
 // dem, och sedan lyfter bonusarna priset resten av vägen. En bonus är { grund, antal, droppe(i), klar() }:
 //   grund      priset innan just den här bonusen      antal      hur många steg den lyfter priset i
 //   droppe(i)  ett löfte som är klart när steg i slår ner. Det första anropet startar animationen

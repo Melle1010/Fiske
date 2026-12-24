@@ -1,5 +1,5 @@
 // ================= EN ENDA PROCENT: flera bonusar på samma fisk smälter ihop på fångstkortet =================
-// Melvin 2026-12-23: är fisken mer värd av flera skäl (pokaler, område, Lyckopriser, regn) ska alla lapparna, när var och en har spelat klart,
+// Melvin 2026-12-23: är fisken mer värd av flera skäl (pokaler, ny art, område, Lyckopriser, regn) ska alla lapparna, när var och en har spelat klart,
 // förvandlas till en enda som visar den totala procenten, med en snygg animation. Det händer så fort det är två eller fler.
 // Melvin samma kväll: hur många olika saker det är ska ge lika många procent till. Blir tre saker 44 % ska det bli 47 %, och det hoppet ska komma
 // precis när de slås ihop. Fisken blir värd det på riktigt. Alla pokaler räknas som en sak.
@@ -24,7 +24,7 @@ const text = p => `+${p.toLocaleString('sv-SE')}\u00a0%`, tal = t => +t.replace(
 const ny = (klass, inuti = '') => { const e = document.createElement('div'); e.className = klass; e.setAttribute('aria-hidden', 'true'); e.innerHTML = inuti; return e; };
 
 // priset innan var och en av fiskens bonusar, i den ordning de har lagts på. Det första är alltså priset utan bonusar
-const priserna = f => [f.pokal && f.pokal.utan, f.vatten && f.vatten.utan, f.lycka, f.regn].filter(x => x > 0);
+const priserna = f => [f.pokal && f.pokal.utan, f.forsta && f.forsta.utan, f.vatten && f.vatten.utan, f.lycka, f.regn].filter(x => x > 0);
 function ge(fiskar) {
   for (const f of fiskar) { const p = priserna(f), utan = f.pris; if (p.length > 1) { f.ihop = { utan }; f.pris = Math.max(utan + 1, Math.round(utan + p[0] * PER * p.length)); } }      // minst en krona, även för den billigaste fisken
 }
@@ -66,7 +66,7 @@ function folj(el, f) {
     const fran = delar.map(mitten), synlig = fran.find(Boolean), bitar = delar.map((l, i) => { const d = los(l, l.hela); return { d, b: d.offsetWidth, h: d.offsetHeight, fran: fran[i] || [synlig[0], synlig[1], 0] }; });
     byt(); const mal = mitten(L.lapp), summan = los(L.lapp, text(total), 'su-summa'), siffran = summan.querySelector('.rb-tal'), sb = summan.offsetWidth, sh = summan.offsetHeight; kant(summan.querySelector('.rb-plats')); siffran.style.minWidth = siffran.offsetWidth + 'px'; summan.style.visibility = 'hidden';
     // ringen: en liggande ellips ovanför prisrutan, stor nog för att lapparna ska få plats bredvid varandra, och inflyttad om den inte ryms på skärmen
-    const stor = 30 * stl / bitar[0].h, bredast = Math.max(...bitar.map(x => x.b)) * stor, rx = Math.max(56 * stl, (bredast + 8 * stl) / [2, 1.73, 1.41][Math.min(n, 4) - 2]), ry = (n > 2 ? 34 : 26) * stl;
+    const stor = 30 * stl / bitar[0].h, bredast = Math.max(...bitar.map(x => x.b)) * stor, rx = Math.max(56 * stl, (bredast + 8 * stl) / [2, 1.73, 1.41, 1.18][Math.min(n, 5) - 2]), ry = [26, 34, 34, 54][Math.min(n, 5) - 2] * stl;
     const cx = klamp(r.left + r.width / 2 - e.left, rx + bredast / 2 + 4, e.width - rx - bredast / 2 - 4), cy = Math.max(ry + 20 * stl, r.top - e.top - (n > 2 ? ry * .75 : 8 * stl) - 20 * stl), start = Math.PI * (.5 + 1 / n);
     const sken = ny('su-sken'); sken.style.cssText = `left:${cx}px;top:${cy}px;--s:${stl}`; el.append(sken); flyger.push(sken);
     const SNURRAR = LYFT + STEG * (n - 1) + LAS, SMALTER = SNURRAR + SNURR, HOPPAR = SMALTER + FORST, DYKER = HOPPAR + HOPP * (n - 1) + HALL, SLUT = DYKER + DYK;

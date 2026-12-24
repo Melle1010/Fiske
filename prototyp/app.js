@@ -614,7 +614,7 @@ async function visaFangst(f, n, nya, byte) {      // byte = fisken kommer från 
       mynten(knapp);
       el.remove(); ritaAllt(); res();
     };
-    // Ett tryck någon annanstans på skärmen spelar resten av uppräkningen sex gånger så fort (kortklocka.js), så att man ser vad fisken är värd och sedan
+    // Ett tryck någon annanstans på skärmen spelar resten av uppräkningen fem gånger så fort (kortklocka.js), så att man ser vad fisken är värd och sedan
     // kan välja. Det gäller först när kortet har landat, så trycket som drog upp fisken, eller som stängde kortet före, snabbar inte på något
     el.addEventListener('click', e => { if (!valt && !e.target.closest('.knapp') && +el.querySelector('.vtal').dataset.varde < f.pris) KORTKLOCKA.snabba(el); });
   });

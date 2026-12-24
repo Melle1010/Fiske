@@ -10,6 +10,7 @@
 //   BONUS              balans/simulera.js läser den
 // Vattnets färger och mönster är Kasta-knappens (--kf, --kb och de andra i kuster.css och världarnas stil.css), så en ny sort får sin animation av sig själv.
 (() => {
+const { performance, setTimeout, clearTimeout } = window.KORTKLOCKA || window;      // går fortare när man trycker på skärmen (kortklocka.js)
 const BONUS = .05;
 // vilket vatten det är på platsen (platsHar i bat.js): 'guld', 'diamant', en sort i kuster.js, eller '' = vanligt vatten
 const vattnet = p => !p || p.boss ? '' : p.niva === 'guld' || p.niva === 'diamant' ? p.niva : p.kust ? p.kust.sort : '';

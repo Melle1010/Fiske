@@ -17,7 +17,7 @@ Designen är inte spikad än. Just nu finns en prototyp för att prova fiskarna,
 | `byte/` | Fiskhandlaren: programmen som bygger honom och ståndet i 3D och tar bilderna till spelet, samt film och skärmbilder. Se "Fiskhandlaren". |
 | `fiskdesign/` | De allra första fiskdesignerna. |
 | `live/` | Skärmbilder på hur liveeventen ser ut. |
-| `prishopp/` | Rörliga bilder på hur priset hoppar uppåt och vikten räknas upp på fångstkortet. |
+| `prishopp/` | Rörliga bilder på hur priset hoppar uppåt, hur vikten räknas upp på fångstkortet och hur ett tryck snabbar på det. |
 | `boss/` | Film och skärmbilder på bossarna. |
 | `droppar/` | Film och bild på vattendropparna när fisken dras upp, före och efter. |
 | `haj/` | Film och skärmbilder på vita hajen, tagna innan den dyraste fisken blev skyddad. |
@@ -125,6 +125,7 @@ Priset på fångstkortet räknas upp i hopp, och varje hopp är större än det 
 - Stoppen varierar lite från gång till gång. De räknas ut från slutpriset, så de avslöjar inget om hur mycket varje egenskap är värd.
 - Behåll och Sälj går att trycka på hela tiden. Fisken sparas eller betalas i samma ögonblick med hela sitt pris (`f.pris`), aldrig med talet som står på kortet just då. Räknas priset fortfarande upp rusar det till hela summan och står stilla drygt en halv sekund innan kortet försvinner, så att man ser vad man fick.
 - Vikten bredvid räknas upp samtidigt med samma hjul (`raknaVikt()`), men rakt från noll till hela vikten, utan hopp och utan eget ljud. Den är alltid klar senast när priset är det, och rusar till hela vikten om man trycker på en knapp.
+- Trycker man någon annanstans på skärmen spelas resten fem gånger så fort (`prototyp/kortklocka.js`): hoppen, vikten och alla bonusar syns fortfarande, och kortet ligger kvar så att man kan välja Behåll eller Sälj när man har sett vad fisken är värd. När hela priset är framme är farten vanlig igen, och nästa kort börjar i vanlig fart. Det gäller först när kortet har landat, så trycket som drog upp fisken snabbar inte på något. En ny bonus behöver raden `const { performance, setTimeout, clearTimeout } = window.KORTKLOCKA || window;` först i sin fil för att följa med. Test: `node test/snabbspola.js`.
 - `node test/prishopp.js` trycker på båda knapparna vid olika tidpunkter och kontrollerar priset och vikten (behöver Playwright).
 
 ## Fiskhandlaren

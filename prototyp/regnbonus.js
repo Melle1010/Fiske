@@ -8,6 +8,7 @@
 //                      droppar ner i prisrutan. Varje droppe höjer lappen med 5 % och lyfter priset en bit (raknaPris i app.js)
 //   regnar, BONUS      balans/simulera.js läser också BONUS
 (() => {
+const { performance, setTimeout, clearTimeout } = window.KORTKLOCKA || window;      // går fortare när man trycker på skärmen (kortklocka.js)
 const BONUS = .2;
 const regnar = () => !!window.VADER && window.VADER.regnar;
 // Skuren kan ta slut medan man väntar på napp. Därför räcker det att det regnade när man kastade (kast.regn, bat.js) eller när fisken kom upp.

@@ -23,6 +23,7 @@
 // Totalen räknas ut från procenten på lapparna. Bonusarna läggs på varandra, så +10 %, +20 % och +20 % blir +58 %, och med tre bonusar +61 %. Det är
 // precis så mycket som priset stiger. En ny bonus behöver använda Regnbonus.lapp(), och läggas till i priserna() här nedanför.
 (() => {
+const { performance, setTimeout, clearTimeout } = window.KORTKLOCKA || window;      // går fortare när man trycker på skärmen (kortklocka.js)
 const LYFT = 340, STEG = 45, LAS = 170, SNURR = 500;       // ms: en lapp flyger till sin plats i ringen, tiden till nästa, ringen står still så att man hinner läsa, och snurren
 const PER = .01, VANTA = 450;                              // ms: den sista bonusens lapp får studsa klart innan de lyfter
 const FORST = 300, HALL = 320, DYK = 230, VARV = 1.4;      // ms: totalen visas, efter hoppen står den still, sedan slår den ner. Hur många varv ringen snurrar

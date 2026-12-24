@@ -306,7 +306,7 @@ Autofiske går bara att ge till valda spelare från dashboarden (`ENSKILDA` i `s
 - Inget kort stoppar det: ny art, haj, sagofisk, boss och en klar sjö går vidare av sig själva. De slumpade hajarna håller sig borta under tiden, men en haj från dashboarden kommer.
 - Skärmen hålls tänd. Släcks den ändå, eller byter man app, står spelet still och fortsätter när man kommer tillbaka.
 - Med 4 000 fiskar i hinken slutar det (`FULLT`), så att det sparade spelet ryms på servern.
-- Loggen skriver när det började och slutade, hur många fiskar det blev och varför det slutade (`auto`). Prova utan dashboarden i konsolen: `Autofiske.prova(10)`. Test: `node test/autofiske.js`.
+- Loggen skriver när det började och slutade, hur många fiskar det blev och varför det slutade (`auto`). Prova utan dashboarden i konsolen: `Autofiske.prova(10)`. Test: `node test/autofiske.js`. Film: `autofiske/autofiske.mp4`.
 
 ### Sagofiske
 

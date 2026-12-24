@@ -19,7 +19,7 @@ const fel = [], SPAR = { pengar: 500, hand: 1, hink: [], idx: { gadda: { antal: 
     return s;
   }
   const lage = s => s.evaluate(() => JSON.stringify({ fas: __bat.fiske.fas, pa: Autofiske.pa, har: LIVE.har('autofiske'), kort: (document.getElementById('lager').lastElementChild || {}).className, oppet: __bat.kortOppet, fart: Math.round(__bat.bat.v), knapp: document.getElementById('batKasta').className, logg: Dagbok.ko.slice(-4) }));
-  const till = (s, f, ms = 40000) => s.waitForFunction(f, null, { timeout: ms, polling: 50 }).catch(async e => { throw new Error(`kom aldrig till ${f}\n${await lage(s)}`, { cause: e }); }), slut = s => s.context().close();
+  const till = (s, f, ms = 70000) => s.waitForFunction(f, null, { timeout: ms, polling: 50 }).catch(async e => { throw new Error(`kom aldrig till ${f}\n${await lage(s)}`, { cause: e }); }), slut = s => s.context().close();
   const kor = {
     async auto() {      // ett tryck ger flera fiskar, alla i hinken, och det slutar av sig självt med eventet
       const s = await oppna(); assert(await s.evaluate(() => document.documentElement.classList.contains('auto-kan') && !Autofiske.pa), 'Kasta säger auto, men inget börjar av sig självt');

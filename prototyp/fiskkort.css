@@ -90,7 +90,9 @@
 .fangst-skym .fangst.n5{box-shadow:0 8px 0 #4a3200,0 0 70px rgba(255,200,40,.8)}
 
 /* Fiskbilden är full av små animationer. I ett eget lager ritas bara den om, inte hela kortlistan runt omkring. */
-.hink-lista .fv,.hink-lista .post::before{will-change:transform}
+/* Bara fiskbilden: mönstret bakom texten (.post::before) får inget eget lager, för då måste texten och knappen också ha ett, och varje lager kostar grafikminne.
+   Tar minnet slut hoppar telefonen över lager, och då blir kort utan text eller knapp (Melvin 2026-12-23). Prov: node test/kortlager.js */
+.hink-lista .fv{will-change:transform}
 /* Medan man rullar står kortens effekter still (klassen sätts i akvarium.js) och fortsätter direkt där de var när man stannar. */
 /* Korten står också still utanför skärmen (utom) och bakom ett öppet fångstkort (vilar) eller akvariet i helskärm (akv-lanad). */
 .akv-lanad .hink-lista *,.akv-lanad .hink-lista *::before,.akv-lanad .hink-lista *::after,.hink-lista:is(.rullar,.vilar) *,.hink-lista:is(.rullar,.vilar) *::before,.hink-lista:is(.rullar,.vilar) *::after,.utom::before,.utom::after,.utom *,.utom *::before,.utom *::after{animation-play-state:paused!important}

@@ -36,7 +36,6 @@
 .look-am-jaguar .fv-ov{opacity:.9;background:var(--am-jaguar) 0 0/36% auto;mix-blend-mode:multiply}
 .look-am-jaguar .fv-ov2{opacity:.6;mix-blend-mode:soft-light}
 .look-am-jaguar .fv-ov2::before{content:"";position:absolute;left:0;top:0;width:300%;height:100%;background:linear-gradient(110deg,transparent 36%,rgba(255,236,170,.9) 48%,transparent 60%);animation:svep 1.9s linear infinite}
-.look-am-jaguar .fv-fish{filter:drop-shadow(0 3px 7px rgba(150,85,10,.5))}
 .fv.mini.look-am-jaguar .fv-ov{background-size:52% auto}
 
 /* Papegoja: rader av fjädrar som skiftar från rött till blått, som en ara */
@@ -55,7 +54,6 @@
 
 /* ---------- ursprung (bakgrunderna finns i fiskbakgrund.js) ---------- */
 /* Lianklädd */
-.orig-am-lian .fv-fish{filter:drop-shadow(0 5px 6px rgba(5,50,15,.4))}
 
 /* Skyfallsfödd */
 .orig-am-skyfall .fv-fish{filter:drop-shadow(0 0 11px rgba(130,255,232,.7))}
@@ -66,7 +64,6 @@
 .orig-am-eldorado .fv-fish{filter:drop-shadow(0 0 5px rgba(90,45,0,.75)) drop-shadow(0 0 14px rgba(255,226,120,1))}
 
 /* Inka */
-.orig-am-inka .fv-fish{filter:drop-shadow(0 4px 4px rgba(45,20,4,.7))}
 
 /* ---------- korten i hinken och akvariet, efter ursprunget ---------- */
 .tema-am-lian{--txt:#25561f;--ring:#4b8f3a;--bgk:#2f6427;background:linear-gradient(180deg,#eef9d2 0%,#b9de8b 50%,#79b659 100%)}

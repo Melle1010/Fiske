@@ -5,6 +5,7 @@
 //   * Akvariets duk (#akvDuk) flyttas till ett lager över hela skärmen och tillbaka. Samma tank ritas hela tiden, så fiskarna simmar vidare
 //     medan glaset växer. Varje bild ger steg() rutan som tanken ska fylla (akvarium.js, lana), och akvarietank.js ställer om sakerna efter den.
 //   * Lampan åker upp med glasets överkant och ut ur bild, rummet släcks ner, och flikarna och knapparna tonas bort.
+//   * Framme täcker akvariet allt. Då göms fiskkorten (akv-hel), så att telefonen får tillbaka grafikminnet, och de ritas på nytt på vägen tillbaka.
 //   * Skärmen hålls tänd så länge akvariet är i helskärm, men högst VAKEN, så att en bortglömd telefon inte laddar ur sig.
 // Händer inte medan ett kort är öppet, om akvariet är tomt, eller i en annan flik. Kommer ett kort upp går akvariet tillbaka av sig självt.
 (() => {
@@ -39,11 +40,11 @@ function vaxa() {
 function vackas() {
   if (lage === 'tona') { clearTimeout(tona); slut(); return; }
   if (lage !== 'in' && lage !== 'hel') return;
-  lage = 'ut'; fran = e; p = 0; html.classList.remove('akv-vila'); el.classList.remove('framme'); somna();
+  lage = 'ut'; fran = e; p = 0; html.classList.remove('akv-vila', 'akv-hel'); el.classList.remove('framme'); somna();
   if (window.Dagbok) window.Dagbok.skriv('akvhelt', Math.round((performance.now() - borjade) / 1000));
 }
 function slut() {                                // tillbaka i rummet
-  lage = ''; rord = performance.now(); html.classList.remove('akv-vila', 'akv-lanad', 'akv-ute');
+  lage = ''; rord = performance.now(); html.classList.remove('akv-vila', 'akv-lanad', 'akv-ute', 'akv-hel');
   if (duk.parentNode !== tank) { tank.prepend(duk); el.remove(); }
 }
 // Skärmens storlek, och hur mycket större fiskarna är där: lika stora mot växterna som i rummet, men inte så att de trängs på en smal skärm
@@ -54,7 +55,7 @@ function steg(dt) {
   if (!vy.classList.contains('aktiv')) { if (lage !== 'ut') vackas(); slut(); return null; }      // något i spelet bytte flik
   if (lage === 'in' || lage === 'ut') {
     p = Math.min(1, p + dt / (lage === 'in' ? IN : UT * klamp(fran, .45, 1))); e = lage === 'in' ? mjukt(p) : fran * (1 - snabbt(p));
-    if (p === 1) { if (lage === 'ut') { slut(); return null; } lage = 'hel'; e = 1; el.classList.add('framme'); }
+    if (p === 1) { if (lage === 'ut') { slut(); return null; } lage = 'hel'; e = 1; el.classList.add('framme'); html.classList.add('akv-hel'); }
     rutan = null;
   }
   if (rutan) return rutan;                       // framme: inget att räkna om

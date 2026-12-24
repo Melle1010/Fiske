@@ -205,6 +205,7 @@ function fiskbild(f, opt = {}) {
   const [bakstil, bak] = bild === sp.img ? window.Fiskbakgrund.bak(klassAv(UR, orig), klassAv(ST, st.id), opt.mini) : ['', ''];
   return `<div class="fv ${opt.mini ? 'mini' : ''} ${bild !== sp.img ? 'fv-boss ' + window.Boss.klass(bossen(f), f.bossNiva) : ''} look-${klassAv(UT, f.look)} orig-${klassAv(UR, orig)} storlek-${st.id}${st.stil ? ' storlek-' + st.stil.klass : ''}" style="--img:url('${bild}');--s:${sp.saga ? opt.mini ? 1 : 1.12 : opt.mini || bild !== sp.img ? Math.min(st.s, 1.05) : st.s}">
     <div class="fv-back"${bakstil && ` style="${bakstil}"`}>${bak}${st.stil && st.stil.bak ? st.stil.bak(opt.mini, slump) : ''}</div>
+    <div class="fv-skugga"><div><i></i><i></i></div></div>
     <div class="fv-fish">${klassAv(UT, f.look) === 'glodande' ? '<i class="glodsken"><i></i></i><i class="glodsken stark"><b><i></i><i></i></b></i>' : ''}<img src="${bild}" alt="${esc(sp.namn)}" draggable="false"><div class="fv-ov"></div><div class="fv-ov2"></div></div>
     <div class="fv-front">${framfor(orig, f.look, opt.mini)}</div></div>`;
 }
@@ -828,11 +829,11 @@ function inkomst(n, kort, el, f) {
 
 // En sagofisk poppar inte fram: fisken som hänger i luften i 3D-vyn (Boss.nu.ruta) flyger in på sin plats i kortet, som växer fram runt den
 function sagaInkomst(kort, el, farger) {
-  const b = window.Boss && window.Boss.nu, klon = b && b.klon, fran = b && b.ruta, img = kort.querySelector('.fv-fish img');
+  const b = window.Boss && window.Boss.nu, klon = b && b.klon, fran = b && b.ruta, img = kort.querySelector('.fv-fish img'), skugga = kort.querySelector('.fv-skugga');
   if (reducera.matches || !klon || !fran || !klon.complete) return kort.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 450, easing: 'ease-out' }).finished.catch(() => {});
   const m = img.getBoundingClientRect(), x = m.left + m.width / 2, y = m.top + m.height / 2, T = 1000;
   klon.className = 'saga-klon'; klon.alt = ''; Object.assign(klon.style, { left: m.left + 'px', top: m.top + 'px', width: m.width + 'px' });
-  el.appendChild(klon); img.style.opacity = 0;
+  el.appendChild(klon); img.style.opacity = skugga.style.opacity = 0;
   kort.animate([{ opacity: 0, transform: 'translateY(40px) scale(.9)' }, { opacity: 0, transform: 'translateY(40px) scale(.9)', offset: .22 }, { opacity: 1, transform: 'none' }], { duration: T, easing: 'cubic-bezier(.2,.7,.3,1)' });
   glid(220, 900, 0, T / 1000, 'sine', 0.05);
   const dag = window.DYGN ? window.DYGN.ton.reduce((a, b) => a + b, 0) / 3 * .75 + .25 : 1, ljus = k => `brightness(${k}) drop-shadow(0 6px 10px rgba(10,6,50,.55))`;      // lika mörk som i 3D-vyn först
@@ -840,7 +841,7 @@ function sagaInkomst(kort, el, farger) {
     { transform: `translate(${fran.x - x}px,${fran.y - y}px) rotate(${fran.v}rad) scale(${fran.b / m.width})`, filter: ljus(.88 * dag), easing: 'cubic-bezier(.45,0,.55,1)' },
     { transform: `translate(${(fran.x - x) * .3}px,${(fran.y - y) * .3 - 26}px) rotate(-5deg) scale(1.16)`, filter: ljus(1.08), offset: .62, easing: 'cubic-bezier(.4,0,.7,1)' },
     { transform: 'none', filter: ljus(1) }], { duration: T }).finished.catch(() => {}).then(() => {
-    img.style.opacity = ''; klon.remove(); LJ.landar();
+    img.style.opacity = skugga.style.opacity = ''; klon.remove(); LJ.landar();
     const ring = document.createElement('div'), h = el.getBoundingClientRect(); ring.className = 'ljusring'; ring.style.setProperty('--rc', farger[1]); ring.style.left = x - h.left + 'px'; ring.style.top = y - h.top + 'px'; el.appendChild(ring); setTimeout(() => ring.remove(), 1000);
     kort.querySelector('.fv').animate([{ transform: 'none' }, { transform: 'scale(1.05)', offset: .3 }, { transform: 'none' }], { duration: 420, easing: 'ease-out' });
   });

@@ -39,21 +39,21 @@
 .look-ko-clown .fv-ov{opacity:.94;background:linear-gradient(#ff5a00,#ff8a12 52%,#ffb13b);mix-blend-mode:hard-light}
 .look-ko-clown .fv-ov2{opacity:.95;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 230'%3E%3Cpath d='M272.6 -5Q287 60 286.7 87.5Q286.4 115 286.7 142.5Q287 170 272.6 235L306.6 235Q318.6 170 323.6 142.5Q328.5 115 323.6 87.5Q318.6 60 306.6 -5Z' fill='%23fff' stroke='%23120a08' stroke-width='9' stroke-linejoin='round'/%3E%3Cpath d='M176.6 -5Q167 60 163.2 87.5Q159.3 115 163.2 142.5Q167 170 176.6 235L218.6 235Q210.6 170 212.2 142.5Q213.7 115 212.2 87.5Q210.6 60 218.6 -5Z' fill='%23fff' stroke='%23120a08' stroke-width='9' stroke-linejoin='round'/%3E%3Cpath d='M86 -5Q80 60 77.6 87.5Q75.2 115 77.6 142.5Q80 170 86 235L112 235Q107 170 108 142.5Q108.9 115 108 87.5Q107 60 112 -5Z' fill='%23fff' stroke='%23120a08' stroke-width='9' stroke-linejoin='round'/%3E%3C/svg%3E") center/100% auto no-repeat;mix-blend-mode:normal}
 .look-ko-clown .fv-ov2::after{content:"";position:absolute;left:0;top:0;width:300%;height:100%;background:linear-gradient(110deg,transparent 38%,rgba(255,255,235,.75) 48%,transparent 58%);animation:svep 1.7s linear infinite}
-.look-ko-clown .fv-fish{filter:drop-shadow(0 3px 7px rgba(200,70,0,.55))}
 
 /* ---------- ursprung (bakgrunderna finns i fiskbakgrund.js) ---------- */
 /* Lavafödd */
 .orig-ko-lava .fv-fish{filter:drop-shadow(0 0 6px rgba(255,190,80,.95)) drop-shadow(0 0 16px rgba(255,90,10,.9))}
 
 /* Atlantis */
-.orig-ko-atlantis .fv-fish{filter:drop-shadow(0 0 8px rgba(225,255,245,.75)) drop-shadow(0 5px 5px rgba(5,50,80,.45))}
+.orig-ko-atlantis .fv-fish{filter:drop-shadow(0 0 8px rgba(225,255,245,.75))}
 
 /* Vrakspöke: fisken är nästan genomskinlig */
 .orig-ko-vrak .fv-fish{opacity:.84;filter:drop-shadow(0 0 7px rgba(190,255,232,.95)) drop-shadow(0 0 20px rgba(70,240,190,.85));animation:ko-spok 3.4s ease-in-out infinite}
+.orig-ko-vrak .fv-skugga>div{opacity:.84;animation:ko-spok 3.4s ease-in-out infinite}
 @keyframes ko-spok{0%,100%{opacity:.9}50%{opacity:.6}}
 
 /* Tyfonfödd */
-.orig-ko-tyfon .fv-fish{filter:drop-shadow(0 0 10px rgba(190,240,255,.85)) drop-shadow(0 4px 5px rgba(0,25,45,.5))}
+.orig-ko-tyfon .fv-fish{filter:drop-shadow(0 0 10px rgba(190,240,255,.85))}
 
 /* Neptun: en krona av guld, koraller och pärlor */
 .ko-krona{position:absolute;left:50%;top:-20px;width:92px;margin-left:-46px;filter:drop-shadow(0 3px 0 #7a4300) drop-shadow(0 0 10px rgba(255,226,140,.9));animation:krona 2.8s ease-in-out infinite;z-index:3}

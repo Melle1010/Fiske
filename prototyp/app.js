@@ -474,10 +474,9 @@ function forvantan(n) {
 
 // Kortet ska alltid rymmas på skärmen så att man aldrig behöver rulla (Melvin 2026-12-22). Räcker inte höjden blir först
 // fiskbilden lägre, och om det inte räcker krymper hela kortet. Ryms det redan ändras ingenting. Görs om när skärmen vrids.
-function passa(el, kort, bild) {
+function passa(el, kort, bild, matt = fn => fn()) {
   const px = (s, k) => parseFloat(s[k]) || 0;
-  const rakna = () => {
-    if (!el.isConnected) { removeEventListener('resize', rakna); return; }
+  const rakna = () => { if (el.isConnected) matt(passaIn); else removeEventListener('resize', rakna); }, passaIn = () => {
     for (const k of ['scale', 'width', 'margin', 'flex']) kort.style[k] = '';
     bild.style.height = ''; el.style.overflow = '';
     const s = getComputedStyle(el), plats = el.clientHeight - px(s, 'paddingTop') - px(s, 'paddingBottom');
@@ -569,7 +568,7 @@ async function visaFangst(f, n, nya, byte) {      // byte = fisken kommer från 
   const kort = el.querySelector('.fangst'), viktTal = el.querySelector('.vikttal');
   rakneverk(viktTal, 0, 0, 0, 2, vikt(f.kg));      // står på noll tills kortet har flugit in, precis som priset
   const visaKnappar = window.Valknappar ? window.Valknappar.gom(el) : () => {};      // Behåll och Sälj syns först när hela priset är framme (valknappar.js)
-  passa(el, kort, el.querySelector('.fv'));
+  passa(el, kort, el.querySelector('.fv'), visaKnappar.matt);
   // Bonusarna som visas på värdet, i samma ordning som de har lagts på priset: folj ger null om fisken inte har bonusen, annars det raknaPris behöver
   const bonusar = [window.Pokalbonus, window.Artbonus, window.Platsbonus, window.Lycka, window.Regnbonus, window.Summabonus].map(b => b && b.folj(el, f)).filter(Boolean); for (const k of ['pokal', 'forsta', 'vatten', 'ihop']) delete f[k];      // de fyra är bara till animationen
   if (window.Varde) window.Varde.folj(el, f.pris);   // extra animation efter vad fisken är värd (varde.js)
@@ -785,13 +784,13 @@ function ikoner(n, f, kort, falt) {
   if (f.look === 'regnbage' || n === 6) REGN.forEach(c => typer.push(['stjarna', c]));
   if (f.orig === 'mytisk') typer.push(['stjarna', '#ff8cf0'], ['hjarta', '#ff8cf0']);
   const antal = [0, 0, 4, 6, 8, 10, 14][n];
-  const r = kort.getBoundingClientRect();
-  const cx0 = r.left + r.width / 2, cy0 = r.top + Math.min(r.height, innerHeight) / 2;
+  const r = kort.getBoundingClientRect(), hojd = Math.min(r.height + (+kort.dataset.vaxer || 0), innerHeight);      // kortet blir högre när knapparna kommer (valknappar.js)
+  const cx0 = r.left + r.width / 2, cy0 = r.top + hojd / 2;
   let h = '';
   for (let i = 0; i < antal; i++) {
     const [t, c] = typer[i % typer.length];
     const a = (i / antal) * Math.PI * 2 + slump(-0.2, 0.2);
-    const rx = r.width / 2 + slump(10, 70), ry = Math.min(r.height, innerHeight) / 2 + slump(0, 50);
+    const rx = r.width / 2 + slump(10, 70), ry = hojd / 2 + slump(0, 50);
     const st = slump(30, 54) * (n >= 5 ? 1.15 : 1);
     const x = Math.max(4, Math.min(innerWidth - st - 4, cx0 + Math.cos(a) * rx - st / 2));
     const y = Math.max(4, Math.min(innerHeight - st - 4, cy0 + Math.sin(a) * ry - st / 2));

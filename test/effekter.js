@@ -12,10 +12,11 @@ const RITAS_OM = 1 << 12 | 1 << 13;      // Chromes koder för en animation som 
     await s.addInitScript(() => { Element.prototype.requestFullscreen = async () => {}; });      // annars går spelet till helskärm vid första trycket
     await s.goto(`http://localhost:${server.address().port}/?varld=${varld}`); await s.waitForFunction(() => window.SPEL && window.Akvarium && window.__bat && window.__bat.redo, null, { timeout: 60000 }); return s;
   };
-  // namnen på de css-animationer som måste ritas om i varje bild, medan kor() pågår (kortets korta inflygning är gjord i js och räknas inte)
+  // namnen på de css-animationer som måste ritas om i varje bild, medan kor() pågår (kortets korta inflygning, och när det växer en gång för att ge knapparna plats, är gjorda i js och räknas inte)
   const ritasOm = async (s, kor) => {
     await wb.startTracing(s, { categories: ['blink.animations', 'devtools.timeline', 'benchmark', 'rail'] }); await kor(); const namn = {}, ut = new Set();
-    for (const e of JSON.parse(await wb.stopTracing()).traceEvents) if (e.name === 'Animation') { const id = e.id2 ? e.id2.local : e.id, d = e.args.data || {}; if (d.displayName) namn[id] = d.displayName; if (namn[id] && d.compositeFailed & RITAS_OM) ut.add(`${namn[id]} (${d.unsupportedProperties || 'filter'})`); }
+    for (const e of JSON.parse(await wb.stopTracing()).traceEvents) if (e.name === 'Animation') { const id = e.id2 ? e.id2.local : e.id, d = e.args.data || {}; if (e.ph === 'b') delete namn[id];      // numret kan ha tillhört en css-animation som är slut
+      if (d.displayName) namn[id] = d.displayName; if (namn[id] && d.compositeFailed & RITAS_OM) ut.add(`${namn[id]} (${d.unsupportedProperties || 'filter'})`); }
     return [...ut];
   };
   const flik = (s, v) => s.evaluate(v => document.querySelector(`#flikar [data-v=${v}]`).click(), v), vanta = (s, ms) => s.waitForTimeout(ms);

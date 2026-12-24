@@ -1,0 +1,75 @@
+/* KORTENS YTA i Hinken och Akvariet: varje ursprung är gjort av ett riktigt material som hör ihop med bilden bakom fisken (runsten, is, sammet, guld ...).
+   Bilderna ligger i img/kort/ och ritas av bakgrunder/kort.py: hog = stående kort (Akvariet), bred = liggande (Hinken). --farg syns tills bilden har hämtats.
+   Färgerna på text, kant och knapp (--txt, --ring, --bgk) står i fiskkort.css, saga.css och världarnas stil.css.
+   Allt är en enda stillastående bild i kortets eget lager, så korten kostar inget extra grafikminne (node test/kortlager.js). */
+.post[class*=tema-]{background:var(--bild) center/cover no-repeat,linear-gradient(var(--farg))}
+/* kortet är en tjock skiva: ljus överkant och mörkare nederkant */
+.post::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),inset 0 0 0 1px rgba(255,255,255,.14),inset 0 -14px 18px -10px rgba(0,0,0,.32)}
+.post.ljus::before{box-shadow:inset 0 1.5px 0 rgba(255,255,255,.3),inset 0 0 0 1px rgba(255,255,255,.08),inset 0 -14px 18px -10px rgba(0,0,0,.5)}
+/* bilden på fisken är nedsänkt i skivan */
+.post[class*=tema-] .fv{box-shadow:0 0 0 1.5px rgba(0,0,0,.30),0 2.5px 0 1px rgba(255,255,255,.38)}
+.post.ljus[class*=tema-] .fv{box-shadow:0 0 0 1.5px rgba(0,0,0,.45),0 2.5px 0 1px rgba(255,255,255,.16)}
+
+.tema-vanlig{--bild:url(img/kort/vanlig-hog.webp);--farg:#d0e9e5,#90ceda}
+.tema-vild{--bild:url(img/kort/vild-hog.webp);--farg:#e5dec6,#adab8f}
+.tema-djuphavs{--bild:url(img/kort/djuphavs-hog.webp);--farg:#186584,#062d47}
+.tema-frusen{--bild:url(img/kort/frusen-hog.webp);--farg:#b5e3fe,#9acfec}
+.tema-spoklik{--bild:url(img/kort/spoklik-hog.webp);--farg:#564c80,#36304d}
+.tema-uraldrig{--bild:url(img/kort/uraldrig-hog.webp);--farg:#d4c7af,#bfb098}
+.tema-manfisk{--bild:url(img/kort/manfisk-hog.webp);--farg:#374773,#202942}
+.tema-stormfodd{--bild:url(img/kort/stormfodd-hog.webp);--farg:#536070,#242e38}
+.tema-mytisk{--bild:url(img/kort/mytisk-hog.webp);--farg:#5b3b78,#3e2852}
+.tema-kunglig{--bild:url(img/kort/kunglig-hog.webp);--farg:#911313,#620d0b}
+.tema-gudomlig{--bild:url(img/kort/gudomlig-hog.webp);--farg:#eee9e0,#dcd7cd}
+.tema-saga{--bild:url(img/kort/saga-hog.webp);--farg:#33416d,#202647}
+.tema-na-vildmark{--bild:url(img/kort/na-vildmark-hog.webp);--farg:#b7c8c2,#9db0aa}
+.tema-na-prarie{--bild:url(img/kort/na-prarie-hog.webp);--farg:#954359,#632a46}
+.tema-na-fossil{--bild:url(img/kort/na-fossil-hog.webp);--farg:#eac09a,#d1a985}
+.tema-na-tornado{--bild:url(img/kort/na-tornado-hog.webp);--farg:#4d5746,#30362b}
+.tema-na-sheriff{--bild:url(img/kort/na-sheriff-hog.webp);--farg:#773d1e,#542b15}
+.tema-am-lian{--bild:url(img/kort/am-lian-hog.webp);--farg:#b1da73,#95bc5c}
+.tema-am-inka{--bild:url(img/kort/am-inka-hog.webp);--farg:#d2c0a5,#bbaa90}
+.tema-am-skyfall{--bild:url(img/kort/am-skyfall-hog.webp);--farg:#35614c,#214132}
+.tema-am-eldorado{--bild:url(img/kort/am-eldorado-hog.webp);--farg:#774d0c,#503408}
+.tema-af-savann{--bild:url(img/kort/af-savann-hog.webp);--farg:#f2c897,#dbb283}
+.tema-af-oken{--bild:url(img/kort/af-oken-hog.webp);--farg:#dcbf9a,#c3a987}
+.tema-af-hieroglyf{--bild:url(img/kort/af-hieroglyf-hog.webp);--farg:#d7c6a6,#bfaf91}
+.tema-af-sandstorm{--bild:url(img/kort/af-sandstorm-hog.webp);--farg:#7a5a33,#4b331c}
+.tema-af-farao{--bild:url(img/kort/af-farao-hog.webp);--farg:#373c75,#27284b}
+.tema-ko-lava{--bild:url(img/kort/ko-lava-hog.webp);--farg:#592816,#692f15}
+.tema-ko-atlantis{--bild:url(img/kort/ko-atlantis-hog.webp);--farg:#b4e3de,#9ecac6}
+.tema-ko-vrak{--bild:url(img/kort/ko-vrak-hog.webp);--farg:#2a5e47,#19392b}
+.tema-ko-tyfon{--bild:url(img/kort/ko-tyfon-hog.webp);--farg:#3b5b62,#283d42}
+.tema-ko-neptun{--bild:url(img/kort/ko-neptun-hog.webp);--farg:#355f62,#234143}
+
+#hinkLista .tema-vanlig{--bild:url(img/kort/vanlig-bred.webp)}
+#hinkLista .tema-vild{--bild:url(img/kort/vild-bred.webp)}
+#hinkLista .tema-djuphavs{--bild:url(img/kort/djuphavs-bred.webp)}
+#hinkLista .tema-frusen{--bild:url(img/kort/frusen-bred.webp)}
+#hinkLista .tema-spoklik{--bild:url(img/kort/spoklik-bred.webp)}
+#hinkLista .tema-uraldrig{--bild:url(img/kort/uraldrig-bred.webp)}
+#hinkLista .tema-manfisk{--bild:url(img/kort/manfisk-bred.webp)}
+#hinkLista .tema-stormfodd{--bild:url(img/kort/stormfodd-bred.webp)}
+#hinkLista .tema-mytisk{--bild:url(img/kort/mytisk-bred.webp)}
+#hinkLista .tema-kunglig{--bild:url(img/kort/kunglig-bred.webp)}
+#hinkLista .tema-gudomlig{--bild:url(img/kort/gudomlig-bred.webp)}
+#hinkLista .tema-saga{--bild:url(img/kort/saga-bred.webp)}
+#hinkLista .tema-na-vildmark{--bild:url(img/kort/na-vildmark-bred.webp)}
+#hinkLista .tema-na-prarie{--bild:url(img/kort/na-prarie-bred.webp)}
+#hinkLista .tema-na-fossil{--bild:url(img/kort/na-fossil-bred.webp)}
+#hinkLista .tema-na-tornado{--bild:url(img/kort/na-tornado-bred.webp)}
+#hinkLista .tema-na-sheriff{--bild:url(img/kort/na-sheriff-bred.webp)}
+#hinkLista .tema-am-lian{--bild:url(img/kort/am-lian-bred.webp)}
+#hinkLista .tema-am-inka{--bild:url(img/kort/am-inka-bred.webp)}
+#hinkLista .tema-am-skyfall{--bild:url(img/kort/am-skyfall-bred.webp)}
+#hinkLista .tema-am-eldorado{--bild:url(img/kort/am-eldorado-bred.webp)}
+#hinkLista .tema-af-savann{--bild:url(img/kort/af-savann-bred.webp)}
+#hinkLista .tema-af-oken{--bild:url(img/kort/af-oken-bred.webp)}
+#hinkLista .tema-af-hieroglyf{--bild:url(img/kort/af-hieroglyf-bred.webp)}
+#hinkLista .tema-af-sandstorm{--bild:url(img/kort/af-sandstorm-bred.webp)}
+#hinkLista .tema-af-farao{--bild:url(img/kort/af-farao-bred.webp)}
+#hinkLista .tema-ko-lava{--bild:url(img/kort/ko-lava-bred.webp)}
+#hinkLista .tema-ko-atlantis{--bild:url(img/kort/ko-atlantis-bred.webp)}
+#hinkLista .tema-ko-vrak{--bild:url(img/kort/ko-vrak-bred.webp)}
+#hinkLista .tema-ko-tyfon{--bild:url(img/kort/ko-tyfon-bred.webp)}
+#hinkLista .tema-ko-neptun{--bild:url(img/kort/ko-neptun-bred.webp)}

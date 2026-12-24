@@ -34,3 +34,27 @@ Allt på en gång (`rita.py` utan namn) tar drygt en timme.
   och lappen "Ny kombination!" uppe till vänster.
 
 Testas med `node test/varianter.js data` (att alla bilder finns) och `node test/varianter.js`. Före och efter för alla: `fore-efter/`.
+
+# Kortens yta i Hinken och Akvariet
+
+Kortet runt fisken (bakom namnet, priset och knappen) är gjort av ett riktigt material som hör ihop med bilden bakom fisken: 31 stycken, ett per
+ursprung och ett för sagofiskarna. Materialet byggs som en yta med höjder, färger och glans och fotograferas rakt uppifrån i Blender, i ljuset från
+samma scen.
+
+| Fil | Vad den gör |
+|---|---|
+| `kortverktyg.py` | Det gemensamma: brus, celler, linjer, droppar, plankor, fotot (`foto`), och `lagom` som gör ytan så jämn att texten går att läsa |
+| `kort_norden.py`, `kort_varldar.py` | En funktion per material |
+| `kort.py` | Ritar dem |
+
+    python bakgrunder/kort.py uraldrig snabb       ett utkast på några sekunder
+    python bakgrunder/kort.py uraldrig             på riktigt, en till två minuter (alla tar ungefär en kvart om fyra ritas samtidigt)
+
+- Varje material blir två bilder i `prototyp/img/kort/`: `<klass>-hog.webp` till Akvariets stående kort och `<klass>-bred.webp` till Hinkens liggande.
+- `prototyp/kortyta.css` lägger dem på korten. `kort.py` skriver själv in reservfärgerna (`--farg`) som syns tills bilden har hämtats.
+- Färgerna på text, kant och skugga står kvar i `fiskkort.css`, `saga.css` och världarnas `stil.css` (`--txt`, `--ring`, `--bgk`). Byter man material ska de passa det nya.
+- `@material(namn, ljus, sprid, ...)`: `ljus` är hur ljust kortet är upptill och nertill, `sprid` hur stora skillnaderna får vara. Är texten svår att läsa: sänk `sprid`.
+- Ytan är en enda stillastående bild i kortets eget lager. Rörelser på kortet kostar grafikminne (`node test/kortlager.js`), så det finns inga.
+- En ny variant behöver ett material och två rader i `kortyta.css`, annars faller `node test/varianter.js data`.
+
+Före och efter: `kort-fore-efter/`.

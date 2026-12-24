@@ -17,8 +17,7 @@
 .stralfalt.sagans{background:repeating-conic-gradient(var(--sagans) 0 7deg,transparent 7deg 16deg);opacity:.3}
 
 /* hinken och akvariet */
-.tema-saga{--txt:#dcd3ff;--ring:#5a4bc4;background:linear-gradient(170deg,#5747c4 0%,#2b2482 50%,#141250 100%);--bgk:#0f0d3f}
-.tema-saga::before{opacity:.4;background:radial-gradient(circle,#fff 0 1.2px,transparent 2px) 0 0/34px 30px,radial-gradient(circle,rgba(255,240,190,.8) 0 .8px,transparent 1.6px) 17px 11px/23px 27px}
+.tema-saga{--txt:#dcd3ff;--ring:#5a4bc4;--bgk:#0f0d3f}
 .post.tema-saga{--glow:0 0 26px rgba(150,130,255,.7)}
 
 /* indexet */

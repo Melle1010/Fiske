@@ -25,6 +25,18 @@ function bakgrunder() {
   assert.deepStrictEqual([...BAKGRUND.Fiskbakgrund.bak('vanlig', 'normal', false)], ['', ''], 'en vanlig fisk har ingen bakgrund'); console.log('✓ alla bakgrunder finns');
 }
 
+// kortens yta i hinken och akvariet (kortyta.css): varje ursprung har en stående och en liggande bild och en färg som syns tills bilden har hämtats
+function kortytor() {
+  const css = las('kortyta.css'), { kort } = BAKGRUND.Fiskbakgrund, klasser = ['vanlig', ...Object.keys(SCENER)].filter(k => kort(k).length);
+  for (const k of klasser) {
+    for (const u of kort(k)) assert(fs.existsSync(path.join(rot, u)), `${u} finns inte: python bakgrunder/kort.py ${k}`);
+    assert(new RegExp(`\\n\\.tema-${k}\\{--bild:url\\(img/kort/${k}-hog\\.webp\\);--farg:#[0-9a-f]{6},#[0-9a-f]{6}\\}`).test(css), `.tema-${k} saknar bild eller färg i kortyta.css`);
+    assert(css.includes(`\n#hinkLista .tema-${k}{--bild:url(img/kort/${k}-bred.webp)}`), `.tema-${k} saknar den liggande bilden i kortyta.css`);
+  }
+  assert.deepStrictEqual(fs.readdirSync(path.join(rot, 'img', 'kort')).sort(), klasser.flatMap(k => [`${k}-bred.webp`, `${k}-hog.webp`]).sort(), 'filerna i img/kort');
+  for (const x of NORDEN.orig) assert(klasser.includes(x.id), `kortet till ${x.id} saknar yta`); console.log(`✓ alla ${klasser.length} kort har en egen yta`);
+}
+
 // Nordens kustområden, ur kuster.js
 const SORTER = vm.runInNewContext('(' + /const SORTER = (\{[\s\S]*?\n\});/.exec(las('kuster.js'))[1] + ')');
 function varld(id) {      // det som varianter.js och karta.js lägger in
@@ -42,7 +54,7 @@ function data() {
         for (const k in x) fel(FALT.includes(k), `${v}: ${k} får inte ändras (id, sällsynthet och värde är alltid Nordens)`);
         fel(typeof x.n === 'string' && x.n.length <= 15 && x.n[0] === x.n[0].toUpperCase(), `${v}: namnet ${x.n}`); fel(x.klass && x.klass.startsWith(tecken), `${v}: klassen ${x.klass} ska börja på ${tecken}`);
         for (const mini of [true, false]) for (const k of ['bak', 'fram']) if (x[k]) for (const [, u] of x[k](mini, (a, b) => (a + b) / 2).matchAll(/url\(([^)]+)\)/g)) fel(fs.existsSync(path.join(rot, u)), `${v}: bilden ${u} finns inte`);
-        if (g === 'look') fel(css.includes('.look-' + x.klass), `${v}: ${x.klass} finns inte i stil.css`); else fel(SCENER[x.klass] || x.bak, `${v}: ${x.klass} saknar bakgrund (fiskbakgrund.js)`); if (g === 'orig') fel(css.includes('.tema-' + x.klass), `${v}: kortet i hinken saknar färger (.tema-${x.klass})`);
+        if (g === 'look') fel(css.includes('.look-' + x.klass), `${v}: ${x.klass} finns inte i stil.css`); else fel(SCENER[x.klass] || x.bak, `${v}: ${x.klass} saknar bakgrund (fiskbakgrund.js)`); if (g === 'orig') { fel(css.includes('.tema-' + x.klass), `${v}: kortet i hinken saknar färger (.tema-${x.klass})`); fel(BAKGRUND.Fiskbakgrund.kort(x.klass).length, `${v}: kortet saknar yta (img/kort/${x.klass}-hog.webp)`); }
       }
       for (const n of NORDEN[g]) if (!(varianter[g][n.id])) alla.push(n.n);
     }
@@ -106,4 +118,4 @@ async function webblasare() {
   console.log('✓ alla utseenden och kustområden går att rita');
   assert.deepStrictEqual(fel, []); await wb.close(); server.close();
 }
-(async () => { bakgrunder(); data(); if (process.argv[2] !== 'data') await webblasare(); console.log('Varianterna fungerar.'); })().catch(e => { console.error(e); process.exit(1); });
+(async () => { bakgrunder(); kortytor(); data(); if (process.argv[2] !== 'data') await webblasare(); console.log('Varianterna fungerar.'); })().catch(e => { console.error(e); process.exit(1); });

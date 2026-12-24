@@ -77,6 +77,8 @@ Varje ursprung, Galaktisk, sagofiskarna och de största fiskarna i de andra vär
 
 Mellan bilden och fisken ligger ett mjukt ljus och en suddig skugga (`prototyp/fiskskugga.css`), så att fisken syns bättre (`fiskskugga/fore-efter.jpg`). Skuggan är fiskens egen form och ritas en gång. Suddet ligger aldrig på det som rör sig, bara innanför. Skuggor hör hemma där, inte i filtret på `.fv-fish`: det är till för varianternas färgade sken.
 
+Kortet runt fisken i Hinken och Akvariet är gjort av ett material som passar bilden: runstenen är av granit, det frusna kortet av is, det kungliga av sammet (`prototyp/kortyta.css`, bilderna i `prototyp/img/kort/`). De ritas av `bakgrunder/kort.py` och beskrivs i slutet av `bakgrunder/LASMIG.md`. Ytan står alltid stilla och är en enda bild per kort, så att många kort inte kostar något. Texten på korten har alltid minst 4,5 i kontrast mot ytan.
+
 ## Båtens utseende
 
 I Butik, under Båtar, designar man sin båt i 3D med färger, mönster, flaggor, troféer och prylar (`prototyp/batstil.js`). Sakerna låses upp genom att spela, och några köps: 64 i Norden, och ungefär 30 nya i varje annan värld (`prototyp/batvarldar.js`), som låses upp av det man gör där. Inget gör båten bättre. Allt om det står i `batdesign/LASMIG.md`. Test: `node test/batvarldar.js` och `node test/batstil.js`.

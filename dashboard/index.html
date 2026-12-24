@@ -613,10 +613,10 @@ function bild(id, klass = '') {
   return el('span', { class: `bild ${typ} ${klass}`.trim(), 'aria-hidden': 'true', style: `background-image:url(${fil});background-size:${rad * 100}% ${rader * 100}%;background-position:${rad > 1 ? (i % rad) / (rad - 1) * 100 : 0}% ${rader > 1 ? Math.floor(i / rad) / (rader - 1) * 100 : 0}%` });
 }
 // ---------------- liveevent ----------------
-// [id, namn, förklaring, styrka från början (saknas = eventet har ingen styrka), { tid i minuter, visa } från början om de inte är 60 och ja]. Samma event som i prototyp/live.js, test/live.js kollar det.
+// [id, namn, förklaring, styrka från början (saknas = eventet har ingen styrka), { tid i minuter, visa, alla = tiden när man startar det för alla } från början om de inte är 60 och ja]. Samma event som i prototyp/live.js, test/live.js kollar det.
 const EVENT = [
-  ['Bara till valda spelare'],
-  ['autofiske', 'Autofiske', 'Spelaren trycker på Kasta en gång, och sedan fiskar spelet av sig självt och lägger allt i hinken. Skärmen måste vara tänd'],
+  ['Autofiske'],
+  ['autofiske', 'Autofiske', 'Spelaren trycker på Kasta en gång, och sedan fiskar spelet av sig självt och lägger allt i hinken. Skärmen måste vara tänd', undefined, { alla: 5 }],
   ['Väder'],
   ['regn', 'Regn', 'Alla fiskar är värda 20 % mer medan det regnar. Regnet syns alltid, även om eventet är dolt', undefined, { tid: 6, visa: false }],
   ['Boss'],
@@ -641,7 +641,6 @@ const EVENT = [
   ['langsamlevel', 'Mindre xp', 'Leveln går upp långsammare, men aldrig ner', 50], ['motvind', 'Långsammare båt', '', 30],
 ];
 const eventV = e => e.boss ? W[varldFor(e.boss)].namn : e.varld ? W[e.varld].namn : 'Alla';
-const ENSKILDA = ['autofiske'];      // finns inte på sidan Event, bara när man ger något till valda spelare (samma i server/src/register.js)
 const SORTER = EVENT.filter(e => e.length > 1), BORTTAGNA = { guldfiske: 'Guldvatten överallt', diamantfiske: 'Diamantvatten överallt' }, eventet = id => SORTER.find(e => e[0] === id) || (BORTTAGNA[id] ? [id, BORTTAGNA[id], ''] : [id, id, '', 0]);      // de borttagna står kvar i gamla loggar
 const eventtext = (id, procent, mer) => { const e = eventet(id); if (mer && mer.boss) return 'Boss: ' + bossen(mer.boss, mer.niva) + (mer.omrade ? `, ${namnet('omr', mer.omrade)}` : ''); return e[1] + (e[3] === undefined ? '' : ` ${tal(procent)} %`); };
 const PAKET = Object.entries({
@@ -1022,7 +1021,7 @@ function kartval(andrat) {
 }
 // ---------------- välja och starta event ----------------
 // grupperna i EVENT i färre delar, med färg och ikon
-const EVENTDEL = { 'Bara till valda spelare': 'fiske', 'Väder': 'vader', Boss: 'vader', Fiske: 'fiske', 'Pengar och butik': 'pengar', Annat: 'annat' }, EVENTDELAR = [['', 'Alla'], ['vader', 'Regn och boss'], ['fiske', 'Fiske'], ['pengar', 'Pengar och butik'], ['annat', 'Annat'], ['negativ', 'Negativa']];
+const EVENTDEL = { Autofiske: 'fiske', 'Väder': 'vader', Boss: 'vader', Fiske: 'fiske', 'Pengar och butik': 'pengar', Annat: 'annat' }, EVENTDELAR = [['', 'Alla'], ['vader', 'Regn och boss'], ['fiske', 'Fiske'], ['pengar', 'Pengar och butik'], ['annat', 'Annat'], ['negativ', 'Negativa']];
 const EVENTIKON = { autofiske: 'krok', regn: 'regn', boss: 'boss', extratur: 'sagofisk', arttur: 'art', nyaarter: 'art', storfisk: 'vikt', varianter: 'utseende', stjarnfall: 'stjarna', sagofiske: 'sagofisk', napp: 'hastighet', flerfisk: 'fisk', guldrush: 'diamant', hajfri: 'haj', fiskpris: 'pengar', lyckopris: 'slumpa', akvarium: 'akvarium', merxp: 'upplevel', medvind: 'skepp', otur: 'nerlevel', snabbfisk: 'klocka', trogt: 'klocka', hajvarning: 'haj', grumligt: 'dolj', lagtpris: 'pengar', akvarietrott: 'akvarium', langsamlevel: 'nerlevel', motvind: 'skepp', smafisk: 'vikt', graafiskar: 'utseende', vanligaarter: 'art', sammaarter: 'art', enfisk: 'fisk' };
 const eventikon = id => EVENTIKON[id] || (/rea$|^dyra|^alltdyrare/.test(id) ? 'rea' : 'event');
 const eventdel = (() => { const m = {}; let nu = ''; for (const e of EVENT) if (e.length === 1) nu = EVENTDEL[e[0]] || 'negativ'; else m[e[0]] = nu; return id => m[id] || 'annat'; })();
@@ -1031,12 +1030,13 @@ const evik = (id, boss) => el('span', { class: 'evik ' + eventdel(id) }, boss &&
 // kommando(lista) gör om de valda till ett kommando, vidare = de får gälla tills vidare. varldar = världarna som bossarna är från, byt() byter dem.
 function eventval(p, kommando, klar, vidare, varldar = ['norden']) {
   const ord = vidare ? 'Starta' : 'Ge', TIDER = [[15, '15 min'], [60, '1 h'], [180, '3 h'], [1440, '1 dygn'], ...(vidare ? [[null, 'Tills vidare']] : [])];
-  const rader = SORTER.filter(([id]) => !vidare || !ENSKILDA.includes(id)).map(([id, namn, text, styrka, { tid = 60, visa = true } = {}]) => {
+  const rader = SORTER.map(([id, namn, text, styrka, { tid: vanlig = 60, visa = true, alla } = {}]) => {
+    const tid = vidare && alla || vanlig, tider = vidare && alla ? [[alla, alla + ' min'], ...TIDER] : TIDER;
     const kryss = el('input', { type: 'checkbox', id: p + id, onchange: () => andrat() }), hogst = lage.granser.event && lage.granser.event[id] || 10000;
     const r = { id, namn, val: kryss, styrka: styrka !== undefined && stegare(p + id + 'P', styrka, { min: 1, max: hogst, steg: styrka >= 200 ? 100 : 10, efter: '%', 'aria-label': 'Styrka för ' + namn }), boss: id === 'boss' && [el('span', { class: 'valj' }, el('select', { id: p + id + 'B', 'aria-label': 'Vilken boss', onchange: () => r.sattboss(true) }, bossar(varldar)), ik('ner')), val(p + id + 'N', [[1, 'Nivå 1'], [2, 'Nivå 2'], [3, 'Nivå 3']], { 'aria-label': 'Bossens nivå' }), val(p + id + 'O', [['', 'Där den brukar vara'], ...W[varldar[0]].omr], { 'aria-label': 'Var bossen är' })],
       tid: nummer(p + id + 'T', id === 'boss' ? 90 : tid, { min: 1, 'aria-label': 'Tid för ' + namn, oninput: () => markera() }), enhetV: val(p + id + 'U', [...ENHET, ...(vidare ? [['', 'tills vidare']] : [])], { 'aria-label': 'Enhet för tiden', onchange: () => { r.tid.disabled = !r.enhet.value; markera(); } }), syns: brytare(p + id + 'V', 'Syns för spelaren', visa) };
     r.enhet = listan(r.enhetV); r.visa = r.syns.firstChild; const pf = r.styrka && r.styrka.querySelector('input'), [B, N, O] = r.boss ? r.boss.map(listan) : [];
-    const chips = TIDER.map(([m, t]) => chip(t, () => { satttid(r, m); markera(); })), minuter = () => r.enhet.value ? Math.round(+r.tid.value * r.enhet.value) : null, markera = () => chips.forEach((c, i) => c.setAttribute('aria-pressed', String(TIDER[i][0] === minuter()))); r.markera = markera;
+    const chips = tider.map(([m, t]) => chip(t, () => { satttid(r, m); markera(); })), minuter = () => r.enhet.value ? Math.round(+r.tid.value * r.enhet.value) : null, markera = () => chips.forEach((c, i) => c.setAttribute('aria-pressed', String(tider[i][0] === minuter()))); r.markera = markera;
     r.las = () => ({ event: id, procent: pf ? +pf.value : 100, minuter: minuter(), visa: r.visa.checked, ...(r.boss && { boss: enSaga(B.value), ...(!r.boss[1].hidden && { niva: +N.value }), ...(O.value && { omrade: O.value }) }), ...(borjar.varde() && { start: new Date(start.value).getTime() }) });
     r.satt = e => { if (pf) pf.value = e.procent; if (r.boss) { B.value = e.boss; if (!B.value) { B.selectedIndex = 0; r.val.checked = false; } r.sattboss(); N.value = e.niva || 2; O.value = e.omrade || ''; } satttid(r, e.minuter); r.visa.checked = e.visa; };
     // en sagofisk har ingen nivå och ingen egen sjö, och är annars bara kvar i 10 minuter. ny = Melvin valde nyss: sätt den vanliga tiden
@@ -1623,7 +1623,7 @@ VYER.event = (ut, id) => {
   const mer = (rubrik, ...t) => el('details', { class: 'hurdet' }, el('summary', {}, ik('hjalp'), rubrik), ...t.map(x => gra(x)));
   ut.append(sidhuvud('Event', { under }), el('div', { class: 'eventsida' }, panel('Pågår för alla', { ikon: 'event', klass: 'pagar', hoger: stoppa }, nu.el), panel('Starta event', { ikon: 'starta', klass: 'starta' }, el('div', { class: 'falt' }, el('b', {}, 'För vem'), vem.el, vemtext, vv.el), ev.el), el('div', { class: 'resten' },
     panel('Bossar på väg', { ikon: 'boss' }, vv2.el, boss.el, mer('Så ofta kommer de', 'Ungefär en gång i timmen, och den är kvar i 30 till 40 minuter. Nivå 1 kommer 6 gånger av 10, nivå 2 3 av 10 och nivå 3 1 av 10. Var tionde gång kommer två bossar samtidigt. En fjärdedel av gångerna får den som fångar bossen ett eget event i 5 minuter.', 'Varje hel timme är det också 1 procents chans att en sagofisk kommer, och den är bara kvar i 10 minuter. Släpper du en egen boss visas den samtidigt som de andra.')),
-    panel('Event som kommer av sig själva', { ikon: 'slumpa' }, auto.el, mer('Så fungerar det', 'Varje halvtimme lottas det: oftast inget eller ett event, ibland två eller tre samtidigt. Ungefär varannan dag kommer en Fiskefest med fem, aldrig på natten. De varar i 8 till 20 minuter och styrkan är olika varje gång. Negativa event kommer aldrig av sig själva.', 'Har en spelare ingen nytta av ett event, som båtrea när alla båtar är köpta, får hen ett annat i stället.')),
+    panel('Event som kommer av sig själva', { ikon: 'slumpa' }, auto.el, mer('Så fungerar det', 'Varje halvtimme lottas det: oftast inget eller ett event, ibland två eller tre samtidigt. Ungefär varannan dag kommer en Fiskefest med fem, aldrig på natten. De varar i 8 till 20 minuter och styrkan är olika varje gång. Autofiske kommer ungefär tre gånger om dygnet, alltid ensamt och i precis 5 minuter. Negativa event kommer aldrig av sig själva.', 'Har en spelare ingen nytta av ett event, som båtrea när alla båtar är köpta, får hen ett annat i stället.')),
     panel('Event som enstaka spelare har', { ikon: 'person', hoger: knapp('Ge event', () => valjSpelare('Vem ska få ett event?', nr => ge(nr, 'event')), { stil: 'mjuk liten', ikon: 'plus' }) }, enstaka.el))));
   if (id) ev.valj(id);
   return { rita() {
@@ -1732,7 +1732,7 @@ function sokruta() {
       const s = f.value.trim().toLowerCase(), P = sorteradeSpelare().filter(d => !s || String(d.nr) === s || passar(s, d.namn, d.anteckning)).sort((a, b) => s ? forst(s, a.namn) - forst(s, b.namn) : 0).slice(0, s ? 8 : 5), del = (rubrik, l) => l.length ? [[rubrik], ...l] : [];
       const rader = [...del('Spelare', P.flatMap(d => [{ ikon: avatar(d.bat, d.s, 'liten'), text: d.namn || 'Utan namn', under: `Nr ${d.nr} · level ${d.level} · ${d.s ? 'inne nu' : sedan(d.senast)}`, gor: ga('spelare-' + d.nr) }, ...(s && P.length < 4 ? [{ ikon: 'gava', text: 'Ge till ' + (d.namn || 'nr ' + d.nr), gor: () => ge(d.nr) }] : [])])),
         ...del('Gör', GOR.filter(g => !s || passar(s, g[0], g[3])).slice(0, s ? 6 : 5).map(([text, ikon, gor]) => ({ ikon, text, gor }))), ...del('Sidor', SIDOR.filter(x => !s || passar(s, x[1])).map(([h, text, ikon]) => ({ ikon, text, gor: ga(h) }))),
-        ...(s ? del('Event', SORTER.filter(e => passar(s, e[1], e[2])).slice(0, 5).map(e => ({ ikon: eventikon(e[0]), text: e[1], under: ENSKILDA.includes(e[0]) ? 'Ge till en spelare' : 'Starta event', gor: ENSKILDA.includes(e[0]) ? () => valjSpelare(`Vem ska få ${e[1].toLowerCase()}?`, nr => ge(nr, 'event')) : ga('event-' + e[0]) }))) : []), ...(s ? del('Bottar', lage.bottar.filter(b => passar(s, b.namn)).slice(0, 5).map(b => ({ ikon: avatar(b.bat, b.inne, 'liten'), text: b.namn, under: `Level ${b.level} · ${bottlage(b)}`, gor: () => { location.hash = bottlank(b.id); } }))) : [])];
+        ...(s ? del('Event', SORTER.filter(e => passar(s, e[1], e[2])).slice(0, 5).map(e => ({ ikon: eventikon(e[0]), text: e[1], under: 'Starta event', gor: ga('event-' + e[0]) }))) : []), ...(s ? del('Bottar', lage.bottar.filter(b => passar(s, b.namn)).slice(0, 5).map(b => ({ ikon: avatar(b.bat, b.inne, 'liten'), text: b.namn, under: `Level ${b.level} · ${bottlage(b)}`, gor: () => { location.hash = bottlank(b.id); } }))) : [])];
       traff = rader.filter(x => !Array.isArray(x)); val_ = Math.min(val_, Math.max(0, traff.length - 1)); let i = 0;
       ut.replaceChildren(...(rader.length ? rader.map(x => { if (Array.isArray(x)) return el('h4', {}, x[0]); const j = i++; return el('button', { type: 'button', class: 'valrad', role: 'option', id: 'traff' + j, tabIndex: -1, 'aria-selected': String(j === val_), onclick: () => valj(j), onpointermove: () => { if (val_ !== j) { val_ = j; markera(); } } }, x.ikon instanceof Node ? x.ikon : el('span', { class: 'rund' }, ik(x.ikon)), el('span', { class: 'vad' }, el('b', {}, x.text), x.under && el('small', {}, x.under))); }) : [gra('Inget passar det du skrev.')])); f.setAttribute('aria-activedescendant', 'traff' + val_);
     }, markera = () => { [...ut.querySelectorAll('.valrad')].forEach((e, i) => { e.setAttribute('aria-selected', String(i === val_)); if (i === val_) e.scrollIntoView({ block: 'nearest' }); }); f.setAttribute('aria-activedescendant', 'traff' + val_); }, valj = j => { const x = traff[j]; if (!x) return; r.stang(); x.gor(); };

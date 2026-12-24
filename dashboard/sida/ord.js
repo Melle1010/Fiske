@@ -1,8 +1,8 @@
 // ---------------- liveevent ----------------
-// [id, namn, förklaring, styrka från början (saknas = eventet har ingen styrka), { tid i minuter, visa } från början om de inte är 60 och ja]. Samma event som i prototyp/live.js, test/live.js kollar det.
+// [id, namn, förklaring, styrka från början (saknas = eventet har ingen styrka), { tid i minuter, visa, alla = tiden när man startar det för alla } från början om de inte är 60 och ja]. Samma event som i prototyp/live.js, test/live.js kollar det.
 const EVENT = [
-  ['Bara till valda spelare'],
-  ['autofiske', 'Autofiske', 'Spelaren trycker på Kasta en gång, och sedan fiskar spelet av sig självt och lägger allt i hinken. Skärmen måste vara tänd'],
+  ['Autofiske'],
+  ['autofiske', 'Autofiske', 'Spelaren trycker på Kasta en gång, och sedan fiskar spelet av sig självt och lägger allt i hinken. Skärmen måste vara tänd', undefined, { alla: 5 }],
   ['Väder'],
   ['regn', 'Regn', 'Alla fiskar är värda 20 % mer medan det regnar. Regnet syns alltid, även om eventet är dolt', undefined, { tid: 6, visa: false }],
   ['Boss'],
@@ -27,7 +27,6 @@ const EVENT = [
   ['langsamlevel', 'Mindre xp', 'Leveln går upp långsammare, men aldrig ner', 50], ['motvind', 'Långsammare båt', '', 30],
 ];
 const eventV = e => e.boss ? W[varldFor(e.boss)].namn : e.varld ? W[e.varld].namn : 'Alla';
-const ENSKILDA = ['autofiske'];      // finns inte på sidan Event, bara när man ger något till valda spelare (samma i server/src/register.js)
 const SORTER = EVENT.filter(e => e.length > 1), BORTTAGNA = { guldfiske: 'Guldvatten överallt', diamantfiske: 'Diamantvatten överallt' }, eventet = id => SORTER.find(e => e[0] === id) || (BORTTAGNA[id] ? [id, BORTTAGNA[id], ''] : [id, id, '', 0]);      // de borttagna står kvar i gamla loggar
 const eventtext = (id, procent, mer) => { const e = eventet(id); if (mer && mer.boss) return 'Boss: ' + bossen(mer.boss, mer.niva) + (mer.omrade ? `, ${namnet('omr', mer.omrade)}` : ''); return e[1] + (e[3] === undefined ? '' : ` ${tal(procent)} %`); };
 const PAKET = Object.entries({

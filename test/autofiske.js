@@ -1,6 +1,6 @@
 // Autofiske (prototyp/autofiske.js): ett enda tryck på Kasta ger fisk efter fisk, allt hamnar i hinken och inget säljs, och det slutar när eventet är slut,
 // när man trycker på Sluta autofiska eller när hinken är full. Inget kort får stoppa det: ny art, haj, sagofisk eller en klar sjö. Utan eventet är spelet som vanligt.
-// Kör: node test/autofiske.js   (behöver Playwright, ungefär två minuter; en del i taget: node test/autofiske.js sluta haj)   3D-vyn är avstängd utom i delen vyn
+// Kör: node test/autofiske.js   (behöver Playwright, ungefär två minuter; en del i taget: node test/autofiske.js slump haj)   3D-vyn är avstängd utom i delen vyn
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), http = require('http'), assert = require('assert');
 const rot = path.join(__dirname, '..', 'prototyp'), MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', webp: 'image/webp', png: 'image/png' };
 const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')[0].slice(1) || 'index.html'; if (fil === 'live.json') d = '{"event":[]}'; else try { d = fs.readFileSync(path.join(rot, fil)); } catch (e) { s.writeHead(404); s.end(); return; } s.writeHead(200, { 'content-type': MIME[fil.split('.').pop()] || 'application/octet-stream' }); s.end(d); });
@@ -27,9 +27,18 @@ const fel = [], SPAR = { pengar: 500, hand: 1, hink: [], idx: { gadda: { antal: 
       await till(s, () => SPEL.S.hink.length >= 2 && fas() === 'siktar'); assert.match(await s.textContent('.auto-rad span'), /^\d+ fiskar$/);
       await s.evaluate(() => { const e = SPEL.S.egnaEvent[0]; e.timmar = (Date.now() - Date.parse(e.start) + 1000) / 36e5; LIVE.egna = SPEL.S.egnaEvent; });      // eventet är slut om en sekund: fisken som är på väg kommer med
       await till(s, () => !Autofiske.pa); await till(s, () => !kortet() && ['sitter', 'ror'].includes(fas()));
-      const r = await s.evaluate(() => ({ hink: SPEL.S.hink.length, pengar: SPEL.S.pengar, logg: logg(), slappt: las.every(l => l.slappt), kan: document.documentElement.className })), antal = await s.evaluate(() => Object.values(SPEL.S.idx).reduce((n, x) => n + x.antal, 0) - 1);
+      const r = await s.evaluate(() => ({ hink: SPEL.S.hink.length, pengar: SPEL.S.pengar, logg: logg(), slappt: las.every(l => l.slappt) })), antal = await s.evaluate(() => Object.values(SPEL.S.idx).reduce((n, x) => n + x.antal, 0) - 1);
       assert(r.hink === antal && antal >= 2, `alla ${antal} fiskar ska ligga i hinken, där ligger ${r.hink}`); assert.strictEqual(r.pengar, 500, 'inget är sålt'); assert.deepStrictEqual([r.logg.length, r.logg[0][0], r.logg[1][0], r.logg[1][2], r.logg[1][3]], [2, 1, 0, antal, 'tid']);
-      assert(r.slappt, 'skärmen får slockna igen'); assert(!/auto-/.test(r.kan), r.kan); await s.waitForTimeout(2500); assert(await s.evaluate(() => ['sitter', 'ror'].includes(fas())), 'inga fler kast'); await slut(s);
+      assert(r.slappt, 'skärmen får slockna igen'); await till(s, () => !/auto-/.test(document.documentElement.className), 2000); await s.waitForTimeout(2500); assert(await s.evaluate(() => ['sitter', 'ror'].includes(fas())), 'inga fler kast'); await slut(s);
+    },
+    async slump() {      // när det kommer av sig självt (schema.js): samma sak för alla, tills de fem minuterna är slut. Den som är helt ny får något annat
+      const s = await oppna({ minuter: 0 }); await s.evaluate(() => {
+        let p; for (let t = Date.now(); !p; t += 18e5) { const q = SCHEMA.event(t); if (q.event.some(e => e.typ === 'autofiske')) p = q; }
+        const start = Date.now() - 275e3; SCHEMA.event = () => ({ ...p, start, slut: start + p.slut - p.start }); LIVE.slump = true; LIVE.uppdatera(); });
+      assert.deepStrictEqual(await s.evaluate(() => [PROFIL.level, LIVE.har('autofiske'), LIVE.aktiva.length, document.documentElement.classList.contains('auto-kan')]), [2, false, 1, false], 'level 2 får ett annat event');
+      await s.evaluate(() => { SPEL.S.profil.bonusXp = 200; LIVE.uppdatera(); }); assert.deepStrictEqual(await s.evaluate(() => [LIVE.har('autofiske'), LIVE.aktiva.length, document.documentElement.classList.contains('auto-kan')]), [true, 1, true]);
+      await s.evaluate(() => tryck()); await till(s, () => Autofiske.pa); await till(s, () => !Autofiske.pa); await till(s, () => !kortet() && ['sitter', 'ror'].includes(fas()));
+      const r = await s.evaluate(() => [logg().at(-1)[3], SPEL.S.hink.length > 0, LIVE.har('autofiske')]); assert.deepStrictEqual(r, ['tid', true, false]); await slut(s);
     },
     async utan() {      // utan eventet: ett kast är ett kast, och kortet väntar på spelaren
       const s = await oppna({ minuter: 0 }); await s.evaluate(() => tryck()); await till(s, () => fas() === 'napp'); await s.evaluate(() => tryck()); await till(s, () => kortet() && kortet().querySelector('[data-a=behall]')); await s.waitForTimeout(6000);

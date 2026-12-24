@@ -11,7 +11,7 @@ const KORT = {
   amazonas: { x: 14676, y: 17495, a: 1.2, upp: -.015, h: 2.3, fov: 42, klocka: 9.5, t: 140, spegla: true, batar: [{ typ: 'am_bat3', fram: 19, sida: -4, v: -1.9, f: -1 }] },          // floden vid Flodbyn, med det gula trädet
   afrika: { x: 29854, y: 13450, a: -.36, upp: -.015, h: 2.2, fov: 36, klocka: 18.6, t: 500, spegla: true, batar: [{ typ: 'af_bat3', fram: 26, sida: -4.8, v: 1.2, f: 1 }] },              // Viktoriasjön med baobabträden och berget med snö på toppen
   korallhavet: { x: 15757, y: 14338, a: 1.1, upp: -.015, h: 2.6, fov: 42, klocka: 9.5, t: 300, spegla: true, batar: [{ typ: 'ko_bat3', fram: 24, sida: -5, v: 1.2, f: 1 }] },            // Clownrevet, med vulkanen långt borta
-  urtiden: { x: 6104, y: 24452, a: 3.2, upp: .01, h: 2.2, fov: 43, klocka: 9.5, tid: 1000, batar: [{ typ: 'ur_bat9', fram: 15, sida: 3.5, v: -1.9, f: -1 }] },            // Ormbunkssjön, där långhalsarna dricker. tid = dinosauriernas klocka (TWIST)
+  urtiden: { x: 6104, y: 24452, a: 3.2, upp: .01, h: 2.2, fov: 43, klocka: 9.5, tid: 1058, batar: [{ typ: 'ur_bat9', fram: 15, sida: 3.5, v: -1.9, f: -1 }] },            // Ormbunkssjön, där långhalsarna går längs vattnet. tid = dinosauriernas klocka (TWIST)
 };
 const VY = `
 window.__kort = {

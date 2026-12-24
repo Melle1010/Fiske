@@ -1,4 +1,4 @@
-# Urtidens bakgrunder. Dinosaurierna och mammutarna är samma modeller som går på stränderna i spelet (fiskar/verktyg/djur3d/dinosaurier.py)
+# Urtidens bakgrunder. Dinosaurierna och mammutarna är modellerna i fiskar/verktyg/djur3d/dinosaurier.py
 from verktyg import *
 from norden import ljungeld
 sys.path.append(os.path.join(ROT, 'fiskar', 'verktyg', 'djur3d')); _BYT = {}

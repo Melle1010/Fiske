@@ -4,7 +4,7 @@
 // ädelstenar i, och för de allra dyraste fylls hela skärmen runt kortet.
 //
 // app.js anropar bara Varde.folj(kortets lager, pris) när kortet visas. Högen följer talet som just då står i prisrutan (.vtal),
-// hur det än räknas upp, och finalen kommer när talet når priset. Knapparna går alltid att trycka på direkt.
+// hur det än räknas upp, och finalen kommer när talet når priset. Högen är aldrig i vägen för knapparna.
 (() => {
 const GRANS = [100, 500, 2000, 10000, 50000];      // kr för nivå 1–5. Under den första händer inget extra
 const REGN = [0, 10, 34, 70, 120, 190];            // så många mynt faller från himlen

@@ -27,6 +27,7 @@ const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')
     // en vanlig fisk som är värd mycket får en stor hög
     await visa(s, { pris: 12000 }); await s.waitForSelector('.vd-lager', { state: 'attached' }); L = await lage(s); assert.strictEqual(L.klass, undefined, 'finalen väntar tills siffran är framme');
     await slut(s, 12000); await s.waitForSelector('.vd-n4', { state: 'attached' }); L = await lage(s); assert.deepStrictEqual(L, { lager: true, klass: '4', ruta: '4', sallsynt: '0' });
+    await s.waitForFunction(() => !document.querySelector('.vk-last'), null, { timeout: 5000 });      // knapparna kommer fram när priset är framme (valknappar.js)
     assert.strictEqual(await s.evaluate(() => { const b = document.querySelector('#lager [data-a=salj]').getBoundingClientRect(); return document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2).closest('[data-a]')?.dataset.a; }), 'salj', 'högen täcker inte knapparna');
     // skärmen vrids medan kortet är framme
     await s.setViewportSize({ width: 760, height: 390 }); await s.waitForTimeout(300); assert(await s.evaluate(() => { const c = document.querySelector('.vd-hog canvas').getBoundingClientRect(); return Math.abs(c.width - innerWidth) < 2 && c.top < innerHeight; }), 'högen följer med när skärmen vrids');

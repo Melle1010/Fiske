@@ -390,6 +390,12 @@
       if (del === 'hoppar') { const f = [659, 784, 880, 1047, 1319][Math.max(0, 5 - n + i)] || 1319, sista = i === n - 1; klick(0, 1400 + i * 250, .09); not(0, f, sista ? .7 : .2, sista ? .13 : .1); metall(0, f * 2, .04, sista ? .8 : .25, [1, 2.0, 2.76]); if (sista) { not(.03, f * 1.26, .7, .07); not(.06, f * 1.5, .8, .07); } }
       if (del === 'landar') { klick(0, 1500, .1); tonP(0, 240, 120, .1, 'triangle', .16, .002); not(0, 1047, .5, .1); not(.05, 1319, .7, .09); metall(.03, 2637, .045, .9, [1, 2.0, 2.76, 5.4]); }
     }),
+    // Behåll (0) och Sälj (1) faller ner på fångstkortet (valknappar.js): en liten träskylt som slår till, vatten eller mynt, och en ton uppåt
+    skylt: kor(i => {
+      klick(0, 900 + i * 260, .1); tonP(0, 300 + i * 60, 150, .09, 'triangle', .15, .002);
+      if (i) metall(.02, 2500, .035, .3); else { bubbla(.03, 620, .05); bubbla(.09, 900, .035); }
+      not(.01, i ? 1047 : 784, .35, .07);
+    }),
     // fyrverkeri: visslande raket och en smäll med gnistor
     fyrverkeri: kor(() => {
       tonP(0, 900, 2400, 0.45, 'sine', 0.025, 0.05);

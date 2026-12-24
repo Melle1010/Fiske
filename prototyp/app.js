@@ -568,8 +568,7 @@ async function visaFangst(f, n, nya, byte) {      // byte = fisken kommer från 
   $('#lager').appendChild(el);
   const kort = el.querySelector('.fangst'), viktTal = el.querySelector('.vikttal');
   rakneverk(viktTal, 0, 0, 0, 2, vikt(f.kg));      // står på noll tills kortet har flugit in, precis som priset
-  // den som trycker sig snabbt förbi fiskhandlaren ska inte råka sälja fisken med sista trycket
-  if (byte) { const kn = el.querySelector('.knappar'); kn.style.pointerEvents = 'none'; setTimeout(() => { kn.style.pointerEvents = ''; }, 700); }
+  const visaKnappar = window.Valknappar ? window.Valknappar.gom(el) : () => {};      // Behåll och Sälj syns först när hela priset är framme (valknappar.js)
   passa(el, kort, el.querySelector('.fv'));
   // Bonusarna som visas på värdet, i samma ordning som de har lagts på priset: folj ger null om fisken inte har bonusen, annars det raknaPris behöver
   const bonusar = [window.Pokalbonus, window.Artbonus, window.Platsbonus, window.Lycka, window.Regnbonus, window.Summabonus].map(b => b && b.folj(el, f)).filter(Boolean); for (const k of ['pokal', 'forsta', 'vatten', 'ihop']) delete f[k];      // de fyra är bara till animationen
@@ -586,7 +585,7 @@ async function visaFangst(f, n, nya, byte) {      // byte = fisken kommer från 
     if (nya.art) { LJ.nyart(); burst(x, y, 40, { farger: ['#f2b630', '#fff1a8', '#ffffff'], form: 'stjarna', fart: 7, g: 0.05, st: 8, liv: 60 }); }
     else { LJ.nykombo(); burst(x, y, 20, { farger: ['#c9a0ff', '#ffffff'], form: 'stjarna', fart: 5, g: 0.04, st: 6, liv: 50 }); }
   }, 650);
-  const visaVikt = raknaVikt(viktTal, f.kg, f.pris < 100 ? 600 : 1000), visaPris = raknaPris(el.querySelector('.vtal'), f.pris, bonusar);
+  const visaVikt = raknaVikt(viktTal, f.kg, f.pris < 100 ? 600 : 1000), visaPris = raknaPris(el.querySelector('.vtal'), f.pris, bonusar, visaKnappar);
   if (f.storlek === 'astronomisk' || f.storlek === 'galaktisk') { setTimeout(() => skaka(3), 300); }
   return new Promise(res => {
     let valt = false;      // bara det första trycket räknas: kortet ligger kvar en stund medan det flyger till hinken
@@ -660,8 +659,9 @@ function rakneverk(tal, fran, till, ms, mjuk = 2, text = kr(till)) {
   visa(0);                                                          // direkt, annars syns nollor i full bredd i en bildruta innan det börjar rulla
   return visa;
 }
-// Räknar upp priset hopp för hopp. Pauserna mellan hoppen krymper exponentiellt, så det går fortare och fortare. Knapparna går att
-// trycka på hela tiden: funktionen som kommer tillbaka rusar till hela priset och är klar när man har hunnit läsa det.
+// Räknar upp priset hopp för hopp. Pauserna mellan hoppen krymper exponentiellt, så det går fortare och fortare. Funktionen som kommer
+// tillbaka rusar till hela priset om en knapp trycks innan dess, och är klar när man har hunnit läsa det.
+// vidFramme() anropas när hela priset syns: då kommer Behåll och Sälj fram (valknappar.js).
 // bonusar = det som gör fisken mer värd, i tur och ordning (pokalbonus.js, artbonus.js, platsbonus.js, lycka.js, regnbonus.js, summabonus.js). Hoppen går till vad den hade varit värd utan
 // dem, och sedan lyfter bonusarna priset resten av vägen. En bonus är { grund, antal, droppe(i), klar() }:
 //   grund      priset innan just den här bonusen      antal      hur många steg den lyfter priset i
@@ -671,7 +671,7 @@ function rakneverk(tal, fran, till, ms, mjuk = 2, text = kr(till)) {
 //   ms(i)      (får saknas) hur länge siffrorna rullar i steg i
 // Allt går efter kortets klocka (kortklocka.js), som går fortare när man trycker på skärmen. Bonusarna har en rad om den först i sina filer.
 // Är bonusarna två eller fler är den sista i listan den som smälter ihop lapparna till en enda och ger lite till för det (summabonus.js).
-function raknaPris(tal, pris, bonusar = []) {
+function raknaPris(tal, pris, bonusar = [], vidFramme = () => {}) {
   const { anim, vanta } = KORTKLOCKA, utan = bonusar.length ? bonusar[0].grund : pris, steg = prisSteg(utan), sist = steg.length - 1, lugn = reducera.matches;
   let av = false, tickat = 0, stegen = bonusar.reduce((n, b) => n + b.antal, 0);
   const skala = s => { if (!lugn) tal.style.transform = `scale(${s})`; };
@@ -719,10 +719,10 @@ function raknaPris(tal, pris, bonusar = []) {
       fran = till; s0 = s1;
     }
     if (av) return;
-    KORTKLOCKA.vanlig();                                            // hela priset är framme: det sista går i vanlig fart, så att man hinner läsa det
+    KORTKLOCKA.vanlig(); vidFramme();                               // hela priset är framme: det sista går i vanlig fart, så att man hinner läsa det, och knapparna kommer fram
     await spela(750, k => { const u = Math.max(0, (k - .3) / .7); skala(1 + (topp * (1 + studs * (1 - k) ** 3) - 1) * (1 - u * u * (3 - 2 * u))); });
     tal.style.transform = '';
-  })();
+  })().catch(e => { vidFramme(); throw e; });                       // går något fel ska man ändå kunna välja
   function landa(i, klart) {
     LJ.hopp(i, klart);
     if (lugn) return;

@@ -78,7 +78,7 @@ def jattefraken(fro, H, varv=17, spret=.19, stammar=1):
         ror.lagg(P, [g * (1 - .86 * (i / 60) ** 1.3) * (1 + .13 * max(math.exp(-((q.z - z) / (.012 * h)) ** 2) for z in led)) for i, q in enumerate(P)], 18, 1); ror.objekt(f'stam{st}', L.bark(f'st{st}', [(.3, (.055, .085, .030)), (.5, (.125, .165, .060)), (.7, (.24, .26, .11))], (16, 16, .5)))
         gr = T.Ror()
         for k, z in enumerate(led[2:]):
-            u = (k + 2) / varv; n = 11; l = h * spret * (1.05 - u) ** .8 * min(1, .30 + u * 1.9)
+            u = (k + 2) / varv; n = 14; l = h * spret * (1.05 - u) ** .8 * min(1, .38 + u * 1.9)
             for j in range(n):
                 w = j * 6.283 / n + k * .29; Q = T.boj(r, m + UPP * z, ut(w, T.lerp(-.05, .8, u)), l, 6, .03, 0, .10); gr.lagg(Q, [.012 * (1 - i / 8) for i in range(7)], 4, .4); s = .22
                 while s < 1.02: q, dd = T.pa(Q, s); kv.lagg(q, dd, .85 * r.uniform(.8, 1.15) * T.lerp(1, .6, u), r.uniform(0, 6)); s += .36 / max(l, .3)
@@ -88,10 +88,10 @@ def fraken(fro, antal, bredd, H=(1.1, 2.2), l=.24, farger=FRAKGRON):
     """åkerfräknens stora släktingar: ledade strån med kransar, i stället för vass"""
     r = R(fro); ror = T.Ror(); b = [[], [], []]; topp = []
     for k in range(antal):
-        w, q = r.uniform(0, 6.283), r.random() ** .6 * bredd; h = r.uniform(*H); P = T.boj(r, ut(w) * q - UPP * .1, V((math.cos(w) * .10 * q / bredd + r.gauss(0, .04), math.sin(w) * .10 * q / bredd + r.gauss(0, .04), 1)), h, 8, .012); ror.lagg(P, [.016 - .0012 * i for i in range(9)], 5); n = int(h / .13)
+        w, q = r.uniform(0, 6.283), r.random() ** .6 * bredd; h = r.uniform(*H); P = T.boj(r, ut(w) * q - UPP * .1, V((math.cos(w) * .10 * q / bredd + r.gauss(0, .04), math.sin(w) * .10 * q / bredd + r.gauss(0, .04), 1)), h, 8, .012); ror.lagg(P, [.016 - .0012 * i for i in range(9)], 5); n = int(h / .105)
         for j in range(2, n):
             s = j / n; c, d = T.pa(P, s); ll = l * (1.08 - s) ** .6 * min(1, .35 + s * 1.6)
-            for i in range(12): v = i * .5236 + j * .26; b[k % 3].append(T.strimla(c, (ut(v) + UPP * T.lerp(.25, .9, s)).normalized(), ll * r.uniform(.85, 1.1), .0085, r, .35, 3, 1.5))
+            for i in range(12): v = i * .5236 + j * .26; b[k % 3].append(T.strimla(c, (ut(v) + UPP * T.lerp(.25, .9, s)).normalized(), ll * r.uniform(.85, 1.1), .013, r, .35, 3, 1.5))
         if r.random() < .25: topp.append(L.klot(T.pa(P, 1)[0] + UPP * .04, .026, 2.4))
     ror.objekt('stra', L.bark('stra', [(.3, (.07, .11, .035)), (.5, (.14, .19, .06)), (.7, (.24, .27, .11))], (9, 9, 1))); visa([('f', x, farger, .45, .05) for x in b] + [('t', topp, KOTTE, .05)])
 
@@ -170,7 +170,7 @@ def dott(fro, H, niva=3, bark=KOL):
     gren(V((0, 0, -.1)), V((.08, 0, 1)), H * .80, g, niva); ror.objekt('stam', L.bark('b', bark, (6, 6, 2), 0, 1))
 def skelett(fro, L_=5.4):
     """benen efter en dinosaurie som ligger halvt begravd: ryggraden, revbenen, svansen och skallen"""
-    r = R(fro); q = T.Ror(); rygg = [V((L_ * (s - .5), .22 * math.sin(s * 5), .10 + 1.02 * math.sin(min(1, max(0, (s - .16) / .62)) * math.pi) ** .8)) for s in (i / 40 for i in range(41))]
+    r = R(fro); q = T.Ror(); rygg = [V((L_ * (s - .5) - .62, .22 * math.sin(s * 5), .10 + 1.02 * math.sin(min(1, max(0, (s - .16) / .62)) * math.pi) ** .8)) for s in (i / 40 for i in range(41))]
     for i in range(1, 40): p, d = rygg[i], (rygg[i + 1] - rygg[i - 1]).normalized(); q.lagg([p - d * .050, p - d * .02, p + d * .02, p + d * .050], [.045, .070, .070, .045], 9); h = .10 + .20 * max(0, math.sin(i / 40 * math.pi)); q.lagg([p, p + UPP * h * .6 - d * .03, p + UPP * h - d * .06], [.030, .026, .010], 5)
     for k in range(11):
         s = .30 + .036 * k; p = rygg[int(s * 40)]; b = .60 * math.sin(math.pi * (.16 + .74 * k / 10)) + .16
@@ -178,18 +178,25 @@ def skelett(fro, L_=5.4):
             Q = [p + V((-.10 * a, sg * b * math.sin(a * 1.75), -p.z * (1 - math.cos(a * 1.62)) * .98)) for a in (j / 9 for j in range(10))]
             if r.random() < .16: Q = Q[:6]
             q.lagg(Q, [.036 * (1 - .45 * j / 9) for j in range(len(Q))], 6)
-    k = rygg[-1] + V((.05, .02, .10))      # skallen: över- och underkäke, hål för ögonen och tänder
-    for z, h, t in ((.16, .30, .15), (-.06, .07, .10)):
-        q.lagg([k + V((x * .95, 0, z + (.06 * (1 - x) if z > 0 else -.10 * x * .4))) for x in (0, .12, .3, .55, .8, 1)], [t * f for f in (.55, 1.05, 1.0, .72, .56, .22)], 14)
-        for j in range(8):
-            for sg in (-1, 1): c = k + V((.30 + .075 * j, sg * t * (.72 - .05 * j), z - (.09 if z > 0 else -.05))); q.lagg([c, c + V((0, 0, -.10 if z > 0 else .07))], [.016, .002], 5)
-    for p, d, l in ((V((L_ * .10, .55, .05)), V((.9, .3, .02)), .9), (V((-L_ * .08, -.65, .05)), V((.6, -.6, .02)), 1.0)): Q = T.boj(r, p, d, l, 8, .02); q.lagg(Q, [.05 * f for f in (1.7, 1.2, .9, .8, .8, .8, .95, 1.4, 1.6)], 9)
+    k = rygg[-1] + V((.02, .02, .06)); mm = 14; m = 22      # skallen: över- och underkäke med tänder, och ett mörkt hål för ögat
+    for hog, z0, sg in (((.17, .34, .40, .36, .27, .22, .20, .13), .10, 1), ((.10, .12, .11, .10, .10, .10, .09, .05), .02, -1)):
+        P, Y = [], []
+        for i in range(m + 1):
+            t = i / m; h = np.interp(t, [0, .10, .24, .40, .58, .76, .92, 1], hog); b = np.interp(t, [0, .12, .3, .6, .9, 1], [.13, .25, .24, .15, .11, .04])
+            for j in range(mm): v = 6.283 * j / mm; P.append(k + V((1.45 * t, math.cos(v) * b, z0 + (0 if sg > 0 else -.16 * (1 - t) - .14 * t) + sg * h * (.42 + .5 * math.sin(v)) + (.05 * (1 - t) if sg > 0 else 0))))
+        for i in range(m):
+            for j in range(mm): Y.append((i * mm + j, i * mm + (j + 1) % mm, (i + 1) * mm + (j + 1) % mm, (i + 1) * mm + j))
+        o = T.ark('skalle', [(P, Y)], L.bark('skalle', BEN, (5, 5, 5), 0, .5)); o.data.polygons.foreach_set('use_smooth', [True] * len(Y)); L.lagg_ut(o)
+        for j in range(11):
+            for y in (-1, 1): t = .36 + .058 * j; c = k + V((1.45 * t, y * np.interp(t, [0, .12, .3, .6, .9, 1], [.13, .25, .24, .15, .11, .04]) * .8, z0 + (.02 if sg > 0 else -.12))); q.lagg([c, c + V((-.01, 0, -.12 if sg > 0 else .08))], [.020, .002], 5)
+    halor = [L.klot(k + V((1.45 * t, y * w, .10 + h)), g, 1.1, 8, 12) for t, w, h, g in ((.25, .215, .26, .085), (.46, .165, .19, .075), (.86, .10, .13, .035)) for y in (-1, 1)]; L.lagg_ut(T.ark('hal', halor, L.bark('hal', [(.3, (.02, .015, .01)), (.7, (.05, .035, .025))])))
+    for p, d, l in ((V((L_ * .10 - .6, .55, .05)), V((.9, .3, .02)), .9), (V((-L_ * .08 - .6, -.65, .05)), V((.6, -.6, .02)), 1.0)): Q = T.boj(r, p, d, l, 8, .02); q.lagg(Q, [.05 * f for f in (1.7, 1.2, .9, .8, .8, .8, .95, 1.4, 1.6)], 9)
     q.objekt('ben', L.bark('ben', BEN, (6, 6, 6), 0, .5))
 def bo(fro):
     """ett dinosauriebo: en ring av jord och blad med ägg i"""
     r = R(fro); mat = L.stensort([(.075, .050, .032), (.17, .115, .070), (.27, .20, .125)]); n, m = 26, 60; P, Y = [], []
     for i in range(n + 1):
-        for j in range(m): s = i / n; v = 6.283 * j / m; P.append(ut(v) * (1.02 * s) * (1 + .05 * math.sin(v * 3) + .03 * math.sin(v * 7)) + UPP * (.34 * math.exp(-((s - .66) / .17) ** 2) + .05 * math.sin(v * 11 + s * 9) * s * (1 - s) * 2 - .02 * s))
+        for j in range(m): s = i / n; v = 6.283 * j / m; P.append(ut(v) * (1.02 * s) * (1 + .05 * math.sin(v * 3) + .03 * math.sin(v * 7)) + UPP * (.34 * math.exp(-((s - .66) / .17) ** 2) + .05 * math.sin(v * 11 + s * 9) * s * (1 - s) * 2 + .05 * (1 - s) - .10 * max(0, s - .85) / .15))
     for i in range(n):
         for j in range(m): Y.append((i * m + j, i * m + (j + 1) % m, (i + 1) * m + (j + 1) % m, (i + 1) * m + j))
     o = T.ark('bo', [(P, Y)], mat); o.data.polygons.foreach_set('use_smooth', [True] * len(Y)); L.lagg_ut(o)

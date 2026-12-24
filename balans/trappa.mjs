@@ -4,7 +4,7 @@
 //   node balans/trappa.mjs amazonas skriv      skriver också in dem i varldar/stege.json, utrustning.js, batar.js och karta.js (fiskekorten)
 // SPELARE=12 VARV=4 går att ändra. TIMMAR = när allt ska vara köpt, MEST = längsta tiden mellan två köp på slutet.
 import fs from 'node:fs'; import vm from 'node:vm'; import { execFileSync } from 'node:child_process';
-const MAL = { nordamerika: [45, 3], amazonas: [65, 3.4], afrika: [90, 3.7], korallhavet: [130, 4] }, PREFIX = { nordamerika: 'na_', amazonas: 'am_', afrika: 'af_', korallhavet: 'ko_' };
+const MAL = { nordamerika: [45, 3], amazonas: [65, 3.4], afrika: [90, 3.7], korallhavet: [130, 4], urtiden: [190, 4.3] }, PREFIX = { nordamerika: 'na_', amazonas: 'am_', afrika: 'af_', korallhavet: 'ko_', urtiden: 'ur_' };
 const rot = new URL('..', import.meta.url).pathname, varld = process.argv[2], skriv = process.argv[3] === 'skriv', N = +process.env.SPELARE || 10, VARV = +process.env.VARV || 4; if (!MAL[varld]) throw Error('Skriv en värld: ' + Object.keys(MAL).join(', '));
 const [TIMMAR, MEST] = [+process.env.TIMMAR || MAL[varld][0], +process.env.MEST || MAL[varld][1]], P = f => fs.readFileSync(`${rot}prototyp/varldar/${varld}/${f}.js`, 'utf8');
 const D = {}, ctx = vm.createContext({ VARLD: { lagg: (id, x) => Object.assign(D, x) }, window: {} }); ctx.window.VARLD = ctx.VARLD; for (const f of ['karta', 'utrustning', 'batar']) vm.runInContext(P(f), ctx);

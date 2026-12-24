@@ -1,11 +1,12 @@
 """Lägger in fiskarna som rita.py har målat i spelet, och rättar det i spelet som beror på bilderna.
 
     python3 fiskar/verktyg/ljus/spel.py [värld ...] [id ...]      utan värld: alla, utan id: allt i världen
+    python3 fiskar/verktyg/ljus/spel.py urtiden --nya              en ny värld, eller nya arter: lägger också in det som inte har funnits i spelet förut
 
 Bilderna: 560 breda webp på samma ställen och med samma namn som förut (sparade spel pekar på arternas id, aldrig på bilden). Sagofiskarna får också en -stor (1200) och
 bossarna en 1200 bred bild på nivå 1, till kampen i 3D. Sedan ar (bredd/höjd) i data.js och oga (ögats plats, 0-1) i saga.js, boss.js och världarnas bossar.js.
 Världarnas arter.js skrivs av fiskar/varldar/rita.py <värld> --bara-js, som läser ögonen ur fiskar/varldar/ogon.json."""
-import json, os, re, subprocess, sys
+import importlib.util, json, os, re, subprocess, sys
 from concurrent.futures import ProcessPoolExecutor
 from PIL import Image
 HAR = os.path.dirname(os.path.abspath(__file__)); ROT = os.path.abspath(os.path.join(HAR, '..', '..', '..')); SPEL = os.path.join(ROT, 'prototyp'); VARLDAR = ('norden', 'nordamerika', 'amazonas', 'afrika', 'korallhavet', 'urtiden')
@@ -18,6 +19,16 @@ def spara(a):
     w, h = im.size; k = bredd / max(w, h)
     if k < 1: im = im.convert('RGBa').resize((max(1, round(w * k)), max(1, round(h * k))), Image.LANCZOS).convert('RGBA')
     im.save(till, quality=q, method=5); return till, im.width, im.height, os.path.getsize(till)
+
+
+def nya(v):
+    """lägger tomma filer i spelet för det som är ritat i en ny värld (fiskar/varldar/<värld>) men aldrig har funnits där, så att platser() hittar det"""
+    mapp = os.path.join(ROT, 'fiskar', 'varldar', v); ut = f'/tmp/fiskljus/{v}'; bas = os.path.join(SPEL, 'img', 'varldar', v); sys.path[:0] = [os.path.join(ROT, 'fiskar', 'verktyg'), os.path.join(ROT, 'fiskar', 'saga')]; sys.path.append(mapp)
+    spec = importlib.util.spec_from_file_location('varldens_arter', os.path.join(mapp, 'arter.py')); M = importlib.util.module_from_spec(spec); spec.loader.exec_module(M)
+    vill = [f'fisk/{p["id"]}' for p in M.ARTER] + [f'saga/{p["id"]}' for p in M.SAGA] + [f'boss/{f[:-4]}' for f in (os.listdir(f'{ut}/boss') if os.path.isdir(f'{ut}/boss') else []) if f.endswith('.png')]
+    for f in vill:
+        os.makedirs(os.path.dirname(f'{bas}/{f}'), exist_ok=True)
+        if not os.path.exists(f'{bas}/{f}.webp'): open(f'{bas}/{f}.webp', 'w').close()
 
 
 def platser(v):
@@ -35,7 +46,10 @@ def platser(v):
 
 
 def main():
-    vill = [a for a in sys.argv[1:] if a in VARLDAR] or list(VARLDAR); bara = [a for a in sys.argv[1:] if a not in VARLDAR]; jobb = [q for v in vill for q in platser(v) if not bara or os.path.basename(q[0])[:-4] in bara]; saknas = [q[0] for q in jobb if not os.path.exists(q[0])]
+    vill = [a for a in sys.argv[1:] if a in VARLDAR] or list(VARLDAR); bara = [a for a in sys.argv[1:] if a not in VARLDAR and a != '--nya']
+    for v in vill:
+        if '--nya' in sys.argv: nya(v)
+    jobb = [q for v in vill for q in platser(v) if not bara or os.path.basename(q[0])[:-4] in bara]; saknas = [q[0] for q in jobb if not os.path.exists(q[0])]
     if saknas: sys.exit(f'{len(saknas)} bilder är inte ritade än: {saknas[:8]}')
     with ProcessPoolExecutor(4) as ex: R = list(ex.map(spara, jobb, chunksize=8))
     print(len(R), 'bilder,', round(sum(r[3] for r in R) / 1e6, 1), 'MB. Korten i snitt', round(sum(r[3] for r in R if max(r[1:3]) == 560) / max(1, sum(max(r[1:3]) == 560 for r in R)) / 1024), 'KB, störst', max((r[3] // 1024, os.path.basename(r[0])) for r in R if max(r[1:3]) == 560))

@@ -28,13 +28,17 @@ def rita(namn):
 
 def skriv_in(namn, text):      # byter ut raden som börjar med const NAMN = i twist.js
     fil = os.path.join(ROT, 'prototyp', 'varldar', 'urtiden', 'twist.js'); r = open(fil, encoding='utf8').read().split('\n'); i = next(k for k, q in enumerate(r) if q.startswith('const ' + namn + ' = ')); r[i] = 'const ' + namn + ' = ' + text + ';'; open(fil, 'w', encoding='utf8').write('\n'.join(r))
+TON = {'langhals': (.64, (1.03, 1.07, .86), 1.45), 'rex': (.62, (1.22, .98, .74), 1.35), 'trehorning': (.66, (1.12, 1.0, .82), 1.25), 'plattodla': (.72, (1.04, 1.04, .86), 1.15), 'hornkam': (.66, (.90, 1.06, 1.04), 1.35)}      # på kartan ligger de på mörk skogsmark i skuggan, så där är de ljusare och färgstarkare: gamma, färg och mättnad
+def tona(p, n):
+    from PIL import Image
+    g, f, m = TON[n]; a = np.asarray(p, float) / 255; q = a[..., :3] ** g * np.array(f); l = (q @ [.3, .59, .11])[..., None]; q = np.clip(l + (q - l) * m, 0, 1); return Image.fromarray((np.concatenate([q, a[..., 3:]], -1) * 255 + .5).astype(np.uint8), 'RGBA')
 def packa():      # varje bild beskärs, och läggs rad för rad på ett enda ark
     from PIL import Image
     bilder = []
     for n, (px, bred) in SORTER.items():
         for i in range(STEG + NER + 1):
             par = [Image.open(os.path.join(TMP, f'{n}-{i}-{s}.png')).convert('RGBA') for s in 'vh']; sida = par[0].width; b = [p.getchannel('A').point(lambda a: 255 if a > 5 else 0).getbbox() for p in par]; b = (min(q[0] for q in b), min(q[1] for q in b), max(q[2] for q in b), max(q[3] for q in b))
-            bilder += [(n, i, s, p.crop(b), b[0] - sida / 2 - .1 * M * px, b[1] - sida / 2) for s, p in zip('vh', par)]
+            bilder += [(n, i, s, tona(p.crop(b), n), b[0] - sida / 2 - .1 * M * px, b[1] - sida / 2) for s, p in zip('vh', par)]
     B = 2040; x = y = rad = 0; plats = {}
     for q in sorted(bilder, key=lambda q: (-q[3].height, q[0], q[1], q[2])):
         w, h = q[3].size

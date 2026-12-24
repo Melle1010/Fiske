@@ -1,8 +1,8 @@
-// Kontrollerar att ett tryck någonstans på skärmen spelar uppräkningen på fångstkortet fem gånger så fort (prototyp/kortklocka.js): alla hopp och bonusar
+// Kontrollerar att ett tryck någonstans på skärmen spelar uppräkningen på fångstkortet 3,5 gånger så fort (prototyp/kortklocka.js): alla hopp och bonusar
 // spelas fortfarande, priset, vikten och procenten blir rätt, kortet ligger kvar, inget sparas eller säljs, och sedan går det att välja Behåll eller Sälj som
-// vanligt. När hela priset är framme, och på nästa kort, är farten vanlig igen. Trycken innan kortet har landat (det som drog upp fisken, eller som stängde
-// kortet före) snabbar inte på något.
-// Kör: node test/snabbspola.js (behöver Playwright, cirka 2 min), eller en del i taget: node test/snabbspola.js bonusar (delar: priset, bonusar, tidigt, kastet, knappen, lugnt).
+// vanligt. Ett tryck till medan det går fort hoppar över resten: allt är framme i samma ögonblick. När hela priset är framme, och på nästa kort, är farten
+// vanlig igen. Trycken innan kortet har landat (det som drog upp fisken, eller som stängde kortet före) räknas inte.
+// Kör: node test/snabbspola.js (behöver Playwright, cirka 3 min), eller en del i taget: node test/snabbspola.js bonusar (delar: priset, bonusar, skippa, tidigt, kastet, knappen, lugnt).
 const { chromium } = require('playwright'), assert = require('assert'), fs = require('fs'), path = require('path'), http = require('http');
 const rot = path.join(__dirname, '..', 'prototyp'), MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', png: 'image/png', webp: 'image/webp' };
 const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')[0].slice(1) || 'index.html'; try { d = fs.readFileSync(path.join(rot, fil)); } catch (e) { s.writeHead(404); s.end(); return; } s.writeHead(200, { 'content-type': MIME[fil.split('.').pop()] || 'application/octet-stream' }); s.end(d); });
@@ -56,7 +56,7 @@ const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')
         await s.evaluate(p => visa(p), pris); await landat(s); const hela = (await folj(s, pris)).framme; await valj(s, 'behall', pris);      // så lång tid tar det utan tryck
         for (const stalle of stallen) for (const ms of [30, 700, 1400]) {
           const knapp = nr++ % 2 ? 'salj' : 'behall', vad = `${pris} kr, ${stalle} efter ${ms} ms`; await s.evaluate(p => visa(p), pris); await landat(s); await s.waitForTimeout(ms); assert.notStrictEqual(await s.evaluate(() => visat('.vtal')), pris, vad + ': räknas fortfarande upp');
-          await STALLEN[stalle](s); const r = await folj(s, pris), allt = `${vad} (${Math.round(hela)} ms utan tryck): ${JSON.stringify(r)}`, vantat = (hela - ms) / 5;
+          await STALLEN[stalle](s); const r = await folj(s, pris), allt = `${vad} (${Math.round(hela)} ms utan tryck): ${JSON.stringify(r)}`, vantat = (hela - ms) / 3.5;
           assert(r.framme < vantat + 260, 'fortare ' + allt); assert(r.framme > vantat * .4 && r.antal > 3 && !r.sjonk, 'men det syns att det räknas upp ' + allt); assert.deepStrictEqual([r.sist, r.vanlig, r.sparat, r.kvar], [[pris, 34, '', 0, ''], true, ['', 0], true], allt);
           await STALLEN[stalle](s); await s.waitForTimeout(100); assert.deepStrictEqual(await s.evaluate(() => [visat('.vtal'), q('.vtal').style.transform, klar, sparat(), q('.fangst-skym').getAnimations({ subtree: true }).every(a => a.playbackRate === 1)]), [pris, '', false, ['', 0], true], vad + ': ett tryck till gör ingenting');
           const lamnar = await valj(s, knapp, pris); assert(lamnar < 400, `${vad}: ${knapp} väntade ${Math.round(lamnar)} ms i onödan`);
@@ -65,16 +65,33 @@ const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')
       } await s.context().close();
     }));
   }
-  async function bonusar() {     // mitt i vilken animation man än trycker: allt som är kvar spelas, men fort, och slutar med rätt procent och pris
-    const P = 'pb-pokal', A = 'ab-kort', O = 'pt-droppe', L = 'ly-tarning', R = 'rb-droppe', S = ['su-los', 'su-summa'], tre = { p: 2, l: 9, r: 1 }, fem = { p: 2, a: 1, o: 'guld', l: 36, r: 1 };
-    const fall = [[{ p: 2 }, P, '+10 %', []], [{ r: 1 }, R, '+20 %', []], [{ o: 'guld' }, O, '+5 %', []], [{ l: 50 }, L, '+50 %', []], [{ a: 1 }, A, '+5 %', []],
+  // mitt i vilken animation man trycker: bonusarna, det som just då syns, procenten till slut och det som är kvar att spela
+  const P = 'pb-pokal', A = 'ab-kort', O = 'pt-droppe', L = 'ly-tarning', R = 'rb-droppe', S = ['su-los', 'su-summa'], tre = { p: 2, l: 9, r: 1 }, fem = { p: 2, a: 1, o: 'guld', l: 36, r: 1 };
+  const fall = [[{ p: 2 }, P, '+10 %', []], [{ r: 1 }, R, '+20 %', []], [{ o: 'guld' }, O, '+5 %', []], [{ l: 50 }, L, '+50 %', []], [{ a: 1 }, A, '+5 %', []],
       [tre, 'vtal', '+47 %', [P, L, R, ...S]], [tre, P, '+47 %', [L, R, ...S]], [tre, L, '+47 %', [R, ...S]], [tre, R, '+47 %', S], [tre, 'su-los', '+47 %', ['su-summa']], [fem, 'vtal', '+103 %', [P, A, O, L, R, ...S]], [fem, A, '+103 %', [O, L, R, ...S]]];
+  async function bonusar() {     // mitt i vilken animation man än trycker: allt som är kvar spelas, men fort, och slutar med rätt procent och pris
     await Promise.all([0, 1].map(async del => {
       const s = await oppna(); for (const [i, [b, nar, ska, kvar]] of fall.entries()) if (i % 2 === del) {
         const pris = await s.evaluate(b => visa(1000, b), b), vad = `${JSON.stringify(b)}, tryck vid ${nar}`; await landat(s); await s.waitForFunction(x => q('#lager .' + x), nar, { timeout: 20000, polling: 'raf' }); await STALLEN.bredvid(s);
         const r = await folj(s, pris, 1700), allt = `${vad}: ${JSON.stringify(r)}`; for (const k of kvar) assert(r.sett.includes(k), `${k} syns fortfarande ${allt}`);
-        assert(r.framme < 1000 + Object.keys(b).length * 600, 'fort ' + allt); assert.deepStrictEqual([r.sjonk, r.sist, r.vanlig, r.sparat, r.kvar], [false, [pris, 34, ska, 0, ''], true, ['', 0], true], allt); await valj(s, i % 4 < 2 ? 'behall' : 'salj', pris);
+        assert(r.framme < 1200 + Object.keys(b).length * 1000, 'fort ' + allt); assert.deepStrictEqual([r.sjonk, r.sist, r.vanlig, r.sparat, r.kvar], [false, [pris, 34, ska, 0, ''], true, ['', 0], true], allt); await valj(s, i % 4 < 2 ? 'behall' : 'salj', pris);
       } await s.context().close();
+    }));
+  }
+  async function skippa() {      // ett tryck till medan det går fort: pris, vikt och procent är framme i samma ögonblick, inget mer flyger, knapparna kommer direkt och inget är valt
+    const utan = [[{}, 'vtal', '', []], [{}, 'vtal', '', []]], alla = [...utan, ...fall].flatMap((f, i) => [[...f, [0, 60, 200][i % 3]], ...(i < 2 ? [[...f, 120]] : [])]);
+    await Promise.all([0, 1].map(async del => {
+      const s = await oppna(); for (const [i, [b, nar, ska, , mellan]] of alla.entries()) if (i % 2 === del) {
+        const grund = [46, 2300, 64000, 1000][i < 4 ? i : 3], pris = await s.evaluate(([g, b]) => visa(g, b), [grund, b]), vad = `${grund} kr ${JSON.stringify(b)}, två tryck vid ${nar} med ${mellan} ms mellan`; await landat(s); await s.waitForFunction(x => q('#lager .' + x), nar, { timeout: 20000, polling: 'raf' });
+        const r = await s.evaluate(async ([pris, mellan]) => {      // trycken görs inne i sidan, så att de kommer precis så tätt som de ska
+          const tryck = () => document.elementFromPoint(6, 6).click(); tryck(); const t0 = performance.now(); while (performance.now() - t0 < mellan) await bild(); const innan = +q('.vtal').dataset.varde < pris, fart = KORTKLOCKA.performance.now(); tryck(); const t1 = performance.now();
+          const direkt = [visat('.vtal'), visat('.vikttal'), lappar(), losa(), sparat()]; let syntes = 0, tar = 0, flog = 0, storst = 0, andrat = false; while (performance.now() - t1 < 1700) { await bild(); const t = performance.now() - t1, rad = q('.fangst .knappar').classList; if (!syntes && !rad.contains('vk-gomd')) syntes = t; if (!tar && !rad.contains('vk-last')) tar = t; flog = Math.max(flog, losa()); storst = Math.max(storst, +(q('.vtal').style.transform.match(/[\d.]+/) || [1])[0]); if (visat('.vtal') !== pris) andrat = true; }
+          return { innan, direkt, syntes, tar, flog, storst, andrat };
+        }, [pris, mellan]), sedan = await folj(s, pris, 100), allt = `${vad}: ${JSON.stringify(r)} ${JSON.stringify(sedan)}`;
+        assert.deepStrictEqual([r.innan, r.direkt, r.flog, r.andrat], [true, [pris, 34, ska, 0, ['', 0]], 0, false], allt); assert(r.syntes > 0 && r.syntes < 150 && r.tar > 300 && r.tar < 800 && r.storst > 1.02, allt); assert.deepStrictEqual([sedan.sist, sedan.vanlig, sedan.sparat, sedan.kvar], [[pris, 34, ska, 0, ''], true, ['', 0], true], allt);
+        const lamnar = await valj(s, i % 4 < 2 ? 'behall' : 'salj', pris); assert(lamnar < 400, allt);
+      }
+      const p = await s.evaluate(() => visa(2300)); await landat(s); await STALLEN.fisken(s); const r = await folj(s, p); assert(r.framme > 150 && r.antal > 3, `nästa kort: det första trycket snabbar bara på ${JSON.stringify(r)}`); await valj(s, 'behall', p); await s.context().close();
     }));
   }
   async function tidigt() {      // trycken innan kortet har landat räknas inte: varken på vägen upp ur vattnet eller medan kortet flyger in
@@ -105,10 +122,11 @@ const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')
     } await s.context().close();
   }
   async function lugnt() {       // mindre rörelse i telefonens inställningar, och på datorn med musen
-    const s = await oppna({ reducedMotion: 'reduce' }), pris = await s.evaluate(() => visa(2300, { p: 2, r: 1 })); await landat(s); await STALLEN.bredvid(s); const r = await folj(s, pris); assert.deepStrictEqual(r.sist, [pris, 34, '+34 %', 0, '']); await valj(s, 'salj', pris); await s.context().close();
-    const m = await oppna({ viewport: { width: 1280, height: 800 }, hasTouch: false, isMobile: false }), p = await m.evaluate(() => visa(24600)); await landat(m); await m.mouse.click(1200, 60); const d = await folj(m, p); assert(d.framme < 900, JSON.stringify(d)); assert.deepStrictEqual([d.sist, d.vanlig, d.kvar], [[p, 34, '', 0, ''], true, true]); await valj(m, 'behall', p); await m.context().close();
+    const s = await oppna({ reducedMotion: 'reduce' }), pris = await s.evaluate(() => visa(2300, { p: 2, r: 1 })); await landat(s); await STALLEN.bredvid(s); const r = await folj(s, pris); assert.deepStrictEqual(r.sist, [pris, 34, '+34 %', 0, '']); await valj(s, 'salj', pris);
+    const tva = await s.evaluate(() => visa(2300, {})); await landat(s); assert.deepStrictEqual(await s.evaluate(() => { for (let i = 0; i < 2; i++) q('.fangst h3').click(); return [visat('.vtal'), visat('.vikttal')]; }), [tva, 34], 'två tryck med mindre rörelse'); await valj(s, 'behall', tva); await s.context().close();
+    const m = await oppna({ viewport: { width: 1280, height: 800 }, hasTouch: false, isMobile: false }), p = await m.evaluate(() => visa(24600)); await landat(m); await m.mouse.click(1200, 60); const d = await folj(m, p); assert(d.framme < 1300, JSON.stringify(d)); assert.deepStrictEqual([d.sist, d.vanlig, d.kvar], [[p, 34, '', 0, ''], true, true]); await valj(m, 'behall', p); await m.context().close();
   }
 
-  const vilka = process.argv[2]; for (const d of [[priset], [bonusar], [tidigt, knappen], [kastet, lugnt]]) await Promise.all(d.filter(f => !vilka || vilka === f.name).map(f => f()));
+  const vilka = process.argv[2]; for (const d of [[priset], [bonusar], [skippa], [tidigt, knappen], [kastet, lugnt]]) await Promise.all(d.filter(f => !vilka || vilka === f.name).map(f => f()));
   assert.deepStrictEqual(fel, []); await wb.close(); server.close(); console.log('Tryck för att snabba på uppräkningen: alla prov går igenom');
 })().catch(e => { console.error(e); process.exit(1); });

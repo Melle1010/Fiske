@@ -9,7 +9,8 @@
 // som bestämmer höjden. Där står rutorna mitt i utrymmet så länge, och glider upp när knapparna behöver plats.
 //
 //   gom(el)   gömmer knapparna på ett nytt fångstkort (visaFangst i app.js) och ger tillbaka funktionen som släpper dem. raknaPris anropar den när hela
-//             priset syns, och VILA senare faller de. Skulle det aldrig hända, för att något har gått fel, kommer de efter SENAST så att ingen fastnar
+//             priset syns, och VILA senare faller de (direkt om man har hoppat över uppräkningen). Skulle det aldrig hända, för att något
+//             har gått fel, kommer de efter SENAST så att ingen fastnar
 //   .matt(fn) passa() i app.js mäter kortet inne i fn, med knapparna på plats, så att storleken redan är rätt när de kommer
 // Så länge knapparna saknar plats står det i kort.dataset.vaxer hur många px kortet kommer att växa på skärmen. Det som ställs ut runt kortet (pengahögen
 // och ikonerna) räknar med det.
@@ -75,7 +76,7 @@ function gom(el) {
     for (const [x, v] of [[r.left + r.width * .12, Math.PI * .8], [r.left + r.width * .5, Math.PI * .5], [r.left + r.width * .88, Math.PI * .2]]) window.SPEL.burst(x, y, i ? 2 : 4, { ...o, vinkel: v, spridning: .9, fart: 5, upp: 1.5 });
   }
 
-  const visa = () => { if (slappt) return; slappt = true; clearTimeout(vakt); setTimeout(slapp, VILA); }, vakt = setTimeout(visa, window.Valknappar.SENAST);
+  const visa = direkt => { if (slappt) return; slappt = true; clearTimeout(vakt); setTimeout(slapp, direkt ? 0 : VILA); }, vakt = setTimeout(visa, window.Valknappar.SENAST);
   visa.matt = fn => { rymlig(); fn(); if (rad.classList.contains('vk-gomd')) trang(); }; return visa;
 }
 

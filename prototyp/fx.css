@@ -1,26 +1,30 @@
 /* ===== Fångstkort: tema per nivå, kant, ikoner, inkomst-animationer ===== */
 
 #lager .skym.fangst-skym{overflow-x:hidden;overflow-y:auto;perspective:1400px;align-items:safe center}
-.fangst-skym .fangst{animation:none;z-index:2;margin:auto;overflow:visible;max-height:none;border:5px solid transparent;transform-style:preserve-3d}
+.fangst-skym .fangst{animation:none;z-index:2;margin:auto;overflow:visible;max-height:none;border:5px solid transparent;background:none;box-shadow:none;transform-style:preserve-3d}
 .fangst-skym .fangst .band{border-radius:27px 27px 0 0}
 .fangst-skym .fv{z-index:3}
 
-/* Från nivå 3 snurrar en kant av ljus runt kortet. Den är en egen skiva bakom kortets botten (.kant och .kbotten, först i kortet) som vrids med
-   transform. Ritas den i kortets egen bakgrund ritas hela kortet om i varje bild och det laggar. Bottens material står i kortyta.css. */
+/* Kortets kant och botten är egna skivor bakom texten (.kant och .kbotten, först i kortet), och kanten har kortets skugga. Färgerna och bottens material står i
+   kortyta.css. Från nivå 3 snurrar en kant av ljus runt kortet. Den vrids med transform: ritas den i kortets egen bakgrund ritas hela kortet om i varje bild och det laggar.
+   Kortet växer när Behåll och Sälj kommer (valknappar.js). Det som är målat i skivorna är då redan lika högt som det färdiga kortet (--kh) och klipps bara av, så att
+   inget målas om. Annars kan telefonens grafikminne ta slut just då, och hela kortet blinkar till (Melvin 2026-12-24). Prov: node test/kortblink.js */
 .fangst.n6{border-width:7px}
 .fangst-skym .fangst>.kant,.fangst-skym .fangst>.kbotten{position:absolute;grid-area:auto;z-index:-1;overflow:hidden;pointer-events:none}
-.fangst-skym .fangst>.kant{inset:-5px;border-radius:32px;container-type:size}
-.fangst-skym .fangst>.kbotten{inset:0;border-radius:27px}
-.fangst-skym .fangst.n6>.kant{inset:-7px}.fangst-skym .fangst.n6>.kbotten{border-radius:25px}
-.kant i{position:absolute;left:50%;top:50%;width:215%;width:calc((100cqw + 100cqh)*.8);aspect-ratio:1;translate:-50% -50%;animation:snurr 4s linear infinite}
+.fangst-skym .fangst>.kant{inset:-5px;border-radius:32px;container-type:size;--h:var(--kh)}
+.fangst-skym .fangst>.kbotten{inset:0;border-radius:27px;--h:calc(var(--kh) - 10px)}
+.fangst-skym .fangst.n6>.kant{inset:-7px}.fangst-skym .fangst.n6>.kbotten{border-radius:25px;--h:calc(var(--kh) - 14px)}
+.kbotten>b,.kant>i{position:absolute;left:0;top:0;width:100%;height:var(--h,100%);will-change:transform}
+.fangst:is(.n3,.n4,.n5,.n6)>.kant>i{left:50%;top:50%;width:215%;height:auto;aspect-ratio:1;translate:-50% -50%;animation:snurr 4s linear infinite}
+@supports (width:1cqh){.fangst:is(.n3,.n4,.n5,.n6)>.kant>i{top:calc(var(--h,100cqh)*.5);width:calc((100cqw + var(--h,100cqh))*.8)}}
 /* nivå 3: mycket sällsynt (lila) */
-.n3>.kant i{background:conic-gradient(#c9a0ff,#7a3fb0,#f0e0ff,#7a3fb0,#c9a0ff)}
+.fangst.n3>.kant>i{background:conic-gradient(#c9a0ff,#7a3fb0,#f0e0ff,#7a3fb0,#c9a0ff)}
 /* nivå 4: episk (orange) */
-.n4>.kant i{background:conic-gradient(#ffe14d,#d0611b,#ff9f1c,#fff3b0,#d0611b,#ffe14d);animation-duration:3s}
+.fangst.n4>.kant>i{background:conic-gradient(#ffe14d,#d0611b,#ff9f1c,#fff3b0,#d0611b,#ffe14d);animation-duration:3s}
 /* nivå 5: legendarisk (guld) */
-.n5>.kant i{background:conic-gradient(#fff1a8,#e5a910,#fffbe0,#b9851a,#fff1a8);animation-duration:6s}
+.fangst.n5>.kant>i{background:conic-gradient(#fff1a8,#e5a910,#fffbe0,#b9851a,#fff1a8);animation-duration:6s}
 /* nivå 6: jackpott (regnbåge) */
-.n6>.kant i{background:conic-gradient(#ff3b3b,#ff9f1c,#ffe14d,#3ddc84,#2aa7ff,#8f5bff,#ff3bd4,#ff3b3b);animation-duration:2.5s}
+.fangst.n6>.kant>i{background:conic-gradient(#ff3b3b,#ff9f1c,#ffe14d,#3ddc84,#2aa7ff,#8f5bff,#ff3bd4,#ff3b3b);animation-duration:2.5s}
 
 .fangst.n5 .band,.fangst.n6 .band{box-shadow:0 4px 0 rgba(0,0,0,.2)}
 .fangst.n3 .band{background:#7a3fb0}.fangst.n4 .band{background:#d0611b}

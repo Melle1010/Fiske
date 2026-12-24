@@ -54,7 +54,7 @@ samma scen.
 - Varje material blir fyra bilder i `prototyp/img/kort/`: `<klass>-hog.webp` till Akvariets stående kort, `-bred.webp` till Hinkens liggande, `-stor.webp` till fångstkortet och
   `-lang.webp` till fångstkortet på en telefon som ligger ner. De två sista är större, med fler droppar, tecken och lavar i stället för uppförstorade.
 - Fångstkortet får materialet av `kortKlass` i `app.js` (samma klasser som de andra korten) och bilderna av `yta` i `fiskbakgrund.js`. Hur sällsynt fisken är syns i bandet, kanten och
-  skenet runt kortet. Bilden är så hög som kortet blir med knapparna på plats (`--hel`, sätts i `passa`), så att den står still när kortet växer.
+  skenet runt kortet. Bilden ligger i `.kbotten > b`, som är så hög som kortet blir med knapparna på plats (`--kh`), så att den står still när kortet växer.
 - `prototyp/kortyta.css` lägger dem på korten. `kort.py` skriver själv in reservfärgerna (`--farg`) som syns tills bilden har hämtats.
 - Färgerna på text, kant och skugga står kvar i `fiskkort.css`, `saga.css` och världarnas `stil.css` (`--txt`, `--ring`, `--bgk`). Byter man material ska de passa det nya.
 - `@material(namn, ljus, sprid, ...)`: `ljus` är hur ljust kortet är upptill och nertill, `sprid` hur stora skillnaderna får vara. Är texten svår att läsa: sänk `sprid`.

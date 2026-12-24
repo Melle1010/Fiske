@@ -64,6 +64,10 @@
 /* Korten står också still utanför skärmen (utom) och bakom ett öppet fångstkort (vilar) eller akvariet i helskärm (akv-lanad). */
 .akv-lanad .hink-lista *,.akv-lanad .hink-lista *::before,.akv-lanad .hink-lista *::after,.hink-lista:is(.rullar,.vilar) *,.hink-lista:is(.rullar,.vilar) *::before,.hink-lista:is(.rullar,.vilar) *::after,.utom::before,.utom::after,.utom *,.utom *::before,.utom *::after{animation-play-state:paused!important}
 
+/* Bakom ett kort som har legat uppe en liten stund är de helt borta, så att hela listan är ett enda lager (akvarium.js). Det syns inte i suddet. */
+.hink-lista.platt .fv{will-change:auto}
+.hink-lista.platt *,.hink-lista.platt *::before,.hink-lista.platt *::after{animation:none!important}
+
 /* Hinken: en rad per fisk, så att man ser flera i taget på en telefon (tre hela och nästan hela den fjärde). Bilden till vänster, namnet och priset bredvid, knapparna under. */
 /* Kortets kant och skugga ligger utanför kortet (4 px åt varje håll och 11 px nedåt), så av radernas 21 px syns 6 och av kolumnernas 14 px syns 6. */
 #hinkLista{grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:21px 14px}

@@ -1,4 +1,5 @@
 // Vykortet som pekar på skeppet till de andra världarna (prototyp/resa.js): vad det står, att det är litet på håll och stort nära, att det alltid ryms på skärmen, och att det går att trycka på.
+// Och att skeppet inte går att använda så länge området där det ligger är låst, men att man alltid kan ta sig hem från en ny värld.
 //   node test/skepp.js      (behöver Playwright, tar ungefär en halv minut)
 const http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert'), { chromium } = require('playwright');
 const rot = path.join(__dirname, '..', 'prototyp'), MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', webp: 'image/webp', png: 'image/png' };
@@ -6,10 +7,10 @@ const SKARMAR = [[390, 844], [320, 568], [667, 375], [820, 1180], [1440, 900]];
 (async () => {
   const server = http.createServer((q, s) => { let d; try { const f = decodeURIComponent(q.url.split('?')[0].slice(1)) || 'index.html'; d = fs.readFileSync(path.join(rot, f)); s.writeHead(200, { 'content-type': MIME[f.split('.').pop()] || 'application/octet-stream' }); } catch (e) { s.writeHead(404); } s.end(d); }); await new Promise(r => server.listen(0, r));
   const wb = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), fel = [];
-  const starta = async (varld, w, h) => {
+  const starta = async (varld, w, h, oppet = true) => {
     const s = await (await wb.newContext({ serviceWorkers: 'block', viewport: { width: w, height: h } })).newPage(); await require('./utan-slump.js')(s); s.on('pageerror', e => fel.push(e.stack)); await s.routeWebSocket(/.*/, () => {}); await s.route(/^https:/, r => r.abort());
     const klar = () => s.waitForFunction(() => window.RESA && window.__bat && __bat.klar && window.UPPLASNING && UPPLASNING.sparrar.length, null, { timeout: 60000 }); await s.goto(`http://localhost:${server.address().port}/?varld=${varld}`); await klar();
-    await s.evaluate(() => { SPEL.S.omraden = Object.fromEntries(OMRADEN.slice(1).map(o => [o.id, 1])); SPEL.spara(); location.reload(); }); await s.waitForTimeout(300); await klar();      // alla områden öppna
+    if (oppet) { await s.evaluate(() => { SPEL.S.omraden = Object.fromEntries(OMRADEN.slice(1).map(o => [o.id, 1])); SPEL.spara(); location.reload(); }); await s.waitForTimeout(300); await klar(); }      // alla områden öppna
     await s.evaluate(() => { window.flytta = (i, dx, dy) => { const b = RESA.BRYGGOR[i], B = __bat; B.bat.x = B.kam.x = b.sx + dx; B.bat.y = B.kam.y = b.sy + dy; B.bat.v = 0; }; window.rita = () => { const c = document.createElement('canvas').getContext('2d'); c.canvas.width = B_W(); c.canvas.height = __bat.H; RESA.ritaVart(c); }; window.B_W = () => __bat.W; }); return s;
   };
   // vad det står: en biljett man inte har, en eller två världar, och många
@@ -31,5 +32,18 @@ const SKARMAR = [[390, 844], [320, 568], [667, 375], [820, 1180], [1440, 900]];
     await s.evaluate(() => { for (let i = 0; i < 1500; i++) __bat.steg(1 / 60, performance.now() / 1000 + i / 60); }); assert.ok(await avstand() < 700, `båten är framme, ${await avstand()} från skeppet i stället för ${d0}`);
     await s.waitForFunction(() => RESA.oppet, null, { timeout: 10000 }); assert.ok(/Nordamerika/.test(await s.textContent('.resa-kort')));
     await s.context().close(); };
-  const L = [texter(), storlek(), tryck(), ...['norden', 'nordamerika', 'amazonas', 'afrika', 'korallhavet'].map(platser)]; await Promise.all(L); await wb.close(); server.close(); assert.deepStrictEqual(fel, []); console.log('Vykortet vid skeppet fungerar.');
+  // ett låst område (Melvin 2026-12-24): inget vykort, inget kort hur nära man än är, och inget att trycka på. Låser man upp området fungerar allt direkt
+  const last = async varld => { const s = await starta(varld, 390, 844, false), n = await s.evaluate(() => RESA.BRYGGOR.length);
+    const prova = i => s.evaluate(async i => { const b = RESA.BRYGGOR[i], c = Math.cos(b.v), n = Math.sin(b.v), vanta = async () => { for (let i = 0; i < 4; i++) await new Promise(r => requestAnimationFrame(r)); }; RESA.stang(); await vanta(); flytta(i, c * 600, n * 600); b.avvisad = false; await vanta(); rita(); const ut = [!!b.vykort, RESA.oppet, RESA.vid(b.sx, b.sy) === b, RESA.vid(b.x + c * 200, b.y + n * 200) === b]; RESA.stang(); RESA.valj(b); ut.push(RESA.oppet); RESA.stang(); RESA.slapp(); return ut; }, i);
+    const allt = v => Array(5).fill(v), oppna = i => s.evaluate(i => { const b = RESA.BRYGGOR[i]; SPEL.S.omraden = { [omradeVid(b.sx, b.sy).id]: 1 }; }, i);
+    for (let i = 0; i < n; i++) { const hem = varld !== 'norden' && i === 0; await s.evaluate(() => { SPEL.S.omraden = {}; }); assert.deepStrictEqual(await prova(i), allt(hem), `${varld}, skepp ${i + 1}, inget upplåst`); if (hem) assert.ok(await s.evaluate(() => { RESA.valj(RESA.BRYGGOR[0]); return !!document.querySelector('.resa-kort [data-res=norden]'); }), 'hem kommer man alltid');
+      await oppna(i); assert.deepStrictEqual(await prova(i), allt(true), `${varld}, skepp ${i + 1}, upplåst`); }
+    if (varld === 'norden') { await s.evaluate(() => { SPEL.S.omraden = {}; SPEL.S.biljetter = { nordamerika: 1 }; }); assert.deepStrictEqual(await prova(0), allt(true), 'har man redan en biljett kommer man fram som förut'); }
+    await s.context().close(); };
+  // i spelet: man ligger utanför bojarna till Havet och trycker på skeppet. Inget händer med resan, båten åker till bojarna och där säger fiskekortet vad som krävs
+  const lastTryck = async () => { const s = await starta('norden', 390, 844); await s.evaluate(() => { delete SPEL.S.omraden.havet; UPPLASNING.byggOm(); const b = RESA.BRYGGOR[0], B = __bat; let bast = null; for (let x = -1600; x < 0; x += 40) for (let y = -1200; y < 1200; y += 40) { const X = b.sx + x, Y = b.sy + y, d = Math.hypot(x, y); if (omradeVid(X, Y).id === 'skargarden' && B.strand(X, Y) > 150 && batHinder(X, Y) > 200 && (!bast || d < bast[2])) bast = [x, y, d]; } window.d0 = bast[2]; flytta(0, bast[0], bast[1]); });
+    await s.waitForTimeout(900); const p = await s.evaluate(() => { const b = RESA.BRYGGOR[0], B = __bat; return [B.W / 2 + (b.sx - B.kam.x) * B.skala, B.CY + (b.sy - B.kam.y) * B.skala, d0, !!b.vykort, RESA.oppet]; }); assert.ok(p[2] < 1200, `man kommer så nära att vykortet skulle ha synts (${p[2] | 0})`); assert.deepStrictEqual(p.slice(3), [false, false]);
+    await s.mouse.click(p[0], p[1]); await s.waitForTimeout(300); assert.strictEqual(await s.evaluate(() => RESA.oppet), false, 'kortet kommer inte'); await s.evaluate(() => { for (let i = 0; i < 900; i++) __bat.steg(1 / 60, performance.now() / 1000 + i / 60); });
+    assert.deepStrictEqual(await s.evaluate(() => [RESA.oppet, omradeVid(__bat.bat.x, __bat.bat.y).id]), [false, 'skargarden']); await s.waitForSelector('.omr-kort:not(.borta):not(.resa-kort)', { timeout: 10000 }); assert.ok(/Havet/.test(await s.textContent('.omr-kort:not(.borta)'))); if (process.env.BILD) await s.screenshot({ path: process.env.BILD }); await s.context().close(); };
+  const VARLDAR = ['norden', 'nordamerika', 'amazonas', 'afrika', 'korallhavet'], alla = L => Promise.all(L.map(f => f())); await alla([texter, storlek, tryck, lastTryck, ...VARLDAR.map(v => () => platser(v))]); await alla(VARLDAR.map(v => () => last(v))); await wb.close(); server.close(); assert.deepStrictEqual(fel, []); console.log('Vykortet vid skeppet fungerar.');
 })().catch(e => { console.error(e); process.exit(1); });

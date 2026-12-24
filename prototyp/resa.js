@@ -1,7 +1,7 @@
 // ================= RESAN: bryggan, biljetten och skeppet till nästa värld =================
 // I det sista området i varje värld ligger ett skepp vid en brygga. Åker man dit visas ett kort: först vad som krävs för biljetten till nästa
 // värld (samma sorts kort som fiskekorten i omraden.js), och de världar man redan har varit i. Att åka dit igen är alltid gratis.
-// I en ny värld ligger en brygga nära platsen där man börjar, så att man alltid kan åka tillbaka.
+// Det går inte att använda förrän området där det ligger är upplåst. I en ny värld ligger en brygga nära platsen där man börjar, så att man alltid kan åka tillbaka.
 //
 // Det finns inget att se förrän det finns mer än en färdig värld (VARLD.flera i varld.js).
 //   S.biljetter = { världens id: när man köpte den (ms) }      gäller i alla världar
@@ -20,6 +20,10 @@ for (const b of BRYGGOR) { const c = Math.cos(b.v), s = Math.sin(b.v), d = UT + 
 const biljett = id => id === 'norden' || !!(S().biljetter && S().biljetter[id]);
 const dit = () => V.LISTA.filter(v => v.id !== V.id && V.finns(v.id) && biljett(v.id));
 const nasta = b => b.sista ? V.LISTA.find(v => v.fran === V.id && V.finns(v.id) && !biljett(v.id)) : null;
+// Ligger skeppet i ett område som är låst (omraden.js) hör det bara till kartan: inget vykort, inget kort och inget att trycka på. I de nya världarna ligger det
+// första skeppet där man börjar, så hem kommer man alltid. Har man fått en biljett i Norden (gavor.js) går skeppet där att använda ändå, för det är det enda.
+let karta = false; const laddad = () => { karta = true; }; Promise.resolve(window.kartaKlar).then(laddad, laddad);      // innan dess svarar omradeVid alltid området man börjar i
+const last = b => !karta || !!window.UPPLASNING && !window.UPPLASNING.upplast(window.omradeVid(b.sx, b.sy).id) && !(V.hemma && dit().length);
 const antalArter = () => Object.keys(S().idx).length;
 const oppna = () => { const U = window.UPPLASNING, L = U ? U.lista : []; return [L.filter(o => U.upplast(o.id)).length, L.length]; };
 const kan = v => { const [n, m] = oppna(); return n >= m && antalArter() >= v.biljett.arter && S().pengar >= v.biljett.kr; };
@@ -122,8 +126,8 @@ function rita(ctx, t) {
     const d = Math.hypot(b.sx - B.bat.x, b.sy - B.bat.y);
     if (start && d < BORTA) b.avvisad = true;                    // man har just kommit hit med skeppet, eller startat spelet här
     if (d > BORTA && pavag !== b) b.avvisad = false;            // (säger man Inte nu på vägen dit kommer kortet inte upp igen när man är framme)
-    if (d < NARA && !b.avvisad && vid !== b && B.fiske.fas === 'sitter' && !pagar && document.getElementById('vy-bat').classList.contains('aktiv')) { visat = 0; visa(b); }
-    if (vid === b) { if (d > BORTA && pavag !== b) stang(); else if (nyckel() !== senast) visa(b); else if ((visat += pavag === b && B.fiske.fas === 'ror' ? 0 : dt) > KORT_TID || B.fiske.fas !== 'sitter' && B.fiske.fas !== 'ror') avvisa(); }
+    if (d < NARA && !b.avvisad && vid !== b && !last(b) && B.fiske.fas === 'sitter' && !pagar && document.getElementById('vy-bat').classList.contains('aktiv')) { visat = 0; visa(b); }
+    if (vid === b) { if (d > BORTA && pavag !== b || last(b)) stang(); else if (nyckel() !== senast) visa(b); else if ((visat += pavag === b && B.fiske.fas === 'ror' ? 0 : dt) > KORT_TID || B.fiske.fas !== 'sitter' && B.fiske.fas !== 'ror') avvisa(); }
   }
   start = false;
 }
@@ -136,7 +140,7 @@ if (V.flera) window.batHinder = (x, y) => {
 };
 // ---------------- vykortet som pekar på skeppet ----------------
 // Visar vart skeppet går, med en bild därifrån, så att man förstår att det går att trycka på. På håll syns det inte alls. När båten
-// kommer nära tonas det fram och växer. Det ritas ovanpå kartan och båtarna, och håller sig innanför skärmens kanter så länge skeppet syns.
+// kommer nära tonas det fram och växer, om området är upplåst (last). Det ritas ovanpå kartan och båtarna, och håller sig innanför skärmens kanter så länge skeppet syns.
 const VYKORT = { h: 50, bild: 60, luft: 6, rund: 12, namn: '900 18px Nunito, system-ui, sans-serif', text: '900 14px Nunito, system-ui, sans-serif' };
 const LITET = .42, SYNS_VID = 1200, STORT_VID = 850;      // hur litet det är när det börjar synas, och hur nära skeppet båten är då och när det är stort (världsenheter)
 const bilder = new Map(), bildAv = id => { let b = bilder.get(id); if (!b) { b = new Image(); b.src = bild({ id }); bilder.set(id, b); } return b; };
@@ -168,7 +172,7 @@ function ritaVart(ctx) {
   for (const b of BRYGGOR) {
     b.vykort = null; const X = B.W / 2 + (b.sx - B.kam.x) * S, Y = B.CY + (b.sy - B.kam.y) * S, R = SKEPP.langd / 2 * S;
     const a = Math.max(0, Math.min(1, (SYNS_VID - Math.hypot(b.sx - B.bat.x, b.sy - B.bat.y)) / (SYNS_VID - STORT_VID))), n = a * a * (3 - 2 * a);      // 0 på håll, 1 nära
-    const T = syns > 0 && n > 0 && X > B.vkant - R && X < B.W + R && Y > -R && Y < B.H + R ? vart(b) : null; if (!T) continue;
+    const T = syns > 0 && n > 0 && X > B.vkant - R && X < B.W + R && Y > -R && Y < B.H + R && !last(b) ? vart(b) : null; if (!T) continue;
     ctx.font = VYKORT.namn; let w = ctx.measureText(T.namn).width; ctx.font = VYKORT.text; w = Math.ceil(Math.max(w, ctx.measureText(T.text).width + 16)) + VYKORT.luft + VYKORT.bild + 24;
     const full = Math.min(k, (B.W - B.vkant - 24) / w), q = full * (LITET + (1 - LITET) * n), h = VYKORT.h * q, ned = 2 * (B.CY - 10);      // ned = flikarnas överkant (bat.js)
     // ovanför skeppet, eller under det när båtarna lägger till på ovansidan, så att det aldrig ligger på den egna båten. langst = hur långt upp skeppet når, mitt = skrovets kant rakt ovanför mitten
@@ -189,9 +193,9 @@ function paVykortet(b, x, y) { const k = b.vykort, px = B.W / 2 + (x - B.kam.x) 
 function skeppVid(x, y, marg = 24 / B.skala) {
   if (!V.flera) return null;
   const inom = (dx, dy, v, fran, till, halv) => { const c = Math.cos(v), s = Math.sin(v), u = dx * c + dy * s, w = Math.abs(-dx * s + dy * c); return u > fran - marg && u < till + marg && w < halv + marg; };
-  return BRYGGOR.find(b => paVykortet(b, x, y)) || BRYGGOR.find(b => inom(x - b.sx, y - b.sy, b.sv, -SKEPP.langd / 2, SKEPP.langd / 2, SKEPP.bredd / 2) || inom(x - b.x, y - b.y, b.v, 0, UT, BRED / 2)) || null;
+  const L = BRYGGOR.filter(b => !last(b)); return L.find(b => paVykortet(b, x, y)) || L.find(b => inom(x - b.sx, y - b.sy, b.sv, -SKEPP.langd / 2, SKEPP.langd / 2, SKEPP.bredd / 2) || inom(x - b.x, y - b.y, b.v, 0, UT, BRED / 2)) || null;
 }
-function valj(b) { if (!pagar) { b.avvisad = false; pavag = b; visat = 0; visa(b); } return { x: b.sx + Math.cos(b.v) * 420, y: b.sy + Math.sin(b.v) * 420 }; }
+function valj(b) { if (!pagar && !last(b)) { b.avvisad = false; pavag = b; visat = 0; visa(b); } return { x: b.sx + Math.cos(b.v) * 420, y: b.sy + Math.sin(b.v) * 420 }; }
 
 // ---------------- framme ----------------
 function framme() {
@@ -211,5 +215,5 @@ function valkommen(namn) {
 }
 framme();
 
-window.RESA = { rita, vart, ritaVart, res, vid: skeppVid, valj, stang: avvisa, slapp: () => { pavag = null; }, BRYGGOR, SKEPP, UT, BRED, visa: () => visa(BRYGGOR[BRYGGOR.length - 1]), valkommen, info, biljett, get oppet() { return !!kort; } };
+window.RESA = { rita, vart, last, ritaVart, res, vid: skeppVid, valj, stang: avvisa, slapp: () => { pavag = null; }, BRYGGOR, SKEPP, UT, BRED, visa: () => visa(BRYGGOR[BRYGGOR.length - 1]), valkommen, info, biljett, get oppet() { return !!kort; } };
 })();

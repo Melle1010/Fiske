@@ -5,5 +5,5 @@ export const LISTA = [
   { id: 'amazonas', namn: 'Amazonas', tecken: 'am_', klar: true },
   { id: 'afrika', namn: 'Afrika', tecken: 'af_', klar: true },
   { id: 'korallhavet', namn: 'Korallhavet', tecken: 'ko_', klar: true },
-  { id: 'urtiden', namn: 'Urtiden', tecken: 'ur_', klar: false },
+  { id: 'urtiden', namn: 'Urtiden', tecken: 'ur_', klar: true },
 ];

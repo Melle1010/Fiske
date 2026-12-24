@@ -32,12 +32,20 @@ TON = {'langhals': (.64, (1.03, 1.07, .86), 1.45), 'rex': (.62, (1.22, .98, .74)
 def tona(p, n):
     from PIL import Image
     g, f, m = TON[n]; a = np.asarray(p, float) / 255; q = a[..., :3] ** g * np.array(f); l = (q @ [.3, .59, .11])[..., None]; q = np.clip(l + (q - l) * m, 0, 1); return Image.fromarray((np.concatenate([q, a[..., 3:]], -1) * 255 + .5).astype(np.uint8), 'RGBA')
+def monster(p):      # långhalsens rygg: mörkare längs mitten, med band och fläckar som sitter stilla på djuret medan det går
+    from PIL import Image
+    from scipy import ndimage as nd
+    a = np.asarray(p, float) / 255; A = a[..., 3]; h, w = A.shape; yy, xx = np.mgrid[0:h, 0:w]; fyllt = (A > .3).sum(0); mitt = np.where(fyllt > 0, (yy * A).sum(0) / np.maximum(A.sum(0), 1e-6), h / 2); mitt = nd.gaussian_filter1d(mitt, 10); halv = np.maximum(nd.gaussian_filter1d(nd.minimum_filter1d(fyllt.astype(float), 25), 8) / 2, 2.2)
+    v = np.abs(yy - mitt) / halv; s = np.random.default_rng(7); brus = lambda g: (lambda q: q / np.abs(q).max())(nd.gaussian_filter(s.normal(size=(h, w)), g)); n1, n2 = brus(3.2), brus(7)
+    slat = lambda t, lo, hi: np.clip((t - lo) / (hi - lo), 0, 1) ** 2 * (3 - 2 * np.clip((t - lo) / (hi - lo), 0, 1))
+    band = slat(np.sin(xx / 4.6 + 1.6 * n2 * 3 + v * 1.1) + .5 * n1, .15, .75) * slat(-v, -.98, -.45); rygg = slat(-v, -.46, -.16); flack = slat(n1, .28, .5) * (1 - rygg) * .55
+    m = np.clip(np.maximum(np.maximum(band * .85, rygg * .62), flack), 0, 1)[..., None]; a[..., :3] *= 1 - m * (1 - np.array([.52, .40, .34])); return Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8), 'RGBA')
 def packa():      # varje bild beskärs, och läggs rad för rad på ett enda ark
     from PIL import Image
     bilder = []
     for n, (px, bred) in SORTER.items():
         for i in range(STEG + NER + 1):
-            par = [Image.open(os.path.join(TMP, f'{n}-{i}-{s}.png')).convert('RGBA') for s in 'vh']; sida = par[0].width; b = [p.getchannel('A').point(lambda a: 255 if a > 5 else 0).getbbox() for p in par]; b = (min(q[0] for q in b), min(q[1] for q in b), max(q[2] for q in b), max(q[3] for q in b))
+            par = [Image.open(os.path.join(TMP, f'{n}-{i}-{s}.png')).convert('RGBA') for s in 'vh']; par = [monster(p) for p in par] if n == 'langhals' else par; sida = par[0].width; b = [p.getchannel('A').point(lambda a: 255 if a > 5 else 0).getbbox() for p in par]; b = (min(q[0] for q in b), min(q[1] for q in b), max(q[2] for q in b), max(q[3] for q in b))
             bilder += [(n, i, s, tona(p.crop(b), n), b[0] - sida / 2 - .1 * M * px, b[1] - sida / 2) for s, p in zip('vh', par)]
     B = 2040; x = y = rad = 0; plats = {}
     for q in sorted(bilder, key=lambda q: (-q[3].height, q[0], q[1], q[2])):

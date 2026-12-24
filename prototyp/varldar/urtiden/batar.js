@@ -70,7 +70,7 @@ VARLD.lagg('urtiden', { batar: [
       } } },
   { id: 'ur_bat3', namn: 'Revbensbåt', pris: 220000, fart: 1.56, broms: 1.44, motor: true, styr: [-150, 0], bild: B + 'ur_bat3.webp', lang: 532, mitt: 262,
     text: 'Byggd av ett skelett som låg på stranden.',
-    bygg: { farg: 0xc08a56, list: TJOCK, listFarg: 0xefe2c2, listMatt: 1, lack: { rough: .7, coat: .1 }, sida: 'slat', monster: '#7a2f1c', form: { smal: [.05, .5], bak: [.04, .1], fram: [.08, .4] }, motor: { l: 46, b: 32, x: -214, h: 52, kapa: 0x6a3f26, metall: 0, lyft: 4 },
+    bygg: { farg: 0xc08a56, list: TJOCK, listFarg: 0xefe2c2, listMatt: 1, lack: { rough: .7, coat: .1 }, sida: 'slat', monster: '#7a2f1c', form: { smal: [.05, .5], bak: [.04, .1], fram: [.08, .4] }, motor: { l: 46, b: 32, x: -207, h: 52, kapa: 0x6a3f26, metall: 0, lyft: 4 },
       malning(x, W, H) { x.fillStyle = '#bd8854'; x.fillRect(0, 0, W, H); for (let i = 0; i < 70; i++) { x.fillStyle = `rgba(${i % 2 ? '92,52,28' : '236,196,144'},.16)`; x.beginPath(); x.ellipse(D0(i) * W, D0(i + 80) * H, 20 + 60 * D0(i + 9), 14 + 26 * D0(i + 5), 0, 0, 7); x.fill(); } for (let i = 0; i < 17; i++) { const u = (i + .5) / 17 * W, g = x.createLinearGradient(u - 13, 0, u + 13, 0); g.addColorStop(0, 'rgba(60,34,18,.7)'); g.addColorStop(.18, '#d8c49a'); g.addColorStop(.5, '#fbf2dc'); g.addColorStop(.82, '#d8c49a'); g.addColorStop(1, 'rgba(60,34,18,.7)'); x.fillStyle = g; x.beginPath(); x.moveTo(u - 13, 0); x.lineTo(u + 13, 0); x.quadraticCurveTo(u + 6, H * .5, u - 8, H); x.lineTo(u - 26, H); x.quadraticCurveTo(u - 14, H * .5, u - 13, 0); x.fill(); } },
       plats: { trofe: [[1.36, 0, .5], [-1.22, .26, .3], [-1.22, -.26, .2]], fyr: [-1.76, .02], fika: [.36, -.36], hav: [.46, .36, 0, .15], livboj: .72, flagga: .965, mas: .37, blommor: .67, burk: .69, krafta: .345, ankare: .59 },
       delar(D) {
@@ -87,7 +87,7 @@ VARLD.lagg('urtiden', { batar: [
       } } },
   { id: 'ur_bat4', namn: 'Trilobitbåten', pris: 700000, fart: 1.83, broms: 1.67, motor: true, styr: [-104, 0], bild: B + 'ur_bat4.webp', lang: 532, mitt: 270,
     text: 'Alla leder på plats, och två vakna ögon i fören.',
-    bygg: { farg: 0x9a6236, list: RUND, listFarg: 0xa8703e, listMalad: 1, lack: { rough: .32, coat: .9 }, sida: 'slat', monster: '#e8b45c', form: { smal: [-.02, .5], bak: [.02, .2], fram: [.02, .3] }, motor: { l: 48, b: 34, x: -216, h: 46, kapa: 0x5a321a, metall: 0, lyft: -4 },
+    bygg: { farg: 0x9a6236, list: RUND, listFarg: 0xa8703e, listMalad: 1, lack: { rough: .32, coat: .9 }, sida: 'slat', monster: '#e8b45c', form: { smal: [-.02, .5], bak: [.02, .2], fram: [.02, .3] }, motor: { l: 48, b: 34, x: -213, h: 46, kapa: 0x5a321a, metall: 0, lyft: -4 },
       malning(x, W, H) { x.fillStyle = '#935c32'; x.fillRect(0, 0, W, H); for (let i = 0; i < 15; i++) { const u = i / 15 * W * .72, g = x.createLinearGradient(u, 0, u + W * .048, 0); g.addColorStop(0, '#5a3218'); g.addColorStop(.2, '#c98a50'); g.addColorStop(.75, '#a06a3a'); g.addColorStop(1, '#5a3218'); x.fillStyle = g; x.fillRect(u, 0, W * .048 + 1, H); } x.fillStyle = '#d8a060'; x.fillRect(0, H * .86, W, H * .05); },
       plats: { trofe: [[1.44, 0, .5], [-1.54, .36, .3], [-1.54, -.36, .2]], fyr: [-1.72, .0], fika: [.34, -.34], hav: [.38, .34, 0, .15], livboj: .72, flagga: .955, mas: .36, blommor: .67, burk: .69, krafta: .34, ankare: .59 },
       delar(D) {

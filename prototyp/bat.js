@@ -471,6 +471,7 @@ function kasta() {
   fiske.gast = null;
   fiske.kast = { plats: fiske.plats && fiske.plats.boss ? 'boss' : fiske.plats && fiske.plats.tur > 1 ? fiske.plats.ring ? fiske.plats.niva : 'event' : fiske.plats && fiske.plats.kust ? fiske.plats.kust.sort : '', vantade: 0, tryckte: 0, regn: !!window.Regnbonus && window.Regnbonus.regnar() };      // till dagboken, och regn = det regnade när man kastade (regnbonus.js)
   byt('siktar', .7);
+  if (window.Autofiske) window.Autofiske.kastade();      // under eventet fortsätter det av sig självt (autofiske.js)
 }
 function hugg() {               // spelaren trycker när det nappar
   if (fiske.fas === 'boss') { window.Boss.tryck(); return true; }   // i kampen mot en boss drar man när den är trött (boss.js)

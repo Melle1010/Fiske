@@ -14,7 +14,7 @@ const p0 = S().profil;
 if (!/^[a-z0-9]{20}$/.test(p0.id || '')) { p0.id = Array.from(crypto.getRandomValues(new Uint8Array(20)), x => (x % 36).toString(36)).join(''); SPEL.spara(); }
 
 // ---------------- rapporten ----------------
-const KAN = 18;                      // vilka gåvor den här versionen förstår (NYARE i server/src/register.js). Servern väntar med de andra.
+const KAN = 19;                      // vilka gåvor den här versionen förstår (NYARE i server/src/register.js). Servern väntar med de andra.
 const undan = window.SPARNING.undanlagt(), fore = undan ? [undan.t, undan.level] : null;      // spelet som las undan när spelaren började om från noll. Byts bara när spelet laddas om
 const fangster = [];                 // de senaste sedan spelet startade
 const kort = f => [f.sp, f.storlek, f.look, f.orig, Math.round(f.kg * 1000) / 1000, Math.round(f.pris)];

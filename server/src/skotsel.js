@@ -49,7 +49,7 @@ import { rentNamn, RESERV } from './namn.js';
 import { bottstil } from './bottstil.js';
 import { NORDEN, VARLDAR, ALLA, finns, gavansVarld } from './varldar.js';
 import { bottlista, levelVid, timVid, xpFor, xpVid, oppnaVid, Bottar, INNE, PASSTID, DYGN, LEVEL_MAX } from './bottar.js';
-import { gava, event, bossdel, EVENT, MAX_GAVOR } from './register.js';
+import { gava, event, bossdel, EVENT, ENSKILDA, MAX_GAVOR } from './register.js';
 import { framme, kommande } from './bossar.js';
 import { platserNu, narmasteStrand, tackta } from './platser.js';
 import { kusterNu, kustmitt, narmasteKust, kustnamn } from './kuster.js';
@@ -232,6 +232,7 @@ function gor(v, k, nu) {
     }
     case 'nyttevent': {
       krav(typeof k.id === 'string' && /^e[a-z0-9]{6,14}$/.test(k.id), 'Fel id.'); krav(Array.isArray(k.event) && k.event.length && k.event.length <= 30, 'Kryssa i minst ett event.');
+      krav(!k.event.some(x => x && ENSKILDA.includes(x.event)), 'Autofiske går bara att ge till valda spelare. Öppna spelaren och tryck på Ge.');
       if (val.event.some(e => e.id.startsWith(k.id))) return null;
       const nya = k.event.map((x, i) => { const vidare = x && x.minuter === null, e = event(vidare ? { ...x, minuter: 1 } : x, krav), start = Math.max(e.start || 0, nu); krav(!e.start || e.start + e.minuter * 60e3 > nu, 'Den tiden har redan varit.'); return { id: k.id + 'x' + i, typ: e.typ, procent: e.procent, visa: e.visa, ...bossdel(e), ...(e.varld && { varld: e.varld }), start: e.start || start, slut: vidare ? null : (e.start || start) + e.minuter * 60e3, vidare }; });
       val.event = [...pagar(), ...nya.map(({ vidare, ...e }) => e)]; krav(val.event.length <= MAX_EVENT, `Det går att ha högst ${MAX_EVENT} event samtidigt.`);

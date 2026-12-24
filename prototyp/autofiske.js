@@ -47,7 +47,7 @@ sluta.addEventListener('click', e => { e.preventDefault(); sluta.blur(); stoppa(
 // ---------- vad som går att trycka på just nu ----------
 // ett kort: knappen, och hur länge kortet ska få synas. null = kortet är inte klart än, eller går vidare av sig självt
 const KORT = [
-  ['[data-a=behall]', k => { const v = k.querySelector('.vtal'); return v && v.getAttribute('aria-label') === window.SPEL.kr(+v.dataset.varde) ? 1500 + 300 * (+(/ n(\d)/.exec(k.querySelector('.fangst').className) || [0, 0])[1]) : 0; }],      // först när hela priset är uppräknat. En fin fisk får synas längre
+  ['[data-a=behall]', k => { const v = k.querySelector('.vtal'); return v && !k.querySelector('.vk-last') && v.getAttribute('aria-label') === window.SPEL.kr(+v.dataset.varde) ? 1500 + 300 * (+(/ n(\d)/.exec(k.querySelector('.fangst').className) || [0, 0])[1]) : 0; }],      // först när hela priset är uppräknat och knapparna har kommit fram. En fin fisk får synas längre
   ['.haj-ok', () => 3500],
   ['.saml-fest.fram .knapp', () => 6000],          // en sjö är klar (samlingar.js)
 ];

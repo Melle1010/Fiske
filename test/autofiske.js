@@ -47,7 +47,7 @@ const fel = [], SPAR = { pengar: 500, hand: 1, hink: [], idx: { gadda: { antal: 
     async sluta() {      // knappen: medan flötet ligger i, och medan ett kort är uppe
       const s = await oppna(); await s.evaluate(() => { Fiske.vantetid = () => 1e6; tryck(); }); await till(s, () => fas() === 'vantar'); await s.waitForTimeout(600); await s.click('.auto-sluta'); await till(s, () => ['sitter', 'ror'].includes(fas())); await s.waitForTimeout(2500);
       assert(await s.evaluate(() => !Autofiske.pa && ['sitter', 'ror'].includes(fas()) && logg().at(-1)[3] === 'knapp'), 'stannar');
-      await s.evaluate(() => { Fiske.vantetid = () => .4; tryck(); }); await till(s, () => document.querySelector('.auto-ljus')); await s.click('.auto-sluta'); await s.waitForTimeout(3500);
+      await s.evaluate(() => { Fiske.vantetid = () => .4; tryck(); }); await till(s, () => document.querySelector('.auto-ljus')); assert(await s.evaluate(() => !document.querySelector('.vk-last')), 'Behåll har kommit fram innan den börjar fyllas med ljus'); await s.click('.auto-sluta'); await s.waitForTimeout(3500);
       assert(await s.evaluate(() => !!kortet() && !Autofiske.pa && !document.querySelector('.auto-ljus') && !SPEL.S.hink.length), 'kortet väntar på spelaren'); await s.evaluate(() => kortet().querySelector('[data-a=behall]').click()); await till(s, () => !kortet()); assert.strictEqual(await s.evaluate(() => SPEL.S.hink.length), 1); await slut(s);
     },
     async salj() {      // spelaren får välja själv medan det pågår, och sedan fortsätter det

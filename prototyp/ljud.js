@@ -399,6 +399,12 @@
       if (del === 'landar' && i > 1) { tonP(0, 150 - i * 12, 44, .3 + i * .06, 'sine', .1 + i * .05, .003); if (i > 2) [1047, 1319, 1568, 2093].slice(0, i).forEach((f, j) => { not(.04 + j * .05, f, 1, .07); metall(.05 + j * .05, f * 2, .02, .8, [1, 2.0, 2.76]); }); }
       if (del === 'landar') { klick(0, 1500, .1); tonP(0, 240, 120, .1, 'triangle', .16, .002); not(0, 1047, .5, .1); not(.05, 1319, .7, .09); metall(.03, 2637, .045, .9, [1, 2.0, 2.76, 5.4]); }
     }),
+    // Behåll (0) och Sälj (1) faller ner på fångstkortet (valknappar.js): en liten träskylt som slår till, vatten eller mynt, och en ton uppåt
+    skylt: kor(i => {
+      klick(0, 900 + i * 260, .1); tonP(0, 300 + i * 60, 150, .09, 'triangle', .15, .002);
+      if (i) metall(.02, 2500, .035, .3); else { bubbla(.03, 620, .05); bubbla(.09, 900, .035); }
+      not(.01, i ? 1047 : 784, .35, .07);
+    }),
     // fyrverkeri: visslande raket och en smäll med gnistor
     fyrverkeri: kor(() => {
       tonP(0, 900, 2400, 0.45, 'sine', 0.025, 0.05);

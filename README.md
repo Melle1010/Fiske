@@ -17,7 +17,7 @@ Designen är inte spikad än. Just nu finns en prototyp för att prova fiskarna,
 | `byte/` | Fiskhandlaren: programmen som bygger honom och ståndet i 3D och tar bilderna till spelet, samt film och skärmbilder. Se "Fiskhandlaren". |
 | `fiskdesign/` | De allra första fiskdesignerna. |
 | `live/` | Skärmbilder på hur liveeventen ser ut. |
-| `prishopp/` | Rörliga bilder på hur priset hoppar uppåt, hur vikten räknas upp på fångstkortet och hur ett tryck snabbar på det. |
+| `prishopp/` | Rörliga bilder på hur priset hoppar uppåt, hur vikten räknas upp på fångstkortet, hur ett tryck snabbar på det och hur Behåll och Sälj kommer fram efteråt. |
 | `boss/` | Film och skärmbilder på bossarna. |
 | `droppar/` | Film och bild på vattendropparna när fisken dras upp, före och efter. |
 | `haj/` | Film och skärmbilder på vita hajen, tagna innan den dyraste fisken blev skyddad. |
@@ -107,7 +107,7 @@ Har man fångat alla arter som finns i en sjö får man sjöns pokal, och varje 
     | från 100 % (värd dubbelt) | pärlemor, regnbågens ljusa färger flyter genom hela lappen | strålar, bakgrunden mörknar, konfetti | en fisk på 500 |
 
     Går ett av hoppen över gränsen, till exempel från 49 till 50 %, byter lappen utseende mitt i hoppet. I slutet av Korallhavet, med nästan alla pokaler, är guld och pärlemor vanliga.
-  - En ny bonus ska använda `Regnbonus.lapp()` och läggas till i `priserna()` i `summabonus.js`. Trycker man på Behåll eller Sälj innan de har slagits ihop visas totalen direkt, och hela värdet betalas alltid.
+  - En ny bonus ska använda `Regnbonus.lapp()` och läggas till i `priserna()` i `summabonus.js`. Trycker man på skärmen innan de har slagits ihop visas totalen direkt, och hela värdet betalas alltid.
   - Test: `node test/summabonus.js`. Speltiden utan det extra: `IHOP=0 node balans/simulera.js 24` (ingen märkbar skillnad, 23,0 timmar både med och utan).
 
   ![Lapparna lyfter, blir en enda på 44 %, hoppar till 47 % och lyfter priset](summabonus/en-procent.jpg)
@@ -123,9 +123,17 @@ Priset på fångstkortet räknas upp i hopp, och varje hopp är större än det 
 - Siffrorna rullar som i en pengaräknare upp till varje stopp (`rakneverk()`). Hjulen stannar från vänster till höger. Talet som visas just nu står i `data-varde` på siffran, för kod som vill följa med.
 - Pausen efter varje hopp är 62 % av den förra, så det går fortare och fortare. Hur stora hoppen är ställs in i `HOPP`.
 - Stoppen varierar lite från gång till gång. De räknas ut från slutpriset, så de avslöjar inget om hur mycket varje egenskap är värd.
-- Behåll och Sälj går att trycka på hela tiden. Fisken sparas eller betalas i samma ögonblick med hela sitt pris (`f.pris`), aldrig med talet som står på kortet just då. Räknas priset fortfarande upp rusar det till hela summan och står stilla drygt en halv sekund innan kortet försvinner, så att man ser vad man fick.
+- Behåll och Sälj syns först när hela priset är framme, se nedan. Fisken sparas eller betalas i samma ögonblick som man trycker, alltid med hela sitt pris (`f.pris`) och aldrig med talet som står på kortet. Skulle en knapp ändå tryckas medan priset räknas upp rusar det till hela summan och står stilla drygt en halv sekund innan kortet försvinner.
 - Vikten bredvid räknas upp samtidigt med samma hjul (`raknaVikt()`), men rakt från noll till hela vikten, utan hopp och utan eget ljud. Den är alltid klar senast när priset är det, och rusar till hela vikten om man trycker på en knapp.
-- Trycker man någon annanstans på skärmen spelas resten fem gånger så fort (`prototyp/kortklocka.js`): hoppen, vikten och alla bonusar syns fortfarande, och kortet ligger kvar så att man kan välja Behåll eller Sälj när man har sett vad fisken är värd. När hela priset är framme är farten vanlig igen, och nästa kort börjar i vanlig fart. Det gäller först när kortet har landat, så trycket som drog upp fisken snabbar inte på något. En ny bonus behöver raden `const { performance, setTimeout, clearTimeout } = window.KORTKLOCKA || window;` först i sin fil för att följa med. Test: `node test/snabbspola.js`.
+- Trycker man på skärmen medan det räknas spelas resten fem gånger så fort (`prototyp/kortklocka.js`): hoppen, vikten och alla bonusar syns fortfarande, och kortet ligger kvar så att man kan välja Behåll eller Sälj när man har sett vad fisken är värd. När hela priset är framme är farten vanlig igen, och nästa kort börjar i vanlig fart. Det gäller först när kortet har landat, så trycket som drog upp fisken snabbar inte på något. En ny bonus behöver raden `const { performance, setTimeout, clearTimeout } = window.KORTKLOCKA || window;` först i sin fil för att följa med. Test: `node test/snabbspola.js`.
+- **Knapparna kommer fram när värdet är klart** (`prototyp/valknappar.js`, Melvin 2026-12-24). Behåll och Sälj är två skyltar som sitter fast under rutorna Vikt och Värd: de fälls ner efter varandra, gungar till och får ett ljus svept över sig, med lite vatten från Behåll och några mynt från Sälj. `raknaPris()` säger till med `vidFramme()` när hela priset syns, och en kvarts sekund senare faller de (`VILA`). Skulle något gå fel med en bonus kommer de fram ändå (`SENAST`).
+  - De har sin plats på kortet hela tiden, så kortet ändrar aldrig storlek.
+  - Den som trycker fort för att snabba på ska inte råka sälja fisken. Knapparna tar därför emot tryck först när de har fallit ner (`TRYGG`), och trycker man om och om igen väntar de på en paus på drygt en kvarts sekund (`LUGN`), men högst två sekunder (`LANGST`).
+  - Så länge väntar man på dem, räknat från att kortet har landat: knappt en sekund för en fisk värd 46 kr, drygt 2 sekunder för 340 kr, knappt 3 för 2 300 kr, 4,5 med regnets bonus, 9 med regn och två pokaler och drygt 16 med alla fem bonusarna. Trycker man direkt tar det 0,4 till 0,8 sekunder utan bonusar, drygt en i regn, drygt 2 med regn och två pokaler och drygt 4 med alla fem.
+  - Test: `node test/valknappar.js`. Den som filmar eller provar kortet: `.vk-gomd` på `.knappar` betyder att de inte syns, `.vk-last` att de inte går att trycka på än.
+
+  ![Priset räknas upp utan knappar, landar, och sedan fälls Behåll och Sälj ner](prishopp/knapparna.jpg)
+
 - `node test/prishopp.js` trycker på båda knapparna vid olika tidpunkter och kontrollerar priset och vikten (behöver Playwright).
 
 ## Fiskhandlaren

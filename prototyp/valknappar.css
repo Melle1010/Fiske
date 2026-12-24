@@ -1,0 +1,9 @@
+/* BEHÅLL OCH SÄLJ (valknappar.js): göms tills värdet på fångstkortet är klart och fälls sedan ner som två skyltar. De har sin plats hela tiden, så att kortet inte hoppar */
+.vk-gomd .knapp{visibility:hidden}
+.vk-last .knapp{pointer-events:none}
+.vk-faller{transform-origin:50% 0;will-change:transform}
+.vk-ljus,.vk-svep,.vk-skugga{position:absolute;inset:0;pointer-events:none;opacity:0;background:#fff}
+.vk-skugga{background:#04101f}
+.vk-svep{opacity:1;transform:translateX(-100%);background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.75) 50%,transparent 70%)}
+/* kortet är ett rum i 3D (fx.css). Utan en egen nivå räknas en knapp som gungar bakåt som bakom kortet, och då missar trycken den */
+.fangst .knappar{isolation:isolate}

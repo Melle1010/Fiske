@@ -1228,7 +1228,7 @@ function likadanFisk([sp, storlek, look, orig, kg, pris], boss, niva) {
 // fiskarnas bakgrunder hämtas innan de behövs: hela världens en stund efter starten, och den som är på väg upp direkt (bat.js)
 const hamtaBakgrund = f => window.Fiskbakgrund.hamta([SP[f.sp].saga ? 'saga' : klassAv(UR, f.orig), klassAv(ST, f.storlek)]);
 addEventListener('load', () => setTimeout(() => window.Fiskbakgrund.alla([...URSPRUNG.map(x => klassAv(UR, x.id)), ...STORLEK.map(x => klassAv(ST, x.id)), 'saga']), 7000));
-window.SPEL = { get S() { return S; }, spara, geFisk, likadanFisk, saljEffekt, tappaEffekt, fiskbild, hamtaBakgrund, fiskFil, fiskNamn, chips, postKlass, kortRam, lookKlass: id => klassAv(UT, id), lookStil: id => (UT[id] || {}).stil, ritaPengar, ritaHink, ritaAllt, visaArt, toast, kr, vikt, esc, SP, LJ, burst, get sprakar() { return loopar; }, centrum, passa };
+window.SPEL = { get S() { return S; }, spara, geFisk, likadanFisk, saljEffekt, tappaEffekt, fiskbild, hamtaBakgrund, fiskFil, fiskNamn, chips, postKlass, kortRam, lookKlass: id => klassAv(UT, id), lookStil: id => (UT[id] || {}).stil, ritaPengar, ritaHink, ritaAllt, visaArt, toast, kr, vikt, esc, SP, LJ, burst, skaka, get sprakar() { return loopar; }, centrum, passa };
 
 ritaAllt();
 }

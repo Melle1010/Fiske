@@ -26,7 +26,7 @@ Designen är inte spikad än. Just nu finns en prototyp för att prova fiskarna,
 | `samlingar/` | Film och skärmbilder på pokalerna för hela samlingar. |
 | `pokalbonus/` | Bild och film på hur pokalerna höjer priset på fångstkortet. |
 | `artbonus/` | Bild och film på hur samlarkortet höjer priset när man fångar en ny art. |
-| `summabonus/` | Bild på hur bonusarna smälter ihop till en enda procent på fångstkortet. |
+| `summabonus/` | Bilder på hur bonusarna smälter ihop till en enda procent på fångstkortet, och de fem utseendena. |
 | `knappbyte/` | Film och bild på hur Kasta, Vänta och den gula fiskknappen går över i varandra. |
 | `pengahog/` | Film och skärmbilder på pengahögen som visar vad en fisk är värd. |
 | `balans/` | Simuleringen som räknar ut speltiden och hur ofta man får sällsynta fiskar (`simulera.js`), samt film och bilder på den nya balansen, se "Från början till slut". |
@@ -92,13 +92,27 @@ Har man fångat alla arter som finns i en sjö får man sjöns pokal, och varje 
 - Pokalerna är riktiga 3D-modeller (`prototyp/pokal3d.js`) och går att ställa var som helst i en 3D-vy med `Pokal3D.bygg()`. Fisken formas av artens vanliga bild. Bilderna i `prototyp/img/pokal/` ritas av `node prototyp/verktyg/rita_pokaler.js` (en annan värld: med världens id efter).
 - **Bonusen syns på fångstkortet** (`prototyp/pokalbonus.js`). Priset räknas först upp till vad fisken är värd utan pokalerna (`f.pokal`, sätts av `medPokaler()` i `app.js` och tas bort när kortet visas, så den sparas aldrig). Sedan ställer sig spelarens egna pokaler i en krona ovanför prisrutan och slår ner en i taget. Var och en höjer lappen bredvid ordet Värd med 5 % och lyfter priset en bit. En pokal tar drygt en halv sekund och åtta knappt två. Världspokalerna kommer sist. Bonusen är alltid minst en krona. Test: `node test/pokalbonus.js`.
 - **Flera bonusar på samma fisk** spelas efter varandra i den ordning de har lagts på priset: pokalerna, en ny art, området, Lyckopriser och regnet. Listan står i `visaFangst()` och vad en ny bonus måste kunna står ovanför `raknaPris()`. Lapparna kommer från `Regnbonus.lapp()`: när nästa kommer krymper den förra till sin ikon.
-- **En enda procent till slut** (`prototyp/summabonus.js`). Har fisken två bonusar eller fler förvandlas lapparna till en enda när den sista har landat: de lyfter ur prisrutan, ställer sig i en ring ovanför, snurrar fortare och fortare och smälter ihop till en grön lapp med totalen. Precis då hoppar den upp **en procent för varje bonus**, i bonusens färg, och sedan slår den ner bredvid ordet Värd och lyfter priset det sista. Det tar drygt två sekunder.
+- **En enda procent till slut** (`prototyp/summabonus.js`). Har fisken två bonusar eller fler förvandlas lapparna till en enda när den sista har landat: de lyfter ur prisrutan, ställer sig i en ring ovanför, snurrar fortare och fortare och smälter ihop till en lapp med totalen. Precis då hoppar den upp **en procent för varje bonus**, och det sprutar i bonusens färg. Sedan slår den ner bredvid ordet Värd och lyfter priset det sista. Det tar mellan två och en halv och tre och en halv sekunder, längre ju större procenten är.
   - Totalen är procenten på lapparna lagda på varandra, så +10 %, +9 % och +20 % blir +44 %. Tre bonusar ger tre procent till: +47 %. En procent är en procent av priset utan bonusar, minst en krona, så siffran är precis så mycket som priset har stigit. Alla pokaler räknas som en bonus. En ensam bonus ger inget extra.
   - Det läggs på av `Summabonus.ge()` när fisken är uppe, efter de andra bonusarna (`f.ihop`, tas bort när kortet visas, så det sparas aldrig). Hur mycket det är står i `PER`. En fisk från dashboarden med bestämt värde är fortfarande värd precis det.
+  - **Hoppen:** lappen flyger upp och slår i en gång för varje procent, fortare och högre för varje gång. I det sista hoppet slår den en volt. Tiderna står i `hopptid()`.
+  - **Ju större procent, desto finare lapp.** Det är hela lappen som byts ut, inte bara kanten, och den har rätt utseende från början. Gränserna, storleken och färgerna på det som sprutar står i `NIVAER` i `summabonus.js`, och materialen är `.su-n0` till `.su-n4` i `summabonus.css`.
+
+    | Total | Lappen | Mer som händer | Så ofta i Norden |
+    |---|---|---|---|
+    | under 30 % | grön och slät | gnistor | de flesta de första timmarna, sedan var sjunde |
+    | från 30 % | blått siden som skimrar | sken och glimmer | vanlig |
+    | från 50 % | lila glitter som tindrar | mer sken och glimmer | vanlig efter halva spelet |
+    | från 75 % | blankt guld med ett svepande blänk | strålar, kortet skakar till | en fisk på 150 |
+    | från 100 % (värd dubbelt) | pärlemor, regnbågens ljusa färger flyter genom hela lappen | strålar, bakgrunden mörknar, konfetti | en fisk på 500 |
+
+    Går ett av hoppen över gränsen, till exempel från 49 till 50 %, byter lappen utseende mitt i hoppet. I slutet av Korallhavet, med nästan alla pokaler, är guld och pärlemor vanliga.
   - En ny bonus ska använda `Regnbonus.lapp()` och läggas till i `priserna()` i `summabonus.js`. Trycker man på skärmen innan de har slagits ihop visas totalen direkt, och hela värdet betalas alltid.
   - Test: `node test/summabonus.js`. Speltiden utan det extra: `IHOP=0 node balans/simulera.js 24` (ingen märkbar skillnad, 23,0 timmar både med och utan).
 
   ![Lapparna lyfter, blir en enda på 44 %, hoppar till 47 % och lyfter priset](summabonus/en-procent.jpg)
+
+  ![De fem utseendena: grön under 30 %, siden från 30, glitter från 50, guld från 75 och pärlemor från 100 %](summabonus/fem-utseenden.jpg)
 - Test: `node test/samlingar.js`. Speltiden utan bonusen: `POKAL=0 node balans/simulera.js 30`.
 
 ## Priset hoppar uppåt

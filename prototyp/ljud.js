@@ -382,12 +382,21 @@
       for (let j = 0; j < 5; j++) metall(.16 + r(0, .3), r(2600, 3900), .016, .25);
     }),
     // bonusarna smälter ihop till en enda procent på fångstkortet (summabonus.js): varje lapp lyfter med en ton, ringen snurrar med ett sus som stiger,
-    // smältan är en mjuk smäll med ett öppet ackord, totalen hoppar upp en ton för varje bonus, alltid till samma sista ton, och slår ner med en klang
+    // smältan är en mjuk smäll med ett öppet ackord, totalen hoppar upp en ton för varje bonus, alltid till samma sista ton, med ett sus i volten, och slår ner med en klang
     summa: kor((del, i = 0, n = 0) => {
       if (del === 'lyfter') { const f = [523, 659, 784, 1047, 1319][i] || 1319; tonP(0, f * .75, f, .16, 'triangle', .09, .006); metall(0, f * 2, .018, .25, [1, 2.76]); }
       if (del === 'snurrar') { brusP(0, .56, { typ: 'bandpass', f1: 380, f2: 3400, q: 1.6, vol: .15, a: .3 }); tonP(0, 220, 880, .54, 'triangle', .07, .3); tonP(.04, 331, 1319, .5, 'sine', .045, .3); }
       if (del === 'smalter') { tonP(0, 170, 55, .34, 'sine', .28, .003); brusP(0, .22, { typ: 'lowpass', f1: 2400, f2: 260, q: .7, vol: .16, a: .002 }); [523, 784, 1047, 1568].forEach((f, j) => { not(.01 + j * .035, f, .9, .07); metall(.02 + j * .035, f * 2, .018, .7, [1, 2.0, 2.76]); }); }
       if (del === 'hoppar') { const f = [659, 784, 880, 1047, 1319][Math.max(0, 5 - n + i)] || 1319, sista = i === n - 1; klick(0, 1400 + i * 250, .09); not(0, f, sista ? .7 : .2, sista ? .13 : .1); metall(0, f * 2, .04, sista ? .8 : .25, [1, 2.0, 2.76]); if (sista) { not(.03, f * 1.26, .7, .07); not(.06, f * 1.5, .8, .07); } }
+      if (del === 'volt') brusP(0, .3, { typ: 'bandpass', f1: 500, f2: 2600, q: 1.3, vol: .13, a: .12 });
+      // lappens utseende, nivå i (summabonus.js): ju finare desto högre ton. Siden och glitter tindrar, guld får en kvint och pärlemorn ett helt ackord med ett svep
+      if (del === 'niva') {
+        const f = [0, 587, 740, 988, 1319][i] || 1319; tonP(0, f * .5, f, .12, 'triangle', .13, .004); not(.02, f, .35 + i * .12, .1); metall(.02, f * 2, .03, .3 + i * .15, [1, 2.0, 2.76]);
+        if (i < 3) for (let j = 0; j < 3 * i; j++) metall(.05 + j * .06, 2600 + r(0, 1500), .014, .22);
+        if (i > 2) { not(.04, f * 1.5, .7, .07); tonP(0, 110, 52, .4, 'sine', .22, .004); }
+        if (i > 3) { [1, 1.26, 1.5, 2].forEach((k, j) => not(.05 + j * .045, f * k, 1.1, .07)); brusP(0, .8, { typ: 'bandpass', f1: 700, f2: 6000, q: 1.2, vol: .12, a: .25 }); }
+      }
+      if (del === 'landar' && i > 1) { tonP(0, 150 - i * 12, 44, .3 + i * .06, 'sine', .1 + i * .05, .003); if (i > 2) [1047, 1319, 1568, 2093].slice(0, i).forEach((f, j) => { not(.04 + j * .05, f, 1, .07); metall(.05 + j * .05, f * 2, .02, .8, [1, 2.0, 2.76]); }); }
       if (del === 'landar') { klick(0, 1500, .1); tonP(0, 240, 120, .1, 'triangle', .16, .002); not(0, 1047, .5, .1); not(.05, 1319, .7, .09); metall(.03, 2637, .045, .9, [1, 2.0, 2.76, 5.4]); }
     }),
     // Behåll (0) och Sälj (1) faller ner på fångstkortet (valknappar.js): en liten träskylt som slår till, vatten eller mynt, och en ton uppåt

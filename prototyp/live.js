@@ -44,6 +44,8 @@ const TYPER = {
     text: p => p >= 100 ? `Du får alltid minst ${['två', 'tre', 'fyra'][Math.floor(p / 100) - 1]} fiskar på varje kast.` : 'Ibland får du en fisk till på samma kast.', bild: fisk(38, 18, .8) + fisk(46, 42, .8) + fisk(34, 65, .8) },
   guldrush: { namn: 'Guldrush', klass: 'guld', ger: 'guldrush', utan: true, ...FISKA, marke: () => 'Mer guld',         // guld- och diamantplatser i alla sjöar på en gång (platser.js)
     text: () => 'Nu finns det guldplatser längs stränderna i alla sjöar. Leta upp en och fiska där.', bild: glans(36, 40, 26) + glans(63, 18, 12) + glans(62, 62, 10) },
+  autofiske: { namn: 'Autofiske', klass: 'sjo', ger: 'autofiske', utan: true, ...FISKA, marke: () => 'Fiskar själv',         // (autofiske.js). Ges till en spelare i taget i dashboarden, kommer aldrig av sig själv och går inte att starta för alla
+    text: () => 'Tryck på Kasta en gång, så fortsätter det av sig självt. Alla fiskar hamnar i hinken.', bild: fisk(40, 41, .72) + stig('M14 34 A28 28 0 0 1 64 25 M66 46 A28 28 0 0 1 16 55') + stig('M65 11 V26 H50 M15 69 V54 H30') },
   hajfri: { namn: 'Lugnt vatten', klass: 'sjo', ger: 'hajfri', utan: true, ...FISKA, marke: () => 'Ingen haj',         // (haj.js)
     text: () => 'Hajen kommer inte alls just nu.', bild: yta('M16 54 C22 30 38 14 58 12 C50 24 50 40 56 54Z') + stig('M6 66 q9 -6 17 0 t17 0 t17 0 t17 0') + '<path d="M12 12 L68 62" stroke="var(--lc)" stroke-width="13"/>' + stig('M14 10 L68 60', 6) },
   fiskpris: { namn: 'Bra betalt', klass: 'guld', ger: 'pris', ...FISKA, marke: plus,                     // fiskar som fångas under tiden, även när de säljs senare (app.js)

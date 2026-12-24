@@ -1,6 +1,8 @@
 // ---------------- liveevent ----------------
 // [id, namn, förklaring, styrka från början (saknas = eventet har ingen styrka), { tid i minuter, visa } från början om de inte är 60 och ja]. Samma event som i prototyp/live.js, test/live.js kollar det.
 const EVENT = [
+  ['Bara till valda spelare'],
+  ['autofiske', 'Autofiske', 'Spelaren trycker på Kasta en gång, och sedan fiskar spelet av sig självt och lägger allt i hinken. Skärmen måste vara tänd'],
   ['Väder'],
   ['regn', 'Regn', 'Alla fiskar är värda 20 % mer medan det regnar. Regnet syns alltid, även om eventet är dolt', undefined, { tid: 6, visa: false }],
   ['Boss'],
@@ -25,6 +27,7 @@ const EVENT = [
   ['langsamlevel', 'Mindre xp', 'Leveln går upp långsammare, men aldrig ner', 50], ['motvind', 'Långsammare båt', '', 30],
 ];
 const eventV = e => e.boss ? W[varldFor(e.boss)].namn : e.varld ? W[e.varld].namn : 'Alla';
+const ENSKILDA = ['autofiske'];      // finns inte på sidan Event, bara när man ger något till valda spelare (samma i server/src/register.js)
 const SORTER = EVENT.filter(e => e.length > 1), BORTTAGNA = { guldfiske: 'Guldvatten överallt', diamantfiske: 'Diamantvatten överallt' }, eventet = id => SORTER.find(e => e[0] === id) || (BORTTAGNA[id] ? [id, BORTTAGNA[id], ''] : [id, id, '', 0]);      // de borttagna står kvar i gamla loggar
 const eventtext = (id, procent, mer) => { const e = eventet(id); if (mer && mer.boss) return 'Boss: ' + bossen(mer.boss, mer.niva) + (mer.omrade ? `, ${namnet('omr', mer.omrade)}` : ''); return e[1] + (e[3] === undefined ? '' : ` ${tal(procent)} %`); };
 const PAKET = Object.entries({
@@ -79,6 +82,7 @@ const HAND = {
   byte: d => el('details', {}, el('summary', {}, `Bytte ${fiskar(d[1])}, värda ${kr(d[2])}, mot ${hela(d[0])}.${d[3] === 'art' ? ' Ny art.' : d[3] === 'kombo' ? ' Ny kombination.' : ''}${{ fynd: ' Ett fynd.', skatt: ' En skatt!' }[d[5]] || ''}`), 'Fiskhandlaren tog: ' + (d[4] || []).filter(Boolean).map(hela).join(' · ')),
   handlare: d => `Fiskhandlaren gick upp till ${handlaren(d[0])}`,
   saljalla: d => el('details', {}, el('summary', {}, `Sålde allt i hinken: ${fiskar(d[0])} för ${kr(d[1])}`), (d[2] || []).filter(Boolean).map(hela).join(' · ') + (d[0] > (d[2] || []).length ? ' och fler' : '')),
+  auto: d => d[0] ? 'Autofisket började' : `Autofisket slutade efter ${sekunder(d[1])}, ${fiskar(d[2])}. ${{ knapp: 'Spelaren tryckte på Sluta autofiska', tid: 'Eventet var slut', full: 'Hinken var full', akte: 'Båten åkte iväg', annan: 'Spelet öppnades på en annan enhet' }[d[3]] || ''}`,
   miss: () => 'Hann inte trycka, fisken slapp', avbrot: d => d[0] === 'akte' ? 'Åkte iväg mitt i kastet' : 'Slutade fiska innan det nappade', platsslut: (d, v) => `Fiskade upp ${d[0] === 'guld' ? 'guldplatsen' : d[0] === 'diamant' ? 'diamantplatsen' : 'kustområdet ' + kusten(d[0], v)}`,
   haj: d => `${HAJ[d[0]] || 'Haj'} ${d[1] ? 'åt ' + hela(d[1]) + ', ur akvariet' : d[3] > 0 ? 'tog ' + kr(d[3]) : d[0] === 'guld' ? 'bet, men tog inga pengar' : 'bet, men tog ingen fisk'}${d[2] ? ' (utlagd härifrån)' : ''}`,
   tillakv: d => `Flyttade ${fisken(d[0])} till akvariet`, franakv: d => `Flyttade ${fisken(d[0])} från akvariet till hinken`, fullt: d => `Ville flytta ${d[0] ? fisken(d[0]) : 'en fisk'} till akvariet, men det var fullt`, hamta: d => `Hämtade ${kr(d[0])} från akvariet`, akvborta: d => `Akvariet tjänade ${kr(d[0])} medan spelet var stängt i ${sekunder(d[1])}`, akvhelt: d => `Hade akvariet i helskärm i ${sekunder(d[0])}`,
@@ -94,7 +98,7 @@ const HAND = {
 const radV = r => W[r[9]] ? r[9] : 'norden', handtext = r => { try { return HAND[r[2]] ? HAND[r[2]](r[3], radV(r)) : r[2]; } catch (e) { return r[2]; } };
 // [id, namn, sorterna, från början avstängd]
 const GRUPPER = [['fangst', 'Fångster', ['fangst', 'behall', 'fick', 'platsslut']], ['miss', 'Missade napp', ['miss', 'avbrot']], ['haj', 'Hajar', ['haj']], ['salt', 'Sålt', ['salj', 'saljalla']], ['byte', 'Byten', ['byte', 'handlare']], ['kop', 'Köp', ['kop', 'kort']], ['akv', 'Akvariet', ['tillakv', 'franakv', 'fullt', 'hamta', 'akvborta']],
-  ['boss', 'Bosskamper', ['bosskamp', 'bossavbrot']], ['level', 'Level', ['level']], ['pokal', 'Pokaler', ['pokal']], ['stil', 'Båtens utseende', ['utseende', 'batsak']], ['omr', 'Områden', ['omrade']], ['varld', 'Världar', ['varld', 'biljett', 'varldspokal']], ['tid', 'Kom och gick', ['in', 'ut', 'start', 'borta', 'tillbaka', 'laddarom', 'namn', 'grafik']], ['konto', 'Inloggningar', ['konto']], ['event', 'Event', ['event']], ['gava', 'Gåvor', ['gava']], ['fel', 'Fel', ['fel', 'lucka']], ['admin', 'Gjort här', ['admin']], ['flik', 'Flikar', ['flik', 'akvhelt', 'lager'], true], ['bott', 'Bottar', ['bottvakna', 'bottsomna', 'bottin', 'bottut', 'bottlevel', 'bottbat'], true]];
+  ['boss', 'Bosskamper', ['bosskamp', 'bossavbrot']], ['level', 'Level', ['level']], ['pokal', 'Pokaler', ['pokal']], ['stil', 'Båtens utseende', ['utseende', 'batsak']], ['omr', 'Områden', ['omrade']], ['varld', 'Världar', ['varld', 'biljett', 'varldspokal']], ['tid', 'Kom och gick', ['in', 'ut', 'start', 'borta', 'tillbaka', 'laddarom', 'namn', 'grafik']], ['konto', 'Inloggningar', ['konto']], ['event', 'Event', ['event', 'auto']], ['gava', 'Gåvor', ['gava']], ['fel', 'Fel', ['fel', 'lucka']], ['admin', 'Gjort här', ['admin']], ['flik', 'Flikar', ['flik', 'akvhelt', 'lager'], true], ['bott', 'Bottar', ['bottvakna', 'bottsomna', 'bottin', 'bottut', 'bottlevel', 'bottbat'], true]];
 const VIKTIGT = ['haj', 'kop', 'boss', 'level', 'pokal', 'varld', 'gava', 'fel', 'admin'], loggvalen = {}, tillbakagivna = new Set();
 let aktivLogg = null, lagerval = null;       // loggen på sidan som visas, och tiden som hinken och akvariet visas för: { nr, t, svar }
 const aterfisk = (nr, f, till) => ({ gor: 'ge', nr: [nr], id: slumpid('g'), gava: { typ: 'ater', fisk: f.slice(0, 6), till, ...(f[7] && { boss: f[7], ...(f[8] && { niva: f[8] }) }) } });      // en fisk hör till sin egen värld, så den hamnar rätt av sig själv

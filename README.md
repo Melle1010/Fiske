@@ -293,9 +293,20 @@ Ett liveevent gäller för alla spelare under en bestämd tid, t.ex. båtrea, ex
 - Eventet börjar och slutar av sig självt. Gamla rader gör ingen skada, men kan tas bort.
 - `node test/live.js` kontrollerar schemat och körs innan spelet läggs ut, så ett skrivfel stoppas i stället för att eventet tyst uteblir.
 - `"visa": false` på en rad gör att eventet gäller utan att något syns i spelet. Sorterna utan styrka (`boss`, `regn`, `guldrush`, `hajfri`) skrivs utan `procent`.
-- Det finns 42 sorter, till exempel fler fiskar per kast, mer betalt för fisken, snabbare napp, mer level och rea på en eller alla saker. Alla står i `TYPER` i `prototyp/live.js` med högsta tillåtna styrka. En ny sort ska också in i `EVENT` i `server/src/register.js` och `dashboard/sida/ord.js`; `test/live.js` kontrollerar att de är lika.
+- Det finns 43 sorter, till exempel fler fiskar per kast, mer betalt för fisken, snabbare napp, mer level och rea på en eller alla saker. Alla står i `TYPER` i `prototyp/live.js` med högsta tillåtna styrka. En ny sort ska också in i `EVENT` i `server/src/register.js` och `dashboard/sida/ord.js`; `test/live.js` kontrollerar att de är lika.
 - Event kan också startas från dashboarden (`dashboard/LASMIG.md`), för alla eller för en enda spelare, utan att något läggs ut. Då säger servern till de spel som är öppna direkt.
 - De negativa eventen är motsatser till de vanliga: mindre tur, långsammare napp, fler hajar, dyrare butik, långsammare båt. De startas på samma sätt men kommer aldrig av sig själva, gäller bara en tid och tar aldrig bort något som spelaren har. Event för alla sparas inte i spelarnas sparade spel.
+
+### Autofiske
+
+Autofiske går bara att ge till valda spelare från dashboarden (`ENSKILDA` i `server/src/register.js`). Det kommer aldrig av sig självt, går inte att starta för alla och finns inte på sidan Event.
+
+- Spelaren trycker på Kasta en gång, och sedan fiskar spelet av sig självt tills eventet är slut eller någon trycker på **Sluta autofiska** överst. Bredvid står hur många fiskar det har blivit.
+- `prototyp/autofiske.js` trycker på samma knappar som spelaren, så kast, napp, kamp och kort är som vanligt. Allt behålls och inget säljs. Knappen på kortet fylls med ljus innan den trycks, och spelaren får trycka själv när som helst, även på Sälj.
+- Inget kort stoppar det: ny art, haj, sagofisk, boss och en klar sjö går vidare av sig själva. De slumpade hajarna håller sig borta under tiden, men en haj från dashboarden kommer.
+- Skärmen hålls tänd. Släcks den ändå, eller byter man app, står spelet still och fortsätter när man kommer tillbaka.
+- Med 4 000 fiskar i hinken slutar det (`FULLT`), så att det sparade spelet ryms på servern.
+- Loggen skriver när det började och slutade, hur många fiskar det blev och varför det slutade (`auto`). Prova utan dashboarden i konsolen: `Autofiske.prova(10)`. Test: `node test/autofiske.js`.
 
 ### Sagofiske
 

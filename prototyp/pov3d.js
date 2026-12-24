@@ -1196,11 +1196,12 @@ function uppdatera(t, dt) {
   POV.tacker = lage === 'dyk' || lage === 'inne';
   cv.style.opacity = alfa;
   cv.style.visibility = alfa > 0 ? 'visible' : 'hidden';
-  const slutaTxt = lage !== 'inne' || kort ? '' : fas === 'vantar' || fas === 'napp' || (fas === 'boss' && window.Boss.strid.lage !== 'slut') ? 'Sluta fiska' : fas === 'sitter' && vill ? 'Tillbaka' : '';
+  const auto = !!window.Autofiske && window.Autofiske.pa;      // då finns knappen Sluta autofiska i stället, och flikarna är borta även mellan kasten (autofiske.js)
+  const slutaTxt = lage !== 'inne' || kort || auto ? '' : fas === 'vantar' || fas === 'napp' || (fas === 'boss' && window.Boss.strid.lage !== 'slut') ? 'Sluta fiska' : fas === 'sitter' && vill ? 'Tillbaka' : '';
   if (slutaTxt && sluta.textContent !== slutaTxt) sluta.textContent = slutaTxt;   // texten står kvar medan knappen tonas bort
   sluta.classList.toggle('syns', !!slutaTxt);
   // medan man fiskar glider flikarna och pengarna undan (bat.css), så att man ser vattnet. De är tillbaka när fångstkortet kommer. Hajen kan ta pengar, så då syns de
-  fritt(vill && !kort && fas !== 'sitter', fas === 'haj');
+  fritt(vill && !kort && (fas !== 'sitter' || auto), fas === 'haj');
   if (alfa <= 0 || !stod || !fotoMitt) return false;
   // gubben vrider sig mjukt om nästa kast går åt andra hållet
   const km = Math.min(1, dt * 2.5);
@@ -1421,5 +1422,5 @@ function skeppPa(x, y) {
   return nara ? nara.q : null;
 }
 // tryck på skärmen i 3D-vyn: under väntan efter fångstkortet går man ur 3D-vyn direkt, precis som med Tillbaka. Trycker man på skeppet kommer dess kort upp (resa.js)
-POV.tryck = (x, y) => { const b = B(); if (!b || b.fiske.fas !== 'sitter' || b.kortOppet || !b.avbrytVanta) return; const q = skeppPa(x, y); b.avbrytVanta(); if (q && window.RESA.valj) window.RESA.valj(q); };
+POV.tryck = (x, y) => { const b = B(); if (!b || b.fiske.fas !== 'sitter' || b.kortOppet || !b.avbrytVanta || window.Autofiske && window.Autofiske.pa) return; const q = skeppPa(x, y); b.avbrytVanta(); if (q && window.RESA.valj) window.RESA.valj(q); };
 }

@@ -89,6 +89,7 @@ html:has(#vy-akvarium.aktiv) .top{position:relative;z-index:1}
 #akvVila .akv-glas{transform-origin:0 0;will-change:transform,opacity}
 #akvVila .akv-lampa{margin:0;will-change:transform}
 html.akv-ute .akv-hela>*{visibility:hidden}
+html.akv-hel #akvLista{visibility:hidden}
 .top,.akv-rad{transition:opacity .35s}
 html.akv-vila .top,html.akv-vila .flikar,html.akv-lanad .akv-rad,html.akv-lanad #akvSim{opacity:0}
 html.akv-ute .akv-hamta:not(:disabled){animation:none}

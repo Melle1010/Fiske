@@ -92,9 +92,20 @@ Har man fångat alla arter som finns i en sjö får man sjöns pokal, och varje 
 - Pokalerna är riktiga 3D-modeller (`prototyp/pokal3d.js`) och går att ställa var som helst i en 3D-vy med `Pokal3D.bygg()`. Fisken formas av artens vanliga bild. Bilderna i `prototyp/img/pokal/` ritas av `node prototyp/verktyg/rita_pokaler.js` (en annan värld: med världens id efter).
 - **Bonusen syns på fångstkortet** (`prototyp/pokalbonus.js`). Priset räknas först upp till vad fisken är värd utan pokalerna (`f.pokal`, sätts av `medPokaler()` i `app.js` och tas bort när kortet visas, så den sparas aldrig). Sedan ställer sig spelarens egna pokaler i en krona ovanför prisrutan och slår ner en i taget. Var och en höjer lappen bredvid ordet Värd med 5 % och lyfter priset en bit. En pokal tar drygt en halv sekund och åtta knappt två. Världspokalerna kommer sist. Bonusen är alltid minst en krona. Test: `node test/pokalbonus.js`.
 - **Flera bonusar på samma fisk** spelas efter varandra i den ordning de har lagts på priset: pokalerna, en ny art, området, Lyckopriser och regnet. Listan står i `visaFangst()` och vad en ny bonus måste kunna står ovanför `raknaPris()`. Lapparna kommer från `Regnbonus.lapp()`: när nästa kommer krymper den förra till sin ikon.
-- **En enda procent till slut** (`prototyp/summabonus.js`). Har fisken två bonusar eller fler förvandlas lapparna till en enda när den sista har landat: de lyfter ur prisrutan, ställer sig i en ring ovanför, snurrar fortare och fortare och smälter ihop till en grön lapp med totalen. Precis då hoppar den upp **en procent för varje bonus**, i bonusens färg, och sedan slår den ner bredvid ordet Värd och lyfter priset det sista. Det tar drygt två sekunder.
+- **En enda procent till slut** (`prototyp/summabonus.js`). Har fisken två bonusar eller fler förvandlas lapparna till en enda när den sista har landat: de lyfter ur prisrutan, ställer sig i en ring ovanför, snurrar fortare och fortare och smälter ihop till en lapp med totalen. Precis då hoppar den upp **en procent för varje bonus**, i bonusens färg, och sedan slår den ner bredvid ordet Värd och lyfter priset det sista. Det tar mellan två och drygt tre sekunder, längre ju större procenten är.
   - Totalen är procenten på lapparna lagda på varandra, så +10 %, +9 % och +20 % blir +44 %. Tre bonusar ger tre procent till: +47 %. En procent är en procent av priset utan bonusar, minst en krona, så siffran är precis så mycket som priset har stigit. Alla pokaler räknas som en bonus. En ensam bonus ger inget extra.
   - Det läggs på av `Summabonus.ge()` när fisken är uppe, efter de andra bonusarna (`f.ihop`, tas bort när kortet visas, så det sparas aldrig). Hur mycket det är står i `PER`. En fisk från dashboarden med bestämt värde är fortfarande värd precis det.
+  - **Ju större procent, desto mäktigare.** Lappen börjar alltid som grön och klättrar en nivå i taget, och effekterna växer på vägen. Gränserna, storleken och färgerna står i `NIVAER` i `summabonus.js`, och lappens egen färg är `.su-n0` till `.su-n4` i `summabonus.css`.
+
+    | Total | Lappen | Effekt | Så ofta i Norden |
+    |---|---|---|---|
+    | under 30 % | grön | gnistor | de flesta de första timmarna, sedan var sjunde |
+    | från 30 % | blå | blixtar | vanlig |
+    | från 50 % | lila | stjärnor som far runt lappen | vanlig efter halva spelet |
+    | från 75 % | guld | strålar, ett ljus som sveper över lappen, kortet skakar till | en fisk på 150 |
+    | från 100 % (värd dubbelt) | regnbåge | allt på en gång, bakgrunden mörknar, konfetti | en fisk på 500 |
+
+    Hoppen räknas: går lappen från 48 till 50 % blir den lila just då. I slutet av Korallhavet, med nästan alla pokaler, är guld och regnbåge vanliga.
   - En ny bonus ska använda `Regnbonus.lapp()` och läggas till i `priserna()` i `summabonus.js`. Trycker man på Behåll eller Sälj innan de har slagits ihop visas totalen direkt, och hela värdet betalas alltid.
   - Test: `node test/summabonus.js`. Speltiden utan det extra: `IHOP=0 node balans/simulera.js 24` (ingen märkbar skillnad, 23,0 timmar både med och utan).
 

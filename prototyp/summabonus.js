@@ -12,7 +12,8 @@
 // klättrar en nivå i taget (NIVAER), så att man undrar hur långt den går:
 //   grön      gnistor                                  blå   från 30 %, blixtar            lila  från 50 %, stjärnor i en bana runt lappen
 //   guld      från 75 %, strålar bakom                 regnbåge  från 100 %, fisken är värd dubbelt så mycket: allt på en gång, i ett mörkare ljus
-// I vanligt spel är en av fyra sådana fiskar grön, blå och lila är vanligast, guld är ungefär en fisk på hundra och regnbågen en på femhundra i Norden.
+// Så ofta kommer de i Norden (balans/simulera.js): de första timmarna är de flesta gröna, sedan är blå och lila vanligast, guld är ungefär en fisk på
+// 150 och regnbågen en på 500. Längst in i spelet, i Korallhavet med nästan alla pokaler, är guld och regnbåge vanliga.
 //
 //   ge(fiskar)   lägger på det extra när fiskarna är uppe, sist av bonusarna (bat.js). f.ihop = { utan } är priset utan det. Det är bara till
 //                animationen: visaFangst tar bort det igen, så det sparas aldrig
@@ -101,7 +102,7 @@ function folj(el, f) {
     // ett mjukt ljus bakom lappen i nivåns färg. Ingen ring
     function lys(i, stl2 = 1) {
       const d = ny('su-sken su-ljus' + i); d.style.cssText = sken.style.cssText; el.append(d); flyger.push(d);
-      d.animate([{ transform: 'scale(.7)', opacity: 1 }, { transform: `scale(${2.3 * stl2})`, opacity: 0 }], { duration: 420, easing: 'ease-out', fill: 'forwards' });
+      d.animate([{ transform: 'scale(.7)', opacity: 1 }, { transform: `scale(${2.3 * stl2})`, opacity: 0 }], { duration: 420, easing: 'ease-out', fill: 'forwards' }).onfinish = () => d.remove();
     }
     // sicksackblixtar från lappens kant och utåt. De flimrar till och är borta efter en kvarts sekund
     function blixtar(antal) {
@@ -112,7 +113,7 @@ function folj(el, f) {
         d += `<path d="${linje}" stroke="${nivan > 3 ? f[i % f.length] : f[1]}" stroke-width="${5.4 * stl}"/><path d="${linje}" stroke="${nivan > 3 ? '#fff' : '#b5e1ff'}" stroke-width="${1.8 * stl}"/>`;
       }
       const e = ny('su-blixt', `<svg viewBox="${-R} ${-R} ${2 * R} ${2 * R}" width="${2 * R}" height="${2 * R}" fill="none" stroke-linejoin="round" stroke-linecap="round">${d}</svg>`); e.style.cssText = `left:${cx - R}px;top:${cy - R}px`; el.append(e); flyger.push(e);
-      e.animate([{ opacity: 1 }, { opacity: .4, offset: .2 }, { opacity: 1, offset: .34 }, { opacity: 1, offset: .62 }, { opacity: 0 }], { duration: 270, fill: 'forwards' });
+      e.animate([{ opacity: 1 }, { opacity: .4, offset: .2 }, { opacity: 1, offset: .34 }, { opacity: 1, offset: .62 }, { opacity: 0 }], { duration: 270, fill: 'forwards' }).onfinish = () => e.remove();      // tar slut på en gång: varje lager kostar grafikminne
     }
     // strålarna bakom lappen, som tonar ut mot spetsarna och vrider sig sakta tills lappen dyker
     function stralar(farger) {

@@ -13,7 +13,7 @@
 .su-ljus2{background:radial-gradient(closest-side,#fdf5ff 10%,rgba(214,150,255,.9) 36%,rgba(150,60,255,.42) 64%,transparent)}
 .su-ljus3{background:radial-gradient(closest-side,#fffdf0 14%,rgba(255,226,110,.95) 40%,rgba(255,176,20,.45) 66%,transparent)}
 .su-ljus4{background:radial-gradient(closest-side,#fff 18%,rgba(255,236,150,.95) 34%,rgba(120,240,190,.7) 50%,rgba(90,160,255,.55) 66%,rgba(220,90,255,.35) 82%,transparent)}
-.su-stralar,.su-blixt{position:absolute;pointer-events:none;will-change:transform,opacity;opacity:0}
+.su-stralar,.su-blixt{position:absolute;pointer-events:none;opacity:0}
 .su-stralar{z-index:7}.su-blixt{z-index:8}
 .su-stralar svg,.su-blixt svg{display:block;width:100%;height:100%}
 .su-skymning{position:absolute;inset:0;z-index:6;pointer-events:none;opacity:0;will-change:opacity;background:radial-gradient(circle at var(--x) var(--y),rgba(16,8,52,.3),rgba(10,6,38,.66) 260px)}

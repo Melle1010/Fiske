@@ -1,0 +1,17 @@
+/* provsidan för svepet: raden överst och inställningarna. Spelets egna flikar, pengar och knappar är undan */
+.flikar,#pengar,.pov-sluta,.bat-kasta,.top,#liveIkoner{visibility:hidden!important;pointer-events:none!important}
+.prov{position:fixed;left:0;right:0;top:0;z-index:40;padding:max(12px,env(safe-area-inset-top)) 12px 0;pointer-events:none;font-family:Nunito,system-ui,sans-serif;color:#14243d}
+.prov-rad{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;max-width:720px;margin:auto}
+.prov p{margin:0;padding:10px 16px;border-radius:18px;background:rgba(255,255,255,.94);font-size:17px;font-weight:800;line-height:1.3;font-variant-numeric:tabular-nums}
+.prov button{pointer-events:auto;min-height:46px;padding:0 16px;border:2px solid #c9d8e8;border-radius:16px;background:#fff;color:#14243d;font:800 17px/1 Nunito,system-ui,sans-serif;cursor:pointer}
+.prov-val{flex:none}
+.prov button[hidden],.prov-ruta[hidden]{display:none}
+.prov button:focus-visible{outline:3px solid #2a7fd4;outline-offset:2px}
+.prov-ruta{pointer-events:auto;max-width:720px;margin:10px auto 0;padding:16px;border-radius:22px;background:#fff;box-shadow:0 10px 30px rgba(0,20,40,.3);max-height:calc(100dvh - 110px);overflow:auto}
+.prov fieldset{border:0;margin:0 0 14px;padding:0}
+.prov legend{padding:0;margin-bottom:8px;font-size:17px;font-weight:900}
+.prov fieldset div{display:flex;flex-wrap:wrap;gap:8px}
+.prov [aria-pressed=true]{background:#1b4f86;border-color:#1b4f86;color:#fff}
+.prov .prov-klar{width:100%;background:#2a8f48;border-color:#2a8f48;color:#fff}
+/* fångstkorten ligger över raden */
+#lager{z-index:60}

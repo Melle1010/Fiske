@@ -674,13 +674,16 @@ const FISKAR = Array.from({ length: 6 }, () => {
   m.visible = false; scene.add(speglad(m)); speglad(g); speglad(f);
   return m;
 });
-let uppFran = null, fiskNu = null;           // uppFran: där fisken bryter ytan, fiskNu: där den drog i linan sist
+let uppTid = 0, uppFran = null, fiskNu = null;           // uppFran: där fisken bryter ytan, fiskNu: där den drog i linan sist
 // Fiskens bana: den slits upp ur vattnet och flyger sedan fritt i en kastbåge fram till mal. u = sekunder sedan den lämnade ytan
 // (negativt: den dras upp genom vattnet och får fart), T = så länge flyger den.
 function fiskBana(ut, u, T, mal) {
   const h = 1.55, vy = (mal.y + 4 * h) / T, k = u < 0 ? u + u * u / (2 * RYCK.slapp) : u;
   return ut.set(uppFran.x + (mal.x - uppFran.x) * k / T, u < 0 ? vy * k : vy * u - 4 * h * u * u / (T * T), uppFran.z + (mal.z - uppFran.z) * k / T);
 }
+// fisken landar på durken framför gubben: båten guppar till, och det skvätter upp lite vatten från den
+let dunsT = 9;
+function duns() { dunsT = 0; const q = lokalt(V3(0, -.8, -1.15)); plaska(q.x, Math.max(.2, q.y), q.z, 26, 1.15); }
 const gomFiskar = () => { FISKAR.forEach(m => { m.visible = false; m.userData.ute = false; }); uppFran = null; };
 // fisken bryter ytan: en krona av vatten slår ut åt sidorna, en del följer med fisken upp, och det dimmar lite. mot = fiskens fart i sidled, stor = 1 för den första fisken
 function brytYtan(x, z, mot, stor) {
@@ -1158,7 +1161,8 @@ const fritt = (pa, pengar) => {
 };
 function uppdatera(t, dt) {
   const b = B(), f = b.fiske, fas = f.fas, kort = b.kortOppet;
-  const nyFas = fas !== fasFore;
+  const nyFas = fas !== fasFore; dunsT += dt;
+  if (nyFas && fasFore === 'upp' && window.Svep && window.Svep.lage === 'ner') duns();      // fisken svepte ner i båten (svep.js)
   if (nyFas) { fasFore = fas; fasT = 0; } else fasT += dt;
   // 3D-vyn gäller hela kastet, fångstkortet och en stund efteråt, ZOOM_VANTA i bat.js (då kan man kasta igen utan att kameran far upp)
   const vill = !!FISKE[fas] || kort || (fas === 'sitter' && b.zoomKvar > 0 && lage !== 'av');
@@ -1214,6 +1218,7 @@ function uppdatera(t, dt) {
   const bat = b.bat, k = mjuk(p);
   let hajLage = null, bossLage = null;
   const gung = Math.sin(t * 1.9) * .018; let rull = Math.sin(t * 1.3) * .025 + Math.sin(t * 2.7) * .01, hiv = Math.sin(t * 2.3) * .035;
+  if (dunsT < 1.2) { const k = Math.exp(-dunsT * 6); hiv -= Math.sin(dunsT * 15) * .05 * k; rull += Math.sin(dunsT * 13) * .012 * k; }      // båten guppar till
   const k2 = sstep(.25, 1, p);              // vridningen kommer lite efter dyket
   // p = 0: rakt ovanför mitten av 2D-vyn, på höjden där fotot fyller skärmen (exakt samma bild som 2D-vyn)
   const hNu = Math.exp(lerp(Math.log(fotoMitt.hM), Math.log(OGA), Math.pow(k, .8))) + hiv * k2;
@@ -1310,24 +1315,33 @@ function uppdatera(t, dt) {
     // alla hinner upp innan fångstkortet kommer (f.langd, UPP_TID i bat.js)
     const N = Math.min(alla.length, FISKAR.length), glapp = N > 1 ? Math.min(.16, .42 / (N - 1)) : 0;
     if (!uppFran) uppFran = fiskNu && Math.hypot(fiskNu.x - fx, fiskNu.z - fz) < 3 ? fiskNu.clone() : V3(fx, 0, fz);      // den kommer upp där den var under drillningen
+    const V = window.Svep, bw = scen.clientWidth, bh = scen.clientHeight, th = Math.tan(THREE.MathUtils.degToRad(kamera.fov) / 2), ft = f.t;      // f.t står still medan spelaren håller i fisken (svep.js)
+    if (V) V.mal({ fri: { x: bw / 2, y: bh * (.5 + .05 / 1.6 / th / 2), d: 1.6 }, ner: { x: bw / 2, y: bh * (1 + .36 / 2 / th / 1.15), d: 1.15, kvar: .45 }, hall: 2.7 });
     alla.slice(0, N).forEach((fx0, j) => {
       const m = FISKAR[j], { glod: g, frage } = m.userData, n = klamp(fx0.n || 0, 0, 6);
       // fisk nummer j sitter en bit längre ner på linan: den kommer upp lite efter den förra, lite åt sidan, och alla är framme samtidigt
-      const u = fasT - RYCK.slapp - j * glapp, T = f.langd - RYCK.slapp - j * glapp, q = klamp(u / T, 0, 1), sida = j ? (j % 2 ? 1 : -1) * (.25 + .08 * j) : 0;
-      m.visible = u > -RYCK.slapp;
-      if (!m.visible) return;
-      fiskBana(m.position, Math.min(u, T), T, mal).add(tmp.set(sida * (1 - q * .4), 0, 0).applyQuaternion(kamera.quaternion));
-      const { x, z } = m.position;
-      const ny = u >= 0 && !m.userData.ute; if (!ny) forrM.copy(m.matrix);
-      if (u < 0) { if (Math.random() < dt * 60) plaska(x, 0, z, 3, 1.2); }
+      const u = ft - RYCK.slapp - j * glapp, T = (V && V.lage ? uppTid : uppTid = f.langd) - RYCK.slapp - j * glapp, sida = j ? (j % 2 ? 1 : -1) * (.25 + .08 * j) : 0; let q = klamp(u / T, 0, 1);
+      m.visible = u > -RYCK.slapp || !!(V && V.lage);
+      if (!m.visible && !V) return;
+      fiskBana(m.position, klamp(u, -RYCK.slapp, T), T, mal).add(tmp.set(sida * (1 - q * .4), 0, 0).applyQuaternion(kamera.quaternion));
+      const { x, z } = m.position; let lut = lerp(1.3, .2, mjuk(klamp(q * 1.5, 0, 1))), S0 = null;
+      if (V) {                               // var fisken är på skärmen. Har spelaren tagit tag i den är det svep.js som svarar var den ska ritas
+        tmp2.copy(m.position).applyMatrix4(kamera.matrixWorldInverse); const d = Math.max(.3, -tmp2.z), k = bh / 2 / th / d;
+        S0 = V.plats(j, bw / 2 + tmp2.x * k, bh / 2 - tmp2.y * k, .3 * k, d, lut, u >= 0);
+        if (S0) { const e = S0.d * th / bh * 2; m.position.set((S0.x - bw / 2) * e, (bh / 2 - S0.y) * e, -S0.d).applyMatrix4(kamera.matrixWorld); lut = S0.lut; q = m.userData.q; } else m.userData.q = q;
+        if (!m.visible) return;
+      }
+      const ny = (u >= 0 || !!S0) && !m.userData.ute; if (!ny) forrM.copy(m.matrix);
+      if (u < 0 && !S0) { if (Math.random() < dt * 60) plaska(x, 0, z, 3, 1.2); }
       else if (ny) { m.userData.ute = true; brytYtan(x, z, tmp.copy(mal).sub(uppFran).divideScalar(T), j ? .3 : 1); }
       // munnen först, dit linan drar: nosen rakt upp ur vattnet, och sedan rätar den ut sig och sprattlar
       m.quaternion.copy(kamera.quaternion);
-      const lut = lerp(1.3, .2, mjuk(klamp(q * 1.5, 0, 1)));
       m.rotateZ(lut + Math.sin(t * 19 + j) * .3 * sstep(0, .12, q) * (1 - q * .6));
       m.scale.setScalar(.55 * (j ? .85 : 1) * (1 + Math.sin(q * Math.PI) * .25)); m.scale.x *= Math.cos(Math.sin(t * 12.5 + j * 2) * .75 * sstep(0, .12, q) * (1 - q));      // den vrider sig fram och tillbaka
       m.updateMatrix();
-      if (u > 0 && !ny && dt > 0) rinner(m, forrM, dt, dt * (j ? 120 : 330) * (1 - q) ** 1.8);
+      if (S0) m.scale.x *= 1 + Math.min(.4, S0.fart * .12);                       // den sträcks ut när den far iväg
+      m.material.depthFunc = S0 ? 1 : 3; g.material.depthTest = !S0;               // i handen ritas den alltid framför båten och vattnet (AlwaysDepth), annars som vanligt (LessEqualDepth)
+      if ((u > 0 || S0) && !ny && dt > 0) rinner(m, forrM, dt, dt * (j ? 120 : 330) * (1 - q) ** 1.8 * (S0 ? Math.exp(-V.hallen * .8) : 1));
       const farg = g.material.color; g.visible = n >= 3 || !!fx0.okand;
       if (n === 6) farg.setHSL((t * .66 + j * .2) % 1, .95, .58); else farg.set(SIL_FARG[n]);
       // en ny art: helt svart, och ett svagt vitt sken i stället för det färgade på de vanligare nivåerna, så att den syns även på natten. Frågetecknet står rakt fast fisken lutar

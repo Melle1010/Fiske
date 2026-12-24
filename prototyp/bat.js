@@ -529,7 +529,7 @@ const FISKE_ZOOM = 8;      // (båten är 50 % större, så lite mindre inzoomni
 const ZOOM_VANTA = 7;      // sekunder kameran ligger kvar efter fångstkortet (knappen Tillbaka i 3D-vyn hoppar över väntan)
 let zoomKvar = 0;
 function uppdateraFiske(dt, t) {
-  const f = fiske, tFore = f.t; f.t += dt;
+  const f = fiske, tFore = f.t; f.t += window.Svep ? window.Svep.tid(dt) : dt;      // står still medan spelaren håller i fisken som flyger upp (svep.js)
   // efter Behåll/Sälj ligger kameran kvar inzoomad en stund (ZOOM_VANTA), så att man kan kasta igen utan att den zoomar ut och in
   if (zoomKvar > 0) zoomKvar = f.fas === 'sitter' ? zoomKvar - dt : 0;
   // i 3D-vyn (pov3d.js) står 2D-vyn kvar inzoomad tills 3D-kameran har stigit upp igen, så att bytet tillbaka blir osynligt
@@ -551,7 +551,7 @@ function uppdateraFiske(dt, t) {
     case 'vantar': if (f.t > f.langd) { if (f.kast) f.kast.vantade += f.t; byt('napp', NAPP_TID * (window.LIVE ? window.LIVE.mer('tryck') : 1)); const F = API(); if (F && F.LJ) F.LJ.napp(); if (navigator.vibrate) navigator.vibrate(75); } break;
     case 'napp': if (f.t > f.langd) {     // för sent: fisken slapp, men flötet ligger kvar och det nappar snart igen
       byt('vantar', nappVantan()); f.flote.t0 = t; dagbok('miss'); const F = API(); if (F && F.LJ && F.LJ.slapp) F.LJ.slapp(); } break;
-    case 'upp': if (f.t > f.langd) { f.upp = null; byt('sitter'); const F = API(); if (F && F.LJ && F.LJ.landar) F.LJ.landar(); visaKort(); } break;
+    case 'upp': if (f.t > f.langd) { f.upp = null; if (window.Svep) window.Svep.slut(); byt('sitter'); const F = API(); if (F && F.LJ && F.LJ.landar) F.LJ.landar(); visaKort(); } break;
     case 'haj': window.Haj.steg(tFore, f.t); if (f.t > f.langd) { byt('sitter'); visaKort(); } break;
     case 'boss': if (window.Boss.steg(dt)) {   // bossen är uppe: ett vanligt fångstkort
       const F = API(), b = window.Boss.nu, x = b.saga ? F.sagoFisk(b.boss, !b.gast && b.id) : F.bossFisk(b.boss, b.id, b.niva), P = F.S.profil || {};
@@ -568,7 +568,7 @@ function uppdateraFiske(dt, t) {
         const F = API(); if (F && F.LJ) F.LJ.slapp();
       } else if (f.t > f.langd) {
         // fisken dras upp ur vattnet som en siluett i sällsynthetens färg; när den landar hos gubben kommer fångstkortet
-        f.upp = { x: f.flote.x, y: f.flote.y }; f.flote = null; byt('upp', UPP_TID);
+        f.upp = { x: f.flote.x, y: f.flote.y }; f.flote = null; byt('upp', UPP_TID); if (window.Svep) window.Svep.borja(f);      // nu går det att ta tag i den och svepa ner den i båten
         splash.push({ x: f.upp.x, y: f.upp.y, t: 0, a: Math.random() * 6.28 });
         const F = API(); if (F && F.LJ) F.LJ.upp(f.niva);
         if (window.VIBRATION) window.VIBRATION.upp();
@@ -743,14 +743,21 @@ function fragetecken(c, h) {
 }
 function ritaSiluett(t) {
   const f = fiske; if (!f.upp) return;
-  const k = Math.min(1, f.t / f.langd), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+  const k = Math.min(1, f.t / UPP_TID), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
   const mal = gubbeTillVarld(55, 0, t);                       // landar i famnen på gubben
-  const x = f.upp.x + (mal.x - f.upp.x) * e, y = f.upp.y + (mal.y - f.upp.y) * e;
-  const hojd = Math.sin(k * Math.PI) * 55;                     // fisken flyger upp i en båge
+  let x = f.upp.x + (mal.x - f.upp.x) * e, y = f.upp.y + (mal.y - f.upp.y) * e;
+  let hojd = Math.sin(k * Math.PI) * 55;                       // fisken flyger upp i en båge
   // mindre siluett (Melvin), men större fiskar blir ändå lite större
   const SIL_STORLEK = { liten: .75, normal: .9, stor: 1, gigantisk: 1.15, kolossal: 1.3, astronomisk: 1.5, galaktisk: 1.7 };
   const L = 26 * (SIL_STORLEK[f.fangst && f.fangst.storlek] || .9) * (1 + Math.sin(k * Math.PI) * .3);
-  const vinkelR = Math.atan2(mal.y - f.upp.y, mal.x - f.upp.x) + Math.sin(t * 18) * .35 * (1 - k * .6);
+  const at = Math.atan2(mal.y - f.upp.y, mal.x - f.upp.x); let vinkelR = at;
+  if (window.Svep) {                                           // håller spelaren i fisken, eller har svept ner den, är det svep.js som säger var den är
+    const px = (vx, vy) => ({ x: W / 2 + (vx - kam.x) * S, y: CY + (vy - kam.y) * S, d: 1, kvar: 0 }), p = px(x, y - hojd), m = px(mal.x, mal.y);
+    window.Svep.mal({ fri: m, ner: m, hall: 1 });
+    const q = window.Svep.plats(0, p.x, p.y, L * S / 2, 1, -at, true);
+    if (q) { const v = tillVarld(q.x, q.y); hojd = 26; x = v.x; y = v.y + hojd; vinkelR = -q.lut; }
+  }
+  vinkelR += Math.sin(t * 18) * .35 * (1 - k * .6);
   // ingen lina till siluetten (Melvin): fisken flyger fritt upp till gubben
   ctx.save();
   // skugga på vattnet

@@ -50,6 +50,8 @@
     },
     // fisken släpper från vattnet: en lite fylligare duns som avslutar kampen (ersätter det som är kvar av mönstret)
     upp() { stopp(); if (kan) navigator.vibrate(14); else if (iPhone) iosKlick(); },
+    // man tar tag i fisken i luften (svep.js): ett litet klick
+    grepp() { stopp(); if (kan) navigator.vibrate(9); else if (iPhone) iosKlick(); },
     // Kasta-knappen blir guld eller diamant: ett litet klick
     plats(niva) { stopp(); if (kan) navigator.vibrate(niva === 'diamant' ? 11 : 9); else if (iPhone) iosKlick(); },
     // vita hajen biter (haj.js): två stötar, den andra längre

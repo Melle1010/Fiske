@@ -77,3 +77,4 @@ A('simoliophis', 'Bensormen', 'Simoliophis rochebrunei', .5, 6, 's', 'spi:s', al
 A('mawsonialav', 'Afrikas jättekvastfening', 'Mawsonia lavocati', 80, 700, 'n', 'spi:m', kvast(('#2a2a30', '#5c6070', '#c4c8c8'), .16, fj=.04, pa=[prickar(.07, .014, '#d8dce0', (.2, .95), (-1, .8), .55)]), S)
 A('elosuchus', 'Elosuchus', 'Elosuchus cherifiensis', 100, 700, 's', 'spi:m', tre('krokodil', f=('#4a4020', '#8c7c40', '#e4d494'), nos=1.45, smal=.6), S)
 A('sarcosuchus', 'Sarcosuchus', 'Sarcosuchus imperator', 1200, 8000, 'n', 'spi:l', tre('krokodil', f=('#2c3420', '#606c40', '#ccc48c'), nos=1.3, smal=.8, bula=1), S)
+A('spinosaurus', 'Spinosaurus', 'Spinosaurus aegyptiacus', 1500, 9000, 'd', 'spi:l', tre('spinosaurus', f=('#2c3a34', '#5c7c64', '#d8d0a0')), S)

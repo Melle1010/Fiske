@@ -100,7 +100,7 @@ def jobb(a):
 
 def main():
     A = [a for a in sys.argv[1:] if not a.startswith('--')]; varld, *vill = A; ut = os.environ.get('FISKUT', f'/tmp/fiskljus/{varld}'); os.makedirs(ut + '/boss', exist_ok=True); arter, sagor, *_ = ladda(varld); W, B = (900, 600) if '--utkast' in sys.argv else (1800, 1200)
-    grupper = dict(arter=[p['id'] for p in arter], saga=[p['id'] for p in sagor], boss=['boss/' + b for b in bossar(varld)]); val = [g for g in grupper if '--' + g in sys.argv] or list(grupper); ids = [i for g in val for i in grupper[g] if not vill or i.split('/')[-1] in vill]
+    grupper = dict(arter=[p['id'] for p in arter if not p.get('tre')], saga=[p['id'] for p in sagor if not p.get('tre')], boss=['boss/' + b for b in bossar(varld)]); val = [g for g in grupper if '--' + g in sys.argv] or list(grupper); ids = [i for g in val for i in grupper[g] if not vill or i.split('/')[-1] in vill]
     fel = []; ogon = {}
     with ProcessPoolExecutor(min(4, len(ids))) as ex:
         for i, t, e, o in ex.map(jobb, [(varld, i, ut, W, B) for i in ids]):

@@ -32,6 +32,7 @@ A('eurhinosaurus', 'Svärdsödla', 'Eurhinosaurus longirostris', 150, 900, 's', 
 A('temnodonto', 'Temnodontosaurus', 'Temnodontosaurus platyodon', 800, 6000, 'n', 'ich:m', tre('fiskodla', f=('#1c2024', '#4c5860', '#ccd4d0'), nos=1.0, smal=.95, oga=1.35, rygg=.8))
 A('plesiosaurus', 'Plesiosaurus', 'Plesiosaurus dolichodeirus', 80, 480, 'd', 'ich:m', tre('svanodla', f=('#2c4438', '#6c9c80', '#ecf0cc'), hals=.42, huvud=.8))
 A('leedsichthys', 'Leedsichthys', 'Leedsichthys problematicus', 5000, 28000, 'd', 'ich:l', jatte(('#24303c', '#5c7488', '#dce4e4'), .125, bl=.24, sh=.23, L=880, mun=dict(l=.17, lut=.2, w=5), oga=(.075, -.3, .013, SVART), pa=[prickar(.055, .008, '#dce8f0', (.1, .95), (-1, .4), .6)]))
+A('liopleurodon', 'Liopleurodon', 'Liopleurodon ferox', 1000, 4500, 'n', 'ich:l', tre('svanodla', f=('#1c2430', '#46586c', '#e4ecec'), hals=.13, huvud=2.5, nos=1.25, flackar=1))
 
 # ---------------- Vulkanhavet: triastidens öar, där reptilerna gav sig ut i havet ----------------
 A('peltopleurus', 'Rännstensfisk', 'Peltopleurus lissocephalus', .002, .015, 'd', 'vul:v', sill(('#2c6454', '#88d0ac', '#f8fce4'), .13, L=720, ryggt=.52, pa=[langs(0, .03, '#d8f8c0', .4, (.2, 1), 10)]))

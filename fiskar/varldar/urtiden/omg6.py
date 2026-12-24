@@ -65,3 +65,4 @@ A('cretoxyrhina', 'Ginsuhajen', 'Cretoxyrhina mantelli', 400, 3400, 's', 'kri:m'
 A('archelon', 'Archelon', 'Archelon ischyros', 800, 2800, 'd', 'kri:m', tre('skoldpadda', f=('#3c4438', '#808c70', '#e4e8c8'), skal=('#2c2c24', '#605c48', '#a49c78'), lem='sim', stor=1, nabb=1))
 A('tylosaurus', 'Tylosaurus', 'Tylosaurus proriger', 1500, 8000, 'n', 'kri:m', tre('mosasaur', f=('#1c2c34', '#486c7c', '#dcecec'), huvud=1.1, nos=1.2))
 A('elasmosaurus', 'Elasmosaurus', 'Elasmosaurus platyurus', 1200, 4000, 'd', 'kri:l', tre('svanodla', f=('#1c3c48', '#548ca0', '#ecf8f0'), hals=.6, huvud=.62))
+A('mosasaurus', 'Mosasaurus', 'Mosasaurus hoffmannii', 4000, 14000, 'n', 'kri:l', tre('mosasaur', f=('#182c2c', '#3c6a60', '#e0ecd8'), huvud=1.45, nos=1.05))

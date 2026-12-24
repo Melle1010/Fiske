@@ -117,6 +117,9 @@ Priset på fångstkortet räknas upp i hopp, och varje hopp är större än det 
   - Den som trycker fort för att snabba på ska inte råka sälja fisken. Knapparna tar därför emot tryck först när de har fallit ner (`TRYGG`), och trycker man om och om igen väntar de på en paus på drygt en kvarts sekund (`LUGN`), men högst två sekunder (`LANGST`).
   - Så länge väntar man på dem, räknat från att kortet har landat: knappt en sekund för en fisk värd 46 kr, drygt 2 sekunder för 340 kr, knappt 3 för 2 300 kr, 4,5 med regnets bonus, 8,5 med regn och två pokaler och 15 med alla fem bonusarna. Trycker man direkt tar det 0,4 till 0,7 sekunder utan bonusar, drygt en i regn och drygt 3 med alla fem.
   - Test: `node test/valknappar.js`. Den som filmar eller provar kortet: `.vk-gomd` på `.knappar` betyder att de inte syns, `.vk-last` att de inte går att trycka på än.
+
+  ![Priset räknas upp utan knappar, landar, och sedan fälls Behåll och Sälj ner](prishopp/knapparna.jpg)
+
 - `node test/prishopp.js` trycker på båda knapparna vid olika tidpunkter och kontrollerar priset och vikten (behöver Playwright).
 
 ## Fiskhandlaren

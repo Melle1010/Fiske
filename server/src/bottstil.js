@@ -102,7 +102,7 @@ const VARLDARNA = {
   bottur3: 'original/vagor/danmark/pokal-langsjon,,/fotogen,krafta,fika',
   bottur4: 'marin/rutor/sverige/gadda,pokal-myrtjarnen,/lanternor,vatten,hav',
   bottur5: 'rosa/blixt/ingen/pokal-storsjon,,pokal-skargarden/lykta,slinga,blommor',
-  bottur6: 'svart/lagor/regnbage/haj,stor,pokal-havet/burk,fyr,stralk,ankare',
+  bottur6: 'svart/lagor/regnbage/haj,stor,pokal-havet/burk,stralk,fyr,ankare',
   bottur7: 'gul/rand/finland/pokal-fjallsjon,,/krafta,livboj,mas',
   bottur8: 'rod/hajgap/pirat/pokal-havet,haj,rekord/lykta,stralk,hav,ankare/gadda',
   bottur9: 'himmel/inget/fiske/pokal-skogstjarnen,pokal-langsjon,/fotogen,vatten,fika',

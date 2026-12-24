@@ -245,6 +245,6 @@ const TWIST = window.TWIST = {
     else if (vad) { const r = REVIR.filter(r => oppet(r.o)), n = vad === 'nedslag' ? 1 : 0; p = nara(r.map(r => { const [k, s] = lagetNu(r, T); return [...platsen(r, k + n), PASS - s]; })); if (n) flytt += p[2] - FALL - 2; p = bredvid(p[0], p[1], 330); }
     if (p) { b.bat.x = b.kam.x = p[0]; b.bat.y = b.kam.y = p[1]; b.bat.v = 0; } return p;
   },
-  BONUS, NARA, PASS, NEDSLAG, HJORDAR, ARK, klocka, REVIR, FLOCKAR, glodande, platsen, lagetNu, dinon, vid, tid(ms) { flytt = ms; },
+  BONUS, NARA, PASS, NEDSLAG, HJORDAR, ARK, klocka, REVIR, FLOCKAR, glodande, platsen, lagetNu, dinon, motVattnet, vid, tid(ms) { flytt = ms; },
 };
 })();

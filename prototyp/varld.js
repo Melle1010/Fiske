@@ -26,7 +26,7 @@ const LISTA = [
 
   { id: 'korallhavet', tecken: 'ko', namn: 'Korallhavet', i: 'i Korallhavet', arter: 280, klar: true, fran: 'afrika', biljett: { arter: 192, kr: 1000000 } },
 
-  { id: 'urtiden', tecken: 'ur', namn: 'Urtiden', i: 'i Urtiden', arter: 435, klar: false, fran: 'korallhavet', biljett: { arter: 224, kr: 1000000 } },
+  { id: 'urtiden', tecken: 'ur', namn: 'Urtiden', i: 'i Urtiden', arter: 435, klar: true, fran: 'korallhavet', biljett: { arter: 224, kr: 1000000 } },
 ];
 const FILER = ['arter', 'karta', 'kustdata', 'utrustning', 'spon', 'batar', 'varianter', 'bossar', 'naturatlas', 'natur', 'faglar'];      // laddas före spelets egna filer, i den här ordningen
 const POKALBONUS = .1;          // har man fångat alla arter i en värld är alla fiskar i alla världar värda så här mycket mer

@@ -330,7 +330,7 @@ const VADERKOD = window => {
 // ================= VÄDRET: regnskurar och norrsken (Melvin 2026-12-22) =================
 // Räknas ut från serverns klocka (dygn.js), så att det regnar samtidigt för alla spelare.
 // Fiskarna nappar som vanligt, men de som fångas i regn är värda 20 % mer (regnbonus.js).
-//   regn       0-1, hur mycket det regnar nu. Skurar på ungefär sex minuter, dag som natt, sammanlagt 15 % av tiden (Melvin 2026-12-23).
+//   regn       0-1, hur mycket det regnar nu. Skurar på ungefär sex minuter, dag som natt, sammanlagt nästan 19 % av tiden (Melvin 2026-12-23: 15 %, 2026-12-24: 25 % vanligare).
 //              Melvin kan också starta regn från sin dashboard: eventet regn i live.js
 //   regnar     sant när det syns att det regnar. Det är då fiskarna är värda mer
 //   nasta(l)   [regnar det nu, minuter tills det slutar eller börjar], till dashboarden. l = regn som är startat därifrån: [[börjar om, slutar om]] i minuter
@@ -341,7 +341,7 @@ const VADERKOD = window => {
 (() => {
 const DY = window.DYGN; if (!DY) return;
 const EGET = window.VARLD && window.VARLD.data.vader || {};      // en annan världs väder: { regn: andelen pass med en skur, skur: [minst, mest] minuter }. Norrsken finns bara i Norden
-const PASS = 30, SKURAR = EGET.regn ?? .75, SKUR = EGET.skur || [5, 7.4], INTONING = .7;      // i tre av fyra pass på 30 minuter kommer en skur. Så många minuter är den, med tiden då den börjar och slutar
+const PASS = 24, SKURAR = EGET.regn ?? .75, SKUR = EGET.skur || [5, 7.4], INTONING = .7;      // i tre av fyra pass på 24 minuter kommer en skur. Kortare pass gör regnet vanligare i alla världar. Så många minuter är den, med tiden då den börjar och slutar
 const NORRNATTER = window.VARLD && !window.VARLD.hemma ? 0 : .5;                           // andelen av nätterna
 const SYNS = .05;                                // så mycket behöver det regna för att räknas
 const NORRPLATS = [5900, 3100, 3800, 6200];      // Fjällsjöns mitt på kartan: fullt norrsken inom det första avståndet, inget bortom det andra

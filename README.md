@@ -253,7 +253,7 @@ Ett dygn i spelet tar 36 minuter (`MINUTER` i `prototyp/dygn.js`): solen är upp
 
 Vädret räknas ut från samma klocka som dag och natt (`prototyp/vader.js`), så alla spelare har samma väder utan att servern skickar något. Undantaget är regn som hör till ett liveevent, från dashboarden eller av sig själv. Fiskarna nappar precis som vanligt, men i regn är de värda mer (se Regnbonusen).
 
-- **Regn:** ungefär 15 % av tiden, lika ofta på natten som på dagen, i skurar på ungefär sex minuter (`SKUR`). Tiden är delad i pass på 30 minuter, och i tre av fyra kommer en skur (`PASS`, `SKURAR`), i snitt var 40:e minut. Himlen blir grå, eller mörkblå på natten, det blir ringar på vattnet och droppar i luften, både på kartan och i 3D-vyn.
+- **Regn:** ungefär 19 % av tiden, lika ofta på natten som på dagen, i skurar på ungefär sex minuter (`SKUR`). Tiden är delad i pass på 24 minuter, och i tre av fyra kommer en skur (`PASS`, `SKURAR`), i snitt var 32:a minut. Kortare pass gör regnet vanligare i alla världar. Himlen blir grå, eller mörkblå på natten, det blir ringar på vattnet och droppar i luften, både på kartan och i 3D-vyn.
 - **Norrsken:** varannan natt (`NORRNATTER`), men bara vid Fjällsjön. Det syns på himlen i 3D-vyn och speglas i vattnet. Regnmoln skymmer det.
 - **Regn från dashboarden:** eventet Regn på sidan Event, för alla eller för en spelare, så länge man väljer. Det börjar synas efter några sekunder och slutar mjukt. Bonusen gäller precis som i en vanlig skur.
 - **Prova direkt:** `VADER.prova = { regn: 1 }` eller `{ norr: 1 }` i konsolen (norrsken behöver också `DYGN.prova = 0`), och `null` för vanligt väder igen. Test: `node test/vader.js`.
@@ -268,7 +268,7 @@ Alla fiskar som fångas medan det regnar är värda 20 % mer (`BONUS` i `prototy
 - Den läggs på när fisken är uppe (`ge()`, anropas i `bat.js`). `f.regn` på fisken är vad den hade varit värd utan regnet och finns bara på fiskar som är fångade i regn.
 - På fångstkortet räknas priset först upp till värdet utan regn. Sedan faller fyra droppar ner i prisrutan, och varje droppe höjer lappen bredvid ordet Värd med 5 % och lyfter priset en bit, tills det står +20 %. Pengahögen följer med, så dess final kommer efter den sista droppen. Trycker man på Behåll eller Sälj innan dess får man alltid hela värdet.
 - Dashboarden visar när det regnar nästa gång, och loggen vilka fiskar som är fångade i regn.
-- Ungefär en fisk av sju fångas i regn, så i längden ger bonusen ungefär 3 % mer pengar. Räkna utan: `REGN=0 node balans/simulera.js 15`. Test: `node test/regnbonus.js`.
+- Ungefär en fisk av fem fångas i regn, så i längden ger bonusen ungefär 4 % mer pengar. Räkna utan: `REGN=0 node balans/simulera.js 15`. Test: `node test/regnbonus.js`.
 
 ## Områdesbonusen
 

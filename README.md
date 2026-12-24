@@ -555,7 +555,8 @@ Fliken Akvarium visar ett glasakvarium med lampa som står på en bänk i ek. Fi
   - Duken flyttas till ett lager över skärmen (`#akvVila`), och varje bild säger `steg()` vilken ruta tanken ska fylla. `matt()` i `akvarietank.js` ställer då om vattnet och växterna efter den, så att fiskarna simmar vidare hela vägen. Växter som bara får plats i en bred tank växer upp ur sanden.
   - Skärmen hålls tänd (Wake Lock) i högst två timmar (`VAKEN`), sedan får telefonen slockna som vanligt.
   - Loggen skriver hur länge det var framme (`akvhelt`). Prova direkt i konsolen: `AkvarieVila.starta()`. Test: `node test/akvarievila.js`.
-- `node test/akvarium.js` provar fiskarna, trycken, alla skärmstorlekar, natten, tanken utan WebGL och att inget ritas när man är i en annan flik. Prova själv i konsolen: `Akvarium.tank.prov`.
+- Fiskarna tjänar 1,25 % av sitt värde i minuten (`RANTA` i `prototyp/akvarium.js`). När spelet är stängt, eller man är i en annan app, tjänar de en femtedel av det (`BORTA_TAKT`), i högst 200 timmar (`BORTA_MAX`).
+- `node test/akvarium.js` provar fiskarna, trycken, alla skärmstorlekar, natten, inkomsten när man är borta, tanken utan WebGL och att inget ritas när man är i en annan flik. Prova själv i konsolen: `Akvarium.tank.prov`.
 
 ## Prestanda
 

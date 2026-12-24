@@ -41,6 +41,12 @@ const fel = [];
       await s.click('#flikar [data-v=index]'); const n = await s.evaluate(async () => { for (let i = 0, forra = -1; i < 40; i++) { if (window.antal === forra) return forra; forra = window.antal; await new Promise(r => setTimeout(r, 600)); } return -1; }); assert(n > 0, 'tanken ritas fast man är i en annan flik'); await s.click('#flikar [data-v=akvarium]'); await s.waitForFunction(n => window.antal > n + 1, n);
       const r = await s.evaluate(async () => { Akvarium.stilla = true; const T = Akvarium.tank, gl = T.prov.gl, e = gl.getExtension('WEBGL_lose_context'), vanta = async f => { for (let i = 0; i < 200 && !f(); i++) await new Promise(r => setTimeout(r, 25)); return f(); }; gl.getError(); e.loseContext(); await vanta(() => !T.redo); const borta = T.rita(1, .02); e.restoreContext(); await vanta(() => T.redo); gl.getError(); return [borta, T.rita(2, .02), gl.getError()]; }); assert.deepStrictEqual(r, [false, true, 0]);
     },
+    // medan man är borta tjänar fiskarna en femtedel av det vanliga, i högst 200 timmar
+    async borta() {
+      const s = await oppna(); for (const [timmar, raknas] of [[10, 10], [500, 200]]) {
+        const [fick, full] = await s.evaluate(async t => { const S = SPEL.S; S.akvKassa = 0; S.akvTid = Date.now() - t * 3600e3; while (!S.akvKassa) await new Promise(r => setTimeout(r, 20)); return [S.akvKassa, S.akv.reduce((a, f) => a + f.pris, 0) * Akvarium.RANTA * 60]; }, timmar);
+        assert(Math.abs(fick / (full * raknas * .2) - 1) < .001, `${timmar} timmar borta gav ${fick} kr, en timme inne ger ${full} kr`); }
+    },
     // telefoner utan WebGL får en enklare tank
     async enkel() {
       const s = await oppna(390, 844, () => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...a) { return this.id === 'akvDuk' && /webgl/.test(t) ? null : g.call(this, t, ...a); }; });

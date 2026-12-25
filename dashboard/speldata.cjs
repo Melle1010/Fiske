@@ -1,5 +1,5 @@
 // Skriver namnen på allt som finns i spelet som JSON, för dashboarden. Körs av bygg.py och läser spelets egna filer.
-// { varldar: { norden: { namn, arter, saga, spo, bete, bat, omr, boss, storlek, look, orig, kust, vader }, nordamerika: { ... } ... }, batstil, handlare, bottar }
+// { varldar: { norden: { namn, arter, saga, spo, bete, bat, omr, boss, storlek, look, orig, kust, vader }, nordamerika: { ... } ... }, batstil, handlare, utrbonus, bottar }
 // node speldata.cjs bilder: skriver i stället var bilderna ligger, i samma ordning som listorna: { fiskar: { norden: [fil …] (arter och sedan saga) … }, saker: { id: fil } }
 // Varje värld (prototyp/varld.js) körs för sig, precis som i spelet, så namnen är alltid de som spelarna ser där.
 const fs = require('fs'), path = require('path'), vm = require('vm');
@@ -29,5 +29,5 @@ const las = f => fs.readFileSync(path.join(__dirname, '../prototyp', f), 'utf8')
   }
   if (process.argv[2] === 'bilder') return console.log(JSON.stringify(bilder));
   // bottarnas namn, till loggen: läget från servern har bara den valda världens bottar
-  console.log(JSON.stringify({ varldar, batstil, handlare, bottar: Object.fromEntries(Object.values(BOTTAR).flat().map(b => [b.id, b.namn])) }));
+  console.log(JSON.stringify({ varldar, batstil, handlare, utrbonus: +/const BONUS = ([\d.]+)/.exec(las('utrustningsbonus.js'))[1], bottar: Object.fromEntries(Object.values(BOTTAR).flat().map(b => [b.id, b.namn])) }));
 })().catch(e => { console.error(e); process.exit(1); });

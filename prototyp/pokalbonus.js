@@ -3,7 +3,7 @@
 // pokalerna. Sedan ställer sig spelarens egna pokaler i en krona ovanför prisrutan och slår ner en i taget: var och en höjer lappen bredvid
 // ordet Värd med 5 % och lyfter priset en bit. Världspokalerna (varld.js) kommer sist. Har man inga pokaler händer ingenting.
 //
-//   folj(el, f)    till raknaPris i app.js. f.pokal = { utan, lista } sätts när fisken nappar (medPokaler i app.js): priset utan pokalerna,
+//   folj(el, f)    till raknaPris i app.js. f.pokal = { utan, lista } sätts när fisken nappar (medBonusar i app.js): priset utan pokalerna,
 //                  och pokalerna man hade då (Samlingar.bonusar)
 //   igang          pokalerna flyger just nu. Under tiden vilar 3D-vyn bakom kortet (bakomKort i bat.js)
 (() => {

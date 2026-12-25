@@ -3,8 +3,8 @@
 // Reglerna (hur han väljer, humören, vad fisken blir värd och när han säger nej) står i bytesregler.js. Här är knappen och scenen.
 //   * Knappen är grå bara medan han vilar, och då räknar den ner. Går det inte att byta av något annat skäl kommer han ändå fram och säger varför.
 //   * Arten är alltid en som lever i en sjö som man har låst upp. Den räknas i indexet, precis som en fångad fisk.
-//   * Bonusarna som inte har med själva fisket att göra gäller hans fisk också (Melvin 2026-12-24): pokalerna och en ny art, men inte regn, område eller Lyckopriser.
-//     Pokalerna ingår redan i det han räknar med (medPokalernaI i app.js), så bara den nya arten gör fisken mer värd. Den kommer en gång per art, så kedjor lönar sig inte.
+//   * Bonusarna som inte har med själva fisket att göra gäller hans fisk också (Melvin 2026-12-24): pokalerna, utrustningen och en ny art, men inte regn, område eller Lyckopriser.
+//     Pokalerna och utrustningen ingår redan i det han räknar med (medBonusarnaI i app.js), så bara den nya arten gör fisken mer värd. Den kommer en gång per art, så kedjor lönar sig inte.
 //   * Allt är klart och sparat redan när man trycker på knappen. Stängs spelet mitt i animationen ligger den nya fisken i hinken.
 //   * Ibland är bytet ett fynd eller en skatt (TUR i bytesregler.js), och det har egna animationer (ger och skatten). Skatten märks inte på strecken längst ner.
 //   * Efter väldigt många byten går han upp i nivå (NIVAER i bytesregler.js), och då spelas en egen animation före bytet (UPPGANG). Inget i spelet får visa att den är på väg.
@@ -25,8 +25,8 @@ function gor() {
   const H = R.handlare(S()), upp = R.uppgang(H), lista = S().hink.filter(f => R.tar(f, hjalp)), val = R.valj(lista, hjalp, H.niva), { tagna } = val, bort = new Set(tagna.map(f => f.uid)), fore = S().hink, summa = tagna.reduce((s, f) => s + f.pris, 0), perMinut = F.PER_MINUT(window.PROFIL ? window.PROFIL.varldslevel : 1);
   const x = R.fisk(tagna, val, R.utbud(oppnaSjoar(), SP, T, F.niva, window.OVANLIG), hjalp, lattare() * R.NIVAER[H.niva].finare, sp => !!S().idx[sp]?.orig?.kunglig), ny = F.skapaFisk(x.sp, x.storlek, x.look, x.orig);
   ny.pris = x.pris; ny.omrade = x.omrade; ny.byte = 1;
-  F.medPokalernaI(ny); if (window.Artbonus) window.Artbonus.ge([ny]); if (window.Summabonus) window.Summabonus.ge([ny]);
-  const bonusar = {}; for (const k of ['pokal', 'forsta', 'ihop']) if (ny[k]) { bonusar[k] = ny[k]; delete ny[k]; }      // bara till animationen på kortet (bytt i app.js): fisken sparas nu, och de ska inte med
+  F.medBonusarnaI(ny); if (window.Artbonus) window.Artbonus.ge([ny]); if (window.Summabonus) window.Summabonus.ge([ny]);
+  const bonusar = {}; for (const k of ['pokal', 'utrustning', 'forsta', 'ihop']) if (ny[k]) { bonusar[k] = ny[k]; delete ny[k]; }      // bara till animationen på kortet (bytt i app.js): fisken sparas nu, och de ska inte med
   S().hink = [ny, ...fore.filter(f => !bort.has(f.uid))]; S().bytesTid = Date.now(); S().bytesVila = R.vila(summa, perMinut); H.poang += R.poang(R.vila(summa * R.farskt(tagna), perMinut));
   const nya = F.registrera(ny, 'byte');      // sparar också spelet
   if (window.Dagbok) window.Dagbok.skriv('byte', window.Dagbok.fisk(ny), tagna.length, Math.round(summa), nya.art ? 'art' : nya.kombo ? 'kombo' : '', tagna.map(window.Dagbok.fisk), ...(val.tur ? [val.tur] : []));

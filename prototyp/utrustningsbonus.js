@@ -19,7 +19,7 @@ const BONUS = .005, TYPER = ['spo', 'bete', 'bat'];
 
 // ---------------- vad man har köpt ----------------
 // { spo: { antal, sak }, bete, bat }: antal i alla världar tillsammans, och den bästa saken från världen man är i, eller från den senaste världen där man har köpt någon
-function kopt_() {
+function kopta() {
   const S = window.SPEL.S, V = window.VARLD, U = window.UTRUSTNING, andra = S.varldar || {}, ut = {}; for (const typ of TYPER) ut[typ] = { antal: 0, sak: null };
   for (const varld of [V.id, ...V.LISTA.map(v => v.id).filter(id => id !== V.id).reverse()]) {
     const utr = varld === V.id ? S.utr : andra[varld] && andra[varld].utr, hogst = {};
@@ -28,12 +28,12 @@ function kopt_() {
   }
   return ut;
 }
-const bonus = () => { const k = kopt_(); return 1 + BONUS * TYPER.reduce((n, typ) => n + k[typ].antal, 0); };
+const bonus = () => { const k = kopta(); return 1 + BONUS * TYPER.reduce((n, typ) => n + k[typ].antal, 0); };
 function bilden(typ, sak) {
   const egen = typ === 'bat' && sak.varld === window.VARLD.id && window.BATSTIL && window.utrustning.bat().id === sak.id && window.BATSTIL.min();      // båten ser ut som man har gjort den (batstil.js)
   return egen && egen.bild ? egen.bild.src : window.UTRUSTNING.bild(sak.id, sak.varld);
 }
-const lista = () => { const k = kopt_(); return TYPER.filter(typ => k[typ].antal).map(typ => ({ typ, mer: BONUS * k[typ].antal, bild: bilden(typ, k[typ].sak) })); };
+const lista = () => { const k = kopta(); return TYPER.filter(typ => k[typ].antal).map(typ => ({ typ, mer: BONUS * k[typ].antal, bild: bilden(typ, k[typ].sak) })); };
 
 // ---------------- på fångstkortet ----------------
 const IN = 210, SNART = 130, FLYKT = 230, FALL = 330, FARD = 560, EFTER = 330;      // ms: spöet kommer fram, slår framåt, betet flyger (eller faller, om man inte har något spö), båtens färd, och så lång tid mellan betet och båten
@@ -47,7 +47,7 @@ let slutar = 0;
 // bilderna, ritade en gång var med en mjuk skugga. Spöet vrids så att det ligger ner med spetsen åt höger, och tonas ut längst bak där bilden är klippt
 const SPETS = [376, 26], HAND = [0, 402], SPOLANGD = Math.hypot(SPETS[0] - HAND[0], SPETS[1] - HAND[1]), SPO = 216;      // i spönas bilder, som alla är tagna på samma sätt (spon/bilder.cjs). SPO = så långt spöet är på kortet
 function duk(b, h) { const c = document.createElement('canvas'); c.width = Math.ceil(b); c.height = Math.ceil(h); return c; }
-function rita_(typ, bild, skala) {
+function ritaBild(typ, bild, skala) {
   if (typ === 'spo') {
     const k = SPO * skala / SPOLANGD, c = duk(SPOLANGD * k + 12 * skala, 300 * k), g = c.getContext('2d'); c.mitt = 150 * k; c.langd = SPOLANGD * k;
     g.translate(0, c.mitt); g.rotate(Math.atan2(HAND[1] - SPETS[1], SPETS[0] - HAND[0])); g.scale(k, k); g.imageSmoothingQuality = 'high'; g.drawImage(bild, -HAND[0], -HAND[1]);
@@ -65,8 +65,8 @@ function folj(el, f) {
   const maskor = nat.firstChild, bilder = Object.fromEntries(saker.map(x => { const b = new Image(); b.src = x.bild; return [x.typ, b]; })), har = typ => saker.some(x => x.typ === typ);      // hämtas medan priset räknas upp
 
   // när varje sak slår i, i ms från starten
-  const landar = {}; let t_ = 0; if (har('spo')) t_ = landar.spo = IN + SNART; if (har('bete')) t_ = landar.bete = har('spo') ? t_ + FLYKT : FALL; if (har('bat')) t_ = landar.bat = t_ ? Math.max(t_ + EFTER, FARD) : FARD;
-  const tider = saker.map(x => landar[x.typ]), slut = t_;
+  const landar = {}; let t0 = 0; if (har('spo')) t0 = landar.spo = IN + SNART; if (har('bete')) t0 = landar.bete = har('spo') ? t0 + FLYKT : FALL; if (har('bat')) t0 = landar.bat = t0 ? Math.max(t0 + EFTER, FARD) : FARD;
+  const tider = saker.map(x => landar[x.typ]), slut = t0;
   let nar = null, losen = [], klar = false, styrka = 0, c = null, nasta = 0;
 
   function skimra(till, ms) { maskor.animate([{ opacity: styrka }, { opacity: till }], { duration: ms, easing: 'ease-out', fill: 'forwards' }); styrka = till; }
@@ -89,7 +89,7 @@ function folj(el, f) {
     const mx = l.left - e.left + l.height * .62, my = l.top - e.top + l.height * .45;      // mitt på lappens ikon
     const x0 = Math.max(0, mx - 400 * s), x1 = Math.min(e.width, mx + 270 * s), y0 = Math.max(0, my - 330 * s), y1 = Math.min(e.height, my + 80 * s);      // duken är bara så stor som den behöver vara
     c = duk((x1 - x0) * px, (y1 - y0) * px); c.className = 'ub-duk'; c.setAttribute('aria-hidden', 'true'); c.style.cssText = `left:${x0}px;top:${y0}px;width:${x1 - x0}px;height:${y1 - y0}px`; el.append(c);
-    const g = c.getContext('2d'), figur = {}, fig = typ => figur[typ] || (bilder[typ].complete && bilder[typ].naturalWidth ? figur[typ] = rita_(typ, bilder[typ], s * px) : null);      // har bilden inte kommit än syns den inte, men allt annat händer ändå
+    const g = c.getContext('2d'), figur = {}, fig = typ => figur[typ] || (bilder[typ].complete && bilder[typ].naturalWidth ? figur[typ] = ritaBild(typ, bilder[typ], s * px) : null);      // har bilden inte kommit än syns den inte, men allt annat händer ändå
 
     // spöet: handen är still uppe till vänster, och spöet slår från bakom axeln till lappen. vinkel(t) i grader, 0 = rakt åt höger
     const R = SPO * s, SIKTE = 25, HX = mx - R * Math.cos(SIKTE * GRAD), HY = my - R * Math.sin(SIKTE * GRAD), T1 = landar.spo, T2 = landar.bete, upp = T2 || T1 + 150;
@@ -119,7 +119,7 @@ function folj(el, f) {
       // luften efter spetsen
       if (t > IN && t < T1 + 110) { const bak = klamp((t - T1) / 110, 0, 1); for (let i = 0; i < 12; i++) { const a = spets(Math.min(T1, t) - i * 8), b = spets(Math.min(T1, t) - (i + 1) * 8); g.globalAlpha = .75 * (1 - i / 12) * (1 - bak); g.strokeStyle = '#e9fbff'; g.lineWidth = 13 * s * (1 - i / 12); g.lineCap = 'round'; g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); } }
       if (!F) return; const v = vinkel(t) * GRAD, b = boj(t), ANT = 22, bit = F.width / ANT;
-      g.save(); g.globalAlpha = syns; g.translate(HX, HY); g.rotate(v); const in_ = .6 + .4 * mjuk(klamp(t / 150, 0, 1)); g.scale(in_, in_);
+      g.save(); g.globalAlpha = syns; g.translate(HX, HY); g.rotate(v); const vaxer = .6 + .4 * mjuk(klamp(t / 150, 0, 1)); g.scale(vaxer, vaxer);
       for (let i = 0; i < ANT; i++) { const w = i / ANT, y = R * b * w ** 2.4; g.save(); g.translate(R * w * F.width / F.langd, y * F.width / F.langd); g.rotate(Math.atan(b * 2.4 * w ** 1.4)); g.drawImage(F, i * bit, 0, bit, F.height, 0, -F.mitt / px, bit / px + .7, F.height / px); g.restore(); }
       g.restore();
     }

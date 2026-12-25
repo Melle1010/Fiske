@@ -35,7 +35,7 @@ try { resa = JSON.parse(sessionStorage.getItem(RESA)); sessionStorage.removeItem
 (function fortsatt() {
   const bild = document.getElementById('omladdBild'), B = window.__bat; if (!bild && !resa) return;
   if (!B || !B.klar) { setTimeout(fortsatt, 50); return; }
-  if (resa && !fingrar.size && !B.mal && Math.hypot(B.bat.x - resa.x, B.bat.y - resa.y) < 60) { B.akTill(resa.mal.x, resa.mal.y); if (B.mal) B.bat.v = resa.v; }
+  if (resa && !fingrar.size && !B.mal && Math.hypot(B.bat.x - resa.x, B.bat.y - resa.y) < 60) { B.akTill(resa.mal.x, resa.mal.y); if (B.mal) { B.bat.v = resa.v; if (window.TURBO) window.TURBO.fortsatt(resa.akt); } }
   resa = null; if (bild) { bild.classList.add('borta'); setTimeout(() => bild.remove(), 300); }
 })();
 
@@ -68,7 +68,7 @@ const utlagd = async () => JSON.parse(await hamta('version.json?' + Date.now()))
 function minns() {
   const B = window.__bat, flik = document.querySelector('#flikar .vald');
   sessionStorage.setItem(FLIK, flik ? flik.dataset.v : '');
-  const dit = B.mal ? { x: B.bat.x, y: B.bat.y, v: B.bat.v, mal: { x: B.mal.x, y: B.mal.y } } : resa;
+  const dit = B.mal ? { x: B.bat.x, y: B.bat.y, v: B.bat.v, akt: window.TURBO ? window.TURBO.tid : 0, mal: { x: B.mal.x, y: B.mal.y } } : resa;
   if (dit) sessionStorage.setItem(RESA, JSON.stringify(dit));
   if (document.hidden || !document.getElementById('vy-bat').classList.contains('aktiv')) return;
   const vatten = document.getElementById('batGL'), duk = document.createElement('canvas'), x = duk.getContext('2d'); duk.width = vatten.width; duk.height = vatten.height;

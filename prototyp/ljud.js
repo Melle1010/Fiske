@@ -234,6 +234,8 @@
       brusP(0, 0.09, { typ: 'lowpass', f1: 2200, f2: 400, q: 0.7, vol: 0.3, a: 0.002 });
       [0.22, 0.38, 0.5].forEach((t, i) => { brusP(t, 0.06, { typ: 'bandpass', f1: 1400, f2: 600, q: 0.9, vol: 0.12 / (i + 1), a: 0.002 }); tonP(t, 130, 70, 0.06, 'sine', 0.08 / (i + 1)); });
     }),
+    // båtens turbo slår till (turbo.js): ett sus som stiger, en dov knuff och vatten som börjar forsa
+    turbo: kor(medStyrka(.8, () => { sus(0, .75, 260, 1500, 620, .24); tonP(0, 62, 128, .6, 'sine', .16, .09); plaskP(.06, .45); brusP(.12, 1.5, { typ: 'highpass', f1: 2600, f2: 4200, q: .5, vol: .05, a: .2 }); })),
     // man tar tag i fisken i luften (svep.js): ett litet blött klatsch
     grepp: kor(() => { brusP(0, 0.05, { typ: 'bandpass', f1: 1700, f2: 700, q: 0.8, vol: 0.13, a: 0.002 }); bubbla(0.02, 900, 0.03); }),
     // och sveper ner den i båten: ett kort sus neråt

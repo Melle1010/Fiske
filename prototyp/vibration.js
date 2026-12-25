@@ -52,6 +52,8 @@
     upp() { stopp(); if (kan) navigator.vibrate(14); else if (iPhone) iosKlick(); },
     // man tar tag i fisken i luften (svep.js): ett litet klick
     grepp() { stopp(); if (kan) navigator.vibrate(9); else if (iPhone) iosKlick(); },
+    // båtens turbo slår till (turbo.js): ett litet klick och en stöt
+    turbo() { stopp(); if (kan) navigator.vibrate([9, 40, 22]); else if (iPhone) iosKlick(); },
     // Kasta-knappen blir guld eller diamant: ett litet klick
     plats(niva) { stopp(); if (kan) navigator.vibrate(niva === 'diamant' ? 11 : 9); else if (iPhone) iosKlick(); },
     // vita hajen biter (haj.js): två stötar, den andra längre

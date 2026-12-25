@@ -1,6 +1,6 @@
 """Urtidens landdjur, byggda som djuren i former3d.py men i verklig skala: ett mått är tio meter, marken är z = 0 och nosen pekar åt +x.
 
-De står och går på stränderna (twist/urtiden_rita.py: bilder uppifrån till kartan och former till 3D-vyn), och de finns i bakgrunderna (bakgrunder/urtiden.py).
+De finns i bakgrunderna på fiskkorten (bakgrunder/urtiden.py). De som går på stränderna i spelet är nyare och finns i twist/dino/.
 fas = var i steget djuret är (0 till 2 pi, None = står still), ner = 0 till 1 hur långt huvudet är nere för att äta eller dricka, vrid = huvudet åt sidan.
 gles(.4) ger färre punkter tills gles(1) (3D-vyn), och ben() i ett skelett är en annan funktion än ben i verktyg.py."""
 import math

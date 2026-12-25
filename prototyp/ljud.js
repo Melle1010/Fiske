@@ -207,7 +207,8 @@
         t += 0.045 + Math.random() * 0.012;
       }
       // fisken drar ut lina: bromsen surrar (snabba klick) några gånger
-      const drag = 1 + Math.min(4, n);
+      const mer = Math.max(1, dur / (1.8 + n * .25));      // en lång kamp (en dyr fisk) låter lika mycket hela vägen
+      const drag = Math.round((1 + Math.min(4, n)) * mer);
       for (let i = 0; i < drag; i++) {
         let tt = r(0.15, Math.max(0.2, dur - 0.45)); const slut = tt + r(0.18, 0.3);
         while (tt < slut) { klick(tt, r(4500, 5200), 0.03); tt += 0.016; }
@@ -215,7 +216,7 @@
       // linan sjunger av spänningen
       brusP(0, dur, { typ: 'bandpass', f1: 2200, fm: 2600, f2: 2000, q: 18, vol: 0.02, a: 0.2, hall: Math.max(0, dur - 0.5) });
       // fisken slåss i vattenytan
-      const skvatt = 3 + n * 2;
+      const skvatt = Math.round((3 + n * 2) * mer);
       for (let i = 0; i < skvatt; i++) plaskP(r(0.05, dur - 0.1), r(0.12, 0.3 + n * 0.05));
     })),
     // fisken slipper: linan slaknar och det plaskar lite

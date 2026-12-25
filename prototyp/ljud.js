@@ -395,6 +395,17 @@
       [784, 1047, 1319].forEach((g, j) => { not(j * .055, g, .9, .09); metall(j * .055, g * 2, .025, .8, [1, 2.0, 2.76, 5.4]); });
       for (let j = 0; j < 5; j++) metall(.16 + r(0, .3), r(2600, 3900), .016, .25);
     }),
+    // utrustningsbonusen på fångstkortet (utrustningsbonus.js): spöet viner genom luften och snärtar till, betet plumsar i, och båtmotorn varvar upp och kör rakt in i priset med
+    // ett plask och ett ackord. Det sista som slår i får alltid ackordet (stor). kopt = procenten som ökar när man har köpt något i Butiken
+    utrustning: kor((del, stor) => {
+      if (del === 'kast') { sus(0, .32, 500, 2600, 900, .2); for (let i = 0; i < 5; i++) klick(.04 + i * .035, 2100 + i * 130, .03); }
+      if (del === 'spo') { brusP(0, .05, { typ: 'highpass', f1: 3200, q: .7, vol: .2, a: .001 }); tonP(0, 240, 110, .1, 'triangle', .16, .002); not(0, 523, .3, .1); metall(0, 1047, .04, .35, [1, 2.0, 2.76]); }
+      if (del === 'bete') { plaskP(0, .12); bubbla(.03, 620, .12); not(0, 659, .3, .1); metall(0, 1319, .04, .35, [1, 2.0, 2.76]); }
+      if (del === 'motor') { tonP(0, 62, 128, .44, 'sawtooth', .07, .06); tonP(0, 93, 190, .44, 'square', .025, .06); brusP(0, .46, { typ: 'bandpass', f1: 500, f2: 1700, q: .8, vol: .12, a: .16 }); }
+      if (del === 'bat') { tonP(0, 150, 52, .26, 'sine', .28, .003); plaskP(0, .4); }
+      if (del === 'kopt') { tonP(0, 190, 80, .16, 'sine', .16, .003); klick(0, 1500, .08); }
+      if (stor) [659, 784, 988, 1319].forEach((f, j) => { not(.02 + j * .045, f, .9, .09); metall(.02 + j * .045, f * 2, .024, .8, [1, 2.0, 2.76, 5.4]); });
+    }),
     // bonusarna smälter ihop till en enda procent på fångstkortet (summabonus.js): varje lapp lyfter med en ton, ringen snurrar med ett sus som stiger,
     // smältan är en mjuk smäll med ett öppet ackord, totalen hoppar upp en ton för varje bonus, alltid till samma sista ton, med ett sus i volten, och slår ner med en klang
     summa: kor((del, i = 0, n = 0) => {

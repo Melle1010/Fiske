@@ -54,12 +54,13 @@ function rita(ctx, t, b) {
   if (!ring) { ring = document.createElement('canvas'); ring.width = ring.height = 48; const x = ring.getContext('2d'); x.strokeStyle = '#eef6fb'; x.lineWidth = 3; x.beginPath(); x.arc(24, 24, 20, 0, 7); x.stroke(); }
   const dpr = ctx.canvas.width / b.W, S = b.skala; ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.globalAlpha = r * .24; ctx.fillStyle = '#4a5866'; ctx.fillRect(0, 0, b.W, b.H); if (k < .01) { ctx.restore(); return; }
-  // droppar som slår ner i vattnet: varje plats i ett rutnät som ligger fast i världen får en ny ring då och då
-  const RUTA = 52, x0 = b.kam.x * S - b.W / 2, y0 = b.kam.y * S - b.CY;
-  for (let j = Math.floor(y0 / RUTA); j * RUTA < y0 + b.H; j++) for (let i = Math.floor(x0 / RUTA); i * RUTA < x0 + b.W; i++) {
-    const s = slump(i * 7919 + j, 5), q = t * .9 + s * 9, n = Math.floor(q), p = q - n, px = (i + slump(i * 7919 + j, n * 2 + 6)) * RUTA, py = (j + slump(i * 7919 + j, n * 2 + 7)) * RUTA;
-    if (p > .6 || b.strand(px / S, py / S) < 14) continue;
-    const g = 2 + p * 16; ctx.globalAlpha = k * (1 - p / .6) * .75; ctx.drawImage(ring, px - x0 - g, py - y0 - g * .85, g * 2, g * 1.7);
+  // droppar som slår ner i vattnet: varje plats i ett rutnät som ligger fast i världen får en ny ring då och då.
+  // Rutorna mäts i världsenheter (52 pixlar utan inzoomning), aldrig i pixlar på skärmen: då gled alla ringar åt sidan så fort kameran zoomade, och tillbaka igen
+  const S0 = b.S0 || S / b.zoom, F = S / S0, RUTA = 52 / S0, x0 = b.kam.x - b.W / 2 / S, y0 = b.kam.y - b.CY / S, x1 = x0 + b.W / S, y1 = y0 + b.H / S;
+  for (let j = Math.floor(y0 / RUTA); j * RUTA < y1; j++) for (let i = Math.floor(x0 / RUTA); i * RUTA < x1; i++) {
+    const s = slump(i * 7919 + j, 5), q = t * .9 + s * 9, n = Math.floor(q), p = q - n, x = (i + slump(i * 7919 + j, n * 2 + 6)) * RUTA, y = (j + slump(i * 7919 + j, n * 2 + 7)) * RUTA;
+    if (p > .6 || b.strand(x, y) < 14) continue;
+    const g = (2 + p * 16) * F; ctx.globalAlpha = k * (1 - p / .6) * .75; ctx.drawImage(ring, (x - x0) * S - g, (y - y0) * S - g * .85, g * 2, g * 1.7);
   }
   // själva regnet: korta streck
   ctx.globalAlpha = k * .34; ctx.strokeStyle = '#eaf3fa'; ctx.lineWidth = 1.1; ctx.lineCap = 'round'; ctx.beginPath();

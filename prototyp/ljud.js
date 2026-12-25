@@ -207,7 +207,8 @@
         t += 0.045 + Math.random() * 0.012;
       }
       // fisken drar ut lina: bromsen surrar (snabba klick) några gånger
-      const drag = 1 + Math.min(4, n);
+      const mer = Math.max(1, dur / (1.8 + n * .25));      // en lång kamp (en dyr fisk) låter lika mycket hela vägen
+      const drag = Math.round((1 + Math.min(4, n)) * mer);
       for (let i = 0; i < drag; i++) {
         let tt = r(0.15, Math.max(0.2, dur - 0.45)); const slut = tt + r(0.18, 0.3);
         while (tt < slut) { klick(tt, r(4500, 5200), 0.03); tt += 0.016; }
@@ -215,7 +216,7 @@
       // linan sjunger av spänningen
       brusP(0, dur, { typ: 'bandpass', f1: 2200, fm: 2600, f2: 2000, q: 18, vol: 0.02, a: 0.2, hall: Math.max(0, dur - 0.5) });
       // fisken slåss i vattenytan
-      const skvatt = 3 + n * 2;
+      const skvatt = Math.round((3 + n * 2) * mer);
       for (let i = 0; i < skvatt; i++) plaskP(r(0.05, dur - 0.1), r(0.12, 0.3 + n * 0.05));
     })),
     // fisken slipper: linan slaknar och det plaskar lite
@@ -396,6 +397,17 @@
       tonP(0, 130, 65, .2, 'sine', .16, .003);
       [784, 1047, 1319].forEach((g, j) => { not(j * .055, g, .9, .09); metall(j * .055, g * 2, .025, .8, [1, 2.0, 2.76, 5.4]); });
       for (let j = 0; j < 5; j++) metall(.16 + r(0, .3), r(2600, 3900), .016, .25);
+    }),
+    // utrustningsbonusen på fångstkortet (utrustningsbonus.js): spöet viner genom luften och snärtar till, betet plumsar i, och båtmotorn varvar upp och kör rakt in i priset med
+    // ett plask och ett ackord. Det sista som slår i får alltid ackordet (stor). kopt = procenten som ökar när man har köpt något i Butiken
+    utrustning: kor((del, stor) => {
+      if (del === 'kast') { sus(0, .32, 500, 2600, 900, .2); for (let i = 0; i < 5; i++) klick(.04 + i * .035, 2100 + i * 130, .03); }
+      if (del === 'spo') { brusP(0, .05, { typ: 'highpass', f1: 3200, q: .7, vol: .2, a: .001 }); tonP(0, 240, 110, .1, 'triangle', .16, .002); not(0, 523, .3, .1); metall(0, 1047, .04, .35, [1, 2.0, 2.76]); }
+      if (del === 'bete') { plaskP(0, .12); bubbla(.03, 620, .12); not(0, 659, .3, .1); metall(0, 1319, .04, .35, [1, 2.0, 2.76]); }
+      if (del === 'motor') { tonP(0, 62, 128, .44, 'sawtooth', .07, .06); tonP(0, 93, 190, .44, 'square', .025, .06); brusP(0, .46, { typ: 'bandpass', f1: 500, f2: 1700, q: .8, vol: .12, a: .16 }); }
+      if (del === 'bat') { tonP(0, 150, 52, .26, 'sine', .28, .003); plaskP(0, .4); }
+      if (del === 'kopt') { tonP(0, 190, 80, .16, 'sine', .16, .003); klick(0, 1500, .08); }
+      if (stor) [659, 784, 988, 1319].forEach((f, j) => { not(.02 + j * .045, f, .9, .09); metall(.02 + j * .045, f * 2, .024, .8, [1, 2.0, 2.76, 5.4]); });
     }),
     // bonusarna smälter ihop till en enda procent på fångstkortet (summabonus.js): varje lapp lyfter med en ton, ringen snurrar med ett sus som stiger,
     // smältan är en mjuk smäll med ett öppet ackord, totalen hoppar upp en ton för varje bonus, alltid till samma sista ton, med ett sus i volten, och slår ner med en klang

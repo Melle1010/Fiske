@@ -509,7 +509,8 @@ function hugg() {               // spelaren trycker när det nappar
   } else { const ar = window.ARTER || []; fiske.fangst = null; fiske.fangster = null; fiske.fisk = ar[Math.floor(Math.random() * ar.length)]; }
   const n = fiske.haj ? 3 : F && fiske.fangst ? F.niva(fiske.fangst) : 0;
   fiske.niva = n;
-  byt('drillar', 1.3 + n * .25 + Math.random() * .5);
+  // kampen är längre ju mer det som sitter på kroken är värt (kamptid i app.js). En haj är inte värd något, så den har sin egen tid
+  byt('drillar', F && fiske.fangster ? F.kamptid(fiske.fangster.reduce((s, x) => s + x.f.pris, 0)) : 1.3 + n * .25 + Math.random() * .5);
   const p = gubbeTillVarld(215, 118); fiske.flote.x = p.x; fiske.flote.y = p.y;
   if (F && F.LJ) { F.LJ.hugg(); F.LJ.drill(fiske.langd, n); }
   if (window.VIBRATION) window.VIBRATION.drill(fiske.langd, n);
@@ -539,7 +540,7 @@ function uppdateraFiske(dt, t) {
   const zMal = kortOppet || zoomKvar > 0 || (f.fas !== 'ror' && f.fas !== 'sitter') || (window.POV3D && window.POV3D.aktiv) ? FISKE_ZOOM : 1;
   zoom *= Math.pow(zMal / zoom, Math.min(1, dt * (zMal > zoom ? 3.6 : 2.2)));   // inzoomningen när man kastar går rappt
   S = S0 * zoom * turboVy();
-  const ror = (mal || hall || bat.v > 8) && !kortOppet && f.fas !== 'fangst' && f.fas !== 'upp' && f.fas !== 'haj' && f.fas !== 'boss';
+  const ror = (mal || hall || bat.v > 8) && !kortOppet && f.fas !== 'fangst' && f.fas !== 'drillar' && f.fas !== 'upp' && f.fas !== 'haj' && f.fas !== 'boss';
   if (ror) {
     if (f.fas !== 'ror') { if (f.flote || f.fas === 'siktar') dagbok('avbrot', 'akte'); byt('ror'); f.flote = null; f.fisk = null; f.fangst = null; }
     f.rodd += dt * (.55 + 1.1 * Math.min(1.5, bat.v / VBAS));      // med turbo ror han fortare
@@ -1053,7 +1054,7 @@ cv.addEventListener('pointerdown', e => {
   if (i3D) { if (annan) andrasBat('visaNamn', annan); else window.POV3D.tryck(sx, sy); return; }  // i 3D-vyn (pov3d.js) åker båten inte när man trycker
   if (!annan) kastaSen = false;                    // nytt mål: inget kast när båten stannar
   cv.setPointerCapture(e.pointerId);
-  if (kortOppet || fiske.fas === 'fangst' || fiske.fas === 'upp' || fiske.fas === 'haj') return;
+  if (kortOppet || fiske.fas === 'fangst' || fiske.fas === 'drillar' || fiske.fas === 'upp' || fiske.fas === 'haj') return;      // mitt i kampen får ett tryck på vattnet aldrig göra att båten åker ifrån fisken
   ner = { sx, sy, x0: sx, y0: sy, annan, skepp: pa || !annan && skeppVid(sx, sy) };
   if (!annan && !ner.skepp) slappSkeppet();
   clearTimeout(hallTimer); if (!annan) hallTimer = setTimeout(ner.skepp ? akTillSkeppet : startaHall, HALL_MS);
@@ -1092,13 +1093,13 @@ function ritaNu(n) { ritadVid = n; const t = n / 1000; ritaVatten(t); ritaOverla
 // Medan ett kort är öppet är allt bakom det kraftigt suddigt. Då står bakgrunden still (det syns inte), så att telefonen kan lägga kraften
 // på kortets animationer: en enda bild av 3D-vyn kan ta längre tid än två bildrutor. Används även av 3D-vyn (pov3d.js).
 // Är världen bakom inte suddig (sagofiskarna, saga.css) ritas den ungefär 20 gånger per sekund, men inte medan mynt faller (varde.js),
-// pokalerna eller samlarkortet flyger (pokalbonus.js, artbonus.js), bossen simmar (bossbonus.js), bonusarna slås ihop (summabonus.js) eller konfetti sprakar (app.js). De första 400 ms ritas allt som vanligt, medan suddet tonas fram.
+// pokalerna, utrustningen eller samlarkortet flyger (pokalbonus.js, utrustningsbonus.js, artbonus.js), bossen simmar (bossbonus.js), bonusarna slås ihop (summabonus.js) eller konfetti sprakar (app.js). De första 400 ms ritas allt som vanligt, medan suddet tonas fram.
 const suddigt = () => [...lager.children].some(k => k.classList.contains('skym') && !k.classList.contains('saga-in'));
 function bakomKort(n, senast) {
   if (!lager || !lager.firstElementChild) { kortSedan = 0; return false; }
   if (window.Platsbonus && window.Platsbonus.igang) return true;      // detsamma medan dropparna faller (platsbonus.js)
   if (!kortSedan) kortSedan = n;
-  return n - kortSedan > 400 && (suddigt() || n - senast < 45 || !!(window.Varde && window.Varde.igang) || !!(window.Pokalbonus && window.Pokalbonus.igang) || !!(window.Artbonus && window.Artbonus.igang) || !!(window.Bossbonus && window.Bossbonus.igang) || !!(window.Summabonus && window.Summabonus.igang) || !!(window.SPEL && window.SPEL.sprakar));
+  return n - kortSedan > 400 && (suddigt() || n - senast < 45 || !!(window.Varde && window.Varde.igang) || !!(window.Pokalbonus && window.Pokalbonus.igang) || !!(window.Utrustningsbonus && window.Utrustningsbonus.igang) || !!(window.Artbonus && window.Artbonus.igang) || !!(window.Bossbonus && window.Bossbonus.igang) || !!(window.Summabonus && window.Summabonus.igang) || !!(window.SPEL && window.SPEL.sprakar));
 }
 // vrids telefonen eller kommer man tillbaka till spelet kan bilden bakom kortet vara tom: då ritas den om en stund
 for (const [o, h] of [[window, 'resize'], [document, 'visibilitychange']]) o.addEventListener(h, () => { kortSedan = 0; });

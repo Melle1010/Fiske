@@ -21,11 +21,11 @@ const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')
       window.sparat = () => { const d = JSON.parse(localStorage['fiske-prototyp-v1']); return [d.hink.map(f => f.pris).join(), d.pengar]; };
       window.visat = vad => { const h = [...document.querySelectorAll(vad + ' .siffra')].map(x => +x.style.getPropertyValue('--y')); return h.length && h.every(y => Math.abs(y - Math.round(y)) < .001) ? +h.map(y => Math.round(y) % 10).join('') : null; };      // bara när hjulen står stilla
       window.lappar = () => [...document.querySelectorAll('.fakta .rb-pa')].map(l => l.textContent.replace(/\u00a0/g, ' ')).join();
-      window.losa = () => document.querySelectorAll('.su-los,.su-sken,.pb-pokal,.ab-kort,.ab-stjarna,.ab-sken,.pt-droppe,.ly-tarning,.rb-droppe,.bb-stor,.bb-duk').length;      // det som flyger på väg till prisrutan
-      // en fisk med bonusar: utan = priset utan dem, p = antal pokaler, a = ny art, o = områdets sort, l = Lyckopriser i procent, r = regn, b = bossbonusen i procent. Svaret är priset
-      window.visa = (utan, { p, a, o, l, r, b } = {}, mer) => {
+      window.losa = () => document.querySelectorAll('.su-los,.su-sken,.pb-pokal,.ub-duk,.ab-kort,.ab-stjarna,.ab-sken,.pt-droppe,.ly-tarning,.rb-droppe,.bb-stor,.bb-duk').length;      // det som flyger på väg till prisrutan
+      // en fisk med bonusar: utan = priset utan dem, p = antal pokaler, u = antal köpta saker (delbart med 3, högst 15), a = ny art, o = områdets sort, l = Lyckopriser i procent, r = regn, b = bossbonusen i procent. Svaret är priset
+      window.visa = (utan, { p, u, a, o, l, r, b } = {}, mer) => {
         const f = { uid: Date.now(), sp: 'mort', storlek: 'normal', look: 'vanlig', orig: 'vanlig', kg: 3.4, t: 1, pris: utan, ...mer }, upp = x => { f.pris = Math.max(f.pris + 1, Math.round(f.pris * x)); };
-        if (p) { SPEL.S.pokaler = Object.fromEntries(Samlingar.SJOAR.slice(0, p).map((o, i) => [o.id, i + 1])); f.pokal = { utan, lista: Samlingar.bonusar() }; SPEL.S.pokaler = {}; upp(1 + .05 * p); } if (a) { f.forsta = { utan: f.pris }; upp(1.05); } if (o) { f.vatten = { utan: f.pris, sort: o }; upp(1.05); } if (l) { f.lycka = f.pris; upp(1 + l / 100); } if (r) { f.regn = f.pris; upp(1.2); } if (b) { f.bossbonus = { utan: f.pris, procent: b }; upp(1 + b / 100); } Summabonus.ge([f]);
+        if (p) { SPEL.S.pokaler = Object.fromEntries(Samlingar.SJOAR.slice(0, p).map((o, i) => [o.id, i + 1])); f.pokal = { utan, lista: Samlingar.bonusar() }; SPEL.S.pokaler = {}; upp(1 + .05 * p); } if (u) { const U = UTRUSTNING; SPEL.S.utr.ager = [U.spon, U.beten, U.batar].flatMap(l => l.slice(0, u / 3 + 1)).map(x => x.id); f.utrustning = { utan: f.pris, lista: Utrustningsbonus.lista() }; upp(1 + .005 * u); } if (a) { f.forsta = { utan: f.pris }; upp(1.05); } if (o) { f.vatten = { utan: f.pris, sort: o }; upp(1.05); } if (l) { f.lycka = f.pris; upp(1 + l / 100); } if (r) { f.regn = f.pris; upp(1.2); } if (b) { f.bossbonus = { utan: f.pris, procent: b }; upp(1 + b / 100); } Summabonus.ge([f]);
         SPEL.S.hink.length = 0; SPEL.S.pengar = 0; SPEL.spara(); window.klar = false; Fiske.visaFangst(f).then(() => { window.klar = true; }); return f.pris;
       };
     });
@@ -37,7 +37,7 @@ const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')
     const t0 = performance.now(), tal = [], sett = new Set(), v = q('.vtal'); let framme = null, sjonk = false;
     while (framme === null || performance.now() - t0 - framme < efter) {
       await bild(); const n = +v.dataset.varde; if (n !== tal.at(-1)) { if (n < tal.at(-1)) sjonk = true; tal.push(n); }
-      for (const k of ['pb-pokal', 'ab-kort', 'pt-droppe', 'ly-tarning', 'rb-droppe', 'bb-stor', 'su-los', 'su-summa']) if (q('.' + k)) sett.add(k); if (framme === null && visat('.vtal') === pris) framme = performance.now() - t0; if (performance.now() - t0 > 20000) break;
+      for (const k of ['pb-pokal', 'ub-duk', 'ab-kort', 'pt-droppe', 'ly-tarning', 'rb-droppe', 'bb-stor', 'su-los', 'su-summa']) if (q('.' + k)) sett.add(k); if (framme === null && visat('.vtal') === pris) framme = performance.now() - t0; if (performance.now() - t0 > 20000) break;
     }
     const ur = [KORTKLOCKA.performance.now(), performance.now()]; await new Promise(r => setTimeout(r, 200)); const fart = (KORTKLOCKA.performance.now() - ur[0]) / (performance.now() - ur[1]);
     return { framme, antal: tal.length, sjonk, sett: [...sett], sist: [visat('.vtal'), visat('.vikttal'), lappar(), losa(), v.style.transform], vanlig: Math.abs(fart - 1) < .05 && q('.fangst-skym').getAnimations({ subtree: true }).every(a => a.playbackRate === 1), sparat: sparat(), kvar: !!q('.fangst') && !klar };
@@ -66,8 +66,8 @@ const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')
     }));
   }
   // mitt i vilken animation man trycker: bonusarna, det som just då syns, procenten till slut och det som är kvar att spela
-  const P = 'pb-pokal', A = 'ab-kort', O = 'pt-droppe', L = 'ly-tarning', R = 'rb-droppe', B = 'bb-stor', S = ['su-los', 'su-summa'], tre = { p: 2, l: 9, r: 1 }, fem = { p: 2, a: 1, o: 'guld', l: 36, r: 1 };
-  const fall = [[{ p: 2 }, P, '+10 %', []], [{ r: 1 }, R, '+20 %', []], [{ o: 'guld' }, O, '+5 %', []], [{ l: 50 }, L, '+50 %', []], [{ a: 1 }, A, '+5 %', []], [{ b: 47 }, B, '+47 %', []], [{ p: 2, r: 1, b: 47 }, 'vtal', '+97 %', [P, R, B, ...S]], [{ p: 2, r: 1, b: 47 }, B, '+97 %', S],
+  const P = 'pb-pokal', U = 'ub-duk', A = 'ab-kort', O = 'pt-droppe', L = 'ly-tarning', R = 'rb-droppe', B = 'bb-stor', S = ['su-los', 'su-summa'], tre = { p: 2, l: 9, r: 1 }, fem = { p: 2, a: 1, o: 'guld', l: 36, r: 1 };
+  const fall = [[{ p: 2 }, P, '+10 %', []], [{ r: 1 }, R, '+20 %', []], [{ o: 'guld' }, O, '+5 %', []], [{ l: 50 }, L, '+50 %', []], [{ a: 1 }, A, '+5 %', []], [{ b: 47 }, B, '+47 %', []], [{ u: 15 }, U, '+7,5 %', []], [{ p: 2, u: 15, r: 1 }, U, '+45 %', [R, ...S]], [{ p: 2, r: 1, b: 47 }, 'vtal', '+97 %', [P, R, B, ...S]], [{ p: 2, r: 1, b: 47 }, B, '+97 %', S],
       [tre, 'vtal', '+47 %', [P, L, R, ...S]], [tre, P, '+47 %', [L, R, ...S]], [tre, L, '+47 %', [R, ...S]], [tre, R, '+47 %', S], [tre, 'su-los', '+47 %', ['su-summa']], [fem, 'vtal', '+103 %', [P, A, O, L, R, ...S]], [fem, A, '+103 %', [O, L, R, ...S]]];
   async function bonusar() {     // mitt i vilken animation man än trycker: allt som är kvar spelas, men fort, och slutar med rätt procent och pris
     await Promise.all([0, 1].map(async del => {

@@ -1,6 +1,8 @@
 // ================= EN ENDA PROCENT: flera bonusar på samma fisk smälter ihop på fångstkortet =================
-// Melvin 2026-12-23: är fisken mer värd av flera skäl (pokaler, ny art, område, Lyckopriser, regn, boss) ska alla lapparna, när var och en har spelat klart,
-// förvandlas till en enda som visar den totala procenten, med en snygg animation. Det händer så fort det är två eller fler.
+// Melvin 2026-12-23: är fisken mer värd av flera skäl (pokaler, utrustning, ny art, område, Lyckopriser, regn, boss) ska alla lapparna, när var och en har spelat klart,
+// förvandlas till en enda som visar den totala procenten, med en snygg animation. Det händer så fort det är två eller fler,
+// förutom utrustningen (utrustningsbonus.js). Den är med på varje fisk så fort man har köpt något, så den räknas med när lapparna smälter ihop men får dem inte att göra det.
+// Annars hade nästan varje kort tagit tre sekunder längre.
 // Melvin samma kväll: hur många olika saker det är ska ge lika många procent till. Blir tre saker 44 % ska det bli 47 %, och det hoppet ska komma
 // precis när de slås ihop. Fisken blir värd det på riktigt. Alla pokaler räknas som en sak.
 //
@@ -40,7 +42,7 @@ const niva = p => NIVAER.filter(n => p >= n.fran).length - 1;
 const reducera = matchMedia('(prefers-reduced-motion: reduce)');
 let igang = false;                                                      // effekterna spelas: då väntar bilden bakom kortet (bakomKort i bat.js)
 const klamp = (x, a, b) => Math.max(a, Math.min(b, x)), mjuk = u => u * u * (3 - 2 * u), over = u => 1 + 2.4 * (u - 1) ** 3 + 1.4 * (u - 1) ** 2;      // over = lite för långt och tillbaka
-const text = p => `+${p.toLocaleString('sv-SE')}\u00a0%`, tal = t => +t.replace(/\D/g, '');
+const text = p => `+${p.toLocaleString('sv-SE')}\u00a0%`, tal = t => +t.replace(/[^\d,]/g, '').replace(',', '.');
 // glittrets korn, ritade en gång när de behövs. Ligger över lappen i .su-a och .su-b
 let korn = '';
 function glitter() {
@@ -51,9 +53,9 @@ function glitter() {
 const ny = (klass, inuti = '') => { const e = document.createElement('div'); e.className = klass; e.setAttribute('aria-hidden', 'true'); e.innerHTML = inuti; return e; };
 
 // priset innan var och en av fiskens bonusar, i den ordning de har lagts på. Det första är alltså priset utan bonusar
-const priserna = f => [f.pokal && f.pokal.utan, f.forsta && f.forsta.utan, f.vatten && f.vatten.utan, f.lycka, f.regn, f.bossbonus && f.bossbonus.utan].filter(x => x > 0);
+const priserna = f => [f.pokal && f.pokal.utan, f.utrustning && f.utrustning.utan, f.forsta && f.forsta.utan, f.vatten && f.vatten.utan, f.lycka, f.regn, f.bossbonus && f.bossbonus.utan].filter(x => x > 0);
 function ge(fiskar) {
-  for (const f of fiskar) { const p = priserna(f), utan = f.pris; if (p.length > 1) { f.ihop = { utan }; f.pris = Math.max(utan + 1, Math.round(utan + p[0] * PER * p.length)); } }      // minst en krona, även för den billigaste fisken
+  for (const f of fiskar) { const p = priserna(f), utan = f.pris; if (p.length - (f.utrustning ? 1 : 0) > 1) { f.ihop = { utan }; f.pris = Math.max(utan + 1, Math.round(utan + p[0] * PER * p.length)); } }      // minst en krona, även för den billigaste fisken
 }
 
 // ---------------- på fångstkortet ----------------
@@ -94,7 +96,7 @@ function folj(el, f) {
     siffran.style.minWidth = siffran.offsetWidth + 'px'; summan.style.visibility = 'hidden';
     const lappen = summan.firstChild, vit = ny('su-vit'), gloria = ny('su-gloria su-n' + niva(forst)); lappen.classList.replace('su-n' + hogst, 'su-n' + niva(forst)); lappen.firstChild.append(vit); summan.prepend(gloria); igang = true;
     // ringen: en liggande ellips ovanför prisrutan, stor nog för att lapparna ska få plats bredvid varandra, och inflyttad om den inte ryms på skärmen
-    const stor = 30 * stl / bitar[0].h, bredast = Math.max(...bitar.map(x => x.b)) * stor, rx = Math.max(56 * stl, (bredast + 8 * stl) / [2, 1.73, 1.41, 1.18][Math.min(n, 5) - 2]), ry = [26, 34, 34, 54][Math.min(n, 5) - 2] * stl;
+    const stor = (n > 5 ? 26 : 30) * stl / bitar[0].h, bredast = Math.max(...bitar.map(x => x.b)) * stor, rx = Math.max(56 * stl, (bredast + 8 * stl) / [2, 1.73, 1.41, 1.18, 1][Math.min(n, 6) - 2]), ry = [26, 34, 34, 54, 62][Math.min(n, 6) - 2] * stl;
     const cx = klamp(r.left + r.width / 2 - e.left, rx + bredast / 2 + 4, e.width - rx - bredast / 2 - 4), cy = Math.max(ry + 20 * stl, r.top - e.top - (n > 2 ? ry * .75 : 8 * stl) - 20 * stl), start = Math.PI * (.5 + 1 / n);
     const sken = ny('su-sken'); sken.style.cssText = `left:${cx}px;top:${cy}px;--s:${stl}`; el.append(sken); flyger.push(sken);
     const SNURRAR = LYFT + STEG * (n - 1) + LAS, SMALTER = SNURRAR + SNURR, hopp = delar.map((_, i) => ({ tid: hopptid(i, n), hojd: i === n - 1 ? 46 * stl : (20 + 5 * i) * stl })); let DYKER = SMALTER + FORST; for (const h of hopp) { h.fran = DYKER; DYKER += h.tid; } DYKER += HALL + NIVAER[hogst].mer; const SLUT = DYKER + DYK;

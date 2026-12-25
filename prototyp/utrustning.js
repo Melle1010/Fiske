@@ -81,13 +81,26 @@ const BATAR = [
     text: 'Blank mahogny och stor motor. Den finaste båten som finns.' },
 ];
 
+// Nordens saker i ordning, och deras båtbilder. De behövs även när man är i en annan värld (steg och bild)
+const NORDEN = { spo: SPON.map(s => s.id), bete: BETEN.map(s => s.id), bat: BATAR.map(s => s.id) }, NORDENS_BATBILD = Object.fromEntries(BATAR.map(b => [b.id, b.bild]));
 // en annan värld har egna saker, och den första i varje lista har man från början (varld.js)
 if (window.VARLD) { window.VARLD.byt(SPON, 'spon'); window.VARLD.byt(BETEN, 'beten'); window.VARLD.byt(BATAR, 'batar'); }
 
 const typer = { spo: SPON, bete: BETEN, bat: BATAR };
 const hitta = (typ, id) => typer[typ].find(x => x.id === id);
 const typAv = id => Object.keys(typer).find(t => hitta(t, id));
-window.UTRUSTNING = { spon: SPON, beten: BETEN, batar: BATAR, hitta, typAv };
+// Vilken sak det är i ordningen, i vilken värld som helst: { typ, steg }, där saken man börjar med är 0. I de andra världarna står det i id:t (am_spo7 är den sjunde),
+// för bara den värld man är i är laddad. test/utrustningsbonus.js kontrollerar att det stämmer i alla världar
+function steg(id) {
+  for (const typ in NORDEN) { const i = NORDEN[typ].indexOf(id); if (i >= 0) return { typ, steg: i }; }
+  const m = /^[a-z]+_(spo|bete|bat)(\d+)$/.exec(id); return m ? { typ: m[1], steg: m[2] - 1 } : null;
+}
+// bilden på en sak i vilken värld som helst
+function bild(id, varld) {
+  const { typ } = steg(id), mapp = varld === 'norden' ? 'img/' : `img/varldar/${varld}/`;
+  return typ === 'bat' ? NORDENS_BATBILD[id] || `${mapp}bat/${id}.webp` : `${mapp}${typ === 'spo' ? 'spon' : 'beten'}/${id}.webp`;
+}
+window.UTRUSTNING = { spon: SPON, beten: BETEN, batar: BATAR, hitta, typAv, steg, bild };
 
 // ---------- spelarens ägodelar (sparas i S.utr av app.js) ----------
 // spön, beten och båtar: dyrare = bättre i allt, och det bästa man äger används alltid.

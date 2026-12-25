@@ -224,17 +224,23 @@ function chips(f, nya = {}) {
 // ================= FÅNGST-LOGIK =================
 function multi(f) { return ST[f.storlek].m * UT[f.look].m * UR[f.orig].m; }
 const pokalbonus = () => (window.Samlingar ? window.Samlingar.bonus() : 1) * VARLD.bonus();      // varje pokal gör alla fångster värda lite mer, även bossar och sagofiskar (samlingar.js), och världspokalerna ovanpå (varld.js)
-// Sätter fiskens pris med pokalernas bonus, minst en krona mer. jamn = 10 avrundar till tiotal. f.pokal = priset utan pokalerna och vilka pokaler
-// det är, till animationen på fångstkortet (pokalbonus.js). visaFangst tar bort den igen, så den sparas aldrig
-function medPokaler(f, pris, jamn = 1) {
-  const bonus = pokalbonus(), runt = x => Math.round(x / jamn) * jamn; f.pris = runt(pris * bonus); if (!(bonus > 1)) return;
-  const utan = Math.max(1, runt(pris)); f.pris = Math.max(utan + 1, f.pris); if (window.Samlingar && window.Samlingar.bonusar) f.pokal = { utan, lista: window.Samlingar.bonusar() };
+const utrustningsbonus = () => window.Utrustningsbonus ? window.Utrustningsbonus.bonus() : 1;      // och varje spö, bete och båt man har köpt, i vilken värld som helst (utrustningsbonus.js)
+// Sätter fiskens pris med bonusarna som alltid gäller: pokalerna och utrustningen, minst en krona mer för var och en. jamn = 10 avrundar till tiotal. f.pokal = priset utan
+// pokalerna och vilka pokaler det är, och f.utrustning = priset med pokalerna men utan utrustningen, och vad man har köpt. De är till animationerna på fångstkortet
+// (pokalbonus.js, utrustningsbonus.js). visaFangst tar bort dem igen, så de sparas aldrig
+function medBonusar(f, pris, jamn = 1) {
+  const pokal = pokalbonus(), mer = utrustningsbonus(), runt = x => Math.round(x / jamn) * jamn; f.pris = runt(pris * pokal);
+  if (pokal > 1) { const utan = Math.max(1, runt(pris)); f.pris = Math.max(utan + 1, f.pris); if (window.Samlingar && window.Samlingar.bonusar) f.pokal = { utan, lista: window.Samlingar.bonusar() }; }
+  if (mer > 1) { const utan = Math.max(1, f.pris); f.pris = Math.max(utan + 1, runt(pris * pokal * mer)); f.utrustning = { utan, lista: window.Utrustningsbonus.lista() }; }
 }
-// Fisken från fiskhandlaren (byte.js), när f.pris är satt. Fiskarna han tog är redan värda mer för pokalerna, så det är hans fisk också: priset är detsamma, och här räknas
-// bara ut vad den är värd utan dem, så att de syns på kortet. Lades de på en gång till skulle fisken bli dyrare för varje byte, och då gick det att byta sig uppåt hur långt som helst
-function medPokalernaI(f) {
-  const bonus = pokalbonus(); if (!(bonus > 1) || !window.Samlingar || !window.Samlingar.bonusar) return;
-  const utan = Math.max(1, Math.min(f.pris - 1, Math.round(f.pris / bonus))); f.pris = Math.max(utan + 1, f.pris); f.pokal = { utan, lista: window.Samlingar.bonusar() };
+// Fisken från fiskhandlaren (byte.js), när f.pris är satt. Fiskarna han tog är redan värda mer för pokalerna och utrustningen, så det är hans fisk också: priset är detsamma, och här
+// räknas bara ut vad den är värd utan dem, så att de syns på kortet. Lades de på en gång till skulle fisken bli dyrare för varje byte, och då gick det att byta sig uppåt hur långt som helst
+function medBonusarnaI(f) {
+  const pokal = window.Samlingar && window.Samlingar.bonusar ? pokalbonus() : 1, mer = utrustningsbonus(), utan = (pris, bonus) => Math.max(1, Math.min(pris - 1, Math.round(pris / bonus)));
+  delete f.pokal; delete f.utrustning; let grund = f.pris;
+  if (mer > 1) f.utrustning = { utan: grund = utan(grund, mer), lista: window.Utrustningsbonus.lista() };
+  if (pokal > 1) { f.pokal = { utan: grund = utan(grund, pokal), lista: window.Samlingar.bonusar() }; if (f.utrustning) grund = f.utrustning.utan = Math.max(grund + 1, f.utrustning.utan); }
+  if (f.pokal || f.utrustning) f.pris = Math.max(grund + 1, f.pris);      // minst en krona för var och en, även på den billigaste fisken
 }
 function skapaFisk(spId, storlek, look, orig) {
   const sp = SP[spId];
@@ -315,19 +321,19 @@ function rollCatch(omrade, spo, bete, plats) {
   if (om && om.varde && om.varde !== 1) f.pris = Math.max(1, Math.round(f.pris * om.varde));   // fiskar längre bort är värda mer (karta.js varde)
   if (ev('pris') !== 1) f.pris = Math.max(1, Math.round(f.pris * ev('pris')));
   const omId = typeof omrade === 'string' ? omrade : om && om.id;
-  medPokaler(f, f.pris);
+  medBonusar(f, f.pris);
   if (omId) f.omrade = omId;
-  if (kommande && vald.kg > 0 && vald.pris > 0) { f.kg = vald.kg; f.pris = vald.pris; exakta.set(f, vald.pris); if (f.pokal) f.pokal.utan = Math.max(1, Math.round(vald.pris / pokalbonus())); }
+  if (kommande && vald.kg > 0 && vald.pris > 0) { f.kg = vald.kg; f.pris = vald.pris; exakta.set(f, vald.pris); medBonusarnaI(f); }
   return f;
 }
 // Melvin har bestämt exakt vad fisken på kroken är värd (gavor.js). Området, regnet och Lyckopriserna läggs på efter kastet (bat.js), så här får den tillbaka sitt
-// värde. Bonusarna syns ändå på kortet som på alla andra fiskar, för värdet utan dem blir lägre i samma mån (också pokalernas).
+// värde. Bonusarna syns ändå på kortet som på alla andra fiskar, för värdet utan dem blir lägre i samma mån (också pokalernas och utrustningens).
 const exakta = new WeakMap();
 function exaktVarde(fiskar) {
   for (const f of fiskar) {
     const v = exakta.get(f); if (!v || f.pris === v) continue; const lika = x => Math.max(1, Math.round(x * v / f.pris));
     for (const k of ['regn', 'lycka']) if (f[k] > 0) f[k] = lika(f[k]);
-    for (const k of ['pokal', 'forsta', 'vatten', 'bossbonus', 'ihop']) if (f[k]) f[k].utan = lika(f[k].utan);
+    for (const k of ['pokal', 'utrustning', 'forsta', 'vatten', 'bossbonus', 'ihop']) if (f[k]) f[k].utan = lika(f[k].utan);
     f.pris = v;
   }
 }
@@ -342,6 +348,11 @@ function antalFiskar(spo, bete) {
 }
 // hur länge man väntar på napp (sekunder)
 const vantetid = (spo, bete, plats) => (2.5 + Math.random() * 4.5) / ((hamta(SPON, spo, 'start').napp || 1) * (hamta(BETEN, bete, 'mask').napp || 1) * ((plats && plats.napp) || 1) * (window.LIVE ? window.LIVE.mer('napp') : 1));
+// Hur länge man kämpar med det som sitter på kroken (sekunder). Ju mer det är värt, desto längre (Melvin 2026-12-25). Kurvan är flack i början, så att
+// vanliga fiskar går fort och bara de riktigt dyra tar lång tid: 10 kr 1,2 s, 100 kr 1,8 s, 1 000 kr 2,9 s, 10 000 kr 4,7 s. Talen är valda så att hela
+// spelet tar lika lång tid som när kampen följde sällsyntheten (balans/simulera.js räknar med samma kurva)
+const KAMP = { minst: 1.2, mest: 6, fran: 10, rak: .25, krok: .3, slump: .08 };      // fran = så många kronor och mindre ger den kortaste kampen. slump: så mycket längre eller kortare blir den på måfå
+const kamptid = (kr, slump = Math.random()) => { const k = Math.log10(Math.max(1, kr / KAMP.fran)); return Math.min(KAMP.mest, KAMP.minst + KAMP.rak * k + KAMP.krok * k * k) * (1 + KAMP.slump * (2 * slump - 1)); };
 // ---------- vad en boss är värd (boss.js) ----------
 // Melvin 2026-12-22: värdet följer spelarens level, med mycket slump. I snitt mycket mer än en vanlig fisk, men inte så att bossar blir
 // bästa sättet att tjäna pengar. Snittet är ungefär nio minuters fiske på samma level (balans/simulera.js räknar med samma siffror).
@@ -363,7 +374,7 @@ function bossFisk(b, id, niva) {
     if (BOSS_STORLEK[st] <= tur && BOSS_URSPRUNG[ur] <= tur && vanligt(st, ur) <= varde && vanligt(st, ur) > vanligt(storlek, orig)) { storlek = st; orig = ur; }
   const f = skapaFisk(b.art, storlek, b.look, orig);
   f.kg = SP[b.art].max * ST[storlek].m * (.9 + Math.random() * .2);
-  medPokaler(f, Math.max(varde, vanligt(storlek, orig) * (.75 + slump() * .5)) * BOSS_MER * (window.LIVE ? window.LIVE.mer('pris') : 1), 10);      // aldrig mindre värd än en vanlig fisk med samma etiketter brukar vara
+  medBonusar(f, Math.max(varde, vanligt(storlek, orig) * (.75 + slump() * .5)) * BOSS_MER * (window.LIVE ? window.LIVE.mer('pris') : 1), 10);      // aldrig mindre värd än en vanlig fisk med samma etiketter brukar vara
   f.boss = b.id; if (niva > 1) f.bossNiva = niva;      // saknas = nivå 1, eller fångad innan det fanns nivåer
   return f;
 }
@@ -372,7 +383,7 @@ function bossFisk(b, id, niva) {
 function sagoFisk(b, id) {
   const slump = window.Boss.slump('saga' + (id ? id + (S.profil && (S.profil.id || S.profil.start)) : S.sagaNu && S.sagaNu.fro)), f = skapaFisk(b.id, 'normal', 'vanlig', 'vanlig');
   f.kg = b.min + (b.max - b.min) * slump();
-  medPokaler(f, BOSS_SNITT(window.PROFIL ? window.PROFIL.varldslevel : 1) * window.Saga.VARDE * (id ? BOSS_MER : 1) * (.7 + .6 * slump()) * (window.LIVE ? window.LIVE.mer('pris') : 1), 10);
+  medBonusar(f, BOSS_SNITT(window.PROFIL ? window.PROFIL.varldslevel : 1) * window.Saga.VARDE * (id ? BOSS_MER : 1) * (.7 + .6 * slump()) * (window.LIVE ? window.LIVE.mer('pris') : 1), 10);
   return f;
 }
 const bossen = f => f.boss && window.Boss && window.Boss.BOSSAR[f.boss] || null;
@@ -573,7 +584,7 @@ async function visaFangst(f, n, nya, byte) {      // byte = fisken kommer från 
   const visaKnappar = window.Valknappar ? window.Valknappar.gom(el) : () => {};      // Behåll och Sälj syns först när hela priset är framme (valknappar.js)
   passa(el, kort, el.querySelector('.fv'), visaKnappar.matt);
   // Bonusarna som visas på värdet, i samma ordning som de har lagts på priset: folj ger null om fisken inte har bonusen, annars det raknaPris behöver
-  const bonusar = [window.Pokalbonus, window.Artbonus, window.Platsbonus, window.Lycka, window.Regnbonus, window.Bossbonus, window.Summabonus].map(b => b && b.folj(el, f)).filter(Boolean); for (const k of ['pokal', 'forsta', 'vatten', 'bossbonus', 'ihop']) delete f[k];      // de fem är bara till animationen
+  const bonusar = [window.Pokalbonus, window.Utrustningsbonus, window.Artbonus, window.Platsbonus, window.Lycka, window.Regnbonus, window.Bossbonus, window.Summabonus].map(b => b && b.folj(el, f)).filter(Boolean); for (const k of ['pokal', 'utrustning', 'forsta', 'vatten', 'bossbonus', 'ihop']) delete f[k];      // de sex är bara till animationen
   if (window.Varde) window.Varde.folj(el, f.pris);   // extra animation efter vad fisken är värd (varde.js)
   if (sagans) { await sagaInkomst(kort, el, sagans); firaSaga(el.querySelector('.fv'), sagans); }
   else {
@@ -670,7 +681,7 @@ function rakneverk(tal, fran, till, ms, mjuk = 2, text = kr(till)) {
 // tillbaka rusar till hela priset om en knapp trycks innan dess, och är klar när man har hunnit läsa det. Med direkt = true (det andra trycket på
 // skärmen) är hela priset framme i samma ögonblick, och kortet ligger kvar.
 // vidFramme() anropas när hela priset syns: då kommer Behåll och Sälj fram (valknappar.js).
-// bonusar = det som gör fisken mer värd, i tur och ordning (pokalbonus.js, artbonus.js, platsbonus.js, lycka.js, regnbonus.js, bossbonus.js, summabonus.js). Hoppen går till vad den hade varit värd utan
+// bonusar = det som gör fisken mer värd, i tur och ordning (pokalbonus.js, utrustningsbonus.js, artbonus.js, platsbonus.js, lycka.js, regnbonus.js, bossbonus.js, summabonus.js). Hoppen går till vad den hade varit värd utan
 // dem, och sedan lyfter bonusarna priset resten av vägen. En bonus är { grund, antal, droppe(i), klar() }:
 //   grund      priset innan just den här bonusen      antal      hur många steg den lyfter priset i
 //   droppe(i)  ett löfte som är klart när steg i slår ner. Det första anropet startar animationen
@@ -917,7 +928,7 @@ function firaNiva(n, fvEl) {
 
 
 // Används BARA till "Akvariet är fullt" och "Du köpte …". Utöver dem och områdesnamnet (omraden.js) vill Melvin inte ha några textpopups (2026-12-21).
-function toast(t) { document.querySelectorAll('.toast').forEach(x => x.remove()); const d = document.createElement('div'); d.className = 'toast'; d.setAttribute('role', 'status'); d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2700); }
+function toast(t, ms = 2600) { document.querySelectorAll('.toast').forEach(x => x.remove()); const d = document.createElement('div'); d.className = 'toast'; d.setAttribute('role', 'status'); d.textContent = t; d.style.animationDuration = ms + 'ms'; document.body.appendChild(d); setTimeout(() => d.remove(), ms + 100); return d; }
 
 // ================= SÄLJA =================
 function saljEffekt(fran, belopp) { betala(belopp)(fran); }
@@ -1221,12 +1232,12 @@ addEventListener('keydown', e => { if (e.key === 'Escape') { const s = [...docum
 
 // ================= ÖPPET FÖR ANDRA FILER (bat.js m.fl.) =================
 window.Fiske = {
-  rollCatch, exaktVarde, bossFisk, sagoFisk, vantetid, antalFiskar, OMRADEN, SPON, BETEN,
+  rollCatch, exaktVarde, bossFisk, sagoFisk, vantetid, kamptid, antalFiskar, OMRADEN, SPON, BETEN,
   // området där båten är: från kartan (karta.js) om den finns, annars null = alla arter
   omradeVid: (x, y) => { if (!window.arterVid) return null; const o = window.omradeVid ? window.omradeVid(x, y) || {} : {}; return { id: o.id || null, varde: o.varde || 1, lista: window.arterVid(x, y) }; },
   // spö och bete köps i Butik-fliken (utrustning.js, butik.js); utan den: S.spo / S.bete
   utrustning: () => window.utrustning ? { spo: window.utrustning.spo().id, bete: window.utrustning.bete().id } : { spo: S.spo || 'start', bete: S.bete || 'mask' },
-  niva, SP, skapaFisk, registrera, bytt, medPokalernaI, PER_MINUT, tabeller: { ART_RAR, STORLEK, UTSEENDE, URSPRUNG },      // till fiskhandlaren (byte.js)
+  niva, SP, skapaFisk, registrera, bytt, medBonusarnaI, PER_MINUT, tabeller: { ART_RAR, STORLEK, UTSEENDE, URSPRUNG },      // till fiskhandlaren (byte.js)
   visaFangst: f => fanga(f),                // visar fångstkortet (Behåll / Sälj); löser när kortet stängts
   get upptagen() { return upptagen; },
   get S() { return S; }, spara, ritaAllt, LJ,

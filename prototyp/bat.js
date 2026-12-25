@@ -14,7 +14,7 @@ const BOJ_AVST = 520;        // avstånd mellan bojarna
 const KANT = 150;            // båtens avstånd till stranden (växer med båten)
 const SYN = 4923;            // zoom (875, sedan 25 %, 50 % och 3 gånger utzoomad, "mega utzoomad"): (bredd + höjd) / 2 delat med SYN, så att stående och liggande skärm får samma zoom
 const VMAX0 = 190, SVANG = 2.6;   // VMAX0 = träekans fart, andra båtar är snabbare (se utrustning.js)
-let VMAX = VMAX0;
+let VMAX = VMAX0, VBAS = VMAX0;   // VBAS = utan turbon (turbo.js), som gör att båten går 50 % fortare när den har åkt i 10 sekunder
 const HALL_MS = 200, HALL_PX = 14;
 const SPAR_N = 40, SPAR_DT = .08;   // kölvattnets minnespunkter
 
@@ -26,6 +26,7 @@ let mal = null, hall = null;
 let vag = null;   // kurvan båten åker längs till målet (se kurva i vag.js), vag.i och vag.pa: hur långt den kommit
 let spar = [], sparT = 0, splash = [];
 let S = 1, S0 = 1, W = 0, H = 0, DPR = 1, GDPR = 1, CY = 0, VK = 0;
+const turboVy = () => window.TURBO ? window.TURBO.vy : 1;      // med turbo backar kameran en aning
 let zoom = 1;   // kameran zoomar in mot båten när man fiskar, så att gubben, flötet och fisken syns
 
 // ---------------- WebGL: vatten, strand och land ----------------
@@ -183,6 +184,7 @@ function startaGL() {
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   const a = gl.getAttribLocation(prog, 'a'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0); hela = { buf: b, a };
   if (window.Kuster) window.Kuster.glom();
+  if (window.TURBO) window.TURBO.glom();
   for (const n of ['uRes', 'uCtr', 'uCam', 'uKS', 'uS', 'uT', 'uTr', 'uTrN', 'uTrB', 'uBoat', 'uNatt', 'uTon', 'uLyft', 'uGlans', 'uD', 'uTer', 'uVat', 'uNy', 'uMark', 'uForm', 'uSk', 'uSkM', 'uSkd', 'uSolR', 'uSolF', 'uHimF', 'uMiljo', ...VRAK ? ['uVr', 'uVrA', 'uVrB', 'uVrT'] : []]) U[n] = gl.getUniformLocation(prog, n);
   window.KartNatur.starta(gl); gl.useProgram(prog); gl.uniform1i(U.uMark, 7); gl.uniform1i(U.uForm, 8);
   // 256×256 slumptal till bruset (upprepas, interpoleras i shadern för full precision)
@@ -351,12 +353,13 @@ function ritaVatten(t) {
   }
   gl.uniform1f(U.uTrN, spar.length);
   if (i) { gl.uniform4fv(U.uTr, trData); gl.uniform4f(U.uTrB, x0 - 250, y0 - 250, x1 + 250, y1 + 250); }
-  gl.uniform4f(U.uBoat, bat.x, bat.y, bat.h, Math.min(1, bat.v / VMAX));
+  gl.uniform4f(U.uBoat, bat.x, bat.y, bat.h, Math.min(1, bat.v / VBAS));
   if (U.uVr) for (const m of window.MARKEN || []) if (m.vatten) m.vatten(gl, U, v);      // vraken
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   // kustområdena och guld- och diamantplatserna läggs ovanpå vattnet med egna små program (kuster.js, kustfarg.js), och vassen och träden ovanpå dem
   if (window.Kuster && D) window.Kuster.ritaVatten(gl, { ...v, res: [v.w, v.h], varld: [KW * VE, KH * VE] });
   if (D) for (const m of window.MARKEN || []) if (m.mark) m.mark(gl, v, [KW * VE, KH * VE]);      // det i MARKEN som ligger på marken under träden (vulkanen, varldar/vrak.js)
+  if (D && window.TURBO) window.TURBO.ritaVatten(gl, v);      // skummet när båten har turbo (turbo.js)
   X.rita(v);
 }
 
@@ -536,11 +539,11 @@ function uppdateraFiske(dt, t) {
   // i 3D-vyn (pov3d.js) står 2D-vyn kvar inzoomad tills 3D-kameran har stigit upp igen, så att bytet tillbaka blir osynligt
   const zMal = kortOppet || zoomKvar > 0 || (f.fas !== 'ror' && f.fas !== 'sitter') || (window.POV3D && window.POV3D.aktiv) ? FISKE_ZOOM : 1;
   zoom *= Math.pow(zMal / zoom, Math.min(1, dt * (zMal > zoom ? 3.6 : 2.2)));   // inzoomningen när man kastar går rappt
-  S = S0 * zoom;
+  S = S0 * zoom * turboVy();
   const ror = (mal || hall || bat.v > 8) && !kortOppet && f.fas !== 'fangst' && f.fas !== 'drillar' && f.fas !== 'upp' && f.fas !== 'haj' && f.fas !== 'boss';
   if (ror) {
     if (f.fas !== 'ror') { if (f.flote || f.fas === 'siktar') dagbok('avbrot', 'akte'); byt('ror'); f.flote = null; f.fisk = null; f.fangst = null; }
-    f.rodd += dt * (.55 + 1.1 * Math.min(1, bat.v / VMAX));
+    f.rodd += dt * (.55 + 1.1 * Math.min(1.5, bat.v / VBAS));      // med turbo ror han fortare
     ritaKnapp();
     return;
   }
@@ -796,10 +799,10 @@ function ritaBat(t, plats = bat, f = fiske, b = batNu(), fiskPos = FISK_POS, sti
   ctx.save();
   ctx.translate(plats.x, plats.y);
   ctx.rotate(plats.h + Math.sin(t * 1.9) * .018);
-  const bob = 1 + Math.sin(t * 2.3) * .008;
-  ctx.scale(bob, bob);
+  const bob = 1 + Math.sin(t * 2.3) * .008, T = plats === bat && window.TURBO, [gx, gy] = T ? T.gupp : [1, 1];
+  ctx.scale(bob * gx, bob * gy);
   ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-  ritaMedSkugga(im, -BOX, -BH / 2, BL, BH, 12, .45, 11, plats === bat);
+  ritaMedSkugga(im, -BOX, -BH / 2, BL, BH, 12, .45, 11 + (T ? T.lyft : 0), plats === bat);
   ritaGubbe(t, f, b, fiskPos, plats === bat);
   ctx.restore();
 }
@@ -852,7 +855,7 @@ function uppdatera(dt, t) {
   sparT += dt;
   if (sparT > SPAR_DT) {
     sparT = 0;
-    const s = Math.min(1, bat.v / VMAX);
+    const s = Math.min(1, bat.v / VBAS);
     if (s > .06) spar.push({ x: bat.x - Math.cos(bat.h) * 126, y: bat.y - Math.sin(bat.h) * 126, t0: t, s });
     spar = spar.filter(q => t - q.t0 < 3.2).slice(-SPAR_N);
   }
@@ -941,6 +944,7 @@ function ritaOverlay(t) {
   if (window.Boss) window.Boss.rita(ctx, t);     // en boss: skuggan i vattnet (boss.js)
   if (window.Online) window.Online.rita(ctx, t);   // andra spelares båtar (online.js)
   ritaBat(t);
+  if (window.TURBO) window.TURBO.rita(ctx);
   if (fiske.fas === 'kastar' || fiske.fas === 'vantar' || fiske.fas === 'napp' || fiske.fas === 'drillar') ritaLinaOchFlote(t);
   if (fiske.fas === 'upp') ritaSiluett(t);
   if (fiske.fas === 'haj') window.Haj.rita2D(ctx, fiske.t, gubbeTillVarld, t);
@@ -1007,7 +1011,7 @@ function storlek() {
   const fh = fr && !vid ? Math.max(0, H - fr.top) : 0;
   VK = vid ? Math.max(0, fr.right) : 0;
   CY = (H - fh) / 2 + 10;
-  S0 = (W + (H - fh)) / 2 / SYN; S = S0 * zoom;
+  S0 = (W + (H - fh)) / 2 / SYN; S = S0 * zoom * turboVy();
   return true;
 }
 let redo = false;
@@ -1110,7 +1114,9 @@ function slinga(n) {
   varAktiv = aktiv;
   if (aktiv) {
     if (!redo) redo = storlek();
-    if (redo && D) { const t = n / 1000; if (window.Vagsok) window.Vagsok.forbered(fritt, KW * VE, KH * VE, KANT, 3); VMAX = Math.min(1200, VMAX0 * batNu().fart * (window.LIVE ? window.LIVE.mer('fart') : 1)); kollaPlats(); uppdatera(dt, t); minnsPlats(); if (window.Platser && window.Platser.uppdatera) window.Platser.uppdatera(dt, window.__bat); if (window.Kuster) window.Kuster.uppdatera(dt, window.__bat); if (window.Boss) window.Boss.uppdatera(dt); uppdateraFiske(dt, t); if (window.Online) window.Online.uppdatera(dt);
+    if (redo && D) { const t = n / 1000; if (window.Vagsok) window.Vagsok.forbered(fritt, KW * VE, KH * VE, KANT, 3); VBAS = Math.min(1200, VMAX0 * batNu().fart * (window.LIVE ? window.LIVE.mer('fart') : 1)); VMAX = VBAS * (window.TURBO ? window.TURBO.mer : 1); kollaPlats(); uppdatera(dt, t);
+      if (window.TURBO) window.TURBO.steg(dt, { bat, vmax: VBAS, aker: !!(mal || hall), kvar: mal && vag ? vag.langd - vag.pa : 1e9 });
+      minnsPlats(); if (window.Platser && window.Platser.uppdatera) window.Platser.uppdatera(dt, window.__bat); if (window.Kuster) window.Kuster.uppdatera(dt, window.__bat); if (window.Boss) window.Boss.uppdatera(dt); uppdateraFiske(dt, t); if (window.Online) window.Online.uppdatera(dt);
       // 3D-vyn från gubbens ögon (pov3d.js) täcker hela skärmen medan man fiskar: då behöver 2D-vyn inte ritas
       if (!(window.POV3D && window.POV3D.tacker) && !bakomKort(n, ritadVid)) ritaNu(n); }
   }

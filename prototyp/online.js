@@ -139,7 +139,7 @@ function marginal(b) {
 function beratta(anda) {     // anda = något annat ska ändå skickas: då följer platsen med
   const B = window.__bat; if (!B || !B.redo) return;
   const b = B.bat, nu = nuS(), s = skickat;
-  const n = { x: b.x, y: b.y, h: vinkel(b.h), v: vy.classList.contains('aktiv') && b.v > 8 ? b.v : 0, f: (FAS[B.fiske.fas] || 0) * (B.fiskPos.r < 0 ? -1 : 1), bat: B.batNu().id, nu };
+  const n = { x: b.x, y: b.y, h: vinkel(b.h), v: vy.classList.contains('aktiv') && b.v > 8 ? Math.min(1200, b.v) : 0, f: (FAS[B.fiske.fas] || 0) * (B.fiskPos.r < 0 ? -1 : 1), bat: B.batNu().id, nu };
   if (s) {
     const dt = nu - s.nu, d = Math.min(GISSA, dt), fel = Math.hypot(n.x - s.x - Math.cos(s.h) * s.v * d, n.y - s.y - Math.sin(s.h) * s.v * d), far = marginal(b);
     if (far > FEL ? fel < (anda ? FEL : far) : n.f === s.f && n.bat === s.bat && !n.v === !s.v && fel < FEL && Math.abs(vinkel(n.h - s.h)) < .25 && !(n.v && dt > LIV)) return;

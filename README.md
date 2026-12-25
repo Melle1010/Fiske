@@ -31,6 +31,7 @@ Designen är inte spikad än. Just nu finns en prototyp för att prova fiskarna,
 | `summabonus/` | Bilder på hur bonusarna smälter ihop till en enda procent på fångstkortet, och de fem utseendena. |
 | `knappbyte/` | Film och bild på hur Kasta, Vänta och den gula fiskknappen går över i varandra. |
 | `svep/` | Film och bild på hur man sveper ner fisken i båten, och provsidan där man kan testa det (`prov/`). |
+| `turbo/` | Film och bild på båtens turbo. |
 | `pengahog/` | Film och skärmbilder på pengahögen som visar vad en fisk är värd. |
 | `balans/` | Simuleringen som räknar ut speltiden och hur ofta man får sällsynta fiskar (`simulera.js`), samt film och bilder på den nya balansen, se "Från början till slut". |
 | `akvarium/` | Programmet som gör sakerna i akvariet (`rita_tank.py`, körs i Blender): växterna, stenarna, roten, skattkistan, filtret, sanden och bänken. Bilderna ligger i `prototyp/img/tank/`. Film och skärmbilder på akvariet, och filmen på helskärmen (`helskarm.mp4`). Se "Akvariet". |
@@ -576,6 +577,18 @@ Båtvyn ser ut som ett flygfoto av samma värld som 3D-vyn. Allt är bara utseen
 - Kustområden, guld och diamant ligger ovanpå vattnet men under vassen och träden. Bossar, båtar, bojar och skyltar ritas överst som förut.
 - Tills bilderna är hämtade, eller om det inte går att hämta dem, visas vatten och land utan träd. Spelet fungerar ändå.
 - `node test/karta.js` kontrollerar bilderna, att kartan ritas utan fel, även utan bilder, och att den kommer tillbaka när telefonen har tömt grafikminnet.
+
+## Turbo på båten
+
+Har båten åkt i 10 sekunder utan att stanna går den 50 % fortare (`prototyp/turbo.js`). Det gäller alla båtar i alla världar, och tar slut när båten stannar.
+
+- **Räknas inte som stopp:** att byta mål i farten eller att vända. Trycker man på Kasta bromsar båten som vanligt.
+- **Slår till** först på en raksträcka (`EFTER`, `MER`), aldrig mitt i en tvär sväng eller när båten ändå är framme strax. I svängar är det kurvan som bestämmer farten, precis som förut (`vag.js`).
+- **Så ser det ut:** båten rycker till och en ring av skum går ut, och sedan sprutar vattnet från fören, två vågor breder ut sig bakom båten och den drar ett långt vitt kölvatten. Kameran backar 9 % och den som ror tar snabbare årtag. Skummet ritas av ett eget litet program på grafikkortet, bara där det ligger, och har samma ton som vattnet, även på natten. Det byggs medan båten åker de första sekunderna, så att det inte hackar när turbon slår till.
+- Ingen text och ingen knapp. Ett ljud (`turbo` i `ljud.js`) och en kort vibration. Har man valt mindre rörelse i telefonen backar inte kameran och båten rycker inte.
+- Inget sparas i spelet. Laddar spelet om sig självt i farten fortsätter turbon (`uppdatering.js`).
+- Andra spelare ser att båten går fortare, men inte skummet. Bottarna har ingen turbo.
+- Test: `node test/turbo.js`.
 
 ## Akvariet
 

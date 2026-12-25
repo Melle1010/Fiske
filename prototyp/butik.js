@@ -19,7 +19,8 @@ EGENSKAPER.bete = EGENSKAPER.spo;
 function staplar(typ, s, nu) {
   const rad = ([namn, tal]) => { const b = x => 7 + 93 * Math.log(tal(x)) / Math.log(Math.max(...U[LISTA[typ]].map(tal))), a = b(nu), n = b(s); return `<div class="stapel"><span>${namn}</span><div>${n > a ? `<i class="battre" style="width:${n.toFixed(1)}%"></i>` : ''}<i style="width:${a.toFixed(1)}%"></i></div></div>`; };
   const fler = !s.fler ? '' : typ === 'spo' ? `<div class="stapel"><span>Fiskar per kast</span><b>upp till ${s.fler.max}</b></div>` : '<div class="stapel"><span>Flera fiskar</span><b>lite oftare</b></div>';
-  return EGENSKAPER[typ].map(rad).join('') + fler + (s === nu ? '' : '<div class="stapel-text"><i></i>Du har nu<i class="battre"></i>Så mycket bättre</div>');
+  const varde = s === nu || !window.Utrustningsbonus ? '' : `<div class="stapel"><span>All fisk värd</span><b>${window.Utrustningsbonus.text(window.Utrustningsbonus.BONUS)} i alla världar</b></div>`;      // utrustningsbonus.js
+  return EGENSKAPER[typ].map(rad).join('') + fler + varde + (s === nu ? '' : '<div class="stapel-text"><i></i>Du har nu<i class="battre"></i>Så mycket bättre</div>');
 }
 const LISTA = { spo: 'spon', bete: 'beten', bat: 'batar' };
 let flik = 'spo';
@@ -67,8 +68,9 @@ lista.onclick = e => {
   const kop = e.target.closest('[data-kop]');
   if (kop) {
     const id = kop.dataset.kop, sak = U.hitta(U.typAv(id), id);
+    const ruta = kop.getBoundingClientRect();      // innan listan ritas om
     if (window.utrustning.kop(id)) {
-      sp.toast(`Du köpte ${sak.namn}!`);
+      const rad = sp.toast(`Du köpte ${sak.namn}!`, 3600); if (window.Utrustningsbonus) window.Utrustningsbonus.kopt(ruta, rad);      // och hur mycket mer all fisk är värd nu
       try { sp.LJ.kop(); } catch (err) {}
       const [x, y] = sp.centrum(kop); sp.burst(x, y, 14, { form: 'mynt', fart: 7, upp: 5, st: 8, liv: 50 });
       rita();

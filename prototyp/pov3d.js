@@ -906,7 +906,7 @@ function uppdateraResan(t) {
 // TWIST.bygg3D(THREE, h) ger { uppdatera(t, h) }, byggs i lugn och ro medan man åker båt och ritas bara när man fiskar
 let twisten = null;      // och vattenfallen, vraken och vulkanen (MARKEN, varldar/fall.js och vrak.js), som har samma krokar
 function byggTwist() {
-  if (twisten) return; const h = { scene, kamera, speglad, plaska, prick, SOL, OGA, U, tona, natur, vatten, morker, hojdVid: (x, y) => hojdVid(x, y) };
+  if (twisten) return; const h = { R, scene, kamera, speglad, avspegla: o => speglas.delete(o), plaska, prick, SOL, OGA, U, tona, natur, vatten, morker, skicka: bild => R.initTexture(bild), hojdVid: (x, y) => hojdVid(x, y) };
   twisten = [window.TWIST, ...(window.MARKEN || [])].filter(T => T && T.bygg3D).map(T => T.bygg3D(THREE, h)).filter(Boolean);
 }
 

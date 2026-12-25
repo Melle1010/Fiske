@@ -1089,13 +1089,13 @@ function ritaNu(n) { ritadVid = n; const t = n / 1000; ritaVatten(t); ritaOverla
 // Medan ett kort är öppet är allt bakom det kraftigt suddigt. Då står bakgrunden still (det syns inte), så att telefonen kan lägga kraften
 // på kortets animationer: en enda bild av 3D-vyn kan ta längre tid än två bildrutor. Används även av 3D-vyn (pov3d.js).
 // Är världen bakom inte suddig (sagofiskarna, saga.css) ritas den ungefär 20 gånger per sekund, men inte medan mynt faller (varde.js),
-// pokalerna eller samlarkortet flyger (pokalbonus.js, artbonus.js), bossen simmar (bossbonus.js), bonusarna slås ihop (summabonus.js) eller konfetti sprakar (app.js). De första 400 ms ritas allt som vanligt, medan suddet tonas fram.
+// pokalerna, utrustningen eller samlarkortet flyger (pokalbonus.js, utrustningsbonus.js, artbonus.js), bossen simmar (bossbonus.js), bonusarna slås ihop (summabonus.js) eller konfetti sprakar (app.js). De första 400 ms ritas allt som vanligt, medan suddet tonas fram.
 const suddigt = () => [...lager.children].some(k => k.classList.contains('skym') && !k.classList.contains('saga-in'));
 function bakomKort(n, senast) {
   if (!lager || !lager.firstElementChild) { kortSedan = 0; return false; }
   if (window.Platsbonus && window.Platsbonus.igang) return true;      // detsamma medan dropparna faller (platsbonus.js)
   if (!kortSedan) kortSedan = n;
-  return n - kortSedan > 400 && (suddigt() || n - senast < 45 || !!(window.Varde && window.Varde.igang) || !!(window.Pokalbonus && window.Pokalbonus.igang) || !!(window.Artbonus && window.Artbonus.igang) || !!(window.Bossbonus && window.Bossbonus.igang) || !!(window.Summabonus && window.Summabonus.igang) || !!(window.SPEL && window.SPEL.sprakar));
+  return n - kortSedan > 400 && (suddigt() || n - senast < 45 || !!(window.Varde && window.Varde.igang) || !!(window.Pokalbonus && window.Pokalbonus.igang) || !!(window.Utrustningsbonus && window.Utrustningsbonus.igang) || !!(window.Artbonus && window.Artbonus.igang) || !!(window.Bossbonus && window.Bossbonus.igang) || !!(window.Summabonus && window.Summabonus.igang) || !!(window.SPEL && window.SPEL.sprakar));
 }
 // vrids telefonen eller kommer man tillbaka till spelet kan bilden bakom kortet vara tom: då ritas den om en stund
 for (const [o, h] of [[window, 'resize'], [document, 'visibilitychange']]) o.addEventListener(h, () => { kortSedan = 0; });

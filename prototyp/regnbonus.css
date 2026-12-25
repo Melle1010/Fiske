@@ -5,8 +5,8 @@
 .rb-nara{inset:-420px -40px 0 0;opacity:.7;background-size:308px 420px;background-position:97px 0;animation:rb-nara .46s linear infinite}
 @keyframes rb-regn{to{transform:translate3d(-22px,300px,0)}}
 @keyframes rb-nara{to{transform:translate3d(-31px,420px,0)}}
-.rb-ros .rb-regn{animation-name:rb-regn,rb-ros;animation-duration:.56s,1.3s;animation-timing-function:linear,ease-out;animation-iteration-count:infinite,1}
-.rb-ros .rb-nara{animation-name:rb-nara,rb-ros;animation-duration:.46s,1.3s}
+.rb-ros .rb-regn{animation-name:rb-regn,rb-ros;animation-duration:.56s,1.04s;animation-timing-function:linear,ease-out;animation-iteration-count:infinite,1}
+.rb-ros .rb-nara{animation-name:rb-nara,rb-ros;animation-duration:.46s,1.04s}
 @keyframes rb-ros{25%{opacity:1}}
 
 /* små skvätt där regnet slår ner på kortets överkant */
@@ -14,7 +14,7 @@
 .rb-kant i,.rb-skvatt{position:absolute;width:27px;height:18px;margin:-16px 0 0 -13.5px;background:url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 60 40%22%3E%3Cdefs%3E%3ClinearGradient id=%22g%22 x2=%220%22 y2=%221%22%3E%3Cstop stop-color=%22%23fff%22/%3E%3Cstop offset=%221%22 stop-color=%22%238fd0fa%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg fill=%22url(%23g)%22 stroke=%22%236bbcf2%22 stroke-width=%22.9%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M27 36c1-10 1-17 3-25 2 8 2 15 3 25zM18 36c-1-9-4-15-9-21 9 5 14 12 16 21zM42 36c1-9 4-15 9-21-9 5-14 12-16 21zM11 36c-2-5-5-8-10-10 8 0 14 4 17 10zM49 36c2-5 5-8 10-10-8 0-14 4-17 10z%22/%3E%3Ccircle cx=%2230%22 cy=%225%22 r=%222.6%22/%3E%3Ccircle cx=%227%22 cy=%229%22 r=%222%22/%3E%3Ccircle cx=%2253%22 cy=%228%22 r=%222.3%22/%3E%3Ccircle cx=%2220%22 cy=%228%22 r=%221.4%22/%3E%3Ccircle cx=%2241%22 cy=%2210%22 r=%221.3%22/%3E%3C/g%3E%3Cellipse cx=%2230%22 cy=%2236%22 rx=%2221%22 ry=%223%22 fill=%22%23d6efff%22 opacity=%22.85%22/%3E%3C/svg%3E') center/contain no-repeat;transform-origin:50% 90%}
 .rb-kant i{opacity:0;animation:rb-stank var(--t) linear infinite}
 @keyframes rb-stank{0%{transform:scale(calc(var(--s)*.3),.1);opacity:0}6%{opacity:.95}22%{transform:scale(var(--s));opacity:.85}36%,100%{transform:scale(calc(var(--s)*1.3),.25);opacity:0}}
-.rb-skvatt{width:54px;height:36px;margin:-32px 0 0 -27px;z-index:7;pointer-events:none;opacity:0;animation:rb-skvatt .46s ease-out}
+.rb-skvatt{width:54px;height:36px;margin:-32px 0 0 -27px;z-index:7;pointer-events:none;opacity:0;animation:rb-skvatt .37s ease-out}
 @keyframes rb-skvatt{0%{transform:scale(calc(var(--s)*.35),.15);opacity:1}35%{transform:scale(var(--s));opacity:.95}100%{transform:scale(calc(var(--s)*1.35),calc(var(--s)*.35));opacity:0}}
 
 /* de fyra stora dropparna, med en strimma efter sig. Spetsen på droppens botten är där den slår ner */

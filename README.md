@@ -295,7 +295,7 @@ Alla fiskar som fångas medan det regnar är värda 20 % mer (`BONUS` i `prototy
 
 - Det räcker att det regnade när man kastade eller när fisken kom upp, så ingen missar bonusen för att skuren tog slut medan man väntade på napp.
 - Den läggs på när fisken är uppe (`ge()`, anropas i `bat.js`). `f.regn` på fisken är vad den hade varit värd utan regnet och finns bara på fiskar som är fångade i regn.
-- På fångstkortet räknas priset först upp till värdet utan regn. Sedan faller fyra droppar ner i prisrutan, och varje droppe höjer lappen bredvid ordet Värd med 5 % och lyfter priset en bit, tills det står +20 %. Pengahögen följer med, så dess final kommer efter den sista droppen. Trycker man på Behåll eller Sälj innan dess får man alltid hela värdet.
+- På fångstkortet räknas priset först upp till värdet utan regn. Sedan faller fyra droppar ner i prisrutan, och varje droppe höjer lappen bredvid ordet Värd med 5 % och lyfter priset en bit, tills det står +20 %. Det tar en sekund (`FART`). Pengahögen följer med, så dess final kommer efter den sista droppen. Trycker man på Behåll eller Sälj innan dess får man alltid hela värdet.
 - Dashboarden visar när det regnar nästa gång, och loggen vilka fiskar som är fångade i regn.
 - Ungefär en fisk av fem fångas i regn, så i längden ger bonusen ungefär 4 % mer pengar. Räkna utan: `REGN=0 node balans/simulera.js 15`. Test: `node test/regnbonus.js`.
 

@@ -18,7 +18,8 @@ function ge(fiskar, kast) {
 }
 
 // ---------------- på fångstkortet ----------------
-const LANDAR = [430, 700, 920, 1260], FALL = 390;      // ms från det att priset utan regn är uppräknat tills varje droppe landar. Den sista är störst och låter vänta på sig lite
+const FART = 1.25, tid = ms => ms / FART;              // Melvin 2026-12-25: 25 % snabbare. Alla tider här nere är skrivna i den gamla farten och går genom tid(). Stänket går i samma fart i css
+const LANDAR = [430, 700, 920, 1260].map(tid), FALL = tid(390);      // ms från det att priset utan regn är uppräknat tills varje droppe landar. Den sista är störst och låter vänta på sig lite
 const NIVA = [.24, .40, .56, .80], VILA = .15;         // hur högt vattnet står i prisrutan efter varje droppe, och när det har lagt sig
 const slump = (a, b) => a + Math.random() * (b - a);
 const reducera = matchMedia('(prefers-reduced-motion: reduce)');
@@ -69,22 +70,22 @@ function folj(el, f) {
   const L = lapp(el, procent(sist), `${Math.round(BONUS * 100)} procent mer för att det regnade`), { lapp: lappen, plats, tal } = L;
 
   let nar = null, niva = 0, klar = false; const flyger = [];
-  function vattna(till, ms, mjuk) { yta.animate([{ transform: `translateY(${100 - niva * 100}%)` }, { transform: `translateY(${100 - till * 100}%)` }], { duration: ms, easing: mjuk, fill: 'forwards' }); niva = till; }
+  function vattna(till, ms, mjuk) { yta.animate([{ transform: `translateY(${100 - niva * 100}%)` }, { transform: `translateY(${100 - till * 100}%)` }], { duration: tid(ms), easing: mjuk, fill: 'forwards' }); niva = till; }
   // droppe i landar: skvätt, lite högre vatten och 5 % till på lappen
   function landa(i, x, y) {
     const stor = i === sist;
     tal.textContent = procent(i); L.visa();
-    if (!i) plats.animate([{ transform: 'scale(0) rotate(-20deg)' }, { transform: 'scale(1.16) rotate(-3deg)', offset: .55 }, { transform: 'none' }], { duration: 380, easing: 'ease-out' });
-    else plats.animate([{ transform: `scale(${stor ? .8 : .88})` }, { transform: `scale(${stor ? 1.3 : 1.14}) rotate(${stor ? -4 : -2}deg)`, offset: .3 }, { transform: 'none' }], { duration: stor ? 620 : 240, easing: 'ease-out' });
+    if (!i) plats.animate([{ transform: 'scale(0) rotate(-20deg)' }, { transform: 'scale(1.16) rotate(-3deg)', offset: .55 }, { transform: 'none' }], { duration: tid(380), easing: 'ease-out' });
+    else plats.animate([{ transform: `scale(${stor ? .8 : .88})` }, { transform: `scale(${stor ? 1.3 : 1.14}) rotate(${stor ? -4 : -2}deg)`, offset: .3 }, { transform: 'none' }], { duration: tid(stor ? 620 : 240), easing: 'ease-out' });
     vattna(NIVA[i], stor ? 260 : 220, 'cubic-bezier(.2,1.5,.5,1)');
-    const e = el.getBoundingClientRect(), k = ny('rb-skvatt', `left:${x - e.left}px;top:${y - e.top}px;--s:${stor ? 1.7 : 1}`); el.append(k); setTimeout(() => k.remove(), 600);
+    const e = el.getBoundingClientRect(), k = ny('rb-skvatt', `left:${x - e.left}px;top:${y - e.top}px;--s:${stor ? 1.7 : 1}`); el.append(k); setTimeout(() => k.remove(), tid(600));
     window.SPEL.burst(x, y, stor ? 26 : 9, { farger: BLA, form: 'droppe', fart: stor ? 9 : 5.5, upp: stor ? 4.5 : 3, g: .34, st: stor ? 7 : 5.5, liv: stor ? 52 : 34 });
     window.SPEL.LJ.regndroppe(i, stor);
     if (stor) slut();
   }
   function slut() {
     klar = true; L.klar(); lager.classList.add('rb-ros');
-    if (!lugn) setTimeout(() => { if (el.isConnected) vattna(VILA, 1100, 'cubic-bezier(.4,0,.2,1)'); }, 420);
+    if (!lugn) setTimeout(() => { if (el.isConnected) vattna(VILA, 1100, 'cubic-bezier(.4,0,.2,1)'); }, tid(420));
   }
   // var droppe i ska slå ner: den första och den sista på lappen, de andra i vattnet på var sin sida om siffrorna
   function mal(i) {
@@ -101,7 +102,7 @@ function folj(el, f) {
     });
   }
   return {
-    grund: f.regn, antal: LANDAR.length,
+    grund: f.regn, antal: LANDAR.length, ms: () => tid(170),
     // väntar tills droppe i har landat. Den första gången börjar de falla
     droppe(i) { if (!nar) starta(); return nar[i]; },
     // man har tryckt på Behåll eller Sälj, eller vill ha mindre rörelse: hela bonusen direkt

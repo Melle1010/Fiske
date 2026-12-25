@@ -44,6 +44,7 @@ const BV = vm.runInContext(`(()=>{${del(P('app.js'), 'const BOSS_SNITT', '// eti
 const [BB0, BB1] = process.env.BOSSBONUS === '0' ? [0, -1] : /const MINST = (\d+), MEST = (\d+)/.exec(P('bossbonus.js')).slice(1).map(Number), bossbonus = () => 1 + (BB0 + Math.floor(Math.random() * (BB1 - BB0 + 1))) / 100;
 const XP = vm.runInContext(`(()=>{${del(P('profil.js'), 'const XP_FISK', 'const omraden')}; return { XP_FISK, XP_ART, XP_KOMBO, XP_OMRADE }; })()`, ctx);
 const niva = S => Math.floor((1 + Math.sqrt(1 + (S.xp + (S.omr.size - 1) * XP.XP_OMRADE) * 4 / 25)) / 2);   // leveln, som i profil.js
+const kamptid = vm.runInContext(`(()=>{${del(P('app.js'), 'const KAMP', '// ---------- vad en boss')}; return kamptid; })()`, ctx);      // så länge man kämpar med fisken: längre ju mer den är värd
 const NIVAER = vm.runInContext('(' + /const NIVAER = (\{.*?\} \})/.exec(P('boss.js'))[1] + ')', ctx);
 const BOSSNAMN = VARLD ? Object.keys(ctx.window.VARLD.data.bossar) : ['storgadda', 'jattemal', 'urstor'], BOSSLISTA = BOSSNAMN.map(id => ({ id, omraden: ['a', 'b'] }));      // var de är spelar ingen roll här
 const BOSS_TID = n => 60 + 45 * n.ork + 8;    // åka dit, kampen och kortet
@@ -174,8 +175,7 @@ const slumpPlats = () => { const r = Math.random(); return r < ANDEL.diamant ? P
 const KORT = [2.6, 2.8, 3.2, 3.6, 5.2, 6.2, 7.5];
 function kastTid(spo, plats, fiskar, bete) {
   const vanta = (2.5 + Math.random() * 4.5) / ((1 / spo.napp) * (1 / ((bete && bete.napp) || 1)) * (plats.napp || 1));
-  const bast = Math.max(...fiskar.map(f => f.n));
-  return .7 + .55 + vanta + .9 + (1.3 + bast * .25 + .25) + 2 + fiskar.reduce((s, f) => s + KORT[f.n] + (f.n >= 4 ? 1.6 : 0), 0);
+  return .7 + .55 + vanta + .9 + kamptid(fiskar.reduce((s, f) => s + f.pris, 0)) + 2 + fiskar.reduce((s, f) => s + KORT[f.n] + (f.n >= 4 ? 1.6 : 0), 0);
 }
 // väntevärde kr per sekund för en kombination (Monte Carlo, cachat)
 const evCache = new Map();

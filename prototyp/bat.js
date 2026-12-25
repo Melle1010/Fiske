@@ -506,7 +506,8 @@ function hugg() {               // spelaren trycker när det nappar
   } else { const ar = window.ARTER || []; fiske.fangst = null; fiske.fangster = null; fiske.fisk = ar[Math.floor(Math.random() * ar.length)]; }
   const n = fiske.haj ? 3 : F && fiske.fangst ? F.niva(fiske.fangst) : 0;
   fiske.niva = n;
-  byt('drillar', 1.3 + n * .25 + Math.random() * .5);
+  // kampen är längre ju mer det som sitter på kroken är värt (kamptid i app.js). En haj är inte värd något, så den har sin egen tid
+  byt('drillar', F && fiske.fangster ? F.kamptid(fiske.fangster.reduce((s, x) => s + x.f.pris, 0)) : 1.3 + n * .25 + Math.random() * .5);
   const p = gubbeTillVarld(215, 118); fiske.flote.x = p.x; fiske.flote.y = p.y;
   if (F && F.LJ) { F.LJ.hugg(); F.LJ.drill(fiske.langd, n); }
   if (window.VIBRATION) window.VIBRATION.drill(fiske.langd, n);
@@ -536,7 +537,7 @@ function uppdateraFiske(dt, t) {
   const zMal = kortOppet || zoomKvar > 0 || (f.fas !== 'ror' && f.fas !== 'sitter') || (window.POV3D && window.POV3D.aktiv) ? FISKE_ZOOM : 1;
   zoom *= Math.pow(zMal / zoom, Math.min(1, dt * (zMal > zoom ? 3.6 : 2.2)));   // inzoomningen när man kastar går rappt
   S = S0 * zoom;
-  const ror = (mal || hall || bat.v > 8) && !kortOppet && f.fas !== 'fangst' && f.fas !== 'upp' && f.fas !== 'haj' && f.fas !== 'boss';
+  const ror = (mal || hall || bat.v > 8) && !kortOppet && f.fas !== 'fangst' && f.fas !== 'drillar' && f.fas !== 'upp' && f.fas !== 'haj' && f.fas !== 'boss';
   if (ror) {
     if (f.fas !== 'ror') { if (f.flote || f.fas === 'siktar') dagbok('avbrot', 'akte'); byt('ror'); f.flote = null; f.fisk = null; f.fangst = null; }
     f.rodd += dt * (.55 + 1.1 * Math.min(1, bat.v / VMAX));
@@ -1049,7 +1050,7 @@ cv.addEventListener('pointerdown', e => {
   if (i3D) { if (annan) andrasBat('visaNamn', annan); else window.POV3D.tryck(sx, sy); return; }  // i 3D-vyn (pov3d.js) åker båten inte när man trycker
   if (!annan) kastaSen = false;                    // nytt mål: inget kast när båten stannar
   cv.setPointerCapture(e.pointerId);
-  if (kortOppet || fiske.fas === 'fangst' || fiske.fas === 'upp' || fiske.fas === 'haj') return;
+  if (kortOppet || fiske.fas === 'fangst' || fiske.fas === 'drillar' || fiske.fas === 'upp' || fiske.fas === 'haj') return;      // mitt i kampen får ett tryck på vattnet aldrig göra att båten åker ifrån fisken
   ner = { sx, sy, x0: sx, y0: sy, annan, skepp: pa || !annan && skeppVid(sx, sy) };
   if (!annan && !ner.skepp) slappSkeppet();
   clearTimeout(hallTimer); if (!annan) hallTimer = setTimeout(ner.skepp ? akTillSkeppet : startaHall, HALL_MS);

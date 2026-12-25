@@ -511,6 +511,19 @@ Varje spö i butiken har en egen 3D-modell i `prototyp/spomodell.js`: handtag, r
 - Bambuspöet och glasfiberspöet har ingen rulle, precis som riktiga metspön. Rullen kommer med Kastspö med rulle.
 - Andra spelares spön visas som ett haspelspö, eftersom servern inte skickar vilket spö de har.
 
+## Kampen med fisken
+
+Hur länge man kämpar beror på vad fisken är värd: en billig fisk är uppe direkt, och en dyr får man slita med. Man kan inte tappa den, hur lång kampen än är. Tiden räknas ut i `kamptid` i `prototyp/app.js` och används i `hugg()` i `bat.js`.
+
+| Värd | 10 kr eller mindre | 100 kr | 340 kr | 1 000 kr | 10 000 kr | 50 000 kr eller mer |
+|---|---|---|---|---|---|---|
+| Kampen | 1,2 s | 1,8 s | 2,3 s | 2,9 s | 4,7 s | 6 s |
+
+- Slumpen gör den upp till 8 % kortare eller längre. Det är priset på fångstkortet som räknas, med alla bonusar, och sitter det flera fiskar på kroken räknas de ihop.
+- Vanliga fiskar går fortare än förut och dyra tar längre tid. Talen (`KAMP`) är valda så att det tar lika lång tid att klara varje värld som när kampen följde sällsyntheten. Ändras de: kör `node balans/simulera.js 20`, som räknar med samma kurva.
+- Bossar och sagofiskar har sin egen kamp (`boss.js`). En haj är inte värd något, så där är tiden som förut och avslöjar inget.
+- Test: `node test/kamp.js`.
+
 ## Svepa ner fisken i båten
 
 Medan fisken flyger upp som en siluett går det att ta tag i den med fingret (eller musen), dra runt den och svepa den neråt. Då far den rakt ner i båten på 0,2 sekunder, båten guppar till och fångstkortet kommer direkt. Gör man ingenting flyger den precis som vanligt. Allt ligger i `prototyp/svep.js`.

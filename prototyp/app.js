@@ -342,6 +342,11 @@ function antalFiskar(spo, bete) {
 }
 // hur länge man väntar på napp (sekunder)
 const vantetid = (spo, bete, plats) => (2.5 + Math.random() * 4.5) / ((hamta(SPON, spo, 'start').napp || 1) * (hamta(BETEN, bete, 'mask').napp || 1) * ((plats && plats.napp) || 1) * (window.LIVE ? window.LIVE.mer('napp') : 1));
+// Hur länge man kämpar med det som sitter på kroken (sekunder). Ju mer det är värt, desto längre (Melvin 2026-12-25). Kurvan är flack i början, så att
+// vanliga fiskar går fort och bara de riktigt dyra tar lång tid: 10 kr 1,2 s, 100 kr 1,8 s, 1 000 kr 2,9 s, 10 000 kr 4,7 s. Talen är valda så att hela
+// spelet tar lika lång tid som när kampen följde sällsyntheten (balans/simulera.js räknar med samma kurva)
+const KAMP = { minst: 1.2, mest: 6, fran: 10, rak: .25, krok: .3, slump: .08 };      // fran = så många kronor och mindre ger den kortaste kampen. slump: så mycket längre eller kortare blir den på måfå
+const kamptid = (kr, slump = Math.random()) => { const k = Math.log10(Math.max(1, kr / KAMP.fran)); return Math.min(KAMP.mest, KAMP.minst + KAMP.rak * k + KAMP.krok * k * k) * (1 + KAMP.slump * (2 * slump - 1)); };
 // ---------- vad en boss är värd (boss.js) ----------
 // Melvin 2026-12-22: värdet följer spelarens level, med mycket slump. I snitt mycket mer än en vanlig fisk, men inte så att bossar blir
 // bästa sättet att tjäna pengar. Snittet är ungefär nio minuters fiske på samma level (balans/simulera.js räknar med samma siffror).
@@ -1221,7 +1226,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape') { const s = [...docum
 
 // ================= ÖPPET FÖR ANDRA FILER (bat.js m.fl.) =================
 window.Fiske = {
-  rollCatch, exaktVarde, bossFisk, sagoFisk, vantetid, antalFiskar, OMRADEN, SPON, BETEN,
+  rollCatch, exaktVarde, bossFisk, sagoFisk, vantetid, kamptid, antalFiskar, OMRADEN, SPON, BETEN,
   // området där båten är: från kartan (karta.js) om den finns, annars null = alla arter
   omradeVid: (x, y) => { if (!window.arterVid) return null; const o = window.omradeVid ? window.omradeVid(x, y) || {} : {}; return { id: o.id || null, varde: o.varde || 1, lista: window.arterVid(x, y) }; },
   // spö och bete köps i Butik-fliken (utrustning.js, butik.js); utan den: S.spo / S.bete

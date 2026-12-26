@@ -1,16 +1,17 @@
 // ================= NYA ARTER-BONUSEN: första gången man fångar en art är fisken värd mer =================
-// Melvin 2026-12-23: fångar man en art för första gången är fisken värd 5 % mer, och det ska synas med en snygg animation. Det gäller precis när kortet
+// Melvin 2026-12-23: fångar man en art för första gången är fisken värd mer, och det ska synas med en snygg animation. Sedan 2026-12-26 är den värd dubbelt
+// så mycket (+100 %, förut +5 %). Det gäller precis när kortet
 // säger "Ny i indexet!": vanliga fiskar, sagofiskar och bossar, i varje värld för sig. Är det två av samma nya art på kroken får den första bonusen.
 // En ny art från fiskhandlaren räknas också (Melvin 2026-12-24, byte.js).
 //
 //   ge(fiskar)     lägger på bonusen när fiskarna är uppe (bat.js) eller bytta (byte.js), efter pokalerna men före de andra. f.forsta = priset utan den. Det är bara till
 //                  animationen: visaFangst tar bort det igen, så det sparas aldrig
 //   folj(el, f)    animationen på fångstkortet: ett samlarkort far ut ur "Ny i indexet!" med frågetecknet från siluetten på baksidan. Det vänds, och där är
-//                  fisken. Fem stjärnor lyser upp runt kortet: fyra faller ner i priset, och den femte följer med när kortet slår ner. En procent var
+//                  fisken. Fem stjärnor lyser upp runt kortet: fyra faller ner i priset, och den femte följer med när kortet slår ner. 20 % var
 //   BONUS          balans/simulera.js läser den
 (() => {
 const { performance, setTimeout, clearTimeout } = window.KORTKLOCKA || window;      // går fortare när man trycker på skärmen (kortklocka.js)
-const BONUS = .05;
+const BONUS = 1;
 function ge(fiskar) {
   const { S, SP } = window.SPEL, nyss = new Set();
   for (const f of fiskar) {
@@ -38,7 +39,7 @@ function folj(el, f) {
   let nar = null, klar = false, styrka = 0; const flyger = [];
 
   function skimra(till, ms) { skimmer.animate([{ opacity: styrka }, { opacity: till }], { duration: ms, easing: 'ease-out', fill: 'forwards' }); styrka = till; }
-  // stjärna i slår ner i lappen: en procent till, och prisrutan skimrar mer. Den sista är kortet
+  // stjärna i slår ner i lappen: en femtedel av bonusen till, och prisrutan skimrar mer. Den sista är kortet
   function landa(i) {
     const stor = i === sist;
     tal.textContent = procent(i); L.visa();

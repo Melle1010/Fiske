@@ -1,4 +1,4 @@
-/* NYA ARTER-BONUSEN på fångstkortet (artbonus.js): samlarkortet som vänds, stjärnorna, skimret i prisrutan och lappen +5 % i Index-flikens lila */
+/* NYA ARTER-BONUSEN på fångstkortet (artbonus.js): samlarkortet som vänds, stjärnorna, skimret i prisrutan och lappen +100 % i Index-flikens lila */
 .ab-kort{position:absolute;width:var(--b);height:var(--h);margin:calc(var(--h)/-2) 0 0 calc(var(--b)/-2);z-index:8;pointer-events:none;will-change:transform;-webkit-transform-style:preserve-3d;transform-style:preserve-3d}
 .ab-sida{position:absolute;inset:0;overflow:hidden;border-radius:calc(var(--b)*.11);-webkit-backface-visibility:hidden;backface-visibility:hidden;box-shadow:0 calc(var(--b)*.05) calc(var(--b)*.12) rgba(10,10,40,.42)}
 /* baksidan: Index-flikens lila, med samma frågetecken som på den svarta siluetten */

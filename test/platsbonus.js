@@ -114,7 +114,7 @@ const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')
         const tal = await s.evaluate(val => Array.from({ length: 400 }, () => { const { f, steg } = fanga(val); return { steg, pris: f.pris }; }), val);
         for (const { steg, pris } of tal) {
           assert.strictEqual(steg.length, namn.length + 1, `${namn}: ${steg}`); assert.strictEqual(pris, medExtra(steg), `${namn}: ${steg} ${pris}`);
-          namn.forEach((n, j) => { const [a, b] = [steg[j], steg[j + 1]], ggr = { pokal: 1.1, art: 1.05, område: 1.05, regn: 1.2 }[n]; assert(ggr ? b === Math.max(a + 1, Math.round(a * ggr)) : b > a && b >= Math.round(a * 1.05), `${namn}, ${n}: ${steg}`); });
+          namn.forEach((n, j) => { const [a, b] = [steg[j], steg[j + 1]], ggr = { pokal: 1.1, art: 2, område: 1.05, regn: 1.2 }[n]; assert(ggr ? b === Math.max(a + 1, Math.round(a * ggr)) : b > a && b >= Math.round(a * 1.05), `${namn}, ${n}: ${steg}`); });
         }
         const { steg } = await s.evaluate(val => { let x; do x = fanga(val); while (x.steg[0] < 100); SPEL.S.hink.length = 0; window.klar = false; Fiske.visaFangst(x.f).then(() => { window.klar = true; }); return { steg: x.steg }; }, val); await kortet(s);
         const r = await s.evaluate(async ([n, pris]) => {
@@ -126,7 +126,7 @@ const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')
           const summan = procent(); document.querySelector('#lager [data-a=behall]').click(); while (!klar) await bild(); const f = SPEL.S.hink[0];
           return { ordning, sjonk, tal, summan, pris: f.pris, extra: ['pokal', 'forsta', 'vatten', 'ihop'].filter(k => k in f) };
         }, [n, medExtra(steg)]), vad = `${namn}: ${steg} ${JSON.stringify(r)}`;
-        assert.deepStrictEqual([r.ordning, r.sjonk, r.pris, r.extra], [namn, false, medExtra(steg), []], vad); assert.deepStrictEqual(r.tal, namn.map((n, j) => ({ pokal: 10, art: 5, område: 5, regn: 20 }[n] ?? Math.round((steg[j + 1] / steg[j] - 1) * 100))), vad); assert.deepStrictEqual(r.summan, n ? [Math.round((r.tal.reduce((x, p) => x * (1 + p / 100), 1) - 1) * 100) + (n > 1 ? n : 0)] : [], 'en enda procent till slut ' + vad);
+        assert.deepStrictEqual([r.ordning, r.sjonk, r.pris, r.extra], [namn, false, medExtra(steg), []], vad); assert.deepStrictEqual(r.tal, namn.map((n, j) => ({ pokal: 10, art: 100, område: 5, regn: 20 }[n] ?? Math.round((steg[j + 1] / steg[j] - 1) * 100))), vad); assert.deepStrictEqual(r.summan, n ? [Math.round((r.tal.reduce((x, p) => x * (1 + p / 100), 1) - 1) * 100) + (n > 1 ? n : 0)] : [], 'en enda procent till slut ' + vad);
       } await s.context().close();
     }));
   }
@@ -159,7 +159,7 @@ const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')
         document.querySelector('#lager [data-a=behall]').click(); return { ordning, ikoner: Object.values(ikoner).map(i => i.size), fel, visas, f: SPEL.S.hink[0], innan: innan[SPEL.S.hink[0].uid], procent, summan };
       }), vad = `${width}x${height}: ${JSON.stringify(r)}`;
       assert.deepStrictEqual([r.ordning, r.fel], [['pokal', 'art', 'område', 'tärning', 'regn'], []], vad); assert.deepStrictEqual(r.ikoner, [1, 1, 1, 1, 1], 'ikonerna bredvid lappen kommer och går inte ' + vad); assert.strictEqual(r.visas, r.f.pris, vad);
-      assert.strictEqual(r.innan[1], Math.max(r.f.regn + 1, Math.round(r.f.regn * 1.2)), vad); assert.strictEqual(r.f.pris, Math.max(r.innan[1] + 1, Math.round(r.innan[1] + r.innan[0] * .05)), 'en procent till för varje bonus ' + vad); assert(r.f.regn > r.f.lycka && !['pokal', 'forsta', 'vatten', 'ihop'].some(k => k in r.f), vad); assert.deepStrictEqual(r.procent, [10, 5, 5, Math.round((r.f.regn / r.f.lycka - 1) * 100), 20], vad); assert.deepStrictEqual(r.summan, [Math.round((1.1 * 1.05 * 1.05 * (1 + r.procent[3] / 100) * 1.2 - 1) * 100) + 5], vad); await s.context().close();
+      assert.strictEqual(r.innan[1], Math.max(r.f.regn + 1, Math.round(r.f.regn * 1.2)), vad); assert.strictEqual(r.f.pris, Math.max(r.innan[1] + 1, Math.round(r.innan[1] + r.innan[0] * .05)), 'en procent till för varje bonus ' + vad); assert(r.f.regn > r.f.lycka && !['pokal', 'forsta', 'vatten', 'ihop'].some(k => k in r.f), vad); assert.deepStrictEqual(r.procent, [10, 100, 5, Math.round((r.f.regn / r.f.lycka - 1) * 100), 20], vad); assert.deepStrictEqual(r.summan, [Math.round((1.1 * 2 * 1.05 * (1 + r.procent[3] / 100) * 1.2 - 1) * 100) + 5], vad); await s.context().close();
     }));
   }
 
@@ -167,11 +167,11 @@ const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')
     await Promise.all([0, 1].map(async del => {
       const s = await oppna(), lista = await s.evaluate(() => { SPEL.S.pokaler = { [Samlingar.SJOAR[0].id]: 1, [Samlingar.SJOAR[1].id]: 2 }; const l = Samlingar.bonusar(); SPEL.S.pokaler = {}; return l; });
       for (const [i, ms] of [600, 1900, 2500, 3100, 3700, 4300, 4900, 5500, 6100, 6900, 7700, 9500].entries()) if (i % 2 === del) {
-        await s.evaluate(lista => visa(524, 347, { regn: 437, lycka: 364, forsta: { utan: 330 }, pokal: { utan: 300, lista } }), lista); await kortet(s);
+        await s.evaluate(lista => visa(998, 660, { regn: 832, lycka: 693, forsta: { utan: 330 }, pokal: { utan: 300, lista } }), lista); await kortet(s);
         const hela = await s.evaluate(async ms => {
           const bild = () => new Promise(requestAnimationFrame), t0 = performance.now(); while (performance.now() - t0 < ms) await bild(); const kort = document.querySelector('.fangst'), bredd = kort.getBoundingClientRect().width; document.querySelector('#lager [data-a=behall]').click(); const direkt = sparat().join(); let sist = '';
           while (kort.isConnected && kort.getBoundingClientRect().width > bredd * .97) { sist = document.querySelector('.vtal').dataset.varde + [...document.querySelectorAll('.rb-pa')].map(l => l.textContent).join('') + document.querySelectorAll('.pb-pokal,.ab-kort,.ab-stjarna,.pt-droppe,.ly-tarning,.rb-droppe').length; await bild(); } while (!klar) await bild(); return (direkt + ' ' + sist).replace(/\u00a0/g, ' ');
-        }, ms); assert.strictEqual(hela, '539,0 539+80 %0', `tryck efter ${ms} ms`); assert.strictEqual(await s.evaluate(() => document.querySelectorAll('[class*=pt-],[class*=ab-],[class*=ly-],[class*=pb-],[class*=rb-]').length), 0, 'inget blir kvar');
+        }, ms); assert.strictEqual(hela, '1013,0 1013+238 %0', `tryck efter ${ms} ms`); assert.strictEqual(await s.evaluate(() => document.querySelectorAll('[class*=pt-],[class*=ab-],[class*=ly-],[class*=pb-],[class*=rb-]').length), 0, 'inget blir kvar');
       } await s.context().close();
     }));
   }

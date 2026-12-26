@@ -4,7 +4,8 @@
 //   * Knappen är grå bara medan han vilar, och då räknar den ner. Går det inte att byta av något annat skäl kommer han ändå fram och säger varför.
 //   * Arten är alltid en som lever i en sjö som man har låst upp. Den räknas i indexet, precis som en fångad fisk.
 //   * Bonusarna som inte har med själva fisket att göra gäller hans fisk också (Melvin 2026-12-24): pokalerna, utrustningen och en ny art, men inte regn, område eller Lyckopriser.
-//     Pokalerna och utrustningen ingår redan i det han räknar med (medBonusarnaI i app.js), så bara den nya arten gör fisken mer värd. Den kommer en gång per art, så kedjor lönar sig inte.
+//     Pokalerna och utrustningen ingår redan i det han räknar med (medBonusarnaI i app.js), så bara den nya arten gör fisken mer värd. Den kommer en gång per art, och tar
+//     han tillbaka fisken räknar han bort den (handlarpris, varde i bytesregler.js), så kedjor lönar sig inte.
 //   * Allt är klart och sparat redan när man trycker på knappen. Stängs spelet mitt i animationen ligger den nya fisken i hinken.
 //   * Ibland är bytet ett fynd eller en skatt (TUR i bytesregler.js), och det har egna animationer (ger och skatten). Skatten märks inte på strecken längst ner.
 //   * Efter väldigt många byten går han upp i nivå (NIVAER i bytesregler.js), och då spelas en egen animation före bytet (UPPGANG). Inget i spelet får visa att den är på väg.
@@ -22,14 +23,15 @@ const oppnaSjoar = () => (window.OMRADEN || []).filter(o => !window.UPPLASNING |
 
 function gor() {
   if (R.vilar(S(), Date.now()) || R.nej(S(), hjalp)) return null;
-  const H = R.handlare(S()), upp = R.uppgang(H), lista = S().hink.filter(f => R.tar(f, hjalp)), val = R.valj(lista, hjalp, H.niva), { tagna } = val, bort = new Set(tagna.map(f => f.uid)), fore = S().hink, summa = tagna.reduce((s, f) => s + f.pris, 0), perMinut = F.PER_MINUT(window.PROFIL ? window.PROFIL.varldslevel : 1);
+  const H = R.handlare(S()), upp = R.uppgang(H), lista = S().hink.filter(f => R.tar(f, hjalp)), val = R.valj(lista, hjalp, H.niva), { tagna } = val, bort = new Set(tagna.map(f => f.uid)), fore = S().hink, summa = tagna.reduce((s, f) => s + R.varde(f), 0), perMinut = F.PER_MINUT(window.PROFIL ? window.PROFIL.varldslevel : 1);
   const x = R.fisk(tagna, val, R.utbud(oppnaSjoar(), SP, T, F.niva, window.OVANLIG), hjalp, lattare() * R.NIVAER[H.niva].finare, sp => !!S().idx[sp]?.orig?.kunglig), ny = F.skapaFisk(x.sp, x.storlek, x.look, x.orig);
   ny.pris = x.pris; ny.omrade = x.omrade; ny.byte = 1;
   F.medBonusarnaI(ny); if (window.Artbonus) window.Artbonus.ge([ny]); if (window.Summabonus) window.Summabonus.ge([ny]);
   const bonusar = {}; for (const k of ['pokal', 'utrustning', 'forsta', 'ihop']) if (ny[k]) { bonusar[k] = ny[k]; delete ny[k]; }      // bara till animationen på kortet (bytt i app.js): fisken sparas nu, och de ska inte med
+  if (bonusar.forsta) ny.handlarpris = bonusar.forsta.utan;      // sparas: så mycket räknar han med om han tar tillbaka den
   S().hink = [ny, ...fore.filter(f => !bort.has(f.uid))]; S().bytesTid = Date.now(); S().bytesVila = R.vila(summa, perMinut); H.poang += R.poang(R.vila(summa * R.farskt(tagna), perMinut));
   const nya = F.registrera(ny, 'byte');      // sparar också spelet
-  if (window.Dagbok) window.Dagbok.skriv('byte', window.Dagbok.fisk(ny), tagna.length, Math.round(summa), nya.art ? 'art' : nya.kombo ? 'kombo' : '', tagna.map(window.Dagbok.fisk), ...(val.tur ? [val.tur] : []));
+  if (window.Dagbok) window.Dagbok.skriv('byte', window.Dagbok.fisk(ny), tagna.length, Math.round(tagna.reduce((s, f) => s + f.pris, 0)), nya.art ? 'art' : nya.kombo ? 'kombo' : '', tagna.map(window.Dagbok.fisk), ...(val.tur ? [val.tur] : []));
   if (upp && window.Dagbok) window.Dagbok.skriv('handlare', upp);
   return { ...val, kvar: fore.filter(f => !bort.has(f.uid)), ny, nya, bonusar };
 }
@@ -44,11 +46,11 @@ function halsning(humor) {
   return r < .12 && natt ? en(['God kväll!', 'Är du också vaken?']) : r < .2 && S().hink.length > 20 ? 'Oj, vad mycket fisk!' : en(egna.length && r > .7 ? egna : humor.hej);
 }
 function regi(b) {
-  const n = F.niva(b.ny), finast = Math.max(...b.tagna.map(F.niva)), r = Math.random(), bra = b.kvot >= 1.25 || n > finast && b.kvot > 1;
+  const n = F.niva(b.ny), finast = Math.max(...b.tagna.map(F.niva)), r = Math.random(), bra = b.kvot >= 1.25 || n > finast && b.kvot > 1, gav = b.ny.pris / b.tagna.reduce((s, f) => s + f.pris, 0);      // gav = så mycket mer eller mindre värd är fisken för spelaren, också när arten är ny
   // hur han skakar: ljuset blir finare för varje gång. Överraskningen: han tror att det är klart, men så hoppar lådan till och ljuset blir ännu finare
   const steg = [Math.min(n, 1), Math.ceil(n / 2), n], skatt = b.tur === 'skatt', extra = !skatt && bra && n > 0 && Math.random() < (b.tur ? .65 : .5); if (skatt) steg.splice(0, 3, 0, Math.min(1, n), Math.min(2, n)); /* det finaste avslöjas först i skatten() */ if (extra) steg.splice(1, 2, Math.floor(n / 2), n - 1);
   return { hej: halsning(b.humor), in: b.humor.id === 'trott' ? 'gasp' : en(['upp', 'upp', 'titt', 'sida']), vink: en([1, 2, 3]), tur: b.tur, steg: !extra && !skatt && r < .18 ? steg.slice(1) : steg, extra,
-    kika: !skatt && Math.random() < (bra || n > 2 ? .4 : .12), angrar: b.tagna.length > 2 && r > .8 ? 'till' : b.kvar.length && r > .62 ? 'inte' : '', ger: en(TURTEXT[b.tur] || GER.find(x => b.kvot < x[0])[1]) };
+    kika: !skatt && Math.random() < (bra || n > 2 ? .4 : .12), angrar: b.tagna.length > 2 && r > .8 ? 'till' : b.kvar.length && r > .62 ? 'inte' : '', ger: en(TURTEXT[b.tur] || GER.find(x => gav < x[0])[1]) };
 }
 
 // ---------------- bilderna ----------------

@@ -12,6 +12,8 @@
 //   * Han tar alla fiskar, även dem han själv har gett (Melvin 2026-12-23: annars är det otydligt vilka som går att byta). Men påslaget och chansen till en
 //     finare fisk gäller bara det som är NYTT för honom (farskt), och hans egna fiskar är värda lite mindre andra gången (EGEN). Annars gick det att byta
 //     sig uppåt i kedja till hur dyra fiskar som helst och lägga dem i akvariet, där de tjänar pengar hela tiden. Det syns inte för spelaren.
+//     Var fisken han gav en ny art är den värd dubbelt för spelaren (artbonus.js), men när han tar tillbaka den räknar han med vad den var värd utan det
+//     (f.handlarpris, se varde). Annars dubblades värdet för varje ny art i kedjan: en fisk för 100 kr blev 2,5 miljoner på 40 byten.
 //   * Han tar bara en legendarisk eller finare åt gången (FINA), och två om det inte finns annat.
 //   * Tar han en legendarisk får man oftast en legendarisk tillbaka, ibland något ännu finare. Då svänger utfallet mindre (VARSAMT).
 //   * Bossar och sagofiskar är minnen och tas aldrig.
@@ -47,8 +49,10 @@ const medel = tabell => tabell.reduce((s, [p, a, b]) => s + p * (a + b) / 2, 0) 
 const andel = antal => Math.min(1, (antal - 1) / 7);      // så mycket av det som nivån ger gäller: hela med åtta fiskar, nästan inget med två
 const paslag = (antal, niva = 0) => grund(antal) + NIVAER[niva].mer * andel(antal);
 const grund = antal => { let [n0, p0] = PASLAG[0]; for (const [n, p] of PASLAG) { if (antal <= n) return n === n0 ? p : p0 + (p - p0) * (antal - n0) / (n - n0); [n0, p0] = [n, p]; } return p0; };
+// vad han räknar med att en fisk är värd: priset, men utan bonusen för en ny art om han själv har gett den (handlarpris sätts i byte.js)
+const varde = f => f.handlarpris > 0 ? Math.min(f.handlarpris, f.pris) : f.pris;
 // så stor del av värdet som är nytt för honom: 1 = inga av fiskarna kommer från honom själv
-const farskt = tagna => tagna.reduce((s, f) => s + (f.byte ? 0 : f.pris), 0) / Math.max(1, tagna.reduce((s, f) => s + f.pris, 0));
+const farskt = tagna => tagna.reduce((s, f) => s + (f.byte ? 0 : varde(f)), 0) / Math.max(1, tagna.reduce((s, f) => s + varde(f), 0));
 // lottar bytet: { kvot = så många gånger mer den nya fisken är värd, tur = 'fynd', 'skatt' eller '' }. Från hans egna fiskar kommer inga fynd (ny = 0), och de
 // dåliga bytena blir ovanligare när han har gått upp i nivå
 function utfall(tabell, antal, niva = 0, ny = 1) {
@@ -162,7 +166,7 @@ function utbud(omraden, SP, T, niva, ovanlig = () => 1) {
 }
 // tagna = fiskarna han tog, kvot och tur = utfallet, lattare = 0,2–1 (nya spel i början) gånger finare (NIVAER), kung = arter som redan har en kunglig (en per art, som på kroken)
 function fisk(tagna, { kvot, tur = '' }, nivaer, h, lattare = 1, kung = () => false) {
-  const summa = tagna.reduce((s, f) => s + f.pris, 0), pris = Math.max(1, Math.round(summa * kvot)), finast = Math.max(...tagna.map(h.niva)), chans = lattare * farskt(tagna), lp = Math.log(pris);
+  const summa = tagna.reduce((s, f) => s + varde(f), 0), pris = Math.max(1, Math.round(summa * kvot)), finast = Math.max(...tagna.map(h.niva)), chans = lattare * farskt(tagna), lp = Math.log(pris);
   const kan = x => x.varde <= pris * 1.4 && (!x.smatt || kvot < .9) && !(x.ur.id === 'kunglig' && kung(x.sp)), dyrast = n => nivaer[n].reduce((m, x) => x.varde > m && kan(x) ? x.varde : m, 0);      // 0 = ingen sådan fisk passar
   let n = finast;
   if (kvot < .85) { if (n && Math.random() < .55) n--; }
@@ -177,5 +181,5 @@ function fisk(tagna, { kvot, tur = '' }, nivaer, h, lattare = 1, kung = () => fa
   return { sp: x.sp, storlek: x.st.id, look: x.ut.id, orig: x.ur.id, omrade: x.o.id, pris, x };
 }
 
-window.Bytesregler = { MINST, MAX, LEGEND, FINA, PASLAG, EGEN, TUR, farskt, VILA, START, HUMOR, INFALL, VARSAMT, NIVAER, handlare, redo, uppgang, poang, satt, tar, vila, vilar, nej, valj, paslag, medel, utfall, utbud, fisk };
+window.Bytesregler = { MINST, MAX, LEGEND, FINA, PASLAG, EGEN, TUR, varde, farskt, VILA, START, HUMOR, INFALL, VARSAMT, NIVAER, handlare, redo, uppgang, poang, satt, tar, vila, vilar, nej, valj, paslag, medel, utfall, utbud, fisk };
 })();

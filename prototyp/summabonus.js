@@ -16,7 +16,7 @@
 //   grön under 30 %   blått siden som skimrar från 30 %   lila glitter från 50 %   blankt guld från 75 %   pärlemor från 100 %, fisken är värd dubbelt
 // Lappen har rätt utseende från början. Går ett av hoppen över gränsen byter den mitt i hoppet.
 // Så ofta kommer de i Norden (balans/simulera.js): de första timmarna är de flesta gröna, sedan är blå och lila vanligast, guld är ungefär en fisk på
-// 150 och pärlemor en på 500. Längst in i spelet, i Korallhavet med nästan alla pokaler, är guld och pärlemor vanliga.
+// 150. Pärlemor är annars en på 500, men en ny art är alltid värd dubbelt (artbonus.js), så har den en bonus till blir det pärlemor. Längst in i spelet, i Korallhavet med nästan alla pokaler, är guld och pärlemor vanliga.
 //
 //   ge(fiskar)   lägger på det extra när fiskarna är uppe, sist av bonusarna (bat.js, byte.js). f.ihop = { utan } är priset utan det. Det är bara till
 //                animationen: visaFangst tar bort det igen, så det sparas aldrig

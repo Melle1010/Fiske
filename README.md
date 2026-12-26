@@ -312,13 +312,16 @@ Alla fiskar som fångas i ett område med eget vatten är värda 5 % mer (`BONUS
 
 ## Nya arter-bonusen
 
-Första gången man fångar en art är fisken värd 5 % mer (`BONUS` i `prototyp/artbonus.js`), minst en krona. Det är precis de fiskar som får "Ny i indexet!" på fångstkortet: vanliga fiskar, sagofiskar och bossar, i varje värld för sig. Är det två av samma nya art på kroken får den första bonusen. En ny art från fiskhandlaren räknas också.
+Första gången man fångar en art är fisken värd dubbelt så mycket (+100 %, `BONUS` i `prototyp/artbonus.js`, förut 5 %). Det är precis de fiskar som får "Ny i indexet!" på fångstkortet: vanliga fiskar, sagofiskar och bossar, i varje värld för sig. Är det två av samma nya art på kroken får den första bonusen. En ny art från fiskhandlaren räknas också.
 
 ![Samlarkortet far ut, vänds och slår ner i priset](artbonus/samlarkortet.jpg)
 
+(Bilden är från när bonusen var 5 %. Nu står det +100 %.)
+
 - Den läggs på när fisken är uppe (`ge()`, anropas i `bat.js`, och i `byte.js` för en bytt fisk), efter pokalerna men före de andra. `f.forsta` finns bara tills fångstkortet har visats, så den sparas inte.
-- På fångstkortet far ett samlarkort ut ur "Ny i indexet!", med samma frågetecken som på den svarta siluetten på baksidan. Det vänds, och där är fisken. Fem stjärnor lyser upp runt kortet: fyra faller ner i prisrutan, och den femte följer med när kortet slår ner. Varje stjärna höjer lappen bredvid ordet Värd med 1 %, och kortet blir lappens ikon. Det tar ungefär en och en halv sekund.
-- Är fisken värd mer av flera skäl räknas den nya arten som en sak för sig, och smälter ihop med de andra (`summabonus.js`).
+- På fångstkortet far ett samlarkort ut ur "Ny i indexet!", med samma frågetecken som på den svarta siluetten på baksidan. Det vänds, och där är fisken. Fem stjärnor lyser upp runt kortet: fyra faller ner i prisrutan, och den femte följer med när kortet slår ner. Varje stjärna höjer lappen bredvid ordet Värd med 20 %, och kortet blir lappens ikon. Det tar ungefär en och en halv sekund.
+- Är fisken värd mer av flera skäl räknas den nya arten som en sak för sig, och smälter ihop med de andra (`summabonus.js`). Den stora procenten blir då alltid över 100 och får det finaste utseendet, pärlemor.
+- Tar fiskhandlaren tillbaka en fisk som han själv har gett räknar han inte med bonusen (`handlarpris` på fisken, `varde` i `bytesregler.js`). Annars gick det att dubbla värdet för varje ny art i en kedja av byten.
 - Speltiden utan bonusen: `NYART=0 node balans/simulera.js 20`. Test: `node test/artbonus.js`.
 
 ## Bossbonusen

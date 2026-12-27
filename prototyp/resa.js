@@ -64,17 +64,17 @@ const batsaker = id => { const L = window.BATSTIL ? window.BATSTIL.LISTOR : {}; 
 const krav = (ok, text) => `<div class="omr-krav ${ok ? 'ok' : ''}"><i aria-hidden="true"></i><span>${text}</span></div>`;
 function biljettDel(v) {
   const [n, m] = oppna(), a = antalArter(), p = S().pengar, okO = n >= m, okA = a >= v.biljett.arter, okP = p >= v.biljett.kr;
-  return `<div class="omr-sjo"><div class="omr-bild resa-bild" style="background-image:url(${bild(v)})"><b>${esc(v.namn)}</b><span>${v.arter} nya arter${batsaker(v.id) ? ` och ${batsaker(v.id)} nya saker till båten. Allt` : ', och allt'} börjar om från början</span></div></div>
-    <div class="omr-kop"><div class="omr-kraven">${krav(okO, okO ? 'Alla områden' : `${n} av ${m} områden`)}${krav(okA, okA ? `${v.biljett.arter} arter` : `${a} av ${v.biljett.arter} arter`)}</div>
-    ${okP ? `<button class="knapp gron" data-kop="${v.id}" ${okO && okA ? '' : 'disabled'}><span>Köp biljett ${kr(v.biljett.kr)}</span></button>`
-      : `<div class="spar"><i style="width:${(p / v.biljett.kr * 100).toFixed(1)}%"></i><b>${Math.floor(p).toLocaleString('sv-SE')} av ${kr(v.biljett.kr)}</b></div>`}</div>`;
+  return `<div class="omr-sjo"><div class="omr-bild resa-bild" style="background-image:url(${bild(v)})"><b>${esc(v.namn)}</b><span>${batsaker(v.id) ? TXT`${v.arter} nya arter och ${batsaker(v.id)} nya saker till båten. Allt börjar om från början` : TXT`${v.arter} nya arter, och allt börjar om från början`}</span></div></div>
+    <div class="omr-kop"><div class="omr-kraven">${krav(okO, okO ? TXT('Alla områden') : TXT`${n} av ${m} områden`)}${krav(okA, okA ? TXT`${v.biljett.arter} arter` : TXT`${a} av ${v.biljett.arter} arter`)}</div>
+    ${okP ? `<button class="knapp gron" data-kop="${v.id}" ${okO && okA ? '' : 'disabled'}><span>${TXT`Köp biljett ${kr(v.biljett.kr)}`}</span></button>`
+      : `<div class="spar"><i style="width:${(p / v.biljett.kr * 100).toFixed(1)}%"></i><b>${TXT`${Math.floor(p).toLocaleString(SPRAK.lokal)} av ${kr(v.biljett.kr)}`}</b></div>`}</div>`;
 }
-const platsRad = v => { const i = (S().varldsinfo || {})[v.id]; return `<button class="resa-rad" data-res="${v.id}"><img src="${bild(v)}" alt=""><span><b>${esc(v.namn)}</b><small>${i ? `${i.arter} av ${v.arter} arter` : `${v.arter} arter`}</small></span><em>Åk</em></button>`; };
+const platsRad = v => { const i = (S().varldsinfo || {})[v.id]; return `<button class="resa-rad" data-res="${v.id}"><img src="${bild(v)}" alt=""><span><b>${esc(v.namn)}</b><small>${i ? TXT`${i.arter} av ${v.arter} arter` : TXT`${v.arter} arter`}</small></span><em>${TXT('Åk')}</em></button>`; };
 function visa(b) {
   stang(); const v = nasta(b), L = dit(); if (!v && !L.length) return;
   const annat = document.querySelector('.omr-kort:not(.borta) [data-a=stang]'); if (annat) annat.click();      // ett fiskekort (omraden.js) skulle ligga på samma ställe
-  kort = document.createElement('div'); kort.className = 'omr-kort resa-kort'; kort.setAttribute('role', 'dialog'); kort.setAttribute('aria-label', 'Skeppet');
-  kort.innerHTML = `${L.length ? `<div class="resa-lista"><h3>Vart vill du åka?</h3>${L.map(platsRad).join('')}</div>` : ''}${v ? biljettDel(v) : ''}<div class="omr-kop"><button class="knapp vit-bla" data-a="stang"><span>Inte nu</span></button></div>`;
+  kort = document.createElement('div'); kort.className = 'omr-kort resa-kort'; kort.setAttribute('role', 'dialog'); kort.setAttribute('aria-label', TXT('Skeppet'));
+  kort.innerHTML = `${L.length ? `<div class="resa-lista"><h3>${TXT('Vart vill du åka?')}</h3>${L.map(platsRad).join('')}</div>` : ''}${v ? biljettDel(v) : ''}<div class="omr-kop"><button class="knapp vit-bla" data-a="stang"><span>${TXT('Inte nu')}</span></button></div>`;
   const f = document.getElementById('flikar').getBoundingClientRect(); kort.style.bottom = (f.width > f.height ? Math.max(0, innerHeight - f.top) : 0) + 14 + 'px';
   kort.onclick = e => { const r = e.target.closest('[data-res]'), k = e.target.closest('[data-kop]'); if (r) res(r.dataset.res); else if (k) kop(V.hitta(k.dataset.kop)); else if (e.target.closest('[data-a=stang]')) avvisa(); else visat = 0; };
   scen.appendChild(kort); vid = b; senast = nyckel();
@@ -147,7 +147,7 @@ const bilder = new Map(), bildAv = id => { let b = bilder.get(id); if (!b) { b =
 // { namn, text, L = världarna på bilden }, eller null om man inte kan åka någonstans
 function vart(b) {
   const v = nasta(b), L = v ? [v] : dit(); if (!L.length) return null; const nr = v => V.LISTA.findIndex(q => q.id === v.id);
-  return { namn: L.length > 2 ? `${L.length} andra världar` : L.map(v => v.namn).join(' och '), text: L.every(v => nr(v) < nr(V)) ? 'Åk tillbaka' : 'Åk hit', L };
+  return { namn: L.length > 2 ? TXT`${L.length} andra världar` : L.map(v => v.namn).join(TXT(' och ')), text: L.every(v => nr(v) < nr(V)) ? TXT('Åk tillbaka') : TXT('Åk hit'), L };
 }
 // en ruta med rundade hörn och en spets från kanten till (sx, sy). upp = spetsen sitter på ovansidan
 function pratbubbla(c, w, h, r, sx, sy, upp) {
@@ -209,7 +209,7 @@ function framme() {
 }
 function valkommen(namn) {
   const f = document.createElement('div'); f.className = 'omr-fest resa-fest'; f.setAttribute('role', 'status');
-  f.innerHTML = `<div class="omr-fest-kort"><div class="omr-bild resa-bild" style="background-image:url(${bild(V.nu)})"></div><p class="omr-liten">Välkommen till</p><h2>${esc(namn)}</h2><p>Här finns ${V.nu.arter} nya arter att fånga${batsaker(V.id) ? ` och ${batsaker(V.id)} nya saker till båten att låsa upp` : ''}. Tryck på skeppet när du vill åka hem.</p><button class="knapp gron"><span>Nu fiskar vi!</span></button></div>`;
+  f.innerHTML = `<div class="omr-fest-kort"><div class="omr-bild resa-bild" style="background-image:url(${bild(V.nu)})"></div><p class="omr-liten">${TXT('Välkommen till')}</p><h2>${esc(namn)}</h2><p>${batsaker(V.id) ? TXT`Här finns ${V.nu.arter} nya arter att fånga och ${batsaker(V.id)} nya saker till båten att låsa upp.` : TXT`Här finns ${V.nu.arter} nya arter att fånga.`} ${TXT('Tryck på skeppet när du vill åka hem.')}</p><button class="knapp gron"><span>${TXT('Nu fiskar vi!')}</span></button></div>`;
   const bort = () => { f.classList.add('borta'); setTimeout(() => f.remove(), 400); }; f.querySelector('button').onclick = bort; scen.appendChild(f);
   if (window.LJUD) [392, 523, 659, 784].forEach((x, i) => window.LJUD.not(x, .05 + i * .15, i === 3 ? 1.1 : .35, .15));
 }

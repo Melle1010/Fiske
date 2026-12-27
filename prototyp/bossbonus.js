@@ -26,7 +26,7 @@ const rakna = p => 950 + 13 * (p - MINST);             // ms som procenten räkn
 const REMSOR = 46, STEG = 2;                           // så många remsor är bossen delad i, och px mellan punkterna i banan
 const reducera = matchMedia('(prefers-reduced-motion: reduce)');
 const klamp = (x, a, b) => Math.max(a, Math.min(b, x)), mjuk = u => u * u * (3 - 2 * u), blanda = (a, b, k) => a + (b - a) * k;
-const text = p => `+${p}\u00a0%`;
+const text = p => `+${SPRAK.procent(p)}`;
 const ny = (tagg, klass, inuti = '') => { const e = document.createElement(tagg); e.className = klass; e.setAttribute('aria-hidden', 'true'); e.innerHTML = inuti; return e; };
 let igang = false;
 
@@ -53,7 +53,7 @@ function folj(el, f) {
   const P = B.procent, lugn = reducera.matches, ruta = el.querySelector('.varde'), fisk = el.querySelector('.fv-fish'), skugga = el.querySelector('.fv-skugga'), img = fisk && fisk.querySelector('img');
   // färgerna är bossens egna (boss.css): eld, is, blixt eller sagofiskarnas, och lila på nivå 1
   const boss = f.boss && window.Boss.BOSSAR[f.boss], element = (boss ? window.Boss.klass(boss, f.bossNiva || 1) : 'boss-saga').split(' ')[0], styrka = boss ? f.bossNiva || 1 : 3;
-  const L = window.Regnbonus.lapp(el, text(P), `${P} procent mer för en boss`, 'bb-lapp ' + element), { lapp: lappen, plats } = L;
+  const L = window.Regnbonus.lapp(el, text(P), TXT`${P} procent mer för en boss`, 'bb-lapp ' + element), { lapp: lappen, plats } = L;
   const vag = ny('span', 'bb-vag ' + element, '<i></i>'); ruta.prepend(vag); ruta.classList.add('rb-ruta');
   const s = getComputedStyle(lappen), farg = n => s.getPropertyValue(n).trim(), LJUS = farg('--bl') || '#7440a8', FARGER = [LJUS, LJUS, farg('--br') || '#bea0ff', '#ffffff'];
   let slut = null, klar = false, startat = false; const flyger = [], ror = [];

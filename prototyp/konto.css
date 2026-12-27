@@ -35,7 +35,7 @@
 .konto .konto-not{margin:0;font-size:16px}
 .konto .konto-syns{margin:-4px 0 16px}
 /* låga skärmar: liggande telefon, eller tangentbordet uppe */
-@media (max-height:680px){.konto-fisk{display:none}.konto .konto-syns{margin:-4px 0 10px;font-size:15px}.konto h3{font-size:27px}.konto p{margin:4px 0 10px;font-size:17px}.konto input{height:52px}.konto-visa{bottom:6px}.konto label,.konto-los{margin-bottom:10px}.konto .knapp{min-height:56px}}
+@media (max-height:680px),(max-width:340px){.konto-fisk{display:none}.konto .konto-syns{margin:-4px 0 10px;font-size:15px}.konto h3{font-size:27px}.konto p{margin:4px 0 10px;font-size:17px}.konto input{height:52px}.konto-visa{bottom:6px}.konto label,.konto-los{margin-bottom:10px}.konto .knapp{min-height:56px}}
 @media (max-height:480px) and (min-width:560px){.blad.konto{width:min(620px,100%);padding:12px 18px 18px}.konto:has([name=namn]:not([hidden])){display:grid;grid-template-columns:1fr 1fr;column-gap:16px;align-items:start}.konto:has([name=namn]:not([hidden]))>:is(h3,p){grid-column:1/-1}.konto:has([name=namn]:not([hidden]))>.knapp{margin-top:0}.konto .knapp,.konto .vit-bla{min-height:52px;font-size:20px}}
 @media (max-width:340px){.konto .konto-syns{margin-bottom:6px}.konto label,.konto-los{margin-bottom:8px}}
 @media (max-width:400px){.konto .stang~h3{font-size:25px}}
@@ -46,3 +46,17 @@
 .konto-paus h3{font-size:26px;text-wrap:balance}
 .konto-paus p{font-size:18px}
 .konto-paus .knapp{min-height:58px;font-size:21px}
+/* språket (sprak.js), i samma färg som kortet det ligger på: här och i profilen */
+.sprakval{display:flex;width:fit-content;margin:18px auto 0;border:2px solid;border-radius:999px;overflow:hidden}
+.sprakval button{display:flex;align-items:center;justify-content:center;gap:9px;min-width:130px;height:44px;padding:0 14px;border:none;background:none;color:inherit;font:800 17px 'Nunito',system-ui,sans-serif;cursor:pointer}
+.sprakval [aria-pressed=true]{background:var(--valt);color:#fff;cursor:default}
+.sprakval svg{flex:none;width:26px;height:16.25px;border-radius:3px;box-shadow:0 0 0 1px rgba(20,36,61,.3)}
+.sprakval [aria-pressed=true] svg{box-shadow:0 0 0 1.5px #fff}
+.konto{--valt:#1f5f99}
+/* låga och mycket smala skärmar: bara det andra språket, uppe i hörnet, så att kortet inte blir högre */
+@media (max-height:635px),(max-width:340px){.konto>.sprakval{position:absolute;top:12px;right:14px;margin:0}.konto>.sprakval button{min-width:0;height:36px;padding:0 13px;font-size:16px}.konto>.sprakval [aria-pressed=true]{display:none}}
+@media (max-height:635px) and (max-width:400px),(max-width:340px){.konto:has(>.sprakval) h3{text-align:left;font-size:25px;padding-bottom:5px}.konto>.sprakval{top:9px;right:12px}.konto>.sprakval button{padding:0 10px;font-size:15px}}
+.profil{--valt:#7a3fb0;color:#522a78}
+@media (max-height:600px) and (max-width:559px){.profil-topp{margin-bottom:6px}.blad.profil{padding-bottom:12px}.profil>.sprakval{margin-top:8px}.profil>.sprakval button{height:40px}}
+@media (max-width:340px){.sprakval{width:auto}.sprakval button{flex:1;min-width:0;padding:0;gap:7px}.konto:has(>.sprakval) h3{font-size:23px}.konto>.sprakval button{padding:0 8px;gap:6px}.konto>.sprakval svg{width:22px;height:13.75px}}
+@media (max-height:480px) and (min-width:560px){.profil>.sprakval{position:absolute;top:76px;right:18px;margin:0}.profil>.sprakval button{height:38px}}

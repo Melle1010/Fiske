@@ -10,4 +10,7 @@ assert.strictEqual([...rentNamn('Å'.repeat(40))].length, 16); assert.strictEqua
 const p = fs.readFileSync(new URL('../prototyp/profil.js', import.meta.url), 'utf8'), lista = n => [...new RegExp(`const ${n} = \\[(.*?)\\]`).exec(p)[1].matchAll(/'([^']+)'/g)].map(x => x[1]);
 let antal = 0;
 for (const a of lista('ORD')) for (const b of lista('FISK')) for (let i = 10; i < 1000; i++) { assert.strictEqual(rentNamn(a + b + i), a + b + i); antal++; }
+// och de engelska, när spelet är på engelska
+const [forst, sist] = /const ENGELSKA = \[\[(.*?)\], \[(.*?)\]\]/.exec(p).slice(1).map(l => [...l.matchAll(/'([^']+)'/g)].map(x => x[1]));
+for (const a of forst) for (const b of sist) for (let i = 10; i < 1000; i++) { assert.strictEqual(rentNamn(a + b + i), a + b + i); antal++; }
 console.log('Namnfiltret fungerar,', antal, 'slumpnamn godkända.');

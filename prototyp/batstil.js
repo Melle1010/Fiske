@@ -23,6 +23,7 @@
 //   ['kop', kr]     köps för pengar. ['kop', kr, 'allt'] = först när alla spön, beten och båtar är köpta, så att ingen råkar lägga pengar på färg
 //                   som skulle ha räckt till ett bättre spö
 (() => {
+const TXT = window.TXT || ((s, ...v) => s.raw ? String.raw({ raw: s }, ...v) : s);      // engelska om spelet är det (sprak.js). Utanför spelet är det alltid svenska
 // ---------- listorna ----------
 const FARGER = [
   { id: 'original', namn: 'Original' },
@@ -72,7 +73,7 @@ const FLAGGOR = [
 ];
 // Tre får plats: fören och de två hörnen på akterbänken. Pokalerna är de man har fått för alla arter i en sjö (samlingar.js, pokal3d.js).
 const SJO = { skogstjarnen: 'Skogstjärnen', hemsjon: 'Hemsjön', storsjon: 'Storsjön', myrtjarnen: 'Myrtjärnen', langsjon: 'Långsjön', fjallsjon: 'Fjällsjön', skargarden: 'Skärgården', havet: 'Havet' };
-const pokal = sjo => ({ id: 'pokal-' + sjo, namn: SJO[sjo] + 's pokal', krav: ['sjo', sjo] });
+const pokal = sjo => ({ id: 'pokal-' + sjo, namn: TXT`${TXT(SJO[sjo])}s pokal`, krav: ['sjo', sjo] });
 const TROFEER = [
   pokal('skogstjarnen'), pokal('hemsjon'), pokal('storsjon'), pokal('myrtjarnen'),
   pokal('langsjon'), pokal('fjallsjon'), pokal('skargarden'), pokal('havet'),
@@ -109,6 +110,7 @@ const PLATSER = 3;
 const LISTOR = { farg: FARGER, monster: MONSTER, flagga: FLAGGOR, trofe: TROFEER, pryl: PRYLAR };
 // sist kommer de andra världarnas saker (batvarldar.js). Alla finns alltid i listorna, så att en båt ser likadan ut i alla världar och för alla andra. Vilka som syns i vyn: se synlig()
 const VB = window.BATVARLDAR, VARLDAR = VB ? VB.VARLDAR : {}; if (VB) for (const typ in LISTOR) LISTOR[typ].push(...VB.lista(typ));
+if (window.SPRAK) for (const typ in LISTOR) window.SPRAK.lista(LISTOR[typ], 'namn');
 const finns = (typ, id) => LISTOR[typ].some(x => x.id === id);
 // platsen på båten: några av världarnas prylar sitter på samma ställe som en av Nordens, och då får bara en av dem vara med
 const platsen = id => (PRYLAR.find(p => p.id === id) || {}).plats || id, PRYLPLATSER = new Set(PRYLAR.map(p => p.plats || p.id)).size;
@@ -204,22 +206,22 @@ const LOOK = { glodande: ['en glödande fisk', 'glödande fiskar'], diamant: ['e
 // i en annan värld heter några av dem något annat (fisk: ['en smaragdfisk', 'smaragdfiskar'] i varianter.js), men de räknas ihop från alla världar
 for (const g of Object.values(window.VARLD && window.VARLD.data.varianter || {})) for (const id in g) if (LOOK[id] && g[id].fisk) LOOK[id] = g[id].fisk;
 const BOSS = { storgadda: 'Storgäddan', jattemal: 'Jättemalen', urstor: 'Urstören' }, SAGA = { drakgaddan: 'Drakgäddan', sjokungen: 'Sjökungen' };
-const tusen = n => Math.round(n).toLocaleString('sv-SE'), ganger = n => n > 1 ? ` ${tusen(n)} gånger` : '';
+const tusen = n => Math.round(n).toLocaleString(window.SPRAK ? window.SPRAK.lokal : 'sv-SE'), ganger = n => n > 1 ? TXT` ${tusen(n)} gånger` : '';
 const TEXT = {
-  antal: n => `Fånga ${tusen(n)} fiskar`, arter: n => `Fånga ${n} olika arter`, vikt: n => `Fånga ${tusen(n)} kg fisk`, kg: n => `Fånga en fisk på minst ${n} kg`, level: n => `Nå nivå ${n}`,
-  natt: n => `Fånga ${tusen(n)} fiskar på natten`, haj: n => 'Möt en haj' + ganger(n), mork: n => 'Möt den mörka hajen' + ganger(n), guldhaj: n => 'Möt guldhajen' + ganger(n), boss: id => `Fånga ${BOSS[id]}`, kust: n => `Fiska i ${n} olika färgade områden vid stranden`,
-  fisk: (id, n) => `Fånga ${n > 1 ? n + ' ' + FISK[id][1] : FISK[id][0]}`, saga: id => `Fånga ${SAGA[id]}`,
-  look: (id, n) => `Fånga ${n > 1 ? `${LOOK[id][1]} av ${n} olika arter` : LOOK[id][0]}`, orig: (id, n) => TEXT.look(id, n),
-  omrade: id => `Lås upp ${SJO[id]}`, sjo: id => `Fånga alla arter i ${SJO[id]}`, pokaler: () => 'Få pokalen i varje sjö', allt: () => 'Köp alla spön, beten och båtar',
-  kop: (n, forst) => forst ? 'Går att köpa när du har alla spön, beten och båtar' : `Kostar ${tusen(n)} kr`,
+  antal: n => TXT`Fånga ${tusen(n)} fiskar`, arter: n => TXT`Fånga ${n} olika arter`, vikt: n => TXT`Fånga ${tusen(n)} kg fisk`, kg: n => TXT`Fånga en fisk på minst ${n} kg`, level: n => TXT`Nå nivå ${n}`,
+  natt: n => TXT`Fånga ${tusen(n)} fiskar på natten`, haj: n => TXT('Möt en haj') + ganger(n), mork: n => TXT('Möt den mörka hajen') + ganger(n), guldhaj: n => TXT('Möt guldhajen') + ganger(n), boss: id => TXT`Fånga ${TXT(BOSS[id])}`, kust: n => TXT`Fiska i ${n} olika färgade områden vid stranden`,
+  fisk: (id, n) => TXT`Fånga ${n > 1 ? n + ' ' + TXT(FISK[id][1]) : TXT(FISK[id][0])}`, saga: id => TXT`Fånga ${TXT(SAGA[id])}`,
+  look: (id, n) => n > 1 ? TXT`Fånga ${TXT(LOOK[id][1])} av ${n} olika arter` : TXT`Fånga ${TXT(LOOK[id][0])}`, orig: (id, n) => TEXT.look(id, n),
+  omrade: id => TXT`Lås upp ${TXT(SJO[id])}`, sjo: id => TXT`Fånga alla arter i ${TXT(SJO[id])}`, pokaler: () => TXT('Få pokalen i varje sjö'), allt: () => TXT('Köp alla spön, beten och båtar'),
+  kop: (n, forst) => forst ? TXT('Går att köpa när du har alla spön, beten och båtar') : TXT`Kostar ${tusen(n)} kr`,
 };
 const kravtext = k => TEXT[k[0]](...k.slice(1));
 // världarnas saker: samma texter, och vilken värld det gäller. Det som bara finns i en värld (områden, bossar, fiskar) behöver inte säga det
 const VID = /(kusten|fallen|bergen|forsarna|udden|branten|revlan|revet|rev|torget|barriären|vraket|motet|mötet|ön|byn|atollen|zanzibar)$/i;
 function sakText(sak) {
-  const k = sak.krav, v = VARLDAR[sak.varld]; if (!v) return kravtext(k); if (sak.text) return sak.text;
+  const k = sak.krav, v = VARLDAR[sak.varld]; if (!v) return kravtext(k); if (sak.text) return TXT(sak.text);
   const namn = k[0] === 'omrade' || k[0] === 'sjo' ? v.pokaler[k[1]][2] : '';
-  return k[0] === 'omrade' ? `Lås upp ${namn}` : k[0] === 'sjo' ? `Fånga alla arter ${VID.test(namn) ? 'vid' : 'i'} ${namn}` : k[0] === 'boss' ? `Fånga ${v.bossar[k[1]]}` : k[0] === 'varld' ? `Fånga alla arter ${v.i}` : `${kravtext(k)} ${v.i}`;
+  return k[0] === 'omrade' ? TXT`Lås upp ${TXT(namn)}` : k[0] === 'sjo' ? VID.test(namn) ? TXT`Fånga alla arter vid ${TXT(namn)}` : TXT`Fånga alla arter i ${TXT(namn)}` : k[0] === 'boss' ? TXT`Fånga ${TXT(v.bossar[k[1]])}` : k[0] === 'varld' ? TXT`Fånga alla arter ${TXT(v.i)}` : `${kravtext(k)} ${TXT(v.i)}`;
 }
 
 const B = window.BATSTIL = { FARGER, MONSTER, FLAGGOR, TROFEER, PRYLAR, PLATSER, ORIGINAL_M, LISTOR, SJO, VARLDAR, PRYLPLATSER, platsen, STANDARD, rena, kod, tolka, malad, ritaSida, framsteg, kravtext, sakText, oppen: false };
@@ -268,10 +270,10 @@ const allt = () => { const [n, m] = siffror().allt(); return n >= m; };
 function krav(typ, sak, D = siffror()) {
   const k = sak.krav; if (!k || typ + '-' + sak.id in upp()) return { klar: true };      // det man har fått en gång har man alltid kvar
   if (sak.varld) {                          // det som hör till en annan värld köps där, med pengarna man tjänar där
-    if (k[0] === 'kop') { const salu = iVarlden(sak.varld); return { klar: false, text: salu ? `Kostar ${tusen(k[1])} kr` : `Går att köpa när du är ${VARLDAR[sak.varld].i}`, pris: k[1], salu }; }
+    if (k[0] === 'kop') { const salu = iVarlden(sak.varld); return { klar: false, text: salu ? TXT`Kostar ${tusen(k[1])} kr` : TXT`Går att köpa när du är ${TXT(VARLDAR[sak.varld].i)}`, pris: k[1], salu }; }
     const [nu, mal] = besokt(sak.varld) ? framsteg(k, D.varlden(sak.varld)) : [0, 1]; return { klar: nu >= mal, text: sakText(sak), nu: Math.min(Math.floor(nu), mal), mal: mal > 1 ? mal : 0 };
   }
-  if (k[0] === 'kop') { const salu = !k[2] || allt(); return { klar: false, text: salu ? `Kostar ${tusen(k[1])} kr` : kravtext(k), pris: k[1], salu }; }
+  if (k[0] === 'kop') { const salu = !k[2] || allt(); return { klar: false, text: salu ? TXT`Kostar ${tusen(k[1])} kr` : kravtext(k), pris: k[1], salu }; }
   const [nu, mal] = framsteg(k, D); return { klar: nu >= mal, text: kravtext(k), nu: Math.min(Math.floor(nu), mal), mal: mal > 1 ? mal : 0 };
 }
 // så många saker har man låst upp, av alla som går att låsa upp

@@ -25,7 +25,7 @@ const NIVA = [.2, .3, .4, .5, .74], VILA = .13;              // hur högt vattne
 const SKIMRAR = ['guld', 'diamant', 'glittrig', 'silvrig', 'kristall', 'regnbage', 'manfisk', 'mytisk', 'kunglig'];      // den sista droppen slår upp stjärnor ur vattnet
 const slump = (a, b) => a + Math.random() * (b - a), sist = LANDAR.length - 1;
 const reducera = matchMedia('(prefers-reduced-motion: reduce)');
-const procent = i => `+${Math.round(BONUS * 100 * (i + 1) / LANDAR.length)}\u00a0%`;
+const procent = i => `+${SPRAK.procent(Math.round(BONUS * 100 * (i + 1) / LANDAR.length))}`;
 const ny = (klass, stil = '', inuti = '') => { const e = document.createElement('i'); e.className = klass; e.style.cssText = stil; e.innerHTML = inuti; return e; };
 let slutar = 0;
 // färgerna i vattnets mönster, till stänket
@@ -52,7 +52,7 @@ const DROPPE = '<i class="pt-kant"></i><i class="pt-fyll"></i><i class="pt-glans
 function folj(el, f) {
   if (!f.vatten || !(f.vatten.utan > 0) || f.vatten.utan >= f.pris) return null;
   const lugn = reducera.matches, sort = f.vatten.sort, klass = 'plats-' + sort, ruta = el.querySelector('.varde'), fisk = el.querySelector('.fv-fish'), bild = fisk && fisk.querySelector('img');
-  const L = window.Regnbonus.lapp(el, procent(sist), `${Math.round(BONUS * 100)} procent mer för vattnet den fångades i`, 'pt-lapp ' + klass), { lapp: lappen, plats, tal } = L;
+  const L = window.Regnbonus.lapp(el, procent(sist), TXT`${Math.round(BONUS * 100)} procent mer för vattnet den fångades i`, 'pt-lapp ' + klass), { lapp: lappen, plats, tal } = L;
   // vattnet i prisrutan. Det syns inte förrän den första droppen har landat
   const vatten = ny('pt-vatten ' + klass, '', '<i><i class="pt-vag"></i></i>'), yta = vatten.firstChild; ruta.prepend(vatten); ruta.classList.add('rb-ruta');
   const FARG = farger(lappen); lappen.classList.toggle('pt-mork', svag(lappen));

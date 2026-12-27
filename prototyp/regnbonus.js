@@ -24,7 +24,7 @@ const NIVA = [.24, .40, .56, .80], VILA = .15;         // hur högt vattnet stå
 const slump = (a, b) => a + Math.random() * (b - a);
 const reducera = matchMedia('(prefers-reduced-motion: reduce)');
 const BLA = ['#ffffff', '#d8f0ff', '#9fd8ff', '#5bb8f5'];
-const procent = i => `+${Math.round(BONUS * 100 * (i + 1) / LANDAR.length)}\u00a0%`;
+const procent = i => `+${SPRAK.procent(Math.round(BONUS * 100 * (i + 1) / LANDAR.length))}`;
 const ny = (klass, stil = '') => { const e = document.createElement('i'); e.className = klass; e.style.cssText = stil; return e; };
 
 // Lapparna bredvid ordet Värd i prisrutan. De ligger där från början men syns inte förrän visa(). Är fisken mer värd av flera skäl (pokalbonus.js,
@@ -67,7 +67,7 @@ function folj(el, f) {
   // vattnet i prisrutan, och lappen bredvid ordet Värd. Ingen av dem syns förrän den första droppen har landat
   const vatten = document.createElement('span'); vatten.className = 'rb-vatten'; vatten.innerHTML = '<i><i class="rb-vag rb-bak"></i><i class="rb-vag"></i></i>'; ruta.prepend(vatten); ruta.classList.add('rb-ruta');
   const yta = vatten.firstChild;
-  const L = lapp(el, procent(sist), `${Math.round(BONUS * 100)} procent mer för att det regnade`), { lapp: lappen, plats, tal } = L;
+  const L = lapp(el, procent(sist), TXT`${Math.round(BONUS * 100)} procent mer för att det regnade`), { lapp: lappen, plats, tal } = L;
 
   let nar = null, niva = 0, klar = false; const flyger = [];
   function vattna(till, ms, mjuk) { yta.animate([{ transform: `translateY(${100 - niva * 100}%)` }, { transform: `translateY(${100 - till * 100}%)` }], { duration: tid(ms), easing: mjuk, fill: 'forwards' }); niva = till; }

@@ -27,14 +27,14 @@ const VINKLAR = [-66, 66, -34, 34];                            // stjärnornas p
 const GULD = ['#ffffff', '#fff1a8', '#f7c948', '#e5a910'], LILA = ['#ffffff', '#e6ccff', '#b57cf0', '#ffd75e'], sist = LANDAR.length - 1;
 const reducera = matchMedia('(prefers-reduced-motion: reduce)');
 const klamp = (x, a, b) => Math.max(a, Math.min(b, x)), ut = u => 1 - (1 - u) ** 3, over = u => 1 + 2.7 * (u - 1) ** 3 + 1.7 * (u - 1) ** 2;      // over = lite för långt och tillbaka
-const procent = i => `+${Math.round(BONUS * 100 * (i + 1) / LANDAR.length)}\u00a0%`;
+const procent = i => `+${SPRAK.procent(Math.round(BONUS * 100 * (i + 1) / LANDAR.length))}`;
 const ny = (klass, stil = '', inuti = '') => { const e = document.createElement('i'); e.className = klass; e.style.cssText = stil; e.innerHTML = inuti; e.setAttribute('aria-hidden', 'true'); return e; };
 let slutar = 0;
 
 function folj(el, f) {
   if (!f.forsta || !(f.forsta.utan > 0) || f.forsta.utan >= f.pris) return null;
   const lugn = reducera.matches, ruta = el.querySelector('.varde'), fisk = el.querySelector('.fv-fish');
-  const L = window.Regnbonus.lapp(el, procent(sist), `${Math.round(BONUS * 100)} procent mer för en ny art`, 'ab-lapp'), { lapp: lappen, plats, tal } = L;
+  const L = window.Regnbonus.lapp(el, procent(sist), TXT`${Math.round(BONUS * 100)} procent mer för en ny art`, 'ab-lapp'), { lapp: lappen, plats, tal } = L;
   const folie = ny('ab-folie', '', '<i><i></i></i>'), skimmer = folie.firstChild; ruta.prepend(folie); ruta.classList.add('rb-ruta');
   let nar = null, klar = false, styrka = 0; const flyger = [];
 

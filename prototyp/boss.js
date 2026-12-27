@@ -27,6 +27,7 @@
 // (BOSS_MER i app.js). I live.json och dashboarden är den en vanlig boss med sagofiskens id: { "typ": "boss", "boss": "drakgaddan", ... }.
 // Utan omrade: en slumpad sjö.
 (() => {
+const TXT = window.TXT || ((s, ...v) => s.raw ? String.raw({ raw: s }, ...v) : s);      // engelska om spelet är det (sprak.js). Utanför spelet är det alltid svenska
 const BOSSAR = {
   // langd = meter i 3D-vyn, tjock = kroppens bredd mot höjden. look = utseendet på fisken. Storlek, ursprung och värde slumpas (bossFisk i app.js)
   // omrade = där den dyker upp om inget annat sägs, fler = andra områden där den kan komma av sig själv
@@ -38,6 +39,7 @@ const BOSSAR = {
 };
 if (window.VARLD) window.VARLD.byt(BOSSAR, 'bossar');      // en annan värld har egna bossar (varld.js)
 for (const id in BOSSAR) BOSSAR[id].id = id;
+if (window.SPRAK) window.SPRAK.lista(BOSSAR, 'namn');
 // varde = gånger snittet i BOSS_SNITT (app.js), ork = gånger så många drag, stor = hur stor den är i 3D-vyn och på kartan
 const NIVAER = { 1: { varde: .6, ork: 1, stor: 1 }, 2: { varde: 1, ork: 1.5, stor: 1.04 }, 3: { varde: 2, ork: 2.2, stor: 1.14 } }, UTAN = 2;
 const bildFor = (b, niva) => niva > 1 ? b.bild.replace('.webp', `-${niva}.webp`) : b.bild;
@@ -57,8 +59,8 @@ function typ(e) {
   if (!b || (e.omrade && !omradet(e.omrade)) || !saga && (typeof niva !== 'number' || !NIVAER[niva])) return null;
   const t = {
     namn: b.namn, boss: b, niva, par: e.par, klass: ['boss', klass(b, niva)].join(' ').trim(), omrade: e.omrade, fro, bild: IKON,
-    topp: saga ? `<span><img src="${b.img}" alt="" draggable="false"></span>` : `<span class="${niva > 1 ? '' : 'look-' + window.SPEL.lookKlass(b.look)}"><img src="${bildFor(b, niva)}" alt="" draggable="false"></span><b class="live-niva">Nivå ${niva}</b>`,
-    text: () => `${saga ? 'En sagofisk' : b.en[niva - 1]} har kommit till ${(omradet(bossOmrade(b, { omrade: e.omrade, fro })) || window.OMRADEN[0]).namn}. Åk dit och fånga den.`,
+    topp: saga ? `<span><img src="${b.img}" alt="" draggable="false"></span>` : `<span class="${niva > 1 ? '' : 'look-' + window.SPEL.lookKlass(b.look)}"><img src="${bildFor(b, niva)}" alt="" draggable="false"></span><b class="live-niva">${TXT`Nivå ${niva}`}</b>`,
+    text: () => TXT`${TXT(saga ? 'En sagofisk' : b.en[niva - 1])} har kommit till ${(omradet(bossOmrade(b, { omrade: e.omrade, fro })) || window.OMRADEN[0]).namn}. Åk dit och fånga den.`,
     ga: () => akDit(stalle(t)),
     nyttigt: id => !tagna[id],                           // har man fångat bossen är eventet slut för den spelaren
   };
@@ -316,7 +318,7 @@ function matare() {
   if (visar === mVisar) return; mVisar = visar;
   if (!mEl) { mEl = document.createElement('div'); mEl.className = 'boss-matare'; document.querySelector('.bat-scen').appendChild(mEl); }
   mEl.classList.toggle('syns', !!visar); if (!visar) return; mEl.classList.toggle('entre', !!strid.entre && !strid.drag);
-  mEl.innerHTML = `<b>${nu.boss.namn}${nu.saga ? '' : ` <small>Nivå ${nu.niva}</small>`}</b><div>${Array.from({ length: nu.max }, (_, i) => `<i style="--i:${i}"${i < nu.kraft ? '' : ' class="slut"'}></i>`).join('')}</div>`;
+  mEl.innerHTML = `<b>${nu.boss.namn}${nu.saga ? '' : ` <small>${TXT`Nivå ${nu.niva}`}</small>`}</b><div>${Array.from({ length: nu.max }, (_, i) => `<i style="--i:${i}"${i < nu.kraft ? '' : ' class="slut"'}></i>`).join('')}</div>`;
 }
 
 // ---------------- skuggan på kartan ----------------

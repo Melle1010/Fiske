@@ -28,6 +28,9 @@ jobs:
       # stoppar utläggningen om det står något fel i liveevent-schemat (live.json)
       - run: node test/slaihop.js
       - run: node test/live.js
+      # säger till om en text saknas på engelska, men stoppar inget: då visas den svenska
+      - run: node test/sprak.js
+        continue-on-error: true
       # versionsnummer på skript och css, så att webbläsaren aldrig blandar gamla och nya filer precis efter en utläggning
       # (tre.js hoppas över: den hämtas även av pov3d.js, och adresserna måste vara lika)
       # och version.json, så att öppna spel märker att det finns en ny version och laddar om vid ett lugnt läge (uppdatering.js)

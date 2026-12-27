@@ -83,7 +83,7 @@ let igang = false;
 
 // byte = från gor(), eller { nej } när han bara ska säga varför det inte går
 function scen(byte) {
-  const { tagna = [], kvar = [], ny = null, nej = null, upp = 0, tur = '' } = byte, skatt = tur === 'skatt', delar = nej ? NEJ : [DELAR[0], ...(upp ? UPPGANG : []), ...DELAR.slice(1, 3), ...(skatt ? [SKATT] : []), DELAR[3]], val = nej ? { hej: '', in: en(['upp', 'titt', 'sida']), vink: 0, ...window.Byte.prova } : { ...regi(byte), ...(upp ? { hej: '', in: en(['upp', 'sida']) } : {}), ...window.Byte.prova }, el = document.createElement('div'), n = ny ? F.niva(ny) : 0; el.className = 'byte-scen' + (nej ? ' nej' : ''); el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Fiskhandlaren');
+  const { tagna = [], kvar = [], ny = null, nej = null, upp = 0, tur = '' } = byte, skatt = tur === 'skatt', delar = nej ? NEJ : [DELAR[0], ...(upp ? UPPGANG : []), ...DELAR.slice(1, 3), ...(skatt ? [SKATT] : []), DELAR[3]], val = nej ? { hej: '', in: en(['upp', 'titt', 'sida']), vink: 0, ...window.Byte.prova } : { ...regi(byte), ...(upp ? { hej: '', in: en(['upp', 'sida']) } : {}), ...window.Byte.prova }, el = document.createElement('div'), n = ny ? F.niva(ny) : 0; el.className = 'byte-scen' + (nej ? ' nej' : ''); el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', TXT('Fiskhandlaren'));
   const visade = [...tagna, ...kvar.slice(0, Math.max(0, 14 - tagna.length))].sort(() => Math.random() - .5);      // på disken: alla han tar, och några av dem som blir kvar
   const bild = (namn, klass) => `<img class="${klass}" src="img/byte/${namn}.webp" alt="" draggable="false">`;
   el.innerHTML = `<div class="bs-allt">${bild('bak', 'bs-bak')}<div class="bs-ljus"></div><div class="bs-stralar"></div>${upp || skatt ? '<div class="bs-natt"></div><div class="bs-gloria"></div><div class="bs-pelare"></div>' : ''}${upp ? '<div class="bs-orbar bak"></div>' : ''}
@@ -137,7 +137,8 @@ function scen(byte) {
   const serie = async (rad, ms) => { for (const [a, b] of rad) { visa(a, b); await v(ms); } };
   const knuff = (kraft = 1, ms = 170) => { for (const x of [gubbe, hander]) an(x, [{ transform: 'none' }, { transform: `scale(${1 + .035 * kraft},${1 - .045 * kraft})`, offset: .4 }, { transform: 'none' }], { duration: ms * 1.6, fill: 'none' }); };      // armarna ligger i två lager, så båda rör sig alltid lika
   // Bubblan är en rad om det går, med lite mindre text om det behövs. Blir det fler rader slutar den tätt runt dem, och den hamnar aldrig utanför skärmen
-  function skriv(text) {
+  function skriv(text) {      // det han säger står på svenska i listorna och blir engelska här, om spelet är det (sprak.js)
+    text = TXT(text);
     const s = bubbla.firstChild, rader = () => { const k = getComputedStyle(s); return Math.round((s.offsetHeight - parseFloat(k.paddingTop) - parseFloat(k.paddingBottom)) / parseFloat(k.lineHeight)); }; s.style.cssText = bubbla.style.marginTop = ''; s.textContent = text;
     if (rader() > 1 && !nej) s.style.fontSize = parseFloat(getComputedStyle(s).fontSize) * .82 + 'px';
     if (rader() > 1) { const r = document.createRange(), k = getComputedStyle(s); r.selectNodeContents(s); s.style.width = Math.ceil(Math.max(...[...r.getClientRects()].map(x => x.width))) + 2 + parseFloat(k.paddingLeft) + parseFloat(k.paddingRight) + 'px'; }
@@ -333,13 +334,13 @@ async function valjer({ el, $, v, an, lat, spraj, serie, knuff, visa, sag, skriv
       an(x, Array.from({ length: 6 }, (_, k) => { const t = k / 5; return { transform: `translate(${(over.x - till.x) * (1 - t)}px,${(over.y - till.y) * (1 - t * t)}px) rotate(${slut - varv * .44 * (1 - t)}deg) scale(${sk + (1 - sk) * .3 * (1 - t)})` }; }), { duration: ner, easing: 'linear' });
       return v(ner);
     }).then(() => {
-      lat('byteFisk', .6 + .4 * i / valda.length); inne = Math.max(inne, i + 1); if (!(val.angrar === 'till' && i > valda.length - 3)) skriv(`Jag tar ${inne}!`);
+      lat('byteFisk', .6 + .4 * i / valda.length); inne = Math.max(inne, i + 1); if (!(val.angrar === 'till' && i > valda.length - 3)) skriv(TXT`Jag tar ${inne}!`);
       spraj(r.left + till.x, r.top + M.g * .24, 4, { farger: ['#e6f6ff', '#ffffff', '#b5e2f7'], form: 'droppe', fart: 4, upp: 3, st: 6, liv: 34 });
     });
     await v(tid);
   }
   await v(500);
-  skriv(`Jag tar ${tagna.length}!`);
+  skriv(TXT`Jag tar ${tagna.length}!`);
   // resten får man tillbaka
   resten.forEach((x, i) => an(x, [{ transform: `rotate(${x.plats.v}deg)` }, { transform: `translate(${(M.mitt - x.plats.x) * .4}px,${M.h - x.plats.y + 120}px) rotate(${x.plats.v * 3}deg)` }], { duration: 330, delay: i * 25, easing: 'ease-in', fill: 'both' }));
   await v(resten.length ? 480 : 380);
@@ -430,7 +431,7 @@ async function ger({ el, $, v, an, lat, spraj, serie, visa, sag, tyst, allt, lad
 const knapp = document.getElementById('byteKnapp'); let klocka = 0;
 // medan han vilar är den grå och räknar ner, och sedan går den att trycka på igen
 function ritaKnapp() {
-  clearTimeout(klocka); const kvar = R.vilar(S(), Date.now()), s = Math.ceil(kvar / 1000), text = kvar ? `Byte ${s / 60 | 0}:${String(s % 60).padStart(2, '0')}` : 'Byte';
+  clearTimeout(klocka); const kvar = R.vilar(S(), Date.now()), s = Math.ceil(kvar / 1000), text = kvar ? TXT`Byte ${`${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`}` : TXT('Byte');
   knapp.disabled = !!kvar; if (knapp.firstElementChild.textContent !== text) knapp.firstElementChild.textContent = text;
   if (kvar) klocka = setTimeout(ritaKnapp, kvar % 1000 + 5);
 }

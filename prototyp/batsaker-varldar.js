@@ -360,8 +360,8 @@ const paSidan = (h, luta = .1) => (g, s, { bat, P, vid }) => { const t = vid('li
 
 const statyer = {}; for (const [v, x] of Object.entries(VARLDAR)) {
   const mapp = `img/varldar/${v}/`, SILVER = { farg: 0xf0f2f4, matt: .3 }, MORK = { farg: 0xc6ced8, matt: .24 }, B = Object.entries(x.bossar);
-  B.forEach(([id, namn], i) => { statyer[id] = () => staty(`${mapp}boss/${id}.webp`, .74, [GULD, SILVER, MORK, GULD, SILVER][i], .8, namn.toUpperCase(), .72); });
-  for (const [id, namn] of Object.entries(x.saga)) statyer['s_' + id] = () => staty(`${mapp}saga/${id}-stor.webp`, .78, GULD, .62, namn.toUpperCase(), .6, true);
+  B.forEach(([id, namn], i) => { statyer[id] = () => staty(`${mapp}boss/${id}.webp`, .74, [GULD, SILVER, MORK, GULD, SILVER][i], .8, TXT(namn).toUpperCase(), .72); });
+  for (const [id, namn] of Object.entries(x.saga)) statyer['s_' + id] = () => staty(`${mapp}saga/${id}-stor.webp`, .78, GULD, .62, TXT(namn).toUpperCase(), .6, true);
 }
 lagg({
   bygg: { ...statyer, na_hatt: hatt, na_pumpa: pumpa, na_snosko: snoskor, na_tina: tina, na_orn: orn, am_frukt: fruktkorg, am_fluga: eldflugor, am_blom: orkideer, am_ara: papegoja, am_trog: sengangare,

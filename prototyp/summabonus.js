@@ -42,7 +42,7 @@ const niva = p => NIVAER.filter(n => p >= n.fran).length - 1;
 const reducera = matchMedia('(prefers-reduced-motion: reduce)');
 let igang = false;                                                      // effekterna spelas: då väntar bilden bakom kortet (bakomKort i bat.js)
 const klamp = (x, a, b) => Math.max(a, Math.min(b, x)), mjuk = u => u * u * (3 - 2 * u), over = u => 1 + 2.4 * (u - 1) ** 3 + 1.4 * (u - 1) ** 2;      // over = lite för långt och tillbaka
-const text = p => `+${p.toLocaleString('sv-SE')}\u00a0%`, tal = t => +t.replace(/[^\d,]/g, '').replace(',', '.');
+const text = p => `+${SPRAK.procent(p.toLocaleString(SPRAK.lokal))}`, tal = t => +(SPRAK.en ? t.replace(/[^\d.]/g, '') : t.replace(/[^\d,]/g, '').replace(',', '.'));
 // glittrets korn, ritade en gång när de behövs. Ligger över lappen i .su-a och .su-b
 let korn = '';
 function glitter() {
@@ -77,7 +77,7 @@ function folj(el, f) {
   // byter ut alla lapparna mot den enda. Den ligger på sin plats direkt men syns inte förrän den har slagit ner
   function byt() {
     for (const l of rad.lappar.splice(0)) l.remove();
-    L = window.Regnbonus.lapp(el, text(total), `${total} procent mer sammanlagt`, 'su-lapp su-vantar su-n' + hogst); L.plats.insertAdjacentHTML('beforeend', '<i class="su-a"></i><i class="su-b"></i>'); if (hogst > 1) L.plats.style.setProperty('--su-glitter', glitter()); L.visa();
+    L = window.Regnbonus.lapp(el, text(total), TXT`${total} procent mer sammanlagt`, 'su-lapp su-vantar su-n' + hogst); L.plats.insertAdjacentHTML('beforeend', '<i class="su-a"></i><i class="su-b"></i>'); if (hogst > 1) L.plats.style.setProperty('--su-glitter', glitter()); L.visa();
   }
   function framme() { klar = true; igang = false; for (const e of flyger) e.remove(); L.lapp.classList.remove('su-vantar'); L.klar(); }
   // en lös kopia av en lapp, lika stor som lappen är på kortet (som kan vara krympt, se passa i app.js)

@@ -16,12 +16,12 @@ const lista = () => { const S = SPEL().S; return S.akv || (S.akv = []); };
 const perMin = f => f.pris * RANTA;
 const dagbok = (sort, ...data) => { if (window.Dagbok) window.Dagbok.skriv(sort, ...data); }, rad = f => window.Dagbok && window.Dagbok.fisk(f);      // det som händer skrivs ner (dagbok.js)
 const totalPerMin = () => lista().reduce((a, f) => a + perMin(f), 0);
-const krMin = v => (v < 10 ? v.toLocaleString('sv-SE', { maximumFractionDigits: v < 1 ? 2 : 1 }) : Math.round(v).toLocaleString('sv-SE')) + ' kr';
+const krMin = v => (v < 10 ? v.toLocaleString(SPRAK.lokal, { maximumFractionDigits: v < 1 ? 2 : 1 }) : Math.round(v).toLocaleString(SPRAK.lokal)) + ' kr';
 
 // ---------- flytta fiskar ----------
 function tillAkvariet(uid, knapp) {
   const S = SPEL().S, f = S.hink.find(x => x.uid === uid); if (!f) return;
-  if (lista().length >= PLATSER) { SPEL().toast(`Akvariet är fullt (${PLATSER} fiskar)`); dagbok('fullt', rad(f)); return; }
+  if (lista().length >= PLATSER) { SPEL().toast(TXT`Akvariet är fullt (${PLATSER} fiskar)`); dagbok('fullt', rad(f)); return; }
   S.hink = S.hink.filter(x => x.uid !== uid);
   lista().push(f); SPEL().spara(); dagbok('tillakv', rad(f));
   const post = knapp && (knapp.closest('.post-ram') || knapp.closest('.post'));
@@ -59,15 +59,15 @@ vy.addEventListener('click', e => {
 let ritade = -1;   // så många fiskar fanns när listan ritades
 function rita() {
   const { esc, vikt, kr, fiskbild, fiskNamn, chips, postKlass, kortRam } = SPEL(), L = lista(), n = L.length;
-  $('#akvInfo').textContent = `${n} av ${PLATSER} platser · ${krMin(totalPerMin())} per minut`;
+  $('#akvInfo').textContent = TXT`${n} av ${PLATSER} platser · ${krMin(totalPerMin())} per minut`;
   $('#akvLista').innerHTML = n ? [...L].sort((a, b) => b.pris - a.pris).map(f => kortRam(f, `<div class="post ${postKlass(f)}">
       ${fiskbild(f, { mini: true })}
       <h3>${esc(fiskNamn(f))}</h3>
       <div class="chips">${chips(f)}</div>
       <div class="rad"><span>${vikt(f.kg)}</span><strong>${kr(f.pris)}</strong></div>
-      <div class="akv-ger">Ger ${krMin(perMin(f))} per minut</div>
-      <button class="knapp vit-bla liten" data-hink="${f.uid}"><span>Till hinken</span></button>
-    </div>`)).join('') : '<div class="tom"><b>Akvariet är tomt</b>Gå till Hinken och tryck på<br>"Till akvariet" på en fisk du vill spara.</div>';
+      <div class="akv-ger">${TXT`Ger ${krMin(perMin(f))} per minut`}</div>
+      <button class="knapp vit-bla liten" data-hink="${f.uid}"><span>${TXT('Till hinken')}</span></button>
+    </div>`)).join('') : `<div class="tom"><b>${TXT('Akvariet är tomt')}</b>${TXT('Gå till Hinken och tryck på')}<br>${TXT('"Till akvariet" på en fisk du vill spara.')}</div>`;
   ritade = n; byggSim();
 }
 
@@ -159,7 +159,7 @@ function ritaHamta() {
   hamtaVisar = hela;
   b.disabled = hela < 1;
   b.classList.toggle('monster-mynt', hela >= 1);
-  b.firstElementChild.textContent = hela < 1 ? 'Samlar pengar …' : `Hämta ${hela.toLocaleString('sv-SE')} kr`;
+  b.firstElementChild.textContent = hela < 1 ? TXT('Samlar pengar …') : TXT`Hämta ${hela.toLocaleString(SPRAK.lokal)} kr`;
 }
 $('#akvHamta').addEventListener('click', e => {
   const S = SPEL().S, hela = Math.floor(S.akvKassa || 0);

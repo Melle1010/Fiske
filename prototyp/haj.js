@@ -401,15 +401,16 @@ function steg(fran, till) {
 // kortet efteråt: vad hajen tog. Löser när man trycker på Okej
 function visaKort() {
   const { fiskbild, chips, esc, SP, passa, kr } = window.SPEL, f = fisk, p = tog, mork = sort === 'mork', guld = sort === 'guld'; fisk = tog = null; ljusna();
-  const rubrik = p ? 'Guldhajen tog' : f ? `${mork ? 'Den mörka hajen' : 'Hajen'} tog ${SP[f.sp].saga ? esc(SP[f.sp].namn) : 'din ' + esc(SP[f.sp].namn.toLowerCase())}!` : guld ? 'Guldhajen bet dig!' : mork ? 'Den mörka hajen bet dig!' : 'En vit haj bet dig!';
-  const text = p ? `Det var ${Math.round(p.del * 100)} % av dina pengar.<br>Du har ${kr(p.kvar)} kvar.` : guld ? 'Du har så lite pengar att hajen inte tog något.' : f ? (mork ? 'Det var din dyraste akvariefisk.' : 'Fisken bodde i ditt akvarium.')
-    : !mork && AKV() && AKV().antal() ? 'Din dyraste akvariefisk är skyddad, så hajen fick ingen fisk.' : 'Akvariet är tomt, så hajen fick ingen fisk.';
+  const namn = f && esc(SP[f.sp].saga ? SP[f.sp].namn : SPRAK.gemen(SP[f.sp].namn)), hajen = TXT(mork ? 'Den mörka hajen' : 'Hajen');
+  const rubrik = p ? TXT('Guldhajen tog') : f ? SP[f.sp].saga ? TXT`${hajen} tog ${namn}!` : TXT`${hajen} tog din ${namn}!` : TXT(guld ? 'Guldhajen bet dig!' : mork ? 'Den mörka hajen bet dig!' : 'En vit haj bet dig!');
+  const text = p ? `${TXT`Det var ${Math.round(p.del * 100)} % av dina pengar.`}<br>${TXT`Du har ${kr(p.kvar)} kvar.`}` : guld ? TXT('Du har så lite pengar att hajen inte tog något.') : f ? TXT(mork ? 'Det var din dyraste akvariefisk.' : 'Fisken bodde i ditt akvarium.')
+    : !mork && AKV() && AKV().antal() ? TXT('Din dyraste akvariefisk är skyddad, så hajen fick ingen fisk.') : TXT('Akvariet är tomt, så hajen fick ingen fisk.');
   return new Promise(klar => {
     const el = document.createElement('div');
     el.className = 'skym haj-skym';
-    el.innerHTML = `<div class="haj-kort haj-${sort}" role="dialog" aria-label="${{ vit: 'Vit haj', mork: 'Mörk haj', guld: 'Guldhaj' }[sort]}"><img class="haj-bild" src="img/${sort}haj.webp" width="900" height="609" alt="" draggable="false"><div class="haj-text">
+    el.innerHTML = `<div class="haj-kort haj-${sort}" role="dialog" aria-label="${TXT({ vit: 'Vit haj', mork: 'Mörk haj', guld: 'Guldhaj' }[sort])}"><img class="haj-bild" src="img/${sort}haj.webp" width="900" height="609" alt="" draggable="false"><div class="haj-text">
       <h3>${rubrik}</h3>${p ? `<strong class="haj-kr${kr(p.kr).length > 10 ? ' lang' : ''}">${kr(p.kr)}</strong>` : ''}${f ? `${fiskbild(f)}<div class="chips">${chips(f)}</div>` : ''}<p>${text}</p>
-      <button class="knapp haj-ok"><span>Okej</span></button></div></div>`;
+      <button class="knapp haj-ok"><span>${TXT('Okej')}</span></button></div></div>`;
     document.getElementById('lager').appendChild(el);
     passa(el, el.querySelector('.haj-kort'), el.querySelector('.fv') || el.querySelector('.haj-bild'));   // ryms alltid utan att man rullar
     lj('kort');

@@ -23,8 +23,8 @@ function folj(el, f) {
   const p = f.pokal, mal = f.lycka || f.regn || f.pris; if (!p || !p.lista.length || p.utan >= mal) return null;
   const n = p.lista.length, sist = n - 1, lugn = reducera.matches, ruta = el.querySelector('.varde'), mork = !!el.querySelector('.fangst.ljus');
   let sjo = 1, varld = 1; const mer = p.lista.map(x => { if (x.varld) varld += x.mer; else sjo += x.mer; return sjo * varld - 1; });      // hur mycket mer efter varje pokal
-  const procent = i => `+${Math.round(mer[i] * 100)}\u00a0%`;
-  const L = window.Regnbonus.lapp(el, procent(sist), `${Math.round(mer[sist] * 100)} procent mer för dina pokaler`, 'pb-lapp'), { lapp: lappen, plats, tal } = L;
+  const procent = i => `+${SPRAK.procent(Math.round(mer[i] * 100))}`;
+  const L = window.Regnbonus.lapp(el, procent(sist), TXT`${Math.round(mer[sist] * 100)} procent mer för dina pokaler`, 'pb-lapp'), { lapp: lappen, plats, tal } = L;
   const ljus = document.createElement('span'); ljus.className = 'pb-ljus'; ljus.setAttribute('aria-hidden', 'true'); ljus.innerHTML = '<i><i></i></i>'; ruta.prepend(ljus); ruta.classList.add('pb-ruta');
   const stralar = ljus.firstChild, bilder = p.lista.map(x => { const b = new Image(); b.src = x.bild; b.alt = ''; b.draggable = false; return b; });      // hämtas medan priset räknas upp
 

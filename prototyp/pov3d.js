@@ -21,7 +21,7 @@ const knapp = document.getElementById('batKasta');
 scen.insertBefore(cv, knapp);                 // ovanpå 2D-vyn men under Kasta-knappen
 // knappen uppe till vänster: "Sluta fiska" medan flötet ligger i, "Tillbaka" när man bara sitter i båten efter fångsten
 const sluta = document.createElement('button');
-sluta.className = 'knapp pov-sluta'; sluta.textContent = 'Sluta fiska';
+sluta.className = 'knapp pov-sluta'; sluta.textContent = TXT('Sluta fiska');
 sluta.addEventListener('click', e => { e.preventDefault(); const b = B(); if (b) { b.slutaFiska(); b.avbrytVanta && b.avbrytVanta(); } });
 scen.appendChild(sluta);
 if (knapp) knapp.addEventListener('click', () => { if (window.GYRO) window.GYRO.fraga(); });   // första Kasta: be om lov att använda rörelsesensorn (iPhone)
@@ -1202,7 +1202,7 @@ function uppdatera(t, dt) {
   cv.style.visibility = alfa > 0 ? 'visible' : 'hidden';
   const auto = !!window.Autofiske && window.Autofiske.pa;      // då finns knappen Sluta autofiska i stället, och flikarna är borta även mellan kasten (autofiske.js)
   const slutaTxt = lage !== 'inne' || kort || auto ? '' : fas === 'vantar' || fas === 'napp' || (fas === 'boss' && window.Boss.strid.lage !== 'slut') ? 'Sluta fiska' : fas === 'sitter' && vill ? 'Tillbaka' : '';
-  if (slutaTxt && sluta.textContent !== slutaTxt) sluta.textContent = slutaTxt;   // texten står kvar medan knappen tonas bort
+  if (slutaTxt && sluta.textContent !== TXT(slutaTxt)) sluta.textContent = TXT(slutaTxt);   // texten står kvar medan knappen tonas bort
   sluta.classList.toggle('syns', !!slutaTxt);
   // medan man fiskar glider flikarna och pengarna undan (bat.css), så att man ser vattnet. De är tillbaka när fångstkortet kommer. Hajen kan ta pengar, så då syns de
   fritt(vill && !kort && (fas !== 'sitter' || auto), fas === 'haj');

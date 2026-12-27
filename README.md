@@ -32,6 +32,7 @@ Designen är inte spikad än. Just nu finns en prototyp för att prova fiskarna,
 | `knappbyte/` | Film och bild på hur Kasta, Vänta och den gula fiskknappen går över i varandra. |
 | `svep/` | Film och bild på hur man sveper ner fisken i båten, och provsidan där man kan testa det (`prov/`). |
 | `turbo/` | Film och bild på båtens turbo. |
+| `sprak/` | Film och bild på spelet på engelska. |
 | `pengahog/` | Film och skärmbilder på pengahögen som visar vad en fisk är värd. |
 | `balans/` | Simuleringen som räknar ut speltiden och hur ofta man får sällsynta fiskar (`simulera.js`), samt film och bilder på den nya balansen, se "Från början till slut". |
 | `akvarium/` | Programmet som gör sakerna i akvariet (`rita_tank.py`, körs i Blender): växterna, stenarna, roten, skattkistan, filtret, sanden och bänken. Bilderna ligger i `prototyp/img/tank/`. Film och skärmbilder på akvariet, och filmen på helskärmen (`helskarm.mp4`). Se "Akvariet". |
@@ -456,6 +457,16 @@ Varje boss finns i tre nivåer (`NIVAER` i `prototyp/boss.js`, `"niva": 1`, `2` 
 - Ny boss: en rad i `BOSSAR` i `prototyp/boss.js` och en bild i `prototyp/img/boss/`. 3D-kroppen byggs av bilden. Kör sedan `node boss/bilder.cjs`, `node server/verktyg/bossar.mjs`, `node server/bosstest.mjs` och `python3 dashboard/bygg.py`, och lägg ut servern. Fisken i det sparade spelet är en vanlig art med vanliga varianter, så gamla sparade spel påverkas inte.
 - Var i varje område bossen kan vara står i `prototyp/bossplatser.js`, som skapas av `server/verktyg/bossar.mjs`. Kör den också när kartan har ändrats.
 - Speltiden med och utan bossar: `node balans/simulera.js 100` och `BOSS=0 node balans/simulera.js 100`.
+
+## Svenska och engelska
+
+Hela spelet finns på svenska och engelska (`prototyp/sprak.js`). Första gången väljs språket av sig självt: finns det redan ett sparat spel är det svenska. En ny spelare får svenska om webbläsaren är på svenska och klockan går efter svensk tid (`Europe/Stockholm`), annars engelska, så den som inte är i Sverige börjar på engelska. Man byter i profilen (Index, Profil) och på kortet där man väljer namn och lösenord. Språket gäller telefonen eller datorn man byter på och ligger i en egen nyckel (`fiske-sprak`), så det sparade spelet är exakt likadant på båda språken.
+
+- **All text skrivs på svenska i koden**, som förut, och slås upp när spelet är på engelska: `TXT('Kasta')`, eller `` TXT`Hämta ${kr} kr` `` när det är något i texten. Engelskan ligger i `prototyp/sprak/`: `en.js` (det mesta), `en-varldar.js` (de andra världarnas områden, utrustning och båtsaker) och `en-arter.js` (de 1 435 arterna, med sina id). De hämtas bara när spelet är på engelska.
+- **Namnen i listorna** (områden, spön, båtar, varianter ...) byts när spelet startar, med `SPRAK.lista()`. Dashboarden, servern och testerna läser spelets filer utan `sprak.js` och får då alltid svenska.
+- **Ny text**: skriv den med `TXT`, lägg in engelskan och kör `node test/sprak.js`, som säger till om något saknas. `node test/sprak.js spel` går dessutom igenom alla världar i webbläsaren och letar efter svenska. Saknas en text visas den svenska, så inget går sönder.
+- **Pokalerna** har sjöns namn på skylten, så de finns i två upplagor. De engelska ligger i mappen `en/` bredvid de vanliga och ritas med `SPRAK=en node prototyp/verktyg/rita_pokaler.js [värld]`.
+- De andra testerna kör spelet på svenska (`test/utan-slump.js`), vilket språk webbläsaren än har.
 
 ## Nya versioner
 

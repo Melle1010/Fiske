@@ -18,14 +18,14 @@ if (!lager || !knapp || !window.LIVE) return;
 const B = () => window.__bat, S = () => window.SPEL.S, slump = (a, b) => a + Math.random() * (b - a), dagbok = (...x) => { if (window.Dagbok) window.Dagbok.skriv(...x); };
 const finns = () => window.LIVE.har('autofiske');
 
-const rad = document.createElement('div'); rad.className = 'auto-rad'; rad.innerHTML = '<button class="knapp auto-sluta" tabindex="-1">Sluta autofiska</button><span></span>';
+const rad = document.createElement('div'); rad.className = 'auto-rad'; rad.innerHTML = `<button class="knapp auto-sluta" tabindex="-1">${TXT('Sluta autofiska')}</button><span></span>`;
 const [sluta, raknare] = rad.children; document.body.appendChild(rad);
 
 let pa = false, borjade = 0, fore = 0;             // fore = så många fiskar spelaren hade fångat när det började
 let nu = { vad: '' };                              // det som ska tryckas på härnäst: { vad, el, t, om, ljus }
 const fangade = () => [S().idx, S().saga || {}].reduce((n, L) => Object.values(L).reduce((m, e) => m + e.antal, n), 0);
 const glom = () => { if (nu.ljus) nu.ljus.remove(); nu = { vad: '' }; };
-function rakna() { const n = fangade() - fore; raknare.textContent = n > 0 ? `${n.toLocaleString('sv-SE')} ${n === 1 ? 'fisk' : 'fiskar'}` : ''; }
+function rakna() { const n = fangade() - fore; raknare.textContent = n > 1 ? TXT`${n.toLocaleString(SPRAK.lokal)} fiskar` : n ? TXT`${n} fisk` : ''; }
 
 function kastade() {                               // spelaren (eller det här) har kastat
   if (pa || !finns() || full()) return;

@@ -19,6 +19,7 @@ const OMR = [
   { id: 'skargarden', fran: 'storsjon', namn: 'Skärgården', arter: 38, kr: 90000, bat: 'alu' },
   { id: 'havet', fran: 'skargarden', namn: 'Havet', boj: true, arter: 55, kr: 300000, bat: 'snabb' },
 ];
+if (window.SPRAK) window.SPRAK.lista(OMR, 'namn');
 if (window.VARLD && window.VARLD.data.omraden) OMR.splice(0, OMR.length, ...window.VARLD.data.omraden.map(o => ({ id: o.id, namn: o.namn, ...o.lasUpp })));      // en annan värld (varld.js)
 const NARA = 430;         // så nära spärren båten ska vara för att kortet ska visas av sig självt
 
@@ -27,7 +28,7 @@ const S = () => SPEL.S;
 const upplast = o => !o.arter || !!(S().omraden && S().omraden[o.id]);
 const antalArter = () => Object.keys(S().idx || {}).length;
 const pengar = () => S().pengar || 0;
-const kr = n => Math.round(n).toLocaleString('sv-SE') + ' kr';
+const kr = n => Math.round(n).toLocaleString(SPRAK.lokal) + ' kr';
 const pris = o => Math.round(o.kr * (1 - (window.LIVE ? window.LIVE.rea('kort') : 0) / 100));      // fiskekortet, lägre under en rea (live.js)
 // vissa områden kräver en tillräckligt stark båt (forsar, strömmar och vågor). Båtarna är rangordnade i utrustning.js.
 const batNamn = id => { const U = window.UTRUSTNING; const b = U && U.hitta('bat', id); return b ? b.namn : id; };
@@ -351,23 +352,23 @@ function visaKort(s) {
   stangKort(); if (window.RESA && window.RESA.oppet) window.RESA.stang();      // skeppets kort (resa.js) ligger på samma ställe
   const o = s.o, a = antalArter(), p = pengar();
   const okA = a >= o.arter, okP = p >= pris(o), okB = batOk(o), ok = okA && okP && okB;
-  const vad = !o.boj ? 'Bommen till ' + o.namn : window.VARLD.hemma ? 'Bojlinjen ut mot havet' : 'Bojlinjen till ' + o.namn;
+  const vad = !o.boj ? TXT`Bommen till ${o.namn}` : window.VARLD.hemma ? TXT('Bojlinjen ut mot havet') : TXT`Bojlinjen till ${o.namn}`;
   let tips = '';
-  if (!okA) tips = `Fånga ${o.arter - a} ${o.arter - a === 1 ? 'art' : 'arter'} till som du inte har fått förut.`;
-  else if (!okB) tips = `Köp en ${batNamn(o.bat)} eller bättre i Butiken.`;
-  else if (!okP) tips = `Sälj fisk i Hinken så att du får ${kr(pris(o) - p)} till.`;
+  if (!okA) tips = o.arter - a === 1 ? TXT('Fånga 1 art till som du inte har fått förut.') : TXT`Fånga ${o.arter - a} arter till som du inte har fått förut.`;
+  else if (!okB) tips = TXT`Köp en ${batNamn(o.bat)} eller bättre i Butiken.`;
+  else if (!okP) tips = TXT`Sälj fisk i Hinken så att du får ${kr(pris(o) - p)} till.`;
   const nya = nyaArter(o), n = nya.length, plats = innerHeight < 720 ? 4 : 8, visa = nya.slice(0, n > plats ? plats - 1 : plats);
-  kort = el(`<div class="omr-kort" role="dialog" aria-label="${esc(vad)} är stängd. Fiskekort för ${esc(o.namn)}">
+  kort = el(`<div class="omr-kort" role="dialog" aria-label="${TXT`${esc(vad)} är stängd. Fiskekort för ${esc(o.namn)}`}">
     <div class="omr-sjo">
-      <div class="omr-bild" style="background-image:url(${window.VARLD.bild('sjo/' + o.id + '.webp')})"><b>${esc(o.namn)}</b>${n || vardMer(o) ? `<span>${[n ? `${n} ${n === 1 ? 'ny art' : 'nya arter'}` : '', vardMer(o) ? (n ? 'fisken är värd mer' : 'Fisken är värd mer') : ''].filter(Boolean).join(', och ')}</span>` : ''}</div>
+      <div class="omr-bild" style="background-image:url(${window.VARLD.bild('sjo/' + o.id + '.webp')})"><b>${esc(o.namn)}</b>${n || vardMer(o) ? `<span>${[n > 1 ? TXT`${n} nya arter` : n ? TXT('1 ny art') : '', vardMer(o) ? TXT(n ? 'fisken är värd mer' : 'Fisken är värd mer') : ''].filter(Boolean).join(TXT(', och '))}</span>` : ''}</div>
       ${n ? `<div class="omr-nya" style="--k:${Math.min(4, n)}">${visa.map(id => `<i><img src="${SPEL.SP[id].img}" alt=""></i>`).join('')}${n > plats ? `<i>+${n - visa.length}</i>` : ''}</div>` : ''}
     </div>
     <div class="omr-kop">
-      <div class="omr-kraven">${kravRad(okA, okA ? `${o.arter} arter` : `${a} av ${o.arter} arter`)}${o.bat ? kravRad(okB, esc(batNamn(o.bat))) : ''}</div>
+      <div class="omr-kraven">${kravRad(okA, okA ? TXT`${o.arter} arter` : TXT`${a} av ${o.arter} arter`)}${o.bat ? kravRad(okB, esc(batNamn(o.bat))) : ''}</div>
       ${tips ? `<p class="omr-tips">${tips}</p>` : ''}
-      ${okP ? `<button class="knapp gron" data-a="kop" ${ok ? '' : 'disabled'}><span>Köp fiskekort ${kr(pris(o))}</span></button>`
-        : `<div class="spar"><i style="width:${(Math.max(0, p) / pris(o) * 100).toFixed(1)}%"></i><b>${Math.floor(p).toLocaleString('sv-SE')} av ${kr(pris(o))}</b></div>`}
-      <button class="knapp vit-bla" data-a="stang"><span>Inte nu</span></button>
+      ${okP ? `<button class="knapp gron" data-a="kop" ${ok ? '' : 'disabled'}><span>${TXT`Köp fiskekort ${kr(pris(o))}`}</span></button>`
+        : `<div class="spar"><i style="width:${(Math.max(0, p) / pris(o) * 100).toFixed(1)}%"></i><b>${TXT`${Math.floor(p).toLocaleString(SPRAK.lokal)} av ${kr(pris(o))}`}</b></div>`}
+      <button class="knapp vit-bla" data-a="stang"><span>${TXT('Inte nu')}</span></button>
     </div>
   </div>`);
   kort.style.bottom = (flikHojd() + 14) + 'px';
@@ -464,10 +465,10 @@ function fira(o) {
   const f = el(`<div class="omr-fest" role="status">
     <div class="omr-konfetti"></div>
     <div class="omr-fest-kort">
-      <p class="omr-liten">Nytt område!</p>
+      <p class="omr-liten">${TXT('Nytt område!')}</p>
       <h2>${esc(o.namn)}</h2>
-      <p>${o.boj ? `Bojlinjen är borta. Nu kan du åka ${window.VARLD.hemma ? 'ut på havet' : 'till ' + esc(o.namn)}!` : 'Bommen är öppen. Nu kan du åka till ' + esc(o.namn) + '!'}</p>
-      <button class="knapp gron"><span>Härligt!</span></button>
+      <p>${!o.boj ? TXT`Bommen är öppen. Nu kan du åka till ${esc(o.namn)}!` : window.VARLD.hemma ? TXT('Bojlinjen är borta. Nu kan du åka ut på havet!') : TXT`Bojlinjen är borta. Nu kan du åka till ${esc(o.namn)}!`}</p>
+      <button class="knapp gron"><span>${TXT('Härligt!')}</span></button>
     </div>
   </div>`);
   const k = f.querySelector('.omr-konfetti');

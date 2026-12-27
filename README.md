@@ -460,7 +460,7 @@ Varje boss finns i tre nivåer (`NIVAER` i `prototyp/boss.js`, `"niva": 1`, `2` 
 
 ## Svenska och engelska
 
-Hela spelet finns på svenska och engelska (`prototyp/sprak.js`). Första gången väljs språket av sig självt: finns det redan ett sparat spel är det svenska, annars webbläsarens språk. Man byter i profilen (Index, Profil) och på kortet där man väljer namn och lösenord. Språket gäller telefonen eller datorn man byter på och ligger i en egen nyckel (`fiske-sprak`), så det sparade spelet är exakt likadant på båda språken.
+Hela spelet finns på svenska och engelska (`prototyp/sprak.js`). Första gången väljs språket av sig självt: finns det redan ett sparat spel är det svenska. En ny spelare får svenska om webbläsaren är på svenska och klockan går efter svensk tid (`Europe/Stockholm`), annars engelska, så den som inte är i Sverige börjar på engelska. Man byter i profilen (Index, Profil) och på kortet där man väljer namn och lösenord. Språket gäller telefonen eller datorn man byter på och ligger i en egen nyckel (`fiske-sprak`), så det sparade spelet är exakt likadant på båda språken.
 
 - **All text skrivs på svenska i koden**, som förut, och slås upp när spelet är på engelska: `TXT('Kasta')`, eller `` TXT`Hämta ${kr} kr` `` när det är något i texten. Engelskan ligger i `prototyp/sprak/`: `en.js` (det mesta), `en-varldar.js` (de andra världarnas områden, utrustning och båtsaker) och `en-arter.js` (de 1 435 arterna, med sina id). De hämtas bara när spelet är på engelska.
 - **Namnen i listorna** (områden, spön, båtar, varianter ...) byts när spelet startar, med `SPRAK.lista()`. Dashboarden, servern och testerna läser spelets filer utan `sprak.js` och får då alltid svenska.

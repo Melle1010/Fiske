@@ -9,12 +9,19 @@
 // Filer som de läser använder därför TXT genom window.TXT, om den finns.
 //
 // Språket gäller den här telefonen eller datorn och ligger i en egen nyckel, inte i det sparade spelet. Första gången väljs det av sig självt: finns det redan
-// ett sparat spel är det svenska, som det alltid har varit, annars webbläsarens språk. Man byter i profilen (profil.js) och när man skriver in sig (konto.js).
+// ett sparat spel är det svenska, som det alltid har varit. En ny spelare får svenska om webbläsaren är på svenska och man är i Sverige, annars engelska. Var man är
+// syns på klockans tidszon, så inget skickas och spelet behöver inte fråga om lov. Man byter i profilen (profil.js) och när man skriver in sig (konto.js).
 (() => {
 const NYCKEL = 'fiske-sprak', SPELET = 'fiske-prototyp-v1', FINNS = { sv: ['Svenska', 'sv-SE'], en: ['English', 'en-GB'] };
 const las = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, skriv = v => { try { localStorage.setItem(NYCKEL, v); return true; } catch (e) { return false; } };
+const utomlands = () => { try { const zon = Intl.DateTimeFormat().resolvedOptions().timeZone; return !!zon && zon !== 'Europe/Stockholm'; } catch (e) { return false; } };
 let id = las(NYCKEL);
-if (!FINNS[id]) { id = las(SPELET) || /^sv\b/i.test(navigator.language || 'sv') ? 'sv' : 'en'; skriv(id); }      // skrivs direkt, så att den som började på engelska har kvar det när det finns ett sparat spel
+if (!FINNS[id]) { id = las(SPELET) || /^sv\b/i.test(navigator.language || 'sv') && !utomlands() ? 'sv' : 'en'; skriv(id); }      // skrivs direkt, så att den som började på engelska har kvar det när det finns ett sparat spel
+// flaggorna på knapparna. De är ritade här, för Windows kan inte visa flaggor som emoji
+const FLAGGA = {
+  sv: '<path fill="#006aa7" d="M0 0h48v30H0z"/><path fill="#fecc02" d="M15 0h6v30h-6zM0 12h48v6H0z"/>',
+  en: '<path fill="#012169" d="M0 0h48v30H0z"/><path stroke="#fff" stroke-width="6" d="M0 0l48 30M48 0L0 30"/><path stroke="#c8102e" stroke-width="2" d="M-.5.8l24 15M48.5 29.2l-24-15M47.5-.8l-24 15M.5 30.8l24-15"/><path stroke="#fff" stroke-width="10" d="M24 0v30M0 15h48"/><path stroke="#c8102e" stroke-width="6" d="M24 0v30M0 15h48"/>',
+};
 const en = id !== 'sv', ORD = {}, ARTER = {}, GEMEN = {}, stor = s => s.charAt(0).toUpperCase() + s.slice(1);
 
 // {} är värdena i tur och ordning, {1} det andra (när ordningen är en annan på engelska) och {0?fish|fishes} väljer ord efter om det första är 1.
@@ -67,7 +74,7 @@ const SPRAK = window.SPRAK = {
   // de två språken att välja mellan, i profilen och när man skriver in sig. Namnen står alltid på sitt eget språk, så att man hittar tillbaka
   val() {
     const el = document.createElement('div'); el.className = 'sprakval'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', TXT('Språk'));
-    for (const s in FINNS) { const b = document.createElement('button'); b.type = 'button'; b.lang = s; b.textContent = FINNS[s][0]; b.setAttribute('aria-pressed', s === id); b.onclick = () => SPRAK.valj(s); el.append(b); }
+    for (const s in FINNS) { const b = document.createElement('button'); b.type = 'button'; b.lang = s; b.innerHTML = `<svg viewBox="0 0 48 30" aria-hidden="true">${FLAGGA[s]}</svg>${FINNS[s][0]}`; b.setAttribute('aria-pressed', s === id); b.onclick = () => SPRAK.valj(s); el.append(b); }
     return el;
   },
   // byter språk. Spelet sparas och laddas om, så att allt ritas på nytt

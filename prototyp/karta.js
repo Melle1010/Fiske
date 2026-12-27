@@ -65,6 +65,7 @@ const OMRADEN = [
              sjokock: 's', klumpfisk: 'l', stor: 'l', lax: 's', piggvar: 's', berggylta: 'o' } },
 ];
 
+if (window.SPRAK) window.SPRAK.lista(OMRADEN, 'namn', 'beskrivning');      // på engelska om spelet är det (sprak.js)
 const NORDENS_VIKT = { ...VIKT };
 if (window.VARLD) {      // en annan värld har egna områden (varld.js), ovanligare arter (vikt), och några av de sällsynta är mycket sällsynta (svara), så att det alltid finns någon kvar att leta efter
   window.VARLD.byt(OMRADEN, 'omraden'); Object.assign(VIKT, window.VARLD.data.vikt);

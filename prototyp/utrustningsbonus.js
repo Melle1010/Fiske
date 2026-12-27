@@ -41,7 +41,7 @@ const LUFT = 420;                                      // ms efter det sista sla
 const VATTEN = ['#ffffff', '#d8f4ff', '#8fd6f7', '#3fa9e0'], GULD = ['#ffffff', '#fff1a8', '#f7c948', '#5fe3d3'];
 const reducera = matchMedia('(prefers-reduced-motion: reduce)');
 const klamp = (x, a, b) => Math.max(a, Math.min(b, x)), mjuk = u => u * u * (3 - 2 * u), GRAD = Math.PI / 180;
-const text = x => `+${(x * 100).toLocaleString('sv-SE', { maximumFractionDigits: 1 })}\u00a0%`;
+const siffra = x => (x * 100).toLocaleString(SPRAK.lokal, { maximumFractionDigits: 1 }), text = x => `+${SPRAK.procent(siffra(x))}`;
 let slutar = 0;
 
 // bilderna, ritade en gång var med en mjuk skugga. Spöet vrids så att det ligger ner med spetsen åt höger, och tonas ut längst bak där bilden är klippt
@@ -60,7 +60,7 @@ function ritaBild(typ, bild, skala) {
 function folj(el, f) {
   const u = f.utrustning, mal = f.forsta ? f.forsta.utan : f.pris; if (!u || !u.lista.length || u.utan >= mal) return null;
   const saker = u.lista, n = saker.length, sist = n - 1, lugn = reducera.matches, ruta = el.querySelector('.varde'), hela = saker.reduce((s, x) => s + x.mer, 0); let hittills = 0; const mer = saker.map(x => hittills += x.mer);
-  const L = window.Regnbonus.lapp(el, text(hela), `${text(hela).slice(1, -2)} procent mer för dina spön, beten och båtar`, 'ub-lapp'), { lapp: lappen, plats, tal } = L; tal.style.minWidth = tal.offsetWidth + 'px';
+  const L = window.Regnbonus.lapp(el, text(hela), TXT`${siffra(hela)} procent mer för dina spön, beten och båtar`, 'ub-lapp'), { lapp: lappen, plats, tal } = L; tal.style.minWidth = tal.offsetWidth + 'px';
   const nat = document.createElement('span'); nat.className = 'ub-nat'; nat.setAttribute('aria-hidden', 'true'); nat.innerHTML = '<i><i></i></i>'; ruta.prepend(nat); ruta.classList.add('rb-ruta');
   const maskor = nat.firstChild, bilder = Object.fromEntries(saker.map(x => { const b = new Image(); b.src = x.bild; return [x.typ, b]; })), har = typ => saker.some(x => x.typ === typ);      // hämtas medan priset räknas upp
 
@@ -172,7 +172,7 @@ function folj(el, f) {
 // Man har köpt något: lappen "+0,5 %" hoppar upp ur knappen man tryckte på, flyger upp till raden "Du köpte ..." (rad) och slår upp procenten där
 function kopt(ruta, rad) {
   const nu = bonus() - 1, fore = nu - BONUS, lugn = reducera.matches, tal = x => text(x).slice(1), under = document.createElement('div'); under.className = 'ub-kopt';
-  under.innerHTML = `All fisk är värd <span class="ub-lapp"><span class="rb-plats"><span class="ub-tal">${tal(lugn ? nu : fore)}</span></span></span> mer`; rad.append(under); rad.classList.add('ub-toast'); if (lugn) return;
+  under.innerHTML = TXT`All fisk är värd ${`<span class="ub-lapp"><span class="rb-plats"><span class="ub-tal">${tal(lugn ? nu : fore)}</span></span></span>`} mer`; rad.append(under); rad.classList.add('ub-toast'); if (lugn) return;
   const lappen = under.querySelector('.rb-plats'), siffran = under.querySelector('.ub-tal'), flyg = document.createElement('div'), x = ruta.left + ruta.width / 2, y = ruta.top + ruta.height / 2; siffran.style.minWidth = siffran.offsetWidth + 'px';
   flyg.className = 'ub-flyg ub-lapp'; flyg.setAttribute('aria-hidden', 'true'); flyg.innerHTML = `<span class="rb-plats"><span>${text(BONUS)}</span></span>`; flyg.style.left = x + 'px'; flyg.style.top = y + 'px'; document.body.append(flyg);
   const b = flyg.offsetWidth, h = flyg.offsetHeight, m = r => `translate(${r[0] - b / 2}px,${r[1] - h / 2}px)`; let mal = [0, 0];

@@ -267,7 +267,7 @@ button{font-family:inherit}
 .finns b{display:block;font-size:21px;font-weight:900;line-height:1.2}
 .finns span{display:block;font-size:17px;color:var(--ink2);line-height:1.25}
 .finns em{flex:none;font-style:normal;font-size:16px;color:var(--ink2);background:#dbe4ee;border-radius:999px;padding:5px 12px}
-@media (max-width:359px){.finns{gap:8px;padding-right:8px}.finns img{width:62px;height:54px}.finns b{font-size:18px}.finns span{font-size:16px}.finns em{font-size:14px;padding:4px 8px}}
+@media (max-width:359px){.finns{gap:8px;padding-right:8px}.finns img{width:62px;height:54px}.finns b{font-size:18px}.finns span{font-size:16px}.finns em{font-size:14px;padding:4px 8px}html[lang=en] .finns b{font-size:16px}}
 .blad .fv.lag{height:140px}
 .stat-blad h3{color:#3d1d5c;margin-bottom:14px}
 .stat-blad .stang{border-color:#522a78;color:#522a78;box-shadow:0 4px 0 #bfa3da}

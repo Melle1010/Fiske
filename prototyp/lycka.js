@@ -35,13 +35,13 @@ const GULD = ['#ffffff', '#fff1a8', '#f7c948', '#e5a910'];
 const reducera = matchMedia('(prefers-reduced-motion: reduce)');
 const ny = (klass, stil = '') => { const e = document.createElement('i'); e.className = klass; e.style.cssText = stil; return e; };
 const bildlage = ruta => `${ruta % SPALTER * 100 / (SPALTER - 1)}% ${Math.floor(ruta / SPALTER) * 100 / (SPALTER - 1)}%`;
-const procent = p => `+${p.toLocaleString('sv-SE')}\u00a0%`;
+const procent = p => `+${SPRAK.procent(p.toLocaleString(SPRAK.lokal))}`;
 const procenten = f => Math.round(((f.regn || f.ihop && f.ihop.utan || f.pris) / f.lycka - 1) * 100);      // utan det som regnet och summabonus.js har lagt ovanpå
 function folj(el, f) {
   if (!(f.lycka > 0) || f.lycka >= f.pris) return null;
   const p = procenten(f), kast = KAST.find(k => p < k.under), antal = kast.del.length, sist = antal - 1;
   const kort = el.querySelector('.fangst'), ruta = el.querySelector('.varde'), ensam = !(f.regn > 0);      // regnar det också är det regnet som faller bakom kortet och fyller rutan
-  const L = window.Regnbonus.lapp(el, procent(p), `${p} procent mer för att det är Lyckopriser`, 'ly-lapp'), { lapp: lappen, plats, tal } = L;
+  const L = window.Regnbonus.lapp(el, procent(p), TXT`${p} procent mer för att det är Lyckopriser`, 'ly-lapp'), { lapp: lappen, plats, tal } = L;
   tal.style.minWidth = tal.offsetWidth + 'px'; plats.style.setProperty('--sida', bildlage(kast.ruta));      // lappen är lika bred medan procenten räknas upp
   hamta(); let lager = null, guld = null, niva = 0;
   if (ensam) {

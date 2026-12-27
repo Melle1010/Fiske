@@ -22,6 +22,7 @@
 //   * Efter många byten går han upp i nivå, och då gör han bättre byten (NIVAER). Det är hemligt, det bara händer.
 //   * Går det inte att byta av något annat skäl går knappen ändå att trycka på, och han säger varför (nej).
 (() => {
+const TXT = window.TXT || ((s, ...v) => s.raw ? String.raw({ raw: s }, ...v) : s);      // engelska om spelet är det (sprak.js). Utanför spelet är det alltid svenska
 const MINST = 2, MAX = 24;                       // så många fiskar behövs, och så många ryms i lådan
 const LEGEND = 5, HOGST = 6;                     // nivåerna LEGENDARISK! och JACKPOTT!!! (NIVAER i app.js)
 const FINA = { chans: .5, antal: 1 };            // så ofta vill han ha en legendarisk när det finns någon, och så många åt gången
@@ -111,7 +112,7 @@ const INFALL = [
   { id: 'blandat', vikt: 7, ta: l => { if (l.length < 6) return null; const p = efter(l, f => f.pris); return [p.pop(), ...blanda(p.slice(0, Math.ceil(p.length * .8))).slice(0, heltal(4, 12))]; }, text: ['Den fina, och lite till!', 'En fin och några små!'] },
   { id: 'varannan', vikt: 7, ta: l => l.length > 5 ? l.filter((f, i) => i % 2 === 0) : null, text: ['Varannan!', 'En till mig, en till dig!'] },
   { id: 'sorter', vikt: 6, ta: l => { const g = grupper(l); return g.length > 3 && g.length < l.length ? g.map(en) : null; }, text: ['En av varje sort!', 'Jag samlar på sorter!'] },
-  { id: 'art', vikt: 7, ta: l => { const g = grupper(l).filter(x => x.length > 1 && x.length < l.length); return g.length ? lotta(g, x => x.length ** 2) : null; }, text: (l, h) => [`${h.namn(l[0])}! Jag tar alla!`, `Idag vill jag ha ${h.namn(l[0]).toLowerCase()}!`] },
+  { id: 'art', vikt: 7, ta: l => { const g = grupper(l).filter(x => x.length > 1 && x.length < l.length); return g.length ? lotta(g, x => x.length ** 2) : null; }, text: (l, h) => [TXT`${h.namn(l[0])}! Jag tar alla!`, TXT`Idag vill jag ha ${window.SPRAK ? window.SPRAK.gemen(h.namn(l[0])) : h.namn(l[0]).toLowerCase()}!`] },
   { id: 'tyngsta', vikt: 5, ta: l => l.length > 4 ? del(efter(l, f => -f.kg), .4, .75) : null, text: ['De tyngsta!', 'Stora fiskar, tack!'] },
   { id: 'minsta', vikt: 5, ta: l => l.length > 4 ? del(efter(l, f => f.kg), .4, .75) : null, text: ['De allra minsta!', 'Så små och söta!'] },
   { id: 'farska', vikt: 5, ta: l => l.length > 4 ? del(efter(l, f => -(f.t || 0)), .4, .8) : null, text: ['De färskaste!', 'De här är nyfångade!'] },

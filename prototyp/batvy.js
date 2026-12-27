@@ -184,7 +184,7 @@ function rutaBild(f, s) {
   if (s.id === 'rekord' && art) return '<img data-rekord alt="">';           // tavlan har spelarens egen fisk
   return `<img src="${sakBild((f === 'flagga' ? 'flagga-' : '') + s.id)}" alt="">`;
 }
-const kr = n => Math.round(n).toLocaleString('sv-SE') + ' kr', kort = n => n >= 1e6 ? n / 1e6 + ' milj.' : kr(n), pengar = () => window.SPEL.S.pengar;
+const kr = n => Math.round(n).toLocaleString(SPRAK.lokal) + ' kr', kort = n => n >= 1e6 ? TXT`${n / 1e6} milj.` : kr(n), pengar = () => window.SPEL.S.pengar;
 // Har man varit i flera världar står varje världs saker under dess namn, den man är i först. Annars ser listan ut som en vanlig lista
 function grupper(typ, lista) {              // -> [[världens namn eller '', sakerna]]
   const V = window.VARLD, l = lista.filter(s => synlig(typ, s)), v = s => s.varld || 'norden', nu = V ? V.id : 'norden', alla = [nu, 'norden', ...Object.keys(VARLDAR)].filter((id, i, a) => a.indexOf(id) === i && l.some(s => v(s) === id && s.krav));
@@ -199,10 +199,10 @@ function ruta(s) {                          // det som köps visar priset i stä
 }
 function ritaFlik(kvar = false) {           // kvar = stå kvar där man har rullat
   const F = FLIKAR.find(f => f.id === flik), r = $('.bd-rutor'), y = kvar ? r.scrollTop : 0, [n, alla] = samlat();
-  $('.bd-samlat').textContent = `${n} av ${alla} upplåsta`; $('.bd-slump').hidden = n < 4;
+  $('.bd-samlat').textContent = TXT`${n} av ${alla} upplåsta`; $('.bd-slump').hidden = n < 4;
   skal.querySelectorAll('.bd-flikar button').forEach(b => b.classList.toggle('vald', b.dataset.f === flik));
   r.className = 'bd-rutor bd-' + flik;
-  r.innerHTML = grupper(flik, F.lista).map(([namn, l]) => { const m = l.filter(s => s.krav); return (namn ? `<h3 class="bd-varld">${namn} <span>${m.filter(s => krav(flik, s).klar).length} av ${m.length}</span></h3>` : '') + l.map(ruta).join(''); }).join(''); r.scrollTop = y;
+  r.innerHTML = grupper(flik, F.lista).map(([namn, l]) => { const m = l.filter(s => s.krav); return (namn ? `<h3 class="bd-varld">${namn} <span>${TXT`${m.filter(s => krav(flik, s).klar).length} av ${m.length}`}</span></h3>` : '') + l.map(ruta).join(''); }).join(''); r.scrollTop = y;
   const re = r.querySelector('img[data-rekord]'); if (re) sakfoto('rekord').then(f => { re.src = f.bild.toDataURL(); }).catch(() => { re.src = sakBild('rekord'); });
   visad = null; markera();
 }
@@ -210,13 +210,13 @@ function markera() {
   const F = FLIKAR.find(f => f.id === flik), i = $('.bd-info');
   $('.bd-rutor').querySelectorAll('button').forEach(b => { const v = vald(flik, b.dataset.id); b.classList.toggle('vald', v); b.setAttribute('aria-pressed', v); b.classList.toggle('visad', visad === b.dataset.id); });
   const s = visad && F.lista.find(x => x.id === visad), k = s && krav(flik, s);
-  const stapel = (nu, mal) => `<i class="bd-stapel"><i style="width:${Math.min(100, Math.floor(nu / mal * 100))}%"></i></i>`, n = x => x.toLocaleString('sv-SE');
-  if (k && k.salu && pengar() >= k.pris) i.innerHTML = `<b>${s.namn}</b><button class="knapp guld liten bd-kop"><span>Köp för ${kr(k.pris)}</span></button>`;
-  else if (k && k.salu) i.innerHTML = `<b>${s.namn}</b><span>${k.text}, <em>du har ${kr(pengar())}</em></span>${stapel(pengar(), k.pris)}`;
-  else if (k && !k.klar) i.innerHTML = `<b>${s.namn}</b><span>${k.text}${k.mal ? ` <em>${n(k.nu)} av ${n(k.mal)}</em>` : ''}</span>${k.mal ? stapel(k.nu, k.mal) : ''}`;
+  const stapel = (nu, mal) => `<i class="bd-stapel"><i style="width:${Math.min(100, Math.floor(nu / mal * 100))}%"></i></i>`, n = x => x.toLocaleString(SPRAK.lokal);
+  if (k && k.salu && pengar() >= k.pris) i.innerHTML = `<b>${s.namn}</b><button class="knapp guld liten bd-kop"><span>${TXT`Köp för ${kr(k.pris)}`}</span></button>`;
+  else if (k && k.salu) i.innerHTML = `<b>${s.namn}</b><span>${k.text}, <em>${TXT`du har ${kr(pengar())}`}</em></span>${stapel(pengar(), k.pris)}`;
+  else if (k && !k.klar) i.innerHTML = `<b>${s.namn}</b><span>${k.text}${k.mal ? ` <em>${TXT`${n(k.nu)} av ${n(k.mal)}`}</em>` : ''}</span>${k.mal ? stapel(k.nu, k.mal) : ''}`;
   else {
-    const namn = F.lista.filter(x => vald(flik, x.id)).map(x => x.namn), rubrik = { farg: 'Båtens färg', monster: 'Mönster på sidan', flagga: 'Flagga i aktern', trofe: 'Troféer på båten', pryl: 'Prylar på båten' }[flik], antal = { trofe: PLATSER, pryl: PRYLPLATSER }[flik];
-    i.innerHTML = `<b>${rubrik}</b><span>${antal ? `${namn.length} av ${antal}` : namn[0]}</span>`;
+    const namn = F.lista.filter(x => vald(flik, x.id)).map(x => x.namn), rubrik = TXT({ farg: 'Båtens färg', monster: 'Mönster på sidan', flagga: 'Flagga i aktern', trofe: 'Troféer på båten', pryl: 'Prylar på båten' }[flik]), antal = { trofe: PLATSER, pryl: PRYLPLATSER }[flik];
+    i.innerHTML = `<b>${rubrik}</b><span>${antal ? TXT`${namn.length} av ${antal}` : namn[0]}</span>`;
   }
 }
 function valj(id) {
@@ -268,9 +268,9 @@ function styrning(el) {
 
 // ---------- öppna och stänga ----------
 function bygg() {
-  skal = document.createElement('div'); skal.className = 'bd'; skal.setAttribute('role', 'dialog'); skal.setAttribute('aria-label', 'Båtens utseende');
-  skal.innerHTML = `<div class="bd-scen"><canvas aria-label="Din båt i 3D. Dra för att vrida den."></canvas><button class="bd-slump"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y="5" width="30" height="30" rx="8" fill="none" stroke="currentColor" stroke-width="3.4"/><g fill="currentColor"><circle cx="13.5" cy="13.5" r="3"/><circle cx="26.5" cy="13.5" r="3"/><circle cx="20" cy="20" r="3"/><circle cx="13.5" cy="26.5" r="3"/><circle cx="26.5" cy="26.5" r="3"/></g></svg><span>Slumpa</span></button><div class="bd-samlat"></div></div>
-    <div class="bd-panel"><div class="bd-flikar">${FLIKAR.map(f => `<button data-f="${f.id}">${f.ikon}<span>${f.namn}</span></button>`).join('')}</div><div class="bd-info" aria-live="polite"></div><div class="bd-rutor"></div><button class="knapp gron bd-klar"><span>Klar</span></button></div>`;
+  skal = document.createElement('div'); skal.className = 'bd'; skal.setAttribute('role', 'dialog'); skal.setAttribute('aria-label', TXT('Båtens utseende'));
+  skal.innerHTML = `<div class="bd-scen"><canvas aria-label="${TXT('Din båt i 3D. Dra för att vrida den.')}"></canvas><button class="bd-slump"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y="5" width="30" height="30" rx="8" fill="none" stroke="currentColor" stroke-width="3.4"/><g fill="currentColor"><circle cx="13.5" cy="13.5" r="3"/><circle cx="26.5" cy="13.5" r="3"/><circle cx="20" cy="20" r="3"/><circle cx="13.5" cy="26.5" r="3"/><circle cx="26.5" cy="26.5" r="3"/></g></svg><span>${TXT('Slumpa')}</span></button><div class="bd-samlat"></div></div>
+    <div class="bd-panel"><div class="bd-flikar">${FLIKAR.map(f => `<button data-f="${f.id}">${f.ikon}<span>${TXT(f.namn)}</span></button>`).join('')}</div><div class="bd-info" aria-live="polite"></div><div class="bd-rutor"></div><button class="knapp gron bd-klar"><span>${TXT('Klar')}</span></button></div>`;
   document.body.appendChild(skal);
   $('.bd-flikar').onclick = e => { const b = e.target.closest('[data-f]'); if (!b || b.dataset.f === flik) return; flik = b.dataset.f; kvallMal = 0; ritaFlik(); till(flik); };
   $('.bd-rutor').onclick = e => { const b = e.target.closest('[data-id]'); if (b) valj(b.dataset.id); }; $('.bd-info').onclick = e => { if (e.target.closest('.bd-kop')) kopSak(); };

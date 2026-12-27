@@ -12,6 +12,7 @@
 // Id:n börjar på världens tecken och får aldrig ändras. De är korta för att hela stilen ska få plats i texten till servern (STIL i server/src/register.js).
 // 3D-modellerna finns i batsaker-varldar.js. Lägg till något: se batdesign/LASMIG.md.
 (() => {
+const TXT = window.TXT || ((s, ...v) => s.raw ? String.raw({ raw: s }, ...v) : s);      // engelska om spelet är det (sprak.js). Utanför spelet är det alltid svenska
 const TAU = Math.PI * 2, slump = i => { const v = Math.sin(i * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
 
 // ---------- färger som inte är en enda ton ----------
@@ -333,9 +334,9 @@ const V = {
 
 // pokalerna, bossarna, sagofiskarna och världspokalen blir troféer
 for (const [id, v] of Object.entries(V)) v.trofe = [
-  ...Object.entries(v.pokaler).map(([sjo, pokal]) => ({ id: 'pokal-' + sjo, namn: pokal[2] + 's pokal', krav: ['sjo', sjo], pokal })),
-  ...Object.entries(v.bossar).map(([b, namn]) => ({ id: b, namn, krav: ['boss', b] })), ...Object.entries(v.saga).map(([f, namn]) => ({ id: 's_' + f, namn, krav: ['saga', f], text: 'Fånga ' + namn })),
-  { id: 'varld-' + id, namn: v.namn.replace(/([^s])$/, '$1s') + ' världspokal', krav: ['varld'], pokal: ['', '#c8961e', v.namn] },
+  ...Object.entries(v.pokaler).map(([sjo, pokal]) => ({ id: 'pokal-' + sjo, namn: TXT`${TXT(pokal[2])}s pokal`, krav: ['sjo', sjo], pokal })),
+  ...Object.entries(v.bossar).map(([b, namn]) => ({ id: b, namn, krav: ['boss', b] })), ...Object.entries(v.saga).map(([f, namn]) => ({ id: 's_' + f, namn, krav: ['saga', f], text: TXT`Fånga ${TXT(namn)}` })),
+  { id: 'varld-' + id, namn: TXT(v.namn.replace(/([^s])$/, '$1s') + ' världspokal'), krav: ['varld'], pokal: ['', '#c8961e', v.namn] },
 ];
 const TYPER = ['farg', 'monster', 'flagga', 'trofe', 'pryl'];
 window.BATVARLDAR = { VARLDAR: V, MONSTER, FLAGGOR,

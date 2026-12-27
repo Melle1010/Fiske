@@ -31,6 +31,7 @@ const LISTA = [
 const FILER = ['arter', 'karta', 'kustdata', 'utrustning', 'spon', 'batar', 'varianter', 'bossar', 'naturatlas', 'natur', 'faglar'];      // laddas före spelets egna filer, i den här ordningen
 const POKALBONUS = .1;          // har man fångat alla arter i en värld är alla fiskar i alla världar värda så här mycket mer
 
+if (window.SPRAK) window.SPRAK.lista(LISTA, 'namn', 'i');      // på engelska om spelet är det (sprak.js)
 const hitta = id => LISTA.find(v => v.id === id), dok = typeof document !== 'undefined', lokal = typeof location !== 'undefined' && /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 const prov = lokal ? new URLSearchParams(location.search).get('varld') : null;
 const finns = id => !!hitta(id) && (hitta(id).klar || id === prov);
@@ -46,7 +47,9 @@ const V = window.VARLD = {
   // finns det mer än Norden? Innan dess syns inget av det här i spelet
   get flera() { return LISTA.some(v => v.id !== 'norden' && finns(v.id)); },
   // en världs fil lägger in sitt innehåll: VARLD.lagg('amazonas', { arter: [...] })
-  lagg(id, d) { if (id === nu.id) Object.assign(data, d); (andras[id] = andras[id] || {}); if (d.arter) andras[id].arter = d.arter; if (d.saga) andras[id].saga = d.saga; },
+  lagg(id, d) {
+    if (window.SPRAK) window.SPRAK.varld(d); if (id === nu.id) Object.assign(data, d); (andras[id] = andras[id] || {}); if (d.arter) andras[id].arter = d.arter; if (d.saga) andras[id].saga = d.saga;
+  },
   // byter innehållet i en lista eller ett objekt mot världens eget, på plats. Finns inget eget är det kvar som det var
   byt(x, namn) {
     const ny = data[namn]; if (!ny) return x;

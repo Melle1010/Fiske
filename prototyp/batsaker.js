@@ -114,8 +114,8 @@ const nordens = art => [...(window.NORDENS_ARTER || []), ...(window.VARLD && win
 // och fångades rekordfisken i någon av de andra världarna hämtas den därifrån
 const annans = async art => { const v = window.VARLD.LISTA.find(v => v.tecken && String(art).startsWith(v.tecken + '_')), h = v && await window.VARLD.hamta(v.id).catch(() => null); return h && [...h.arter, ...(h.saga || [])].find(a => a.id === art); };
 // sjöarna i de andra världarna: fisken, färgen och namnet står i batvarldar.js, så att pokalen går att bygga var man än är
-function varldsPokal(id) { for (const v in VARLDAR) { const p = VARLDAR[v].pokaler[id]; if (p) return { namn: p[2], farg: p[1], fisk: { img: `img/varldar/${v}/fisk/${p[0]}.webp` } }; } return null; }
-function nordensPokal(id) { const [art, farg] = window.VARLD.NORDENS_POKALER[id]; return { namn: window.BATSTIL.SJO[id], farg, fisk: nordens(art) }; }
+function varldsPokal(id) { for (const v in VARLDAR) { const p = VARLDAR[v].pokaler[id]; if (p) return { namn: TXT(p[2]), farg: p[1], fisk: { img: `img/varldar/${v}/fisk/${p[0]}.webp` } }; } return null; }
+function nordensPokal(id) { const [art, farg] = window.VARLD.NORDENS_POKALER[id]; return { namn: TXT(window.BATSTIL.SJO[id]), farg, fisk: nordens(art) }; }
 // sjöarnas pokaler är desamma som i Index (pokal3d.js)
 async function pokal(id) {
   const grov = fin < 1, o = varldsPokal(id) || window.Samlingar.SJOAR.find(x => x.id === id) || nordensPokal(id), im = await lasBild(o.fisk.img); if (document.fonts) await document.fonts.load('900 40px Nunito').catch(() => {});
@@ -123,7 +123,7 @@ async function pokal(id) {
 }
 async function varldspokal(id) {            // jordgloben för alla arter i en hel värld (samlingar.js)
   if (document.fonts) await document.fonts.load('900 40px Nunito').catch(() => {});
-  const g = window.Pokal3D.bygg({ namn: VARLDAR[id].namn, farg: '#1d5f96', bild: { naturalWidth: 1024, naturalHeight: 512 }, jord: true, grov: fin < 1 }), ut = grupp(g); g.scale.setScalar(.122); g.traverse(o => { o.castShadow = !!o.isMesh; }); return ut;
+  const g = window.Pokal3D.bygg({ namn: TXT(VARLDAR[id].namn), farg: '#1d5f96', bild: { naturalWidth: 1024, naturalHeight: 512 }, jord: true, grov: fin < 1 }), ut = grupp(g); g.scale.setScalar(.122); g.traverse(o => { o.castShadow = !!o.isMesh; }); return ut;
 }
 async function staty(src, langd, metall, boj, text, tjock = .62, levande = false) {      // levande = fisken har sina egna färger, och bara vågorna är av metall
   const f = fiskkropp(await lasBild(src), langd, tjock, boj, levande ? null : metall), g = new THREE.Group(), trad = std(metall.farg, metall.matt, 1, { emissive: linj(metall.sken || 0) });
@@ -132,7 +132,7 @@ async function staty(src, langd, metall, boj, text, tjock = .62, levande = false
   for (let k = 0; k < 3; k++) { const a = k * 2.1 + .4; g.add(M(slang([V(Math.cos(a) * .085, .07, Math.sin(a) * .085), V(Math.cos(a + .5) * .07, .13, Math.sin(a + .5) * .07), V(Math.cos(a + 1.1) * .03, .2, Math.sin(a + 1.1) * .03), V(.0, .275, 0)], .011), trad)); }
   const p = plat(.13, .034, text); p.position.set(0, .042, .121); p.rotation.x = -.12; g.add(p); return g;
 }
-function hajkaft(ben = std(0xe6dabd, .55), tra = 0x5a2f1b, namn = 'HAJEN') {      // hajens käkar, uppspända på en träsköld
+function hajkaft(ben = std(0xe6dabd, .55), tra = 0x5a2f1b, namn = TXT('HAJEN')) {      // hajens käkar, uppspända på en träsköld
   const g = new THREE.Group(), tand = lack(0xffffff, { roughness: .18 }), t = new THREE.Group(), R = [.2, .17];
   const skold = new THREE.Shape(); skold.moveTo(0, -.245); skold.bezierCurveTo(-.17, -.2, -.25, -.06, -.245, .19); skold.quadraticCurveTo(-.12, .2, 0, .245); skold.quadraticCurveTo(.12, .2, .245, .19); skold.bezierCurveTo(.25, -.06, .17, -.2, 0, -.245);
   t.add(M(new THREE.ExtrudeGeometry(skold, { depth: .016, bevelSize: .012, bevelThickness: .01, bevelSegments: 4, curveSegments: 24 }), lack(tra, { roughness: .4 }), 0, 0, -.05));
@@ -363,9 +363,9 @@ function hav() {                            // håven, ligger över en toft
 const BILD = 'img/';
 const GULD = { farg: 0xffc963, matt: .25, sken: 0x4a2600 };
 const BYGG = {
-  gadda: () => staty(BILD + 'boss/gadda.webp', .74, GULD, .85, 'STORGÄDDAN'), mal: () => staty(BILD + 'boss/mal.webp', .68, { farg: 0xf0f2f4, matt: .3 }, .8, 'JÄTTEMALEN', .85), stor: () => staty(BILD + 'boss/stor.webp', .76, { farg: 0xc6ced8, matt: .24 }, .8, 'URSTÖREN', .8),
-  haj: () => hajkaft(), svartkaft: () => hajkaft(std(0x2b3038, .3, .75), 0x15171c, 'MÖRKA HAJEN'), guldkaft: () => hajkaft(std(0xffc75a, .24, 1, { emissive: linj(0x3a1e00) }), 0x5c1420, 'GULDHAJEN'),
-  drake: () => staty(BILD + 'saga/drakgaddan-stor.webp', .8, GULD, .7, 'DRAKGÄDDAN', .6, true), kung: () => staty(BILD + 'saga/sjokungen-stor.webp', .76, GULD, .6, 'SJÖKUNGEN', .6, true),
+  gadda: () => staty(BILD + 'boss/gadda.webp', .74, GULD, .85, TXT('STORGÄDDAN')), mal: () => staty(BILD + 'boss/mal.webp', .68, { farg: 0xf0f2f4, matt: .3 }, .8, TXT('JÄTTEMALEN'), .85), stor: () => staty(BILD + 'boss/stor.webp', .76, { farg: 0xc6ced8, matt: .24 }, .8, TXT('URSTÖREN'), .8),
+  haj: () => hajkaft(), svartkaft: () => hajkaft(std(0x2b3038, .3, .75), 0x15171c, TXT('MÖRKA HAJEN')), guldkaft: () => hajkaft(std(0xffc75a, .24, 1, { emissive: linj(0x3a1e00) }), 0x5c1420, TXT('GULDHAJEN')),
+  drake: () => staty(BILD + 'saga/drakgaddan-stor.webp', .8, GULD, .7, TXT('DRAKGÄDDAN'), .6, true), kung: () => staty(BILD + 'saga/sjokungen-stor.webp', .76, GULD, .6, TXT('SJÖKUNGEN'), .6, true),
   async rekord(art) { const SP = window.SPEL.SP, f = SP[art] || nordens(art) || await annans(art) || SP.gadda || nordens('gadda'); return rekord(f.img, f.namn.toUpperCase()); },
   lykta, slinga: (art, bat) => slinga(bat), livboj, mas, blommor, fika, ankare, hav,
   burk, fotogen, krafta, lanternor: (art, bat) => lanternor(bat), stralk: stralkastare, vatten: (art, bat) => vatten(bat), fyr,

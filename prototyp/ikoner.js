@@ -18,7 +18,7 @@ function satt() {
     const span = document.createElement('span'); span.className = 'flik-text';
     span.textContent = text.map(n => n.textContent.trim()).join(' ');
     // mjukt bindestreck: på smala telefoner får långa ord delas på två rader i stället för att överlappa
-    const delning = { Akvarium: 'Akva\u00ADrium', Hinken: 'Hin\u00ADken' };
+    const delning = { Akvarium: 'Akva\u00ADrium', Hinken: 'Hin\u00ADken', Aquarium: 'Aqua\u00ADrium' };
     if (delning[span.textContent]) span.textContent = delning[span.textContent];
     text.forEach(n => n.remove());
     b.insertAdjacentHTML('afterbegin', IKONER[b.dataset.v]);

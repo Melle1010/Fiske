@@ -9,8 +9,9 @@ const MAX_NAMN = 16;
 // ---------- namn ----------
 const ORD = ['Snabb', 'Glad', 'Lugn', 'Modig', 'Stark', 'Klok', 'Pigg', 'Stolt', 'Kvick', 'Rask', 'Lurig', 'Tyst'];
 const FISK = ['Gädda', 'Abborre', 'Lax', 'Mört', 'Öring', 'Lake', 'Gös', 'Torsk', 'Makrill', 'Harr', 'Sik', 'Braxen', 'Röding'];
+const ENGELSKA = [['Quick', 'Happy', 'Calm', 'Brave', 'Strong', 'Clever', 'Lively', 'Proud', 'Swift', 'Keen', 'Crafty', 'Quiet'], ['Pike', 'Perch', 'Salmon', 'Roach', 'Trout', 'Burbot', 'Zander', 'Cod', 'Bass', 'Carp', 'Tuna', 'Bream', 'Char']];
 const en = lista => lista[Math.floor(Math.random() * lista.length)];
-const slumpnamn = () => en(ORD) + en(FISK) + (10 + Math.floor(Math.random() * 990));   // t.ex. SnabbGädda482
+const slumpnamn = () => (SPRAK.en ? ENGELSKA : [ORD, FISK]).map(en).join('') + (10 + Math.floor(Math.random() * 990));   // t.ex. SnabbGädda482
 const stada = t => [...String(t).replace(/\p{C}/gu, '').replace(/\s+/g, ' ').trim()].slice(0, MAX_NAMN).join('').trim();
 
 // ---------- level ----------
@@ -58,7 +59,7 @@ setInterval(() => {
 }, 1000);
 const tidText = sek => {
   const m = Math.floor(sek / 60), h = Math.floor(m / 60);
-  return m < 1 ? 'Under 1 min' : h ? `${h.toLocaleString('sv-SE')} tim ${m % 60} min` : `${m} min`;
+  return m < 1 ? TXT('Under 1 min') : h ? TXT`${h.toLocaleString(SPRAK.lokal)} tim ${m % 60} min` : `${m} min`;
 };
 
 // ---------- profilen ----------
@@ -68,17 +69,18 @@ function visa() {
   const ruta = (titel, varde) => `<div><small>${titel}</small><b>${esc(varde)}</b></div>`;
   const el = document.createElement('div');
   el.className = 'skym';
-  el.innerHTML = `<div class="blad profil" role="dialog" aria-label="Profil">
-    <button class="rund stang" aria-label="Stäng"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  el.innerHTML = `<div class="blad profil" role="dialog" aria-label="${TXT('Profil')}">
+    <button class="rund stang" aria-label="${TXT('Stäng')}"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div class="profil-topp"></div>
-    <div class="prog-rad"><span>Nivå ${l}</span><span>${procent} %</span></div>
+    <div class="prog-rad"><span>${TXT`Nivå ${l}`}</span><span>${SPRAK.procent(procent)}</span></div>
     <div class="prog"><i style="width:${procent}%"></i></div>
-    <div class="idx-stat">${ruta('Speltid', tidText(p.tid))}${ruta('Började spela', new Date(p.start).toLocaleDateString('sv-SE', { day: 'numeric', month: 'short', year: 'numeric' }).replace('.', ''))}${ruta('Områden', `${oppna} av ${alla}`)}${ruta('Båt', window.utrustning ? window.utrustning.bat().namn : 'Träeka')}</div>
-    ${window.KONTO && window.KONTO.inloggad ? '<div class="profil-konto"><button class="knapp liten" type="button" data-k="kontot"><span>Konto</span></button><button class="knapp liten" type="button" data-k="loggaUt"><span>Logga ut</span></button></div>' : ''}
+    <div class="idx-stat">${ruta(TXT('Speltid'), tidText(p.tid))}${ruta(TXT('Började spela'), new Date(p.start).toLocaleDateString(SPRAK.lokal, { day: 'numeric', month: 'short', year: 'numeric' }).replace('.', ''))}${ruta(TXT('Områden'), TXT`${oppna} av ${alla}`)}${ruta(TXT('Båt'), window.utrustning ? window.utrustning.bat().namn : TXT('Träeka'))}</div>
+    ${window.KONTO && window.KONTO.inloggad ? `<div class="profil-konto"><button class="knapp liten" type="button" data-k="kontot"><span>${TXT('Konto')}</span></button><button class="knapp liten" type="button" data-k="loggaUt"><span>${TXT('Logga ut')}</span></button></div>` : ''}
   </div>`;
+  el.firstElementChild.append(SPRAK.val());
   const topp = el.querySelector('.profil-topp');
   const visaNamn = () => {
-    topp.innerHTML = `<h3>${esc(p.namn)}</h3><button class="knapp liten profil-byt" type="button"><span>Byt namn</span></button>`;
+    topp.innerHTML = `<h3>${esc(p.namn)}</h3><button class="knapp liten profil-byt" type="button"><span>${TXT('Byt namn')}</span></button>`;
     topp.querySelector('button').onclick = andra;
     // långa namn blir mindre i stället för att delas på två rader
     const h = topp.querySelector('h3'), plats = h.clientWidth - parseFloat(getComputedStyle(h).paddingRight), bredd = h.scrollWidth;
@@ -100,7 +102,7 @@ function visa() {
     visaNamn();
   };
   const andra = () => {
-    topp.innerHTML = `<form><input type="text" maxlength="${MAX_NAMN}" aria-label="Ditt namn" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"><button class="knapp liten profil-byt"><span>Spara</span></button><small>Andra spelare kan se ditt namn</small></form>`;
+    topp.innerHTML = `<form><input type="text" maxlength="${MAX_NAMN}" aria-label="${TXT('Ditt namn')}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"><button class="knapp liten profil-byt"><span>${TXT('Spara')}</span></button><small>${TXT('Andra spelare kan se ditt namn')}</small></form>`;
     const falt = topp.querySelector('input');
     falt.value = p.namn; falt.focus(); falt.select();
     topp.querySelector('form').onsubmit = e => { e.preventDefault(); sparaNamn(); };

@@ -81,6 +81,7 @@ const BATAR = [
     text: 'Blank mahogny och stor motor. Den finaste båten som finns.' },
 ];
 
+if (window.SPRAK) for (const l of [SPON, BETEN, BATAR]) window.SPRAK.lista(l, 'namn', 'text');      // på engelska om spelet är det (sprak.js)
 // Nordens saker i ordning, och deras båtbilder. De behövs även när man är i en annan värld (steg och bild)
 const NORDEN = { spo: SPON.map(s => s.id), bete: BETEN.map(s => s.id), bat: BATAR.map(s => s.id) }, NORDENS_BATBILD = Object.fromEntries(BATAR.map(b => [b.id, b.bild]));
 // en annan värld har egna saker, och den första i varje lista har man från början (varld.js)

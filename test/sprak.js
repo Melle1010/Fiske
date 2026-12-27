@@ -115,6 +115,7 @@ async function spelet(varldar) {
 }
 
 (async () => {
-  filerna(); if (process.argv[2] === 'spel') await spelet(process.argv.length > 3 ? process.argv.slice(3) : ['norden', ...VARLDAR]);
+  filerna(); const alla = ['norden', ...VARLDAR], valda = process.argv.slice(3); for (const v of valda) if (!alla.includes(v)) throw new Error(`världen ${v} finns inte, välj bland ${alla.join(' ')}`);
+  if (process.argv[2] === 'spel') await spelet(valda.length ? valda : alla);
   if (fel.length) { console.error([...new Set(fel)].join('\n')); process.exit(1); } console.log('✓ allt finns på engelska');
 })();

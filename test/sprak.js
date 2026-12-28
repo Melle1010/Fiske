@@ -60,9 +60,18 @@ function filerna() {
   console.log(`${antal} texter i koden, ${Object.keys(ORD).length} i ordlistan`);
 }
 
+// "en gädda" men "ett nissöga", på svenska. Räknas ut av hur namnet slutar (ETT och BESTAMT i sprak.js), så en ny art med ett ovanligt slut kan behöva läggas till där
+function enEllerEtt() {
+  const window = {}; vm.runInNewContext(las('sprak.js'), { window, console, URL, addEventListener() {}, navigator: { language: 'sv' }, localStorage: { getItem: () => 'sv', setItem() {} }, document: { documentElement: {}, currentScript: { src: 'http://x/sprak.js' }, write() {} } });
+  const S = window.SPRAK, ratt = { Gädda: 'en gädda', Braxen: 'en braxen', Faren: 'en faren', Ormsten: 'en ormsten', Nissöga: 'ett nissöga', Bäcknejonöga: 'ett bäcknejonöga', 'Johnstons lysöga': 'Johnstons lysöga', Guldöga: 'ett guldöga', Månöga: 'ett månöga', 'Månstjärtad storöga': 'en månstjärtad storöga',
+    'Mörkt platthuvud': 'ett mörkt platthuvud', Algdrakhuvud: 'ett algdrakhuvud', 'Blödande hjärta': 'ett blödande hjärta', Rakhorn: 'ett rakhorn', Ärtdjur: 'ett ärtdjur', 'Spetsnosat pansar': 'ett spetsnosat pansar', Skarpfjäll: 'ett skarpfjäll', Gåtfisken: 'gåtfisken', Nålgapet: 'nålgapet',
+    'Clarks clownfisk': 'Clarks clownfisk', 'Röda havets clownfisk': 'Röda havets clownfisk', 'Käkens urfader': 'käkens urfader', 'Kem Kem-löja': 'en Kem Kem-löja' };
+  for (const n in ratt) if (S.en1(S.gemen(n)) !== ratt[n]) fel.push(`"Du fick ${S.en1(S.gemen(n))}!" ska vara "Du fick ${ratt[n]}!"`);
+}
+
 // Går igenom spelet på engelska. Varje text som visas, även det som ritas på kartan, ska vara engelska
 async function spelet(varldar) {
-  const http = require('http'), { chromium } = require('playwright'), MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', webp: 'image/webp', png: 'image/png' };
+  const http = require('http'), { chromium } = require('playwright'), MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', webp: 'image/webp', woff2: 'font/woff2', png: 'image/png' };
   const server = http.createServer((q, s) => { const fil = decodeURIComponent(q.url.split('?')[0].slice(1)) || 'index.html'; let d; if (fil === 'live.json') d = '{"event":[]}'; else try { d = fs.readFileSync(path.join(rot, fil)); } catch (e) { s.writeHead(404); s.end(); return; } s.writeHead(200, { 'content-type': MIME[fil.split('.').pop()] || 'application/octet-stream' }); s.end(d); });
   await new Promise(r => server.listen(0, r)); const wb = await chromium.launch({ args: ['--no-proxy-server', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const svenska = Object.keys(ORD).filter(k => !k.includes('{}') && !Object.values(ORD).includes(k)), ko = [...varldar];
@@ -115,7 +124,7 @@ async function spelet(varldar) {
 }
 
 (async () => {
-  filerna(); const alla = ['norden', ...VARLDAR], valda = process.argv.slice(3); for (const v of valda) if (!alla.includes(v)) throw new Error(`världen ${v} finns inte, välj bland ${alla.join(' ')}`);
+  filerna(); enEllerEtt(); const alla = ['norden', ...VARLDAR], valda = process.argv.slice(3); for (const v of valda) if (!alla.includes(v)) throw new Error(`världen ${v} finns inte, välj bland ${alla.join(' ')}`);
   if (process.argv[2] === 'spel') await spelet(valda.length ? valda : alla);
   if (fel.length) { console.error([...new Set(fel)].join('\n')); process.exit(1); } console.log('✓ allt finns på engelska');
 })();

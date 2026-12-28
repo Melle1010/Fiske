@@ -42,6 +42,11 @@ function TXT(s, ...v) {
   return mall ? fyll(text, v) : text;
 }
 
+// Svenska namn (en1 och gemen nedan, provas av test/sprak.js). ETT = det heter "ett", BESTAMT = "gåtfisken" och "käkens urfader", EGET = börjar med ett egennamn
+const ETT = /(?:nejon|niss|lys|mån|guld)öga$|(?:platt|drak)huvud$|hjärta$|djur$|horn$|pansar$|fjäll$|segel$/i;
+const BESTAMT = /^(?:röda havets|\S+s) |[ea]n$|et$|(?:moder|paddel)n$/i, OBESTAMT = /(?:braxen|galjoen|ormsten|\bfaren|roman|titan)$/i;
+const EGET = /^(?:(?:Röda havets|Kem Kem|Hell Creek)(?=[ -])|(?!Kolträskets|Jurajättens|Kritajättens|Käkens|Taggmakrillens|Fallens|Djupens)\S+s )/;
+
 const SPRAK = window.SPRAK = {
   id, en, FINNS, lokal: FINNS[id][1],      // lokal = hur tal och datum skrivs
   // språkets filer lägger in sina ord
@@ -60,9 +65,9 @@ const SPRAK = window.SPRAK = {
   // "20 %", på engelska utan mellanrum. Mellanrummet bryts aldrig
   procent: tal => en ? tal + '%' : tal + '\u00a0%',
   // namnet mitt i en mening: "gädda", på engelska "pike" men "Atlantic cod"
-  gemen: namn => en ? GEMEN[namn] || namn.replace(/^\p{Lu}(?!\p{Lu})/u, b => b.toLowerCase()) : namn.toLowerCase(),
-  // "en gädda", på engelska "a pike" eller "an eel"
-  en1: namn => en ? (/^(?:[aio]|e(?!u)|u(?!ni|ta)|hour)/i.test(namn) ? 'an ' : 'a ') + namn : 'en ' + namn,
+  gemen: namn => en ? GEMEN[namn] || namn.replace(/^\p{Lu}(?!\p{Lu})/u, b => b.toLowerCase()) : EGET.test(namn) ? namn : namn.toLowerCase(),
+  // "en gädda" och "ett nissöga", på engelska "a pike" eller "an eel". Namn som redan är bestämda får inget framför: "gåtfisken", "Clarks clownfisk"
+  en1: namn => en ? (/^the /i.test(namn) ? '' : /^(?:[aio]|e(?!u)|u(?!ni|ta)|hour)/i.test(namn) ? 'an ' : 'a ') + namn : BESTAMT.test(namn) && !OBESTAMT.test(namn) ? namn : (ETT.test(namn) ? 'ett ' : 'en ') + namn,
   // texten som står direkt i index.html
   sidan(rot) {
     if (!en) return;

@@ -713,12 +713,12 @@ function ritaLinaOchFlote(t) {
     }
     ctx.globalAlpha = 1;
   } else {
-    // flötet: röd topp och vit underdel, sjunker lite när det nappar
-    const r = 2.1 * (1 - dopp * .45) + hojd * .04;
+    // flötet: toppen har en färg och underdelen en annan (väljs i Ändra utseende), sjunker lite när det nappar
+    const farg = window.BATSTIL ? window.BATSTIL.flote() : { topp: '#d3302a', botten: '#f4f1e8' }, r = 2.1 * (1 - dopp * .45) + hojd * .04;
     ctx.globalAlpha = 1 - dopp * .45;
     ctx.fillStyle = 'rgba(0,20,40,.25)'; ctx.beginPath(); ctx.arc(fx + .8 + hojd * .4, fy + 1 + hojd * .5, r, 0, 6.3); ctx.fill();
-    ctx.fillStyle = '#f4f1e8'; ctx.beginPath(); ctx.arc(fx, fy - hojd, r, 0, 6.3); ctx.fill();
-    ctx.fillStyle = '#d3302a'; ctx.beginPath(); ctx.arc(fx - r * .15, fy - hojd - r * .15, r * .62, 0, 6.3); ctx.fill();
+    ctx.fillStyle = farg.botten; ctx.beginPath(); ctx.arc(fx, fy - hojd, r, 0, 6.3); ctx.fill();
+    ctx.fillStyle = farg.topp; ctx.beginPath(); ctx.arc(fx - r * .15, fy - hojd - r * .15, r * .62, 0, 6.3); ctx.fill();
     ctx.globalAlpha = 1;
   }
   ctx.restore();

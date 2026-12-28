@@ -341,5 +341,5 @@ for (const [id, v] of Object.entries(V)) v.trofe = [
 const TYPER = ['farg', 'monster', 'flagga', 'trofe', 'pryl'];
 window.BATVARLDAR = { VARLDAR: V, MONSTER, FLAGGOR,
   // världarnas saker av en sort, i ordning, till listorna i batstil.js
-  lista: typ => Object.entries(V).flatMap(([varld, v]) => v[typ].map(x => ({ ...x, varld }))), TYPER };
+  lista: typ => Object.entries(V).flatMap(([varld, v]) => (v[typ] || []).map(x => ({ ...x, varld }))), TYPER };
 })();

@@ -35,12 +35,12 @@ SPRAK.lagg({
   'Vild': 'Wild', 'Djuphavs': 'Deep-sea', 'Frusen': 'Frozen', 'Spöklik': 'Ghostly', 'Uråldrig': 'Ancient', 'Månfisk': 'Moonlit', 'Stormfödd': 'Stormborn', 'Mytisk': 'Mythical', 'Kunglig': 'Royal', 'Gudomlig': 'Divine',
 
   // ---------- Hinken ----------
-  '{} fisk · värda {}': '{} fish · worth {}', '{} fiskar · värda {}': '{} fish · worth {}', 'Inga fiskar än': 'No fish yet', 'Hinken är tom': 'The bucket is empty', 'Här hamnar fiskarna du behåller.': 'The fish you keep end up here.',
+  '{} fisk {} {}': '{} fish {} {}', '{} fiskar {} {}': '{} fish {} {}', 'Ångra': 'Undo', 'Fullt': 'Full', 'Inga fiskar än': 'No fish yet', 'Hinken är tom': 'The bucket is empty', 'Här hamnar fiskarna du behåller.': 'The fish you keep end up here.',
   'Åk ut med båten och tryck\u00a0på\u00a0Kasta.': 'Take the boat out and tap\u00a0Cast.', 'Till akvariet': 'To aquarium',
 
   // ---------- Index och Statistik ----------
   '{} av {} arter': '{} of {} species', '{} av {}': '{} of {}', 'av {}': 'of {}', '{} arter': '{} species', 'Sagofiskar': 'Fabled fish', 'Sagofisk': 'Fabled fish', 'Okänd sagofisk': 'Unknown fabled fish', 'Stäng': 'Close', 'Låst': 'Locked',
-  'Statistik': 'Statistics', 'Varianter du har hittat': 'Variants you have found', 'Största fisken': 'Biggest fish', 'Mest värdefulla': 'Most valuable', 'Fångade fiskar': 'Fish caught', 'Totalt {}': '{} in total', 'Mest fångad': 'Most caught', '{} st': '{} caught',
+  'Statistik': 'Statistics', '{} arter kvar att fånga här': '{} species left to catch here', 'Dina största': 'Your biggest', 'Okänd fisk': 'Unknown fish', 'Varianter du har hittat': 'Variants you have found', 'Största fisken': 'Biggest fish', 'Mest värdefulla': 'Most valuable', 'Fångade fiskar': 'Fish caught', 'Totalt {}': '{} in total', 'Mest fångad': 'Most caught', '{} st': '{} caught',
   'Guldiga arter': 'Golden species', 'Alla kombinationer': 'All combinations', 'Kombinationer': 'Combinations',
   'Fångade': 'Caught', 'Tyngsta': 'Heaviest', 'Bästa värde': 'Best value', 'Först fångad': 'First caught', 'Varianter': 'Variants', 'Storlek': 'Size', 'Utseende': 'Look', 'Ursprung': 'Origin', 'Nr {}': 'No. {}',
   'Du har inte fångat den här sagofisken än.': 'You haven’t caught this fabled fish yet.', 'Du har inte fångat den här arten än.': 'You haven’t caught this species yet.', 'Här finns den': 'Where to find it',
@@ -55,17 +55,20 @@ SPRAK.lagg({
   'Dina troféer': 'Your trophies', '{} av {} sjöar klara': '{} of {} lakes complete',
   'Fånga alla arter i en sjö så får du sjöns pokal, och alla fiskar du fångar{} blir värda {} mer.': 'Catch every species in a lake to win its trophy, and all fish you catch{} will be worth {} more.',
   'Du har alla troféer!': 'You have every trophy!', 'Alla fiskar du fångar{} är värda {} mer.': 'All fish you catch{} are worth {} more.', 'Varje ny pokal ger {} till.': 'Each new trophy adds another {}.', 'Alla fiskar värda {} mer': 'All fish worth {} more',
+  'Diplom': 'Diploma', '{} har fångat {}alla {} arter {}': '{} has caught {}all {} species {}',
   'Bara {} kvar': 'Only {} left', 'Alla {} arter fångade': 'All {} species caught', 'Alla {} arter fångade!': 'All {} species caught!', 'Hela {}': 'All of {}', 'All fisk i alla världar är värd {} mer': 'All fish in every world are worth {} more', 'Alla arter ger {} mer i alla världar': 'Every species caught gives {} more in all worlds',
   'Du är här': 'You are here', 'Åk dit': 'Go there', 'Pokalen gör alla fiskar du fångar värda {} mer, för alltid.': 'The trophy makes all fish you catch worth {} more, forever.', 'Fånga alla så får du pokalen, och alla fiskar du fångar blir värda {} mer.': 'Catch them all to win the trophy, and all fish you catch will be worth {} more.',
   '{} av {} i {}': '{} of {} in {}', '{} är klar': '{} is complete', 'Alla fiskar i alla världar är nu {}värda {} mer, för alltid.': 'All fish in every world{}are now worth {} more, forever.', 'Alla fiskar du fångar{} blir nu {}värda {} mer, för alltid.': 'All fish you catch{}{}are now worth {} more, forever.', 'Härligt!': 'Lovely!',
 
   // ---------- Akvarium ----------
-  'Akvariet är fullt ({} fiskar)': 'The aquarium is full ({} fish)', '{} av {} platser · {} per minut': '{} of {} spaces · {} per minute', 'Ger {} per minut': 'Earns {} per minute', 'Till hinken': 'To bucket', 'Akvariet är tomt': 'The aquarium is empty',
+  'Akvariet är fullt ({} fiskar)': 'The aquarium is full ({} fish)', '{} av {} platser': '{} of {} spaces', '{} i timmen': '{} an hour', 'Ger {} i timmen': 'Earns {} an hour', 'Till hinken': 'To bucket', 'Akvariet är tomt': 'The aquarium is empty',
   'Gå till Hinken och tryck på': 'Go to the Bucket and tap', '"Till akvariet" på en fisk du vill spara.': '“To aquarium” on a fish you want to keep.', 'Samlar pengar …': 'Saving up …', 'Hämta {} kr': 'Collect {} kr',
 
   // ---------- Butik ----------
   'Större fiskar': 'Bigger fish', 'Sällsynta': 'Rare fish', 'Snabbare napp': 'Faster bites', 'Fart': 'Speed', 'Stannar snabbt': 'Stops quickly', 'Fiskar per kast': 'Fish per cast', 'upp till {}': 'up to {}', 'Flera fiskar': 'Extra fish', 'lite oftare': 'a bit more often',
   'All fisk värd': 'All fish worth', '{} i alla världar': '{} in all worlds', 'Du har nu': 'You have now', 'Så mycket bättre': 'How much better', 'Vanligt pris': 'Normal price', 'Låst. Köp {} först.': 'Locked. Buy the {} first.', 'Låst · {}': 'Locked · {}',
+  'Du har det bästa spöet': 'You have the best rod', 'Du har det bästa betet': 'You have the best bait', 'Du har den bästa båten': 'You have the best boat',
+  '1 spö till väntar': '1 more rod to come', '{} spön till väntar': '{} more rods to come', '1 bete till väntar': '1 more bait to come', '{} beten till väntar': '{} more baits to come', '1 båt till väntar': '1 more boat to come', '{} båtar till väntar': '{} more boats to come',
   'Ändra utseende': 'Change look', 'Används nu': 'In use', 'Använd': 'Use', 'Köp för {}': 'Buy for {}', 'Du köpte {}!': 'You bought the {}!',
 
   // spön
@@ -167,6 +170,7 @@ SPRAK.lagg({
   'Dyra beten': 'Expensive baits', 'Alla beten i butiken är {} % dyrare.': 'All baits in the shop cost {}% more.', 'Dyra fiskekort': 'Expensive permits', 'Fiskekorten till nya områden är {} % dyrare.': 'Fishing permits for new areas cost {}% more.', 'Allt är dyrare': 'Everything costs more', 'Allt i butiken och alla fiskekort är {} % dyrare.': 'Everything in the shop and all fishing permits cost {}% more.',
 
   // ---------- profilen och andra spelare ----------
+  'Nybörjare': 'Beginner', 'Hobbyfiskare': 'Hobby angler', 'Van fiskare': 'Keen angler', 'Skicklig fiskare': 'Skilled angler', 'Storfiskare': 'Expert angler', 'Mästerfiskare': 'Master angler', 'Fiskelegend': 'Fishing legend', 'Havens mästare': 'Master of the seas', 'Världsmästare': 'World champion', 'Tidernas fiskare': 'Greatest angler of all time',
   'Profil': 'Profile', 'Speltid': 'Time played', 'Under 1 min': 'Under 1 min', '{} tim {} min': '{} h {} min', 'Började spela': 'Started', 'Områden': 'Areas', 'Byt namn': 'Change name', 'Ditt namn': 'Your name', 'Andra spelare kan se ditt namn': 'Other players can see your name', 'Fiskare': 'Angler',
 
   // ---------- kontot (konto.js) ----------
@@ -211,6 +215,7 @@ SPRAK.lagg({
   'Inget': 'None', 'Två ränder': 'Two stripes', 'Vågor': 'Waves', 'Rand': 'Stripe', 'Rutor': 'Checks', 'Fiskfjäll': 'Fish scales', 'Blixt': 'Lightning', 'Lågor': 'Flames', 'Hajgap': 'Shark mouth',
   'Ingen': 'None', 'Sverige': 'Sweden', 'Skåne': 'Scania', 'Norge': 'Norway', 'Finland': 'Finland', 'Pirat': 'Pirate', 'Målflagga': 'Chequered', 'Norrland': 'Norrland', 'Fiskeflaggan': 'Fishing flag', 'Danmark': 'Denmark', 'Guldflagga': 'Gold flag',
   '{}s pokal': '{} trophy', 'Din tyngsta fisk': 'Your heaviest fish', 'Hajkäften': 'Shark jaws', 'Svarta käften': 'Black jaws', 'Guldkäften': 'Golden jaws',
+  'Flöte': 'Float', 'Flötet på linan': 'The float on your line', 'Röd och vit': 'Red and white', 'Gul och blå': 'Yellow and blue', 'Grön och vit': 'Green and white', 'Rosa och vit': 'Pink and white', 'Lila och gul': 'Purple and yellow', 'Svart och vit': 'Black and white',
   'Ljusburk': 'Candle jar', 'Lykta': 'Lantern', 'Stormlykta': 'Storm lantern', 'Kräftlykta': 'Crayfish lantern', 'Lanternor': 'Navigation lights', 'Strålkastare': 'Spotlight', 'Ljusslinga': 'String lights', 'Vattenljus': 'Underwater lights', 'Fyrtorn': 'Lighthouse', 'Blomlåda': 'Flower box', 'Fikakorg': 'Picnic basket', 'Livboj': 'Lifebuoy', 'Håv': 'Landing net', 'Fiskmås': 'Seagull', 'Ankare': 'Anchor',
   'HAJEN': 'THE SHARK', 'STORGÄDDAN': 'THE GREAT PIKE', 'JÄTTEMALEN': 'THE GIANT CATFISH', 'URSTÖREN': 'THE PRIMEVAL STURGEON', 'MÖRKA HAJEN': 'THE DARK SHARK', 'GULDHAJEN': 'THE GOLD SHARK', 'DRAKGÄDDAN': 'THE DRAGON PIKE', 'SJÖKUNGEN': 'THE LAKE KING',
   ' {} gånger': ' {} times', 'Fånga {} fiskar': 'Catch {} fish', 'Fånga {} olika arter': 'Catch {} different species', 'Fånga {} kg fisk': 'Catch {} kg of fish', 'Fånga en fisk på minst {} kg': 'Catch a fish of at least {} kg', 'Nå nivå {}': 'Reach level {}', 'Fånga {} fiskar på natten': 'Catch {} fish at night',

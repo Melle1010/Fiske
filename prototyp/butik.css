@@ -7,12 +7,8 @@
 #butikFlikar [data-f=spo] img{height:62px}
 #butikFlikar [data-f=bete] img{height:64px}
 #butikFlikar [data-f=bat] img{width:min(110px,88%)}
-.butik-topp{overflow:hidden;padding:12px 22px 14px;margin-bottom:14px;background:linear-gradient(var(--fb),#fff)}
-#butikSida[data-f=spo]>.kort{border-top-left-radius:0}
-#butikSida[data-f=bat]>.kort{border-top-right-radius:0}
-.butik-topp h2{position:relative;text-align:center;font-size:36px;margin:2px 0}
-.butik-mon{position:absolute;top:0;width:clamp(56px,calc(50% - 64px),150px);height:auto;color:var(--ft);transition:color .3s;opacity:.15;pointer-events:none}
-.butik-mon.v{left:0}.butik-mon.h{right:0}
+/* sidan under flikarna: som bladet i en pärm. Den valda flikens färg går ner i den och tonar ut, och sakerna ligger på bladet */
+#butikSida{position:relative;z-index:2;overflow:hidden;padding:14px 12px 1px;border-radius:0 0 28px 28px;background:linear-gradient(var(--fb) 60px,rgba(255,255,255,.55) 460px);transition:--fb .3s}      /* raka hörn upptill, så att nästa fliks färg inte sticker fram bredvid bladet */
 .sak{display:grid;grid-template-columns:110px 1fr;gap:8px 16px;align-items:center;background:#fff;border-radius:28px;box-shadow:0 4px 0 var(--kant);padding:16px 18px;margin-bottom:16px;border:3px solid transparent}
 .sak.anv{border-color:var(--gron);background:#f1f9f3}
 .sak-bild{width:110px;height:74px;display:flex;align-items:center;justify-content:center;background:var(--bg);border-radius:18px}
@@ -22,8 +18,10 @@
 .sak-bild .sak-spo{width:100%;height:100%;border-radius:inherit}
 .sak-text h4{margin:0;font-size:24px;font-weight:900;line-height:1.15}
 .sak-text p{margin:3px 0 6px;font-size:17px;color:var(--ink2);line-height:1.3}
-.sak-knapp{grid-column:1/-1;display:flex;flex-direction:column;align-items:stretch;gap:4px}
+.sak-knapp{margin:8px 0 10px;display:flex;flex-direction:column;align-items:stretch;gap:4px}
 .sak-knapp .knapp{width:100%}
+/* man har redan det bästa: bara text, ingen knapp att undra över */
+.sak-knapp .basta{margin:0;font-size:19px;font-weight:900;color:#23793c}
 .anvands{text-align:center;padding:12px;border-radius:20px;background:var(--gron);color:#fff;font-size:19px}
 @media (max-width:440px){
   .sak{grid-template-columns:88px 1fr;padding:14px}
@@ -56,8 +54,8 @@
 .sak.stor{grid-template-columns:1fr;gap:10px;padding:12px 14px 16px}
 .sak.stor .sak-bild{position:relative;width:100%;height:auto;background:none;border-radius:20px}
 .sak.stor .sak-bild>div{width:100%;height:104px;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:inherit;background:linear-gradient(#e4edf6,#c7d9e9)}
-.sak.stor .sak-bild.spo>div{height:84px}
-.sak.stor .sak-spo{flex:none;width:330px;height:330px;border-radius:0;transform:rotate(39deg)}
+.sak.stor .sak-bild.spo>div{height:150px}      /* hela rullen ska synas */
+.sak.stor .sak-spo{flex:none;width:250px;height:250px;border-radius:0;transform:translate(20px,-1px) rotate(39deg)}
 .sak.stor .sak-bat{width:min(250px,82%)}
 .sak.stor .sak-bete{width:150px}
 .sak.stor .sak-text h4{font-size:26px}
@@ -77,10 +75,10 @@
   .sak.stor{grid-template-columns:minmax(230px,40%) 1fr;gap:12px 20px}
   .sak.stor .sak-bild,.sak.stor .sak-bild>div,.sak.stor .sak-bild.spo>div{height:100%;min-height:150px}
 }
-/* låsta saker: man måste köpa saken före först */
-.sak.last{background:#eef2f6;box-shadow:0 4px 0 #d5dde6}
-.sak.last .sak-bild{position:relative}
-.sak.last .sak-bild > :not(.las):not(.rea-lapp){filter:grayscale(1);opacity:.55}
-.sak.last .sak-text h4{color:var(--ink2)}
-.sak .las{position:absolute;right:-6px;bottom:-6px;width:34px;height:34px;border-radius:50%;background:#4a5d78;color:#fff;display:flex;align-items:center;justify-content:center;filter:none;opacity:1;box-shadow:0 2px 0 rgba(0,0,0,.2)}
-.sak .las svg{width:20px;height:20px}
+/* det som kommer längre fram: skuggor */
+.sak-kommer{padding:4px 8px 16px;color:var(--ink2)}
+.sak-kommer b{display:block;font-size:20px;font-weight:900;margin-bottom:8px}
+.sak-kommer>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:8px}
+.sak-kommer span{height:60px;display:flex;align-items:center;justify-content:center;border-radius:16px;background:rgba(255,255,255,.7);overflow:hidden}
+.sak-kommer img{width:88%;height:auto;filter:brightness(0) opacity(.24)}
+.sak-kommer .spo img{width:auto;height:112%}

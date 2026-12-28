@@ -57,6 +57,13 @@ body:has(#vy-bat.aktiv) #pengar{position:fixed;top:max(14px,env(safe-area-inset-
 .pov-sluta{position:absolute;width:auto;top:max(16px,env(safe-area-inset-top));left:16px;z-index:7;min-height:0;padding:12px 22px;border:2px solid rgba(255,255,255,.75);border-radius:999px;background:rgba(8,38,58,.36);color:#fff;text-shadow:0 1px 4px rgba(0,20,40,.8);font-size:20px;font-weight:800;opacity:0;pointer-events:none;transition:opacity .35s}
 .pov-sluta.syns{opacity:1;pointer-events:auto}
 .pov-sluta:active{transform:translateY(4px)}
+.pov-saknas{position:absolute;z-index:6;top:max(16px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));opacity:0;pointer-events:none;transition:opacity .5s}
+.pov-saknas.syns{opacity:1}
+.pov-saknas span{display:flex;align-items:center;gap:7px;height:44px;padding:0 14px;box-sizing:border-box;border:2px solid rgba(255,255,255,.5);border-radius:999px;background:rgba(8,38,58,.36);color:#fff;text-shadow:0 1px 4px rgba(0,20,40,.8)}
+.pov-saknas b{font-size:17px;font-weight:900;white-space:nowrap}
+.pov-saknas img{width:34px;height:22px;object-fit:contain;filter:brightness(0) invert(1) opacity(.85)}
+@media (max-width:420px){.pov-saknas img:nth-of-type(3){display:none}}
+@media (max-width:350px){.pov-saknas img:nth-of-type(2){display:none}.pov-saknas span{padding:0 11px}}
 /* medan man fiskar är vyn fri (pov3d.js sätter klasserna på body): flikarna glider undan, pengarna tonas bort, och Vänta är en liten
    genomskinlig knapp. Dra upp är stor som vanligt och täcker platsen där Vänta satt. (Inget suddfilter: det kostar för mycket över 3D-vyn.) */
 .flikar{transition:transform .45s cubic-bezier(.4,0,.2,1),opacity .35s}

@@ -4,7 +4,7 @@
 // Kör: node test/batstil.js (behöver Playwright, tar ett par minuter), eller node test/batstil.js varldar för bara båtarna i de andra världarna och
 // node test/batstil.js saker för bara världarnas egna saker (batvarldar.js). Ingen riktig server används.
 const { chromium } = require('playwright'), assert = require('assert'), fs = require('fs'), path = require('path'), http = require('http');
-const rot = path.join(__dirname, '..', 'prototyp'), MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', png: 'image/png', webp: 'image/webp', webmanifest: 'application/json' };
+const rot = path.join(__dirname, '..', 'prototyp'), MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', png: 'image/png', webp: 'image/webp', woff2: 'font/woff2', webmanifest: 'application/json' };
 const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')[0].slice(1) || 'index.html'; try { d = fs.readFileSync(path.join(rot, fil)); } catch (e) { s.writeHead(404); s.end(); return; } s.writeHead(200, { 'content-type': MIME[fil.split('.').pop()] || 'application/octet-stream' }); s.end(d); });
 const spel = (o = {}) => ({ pengar: 41250, hink: [], idx: {}, kombo: {}, ljud: false, uid: 1, utr: { ager: ['bambu', 'mask', 'traeka', 'plast'], spo: 'bambu', bete: 'mask', bat: 'plast' }, ...o });
 
@@ -109,7 +109,7 @@ const spel = (o = {}) => ({ pengar: 41250, hink: [], idx: {}, kombo: {}, ljud: f
   await s.click('.bd-flikar [data-f=trofe]'); await steg(10); await s.click('.bd-rutor [data-id=pokal-hemsjon]'); await s.click('.bd-rutor [data-id=rekord]'); await steg(40); await s.click('.bd-klar');      // sjöns pokal är låst: inget händer med båten
   await tills(() => BATSTIL.min() && BATSTIL.min().kod === BATSTIL.kod, 'bilden av båten');
   const sparat = await s.evaluate(() => JSON.parse(localStorage.getItem('fiske-prototyp-v1')));
-  assert.deepStrictEqual(sparat.batstil, { farg: 'vit', monster: 'inget', flagga: 'regnbage', trofeer: ['rekord', null, null], prylar: ['burk', 'fotogen'] }); assert.strictEqual(sparat.pengar, 39550);
+  assert.deepStrictEqual(sparat.batstil, { farg: 'vit', monster: 'inget', flagga: 'regnbage', flote: 'rodvit', trofeer: ['rekord', null, null], prylar: ['burk', 'fotogen'] }); assert.strictEqual(sparat.pengar, 39550);
   assert(await s.evaluate(() => document.querySelector('.sak-bat[src^=blob]')), 'butiken visar den egna båten');
   // alla krav har en text och går att räkna, och fångster, nätter, hajar, sjöar och sagofiskar räknas
   assert.deepStrictEqual(await s.evaluate(() => Object.entries(BATSTIL.LISTOR).flatMap(([typ, l]) => l.filter(x => x.krav).map(x => [typ + '-' + x.id, BATSTIL.krav(typ, x)])).filter(([, k]) => !k.klar && (!k.text || /undefined|NaN/.test(JSON.stringify(k)) || !k.pris && !(k.nu >= 0))).map(x => x[0])), []);

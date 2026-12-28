@@ -9,7 +9,7 @@
 //   batvarldar.js det som hör till de andra världarna: varje ny värld man reser till har egna saker, som låses upp av det man gör där (Melvin 2026-12-23)
 //   batsaker-varldar.js   de sakerna i 3D
 //
-// I det sparade spelet (allt får saknas): S.batstil = { farg, monster, flagga, trofeer: [id|null x 3], prylar: [id] }
+// I det sparade spelet (allt får saknas): S.batstil = { farg, monster, flagga, flote, trofeer: [id|null x 3], prylar: [id] }
 //   S.batUpp = { 'flagga-pirat': 1 | 0 }   det man har låst upp. 0 = nytt, man har inte öppnat vyn sedan dess
 //   S.batMott = { haj: 3, mork: 1, guldhaj: 2, storgadda: 1, natt: 40, 'kust-jatte': 2 }   så många gånger man har mött hajarna (haj = alla sorter) och fångat bossarna, och
 //                                          fiskar fångade på natten, och gånger man har fångat något i varje sorts kustområde. Det finns inte någon annanstans i det sparade spelet
@@ -105,9 +105,18 @@ const PRYLAR = [
   { id: 'mas', namn: 'Fiskmås', krav: ['omrade', 'havet'] },
   { id: 'ankare', namn: 'Ankare', krav: ['vikt', 25000] },
 ];
+// Flötet på linan. Alla fungerar likadant och finns från början (Melvin 2026-12-28). Det syns bara för en själv, så det är inte med i kod()
+const FLOTEN = [
+  { id: 'rodvit', namn: 'Röd och vit', topp: '#d8312a', botten: '#f6f3ea' },
+  { id: 'gulbla', namn: 'Gul och blå', topp: '#f2b630', botten: '#1d5f9c' },
+  { id: 'gronvit', namn: 'Grön och vit', topp: '#2f9a4c', botten: '#fff2c8' },
+  { id: 'rosavit', namn: 'Rosa och vit', topp: '#e76fa6', botten: '#ffffff' },
+  { id: 'lilagul', namn: 'Lila och gul', topp: '#7a3fb0', botten: '#f3d44a' },
+  { id: 'svartvit', namn: 'Svart och vit', topp: '#14243d', botten: '#e8edf3' },
+];
 const PLATSER = 3;
 
-const LISTOR = { farg: FARGER, monster: MONSTER, flagga: FLAGGOR, trofe: TROFEER, pryl: PRYLAR };
+const LISTOR = { farg: FARGER, monster: MONSTER, flagga: FLAGGOR, flote: FLOTEN, trofe: TROFEER, pryl: PRYLAR };
 // sist kommer de andra världarnas saker (batvarldar.js). Alla finns alltid i listorna, så att en båt ser likadan ut i alla världar och för alla andra. Vilka som syns i vyn: se synlig()
 const VB = window.BATVARLDAR, VARLDAR = VB ? VB.VARLDAR : {}; if (VB) for (const typ in LISTOR) LISTOR[typ].push(...VB.lista(typ));
 if (window.SPRAK) for (const typ in LISTOR) window.SPRAK.lista(LISTOR[typ], 'namn');
@@ -116,11 +125,11 @@ const finns = (typ, id) => LISTOR[typ].some(x => x.id === id);
 const platsen = id => (PRYLAR.find(p => p.id === id) || {}).plats || id, PRYLPLATSER = new Set(PRYLAR.map(p => p.plats || p.id)).size;
 
 // ---------- stilen ----------
-const STANDARD = () => ({ farg: 'original', monster: 'inget', flagga: 'ingen', trofeer: Array(PLATSER).fill(null), prylar: [] });
+const STANDARD = () => ({ farg: 'original', monster: 'inget', flagga: 'ingen', flote: 'rodvit', trofeer: Array(PLATSER).fill(null), prylar: [] });
 // en stil som alltid går att rita, även om den sparade saknas, är trasig eller kommer från en nyare version av spelet
 function rena(s) {
   const ut = STANDARD(); if (!s || typeof s !== 'object') return ut;
-  for (const typ of ['farg', 'monster', 'flagga']) if (finns(typ, s[typ])) ut[typ] = s[typ];
+  for (const typ of ['farg', 'monster', 'flagga', 'flote']) if (finns(typ, s[typ])) ut[typ] = s[typ];
   if (Array.isArray(s.trofeer)) s.trofeer.slice(0, PLATSER).forEach((id, i) => { if (finns('trofe', id) && !ut.trofeer.includes(id)) ut.trofeer[i] = id; });
   if (Array.isArray(s.prylar)) { const sist = {}; for (const id of s.prylar) if (finns('pryl', id)) sist[platsen(id)] = id; ut.prylar = PRYLAR.map(p => p.id).filter(id => sist[platsen(id)] === id); }      // två på samma plats: den som valdes sist
   return ut;
@@ -135,6 +144,7 @@ function tolka(text) {                      // -> { ...stil, art }
   const [farg, monster, flagga, t = '', p = '', art = ''] = String(text || '').split('/');
   return { ...rena({ farg, monster, flagga, trofeer: t.split(','), prylar: p.split(',') }), art };
 }
+const flote = () => FLOTEN.find(f => f.id === (window.SPEL.S.batstil || {}).flote) || FLOTEN[0];      // spelarens flöte: { topp, botten } är färgerna (bat.js och pov3d.js)
 const malad = s => s.farg !== 'original';   // är insidan också målad, så att 3D-vyn behöver en egen bild av skrovet?
 
 // ---------- mönstren, ritade på båtens sida ----------
@@ -224,7 +234,7 @@ function sakText(sak) {
   return k[0] === 'omrade' ? TXT`Lås upp ${TXT(namn)}` : k[0] === 'sjo' ? VID.test(namn) ? TXT`Fånga alla arter vid ${TXT(namn)}` : TXT`Fånga alla arter i ${TXT(namn)}` : k[0] === 'boss' ? TXT`Fånga ${TXT(v.bossar[k[1]])}` : k[0] === 'varld' ? TXT`Fånga alla arter ${TXT(v.i)}` : `${kravtext(k)} ${TXT(v.i)}`;
 }
 
-const B = window.BATSTIL = { FARGER, MONSTER, FLAGGOR, TROFEER, PRYLAR, PLATSER, ORIGINAL_M, LISTOR, SJO, VARLDAR, PRYLPLATSER, platsen, STANDARD, rena, kod, tolka, malad, ritaSida, framsteg, kravtext, sakText, oppen: false };
+const B = window.BATSTIL = { FARGER, MONSTER, FLAGGOR, FLOTEN, flote, TROFEER, PRYLAR, PLATSER, ORIGINAL_M, LISTOR, SJO, VARLDAR, PRYLPLATSER, platsen, STANDARD, rena, kod, tolka, malad, ritaSida, framsteg, kravtext, sakText, oppen: false };
 if (!window.SPEL) return;                   // dashboarden och testerna behöver bara listorna
 
 // ---------- det man har låst upp ----------
@@ -382,8 +392,9 @@ function min() {
 }
 // ny stil från vyn. Bilden ritas direkt, medan man tittar på butiken.
 function satt(stil) {
-  const innan = egenKod; S().batstil = rena(stil); egenKod = minKod(); window.SPEL.spara();
+  const innan = egenKod, flot = flote().id; S().batstil = rena(stil); egenKod = minKod(); window.SPEL.spara();
   if (egenKod !== innan && window.Dagbok) window.Dagbok.skriv('utseende', egenKod);
+  if (flote().id !== flot && window.Dagbok) window.Dagbok.skriv('flote', flote().id);
   min(); if (!egenKod) for (const f of lyssnare) f(null);
 }
 const sedda = () => { for (const n in upp()) upp()[n] = 1; };

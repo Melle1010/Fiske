@@ -30,20 +30,31 @@ function sakKort(typ, s) {
   let knapp;
   // under en rea (live.js): röd lapp på bilden och det vanliga priset ovanför knappen. Är det dyrare är lappen grå.
   const rea = !ager && pris !== s.pris && window.LIVE.lapp(typ), lapp = rea ? `<span class="rea-lapp${rea < 0 ? ' dyr' : ''}">${andring(rea)}</span>` : '', ord = rea ? `<div class="ord-pris">${TXT('Vanligt pris')} <s>${kr(s.pris)}</s></div>` : '';
-  const last = !ager && !u.upplast(typ, s);
-  if (last) {
-    const fore = u.foregaende(typ, s);
-    return `<div class="sak last"><div class="sak-bild ${typ}">${bildFor(typ, s)}<span class="las" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="12" rx="3" fill="currentColor"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.6"/></svg></span>${lapp}</div><div class="sak-text"><h4>${esc(s.namn)}</h4><p>${TXT`Låst. Köp ${esc(fore ? fore.namn : '')} först.`}</p></div><div class="sak-knapp">${ord}<button class="knapp liten" disabled><span>${TXT`Låst · ${kr(pris)}`}</span></button></div></div>`;
-  }
   const utseende = typ === 'bat' && BS && anv ? `<button class="knapp bla liten${BS.nagotNytt() ? ' nytt' : ''}" data-utseende><span>${TXT('Ändra utseende')}</span></button>` : '';
   // det man har blir en smal rad så länge det finns något bättre att köpa, så att nästa sak får platsen
   if (anv && u.kvar(typ)) return `<div class="sak anv smal"><div class="sak-bild ${typ}">${bildFor(typ, s)}</div><h4>${esc(s.namn)}</h4><div class="anvands">${TXT('Används nu')}</div>${utseende}</div>`;
-  if (anv) knapp = `<div class="anvands">${TXT('Används nu')}</div>${utseende}`;
+  if (anv) knapp = `<p class="basta">${TXT({ spo: 'Du har det bästa spöet', bete: 'Du har det bästa betet', bat: 'Du har den bästa båten' }[typ])}</p>${utseende}`;
   else if (ager) knapp = `<button class="knapp gron liten" data-anvand="${s.id}"><span>${TXT('Använd')}</span></button>`;
   else if (pengar >= pris) knapp = `<button class="knapp guld liten" data-kop="${s.id}"><span>${TXT`Köp för ${kr(pris)}`}</span></button>`;
   else knapp = `<div class="spar"><i style="width:${(Math.max(0, pengar) / pris * 100).toFixed(1)}%"></i><b>${TXT`${Math.floor(pengar).toLocaleString(SPRAK.lokal)} av ${kr(pris)}`}</b></div>`;
-  return `<div class="sak stor${anv ? ' anv' : ''}"><div class="sak-bild ${typ}"><div>${bildFor(typ, s)}</div>${lapp}</div><div class="sak-text"><h4>${esc(s.namn)}</h4><p>${esc(s.text)}</p>${staplar(typ, s, u[typ]())}</div><div class="sak-knapp">${ord}${knapp}</div></div>`;
+  return `<div class="sak stor${anv ? ' anv' : ''}"><div class="sak-bild ${typ}"><div>${bildFor(typ, s)}</div>${lapp}</div><div class="sak-text"><h4>${esc(s.namn)}</h4><div class="sak-knapp">${ord}${knapp}</div><p>${esc(s.text)}</p>${staplar(typ, s, u[typ]())}</div></div>`;
 }
+// det som kommer efter nästa sak: bara skuggor, så att det finns något att se fram emot
+const VANTAR = { spo: n => n === 1 ? TXT('1 spö till väntar') : TXT`${n} spön till väntar`, bete: n => n === 1 ? TXT('1 bete till väntar') : TXT`${n} beten till väntar`, bat: n => n === 1 ? TXT('1 båt till väntar') : TXT`${n} båtar till väntar` };
+const skuggor = (typ, l) => l.length ? `<div class="sak-kommer"><b>${VANTAR[typ](l.length)}</b><div>${l.map(s => `<span class="${typ}">${bildFor(typ, s)}</span>`).join('')}</div></div>` : '';
+const battre = typ => U[LISTA[typ]].filter(s => window.utrustning.bättreAn(typ, s));      // i den ordning de köps
+// ---------- pricken på fliken Butik: man har råd med nästa sak, och har inte tittat i butiken sedan dess ----------
+// S.butikSett = { spo, bete, bat }: den sak man hade råd med när man var i butiken senast
+const knappen = document.querySelector('#flikar [data-v=butik]'), rad = typ => { const s = battre(typ)[0]; return s && SPEL().S.pengar >= window.utrustning.pris(s) ? s.id : ''; };
+const nya = () => { const sett = SPEL().S.butikSett || {}; return Object.keys(LISTA).filter(typ => rad(typ) && sett[typ] !== rad(typ)); };
+const iButiken = () => lista.closest('.vy').classList.contains('aktiv');
+function prick() { if (iButiken()) tittat(); else knappen.classList.toggle('prick', nya().length > 0); }
+function tittat() {
+  const l = nya(); knappen.classList.remove('prick'); if (!l.length) return;
+  SPEL().S.butikSett = { ...SPEL().S.butikSett, ...Object.fromEntries(l.map(typ => [typ, rad(typ)])) }; SPEL().spara();
+}
+// flikarnas bilder är världens egna saker (i Norden står de i index.html)
+if (window.VARLD && !window.VARLD.hemma) for (const [typ, i] of [['spo', 2], ['bete', 2], ['bat', 1]]) { const s = U[LISTA[typ]][i]; if (s) flikarna.querySelector(`[data-f=${typ}] img`).src = typ === 'bat' ? s.bild : window.VARLD.bild(`${typ === 'spo' ? 'spon' : 'beten'}/${s.id}.webp`); }
 const sidor = {}, ritat = {};      // varje flik har sin egen lista, som bara ritas om när något i den har ändrats
 for (const el of lista.children) sidor[el.dataset.f] = el;
 function rita() {
@@ -55,14 +66,15 @@ function rita() {
   sida.dataset.f = flik;
   const u = window.utrustning;
   for (const typ in sidor) {
-    // spön och båtar: bara det man använder och det som är bättre (sämre saker försvinner, inga dåliga val)
-    const synliga = U[LISTA[typ]].filter(s => !u.rangordnat(typ) || u[typ]().id === s.id || u.bättreAn(typ, s)), html = synliga.map(s => sakKort(typ, s)).join('');
+    // bara det man använder och nästa sak att köpa (sämre saker försvinner, inga dåliga val). Resten är skuggor
+    const [nasta, ...sen] = battre(typ), html = [u[typ](), nasta].filter(Boolean).map(s => sakKort(typ, s)).join('') + skuggor(typ, sen);
     if (ritat[typ] !== html) sidor[typ].innerHTML = ritat[typ] = html;
   }
   // när man är i butiken hämtas bilderna i alla tre flikarna, så att de finns när man byter
-  if (lista.closest('.vy').classList.contains('aktiv')) lista.querySelectorAll('img[loading=lazy]').forEach(i => { i.loading = 'eager'; });
+  if (iButiken()) lista.querySelectorAll('img[loading=lazy]').forEach(i => { i.loading = 'eager'; });
 }
-flikarna.onclick = e => { const b = e.target.closest('[data-f]'); if (!b || b.dataset.f === flik) return; flik = b.dataset.f; rita(); window.PARMFLIKAR.byt(sidor[flik]); };
+const visa = f => { if (f === flik) return; flik = f; rita(); window.PARMFLIKAR.byt(sidor[flik]); };
+flikarna.onclick = e => { const b = e.target.closest('[data-f]'); if (b) visa(b.dataset.f); };
 lista.onclick = e => {
   const sp = SPEL();
   const kop = e.target.closest('[data-kop]');
@@ -81,10 +93,11 @@ lista.onclick = e => {
   const anv = e.target.closest('[data-anvand]');
   if (anv) { window.utrustning.anvand(anv.dataset.anvand); rita(); }
 };
-// rita om när fliken öppnas (pengarna kan ha ändrats)
-document.getElementById('flikar').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b && b.dataset.v === 'butik') rita(); });
-window.utrustning.vidAndring(rita);              // något köptes, eller kom från dashboarden (gavor.js)
+// rita om när fliken öppnas (pengarna kan ha ändrats). Lyste pricken visas sidan med det man har råd med
+document.getElementById('flikar').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b || b.dataset.v !== 'butik') return; const l = nya(); rita(); if (l.length && !l.includes(flik)) visa(l[0]); tittat(); });
+window.utrustning.vidAndring(() => { rita(); prick(); });              // något köptes, eller kom från dashboarden (gavor.js)
 if (BS) BS.vidBild(b => { if (!b || b.egen) rita(); });      // båten har fått ett nytt utseende
-if (window.LIVE) window.LIVE.vidAndring(rita);   // en rea började eller slutade
-rita();
+if (window.LIVE) window.LIVE.vidAndring(() => { rita(); prick(); });   // en rea började eller slutade
+rita(); prick();
+window.BUTIK = { prick };
 })();

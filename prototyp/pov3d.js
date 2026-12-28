@@ -24,11 +24,19 @@ const sluta = document.createElement('button');
 sluta.className = 'knapp pov-sluta'; sluta.textContent = TXT('Sluta fiska');
 sluta.addEventListener('click', e => { e.preventDefault(); const b = B(); if (b) { b.slutaFiska(); b.avbrytVanta && b.avbrytVanta(); } });
 scen.appendChild(sluta);
+// medan man väntar på napp: skuggor av fiskarna man inte har fångat i sjön än, och hur många de är (samlingar.js)
+const saknas = document.createElement('div'); let saknasNu = false;
+saknas.className = 'pov-saknas'; scen.appendChild(saknas);
+function visaSaknas(pa) {
+  if (pa === saknasNu) return; saknasNu = pa;
+  if (pa) saknas.innerHTML = window.Samlingar ? window.Samlingar.saknas(B().bat.x, B().bat.y) : '';
+  saknas.classList.toggle('syns', pa && !!saknas.firstChild);
+}
 if (knapp) knapp.addEventListener('click', () => { if (window.GYRO) window.GYRO.fraga(); });   // första Kasta: be om lov att använda rörelsesensorn (iPhone)
 
 let R;
 try { R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: false, powerPreference: 'high-performance' }); }
-catch (e) { console.warn('3D-vyn kunde inte starta', e); cv.remove(); sluta.remove(); return; }
+catch (e) { console.warn('3D-vyn kunde inte starta', e); cv.remove(); sluta.remove(); saknas.remove(); return; }
 R.outputColorSpace = THREE.LinearSRGBColorSpace;
 R.setClearColor(0x9fc4e4);
 R.localClippingEnabled = true;                // spegelbildens material klipps vid vattenytan (se speglas)
@@ -575,10 +583,10 @@ const lina = new THREE.Line(new THREE.BufferGeometry().setAttribute('position', 
 lina.frustumCulled = false; tona(lina.material); scene.add(lina);
 
 // flötet (lite större än i verkligheten så att det syns bra)
-const flote = new THREE.Group(), FLOTLJUS = [];
+const flote = new THREE.Group(), FLOTLJUS = []; let flotFarg = null, flotMorker = 0;
 {
   const vit = new THREE.MeshLambertMaterial({ color: 0xf6f3ea }), rod = new THREE.MeshLambertMaterial({ color: 0xd8312a, emissive: 0x3a0806 });
-  FLOTLJUS.push([vit, vit.emissive.clone(), new THREE.Color(.42, .42, .36)], [rod, rod.emissive.clone(), new THREE.Color(.85, .14, .08)]);
+  FLOTLJUS.push([rod, rod.emissive.clone(), new THREE.Color(.85, .14, .08)], [vit, vit.emissive.clone(), new THREE.Color(.42, .42, .36)]);
   const kropp = new THREE.Mesh(new THREE.SphereGeometry(.07, 16, 12).scale(1, 1.4, 1), vit);
   const topp = new THREE.Mesh(new THREE.SphereGeometry(.071, 16, 8, 0, 6.29, 0, 1.6).scale(1, 1.4, 1), rod);
   topp.position.y = .002;
@@ -588,6 +596,14 @@ const flote = new THREE.Group(), FLOTLJUS = [];
   flote.children.forEach(speglad);
 }
 scene.add(flote);
+// färgerna spelaren har valt i Ändra utseende (batstil.js). På natten lyser flötet svagt i sina egna färger, ljusa färger mindre än mörka
+function fargaFlote() {
+  const f = window.BATSTIL && window.BATSTIL.flote(); if (!f || f === flotFarg) return; flotFarg = f;
+  FLOTLJUS.forEach(([m, dag, natt], i) => {
+    m.color.set(i ? f.botten : f.topp); const { r, g, b } = m.color, ljus = r * .3 + g * .59 + b * .11;
+    dag.copy(m.color).multiplyScalar(i ? 0 : .22); natt.copy(m.color).multiplyScalar(klamp(1.35 - ljus, .42, 1)); m.emissive.copy(dag).lerp(natt, flotMorker);
+  });
+}
 // ringar på vattnet
 const ringar = [];
 for (let i = 0; i < 4; i++) {
@@ -976,7 +992,7 @@ function uppdateraLjus() {
   for (const [m, bas] of tonade) m.color.setRGB(bas.r * ton[0], bas.g * ton[1], bas.b * ton[2]);
   for (const [m, bas] of SJALVLJUS) m.emissive.setRGB(bas.r * ton[0], bas.g * ton[1], bas.b * ton[2]);
   // flötet lyser svagt av sig självt i mörkret, som ett riktigt nattflöte, så att man alltid ser det
-  FLOTLJUS.forEach(([m, dag, n]) => m.emissive.copy(dag).lerp(n, mo));
+  flotMorker = mo; FLOTLJUS.forEach(([m, dag, n]) => m.emissive.copy(dag).lerp(n, mo));
 }
 function lokalt(v) { return v.clone().applyQuaternion(kamera.quaternion).add(kamera.position); }
 // kroppen är vänd mot kroken även när man tittar åt ett annat håll (gyro.js). Spöet och armen sitter fast i den, inte i blicken.
@@ -1016,9 +1032,10 @@ function laseStod(mjukt) {      // mjukt: kameran vrider sig dit (nytt kast meda
   stodMal = { x: x - Math.cos(a) * .2, y: y - Math.sin(a) * .2, a };
   if (!mjukt || !stod) stod = { ...stodMal };
   // flötet landar en bit ut (längre än i 2D-vyn så att det syns bra mot horisonten), men aldrig på land
-  let avst = 9;
-  while (avst > 3 && b.strand((x + Math.cos(a) * avst) / U, (y + Math.sin(a) * avst) / U) * U < 1.2) avst -= 1;
-  floteMal = { x: x + Math.cos(a) * avst, y: y + Math.sin(a) * avst };
+  // och lite till vänster om dit man tittar, så att det inte hamnar bakom spöet
+  let avst = 9; const dit = d => [x + Math.cos(a - .13) * d, y + Math.sin(a - .13) * d];
+  while (avst > 3 && b.strand(...dit(avst).map(v => v / U)) * U < 1.2) avst -= 1;
+  const [flx, fly] = dit(avst); floteMal = { x: flx, y: fly }; fargaFlote();
   if (skogJobb && Math.hypot(skogJobb.x - x, skogJobb.y - y) <= 60) klart(skogJobb.steg);   // på gång redan: gör klart
   skogJobb = null;
   if (!skogVid || Math.hypot(skogVid.x - x, skogVid.y - y) > 60) klart(byggSkog(x, y));
@@ -1203,7 +1220,7 @@ function uppdatera(t, dt) {
   const auto = !!window.Autofiske && window.Autofiske.pa;      // då finns knappen Sluta autofiska i stället, och flikarna är borta även mellan kasten (autofiske.js)
   const slutaTxt = lage !== 'inne' || kort || auto ? '' : fas === 'vantar' || fas === 'napp' || (fas === 'boss' && window.Boss.strid.lage !== 'slut') ? 'Sluta fiska' : fas === 'sitter' && vill ? 'Tillbaka' : '';
   if (slutaTxt && sluta.textContent !== TXT(slutaTxt)) sluta.textContent = TXT(slutaTxt);   // texten står kvar medan knappen tonas bort
-  sluta.classList.toggle('syns', !!slutaTxt);
+  sluta.classList.toggle('syns', !!slutaTxt); visaSaknas(!!slutaTxt && ['kastar', 'vantar', 'napp'].includes(fas));
   // medan man fiskar glider flikarna och pengarna undan (bat.css), så att man ser vattnet. De är tillbaka när fångstkortet kommer. Hajen kan ta pengar, så då syns de
   fritt(vill && !kort && (fas !== 'sitter' || auto), fas === 'haj');
   if (alfa <= 0 || !stod || !fotoMitt) return false;
@@ -1293,7 +1310,7 @@ function uppdatera(t, dt) {
       x += Math.sin(t * 2.3) * 1.1 + Math.sin(t * 5.1) * .25; z += Math.cos(t * 1.7) * .9; dopp = 1.6;
       if (Math.random() < dt * 18) plaska(x, 0, z, 3, 1.1 + Math.random());
     }
-    fp = V3(x, vag(x, z, t) - dopp * .09, z); fiskNu = fp;
+    fp = V3(x, vag(x, z, t) + .07 - dopp * .15, z); fiskNu = fp;      // högt i vattnet, så att båda färgerna syns
     if (fas === 'napp' && Math.random() < dt * 6 * dopp) plaska(x, 0, z, 2, .6);
   } else if (bossLage) fp = bossLage.mun;    // linan sitter i bossens mun
   if (fas !== 'kastar' && fas !== 'vantar' && fas !== 'napp' && fas !== 'drillar') sanktFlote = 0;
@@ -1361,11 +1378,11 @@ function uppdatera(t, dt) {
   const slut = fp || mun, linSyns = fas === 'upp' ? 1 - sstep(RYCK.slapp, RYCK.slapp + .12, fasT) : 1;      // linan drar upp fisken ur vattnet, men sedan flyger den utan lina (som i 2D-vyn)
   lina.visible = !!slut && nere && linSyns > 0; lina.material.opacity = .85 * linSyns;
   if (lina.visible) {
-    const slak = fas === 'drillar' || fas === 'upp' || fas === 'boss' ? .02 : fas === 'kastar' ? .1 : .5;
+    const slak = fas === 'drillar' || fas === 'upp' || fas === 'boss' ? .02 : fas === 'kastar' ? .1 : .16;
     const slack = slak * Math.min(1, topp.distanceTo(slut) / 6);
     for (let i = 0; i < 40; i++) {
       const u = i / 39;
-      tmp.lerpVectors(topp, slut, u); tmp.y -= Math.sin(u * Math.PI) * slack;
+      tmp.lerpVectors(topp, slut, u); tmp.y -= Math.sin(u * Math.PI) * slack; if (fas === 'vantar' || fas === 'napp') tmp.y = Math.max(tmp.y, .012 + .05 * u);      // den slaka linan ligger på vattnet, den går inte under det
       if (fas === 'drillar') tmp.y += Math.sin(u * Math.PI * 3 + t * 30) * .004;
       tmp.toArray(lp, i * 3);
     }
@@ -1409,7 +1426,7 @@ function slinga(n) {
   const b = B(), syns = document.getElementById('vy-bat').classList.contains('aktiv');
   if (!syns && b && b.vackSlinga) { sov = sov || b.vackSlinga(slinga); sov(); } else requestAnimationFrame(slinga);      // i de andra flikarna sover slingan (bat.js)
   const dt = Math.min(.05, (n - fore) / 1000), irad = ritadVid === fore; fore = n;      // irad: även förra bilden ritades
-  if (!b || !b.redo || !syns) { if (lage !== 'av') { alfa = 0; lage = 'av'; p = 0; cv.style.visibility = 'hidden'; POV.aktiv = POV.tacker = false; sluta.classList.remove('syns'); fritt(false); if (window.GYRO) window.GYRO.pa(false); } return; }
+  if (!b || !b.redo || !syns) { if (lage !== 'av') { alfa = 0; lage = 'av'; p = 0; cv.style.visibility = 'hidden'; POV.aktiv = POV.tacker = false; sluta.classList.remove('syns'); visaSaknas(false); fritt(false); if (window.GYRO) window.GYRO.pa(false); } return; }
   if (uppdatera(n / 1000, dt)) { if (!b.bakomKort(n, ritadVid)) { ritadVid = n; if (film && film.igang) film.matt(n, irad); rita(); } }      // mäts före ritningen: sänks skärpan töms bilden, och ritas den inte efteråt blinkar det till
   else if (lage === 'av') forbered(b);
 }

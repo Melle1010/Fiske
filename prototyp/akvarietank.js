@@ -6,6 +6,7 @@
 //                                              tankens hörn i duken, { B, H } dukens storlek, k = hur långt den har kommit (0 till 1), forh = tankens form från början, fisk = så mycket större fiskarna är
 //   T.fiskar([{ f, langd }])                   vilka fiskar som simmar (f = fisken i det sparade spelet). De som redan finns simmar vidare
 //   T.rita(t, dt)                              en bild. t och dt i sekunder
+//   T.mata(x)                                  strör mat på ytan ovanför x (css-punkter). Den sjunker, och fiskarna simmar dit och äter
 //   T.var(uid) -> { x, y, b, h } eller null    var fisken syns, i css-punkter      T.traff(x, y) -> f eller null
 // Rummet: x åt höger, y neråt (0 = tankens överkant), z = 0 vid glaset och -djupet längst bak, allt i css-punkter. Rutan vid glaset är lika stor som canvasen,
 // och kameran står C punkter framför den, så det som är längre bak blir mindre. Kameran rör sig lite i sidled, och i höjdled när man rullar (T.blick).
@@ -140,6 +141,9 @@ void main(){ float x = vP.x / uRum.x, y = vP.y / uRum.y, d = clamp(-vP.z / uRum.
   f = dis(f, vP, .26); gl_FragColor = vec4(f * c.a, c.a) * uSyn; }`],
   // mjuka fläckar: skuggor på sanden och skenet runt fina fiskar. aF = färgen
   flack: [`attribute vec3 aP; attribute vec2 aU; attribute vec4 aF; varying vec2 vU; varying vec4 vF; void main(){ vU = aU; vF = aF; gl_Position = plats(aP); }`, `varying vec2 vU; varying vec4 vF; void main(){ float r = length(vU), a = pow(max(0., 1. - r), 1.6); gl_FragColor = vF * a; }`],
+  // maten: små flagor. aF = färgen och storleken, aS = hur den är vriden
+  mat: [`attribute vec3 aP; attribute vec4 aF; attribute vec2 aS; uniform float uDpr; varying vec3 vF, vP; varying vec2 vS; void main(){ vF = aF.rgb; vS = aS; vP = aP; gl_Position = plats(aP); gl_PointSize = aF.w * uDpr / gl_Position.w; }`,
+    `varying vec3 vF, vP; varying vec2 vS; void main(){ vec2 q = gl_PointCoord * 2. - 1.; float c = cos(vS.x), s = sin(vS.x); q = mat2(c, s, -s, c) * q; q.y *= 1.35 + .5 * sin(vS.x * .7); float v = atan(q.y, q.x), r = length(q) + .10 * sin(v * 3. + vS.x) + .05 * sin(v * 7.), a = smoothstep(.86, .70, r) * vS.y; if (a < .01) discard; gl_FragColor = vec4(dis(vF * (.86 + .30 * (gl_PointCoord.x < .5 ? 1. - gl_PointCoord.y : .6)), vP, .35), 1.) * a; }`],
   // bubblorna. aB = kolumnens plats, aD = [fas, fart, storlek, hur mycket den vinglar]
   bubbla: [`attribute vec3 aB; attribute vec4 aD; uniform float uYta, uDpr; varying float vA; void main(){ float t = fract(aD.x + uTid * aD.y), y = mix(aB.y, uYta + 3., t); vec3 p = vec3(aB.x + sin(t * 17. + aD.x * 40.) * aD.w * (.3 + t), y, aB.z + cos(t * 13. + aD.x * 20.) * aD.w * .6); gl_Position = plats(p); gl_PointSize = aD.z * (.65 + .55 * t) * uDpr / gl_Position.w; vA = smoothstep(0., .05, t) * smoothstep(1., .97, t); }`,
     `varying float vA; void main(){ vec2 q = gl_PointCoord * 2. - 1.; float r = length(q); if (r > 1.) discard; float kant = smoothstep(.55, .92, r) * smoothstep(1., .9, r), g = smoothstep(.34, .0, length(q - vec2(-.34, -.38))), n = smoothstep(.5, .1, length(q - vec2(.25, .42))) * .35; float a = (kant * .62 + g * .95 + n + .07) * vA; gl_FragColor = vec4(vec3(.90, .99, 1.) * a, a); }`],
@@ -153,7 +157,7 @@ function starta(cv) {
   function skugga(typ, kod) { const s = gl.createShader(typ); gl.shaderSource(s, GEM + '\n' + kod); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(s)); return s; }
   function bygg() {
     skarp = gl.getExtension('EXT_texture_filter_anisotropic'); P = {}; for (const n in PROG) { const p = gl.createProgram(); gl.attachShader(p, skugga(gl.VERTEX_SHADER, PROG[n][0])); gl.attachShader(p, skugga(gl.FRAGMENT_SHADER, PROG[n][1])); gl.linkProgram(p); const a = {}, u = {}; for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_ATTRIBUTES); i++) { const q = gl.getActiveAttrib(p, i).name; a[q] = gl.getAttribLocation(p, q); } for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const q = gl.getActiveUniform(p, i).name; u[q] = gl.getUniformLocation(p, q); } P[n] = { p, a, u }; }
-    for (const n of ['yta', 'sak', 'fisk', 'flack', 'bubbla', 'index']) buf[n] = gl.createBuffer();
+    for (const n of ['yta', 'sak', 'fisk', 'flack', 'bubbla', 'mat', 'index']) buf[n] = gl.createBuffer();
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
     const id = []; for (let i = 0; i < NU; i++) for (let k = 0; k < NV; k++) { const a = i * (NV + 1) + k, b = a + NV + 1; id.push(a, b, a + 1, a + 1, b, b + 1); } gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buf.index); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(id), gl.STATIC_DRAW);
   }
@@ -192,7 +196,7 @@ function starta(cv) {
     y.push(...ruta([0, SANDY, 0], [0, H, 0], [W, SANDY, 0], [W, H, 0]));                                         // 5 gruset
     y.push(...ruta([0, YTA, 0], [0, H, 0], [W, YTA, 0], [W, H, 0]));                                             // 6 strålarna
     gl.bindBuffer(gl.ARRAY_BUFFER, buf.yta); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(y), gl.STATIC_DRAW);
-    // bubblorna: en jämn ström från filtret, och några ur kistan
+    // bubblorna: en jämn strom från filtret, och några ur kistan
     const bub = [], kista = saker.find(q => q.n === 'kista'), strom = (x, y, z, n, stor, vid, lugn) => { fro = lugn ? 7 : 3; for (let i = 0; i < n; i++) bub.push(x + (r() - .5) * vid, y, z + (r() - .5) * vid, r(), (lugn ? .13 : .17) + r() * .07, stor * (.5 + r() * .8) * Math.min(1, n - i), 2 + r() * 5); };
     strom(filt.X - filt.B * .9, golv(filt.z) - 4, filt.z + 14, 26 * klamp(H / 430, .6, 1.2), U * .017, 16); if (kista) strom(kista.X, golv(kista.z) - kista.H * .5, kista.z, 7, U * .02, kista.B * .4, true);
     bubN = bub.length / 7; gl.bindBuffer(gl.ARRAY_BUFFER, buf.bubbla); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(bub), gl.STATIC_DRAW);
@@ -218,17 +222,48 @@ function starta(cv) {
     }
     [q.mx, q.my, q.mz] = bast; q.vila = Math.random() < .28 ? 1 + Math.random() * 2.5 : 0; q.kvar = 14;
   }
+  // ---------- maten: bara för skojs skull, ingen fisk är hungrig eller mår dåligt utan den ----------
+  const mat = [], MATFARG = [[.86, .36, .12], [.93, .55, .18], [.72, .20, .10], [.80, .62, .26]];      // flagorna i vattnet: { x, y, z, ... tar = fisken som är på väg till den }
+  function stro(px) {
+    for (let i = 0; i < 16 && mat.length < 64; i++) {
+      const z = -D * (.22 + .34 * Math.random()), w = (C - z) / C, x = kam.x + (px - kam.x) * w + (Math.random() + Math.random() - 1) * Math.min(80, W * .16);
+      mat.push({ x: klamp(x, 14, W - 14), y: YTA + 2, z, flyter: .15 + Math.random() * 1.1, fart: 17 + Math.random() * 17, fas: Math.random() * 6.3, r: (6.5 + Math.random() * 4.5) * FS, farg: MATFARG[i % 4], syn: 0, ligger: 0 });
+    }
+  }
+  function sjunk(dt) {
+    for (let i = mat.length; i--;) {
+      const m = mat[i]; m.fas += dt * 1.6; m.flyter -= dt; const botten = golv(m.z) - 3;
+      if (m.y < botten) { m.syn = Math.min(1, m.syn + dt * 6); if (m.flyter < 0) { m.y = Math.min(botten, m.y + m.fart * dt); m.x = klamp(m.x + Math.sin(m.fas * 1.7) * 9 * dt, 8, W - 8); } }
+      else if ((m.ligger += dt) > 5) m.syn -= dt * .8;      // det ingen hann med löses upp på botten
+      if (m.syn < 0) mat.splice(i, 1);
+    }
+  }
+  // flagan fisken är på väg till: den närmaste som ingen annan tar, och hellre en framför nosen än en bakom
+  function byte(q) {
+    if (q.bit && mat.includes(q.bit)) return q.bit; let bast = null, b = 1e9; const at = Math.cos(q.v) < 0 ? -1 : 1;
+    for (const m of mat) { if (m.ligger > 3.5) continue; const fram = (m.x - q.x) * at, n = Math.hypot(m.x - q.x - at * q.L * .45, (m.y - q.y) * 1.2, (m.z - q.z) * .5) + (fram < q.L * .3 ? q.L * .8 : 0) + (akt.some(o => o !== q && o.bit === m) ? 160 : 0); if (n < b) { b = n; bast = m; } }
+    return q.bit = bast;
+  }
+  // -> true medan fisken jagar en flaga. Den simmar fort dit, bromsar in framför den och snappar åt sig den med munnen
+  function jaga(q, g, dt) {
+    const m = mat.length ? byte(q) : null; if (!m) { if (q.jagar) { q.jagar = false; q.bit = null; nyttMal(q); } return false; }
+    q.jagar = true; q.vila = 0; q.kvar = 14; const c = Math.cos(q.v), mun = q.x + c * q.L * .45, dx = m.x - mun, dy = klamp(m.y, g.y0, Math.max(g.y0, g.y1)) - q.y;
+    q.mz = klamp(m.z, g.z0, g.z1); q.mx = Math.abs(m.x - q.x) < q.L * .32 ? q.x + (c < 0 ? -1 : 1) * 40 : m.x; q.my = q.y + dy;
+    q.jfart = Math.abs(dx) < 30 || dx * c < 0 ? .7 : Math.abs(dx) < 90 ? 1.7 : 3.2; q.jhojd = klamp(dy * 2.2, -62, 62);
+    if (Math.abs(dx) < 11 + q.L * .06 && Math.abs(m.y - q.y) < 12 + q.h * .4 && Math.abs(m.z - q.z) < D * .3) { mat.splice(mat.indexOf(m), 1); q.bit = null; q.slag = 1.3; }
+    return true;
+  }
   function simma(q, dt) {
-    const g = grans(q); q.vila = Math.max(0, q.vila - dt); q.kvar -= dt;
-    let dx = q.mx - q.x; if (Math.abs(dx) < 14 || q.kvar < 0) { nyttMal(q); dx = q.mx - q.x; }
+    const g = grans(q), jagar = jaga(q, g, dt); q.vila = Math.max(0, q.vila - dt); q.kvar -= dt;
+    let dx = q.mx - q.x; if (!jagar && (Math.abs(dx) < 14 || q.kvar < 0)) { nyttMal(q); dx = q.mx - q.x; }
     const at = dx > 0 ? 1 : -1, dz = klamp((q.mz - q.z) / 90, -.42, .42), mal = q.vila ? Math.round(q.v / Math.PI) * Math.PI + .1 * Math.sin(q.fas * .13) : at > 0 ? dz : Math.PI - dz;      // 0 = åt höger, pi = åt vänster, pi/2 = mot glaset
     if (Math.abs(Math.cos(q.v) - at) > 1.2 && !q.vander && !q.vila) q.vander = q.z > -D * .45 ? -1 : 1;      // vänder bort från glaset om den är nära det, annars mot det
     let d = mal - q.v; d = Math.atan2(Math.sin(d), Math.cos(d)); if (q.vander) { if (Math.abs(d) < .5) q.vander = 0; else if (q.vander * (Math.cos(q.v) >= 0 ? 1 : -1) * d < 0 && Math.abs(d) > 2) d += d < 0 ? 2 * Math.PI : -2 * Math.PI; }
     const lat = klamp(120 / q.L, .55, 1.25); q.vf += (klamp(d * 2.6, -2.5, 2.5) * lat - q.vf) * Math.min(1, dt * 5); q.v += q.vf * dt;
-    const vf = Math.abs(q.vf), onskad = q.vila ? 2.5 : q.fart * FS * (vf > .8 ? .55 : 1); q.nu += (onskad - q.nu) * Math.min(1, dt * 1.6);
+    const vf = Math.abs(q.vf), onskad = q.vila ? 2.5 : q.fart * FS * (vf > .8 ? .55 : 1) * (jagar ? q.jfart : 1); q.nu += (onskad - q.nu) * Math.min(1, dt * 1.6);
     let und = 0; for (const o of akt) { if (o === q || !o.form) continue; const bx = (q.L + o.L) * .5, by = (q.h + o.h) * .5, ax = Math.abs(q.x - o.x), y = q.y - o.y; if (ax < bx && Math.abs(y) < by) und += (y > 0 || (!y && q.f.uid > o.f.uid) ? 1 : -1) * (1 - Math.abs(y) / by) * Math.min(1, (1 - ax / bx) * 2) * o.L / (q.L + o.L); }
     q.und += (klamp(und * 95, -20, 20) - q.und) * Math.min(1, dt * 2.5);      // två som möts glider undan i höjdled, så att de inte ligger på varandra
-    q.x = klamp(q.x + Math.cos(q.v) * q.nu * dt, Math.min(g.x0, W / 2), Math.max(g.x1, W / 2)); const vy = klamp((q.my - q.y) * .4, -15, 15) * (q.vila ? .3 : 1) + q.und; q.y = klamp(q.y + vy * dt, g.y0, Math.max(g.y0, g.y1)); q.z = klamp(q.z + (klamp((q.mz - q.z) * .3, -14, 14) + Math.sin(q.v) * q.nu * .3) * dt, g.z0, g.z1);
+    q.x = klamp(q.x + Math.cos(q.v) * q.nu * dt, Math.min(g.x0, W / 2), Math.max(g.x1, W / 2)); const vy = (jagar ? q.jhojd : klamp((q.my - q.y) * .4, -15, 15) * (q.vila ? .3 : 1)) + q.und; q.y = klamp(q.y + vy * dt, g.y0, Math.max(g.y0, g.y1)); q.z = klamp(q.z + (klamp((q.mz - q.z) * .3, -14, 14) + Math.sin(q.v) * q.nu * .3) * dt, g.z0, g.z1);
     q.lut += (klamp(vy / Math.max(16, q.nu) * .55, -.22, .22) - q.lut) * Math.min(1, dt * 2); q.slag += (klamp(.30 + q.nu / FS / 34 + vf * .42, .3, 1.35) - q.slag) * Math.min(1, dt * 3); q.fas += dt * (3.6 + q.slag * 5.2) * lat;
   }
   // Ryggraden: från huvudet och bakåt vrids varje bit lite mer än den förra. Stjärten slår i en våg, och släpar efter när fisken vänder.
@@ -261,7 +296,7 @@ function starta(cv) {
   const bind = (n, t, u) => { gl.activeTexture(gl.TEXTURE0 + n); gl.bindTexture(gl.TEXTURE_2D, t); if (u) gl.uniform1i(u, n); };
   let tid = 0;
   function rita(t, dt) {
-    tid = t % 3600; for (const q of akt) if (q.form) { simma(q, dt); q.syn = Math.min(1, q.syn + dt * 2.5); }
+    tid = t % 3600; if (mat.length) sjunk(dt); for (const q of akt) if (q.form) { simma(q, dt); q.syn = Math.min(1, q.syn + dt * 2.5); }
     if (!redo || dod) return false;
     kam.x = W * (.5 + .20 * Math.sin(t * .21)); kam.y += (H * .40 + kam.rull - kam.y) * Math.min(1, dt * 8 || 1);
     if (ram) { const x = Math.round(ram.x * dpr), y = Math.round((ram.H - ram.y - H) * dpr); gl.viewport(x, y, Math.round((ram.x + W) * dpr) - x, Math.round((ram.H - ram.y) * dpr) - y); } else gl.viewport(0, 0, cv.width, cv.height); gl.depthMask(true); gl.clearColor(.1, .4, .55, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
@@ -279,19 +314,23 @@ function starta(cv) {
     const F = akt.filter(q => q.tex).sort((a, b) => a.z - b.z); F.forEach((q, i) => kropp(q, i * VPF)); if (F.length) { gl.bindBuffer(gl.ARRAY_BUFFER, buf.fisk); gl.bufferData(gl.ARRAY_BUFFER, hor.subarray(0, F.length * VPF * 8), gl.DYNAMIC_DRAW); }
     let si = 0, bub = false; const sakerTill = z => { const a = si; while (si < saker.length && saker[si].z <= z) si++; if (si > a) { borjaSak(0); gl.drawArrays(gl.TRIANGLES, saker[a].start, saker[si - 1].start + saker[si - 1].antal - saker[a].start); } };
     const bubblor = () => { bub = true; satta(P.bubbla, buf.bubbla, [['aB', 3], ['aD', 4]]); gl.uniform1f(P.bubbla.u.uYta, YTA); gl.uniform1f(P.bubbla.u.uDpr, dpr); gl.drawArrays(gl.POINTS, 0, bubN); };
+    let matad = !mat.length; const flagor = () => {
+      matad = true; const l = []; for (const m of mat) l.push(m.x, m.y, m.z, ...m.farg, m.r, m.fas, klamp(m.syn, 0, 1));
+      satta(P.mat, buf.mat, [['aP', 3], ['aF', 4], ['aS', 2]]); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(l), gl.DYNAMIC_DRAW); gl.uniform1f(P.mat.u.uDpr, dpr); gl.drawArrays(gl.POINTS, 0, mat.length);
+    };
     F.forEach((q, i) => {
-      if (!bub && q.z > -D * .6) { sakerTill(-D * .6); bubblor(); } sakerTill(q.z); if (q.bild.sken) { borjaFlack(); gl.drawArrays(gl.TRIANGLES, q.fl, 6); }
+      if (!bub && q.z > -D * .6) { sakerTill(-D * .6); bubblor(); } sakerTill(q.z); if (!matad && q.z > -D * .3) flagor(); if (q.bild.sken) { borjaFlack(); gl.drawArrays(gl.TRIANGLES, q.fl, 6); }
       satta(P.fisk, buf.fisk, [['aP', 3], ['aN', 3], ['aU', 2]]); const p = P.fisk; gl.uniform2f(p.u.uZ, .9 - i * .09, q.z); bind(0, q.tex, p.u.uBild); bind(2, tex.kaustik, p.u.uKau); gl.uniform1f(p.u.uGlans, q.bild.glans); gl.uniform1f(p.u.uFas, q.egen); gl.uniform1f(p.u.uSyn, q.syn);
       gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(false); gl.drawArrays(gl.TRIANGLE_STRIP, i * VPF + (NU + 1) * (NV + 1), (NF + 1) * 2);      // fenorna, en skiva mitt i kroppen
       gl.depthMask(true); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buf.index); let o = 0; for (const [n, a] of [['aP', 3], ['aN', 3], ['aU', 2]]) { gl.vertexAttribPointer(p.a[n], a, gl.FLOAT, false, 32, i * VPF * 32 + o); o += a * 4; } gl.drawElements(gl.TRIANGLES, NU * NV * 6, gl.UNSIGNED_SHORT, 0); gl.disable(gl.DEPTH_TEST); gl.depthMask(false);
     });
-    if (!bub) { sakerTill(-D * .6); bubblor(); } sakerTill(1);
+    if (!bub) { sakerTill(-D * .6); bubblor(); } if (!matad) flagor(); sakerTill(1);
     borjaYta(YTA); gl.blendFunc(gl.ONE, gl.ONE); yta(6, 7); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); yta(4, 5); gl.uniform1f(P.yta.u.uYta, SANDY); yta(5, 6); return true;
   }
   const syns = q => { const w = (C - q.z) / C; return { x: kam.x + (q.x - kam.x) / w, y: kam.y + (q.y - kam.y) / w, b: q.L / w * (.3 + .7 * Math.abs(Math.cos(q.v))), h: q.h / w }; };
-  return { matt, fiskar: satt, rita, blick: px => { kam.rull = klamp(px, -H * .5, H * .9); }, var: uid => { const q = akt.find(a => a.f.uid === uid); return q ? syns(q) : null; },
+  return { matt, fiskar: satt, rita, mata: stro, blick: px => { kam.rull = klamp(px, -H * .5, H * .9); }, var: uid => { const q = akt.find(a => a.f.uid === uid); return q ? syns(q) : null; },
     traff(x, y) { let b = null, n = 1; for (const q of akt) { if (!q.form) continue; const s = syns(q), d = Math.hypot((x - s.x) / (s.b / 2 + 14), (y - s.y) / (s.h / 2 + 16)) - (q.z / D + 1) * .2;      // ligger två över varandra gäller den som är närmast glaset
-      if (d < n) { n = d; b = q.f; } } return b; }, get redo() { return redo && akt.every(q => q.tex); }, prov: { akt, kam, gl, hoppa(s) { for (; s > 0; s -= .04) for (const q of akt) if (q.form) { simma(q, .04); q.syn = Math.min(1, q.syn + .1); } } } };      // prov: för filmning och test, hoppa = låt fiskarna simma s sekunder utan att rita
+      if (d < n) { n = d; b = q.f; } } return b; }, get redo() { return redo && akt.every(q => q.tex); }, prov: { akt, kam, gl, hoppa(s) { for (; s > 0; s -= .04) for (const q of akt) if (q.form) { simma(q, .04); q.syn = Math.min(1, q.syn + .1); } }, mat } };      // prov: för filmning och test, hoppa = låt fiskarna simma s sekunder utan att rita
 }
 
 // ---------- utan WebGL: samma saker som platta bilder ----------
@@ -299,7 +338,7 @@ function enkel(cv) {
   const x = cv.getContext('2d'); if (!x) return null; let W = 360, H = 430, dpr = 1, ark = null; const akt = []; ladda('img/tank/saker.webp').then(i => { ark = i; });
   const mal = q => { q.mx = q.L / 2 + Math.random() * Math.max(1, W - q.L); q.my = H * (.15 + .55 * Math.random()); };
   let ram = null;
-  return { matt(b, h, d, r = null) { for (const q of akt) { q.x *= b / W; q.y *= h / H; q.mx *= b / W; q.my *= h / H; } const nya = b !== W && !r && !ram; ram = r; W = b; H = h; dpr = Math.min(2, d); const B = Math.round((r ? r.B : b) * dpr), Ho = Math.round((r ? r.H : h) * dpr); if (cv.width !== B || cv.height !== Ho) { cv.width = B; cv.height = Ho; } if (nya) akt.forEach(mal); }, blick() {}, get redo() { return !!ark; }, prov: { akt },
+  return { matt(b, h, d, r = null) { for (const q of akt) { q.x *= b / W; q.y *= h / H; q.mx *= b / W; q.my *= h / H; } const nya = b !== W && !r && !ram; ram = r; W = b; H = h; dpr = Math.min(2, d); const B = Math.round((r ? r.B : b) * dpr), Ho = Math.round((r ? r.H : h) * dpr); if (cv.width !== B || cv.height !== Ho) { cv.width = B; cv.height = Ho; } if (nya) akt.forEach(mal); }, blick() {}, mata() {}, get redo() { return !!ark; }, prov: { akt },
     fiskar(l) { const g = new Map(akt.map(q => [q.f.uid, q])); akt.length = 0; for (const { f, langd: L } of l) { let q = g.get(f.uid); if (q) { q.L = L; if (q.duk) q.h = L * q.duk.height / q.duk.width; } else { q = { f, L, h: L * .4, x: W * Math.random(), y: H * .4, dir: 1, fas: Math.random() * 6 }; mal(q); malaFisk(f).then(b => { if (b) { q.duk = b.duk; q.h = q.L * b.duk.height / b.duk.width; } }); } akt.push(q); } },
     rita(t, dt) {
       x.setTransform(dpr, 0, 0, dpr, ram ? ram.x * dpr : 0, ram ? ram.y * dpr : 0); const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#6fc4d8'); g.addColorStop(.45, '#1678a3'); g.addColorStop(1, '#0a4262'); x.fillStyle = g; x.fillRect(0, 0, W, H); x.fillStyle = '#cdb88f'; x.fillRect(0, H * .9, W, H * .1);

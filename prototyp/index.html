@@ -4,6 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Fiske</title>
+<!-- så ser en länk till spelet ut när man skickar den till någon -->
+<meta name="description" content="Åk båt, fiska och samla över 1 000 arter i sex världar.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Fiske">
+<meta property="og:title" content="Fiske">
+<meta property="og:description" content="Åk båt, fiska och samla över 1 000 arter i sex världar.">
+<meta property="og:url" content="https://melle1010.github.io/Fiske/">
+<meta property="og:image" content="https://melle1010.github.io/Fiske/ikon/delning.jpg">
+<meta property="og:image:width" content="1024">
+<meta property="og:image:height" content="500">
+<meta property="og:image:alt" content="En abborre hoppar ur vattnet bredvid ordet Fiske">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#e3ecf5">
 <link rel="icon" type="image/png" href="ikon/favicon.png">
@@ -13,9 +25,8 @@
 <meta name="apple-mobile-web-app-title" content="Fiske">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="claude:search" content="En första prototyp av ett 2D-fiskespel för mobil och iPad. Man åker båt på en stor karta och trycker på Kasta för att fånga en av 124 svenska fiskarter, får sällsynta varianter med animationer, sparar fisken i hinken eller säljer den, och fyller ett detaljerat fiskeindex. Ljusblå bakgrund, vita rundade kort och stora tydliga knappar.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<link rel="preload" as="font" type="font/woff2" href="typsnitt/nunito-latin.woff2" crossorigin>
+<link rel="stylesheet" href="typsnitt/nunito.css">
 <link rel="modulepreload" href="tre.js">
 <link rel="preload" as="image" href="img/karta.png">
 <link rel="stylesheet" href="style.css">
@@ -60,7 +71,7 @@
 </script>
 <div id="app">
   <header class="top">
-    <h1>Fiske</h1>
+    <h1 id="sidan">Fiske</h1>
     <div class="top-r">
       <div class="pengar" id="pengar" aria-live="polite"><span id="pengarTal">0</span> kr</div>
     </div>
@@ -87,10 +98,6 @@
         <button data-f="bat" role="tab" aria-selected="false" aria-controls="butikSida"><img src="img/flik/bat.webp" alt=""><span>Båtar</span></button>
       </div>
       <div id="butikSida" data-f="spo" role="tabpanel">
-      <div class="kort butik-topp">
-        <svg aria-hidden="true" class="butik-mon v" viewBox="0 0 140 90" preserveAspectRatio="xMinYMin meet"><g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M-6 -6 C24 14 6 28 34 34" stroke-dasharray="2 8"/><g transform="translate(40 60) rotate(10)"><circle cx="0" cy="-26" r="3.5"/><path d="M0 -22 V6 A7 7 0 0 1 -14 6 V0"/><path d="M-14 0 L-9 5"/></g><circle cx="78" cy="22" r="9"/><circle cx="78" cy="22" r="4.5"/><circle cx="96" cy="58" r="6"/></g><path d="M118 34 c-7 -8 -22 -8 -27 0 c5 8 20 8 27 0z M93 34 l-10 -7 v14z" fill="currentColor"/></svg><svg aria-hidden="true" class="butik-mon h" viewBox="0 0 140 90" preserveAspectRatio="xMaxYMin meet"><g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M146 -6 C116 14 134 28 106 34" stroke-dasharray="2 8"/><g transform="translate(108 66) rotate(-18)"><circle cx="0" cy="-26" r="3.5"/><path d="M0 -22 V6 A7 7 0 0 1 -14 6 V0"/><path d="M-14 0 L-9 5"/></g><circle cx="78" cy="40" r="7"/><circle cx="78" cy="40" r="3.5"/><circle cx="50" cy="62" r="5"/></g><path d="M22 30 c7 -8 22 -8 27 0 c-5 8 -20 8 -27 0z M47 30 l10 -7 v14z" fill="currentColor"/></svg>
-        <h2>Butik</h2>
-      </div>
       <div id="butikLista" class="flikbyte"><div data-f="spo"></div><div data-f="bete" hidden></div><div data-f="bat" hidden></div></div>
       </div>
     </section>
@@ -99,7 +106,7 @@
     <section id="vy-hinken" class="vy">
       <div class="kort hink-topp">
         <div>
-          <h2>Hinken</h2>
+          <h2 class="sidnamn">Hinken</h2>
           <p class="sub" id="hinkInfo">Tom</p>
         </div>
         <div class="hink-knappar">
@@ -125,8 +132,8 @@
         <div class="akv-rad">
           <button class="knapp gron akv-hamta" id="akvHamta" disabled><span>Samlar pengar …</span></button>
           <div class="akv-skylt">
-            <h2>Akvarium</h2>
-            <p class="sub" id="akvInfo">0 av 8 platser</p>
+            <h2 id="akvInfo">0 av 8 platser</h2>
+            <p class="sub" id="akvGer"></p>
           </div>
         </div>
         <div id="akvLista" class="hink-lista"></div>
@@ -142,7 +149,7 @@
       <div id="idxSida" data-f="fiskar" role="tabpanel">
       <div class="kort idx-kort flikbyte">
       <div class="index-topp" id="idxToppFiskar">
-        <h2 id="idxNamn">Fiskeindex</h2>
+        <h2 id="idxNamn" class="sidnamn">Fiskeindex</h2>
         <div class="prog-rad"><span id="idxTal">0 av 124 arter</span><span id="idxPct">0 %</span></div>
         <div class="prog"><i id="idxBar"></i></div>
         <div class="idx-knappar">

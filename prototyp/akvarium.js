@@ -16,7 +16,7 @@ const lista = () => { const S = SPEL().S; return S.akv || (S.akv = []); };
 const perMin = f => f.pris * RANTA;
 const dagbok = (sort, ...data) => { if (window.Dagbok) window.Dagbok.skriv(sort, ...data); }, rad = f => window.Dagbok && window.Dagbok.fisk(f);      // det som händer skrivs ner (dagbok.js)
 const totalPerMin = () => lista().reduce((a, f) => a + perMin(f), 0);
-const krMin = v => (v < 10 ? v.toLocaleString(SPRAK.lokal, { maximumFractionDigits: v < 1 ? 2 : 1 }) : Math.round(v).toLocaleString(SPRAK.lokal)) + ' kr';
+const krTim = v => (v * 60 < 10 ? (v * 60).toLocaleString(SPRAK.lokal, { maximumFractionDigits: 1 }) : Math.round(v * 60).toLocaleString(SPRAK.lokal)) + '\u00a0kr';      // v = kr per minut
 
 // ---------- flytta fiskar ----------
 function tillAkvariet(uid, knapp) {
@@ -45,7 +45,7 @@ function ta(uid, mork) {
   const f = mork ? dyrast() : tagbara().find(x => x.uid === uid) || slumpad(); if (!f) return null;   // har fisken hunnit flyttas till hinken, eller blivit den dyraste, tar hajen en annan
   raknaTid();
   SPEL().S.akv = lista().filter(x => x !== f); SPEL().spara();
-  rita();
+  rita(); SPEL().ritaHink();
   return f;
 }
 document.getElementById('hinkLista').addEventListener('click', e => {
@@ -56,16 +56,17 @@ vy.addEventListener('click', e => {
 });
 
 // ---------- rita listan ----------
+SPEL().matNamnen($('#akvLista'), '.post');
 let ritade = -1;   // så många fiskar fanns när listan ritades
 function rita() {
-  const { esc, vikt, kr, fiskbild, fiskNamn, chips, postKlass, kortRam } = SPEL(), L = lista(), n = L.length;
-  $('#akvInfo').textContent = TXT`${n} av ${PLATSER} platser · ${krMin(totalPerMin())} per minut`;
+  const { vikt, kr, fiskbild, namnrad, chips, postKlass, kortRam } = SPEL(), L = lista(), n = L.length;
+  $('#akvInfo').textContent = TXT`${n} av ${PLATSER} platser`; $('#akvGer').textContent = TXT`${krTim(totalPerMin())} i timmen`;
   $('#akvLista').innerHTML = n ? [...L].sort((a, b) => b.pris - a.pris).map(f => kortRam(f, `<div class="post ${postKlass(f)}">
       ${fiskbild(f, { mini: true })}
-      <h3>${esc(fiskNamn(f))}</h3>
+      ${namnrad(f)}
       <div class="chips">${chips(f)}</div>
       <div class="rad"><span>${vikt(f.kg)}</span><strong>${kr(f.pris)}</strong></div>
-      <div class="akv-ger">${TXT`Ger ${krMin(perMin(f))} per minut`}</div>
+      <div class="akv-ger">${TXT`Ger ${krTim(perMin(f))} i timmen`}</div>
       <button class="knapp vit-bla liten" data-hink="${f.uid}"><span>${TXT('Till hinken')}</span></button>
     </div>`)).join('') : `<div class="tom"><b>${TXT('Akvariet är tomt')}</b>${TXT('Gå till Hinken och tryck på')}<br>${TXT('"Till akvariet" på en fisk du vill spara.')}</div>`;
   ritade = n; byggSim();
@@ -124,9 +125,11 @@ function bild(t, dt) {
   T.rita(t, dt);
   if (visad) { const p = T.var(visad.uid); if (p) visad.el.style.transform = `translate(${Math.max(visad.b / 2 + 6, Math.min(tank.clientWidth - visad.b / 2 - 6, p.x))}px,${Math.max(44, p.y - p.h / 2 - 6)}px)`; }
 }
-// tryck på en fisk: namnet visas en stund och följer med den
+// tryck på en fisk: namnet visas en stund och följer med den. Tryck i vattnet: man strör mat, och fiskarna simmar dit och äter
+let matad = 0;
 tank.addEventListener('click', e => {
-  if (!T || e.target.closest('.knapp')) return; const r = tank.getBoundingClientRect(), f = T.traff(e.clientX - r.left - tank.clientLeft, e.clientY - r.top - tank.clientTop); if (!f) return;
+  if (!T || e.target.closest('.knapp')) return; const r = tank.getBoundingClientRect(), f = T.traff(e.clientX - r.left - tank.clientLeft, e.clientY - r.top - tank.clientTop);
+  if (!f) { T.mata(e.clientX - r.left - tank.clientLeft); SPEL().LJ.plask(.1); if (Date.now() - matad > 60e3) { matad = Date.now(); dagbok('mata'); } return; }
   if (visad) visad.el.remove(); const el = document.createElement('div'), v = visad = { uid: f.uid, el, b: 0 }; el.className = 'akv-namn'; el.innerHTML = '<span></span>'; el.firstChild.textContent = SPEL().fiskNamn(f); simLager.appendChild(el); v.b = el.firstChild.offsetWidth;
   setTimeout(() => el.classList.add('bort'), 2200); setTimeout(() => { el.remove(); if (visad === v) visad = null; }, 2500);
 });
@@ -220,6 +223,6 @@ new MutationObserver(() => {
   if (!over) { clearTimeout(platt); platt = 0; satt('platt', false); } else if (!platt) platt = setTimeout(() => satt('platt', true), 400);
 }).observe(lager, { childList: true });
 
-window.Akvarium = { rita, slumpad, dyrast, ta, antal: () => lista().length, PLATSER, RANTA, bild, lana, get tank() { return T; }, set stilla(v) { stilla = v; } };
+window.Akvarium = { rita, fullt: () => lista().length >= PLATSER, slumpad, dyrast, ta, antal: () => lista().length, PLATSER, RANTA, bild, lana, get tank() { return T; }, set stilla(v) { stilla = v; } };
 rita();
 })();

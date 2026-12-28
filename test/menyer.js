@@ -1,6 +1,6 @@
 // Fiskekortet, butiken, Index och den fria vyn när man fiskar. Kör: node test/menyer.js   (behöver Playwright)
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), http = require('http'), assert = require('assert');
-const rot = path.join(__dirname, '..', 'prototyp'), MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', webp: 'image/webp', png: 'image/png' };
+const rot = path.join(__dirname, '..', 'prototyp'), MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', webp: 'image/webp', woff2: 'font/woff2', png: 'image/png' };
 const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')[0].slice(1) || 'index.html'; if (fil === 'live.json') d = '{"event":[]}'; else try { d = fs.readFileSync(path.join(rot, fil)); } catch (e) { s.writeHead(404); s.end(); return; } s.writeHead(200, { 'content-type': MIME[fil.split('.').pop()] || 'application/octet-stream' }); s.end(d); });
 const SPAR = { pengar: 7480, hink: [], idx: {}, kombo: {}, uid: 5, omraden: { skogstjarnen: 1, storsjon: 1 }, utr: { ager: ['bambu', 'glasfiber', 'mask', 'traeka'], spo: 'glasfiber', bete: 'mask', bat: 'traeka' } };
 const fel = [];
@@ -39,7 +39,7 @@ const fel = [];
       const s = await oppna({ ...SPAR, idx: { gadda: { antal: 1, tyngst: 2, bast: 5, forst: 1, storlek: { normal: 1 }, look: { vanlig: 1 }, orig: { vanlig: 1 }, bastF: null } }, kombo: { 'gadda|normal|vanlig|vanlig': 1 } }, 360, 640); await s.click('#flikar [data-v=index]'); await s.waitForTimeout(300);
       assert.strictEqual(await s.evaluate(() => getComputedStyle(document.getElementById('idxGrid')).gridTemplateColumns.split(' ').length), 3); await s.click('#idxStatistik'); await s.waitForSelector('.stat-blad .chip'); await s.click('.stat-blad .stang');
       await s.evaluate(() => SPEL.visaArt('torsk')); const m = await s.evaluate(() => [...document.querySelectorAll('.finns')].map(e => [e.querySelector('b').textContent, !!e.querySelector('em')])); assert(m.length && m.every(q => q[1]), 'torsken finns bara i låsta vatten'); await s.click('.skym .stang');
-      await s.evaluate(() => SPEL.visaArt('abborre')); assert(await s.evaluate(() => { const las = [...document.querySelectorAll('.finns')].map(e => !!e.querySelector('em')); return !las[0] && las.join() === [...las].sort().join(); }), 'de öppna sjöarna först'); await s.waitForFunction(() => [...document.querySelectorAll('.finns img')].every(i => i.complete && i.naturalWidth));
+      await s.evaluate(() => SPEL.visaArt('abborre')); assert(await s.evaluate(() => { const las = [...document.querySelectorAll('.finns')].map(e => !!e.querySelector('em:not(.har)')); return !las[0] && las.join() === [...las].sort().join(); }), 'de öppna sjöarna först'); await s.waitForFunction(() => [...document.querySelectorAll('.finns img')].every(i => i.complete && i.naturalWidth));
       for (const id of await s.evaluate(() => OMRADEN.map(o => o.id))) assert(fs.existsSync(path.join(rot, 'img/sjo', id + '.webp')), `img/sjo/${id}.webp saknas: kör node prototyp/verktyg/rita_sjobilder.js`);
     },
     // medan man fiskar är flikarna och pengarna undan, och de är tillbaka när man slutar

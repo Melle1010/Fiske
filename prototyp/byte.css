@@ -15,7 +15,8 @@
 @media (max-width:480px){
   .hink-topp{flex-wrap:wrap;gap:8px 12px;padding:10px 16px 16px}
   .hink-topp>div:first-child{display:flex;align-items:baseline;justify-content:space-between;gap:12px;width:100%}
-  .hink-topp .sub{text-align:right}
+  .hink-topp .sub{flex:1;display:flex;justify-content:space-between}
+  .hink-topp .sub i{flex:1;visibility:hidden}
   .hink-knappar{width:100%}
   .hink-topp .hink-knappar .knapp{flex:1;min-width:0;min-height:52px;padding-left:10px;padding-right:10px}
 }

@@ -13,7 +13,7 @@ const antal = {};
 for (const [, id, tecken] of varldar) {
   const D = {}, c = vm.createContext({ VARLD: { lagg: (_, x) => Object.assign(D, x) }, window: {} }), mina = alla.filter(x => x.varld === id), v = V.VARLDAR[id]; antal[id] = mina.length;
   for (const f of ['arter', 'karta', 'utrustning', 'batar', 'bossar']) vm.runInContext(las(`varldar/${id}/${f}.js`), c);
-  assert.strictEqual(v.tecken, tecken); for (const typ in B.LISTOR) assert(mina.filter(x => x.typ === typ).length >= (typ === 'monster' ? 2 : 3), `${id}: för få av sorten ${typ}`);
+  assert.strictEqual(v.tecken, tecken); for (const typ in B.LISTOR) if (typ !== 'flote') assert(mina.filter(x => x.typ === typ).length >= (typ === 'monster' ? 2 : 3), `${id}: för få av sorten ${typ}`);
   // namnen och pokalerna är desamma som i världens egna filer
   assert.deepStrictEqual(plan(v.pokaler), Object.fromEntries(D.omraden.map(o => [o.id, [...D.pokaler[o.id], o.namn]])), id + ': pokalerna'); assert.deepStrictEqual(plan(v.bossar), Object.fromEntries(Object.entries(D.bossar).map(([b, x]) => [b, x.namn])), id + ': bossarna');
   for (const [f, namn] of Object.entries(v.saga)) assert.strictEqual(namn, (D.saga.find(x => x.id === f) || {}).namn, `${id}: sagofisken ${f}`);

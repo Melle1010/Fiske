@@ -75,7 +75,7 @@
 #hinkLista .post .fv{height:auto;min-height:58px}
 #hinkLista .post-text{align-self:center;display:grid;gap:3px}
 #hinkLista .post .rad{margin:0;flex-wrap:wrap;gap:0 10px;align-items:baseline}
-#hinkLista .post h3{display:block;flex:1 1 auto;min-height:0;max-width:100%;font-size:21px;line-height:1.15;overflow-wrap:anywhere}
+#hinkLista .post h3{display:block;flex:1 1 auto;min-height:0;max-width:100%;font-size:clamp(14px,calc(var(--bredd,999px)/var(--ord,1)),21px);line-height:1.15;overflow-wrap:anywhere}      /* långa ord: mindre text (matNamnen i app.js) */
 #hinkLista .post .rad strong{margin-left:auto;font-size:21px;white-space:nowrap}
 #hinkLista .post .chips{align-items:center;gap:5px}
 #hinkLista .post .chip{font-size:14px;padding:4px 9px}
@@ -84,3 +84,19 @@
 #hinkLista .post-knappar{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:10px}
 #hinkLista .post-knappar .knapp{margin:0;min-height:44px;padding:2px 8px;font-size:19px;box-shadow:0 5px 0 var(--k,var(--guldK))}
 #hinkLista .post-knappar .turkos{--k:#0c5a65}
+#hinkLista .post-knappar .turkos:disabled{--k:#93a3b6;background:#c3cedb;color:#33475f}      /* Fullt */
+
+/* det lilla kortet längst ner när man har fångat en vanlig fisk många gånger (visaLitet i app.js). Vyn bakom syns som vanligt */
+/* kortet täcker inte hela skärmen, så knappen Vänta göms medan det visas */
+.litet-kort #batKasta{opacity:0!important;pointer-events:none}
+.skym.liten-skym{align-items:flex-end;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;animation:none;padding:0 12px max(16px,env(safe-area-inset-bottom))}
+.fangst-liten{position:relative;overflow:hidden;box-sizing:border-box;width:min(480px,100%);display:grid;grid-template-columns:112px minmax(0,1fr) auto;align-items:center;gap:10px 12px;padding:12px 14px 16px;border-radius:26px;margin:0 4px 6px;animation:litetupp .34s cubic-bezier(.2,1.2,.4,1)}
+@keyframes litetupp{from{transform:translateY(calc(100% + 30px))}}
+.fangst-liten .fv{height:66px;margin:0;border-radius:14px}
+.fangst-liten h3{display:block;min-height:0;margin:0;font-size:23px;font-weight:900;line-height:1.15;overflow-wrap:anywhere}
+.fangst-liten .chips{align-items:center;gap:6px;margin:0}
+.fangst-liten .kg{font-size:17px;font-weight:800;color:var(--txt,var(--ink2))}
+.fangst-liten strong{font-size:25px;font-weight:900;white-space:nowrap}
+.fl-knappar{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fl-knappar .knapp{margin:0;min-height:58px;padding:6px 10px;font-size:23px}
+@media (max-width:359px){.fangst-liten{grid-template-columns:84px minmax(0,1fr) auto;gap:8px}.fangst-liten h3{font-size:19px}.fangst-liten strong{font-size:21px}.fangst-liten .fv{height:54px}}

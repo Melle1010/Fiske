@@ -63,13 +63,19 @@ function topp() {
       : `${del === 100 ? TXT('Du har alla troféer!') + ' ' : ''}${TXT`Alla fiskar du fångar${haer()} är värda ${procent(n)} mer.`}${del === 100 ? '' : ' ' + TXT`Varje ny pokal ger ${procent()} till.`}`}</p>`;
 }
 function lista() {
-  return '<div class="idx-grid sjoar">' + SJOAR.map(o => {
+  return diplom() + '<div class="idx-grid sjoar">' + SJOAR.map(o => {
     const n = antal(o), k = klar(o.id), kvar = o.arter.filter(a => !har(a));
     const under = k ? `<span class="sjo-text">${TXT`Alla fiskar värda ${procent()} mer`}</span>` : kvar.length <= 3 ? `<span class="sjo-kvar"><b>${TXT`Bara ${kvar.length} kvar`}</b>${kvar.map(a => `<img src="${a.img}" alt="">`).join('')}</span>` : '';
     return `<button class="sjo ${k ? 'full' : ''} ${oppen(o) ? '' : 'last'}" data-sjo="${o.id}" style="${farger(o)}">${pokalbild(o)}
       <span class="sjo-info"><b class="sjo-namn">${esc(o.namn)}${oppen(o) ? '' : las}</b><span class="sjo-tal">${k ? TXT`Alla ${o.arter.length} arter fångade` : TXT`${n} av ${o.arter.length} arter`}</span>
       <span class="minibar"><i style="width:${k ? 100 : n / o.arter.length * 100}%"></i></span>${under}</span></button>`;
   }).join('') + varldsRuta() + '</div>';
+}
+// först bland troféerna när alla arter i världen är fångade: ett inramat diplom med spelarens namn
+function diplom() {
+  if (!varldKlar(V.id)) return ''; const namn = V.nu.namn, fiskar = [0, SJOAR.length - 1, SJOAR.length >> 1].map(i => SJOAR[i].fisk);
+  return `<div class="diplom"><div><small>${TXT('Diplom')}</small><h3>${SPRAK.en ? 'Champion ' + V.nu.i.replace(/^in /, 'of ') : /s$/.test(namn) ? namn + ' mästare' : namn + 's mästare'}</h3><p class="fiskar">${fiskar.map(a => `<img src="${a.img}" alt="">`).join('')}</p>
+    <p>${TXT`${`<b>${esc((S().profil || {}).namn || '')}</b>`} har fångat ${'<br>'}alla ${window.ARTER.length} arter ${V.nu.i}`}</p><p class="under"><span>${window.SPEL.datum(S().varldspokaler[V.id])}</span><i></i></p></div></div>`;
 }
 // sist bland troféerna, när det finns fler världar än Norden
 function varldsRuta() {
@@ -85,12 +91,12 @@ const arHar = id => window.omradeVid(window.__bat.bat.x, window.__bat.bat.y).id 
 function oppna(id) {
   const o = sjo(id), n = antal(o), k = klar(id), dit = k || !oppen(o) && !window.UPPLASNING.port(id) ? '' : arHar(id) ? `<p class="sjo-dit">${TXT('Du är här')}</p>` : `<button class="knapp liten sjo-dit" data-a="dit"><span>${TXT('Åk dit')}</span></button>`, el = document.createElement('div');
   el.className = 'skym';
-  el.innerHTML = `<div class="blad sjo-blad ${k ? 'full' : ''}" role="dialog" aria-label="${esc(o.namn)}" style="${farger(o)}">
+  el.innerHTML = `<div class="blad tva sjo-blad ${k ? 'full' : ''}" role="dialog" aria-label="${esc(o.namn)}" style="${farger(o)}">
     <button class="rund stang" aria-label="${TXT('Stäng')}"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-    ${pokalbild(o)}<h3>${esc(o.namn)}</h3>
-    <div class="prog-rad"><span>${TXT`${n} av ${o.arter.length} arter`}</span><span>${SPRAK.procent(Math.floor(n / o.arter.length * 100))}</span></div><div class="prog"><i style="width:${n / o.arter.length * 100}%"></i></div>
+    <div class="blad-v">${pokalbild(o)}<h3>${esc(o.namn)}</h3></div>
+    <div class="blad-h"><div class="prog-rad"><span>${TXT`${n} av ${o.arter.length} arter`}</span><span>${SPRAK.procent(Math.floor(n / o.arter.length * 100))}</span></div><div class="prog"><i style="width:${n / o.arter.length * 100}%"></i></div>
     <p class="sjo-lofte">${k ? TXT`Pokalen gör alla fiskar du fångar värda ${procent()} mer, för alltid.` : TXT`Fånga alla så får du pokalen, och alla fiskar du fångar blir värda ${procent()} mer.`}</p>${dit}
-    <div class="sjo-arter">${o.arter.map(a => `<button data-art="${a.id}" class="${har(a) ? '' : 'okand'} ${har(a) && /[^ ]{11}/.test(a.namn) ? 'lang' : ''}"><img src="${a.img}" alt=""><span>${har(a) ? esc(a.namn) : '???'}</span></button>`).join('')}</div></div>`;
+    <div class="sjo-arter">${o.arter.map(a => `<button data-art="${a.id}" class="${har(a) ? '' : 'okand'} ${har(a) && /[^ ]{11}/.test(a.namn) ? 'lang' : ''}"><img src="${a.img}" alt=""><span>${har(a) ? esc(a.namn) : '???'}</span></button>`).join('')}</div></div></div>`;
   el.addEventListener('click', e => { const a = e.target.closest('[data-art]'); if (a) window.SPEL.visaArt(a.dataset.art); else if (e.target.closest('[data-a=dit]')) { el.remove(); akDit(id); } else if (e.target === el || e.target.closest('.stang')) el.remove(); });
   $('#lager').appendChild(el);
 }
@@ -100,6 +106,11 @@ $('#idxTrofeer').addEventListener('click', e => { const b = e.target.closest('[d
 function rad(f) {
   const o = sjo(f.omrade) || SJOAR.find(o => o.arter.some(a => a.id === f.sp)); if (!o || !o.arter.some(a => a.id === f.sp)) return '';
   return `<p class="saml-rad"><img src="${o.bild}" alt="">${TXT`${`<b>${antal(o)}</b>`} av ${o.arter.length} i ${esc(o.namn)}`}</p>`;
+}
+// lappen i 3D-vyn medan man väntar på napp (pov3d.js): de vanligaste av fiskarna som saknas i sjön, som skuggor. Tomt när alla är fångade
+function saknas(x, y) {
+  const o = window.omradeVid(x, y), l = o && o.lista ? o.lista.map(x => x.art).filter(a => !har(a)) : []; if (!l.length) return '';
+  return `<span role="img" aria-label="${TXT`${l.length} arter kvar att fånga här`}">${l.sort((a, b) => 'vosml'.indexOf(o.arter[a.id]) - 'vosml'.indexOf(o.arter[b.id])).slice(0, 3).map(a => `<img src="${a.img}" alt="">`).join('')}<b>${TXT`${l.length} kvar`}</b></span>`;
 }
 // sjöns namn när man åker in i den (omraden.js): guldtext när man har pokalen, annars som vanligt
 function skylt(el, id) { el.classList.toggle('pokal-namn', klar(id)); }
@@ -164,5 +175,8 @@ function fest(o) {
   });
 }
 
-window.Samlingar = { SJOAR, varldKlar, bonus, bonusar, klar, antal: id => antal(sjo(id)), kolla: () => kolla(), fira, fest: id => fest(sjo(id)), topp, lista, oppna, rad, skylt };
+if (!window.VARLD.hemma) {      // flikarnas bilder i Index är världens egen fisk och pokal (i Norden står de i index.html)
+  $('#idxFlikar [data-f=fiskar] img').src = window.ARTER[0].img; $('#idxFlikar [data-f=trofeer] img').src = SJOAR[0].bild;
+}
+window.Samlingar = { SJOAR, varldKlar, bonus, bonusar, klar, antal: id => antal(sjo(id)), kolla: () => kolla(), fira, fest: id => fest(sjo(id)), topp, lista, oppna, akDit, rad, saknas, skylt };
 })();

@@ -37,6 +37,10 @@ function level() {
   return { l, del: (x - xpFor(l)) / (xpFor(l + 1) - xpFor(l)) };
 }
 
+// Titeln under namnet i profilen (och bara där): den växer med nivån. Ett klart spel i Norden ger ungefär nivå 70
+const TITLAR = [[1, 'Nybörjare'], [4, 'Hobbyfiskare'], [8, 'Van fiskare'], [15, 'Skicklig fiskare'], [25, 'Storfiskare'], [40, 'Mästerfiskare'], [60, 'Fiskelegend'], [85, 'Havens mästare'], [120, 'Världsmästare'], [170, 'Tidernas fiskare']];
+const titel = l => TXT(TITLAR.filter(([n]) => l >= n).pop()[1]);
+
 // ---------- speltid ----------
 // Äldre sparade spel har ingen speltid: då uppskattas den från antalet fiskar (men aldrig längre än sedan första fisken).
 const SEK_PER_FISK = 20;
@@ -80,7 +84,7 @@ function visa() {
   el.firstElementChild.append(SPRAK.val());
   const topp = el.querySelector('.profil-topp');
   const visaNamn = () => {
-    topp.innerHTML = `<h3>${esc(p.namn)}</h3><button class="knapp liten profil-byt" type="button"><span>${TXT('Byt namn')}</span></button>`;
+    topp.innerHTML = `<h3>${esc(p.namn)}</h3><p class="profil-titel">${titel(l)}</p><button class="knapp liten profil-byt" type="button"><span>${TXT('Byt namn')}</span></button>`;
     topp.querySelector('button').onclick = andra;
     // långa namn blir mindre i stället för att delas på två rader
     const h = topp.querySelector('h3'), plats = h.clientWidth - parseFloat(getComputedStyle(h).paddingRight), bredd = h.scrollWidth;
@@ -110,6 +114,8 @@ function visa() {
   const stang = () => { sparaNamn(); el.remove(); };   // stänger man mitt i sparas det man skrivit
   document.getElementById('lager').appendChild(el);
   visaNamn();
+  // båtens namn på en rad: långa namn blir mindre i stället för att delas
+  for (const b of el.querySelectorAll('.idx-stat b')) if (b.scrollWidth > b.clientWidth) { const px = parseFloat(getComputedStyle(b).fontSize) * b.clientWidth / b.scrollWidth; b.style.fontSize = Math.max(13, Math.floor(px * 2) / 2) + 'px'; if (px < 13) b.style.whiteSpace = 'normal'; }
   el.querySelector('.stang').onclick = stang; for (const b of el.querySelectorAll('[data-k]')) b.onclick = () => { stang(); window.KONTO[b.dataset.k](); };
   el.addEventListener('click', e => { if (e.target === el) stang(); });
 }

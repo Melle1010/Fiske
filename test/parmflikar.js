@@ -1,7 +1,7 @@
 // Kontrollerar flikbytet i Butik och Index (prototyp/parmflikar.js): att kortet överst står kvar och syns hela tiden, att bara den valda flikens sida
 // finns kvar efteråt, att man kan trycka på en ny flik mitt i ett byte och att sidan inte hoppar när man har rullat. Kör: node test/parmflikar.js (Playwright, cirka 10 s).
 const { chromium } = require('playwright'), assert = require('assert'), fs = require('fs'), path = require('path'), http = require('http');
-const rot = path.join(__dirname, '..', 'prototyp'), MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', png: 'image/png', webp: 'image/webp' };
+const rot = path.join(__dirname, '..', 'prototyp'), MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', png: 'image/png', webp: 'image/webp', woff2: 'font/woff2' };
 const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')[0].slice(1) || 'index.html'; try { d = fs.readFileSync(path.join(rot, fil)); } catch (e) { s.writeHead(404); s.end(); return; } s.writeHead(200, { 'content-type': MIME[fil.split('.').pop()] || 'application/octet-stream' }); s.end(d); });
 
 (async () => {
@@ -18,7 +18,7 @@ const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')
   }
   // trycker på flikarna i tur och ordning med paus emellan, och mäter kortet överst i varje bild
   const byt = (s, id, flikar, paus) => s.evaluate(async ([id, flikar, paus]) => {
-    const kort = document.querySelector(`#${id}~div>.kort`), plats = kort.getBoundingClientRect(), matt = { bilder: 0, tona: 0, flytt: 0 }; let igang = true;
+    const kort = document.querySelector(`#${id}~div>.kort`) || document.querySelector(`#${id}~div`), plats = kort.getBoundingClientRect(), matt = { bilder: 0, tona: 0, flytt: 0 }; let igang = true;
     (function mat() {
       if (!igang) return; const r = kort.getBoundingClientRect(); matt.bilder++;
       for (let e = kort; e.id !== 'app'; e = e.parentElement) if (getComputedStyle(e).opacity !== '1') matt.tona++;

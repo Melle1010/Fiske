@@ -88,7 +88,7 @@ const kandFisk = f => !!(SP[f.sp] && ST[f.storlek] && UT[f.look] && UR[f.orig]);
 let S = SPARNING.ladda({ pengar: 0, hink: [], idx: {}, kombo: {}, tur: false, uid: 1 }, kandFisk);
 if (window.Sallsynt) window.Sallsynt.start(S);   // nya spel har den nya balansen, gamla sparade spel behåller sina chanser (sallsynt.js)
 S.tur = false;   // turläget fanns bara i den borttagna Testa-fliken; stäng av det i gamla sparade spel
-const spara = () => SPARNING.spara(S);
+const spara = () => { SPARNING.spara(S); if (window.BUTIK) window.BUTIK.prick(); };      // räcker pengarna till något nytt i butiken nu? (butik.js)
 const dagbok = (sort, ...data) => { if (window.Dagbok) window.Dagbok.skriv(sort, ...data.map(x => x && x.sp ? window.Dagbok.fisk(x) : x)); };      // det som händer skrivs ner (dagbok.js)
 
 // ================= HJÄLP =================
@@ -451,7 +451,7 @@ async function fanga(f) {
     const saga = SP[f.sp].saga;
     if (n >= 4 && !f.boss && !saga) await forvantan(n);             // efter en boss vet man redan vad som kommer
     if (nya.art && !saga) await nyArt(f);
-    await visaFangst(f, n, nya);
+    if (arVardag(f, n, nya)) await visaLitet(f); else await visaFangst(f, n, nya);
     if (window.Samlingar) await window.Samlingar.fira();
   } finally { upptagen = false; ritaAllt(); }
 }
@@ -557,6 +557,33 @@ function nyArt(f) {
 // "Din största gös hittills!". Artnamn med flera ord (svart smörbult) och sagofiskar går inte att böja, där står bara att det är ett rekord. På engelska går alla arter bra, utom de längsta som inte får plats på en rad
 const rekordText = f => SP[f.sp].saga || (SPRAK.en ? SP[f.sp].namn.length > 14 : SP[f.sp].namn.includes(' ')) ? TXT('Din största hittills!') : TXT`Din största ${esc(SPRAK.gemen(SP[f.sp].namn))} hittills!`;
 const BYTT = ['Vanligt byte', 'Ovanligt byte!', 'Sällsynt byte!', 'Mycket sällsynt!', 'EPISKT BYTE!', 'LEGENDARISKT!', 'JACKPOTT!!!'];
+// En vanlig fisk som man har fångat många gånger får ett litet kort längst ner i stället, så att man snabbt kan kasta igen. Allt som är nytt, sällsynt, ett rekord
+// eller värt så mycket att det firas (varde.js) får det stora kortet
+const MANGA = 10;      // så många av arten ska man ha fångat innan
+const bonusFalt = ['pokal', 'utrustning', 'forsta', 'vatten', 'bossbonus', 'ihop'];      // bara till det som visas på kortet
+function arVardag(f, n, nya) {
+  const e = S.idx[f.sp], sp = SP[f.sp];
+  return !n && !sp.saga && !f.boss && !Object.values(nya).some(Boolean) && 'vo'.includes(sp.r) && e.antal > MANGA && !(window.Varde && window.Varde.niva(f.pris)) && !window.Fiske.alltidStort;      // alltidStort: för testen
+}
+function visaLitet(f) {
+  const el = document.createElement('div'); el.className = 'skym liten-skym'; for (const k of bonusFalt) delete f[k];
+  el.innerHTML = `<div class="post fangst-liten ${kortKlass(f)}" role="dialog" aria-label="${TXT('Fångst')}">${fiskbild(f, { mini: true })}<div class="fl-text"><h3>${esc(fiskNamn(f))}</h3><div class="chips">${chips(f)}<span class="kg">${vikt(f.kg)}</span></div></div><strong>${kr(f.pris)}</strong>
+    <div class="fl-knappar"><button class="knapp gron monster-gron" data-a="behall"><span>${TXT('Behåll')}</span></button><button class="knapp guld monster-guld" data-a="salj"><span>${TXT('Sälj')}</span></button></div></div>`;
+  $('#lager').appendChild(el); LJ.kort(); document.body.classList.add('litet-kort');
+  const kort = el.firstElementChild, visad = performance.now();
+  return new Promise(klar => {
+    const res = () => { document.body.classList.remove('litet-kort'); klar(); };
+    let valt = false; const forst = () => { if (valt || performance.now() - visad < 350) return false; return valt = true; };      // trycket som drog upp fisken får inte råka träffa en knapp
+    el.querySelector('[data-a=behall]').onclick = () => { if (!forst()) return; LJ.behall(); S.hink.unshift(f); spara(); dagbok('behall', f); tillHinken(el, kort).then(res); };
+    el.querySelector('[data-a=salj]').onclick = e => { if (!forst()) return; const mynten = betala(f.pris); dagbok('salj', f, 'kort'); mynten(e.currentTarget); el.remove(); ritaAllt(); res(); };
+  });
+}
+// kortet flyger ner till Hinken. Fram till fliken: överkanten när flikarna ligger längst ner, mitten när de står till vänster. / k = kortet kan vara krympt (passa)
+function tillHinken(el, kort) {
+  const flik = document.querySelector('[data-v=hinken]'), r1 = kort.getBoundingClientRect(), r2 = flik.getBoundingClientRect(), k = parseFloat(kort.style.scale) || 1, fy = r2.top + (innerWidth > innerHeight ? r2.height / 2 : 0);
+  return kort.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${(r2.left + r2.width / 2 - (r1.left + r1.width / 2)) / k}px,${(fy - (r1.top + r1.height / 2)) / k}px) scale(.1)`, opacity: 0.3 }], { duration: 450, easing: 'ease-in', fill: 'forwards' })
+    .finished.then(() => { el.remove(); flik.classList.remove('studs'); void flik.offsetWidth; flik.classList.add('studs'); ritaAllt(); });
+}
 async function visaFangst(f, n, nya, byte) {      // byte = fisken kommer från fiskhandlaren och ligger redan i hinken
   const sp = SP[f.sp], bonus = arBonus(f), niv = byte ? { n: TXT(BYTT[n]), c: NIVAER[n].c } : sp.saga ? { n: TXT('SAGOFISK!'), c: NIVAER[6].c } : bossen(f) ? { n: f.bossNiva > 1 ? TXT`NIVÅ ${f.bossNiva}-BOSS FÅNGAD!` : TXT('BOSSEN ÄR FÅNGAD!'), c: NIVAER[n].c } : bonus ? { n: TXT('NÄSTAN OMÖJLIG!!!'), c: NIVAER[6].c } : NIVAER[n];
   const el = document.createElement('div');
@@ -585,7 +612,7 @@ async function visaFangst(f, n, nya, byte) {      // byte = fisken kommer från 
   const visaKnappar = window.Valknappar ? window.Valknappar.gom(el) : () => {};      // Behåll och Sälj syns först när hela priset är framme (valknappar.js)
   passa(el, kort, el.querySelector('.fv'), visaKnappar.matt);
   // Bonusarna som visas på värdet, i samma ordning som de har lagts på priset: folj ger null om fisken inte har bonusen, annars det raknaPris behöver
-  const bonusar = [window.Pokalbonus, window.Utrustningsbonus, window.Artbonus, window.Platsbonus, window.Lycka, window.Regnbonus, window.Bossbonus, window.Summabonus].map(b => b && b.folj(el, f)).filter(Boolean); for (const k of ['pokal', 'utrustning', 'forsta', 'vatten', 'bossbonus', 'ihop']) delete f[k];      // de sex är bara till animationen
+  const bonusar = [window.Pokalbonus, window.Utrustningsbonus, window.Artbonus, window.Platsbonus, window.Lycka, window.Regnbonus, window.Bossbonus, window.Summabonus].map(b => b && b.folj(el, f)).filter(Boolean); for (const k of bonusFalt) delete f[k];      // de sex är bara till animationen
   if (window.Varde) window.Varde.folj(el, f.pris);   // extra animation efter vad fisken är värd (varde.js)
   if (sagans) { await sagaInkomst(kort, el, sagans); firaSaga(el.querySelector('.fv'), sagans); }
   else {
@@ -611,12 +638,7 @@ async function visaFangst(f, n, nya, byte) {      // byte = fisken kommer från 
       LJ.behall();
       if (!byte) { S.hink.unshift(f); spara(); dagbok('behall', f); }
       await Promise.all([visaPris(), visaVikt()]);
-      const flik = document.querySelector('[data-v=hinken]');
-      const r1 = kort.getBoundingClientRect(), r2 = flik.getBoundingClientRect();
-      // fram till fliken: överkanten när flikarna ligger längst ner, mitten när de står till vänster. / k = kortet kan vara krympt (passa)
-      const k = parseFloat(kort.style.scale) || 1, fy = r2.top + (innerWidth > innerHeight ? r2.height / 2 : 0);
-      kort.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${(r2.left + r2.width / 2 - (r1.left + r1.width / 2)) / k}px,${(fy - (r1.top + r1.height / 2)) / k}px) scale(.1)`, opacity: 0.3 }], { duration: 450, easing: 'ease-in', fill: 'forwards' })
-        .finished.then(() => { el.remove(); flik.classList.remove('studs'); void flik.offsetWidth; flik.classList.add('studs'); ritaAllt(); res(); });
+      tillHinken(el, kort).then(res);
     };
     el.querySelector('[data-a=salj]').onclick = async e => {
       if (valt) return; valt = true;
@@ -1000,7 +1022,19 @@ function raknaPengar(tid, belopp) {
 }
 
 // ================= RITA VYER =================
+// sidans namn överst får mindre text när pengarna tar så mycket plats att det inte ryms bredvid dem
+let rubrikFor = '';
+function passaRubrik() {
+  const h = $('#sidan'), nyckel = [h.textContent, kr(S.pengar).length, innerWidth].join(); if (nyckel === rubrikFor) return; rubrikFor = nyckel;
+  requestAnimationFrame(() => {
+    h.style.fontSize = ''; const b = h.scrollWidth, plats = h.clientWidth, px = plats && b > plats ? Math.floor(parseFloat(getComputedStyle(h).fontSize) * plats / b) : 99;
+    if (px < 99) h.style.fontSize = Math.max(16, px) + 'px';
+    $('#app').classList.toggle('trang-topp', px < 16);      // mindre än så går inte att läsa: då står namnet i kortet under i stället (.sidnamn)
+  });
+}
+addEventListener('resize', passaRubrik);
 function ritaPengar() {
+  passaRubrik();
   // under en uppräkning sköter raknaPengar() siffran, annars visas värdet direkt (t.ex. efter köp)
   if (pengarRaknar && pengarVisat < S.pengar) return;
   if (pengarRaknar) { pengarAnim++; pengarRaknar = false; const p = $('#pengar'); p.style.transform = ''; p.style.transition = ''; }
@@ -1015,30 +1049,35 @@ const kortTema = f => SP[f.sp].saga ? 'saga' : klassAv(UR, f.orig), kortKlass = 
 const postKlass = f => `${kortKlass(f)} n${SP[f.sp].saga ? 6 : niva(f)}`;
 // Flikar som inte syns ritas inte förrän man öppnar dem (annars byggs hundratals kort om efter varje fångst)
 const syns = v => $('#vy-' + v).classList.contains('aktiv');
-let hinkGammal = true, indexGammalt = true;
+let hinkGammal = true, indexGammalt = true, angra = null;      // angra = det som såldes nyss med Sälj alla
 function ritaHink() {
   const n = S.hink.length, tot = S.hink.reduce((a, f) => a + f.pris, 0);
   $('#hinkAntal').textContent = n || '';
   hinkGammal = !syns('hinken'); if (hinkGammal) return;
-  $('#hinkInfo').textContent = n ? n === 1 ? TXT`${n} fisk · värda ${kr(tot)}` : TXT`${n} fiskar · värda ${kr(tot)}` : TXT('Inga fiskar än');
-  const b = $('#saljAlla'); b.disabled = !n;
-  b.classList.toggle('monster-guld', !!n);
+  $('#hinkInfo').innerHTML = n ? n === 1 ? TXT`${n} fisk ${'<i>·</i>'} ${kr(tot)}` : TXT`${n} fiskar ${'<i>·</i>'} ${kr(tot)}` : TXT('Inga fiskar än');
+  const b = $('#saljAlla'); b.disabled = !n && !angra;
+  b.classList.toggle('monster-guld', !!n && !angra); b.classList.toggle('guld', !angra); b.classList.toggle('angra', !!angra);
+  b.firstElementChild.textContent = angra ? TXT('Ångra') : TXT('Sälj alla');
   if (window.Byte) window.Byte.ritaKnapp();
   const lista = [...S.hink].sort((a, b) => b.pris - a.pris);
   const el = $('#hinkLista');
-  if (!n) { el.innerHTML = `<div class="tom"><b>${TXT('Hinken är tom')}</b>${TXT('Här hamnar fiskarna du behåller.')}<br>${TXT('Åk ut med båten och tryck\u00a0på\u00a0Kasta.')}</div>`; return; }
+  if (!n) { el.innerHTML = `<div class="tom"><b>${TXT('Hinken är tom')}</b>${TXT('Här hamnar fiskarna du behåller.')}<br>${TXT('Åk ut med båten och tryck\u00a0på\u00a0Kasta.')}<button class="knapp gron" data-ut><span>${TXT('Ut och fiska')}</span></button></div>`; return; }
   // kort som redan finns återanvänds; bara nya fiskar byggs och bara borttagna tas bort
   const finns = new Map([...el.children].filter(x => x.dataset.uid && !x.classList.contains('ut')).map(x => [x.dataset.uid, x]));
   const korten = lista.map(f => { const u = String(f.uid), x = finns.get(u); finns.delete(u); return x || hinkKort(f); }), kvar = new Set(korten);
   for (const x of [...el.children]) if (!kvar.has(x)) x.remove();
   korten.forEach((x, i) => { if (el.children[i] !== x) el.insertBefore(x, el.children[i] || null); });
+  const fullt = !!window.Akvarium && window.Akvarium.fullt();      // då går knappen inte att trycka på, och det står varför
+  if (el.dataset.fullt !== String(fullt)) { el.dataset.fullt = fullt; nyaKort.clear(); for (const k of el.querySelectorAll('[data-akv]')) akvKnapp(k, fullt); } else for (const x of nyaKort) akvKnapp(x.querySelector('[data-akv]'), fullt);
+  nyaKort.clear();
 }
+const nyaKort = new Set(), akvKnapp = (b, fullt) => { if (b.disabled !== fullt) { b.disabled = fullt; b.firstElementChild.textContent = fullt ? TXT('Fullt') : TXT('Till akvariet'); } };
 function hinkKort(f) {
   const mall = document.createElement('template');
   mall.innerHTML = kortRam(f, `<div class="post ${postKlass(f)}">
       ${fiskbild(f, { mini: true })}
       <div class="post-text">
-        <div class="rad"><h3>${esc(fiskNamn(f))}</h3><strong>${kr(f.pris)}</strong></div>
+        <div class="rad">${namnrad(f)}<strong>${kr(f.pris)}</strong></div>
         <div class="chips">${chips(f)}<span class="kg">${vikt(f.kg)}</span></div>
       </div>
       <div class="post-knappar">
@@ -1046,8 +1085,23 @@ function hinkKort(f) {
         <button class="knapp guld liten monster-guld" data-salj="${f.uid}"><span>${TXT('Sälj')}</span></button>
       </div>
     </div>`);
-  const el = mall.content.firstChild; el.dataset.uid = f.uid; return el;
+  const el = mall.content.firstChild; el.dataset.uid = f.uid; nyaKort.add(el); return el;
 }
+// Långa ord i fiskarnas namn får mindre text i stället för att delas eller sticka ut ur kortet. Varje namn vet hur brett dess längsta ord är (--ord, i em),
+// och listan hur mycket plats namnen har (--bredd). Storleken räknas ut i fiskkort.css, så att inget behöver mätas för varje kort
+const matare = document.createElement('canvas').getContext('2d'), ordBredd = new Map();
+function langstaOrd(namn) {
+  let b = ordBredd.get(namn); if (b) return b;
+  matare.font = "900 100px Nunito, system-ui, sans-serif"; b = (Math.max(...namn.split(/\s+/).map(o => matare.measureText(o).width)) / 100 * 1.01).toFixed(3); ordBredd.set(namn, b); return b;
+}
+const namnrad = f => `<h3 style="--ord:${langstaOrd(fiskNamn(f))}">${esc(fiskNamn(f))}</h3>`;
+function matNamnen(lista, ruta) {      // ruta = det i kortet som är så brett som namnet får bli
+  const mat = () => { const x = lista.querySelector(ruta), b = x && x.clientWidth - parseFloat(getComputedStyle(x).paddingLeft) - parseFloat(getComputedStyle(x).paddingRight); if (b > 0) lista.style.setProperty('--bredd', b + 'px'); };
+  if (window.ResizeObserver) new ResizeObserver(mat).observe(lista);
+}
+matNamnen($('#hinkLista'), '.post-text');
+// typsnittet kan komma efter de första korten
+if (document.fonts && document.fonts.load) document.fonts.load('900 20px Nunito').then(() => { ordBredd.clear(); document.querySelectorAll('.hink-lista h3').forEach(h => h.style.setProperty('--ord', langstaOrd(h.textContent))); }).catch(() => {});
 // ---------- indexet: visar bara världen man är i. De andra världarnas index ser man när man åker dit ----------
 // var långa namn får delas i indexets smala rutor. Webbläsarens egen avstavning kan inte alla fiskar (Moçambique-tilapia)
 const LEDER = /fröken|fjärils|kejsar|tryckar|kirurg|papegoj|clown|läpp|fish|pansar|havs|dvärg|gädd|fisk|ciklid|abborre|tilapia|tetra|makrill|snapper|braxen|killi|citharin|barb(?!\p{L})|mal(?!\p{L})|haj(?!\p{L})/gu;
@@ -1073,7 +1127,9 @@ function visaStatistik() {
   const kPerArt = {};
   for (const k of ordKombos()) { const id = k.slice(0, k.indexOf('|')); kPerArt[id] = (kPerArt[id] || 0) + 1; }
   const guld = Object.values(kPerArt).filter(n => n >= KOMBO_ART).length;
-  const ruta = (titel, varde, under = '') => `<div><small>${titel}</small><b>${varde}</b>${under ? `<span>${esc(under)}</span>` : ''}</div>`;
+  const bildAv = (id, v) => fiskbild({ storlek: 'normal', look: 'vanlig', orig: 'vanlig', ...v, sp: id }, { mini: true });
+  const storsta = [...poster].sort((a, b) => b[1].tyngst - a[1].tyngst).slice(0, 5);      // de fem tyngsta, en per art
+  const ruta = (titel, varde, under = '', bild = '') => `<div>${bild}<small>${titel}</small><b>${varde}</b>${under ? `<span>${esc(under)}</span>` : ''}</div>`;
   const sett = { storlek: new Set(), look: new Set(), orig: new Set() };
   for (const e of Object.values(S.idx)) for (const typ in sett) Object.keys(e[typ]).forEach(k => sett[typ].add(k));
   const vc = (x, har) => har ? chip(x) : `<span class="chip av">${x.chans ? '???' : x.n}</span>`;   // bonusvarianterna är hemliga tills man fångat en
@@ -1082,12 +1138,13 @@ function visaStatistik() {
   el.className = 'skym';
   el.innerHTML = `<div class="blad stat-blad" role="dialog" aria-label="${TXT('Statistik')}">${STANG}
     <h3>${TXT('Statistik')}</h3>
-    <div class="idx-stat">${ruta(TXT('Största fisken'), vikt(tung[1].tyngst), fullNamn(tung[0], tung[1].tyngstF))
-    + ruta(TXT('Mest värdefulla'), kr(dyr[1].bast), fullNamn(dyr[0], dyr[1].bastF))
+    <div class="idx-stat">${ruta(TXT('Största fisken'), vikt(tung[1].tyngst), fullNamn(tung[0], tung[1].tyngstF), bildAv(tung[0], tung[1].tyngstF))
+    + ruta(TXT('Mest värdefulla'), kr(dyr[1].bast), fullNamn(dyr[0], dyr[1].bastF), bildAv(dyr[0], dyr[1].bastF))
     + ruta(TXT('Fångade fiskar'), tot.toLocaleString(SPRAK.lokal), S.totKg ? TXT`Totalt ${vikt(S.totKg)}` : '')
-    + ruta(TXT('Mest fångad'), esc(SP[mest[0]].namn), TXT`${mest[1].antal.toLocaleString(SPRAK.lokal)} st`)
+    + ruta(TXT('Mest fångad'), esc(SP[mest[0]].namn), TXT`${mest[1].antal.toLocaleString(SPRAK.lokal)} st`, bildAv(mest[0]))
     + ruta(TXT('Guldiga arter'), TXT`${guld} av ${ARTER.length}`, TXT('Alla kombinationer'))
     + ruta(TXT('Kombinationer'), ordKombos().length.toLocaleString(SPRAK.lokal), TXT`av ${KOMBO_ALLA.toLocaleString(SPRAK.lokal)}`)}</div>
+    ${storsta.length > 1 ? `<h4>${TXT('Dina största')}</h4><ol class="storsta">${storsta.map(([id, e]) => `<li>${bildAv(id, e.tyngstF)}<p>${esc(SP[id].namn)}<small>${vikt(e.tyngst)}</small></p></li>`).join('')}</ol>` : ''}
     <h4>${TXT('Varianter du har hittat')}</h4>
     <div class="chips">${varianter(STORLEK, 'storlek')}${varianter(UTSEENDE, 'look')}${varianter(URSPRUNG, 'orig')}</div>
   </div>`;
@@ -1101,7 +1158,7 @@ function ritaIndex() {
   indexGammalt = !syns('index'); if (indexGammalt) return;
   ritaTrofeer();
   const totalt = ARTER.length, antal = Object.keys(S.idx).length;
-  if (VARLD.LISTA.some(v => v.id !== VARLD.id && S.varldar && S.varldar[v.id])) $('#idxNamn').textContent = VARLD.nu.namn;      // den som har varit i fler världar ser vilken indexet hör till
+  if (VARLD.LISTA.some(v => v.id !== VARLD.id && S.varldar && S.varldar[v.id])) { $('#idxNamn').textContent = VARLD.nu.namn; $('#idxNamn').classList.remove('sidnamn'); }      // den som har varit i fler världar ser vilken indexet hör till
   $('#idxTal').textContent = TXT`${antal} av ${totalt} arter`;
   $('#idxPct').textContent = Math.min(antal < totalt ? 99 : 100, Math.round(antal / totalt * 100)) + (SPRAK.en ? '%' : ' %');      // 100 % först när alla är fångade: 199 av 200 blir annars också 100
   $('#idxBar').style.width = antal / totalt * 100 + '%';
@@ -1127,31 +1184,34 @@ function ritaAllt() { ritaPengar(); ritaHink(); ritaIndex(); }
 
 // detaljblad
 const STANG = `<button class="rund stang" aria-label="${TXT('Stäng')}"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
-const datum = t => new Date(t).toLocaleDateString(SPRAK.lokal, { day: 'numeric', month: 'short' });
+const datum = t => new Date(t).toLocaleDateString(SPRAK.lokal, { day: 'numeric', month: 'short', year: 'numeric' }).replace('.', '');      // "27 dec 2026", som i profilen
 function visaSaga(id) {
   const a = SP[id], e = S.saga && S.saga[id], el = document.createElement('div');
   el.className = 'skym';
-  el.innerHTML = `<div class="blad" role="dialog" aria-label="${e ? esc(a.namn) : TXT('Okänd sagofisk')}">${STANG}
+  el.innerHTML = `<div class="blad tva" role="dialog" aria-label="${e ? esc(a.namn) : TXT('Okänd sagofisk')}">${STANG}<div class="blad-v">
       <h3>${e ? esc(a.namn) : '???'}</h3>
       <p class="latin">${e ? esc(a.latin) : TXT('Sagofisk')}</p>
-      ${e ? fiskbild({ sp: id, storlek: 'normal', look: 'vanlig', orig: 'vanlig' }) + `<div class="stat">
+      ${e ? fiskbild({ sp: id, storlek: 'normal', look: 'vanlig', orig: 'vanlig' }) + `</div><div class="blad-h"><div class="stat">
         <div><small>${TXT('Fångade')}</small><b>${e.antal}</b></div>
         <div><small>${TXT('Tyngsta')}</small><b>${vikt(e.tyngst)}</b></div>
         <div><small>${TXT('Bästa värde')}</small><b>${kr(e.bast)}</b></div>
-        <div><small>${TXT('Först fångad')}</small><b>${datum(e.forst)}</b></div></div>`
-      : `<div class="fv"><img src="${a.img}" alt="" style="max-width:86%;max-height:86%;filter:brightness(0) opacity(.15)"></div>
-      <p class="sub" style="text-align:center">${TXT('Du har inte fångat den här sagofisken än.')}</p>`}
+        <div><small>${TXT('Först fångad')}</small><b class="nar">${datum(e.forst)}</b></div></div>`
+      : `<div class="fv"><img src="${a.img}" alt="" style="max-width:86%;max-height:86%;filter:brightness(0) opacity(.15)"></div></div><div class="blad-h">
+      <p class="sub" style="text-align:center">${TXT('Du har inte fångat den här sagofisken än.')}</p>`}</div>
     </div>`;
   el.addEventListener('click', ev => { if (ev.target === el || ev.target.closest('.stang')) el.remove(); });
   $('#lager').appendChild(el);
 }
-// Var en art som man inte har fångat finns: sjöarna där den lever (karta.js), de öppna först och där den är vanligast överst
+// Var en art finns: sjöarna där den lever (karta.js), de öppna först och där den är vanligast överst
 const HUR = { v: 'Vanlig här', o: 'Ovanlig här', s: 'Sällsynt här', m: 'Mycket sällsynt här', l: 'Legendarisk här' };
 function finnsHar(id) {
   const U = window.UPPLASNING, oppen = o => !U || U.upplast(o.id), tal = o => (oppen(o) ? 0 : 10) + 'vosml'.indexOf(o.arter[id]);
   const sjoar = (window.OMRADEN || []).filter(o => o.arter[id]).sort((a, b) => tal(a) - tal(b));
-  if (!sjoar.length) return `<p class="sub" style="text-align:center">${TXT('Du har inte fångat den här arten än.')}</p>`;
-  return `<h4>${TXT('Här finns den')}</h4><div class="finns-lista">${sjoar.map(o => `<div class="finns"><img src="${window.VARLD.bild(`sjo/${o.id}.webp`)}" alt="" style="background:${o.nyans}"><div><b>${esc(o.namn)}</b><span>${TXT(HUR[o.arter[id]])}</span></div>${oppen(o) ? '' : `<em>${TXT('Låst')}</em>`}</div>`).join('')}</div>`;
+  const fangad = !!S.idx[id], nu = !fangad && window.__bat && window.omradeVid ? window.omradeVid(window.__bat.bat.x, window.__bat.bat.y).id : '';
+  if (!sjoar.length) return fangad ? '' : `<p class="sub" style="text-align:center">${TXT('Du har inte fångat den här arten än.')}</p>`;
+  // båten kan åka dit direkt för att leta efter en fisk man inte har, som från troféerna (samlingar.js)
+  const dit = o => !oppen(o) ? `<em>${TXT('Låst')}</em>` : fangad ? '' : o.id === nu ? `<em class="har">${TXT('Du är här')}</em>` : `<button class="knapp gron liten" data-dit="${o.id}"><span>${TXT('Åk dit')}</span></button>`;
+  return `<h4>${TXT('Här finns den')}</h4><div class="finns-lista">${sjoar.map(o => `<div class="finns"><img src="${window.VARLD.bild(`sjo/${o.id}.webp`)}" alt="" style="background:${o.nyans}"><div><b>${esc(o.namn)}</b><span>${TXT(HUR[o.arter[id]])}</span></div>${dit(o)}</div>`).join('')}</div>`;
 }
 function visaArt(id) {
   const a = SP[id], e = S.idx[id];
@@ -1166,27 +1226,29 @@ function visaArt(id) {
   };
   const rita = () => {
     const h = hittade(e);
-    el.innerHTML = `<div class="blad ${e && kombosFor(id) >= KOMBO_ART ? 'guldblad' : ''}" role="dialog" aria-label="${esc(a.namn)}">
-      ${STANG}
+    el.innerHTML = `<div class="blad tva ${e && kombosFor(id) >= KOMBO_ART ? 'guldblad' : ''}" role="dialog" aria-label="${e ? esc(a.namn) : TXT('Okänd fisk')}">
+      ${STANG}<div class="blad-v">
       <h3>${e ? esc(a.namn) : '???'}</h3>
       <p class="latin">${TXT`Nr ${a.nr}`}${e ? ' · ' + esc(a.latin) : ''}</p>
       <p class="meta">${ART_RAR[a.r].n} · ${esc(TXT(a.vatten + ' vatten'))}</p>
       ${e ? fiskbild(vy) : `<div class="fv lag"><img src="${a.img}" alt="" style="max-width:86%;max-height:86%;filter:brightness(0) opacity(.15)"></div>`}
+      </div><div class="blad-h">
       ${e ? `<div class="stat">
         <div><small>${TXT('Fångade')}</small><b>${e.antal}</b></div>
         <div><small>${TXT('Tyngsta')}</small><b>${vikt(e.tyngst)}</b></div>
         <div><small>${TXT('Bästa värde')}</small><b>${kr(e.bast)}</b></div>
         <div><small>${TXT('Kombinationer')}</small><b>${TXT`${kombosFor(id)} av ${KOMBO_ART}`}</b></div>
         <div><small>${TXT('Varianter')}</small><b>${TXT`${h} av ${TOTAL_VAR}`}</b></div>
-        <div><small>${TXT('Först fångad')}</small><b>${datum(e.forst)}</b></div></div>
+        <div><small>${TXT('Först fångad')}</small><b class="nar">${datum(e.forst)}</b></div></div>
         <div class="prog"><i style="width:${h / TOTAL_VAR * 100}%"></i></div>
         ${kombosFor(id) >= KOMBO_ART ? `<div class="klar">${TXT('Guldig! Du har fångat alla kombinationer.')}</div>` : h === TOTAL_VAR ? `<div class="klar">${TXT('Komplett! Du har hittat alla varianter.')}</div>` : ''}
         <p class="meta" style="margin-top:12px">${TXT('Tryck på en variant du har hittat för att se hur den ser ut.')}</p>
-        ${sektion(TXT('Storlek'), STORLEK, 'storlek')}${sektion(TXT('Utseende'), UTSEENDE, 'look')}${sektion(TXT('Ursprung'), URSPRUNG, 'orig')}`
-      : finnsHar(id)}
+        ${sektion(TXT('Storlek'), STORLEK, 'storlek')}${sektion(TXT('Utseende'), UTSEENDE, 'look')}${sektion(TXT('Ursprung'), URSPRUNG, 'orig')}` : ''}
+      ${finnsHar(id)}</div>
     </div>`;
     el.querySelector('.stang').onclick = () => el.remove();
-    el.querySelectorAll('[data-typ]').forEach(b => b.onclick = () => { vy[b.dataset.typ] = b.dataset.id; const sc = el.querySelector('.blad').scrollTop; rita(); el.querySelector('.blad').scrollTop = sc; });
+    el.querySelectorAll('[data-dit]').forEach(b => b.onclick = () => { $('#lager').querySelectorAll(':scope>.skym').forEach(x => { if (x.querySelector('.blad')) x.remove(); }); window.Samlingar.akDit(b.dataset.dit); });      // även sjöns blad under, om man kom därifrån
+    el.querySelectorAll('[data-typ]').forEach(b => b.onclick = () => { vy[b.dataset.typ] = b.dataset.id; const rullar = () => [el.querySelector('.blad'), el.querySelector('.blad-h')], sc = rullar().map(x => x.scrollTop); rita(); rullar().forEach((x, i) => { x.scrollTop = sc[i]; }); });
   };
   rita();
   el.addEventListener('click', ev => { if (ev.target === el) el.remove(); });
@@ -1194,15 +1256,18 @@ function visaArt(id) {
 }
 
 // ================= HÄNDELSER =================
+const SIDOR = { butik: TXT('Butik'), hinken: TXT('Hinken'), akvarium: TXT('Akvarium'), index: TXT('Index') };      // står överst i stället för spelets namn
 $('#flikar').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   document.querySelectorAll('#flikar button').forEach(x => x.classList.toggle('vald', x === b));
   document.querySelectorAll('.vy').forEach(v => v.classList.toggle('aktiv', v.id === 'vy-' + b.dataset.v));
+  $('#sidan').textContent = SIDOR[b.dataset.v] || 'Fiske'; passaRubrik();
   if (b.dataset.v === 'hinken' && hinkGammal) ritaHink();
   if (b.dataset.v === 'index' && indexGammalt) ritaIndex();
   scrollTo({ top: 0 }); document.body.scrollTop = 0; // på pekskärm är det body som rullar, se style.css
 };
 $('#hinkLista').onclick = e => {
+  if (e.target.closest('[data-ut]')) { $('#flikar [data-v=bat]').click(); return; }
   const b = e.target.closest('[data-salj]'); if (!b) return;
   const uid = +b.dataset.salj, f = S.hink.find(x => x.uid === uid); if (!f) return;
   S.hink = S.hink.filter(x => x.uid !== uid);
@@ -1210,10 +1275,25 @@ $('#hinkLista').onclick = e => {
   (b.closest('.post-ram') || b.closest('.post')).classList.add('ut');
   setTimeout(ritaHink, 340);
 };
+// Knappen Sälj alla är Ångra i tio sekunder efteråt: fiskarna kommer tillbaka och pengarna går tillbaka. Har man hunnit handla för dem går det inte längre.
+// Inget av det sparas: laddas spelet om är fiskarna sålda
+const ANGRA_TID = 10000;
+function slutaAngra() { if (!angra) return; clearInterval(angra.klocka); angra = null; ritaHink(); }
+function borjaAngra(fiskar, tot) {
+  const slut = performance.now() + ANGRA_TID; angra = { fiskar, tot, fran: slut - ANGRA_TID + 700, klocka: setInterval(() => { if (performance.now() > slut || S.pengar < tot) slutaAngra(); }, 250) };
+}
+function angraSalj() {
+  const { fiskar, tot } = angra; if (S.pengar < tot) { slutaAngra(); return; }
+  S.pengar -= tot; S.hink = [...S.hink, ...fiskar]; dagbok('angra', fiskar.length, tot, fiskar.slice(0, 100).map(f => window.Dagbok && window.Dagbok.fisk(f))); spara();
+  if (window.Dagbok) window.Dagbok.lager();      // hinken skrivs ner i sin helhet, så att dashboarden kan visa den rätt (vid() i server/src/dagbok.js)
+  if (pengarRaknar) pengarVisat = Math.max(pengarVisat, S.pengar);      // mynten är på väg: siffran går direkt till det rätta
+  ritaPengar(); slutaAngra(); LJ.behall();
+}
 $('#saljAlla').onclick = e => {
+  if (angra) { if (performance.now() > angra.fran) angraSalj(); return; }      // ett dubbeltryck på Sälj alla får inte ångra direkt
   if (!S.hink.length) return;
   const tot = S.hink.reduce((a, f) => a + f.pris, 0), salda = S.hink;
-  S.hink = [];
+  S.hink = []; borjaAngra(salda, tot);
   saljEffekt(e.currentTarget, tot); dagbok('saljalla', salda.length, tot, [...salda].sort((a, b) => b.pris - a.pris).slice(0, 100).map(f => window.Dagbok && window.Dagbok.fisk(f)));
   if (tot >= 1000) { const [x, y] = centrum(e.currentTarget); burst(x, y, 40, { form: 'mynt', fart: 12, upp: 7, st: 10, liv: 100 }); }
   for (const p of $('#hinkLista').children) p.classList.add('ut');
@@ -1258,7 +1338,7 @@ function likadanFisk([sp, storlek, look, orig, kg, pris], boss, niva) {
 // fiskarnas bakgrunder hämtas innan de behövs: hela världens en stund efter starten, och den som är på väg upp direkt (bat.js)
 const hamtaBakgrund = f => window.Fiskbakgrund.hamta([SP[f.sp].saga ? 'saga' : klassAv(UR, f.orig), klassAv(ST, f.storlek)]);
 addEventListener('load', () => setTimeout(() => window.Fiskbakgrund.alla([...URSPRUNG.map(x => klassAv(UR, x.id)), ...STORLEK.map(x => klassAv(ST, x.id)), 'saga']), 7000));
-window.SPEL = { get S() { return S; }, spara, geFisk, likadanFisk, saljEffekt, tappaEffekt, fiskbild, hamtaBakgrund, fiskFil, fiskNamn, chips, postKlass, kortRam, lookKlass: id => klassAv(UT, id), lookStil: id => (UT[id] || {}).stil, ritaPengar, ritaHink, ritaAllt, visaArt, toast, kr, vikt, esc, SP, LJ, burst, skaka, get sprakar() { return loopar; }, centrum, passa };
+window.SPEL = { get S() { return S; }, spara, geFisk, likadanFisk, saljEffekt, tappaEffekt, fiskbild, hamtaBakgrund, fiskFil, fiskNamn, namnrad, matNamnen, chips, postKlass, kortRam, lookKlass: id => klassAv(UT, id), lookStil: id => (UT[id] || {}).stil, ritaPengar, ritaHink, ritaAllt, visaArt, toast, kr, vikt, datum, esc, SP, LJ, burst, skaka, get sprakar() { return loopar; }, centrum, passa };
 
 ritaAllt();
 }

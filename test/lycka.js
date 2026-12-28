@@ -13,7 +13,7 @@ const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')
     await s.goto(`http://localhost:${server.address().port}/`); await s.waitForFunction(() => window.Lycka && window.__bat && window.__bat.redo, null, { timeout: 30000 });
     await s.evaluate(() => {
       for (const a of window.ARTER) SPEL.S.idx[a.id] = { antal: 1, tyngst: 1e6, bast: 1, forst: 1, storlek: {}, look: {}, orig: {} };
-      VADER.prova = { regn: 0 }; window.sparat = () => { const d = JSON.parse(localStorage['fiske-prototyp-v1']); return [d.hink.map(f => f.pris).join(), d.pengar]; };
+      VADER.prova = { regn: 0 }; Fiske.procentFran = 0; window.sparat = () => { const d = JSON.parse(localStorage['fiske-prototyp-v1']); return [d.hink.map(f => f.pris).join(), d.pengar]; };
       window.visa = f => { window.klar = false; f = { uid: Date.now(), sp: 'mort', storlek: 'normal', look: 'vanlig', orig: 'vanlig', kg: 1, t: 1, ...f }; Summabonus.ge([f]); Fiske.visaFangst(f).then(() => { window.klar = true; }); };
       window.lappen = () => (document.querySelector('.ly-lapp') || {}).textContent?.replace(/[\u00a0\s]/g, ' '); window.syns = () => !!document.querySelector('.ly-lapp.rb-pa');
     });

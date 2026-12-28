@@ -15,7 +15,7 @@ const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')
     await s.evaluate(() => {
       for (const a of window.ARTER) SPEL.S.idx[a.id] = { antal: 1, tyngst: 1e6, bast: 1, forst: 1, storlek: {}, look: {}, orig: {} };
       VADER.prova = { regn: 0 }; window.q = x => document.querySelector(x); window.bild = () => new Promise(requestAnimationFrame);
-      window.sparat = () => { const d = JSON.parse(localStorage['fiske-prototyp-v1']); return [d.hink.map(f => f.pris).join(), d.pengar]; };
+      Fiske.procentFran = 0; window.sparat = () => { const d = JSON.parse(localStorage['fiske-prototyp-v1']); return [d.hink.map(f => f.pris).join(), d.pengar]; };
       window.knappar = () => [...document.querySelectorAll('.fangst .knappar .knapp')].map(k => getComputedStyle(k)), window.syns = () => knappar().some(k => k.visibility !== 'hidden'), window.oppna = () => knappar().every(k => k.visibility !== 'hidden' && k.pointerEvents !== 'none');
       // kortet: överkanten, höjden, och luften mellan rutorna Vikt och Värd och kortets nederkant
       window.kortet = () => { const k = q('.fangst').getBoundingClientRect(), f = q('.fakta').getBoundingClientRect(); return { x: k.left, b: k.width, topp: k.top, h: k.height, luft: k.bottom - f.bottom }; };

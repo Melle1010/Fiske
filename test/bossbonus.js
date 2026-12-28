@@ -18,7 +18,7 @@ const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')
     await s.evaluate(() => {
       Boss.auto = Boss.autoSaga = () => null; Samlingar.kolla = () => {}; VADER.prova = { regn: 0 }; window.q = x => document.querySelector(x); window.bild = () => new Promise(requestAnimationFrame);
       const har = () => ({ antal: 1, tyngst: 1e6, bast: 1, forst: 1, storlek: {}, look: {}, orig: {} }); for (const a of ARTER) SPEL.S.idx[a.id] = har(); SPEL.S.saga = Object.fromEntries(Saga.FISKAR.map(f => [f.id, har()]));
-      window.sparat = () => { const d = JSON.parse(localStorage['fiske-prototyp-v1']); return [d.hink.map(f => f.pris).join(), d.pengar]; };
+      Fiske.procentFran = 0; window.sparat = () => { const d = JSON.parse(localStorage['fiske-prototyp-v1']); return [d.hink.map(f => f.pris).join(), d.pengar]; };
       window.losa = () => document.querySelectorAll('.bb-duk,.bb-stor,.bb-gloria').length; window.synlig = () => +getComputedStyle(q('.fangst .fv-fish')).opacity;
       window.bestam = (f, procent) => { const s = Boss.slump; Boss.slump = () => () => (procent - 20 + .5) / 51; Bossbonus.ge(f, 'prov'); Boss.slump = s; };
       // en boss på kortet: utan = priset innan bonusen

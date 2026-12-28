@@ -18,7 +18,7 @@ const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')
     await s.evaluate(() => {
       for (const a of window.ARTER) SPEL.S.idx[a.id] = { antal: 1, tyngst: 1e6, bast: 1, forst: 1, storlek: {}, look: {}, orig: {} };
       VADER.prova = { regn: 0 }; window.q = x => document.querySelector(x); window.bild = () => new Promise(requestAnimationFrame);
-      window.sparat = () => { const d = JSON.parse(localStorage['fiske-prototyp-v1']); return [d.hink.map(f => f.pris).join(), d.pengar]; };
+      Fiske.procentFran = 0; window.sparat = () => { const d = JSON.parse(localStorage['fiske-prototyp-v1']); return [d.hink.map(f => f.pris).join(), d.pengar]; };
       window.visat = vad => { const h = [...document.querySelectorAll(vad + ' .siffra')].map(x => +x.style.getPropertyValue('--y')); return h.length && h.every(y => Math.abs(y - Math.round(y)) < .001) ? +h.map(y => Math.round(y) % 10).join('') : null; };      // bara när hjulen står stilla
       window.lappar = () => [...document.querySelectorAll('.fakta .rb-pa')].map(l => l.textContent.replace(/\u00a0/g, ' ')).join();
       window.losa = () => document.querySelectorAll('.su-los,.su-sken,.pb-pokal,.ub-duk,.ab-kort,.ab-stjarna,.ab-sken,.pt-droppe,.ly-tarning,.rb-droppe,.bb-stor,.bb-duk').length;      // det som flyger på väg till prisrutan

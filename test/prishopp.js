@@ -19,7 +19,7 @@ const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')
       for (const a of window.ARTER) SPEL.S.idx[a.id] = { antal: 1, tyngst: 1, bast: 1, forst: 1, storlek: {}, look: {}, orig: {} };
       // talet som hjulen visar just nu, och hela tal bara när alla hjul står stilla
       window.visat = (vad = '.vtal') => { const h = [...document.querySelectorAll(vad + ' .siffra')].map(x => +x.style.getPropertyValue('--y')); return h.length && h.every(y => Math.abs(y - Math.round(y)) < .001) ? +h.map(y => Math.round(y) % 10).join('') : null; };
-      window.sparat = () => { const d = JSON.parse(localStorage['fiske-prototyp-v1']); return [d.hink.map(f => f.pris).join(), d.pengar]; };
+      Fiske.procentFran = 0; window.sparat = () => { const d = JSON.parse(localStorage['fiske-prototyp-v1']); return [d.hink.map(f => f.pris).join(), d.pengar]; };
     });
     return s;
   }

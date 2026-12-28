@@ -451,7 +451,7 @@ async function fanga(f) {
     const saga = SP[f.sp].saga;
     if (n >= 4 && !f.boss && !saga) await forvantan(n);             // efter en boss vet man redan vad som kommer
     if (nya.art && !saga) await nyArt(f);
-    if (arVardag(f, n, nya)) await visaLitet(f); else await visaFangst(f, n, nya);
+    await visaFangst(f, n, nya);
     if (window.Samlingar) await window.Samlingar.fira();
   } finally { upptagen = false; ritaAllt(); }
 }
@@ -557,27 +557,7 @@ function nyArt(f) {
 // "Din största gös hittills!". Artnamn med flera ord (svart smörbult) och sagofiskar går inte att böja, där står bara att det är ett rekord. På engelska går alla arter bra, utom de längsta som inte får plats på en rad
 const rekordText = f => SP[f.sp].saga || (SPRAK.en ? SP[f.sp].namn.length > 14 : SP[f.sp].namn.includes(' ')) ? TXT('Din största hittills!') : TXT`Din största ${esc(SPRAK.gemen(SP[f.sp].namn))} hittills!`;
 const BYTT = ['Vanligt byte', 'Ovanligt byte!', 'Sällsynt byte!', 'Mycket sällsynt!', 'EPISKT BYTE!', 'LEGENDARISKT!', 'JACKPOTT!!!'];
-// En vanlig fisk som man har fångat många gånger får ett litet kort längst ner i stället, så att man snabbt kan kasta igen. Allt som är nytt, sällsynt, ett rekord
-// eller värt så mycket att det firas (varde.js) får det stora kortet
-const MANGA = 10;      // så många av arten ska man ha fångat innan
 const bonusFalt = ['pokal', 'utrustning', 'forsta', 'vatten', 'bossbonus', 'ihop'];      // bara till det som visas på kortet
-function arVardag(f, n, nya) {
-  const e = S.idx[f.sp], sp = SP[f.sp];
-  return !n && !sp.saga && !f.boss && !Object.values(nya).some(Boolean) && 'vo'.includes(sp.r) && e.antal > MANGA && !(window.Varde && window.Varde.niva(f.pris)) && !window.Fiske.alltidStort;      // alltidStort: för testen
-}
-function visaLitet(f) {
-  const el = document.createElement('div'); el.className = 'skym liten-skym'; for (const k of bonusFalt) delete f[k];
-  el.innerHTML = `<div class="post fangst-liten ${kortKlass(f)}" role="dialog" aria-label="${TXT('Fångst')}">${fiskbild(f, { mini: true })}<div class="fl-text"><h3>${esc(fiskNamn(f))}</h3><div class="chips">${chips(f)}<span class="kg">${vikt(f.kg)}</span></div></div><strong>${kr(f.pris)}</strong>
-    <div class="fl-knappar"><button class="knapp gron monster-gron" data-a="behall"><span>${TXT('Behåll')}</span></button><button class="knapp guld monster-guld" data-a="salj"><span>${TXT('Sälj')}</span></button></div></div>`;
-  $('#lager').appendChild(el); LJ.kort(); document.body.classList.add('litet-kort');
-  const kort = el.firstElementChild, visad = performance.now();
-  return new Promise(klar => {
-    const res = () => { document.body.classList.remove('litet-kort'); klar(); };
-    let valt = false; const forst = () => { if (valt || performance.now() - visad < 350) return false; return valt = true; };      // trycket som drog upp fisken får inte råka träffa en knapp
-    el.querySelector('[data-a=behall]').onclick = () => { if (!forst()) return; LJ.behall(); S.hink.unshift(f); spara(); dagbok('behall', f); tillHinken(el, kort).then(res); };
-    el.querySelector('[data-a=salj]').onclick = e => { if (!forst()) return; const mynten = betala(f.pris); dagbok('salj', f, 'kort'); mynten(e.currentTarget); el.remove(); ritaAllt(); res(); };
-  });
-}
 // kortet flyger ner till Hinken. Fram till fliken: överkanten när flikarna ligger längst ner, mitten när de står till vänster. / k = kortet kan vara krympt (passa)
 function tillHinken(el, kort) {
   const flik = document.querySelector('[data-v=hinken]'), r1 = kort.getBoundingClientRect(), r2 = flik.getBoundingClientRect(), k = parseFloat(kort.style.scale) || 1, fy = r2.top + (innerWidth > innerHeight ? r2.height / 2 : 0);
@@ -612,7 +592,7 @@ async function visaFangst(f, n, nya, byte) {      // byte = fisken kommer från 
   const visaKnappar = window.Valknappar ? window.Valknappar.gom(el) : () => {};      // Behåll och Sälj syns först när hela priset är framme (valknappar.js)
   passa(el, kort, el.querySelector('.fv'), visaKnappar.matt);
   // Bonusarna som visas på värdet, i samma ordning som de har lagts på priset: folj ger null om fisken inte har bonusen, annars det raknaPris behöver
-  const bonusar = [window.Pokalbonus, window.Utrustningsbonus, window.Artbonus, window.Platsbonus, window.Lycka, window.Regnbonus, window.Bossbonus, window.Summabonus].map(b => b && b.folj(el, f)).filter(Boolean); for (const k of bonusFalt) delete f[k];      // de sex är bara till animationen
+  const bonusar = f.pris < window.Fiske.procentFran ? [] : [window.Pokalbonus, window.Utrustningsbonus, window.Artbonus, window.Platsbonus, window.Lycka, window.Regnbonus, window.Bossbonus, window.Summabonus].map(b => b && b.folj(el, f)).filter(Boolean); for (const k of bonusFalt) delete f[k];      // de sex är bara till animationen
   if (window.Varde) window.Varde.folj(el, f.pris);   // extra animation efter vad fisken är värd (varde.js)
   if (sagans) { await sagaInkomst(kort, el, sagans); firaSaga(el.querySelector('.fv'), sagans); }
   else {
@@ -1320,6 +1300,7 @@ window.Fiske = {
   // spö och bete köps i Butik-fliken (utrustning.js, butik.js); utan den: S.spo / S.bete
   utrustning: () => window.utrustning ? { spo: window.utrustning.spo().id, bete: window.utrustning.bete().id } : { spo: S.spo || 'start', bete: S.bete || 'mask' },
   niva, SP, skapaFisk, registrera, bytt, medBonusarnaI, PER_MINUT, tabeller: { ART_RAR, STORLEK, UTSEENDE, URSPRUNG },      // till fiskhandlaren (byte.js)
+  procentFran: 100,                         // en fisk som är värd mindre visar inga procent på fångstkortet, så att man snabbt kan kasta igen. Bonusarna ingår i priset ändå. (Proven för bonusarna sätter 0)
   visaFangst: f => fanga(f),                // visar fångstkortet (Behåll / Sälj); löser när kortet stängts
   get upptagen() { return upptagen; },
   get S() { return S; }, spara, ritaAllt, LJ,

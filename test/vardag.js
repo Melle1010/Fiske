@@ -1,4 +1,4 @@
-// Kontrollerar det lilla som gör spelet lättare (december 2026): Ångra efter Sälj alla, det lilla kortet för vanliga fiskar, pricken på Butik, Åk dit från en fisk,
+// Kontrollerar det lilla som gör spelet lättare (december 2026): Ångra efter Sälj alla, billiga fiskar utan procent, pricken på Butik, Åk dit från en fisk,
 // maten i akvariet, flötet och titeln. Utgår från ett gammalt sparat spel utan något av det nya. Kör: node test/vardag.js (Playwright, cirka 30 s).
 const { chromium } = require('playwright'), assert = require('assert'), fs = require('fs'), path = require('path'), http = require('http');
 const rot = path.join(__dirname, '..', 'prototyp'), MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', png: 'image/png', webp: 'image/webp', woff2: 'font/woff2' };
@@ -26,14 +26,22 @@ const SPAR = { pengar: 500, hink: [], idx: { mort: art(30), abborre: art(10), ga
       assert.deepStrictEqual(await s.evaluate(() => [SPEL.S.pengar, SPEL.S.hink.length]), [10, 0], 'handlar man för pengarna går det inte att ångra');
       await s.click('[data-ut]'); assert(await s.evaluate(() => document.getElementById('vy-bat').classList.contains('aktiv')), 'Ut och fiska');
     },
-    // det lilla kortet: bara en vanlig fisk som man har fångat många av, aldrig något nytt, sällsynt eller ett rekord
-    async litet() {
-      const s = await oppna(), fanga = async (...a) => { await s.evaluate(a => { const [sp, storlek, look, kg] = a, f = Fiske.skapaFisk(sp, storlek, look, 'vanlig'); if (kg) f.kg = kg; window.KLAR = false; Fiske.visaFangst(f).then(() => { window.KLAR = true; }); }, a); await s.waitForSelector('#lager [data-a=behall]', { state: 'attached', timeout: 30000 }); return s.evaluate(() => !!document.querySelector('.fangst-liten')); };
-      const bort = async (a = 'behall') => { await s.waitForTimeout(450); await s.waitForFunction(() => document.querySelector('#lager [data-a=behall]').onclick, null, { timeout: 30000 }); await s.evaluate(a => document.querySelector(`#lager [data-a=${a}]`).click(), a); await s.waitForFunction(() => window.KLAR, null, { timeout: 30000 }); };
-      assert.strictEqual(await fanga('mort', 'normal', 'vanlig', .1), true); await bort(); assert.strictEqual(await s.evaluate(() => SPEL.S.hink.length), 1); assert.strictEqual(await s.evaluate(() => document.body.classList.contains('litet-kort')), false);
-      assert.strictEqual(await fanga('mort', 'normal', 'vanlig', .1), true); const p = await s.evaluate(() => SPEL.S.pengar); await bort('salj'); assert.deepStrictEqual(await s.evaluate(p => [SPEL.S.pengar > p, SPEL.S.hink.length], p), [true, 1]);
-      assert.strictEqual(await fanga('mort', 'normal', 'guldig', .1), false, 'ny kombination'); await bort(); assert.strictEqual(await fanga('mort', 'normal', 'vanlig', 50), false, 'rekord'); await bort(); assert.strictEqual(await fanga('ruda', 'normal', 'vanlig', .1), false, 'ny art'); await bort();
-      await s.evaluate(() => { Fiske.alltidStort = true; }); assert.strictEqual(await fanga('mort', 'normal', 'vanlig', .1), false); await bort();
+    // en fisk som är värd mindre än 100 kr får det vanliga kortet, men inga procent och ingen animation för dem. Priset är detsamma. Från 100 kr visas allt
+    async billig() {
+      const s = await oppna(), BONUSAR = ['Pokalbonus', 'Utrustningsbonus', 'Artbonus', 'Platsbonus', 'Lycka', 'Regnbonus', 'Bossbonus', 'Summabonus'];
+      await s.evaluate(B => { window.spelade = []; for (const b of B) { const folj = window[b].folj; window[b].folj = (...a) => { const r = folj(...a); if (r) spelade.push(b); return r; }; } window.visa = f => { spelade.length = 0; window.klar = false; window.t0 = performance.now(); Fiske.visaFangst({ uid: Date.now(), storlek: 'normal', look: 'vanlig', orig: 'vanlig', kg: .1, t: 1, ...f }).then(() => { window.klar = true; }); }; }, BONUSAR);
+      const kort = async (f, val) => {
+        await s.evaluate(f => visa(f), f); await s.waitForFunction(() => { const k = document.querySelector('#lager .fangst [data-a=behall]'), v = document.querySelector('#lager .vtal'); return k && v && k.onclick && !document.querySelector('#lager .vk-last') && v.getAttribute('aria-label') === SPEL.kr(+v.dataset.varde); }, null, { timeout: 30000 });
+        const r = await s.evaluate(() => ({ pris: +document.querySelector('#lager .vtal').dataset.varde, procent: /%/.test(document.querySelector('#lager .fangst').innerText), spelade: [...spelade], ms: performance.now() - t0, pengar: SPEL.S.pengar, hink: SPEL.S.hink.length }));
+        await s.click(`#lager [data-a=${val}]`); await s.waitForFunction(() => window.klar && !document.querySelector('#lager > *'), null, { timeout: 30000 });
+        return { ...r, fick: await s.evaluate(r => [SPEL.S.pengar - r.pengar, SPEL.S.hink.length - r.hink], r), kvar: await s.evaluate(() => Object.keys(SPEL.S.hink[0] || {}).filter(k => ['pokal', 'utrustning', 'forsta', 'vatten', 'bossbonus', 'ihop'].includes(k))) };
+      };
+      const utrustning = await s.evaluate(() => { SPEL.S.utr.ager.push(...UTRUSTNING.spon.slice(0, 4).map(x => x.id)); return Utrustningsbonus.lista(); }), med = pris => ({ sp: 'mort', pris, regn: Math.round(pris / 1.2), utrustning: { utan: Math.round(pris / 1.3), lista: utrustning } });
+      const billig = await kort(med(99), 'salj'); assert.deepStrictEqual([billig.pris, billig.procent, billig.spelade, billig.fick], [99, false, [], [99, 0]], 'under 100 kr: inga procent, men hela priset');
+      const behall = await kort(med(24), 'behall'); assert.deepStrictEqual([behall.pris, behall.procent, behall.spelade, behall.fick, behall.kvar], [24, false, [], [0, 1], []]);
+      const ny = await kort({ sp: 'ruda', pris: 40, forsta: { utan: 20 } }, 'salj'); assert.deepStrictEqual([ny.pris, ny.procent, ny.spelade], [40, false, []], 'också en ny art');
+      const dyr = await kort(med(100), 'salj'); assert.deepStrictEqual([dyr.pris, dyr.procent, dyr.fick], [100, true, [100, 0]]); assert(dyr.spelade.includes('Regnbonus') && dyr.spelade.includes('Utrustningsbonus'), 'från 100 kr spelas bonusarna: ' + dyr.spelade);
+      assert(billig.ms < dyr.ms - 1000, `det billiga kortet ska vara klart mycket fortare: ${billig.ms} och ${dyr.ms} ms`); console.log(`  klart efter ${(billig.ms / 1000).toFixed(1)} s i stället för ${(dyr.ms / 1000).toFixed(1)} s`);
     },
     // pricken: syns när man har råd, försvinner när man har tittat, och kommer inte tillbaka för samma sak
     async prick() {

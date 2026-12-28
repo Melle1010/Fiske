@@ -15,7 +15,7 @@ const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')
     await s.goto(`http://localhost:${server.address().port}/`); await s.waitForFunction(() => window.Utrustningsbonus && window.__bat && window.__bat.redo, null, { timeout: 30000 });
     await s.evaluate(() => {
       for (const a of window.ARTER) SPEL.S.idx[a.id] = { antal: 1, tyngst: 1e6, bast: 1, forst: 1, storlek: {}, look: {}, orig: {} };
-      window.sparat = () => { const d = JSON.parse(localStorage['fiske-prototyp-v1']); return [d.hink.map(f => f.pris).join(), d.pengar]; };
+      Fiske.procentFran = 0; window.sparat = () => { const d = JSON.parse(localStorage['fiske-prototyp-v1']); return [d.hink.map(f => f.pris).join(), d.pengar]; };
       window.regn = r => { VADER.prova = { regn: r }; }; regn(0); Samlingar.kolla = () => {};
       // man äger de n första av varje sort utöver den man börjar med, i världen man är i
       window.ager = (spo, bete, bat) => { const U = UTRUSTNING; SPEL.S.utr.ager = [...U.spon.slice(0, spo + 1), ...U.beten.slice(0, bete + 1), ...U.batar.slice(0, bat + 1)].map(x => x.id); };

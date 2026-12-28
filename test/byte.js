@@ -139,7 +139,7 @@ const ARTER = ['gadda', 'abborre', 'mort', 'gos', 'braxen', 'id', 'lake', 'sik',
       await Promise.all([[3, true, true, ['pb-lapp', 'ub-lapp', 'ab-lapp', 'su-lapp']], [3, false, true, ['pb-lapp', 'ub-lapp']], [0, true, false, ['ab-lapp']], [0, false, true, ['ub-lapp']], [0, false, false, []]].map(async ([pokaler, ny, kopt, ska]) => {
         const s = await oppna(10), vad = `${pokaler} pokaler, ${ny ? 'ny' : 'gammal'} art, ${kopt ? 'glasfiberspöet' : 'inget'} köpt`;
         await s.evaluate(([pokaler, ny, kopt]) => {
-          const S = SPEL.S; Samlingar.kolla = () => {}; VADER.prova = { regn: 1 }; const mer = LIVE.mer, har = LIVE.har; LIVE.mer = t => t === 'pris' ? 2 : mer(t); LIVE.har = t => t === 'lyckopris' || har(t);
+          Fiske.procentFran = 0; const S = SPEL.S; Samlingar.kolla = () => {}; VADER.prova = { regn: 1 }; const mer = LIVE.mer, har = LIVE.har; LIVE.mer = t => t === 'pris' ? 2 : mer(t); LIVE.har = t => t === 'lyckopris' || har(t);
           for (const a of ARTER) S.idx[a.id] = { antal: 1, tyngst: 1e6, bast: 1, forst: 1, storlek: {}, look: {}, orig: {} }; S.pokaler = Object.fromEntries(Samlingar.SJOAR.slice(0, pokaler).map((o, i) => [o.id, i + 1]));
           if (!kopt) S.utr.ager = ['bambu', 'mask', 'traeka'];
           const fisk = Bytesregler.fisk; Bytesregler.fisk = (...a) => { const x = fisk(...a); if (ny) delete S.idx[x.sp]; window.UTAN = x.pris; return x; };

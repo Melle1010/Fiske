@@ -19,7 +19,7 @@ const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')
       Boss.auto = Boss.autoSaga = () => null; Samlingar.kolla = () => {};      // ingen pokal firas efter kortet
       VADER.prova = { regn: 0 }; window.har = () => ({ antal: 1, tyngst: 1e6, bast: 1, forst: 1, storlek: {}, look: {}, orig: {} });
       window.alla = () => { for (const a of ARTER) SPEL.S.idx[a.id] = har(); }; window.bild = () => new Promise(requestAnimationFrame);
-      window.sparat = () => { const d = JSON.parse(localStorage['fiske-prototyp-v1']); return [d.hink.map(f => f.pris).join(), d.pengar]; };
+      Fiske.procentFran = 0; window.sparat = () => { const d = JSON.parse(localStorage['fiske-prototyp-v1']); return [d.hink.map(f => f.pris).join(), d.pengar]; };
       // en mört med bonusen, i ett spel där arten saknas (ny) eller redan finns.
       window.visa = (utan, mer, ny = true) => { window.klar = false; alla(); if (ny) delete SPEL.S.idx[mer && mer.sp || 'mort']; SPEL.S.hink.length = 0; SPEL.S.pengar = 0; SPEL.spara(); const f = { uid: Date.now(), sp: 'mort', storlek: 'normal', look: 'vanlig', orig: 'vanlig', kg: 1, t: 1, pris: utan, ...mer }; Artbonus.ge([f]); Fiske.visaFangst(f).then(() => { window.klar = true; }); return f.pris; };
     });

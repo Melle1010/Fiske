@@ -15,7 +15,7 @@ const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')
     await s.goto(`http://localhost:${server.address().port}/`); await s.waitForFunction(() => window.Pokalbonus && window.__bat && window.__bat.redo, null, { timeout: 30000 });
     await s.evaluate(() => {
       for (const a of window.ARTER) SPEL.S.idx[a.id] = { antal: 1, tyngst: 1e6, bast: 1, forst: 1, storlek: {}, look: {}, orig: {} };
-      window.sparat = () => { const d = JSON.parse(localStorage['fiske-prototyp-v1']); return [d.hink.map(f => f.pris).join(), d.pengar]; };
+      Fiske.procentFran = 0; window.sparat = () => { const d = JSON.parse(localStorage['fiske-prototyp-v1']); return [d.hink.map(f => f.pris).join(), d.pengar]; };
       window.regn = r => { VADER.prova = { regn: r }; }; regn(0);
       window.pokaler = (n, varldar = 0) => { SPEL.S.pokaler = Object.fromEntries(Samlingar.SJOAR.slice(0, n).map((o, i) => [o.id, i + 1])); SPEL.S.varldspokaler = Object.fromEntries(VARLD.LISTA.slice(0, varldar).map(v => [v.id, 1])); };
       window.visa = (pris, utan, mer) => { window.klar = false; SPEL.S.hink.length = 0; SPEL.S.pengar = 0; SPEL.spara(); const f = { uid: Date.now(), sp: 'mort', storlek: 'normal', look: 'vanlig', orig: 'vanlig', kg: 1, t: 1, pris, pokal: { utan, lista: Samlingar.bonusar() }, ...mer }; Summabonus.ge([f]); Fiske.visaFangst(f).then(() => { window.klar = true; }); return f.pris; };

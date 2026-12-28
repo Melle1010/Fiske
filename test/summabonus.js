@@ -14,7 +14,7 @@ const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')
     await s.goto(`http://localhost:${server.address().port}/`); await s.waitForFunction(() => window.Summabonus && window.__bat && window.__bat.redo, null, { timeout: 30000 });
     await s.evaluate(() => {
       for (const a of window.ARTER) SPEL.S.idx[a.id] = { antal: 1, tyngst: 1e6, bast: 1, forst: 1, storlek: {}, look: {}, orig: {} };
-      VADER.prova = { regn: 0 }; window.sparat = () => { const d = JSON.parse(localStorage['fiske-prototyp-v1']); return [d.hink.map(f => f.pris).join(), d.pengar]; };
+      VADER.prova = { regn: 0 }; Fiske.procentFran = 0; window.sparat = () => { const d = JSON.parse(localStorage['fiske-prototyp-v1']); return [d.hink.map(f => f.pris).join(), d.pengar]; };
       // en fisk med bonusar: utan = priset utan dem, p = antal pokaler, u = antal köpta saker (delbart med 3, högst 15), n = ny art, o = områdets sort, l = Lyckopriser i procent, r = regn. Svaret är priset, och priset innan de slås ihop
       window.visa = (utan, { p, u, n, o, l, r } = {}, mer) => {
         const f = { uid: Date.now(), sp: 'mort', storlek: 'normal', look: 'vanlig', orig: 'vanlig', kg: 1, t: 1, pris: utan, ...mer }, upp = x => { f.pris = Math.max(f.pris + 1, Math.round(f.pris * x)); };

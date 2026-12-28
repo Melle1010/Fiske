@@ -2,7 +2,7 @@
 // där den nya ligger, den riktiga knappen går att trycka på hela tiden, ingen kopia blir kvar, och ett nytt byte mitt i det förra fungerar.
 // Kör: node test/knappbyte.js   (behöver Playwright, cirka en minut; en del i taget: node test/knappbyte.js skarmar avbrott)
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), http = require('http'), assert = require('assert');
-const rot = path.join(__dirname, '..', 'prototyp'), MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', webp: 'image/webp', png: 'image/png' };
+const rot = path.join(__dirname, '..', 'prototyp'), MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', webp: 'image/webp', woff2: 'font/woff2', png: 'image/png' };
 const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')[0].slice(1) || 'index.html'; if (fil === 'live.json') d = '{"event":[]}'; else try { d = fs.readFileSync(path.join(rot, fil)); } catch (e) { s.writeHead(404); s.end(); return; } s.writeHead(200, { 'content-type': MIME[fil.split('.').pop()] || 'application/octet-stream' }); s.end(d); });
 const SKARMAR = [[320, 568], [360, 640], [390, 844], [667, 375], [844, 390], [820, 1180], [1180, 820], [1440, 900]], fel = [];
 const SPAR = { pengar: 7480, hand: 1, hink: [], idx: { gadda: { antal: 1, tyngst: 2, bast: 5, forst: 1, storlek: { normal: 1 }, look: { vanlig: 1 }, orig: { vanlig: 1 }, bastF: null } }, kombo: {}, uid: 5, utr: { ager: ['bambu', 'mask', 'traeka'], spo: 'bambu', bete: 'mask', bat: 'traeka' } };

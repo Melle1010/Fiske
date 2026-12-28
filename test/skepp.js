@@ -2,7 +2,7 @@
 // Och att skeppet inte går att använda så länge området där det ligger är låst, men att man alltid kan ta sig hem från en ny värld.
 //   node test/skepp.js      (behöver Playwright, tar ungefär en halv minut)
 const http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert'), { chromium } = require('playwright');
-const rot = path.join(__dirname, '..', 'prototyp'), MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', webp: 'image/webp', png: 'image/png' };
+const rot = path.join(__dirname, '..', 'prototyp'), MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', webp: 'image/webp', woff2: 'font/woff2', png: 'image/png' };
 const SKARMAR = [[390, 844], [320, 568], [667, 375], [820, 1180], [1440, 900]];
 (async () => {
   const server = http.createServer((q, s) => { let d; try { const f = decodeURIComponent(q.url.split('?')[0].slice(1)) || 'index.html'; d = fs.readFileSync(path.join(rot, f)); s.writeHead(200, { 'content-type': MIME[f.split('.').pop()] || 'application/octet-stream' }); } catch (e) { s.writeHead(404); } s.end(d); }); await new Promise(r => server.listen(0, r));

@@ -4,7 +4,7 @@
 //   node boss/bilder.cjs                        Nordens bossar        node boss/bilder.cjs amazonas am_urelal      bara en av Amazonas
 const http = require('http'), fs = require('fs'), path = require('path');
 const { chromium } = (() => { try { return require('playwright'); } catch (e) { return require('/opt/node-tools/node_modules/playwright'); } })();
-const ROT = path.join(__dirname, '../prototyp'), TYP = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp' };
+const ROT = path.join(__dirname, '../prototyp'), TYP = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2' };
 const VARLD = process.argv[2] && fs.existsSync(path.join(ROT, 'varldar', process.argv[2])) ? process.argv[2] : '', bara = process.argv.slice(VARLD ? 3 : 2), D = {};
 if (VARLD) for (const f of ['bossar', 'karta']) new Function('VARLD', 'window', fs.readFileSync(path.join(ROT, 'varldar', VARLD, f + '.js'), 'utf8'))({ lagg: (id, d) => Object.assign(D, d) }, {});      // världens bossar och det första området
 const BOSSAR = VARLD ? Object.keys(D.bossar) : ['storgadda', 'jattemal', 'urstor'], HEM = VARLD ? D.omraden[0].id : 'hemsjon';

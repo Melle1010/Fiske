@@ -1,7 +1,7 @@
 // Kontrollerar båtens turbo (prototyp/turbo.js): 50 % fortare efter 10 sekunder utan stopp, med alla båtar, att den överlever ett nytt mål men inte ett
 // stopp, att båten aldrig hamnar på land, att skummet syns och försvinner, även när telefonen har tömt grafikminnet. Kör: node test/turbo.js (Playwright)
 const { chromium } = require('playwright'), assert = require('assert'), fs = require('fs'), path = require('path'), http = require('http');
-const rot = path.join(__dirname, '..', 'prototyp'), MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', png: 'image/png', webp: 'image/webp' };
+const rot = path.join(__dirname, '..', 'prototyp'), MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', png: 'image/png', webp: 'image/webp', woff2: 'font/woff2' };
 const server = http.createServer((q, s) => {
   const fil = q.url.split('?')[0].slice(1) || 'index.html'; if (fil === 'live.json') { s.writeHead(200, { 'content-type': MIME.json }); s.end('{"event":[]}'); return; }
   fs.readFile(path.join(rot, fil), (e, d) => { s.writeHead(e ? 404 : 200, { 'content-type': MIME[fil.split('.').pop()] || 'application/octet-stream' }); s.end(d); });

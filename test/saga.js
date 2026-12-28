@@ -3,7 +3,7 @@
 // Kör: node test/saga.js (behöver Playwright, tar ungefär en minut)
 const { chromium } = require('playwright'), assert = require('assert'), fs = require('fs'), path = require('path'), http = require('http');
 const rot = path.join(__dirname, '..', 'prototyp');
-const MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', png: 'image/png', webp: 'image/webp', webmanifest: 'application/json' };
+const MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', png: 'image/png', webp: 'image/webp', woff2: 'font/woff2', webmanifest: 'application/json' };
 let event = [];                                    // det som står i live.json
 const server = http.createServer((q, s) => {
   const fil = decodeURIComponent(q.url.split('?')[0]).slice(1) || 'index.html';

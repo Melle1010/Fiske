@@ -3,7 +3,7 @@
 const { chromium } = require('playwright'), assert = require('assert'), fs = require('fs'), os = require('os'), path = require('path'), http = require('http');
 const { execFileSync } = require('child_process');
 const rot = path.join(__dirname, '..'), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fiske-version-')), vanta = ms => new Promise(r => setTimeout(r, ms));
-const MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', png: 'image/png', webp: 'image/webp', webmanifest: 'application/json' };
+const MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', png: 'image/png', webp: 'image/webp', woff2: 'font/woff2', webmanifest: 'application/json' };
 
 // två versioner av spelet, gjorda precis som vid utläggningen
 const V = [1, 2].map(n => {

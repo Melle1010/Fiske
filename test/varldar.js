@@ -72,7 +72,7 @@ function data() {
 
 // en liten webbserver med spelet, och en flik i mobilens storlek utan andra spelare. trasig.fil = filen som inte går att hämta
 async function oppna() {
-  const http = require('http'), { chromium } = require('playwright'), MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', webp: 'image/webp', png: 'image/png' }, trasig = { fil: null }, sidfel = [];
+  const http = require('http'), { chromium } = require('playwright'), MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', webp: 'image/webp', woff2: 'font/woff2', png: 'image/png' }, trasig = { fil: null }, sidfel = [];
   const server = http.createServer((q, s) => { const fil = decodeURIComponent(q.url.split('?')[0].slice(1)) || 'index.html'; let d; if (fil === trasig.fil) { s.writeHead(503); s.end(); return; } try { d = fs.readFileSync(path.join(rot, fil)); } catch (e) { s.writeHead(404); s.end(); return; } if (fil === 'varld.js') d = String(d).replace(/klar: false/g, 'klar: true'); s.writeHead(200, { 'content-type': MIME[fil.split('.').pop()] || 'application/octet-stream' }); s.end(d); }); await new Promise(r => server.listen(0, r));
   const wb = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), c = await wb.newContext({ serviceWorkers: 'block', viewport: { width: 412, height: 860 } }), s = await c.newPage(); await require('./utan-slump.js')(s);
   s.on('pageerror', e => sidfel.push(e.stack)); await s.routeWebSocket(/.*/, () => {}); await s.route(/^https:/, r => r.abort());

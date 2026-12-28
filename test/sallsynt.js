@@ -31,7 +31,7 @@ const KORT = { skogstjarnen: 250, storsjon: 2000, myrtjarnen: 8000, langsjon: 20
 for (const [id, kr] of Object.entries(KORT)) assert(+new RegExp(`id: '${id}'.*?kr: (\\d+)`).exec(las('omraden.js'))[1] <= kr, id + ' har blivit dyrare');
 if (process.argv.includes('--snabb')) { console.log('Sällsyntheten är som den ska (utan webbläsaren).'); return; }
 
-const { chromium } = require('playwright'), MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', png: 'image/png', webp: 'image/webp' };
+const { chromium } = require('playwright'), MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', png: 'image/png', webp: 'image/webp', woff2: 'font/woff2' };
 const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')[0].slice(1) || 'index.html'; try { d = fs.readFileSync(path.join(rot, fil)); } catch (e) { s.writeHead(404); s.end(); return; } s.writeHead(200, { 'content-type': MIME[fil.split('.').pop()] || 'application/octet-stream' }); s.end(d); });
 (async () => {
   await new Promise(r => server.listen(0, r)); const fel = [];

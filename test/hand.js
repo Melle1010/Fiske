@@ -1,7 +1,7 @@
 // Handen som visar en ny spelare hur man gör (prototyp/hand.js): att den pekar rätt, ryms och inte täcker något på alla skärmar, och att den kommer och
 // försvinner när den ska. Kör: node test/hand.js   (behöver Playwright, cirka en minut; en del i taget: node test/hand.js skarmar stegen)
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), http = require('http'), assert = require('assert');
-const rot = path.join(__dirname, '..', 'prototyp'), MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', webp: 'image/webp', png: 'image/png' };
+const rot = path.join(__dirname, '..', 'prototyp'), MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', webp: 'image/webp', woff2: 'font/woff2', png: 'image/png' };
 const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')[0].slice(1) || 'index.html'; if (fil === 'live.json') d = '{"event":[]}'; else try { d = fs.readFileSync(path.join(rot, fil)); } catch (e) { s.writeHead(404); s.end(); return; } s.writeHead(200, { 'content-type': MIME[fil.split('.').pop()] || 'application/octet-stream' }); s.end(d); });
 const SKARMAR = [[320, 568], [360, 640], [390, 844], [568, 260], [667, 375], [844, 390], [820, 1180], [1180, 820], [1280, 650], [1440, 900]];
 const SPAR = { pengar: 7480, hink: [], idx: {}, kombo: {}, uid: 5, omraden: { skogstjarnen: 1, storsjon: 1 }, utr: { ager: ['bambu', 'mask', 'traeka'], spo: 'bambu', bete: 'mask', bat: 'traeka' } };

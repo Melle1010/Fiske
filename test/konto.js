@@ -4,7 +4,7 @@
 const { wsServer: WebSocketServer } = require(require.resolve('playwright-core/lib/utilsBundle', { paths: [require.resolve('playwright')] }));
 const { chromium } = require('playwright'), assert = require('assert'), fs = require('fs'), path = require('path'), http = require('http');
 const rot = path.join(__dirname, '..', 'prototyp'), vanta = ms => new Promise(r => setTimeout(r, ms));
-const MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', png: 'image/png', webp: 'image/webp', webmanifest: 'application/json' };
+const MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', png: 'image/png', webp: 'image/webp', woff2: 'font/woff2', webmanifest: 'application/json' };
 const TIDER = { TAKT: 2, SNART: 1, BORTA: 1, VARV: 100000 };      // kortare väntetider, reglerna är de riktiga
 const DORR = '.konto', KORT = '.konto h3';
 

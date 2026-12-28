@@ -2,7 +2,7 @@
 // och priset stiger för varje studs, knapparna ger alltid hela värdet när man än trycker, och pokalerna, tärningen och regnet spelas i tur och ordning. Var lappen hamnar på olika skärmar kollas i test/regnbonus.js.
 // Kör: node test/lycka.js (behöver Playwright, cirka 1 min), eller en del i taget: node test/lycka.js allaTre
 const { chromium } = require('playwright'), assert = require('assert'), fs = require('fs'), path = require('path'), http = require('http');
-const rot = path.join(__dirname, '..', 'prototyp'), MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', png: 'image/png', webp: 'image/webp' };
+const rot = path.join(__dirname, '..', 'prototyp'), MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', png: 'image/png', webp: 'image/webp', woff2: 'font/woff2' };
 const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')[0].slice(1) || 'index.html'; try { d = fs.readFileSync(path.join(rot, fil)); } catch (e) { s.writeHead(404); s.end(); return; } s.writeHead(200, { 'content-type': MIME[fil.split('.').pop()] || 'application/octet-stream' }); s.end(d); });
 
 (async () => {

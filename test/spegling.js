@@ -2,7 +2,7 @@
 // och med olika mycket skärpa. Vattnet ritas på riktigt, och utan spegling är det nästan enfärgat (0,04 mot 0,12 och uppåt på dagen).
 // Sist provas två andra världar: Amazonas mörka vatten och Korallhavets genomskinliga. Kör: node test/spegling.js (Playwright, cirka två minuter). Bilderna sparas om man skriver en mapp efter.
 const { chromium } = require('playwright'), assert = require('assert'), fs = require('fs'), path = require('path'), http = require('http');
-const rot = path.join(process.env.ROT || path.join(__dirname, '..'), 'prototyp'), mapp = process.argv[2], MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', png: 'image/png', webp: 'image/webp' };
+const rot = path.join(process.env.ROT || path.join(__dirname, '..'), 'prototyp'), mapp = process.argv[2], MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', png: 'image/png', webp: 'image/webp', woff2: 'font/woff2' };
 const PLATS = { amazonas: [14430, 17250, 2.15], korallhavet: [16090, 13790, -1] };      // en plats nära en strand med träd: x, y och riktningen dit
 const server = http.createServer((q, s) => {
   const fil = q.url.split('?')[0].slice(1) || 'index.html'; if (fil === 'live.json') { s.writeHead(200, { 'content-type': MIME.json }); s.end('{"event":[]}'); return; }

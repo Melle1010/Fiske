@@ -2,7 +2,7 @@
 // eller knapp (Melvin 2026-12-23). Därför ska kortet, mönstret och texten vara ett enda lager, och korten ska inte ta något minne medan akvariet täcker skärmen.
 // Kör: node test/kortlager.js   (behöver Playwright, cirka 45 sekunder)
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), http = require('http'), assert = require('assert');
-const rot = path.join(__dirname, '..', 'prototyp'), MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', webp: 'image/webp', png: 'image/png' };
+const rot = path.join(__dirname, '..', 'prototyp'), MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', webp: 'image/webp', woff2: 'font/woff2', png: 'image/png' };
 const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')[0].slice(1) || 'index.html'; if (fil === 'live.json') d = '{"event":[]}'; else try { d = fs.readFileSync(path.join(rot, fil)); } catch (e) { s.writeHead(404); s.end(); return; } s.writeHead(200, { 'content-type': MIME[fil.split('.').pop()] || 'application/octet-stream' }); s.end(d); });
 // åtta kort som på Melvins bild: mönster som står still, och inga guldmärken (de har ett eget sken som rör sig)
 const fisk = (uid, sp, look, orig, storlek = 'stor') => ({ uid, sp, storlek, look, orig, kg: 2, pris: 5000 - uid }), FISKAR = [['karp', 'glodande', 'uraldrig'], ['sutare', 'silvrig', 'manfisk'], ['hornsimpa', 'albino', 'uraldrig'], ['stor', 'silvrig', 'frusen'], ['sik', 'kristall', 'manfisk'], ['ansjovis', 'flackig', 'manfisk'], ['gadda', 'vanlig', 'vild'], ['mort', 'mork', 'djuphavs']];

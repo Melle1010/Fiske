@@ -1,7 +1,7 @@
 // Kontrollerar Afrikas, Korallhavets och Urtidens egna påhitt (prototyp/varldar/<id>/twist.js) i webbläsaren: att alla spelare ser samma sak, att ingenting blir sämre av dem,
 // att båten aldrig fastnar bland flodhästarna, och att spelet startar och ritar utan fel. Kör: node test/twist2.js [afrika | korallhavet | urtiden] (behöver Playwright, cirka en minut)
 const { chromium } = require('playwright'), assert = require('assert'), fs = require('fs'), path = require('path'), http = require('http');
-const rot = path.join(__dirname, '..', 'prototyp'), MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', png: 'image/png', webp: 'image/webp', bin: 'application/octet-stream' }, bara = process.argv[2];
+const rot = path.join(__dirname, '..', 'prototyp'), MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', png: 'image/png', webp: 'image/webp', woff2: 'font/woff2', bin: 'application/octet-stream' }, bara = process.argv[2];
 const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')[0].slice(1) || 'index.html'; try { d = fs.readFileSync(path.join(rot, fil)); } catch (e) { s.writeHead(404); s.end(); return; } s.writeHead(200, { 'content-type': MIME[fil.split('.').pop()] || 'text/plain' }); s.end(d); });
 const NU = 1.79e12;      // provets klocka hos servern
 

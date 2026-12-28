@@ -2,7 +2,7 @@
 // som i 3D-vyn, att kartan ritas utan fel på dagen och natten, att spelet fungerar utan bilderna, och att allt kommer tillbaka när telefonen har tömt
 // grafikminnet. Sedan samma sak i korthet i de andra världarna, som har egna växter och färger. Kör: node test/karta.js (Playwright, cirka en minut)
 const { chromium } = require('playwright'), assert = require('assert'), fs = require('fs'), path = require('path'), http = require('http'), vm = require('vm');
-const rot = path.join(__dirname, '..', 'prototyp'), MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', png: 'image/png', webp: 'image/webp' };
+const rot = path.join(__dirname, '..', 'prototyp'), MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', png: 'image/png', webp: 'image/webp', woff2: 'font/woff2' };
 const server = http.createServer((q, s) => {
   const fil = q.url.split('?')[0].slice(1) || 'index.html'; if (fil === 'live.json') { s.writeHead(200, { 'content-type': MIME.json }); s.end('{"event":[]}'); return; }
   fs.readFile(path.join(rot, fil), (e, d) => { s.writeHead(e ? 404 : 200, { 'content-type': MIME[fil.split('.').pop()] || 'application/octet-stream' }); s.end(d); });

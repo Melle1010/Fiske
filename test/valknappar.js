@@ -2,7 +2,7 @@
 // inte har ett tomt rum för dem innan dess utan växer när de kommer, och att den som trycker fort för att snabba på uppräkningen aldrig råkar sälja eller behålla fisken.
 // Kör: node test/valknappar.js (behöver Playwright, drygt 1 min), eller en del i taget: node test/valknappar.js snabbt (delar: vantar, snabbt, skarmar, vrids, lugnt, fel).
 const { chromium } = require('playwright'), assert = require('assert'), fs = require('fs'), path = require('path'), http = require('http');
-const rot = path.join(__dirname, '..', 'prototyp'), MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', png: 'image/png', webp: 'image/webp' };
+const rot = path.join(__dirname, '..', 'prototyp'), MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', png: 'image/png', webp: 'image/webp', woff2: 'font/woff2' };
 const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')[0].slice(1) || 'index.html'; try { d = fs.readFileSync(path.join(rot, fil)); } catch (e) { s.writeHead(404); s.end(); return; } s.writeHead(200, { 'content-type': MIME[fil.split('.').pop()] || 'application/octet-stream' }); s.end(d); });
 
 (async () => {

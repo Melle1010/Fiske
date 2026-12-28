@@ -5,7 +5,7 @@
 //                                             klocka = tiden på dygnet, ovan = även det som ritas ovanpå vattnet: bryggan med skeppet, vattenfallen och vraken (varldar/fall.js, vrak.js) och världens egna påhitt (twist.js)
 // matt = sidans storlek, tillagg = { fil: text => ny text } för den som behöver komma åt mer i spelet (rita_kort.js)
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), http = require('http');
-const rot = path.join(__dirname, '..'), MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', webp: 'image/webp', png: 'image/png' };
+const rot = path.join(__dirname, '..'), MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', webp: 'image/webp', woff2: 'font/woff2', png: 'image/png' };
 module.exports = async (varld, matt = { width: 920, height: 600 }, tillagg = {}) => {
   const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')[0].slice(1) || 'index.html'; try { d = fs.readFileSync(path.join(rot, fil)); } catch (e) { s.writeHead(404); s.end(); return; }
     if (fil === 'bat.js') { if (!String(d).includes('const SYN = 4923;')) throw Error('SYN i bat.js har ändrats'); d = String(d).replace('const SYN = 4923;', 'let SYN = 4923; window.__syn = v => { SYN = v; redo = storlek(); };'); }   // så att det går att zooma ut hur långt som helst

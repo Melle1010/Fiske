@@ -5,7 +5,7 @@
 // Provet visar kort efter kort ovanpå en full hink med lite grafikminne, filmar skärmen och letar bildrutor där kortet saknas. Sätt UT=mapp för att spara bildrutorna.
 // Kör: node test/kortblink.js   (behöver Playwright, cirka 1 min), eller en del: node test/kortblink.js still|platt|masker|blink
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), http = require('http'), assert = require('assert');
-const rot = path.join(__dirname, '..', 'prototyp'), MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', webp: 'image/webp', png: 'image/png' };
+const rot = path.join(__dirname, '..', 'prototyp'), MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', webp: 'image/webp', woff2: 'font/woff2', png: 'image/png' };
 const server = http.createServer((q, s) => { let d; const fil = q.url.split('?')[0].slice(1) || 'index.html'; if (fil === 'live.json') d = '{"event":[]}'; else try { d = fs.readFileSync(path.join(rot, fil)); } catch (e) { s.writeHead(404); s.end(); return; } s.writeHead(200, { 'content-type': MIME[fil.split('.').pop()] || 'application/octet-stream' }); s.end(d); });
 const MINNE = 40, KORT = 6;      // MB grafikminne. Med koden från före 2026-12-24 saknades kortet i 4 till 12 bildrutor
 const LOOKS = ['guldig', 'diamant', 'regnbage', 'kristall', 'glodande', 'silvrig', 'glittrig', 'albino'], ORIG = ['kunglig', 'mytisk', 'uraldrig', 'frusen', 'manfisk', 'stormfodd', 'vild', 'djuphavs'], ARTER = ['gadda', 'abborre', 'mort', 'gos', 'braxen', 'id', 'lake'];

@@ -47,11 +47,11 @@ try {
   await klar(); console.log('✓ Inget internet, Försök igen och sedan spelet'); await vanta(4000); bild('2-spelet');
 
   const m = await js(`({ b: innerWidth, h: innerHeight, sb: screen.width, sh: screen.height, app: /FiskeApp/.test(navigator.userAgent), vib: typeof navigator.vibrate })`);
-  assert(m.app); assert(Math.abs(m.b - m.sb) < 2 && Math.abs(m.h - m.sh) < 2, 'inte helskärm: ' + JSON.stringify(m)); assert.strictEqual(m.vib, 'function'); console.log('✓ Helskärm', m.b + 'x' + m.h);
+  assert(m.app); if (Math.abs(m.h - m.sh) >= 2) console.log(skal('dumpsys activity ' + APP + ' | grep -A25 "View Hierarchy"'), skal('dumpsys window windows | grep -iE "molfie|inset|sysui|vis=" | head -40')); assert(Math.abs(m.b - m.sb) < 2 && Math.abs(m.h - m.sh) < 2, 'inte helskärm: ' + JSON.stringify(m)); assert.strictEqual(m.vib, 'function'); console.log('✓ Helskärm', m.b + 'x' + m.h);
 
   // skärmen hålls tänd
   const tand = () => skal('dumpsys window windows').split('Window #').some(w => w.includes(APP + '/') && /KEEP_SCREEN_ON/.test((w.match(/\bfl=.*/) || [''])[0]));
-  assert(!tand()); await js('FiskeApp.vaken(true)'); await tills('tänd skärm', tand, 8000); await js('FiskeApp.vaken(false)'); await tills('släppt skärm', () => !tand(), 8000); console.log('✓ Skärmen hålls tänd, och släpps');
+  if (tand()) console.log(skal('dumpsys window windows | grep -E "Window #|fl=|KEEP_SCREEN"')); assert(!tand(), 'skärmen hålls redan tänd'); await js('FiskeApp.vaken(true)'); await tills('tänd skärm', tand, 8000); await js('FiskeApp.vaken(false)'); await tills('släppt skärm', () => !tand(), 8000); console.log('✓ Skärmen hålls tänd, och släpps');
 
   // tangentbordet täcker inte fältet
   await js(`(() => { const i = document.createElement('input'); i.id = 'prov'; i.style.cssText = 'position:fixed;z-index:999;left:20%;bottom:60px;width:60%;height:44px'; document.body.append(i); })()`); await vanta(800);

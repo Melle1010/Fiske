@@ -129,9 +129,7 @@ public class MainActivity extends Activity {
 
         @Override
         public void onPageFinished(WebView v, String url) {
-            if (fel) return;
-            felruta(false);
-            huvud.postDelayed(MainActivity.this::visaSpelet, STARTBILD_MAX);
+            if (!fel) huvud.postDelayed(MainActivity.this::visaSpelet, STARTBILD_MAX);
         }
 
         @Override
@@ -176,6 +174,7 @@ public class MainActivity extends Activity {
     // ---------- inget nät ----------
     private void visaFel() {
         fel = true;
+        if (startbild == null) { startbild = byggStartbild(); rot.addView(startbild, helaYtan()); if (felruta != null) felruta.bringToFront(); }
         if (felruta == null) { felruta = byggFelruta(); rot.addView(felruta, helaYtan()); }
         felruta(true);
     }
@@ -184,7 +183,9 @@ public class MainActivity extends Activity {
 
     private void igen() {
         if (!fel) return;
-        if (web == null) { fel = false; felruta(false); nyttSpel(); } else web.loadUrl(BuildConfig.START);
+        fel = false;
+        felruta(false);                  // startbilden ligger under, tills spelet är framme eller det inte gick den här gången heller
+        if (web == null) nyttSpel(); else web.loadUrl(BuildConfig.START);
     }
 
     private void lyssnaPaNatet() {
@@ -205,7 +206,7 @@ public class MainActivity extends Activity {
             c.hide(WindowInsets.Type.systemBars());
         } else {
             getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                    | View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+                    | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
         }
     }
 

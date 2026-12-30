@@ -35,12 +35,12 @@ jobs:
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
-          export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin
+          export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin ANDROID_AVD_HOME=$HOME/.android/avd; mkdir -p "$ANDROID_AVD_HOME"
           (yes || true) | sdkmanager --install platform-tools emulator "system-images;android-${{ matrix.api }};google_apis;x86_64" > /dev/null
           echo no | avdmanager create avd -n prov -k "system-images;android-${{ matrix.api }};google_apis;x86_64" -d pixel_7
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           nohup $ANDROID_HOME/emulator/emulator -avd prov -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect -memory 4096 -cores 4 > /tmp/emulator.txt 2>&1 &
-          $ANDROID_HOME/platform-tools/adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done'
+          timeout 240 $ANDROID_HOME/platform-tools/adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done' || { cat /tmp/emulator.txt; exit 1; }
       - name: Prova
         run: |
           adb shell cmd overlay enable com.android.internal.display.cutout.emulation.hole || true

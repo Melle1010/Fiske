@@ -39,7 +39,7 @@ const starta = () => skal(`am start -n ${APP}/.MainActivity`), klar = () => till
 const texter = () => { skal('uiautomator dump /sdcard/u.xml'); return skal('cat /sdcard/u.xml'); };
 const mitt = (xml, text) => { const m = xml.match(new RegExp(`text="${text}"[^>]*bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"`)); assert(m, 'hittar inte ' + text); return [(+m[1] + +m[3]) / 2, (+m[2] + +m[4]) / 2].map(Math.round); };
 
-skal('logcat -c'); skal('settings put system accelerometer_rotation 0'); skal('settings put secure immersive_mode_confirmations confirmed');
+skal('logcat -c'); skal('settings put system accelerometer_rotation 0'); skal('settings put secure immersive_mode_confirmations confirmed'); skal('settings put secure show_ime_with_hard_keyboard 1');
 try {
   // inget nät: rutan med Försök igen, och sedan spelet
   starta(); let x = await tills('rutan utan nät', () => { const t = texter(); return t.includes('No internet') && t; }); bild('1-inget-nat');
@@ -50,11 +50,11 @@ try {
   assert(m.app); assert(Math.abs(m.b - m.sb) < 2 && Math.abs(m.h - m.sh) < 2, 'inte helskärm: ' + JSON.stringify(m)); assert.strictEqual(m.vib, 'function'); console.log('✓ Helskärm', m.b + 'x' + m.h);
 
   // skärmen hålls tänd
-  const tand = () => skal('dumpsys window windows').split('Window #').some(w => w.includes(APP + '/') && /KEEP_SCREEN_ON/.test(w));
+  const tand = () => skal('dumpsys window windows').split('Window #').some(w => w.includes(APP + '/') && /KEEP_SCREEN_ON/.test((w.match(/\bfl=.*/) || [''])[0]));
   assert(!tand()); await js('FiskeApp.vaken(true)'); await tills('tänd skärm', tand, 8000); await js('FiskeApp.vaken(false)'); await tills('släppt skärm', () => !tand(), 8000); console.log('✓ Skärmen hålls tänd, och släpps');
 
   // tangentbordet täcker inte fältet
-  await js(`(() => { const i = document.createElement('input'); i.id = 'prov'; i.style.cssText = 'position:fixed;z-index:999;left:20%;bottom:8px;width:60%;height:44px'; document.body.append(i); })()`); await vanta(800);
+  await js(`(() => { const i = document.createElement('input'); i.id = 'prov'; i.style.cssText = 'position:fixed;z-index:999;left:20%;bottom:60px;width:60%;height:44px'; document.body.append(i); })()`); await vanta(800);
   const r = await js(`(() => { const r = document.getElementById('prov').getBoundingClientRect(), d = devicePixelRatio; return [(r.x + r.width / 2) * d, (r.y + r.height / 2) * d].map(Math.round); })()`);
   skal('input tap ' + r.join(' ')); await tills('tangentbordet', async () => /mInputShown=true/.test(skal('dumpsys input_method')), 20000); await vanta(1500); bild('3-tangentbord');
   const h = await js('innerHeight'); assert(h < m.h - 100, `spelet blev inte lägre: ${h} av ${m.h}`); skal('input keyevent 4'); await tills('tangentbordet borta', async () => Math.abs(await js('innerHeight') - m.h) < 2, 15000);

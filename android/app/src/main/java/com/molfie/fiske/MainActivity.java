@@ -212,7 +212,11 @@ public class MainActivity extends Activity {
     // tangentbordet (namn och lösenord) får inte täcka fältet man skriver i: spelet blir lägre så länge det är uppe
     @SuppressWarnings("deprecation")
     private WindowInsets tangentbord(WindowInsets i) {
-        if (Build.VERSION.SDK_INT < 30) { rot.setPadding(0, 0, 0, i.getSystemWindowInsetBottom()); return i; }
+        if (Build.VERSION.SDK_INT < 30) {     // här räknas knapparna längst ner med även när de är gömda
+            int b = i.getSystemWindowInsetBottom();
+            rot.setPadding(0, 0, 0, b > i.getStableInsetBottom() ? b : 0);
+            return i;
+        }
         rot.setPadding(0, 0, 0, i.getInsets(WindowInsets.Type.ime()).bottom);
         return new WindowInsets.Builder(i).setInsets(WindowInsets.Type.ime(), Insets.NONE).build();
     }

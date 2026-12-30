@@ -50,13 +50,3 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: 'bilder-${{ matrix.api }}', path: bilder, if-no-files-found: ignore }
-      - name: TILLFÄLLIGT bilderna i loggen
-        if: always()
-        run: |
-          pip install -q pillow; python3 - <<'P'
-          import glob, base64, io
-          from PIL import Image
-          for f in sorted(glob.glob('bilder/*.png')):
-              i = Image.open(f).convert('RGB'); i.thumbnail((760, 760)); b = io.BytesIO(); i.save(b, 'JPEG', quality=72)
-              print('BILD', f.split('/')[-1], base64.b64encode(b.getvalue()).decode())
-          P

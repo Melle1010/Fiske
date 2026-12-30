@@ -230,7 +230,7 @@ Skriver spelet upp något nytt: lägg till texten i `HAND` i `dashboard/sida/ord
 något har ändrats och minst varannan minut: `{ jag: { … } }` (äldre spel som oftast var åttonde sekund). Hela rapporten sparas på en gång, högst
 en gång i minuten per spelare för de äldre spelen, så att gratisnivåns 100 000 rader per dag räcker. Spelaren känns igen på ett slumpat hemligt id som spelet hittar på
 (`S.profil.id`). Det lämnar aldrig servern: dashboarden ser bara ett löpnummer. Den som inte har spelat på 180 dagar (`GLOM`) tas bort.
-Det som sparas står i `../prototyp/integritetspolicy.html`. **Börjar spelet skicka mer måste den ändras samtidigt.**
+Det som sparas står i `../prototyp/integritetspolicy.html` och, på engelska, i `integritetspolicy-en.html`. **Börjar spelet skicka mer måste båda ändras samtidigt.** Kontot går också att ta bort på webben, `../prototyp/ta-bort-konto.html` (adressen står i Play Console, prov: `node test/ta-bort-konto.js`).
 
 **Gåvor** (pengar, utrustning, områden, fiskar, nästa fångst, liveevent, nytt namn, flyttad båt, och en omladdning av spelet) väntar på servern tills spelet har svarat
 `{ fatt: [id] }`. Spelet minns id:na i sparningen (`S.fatt`), så inget kommer fram två gånger.

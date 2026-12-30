@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fiske – ta bort ditt konto / delete your account</title>
+<meta name="description" content="Ta bort ditt konto i spelet Fiske från Molfie. Delete your account in the game Fiske by Molfie.">
+<link rel="icon" type="image/png" href="ikon/favicon.png">
+<link rel="stylesheet" href="typsnitt/nunito.css">
+<!-- Google Play kräver en webbsida där man kan ta bort sitt konto utan appen. Den loggar in och tar bort kontot med samma frågor som konto.js ("in" och "bort").
+     Adressen står i Play Console (Datasäkerhet), så filen får inte byta namn. ?sprak=en visar den på engelska. -->
+<style>
+  body{margin:0;background:#e3ecf5;color:#14243d;font-family:'Nunito',system-ui,sans-serif;line-height:1.5;font-size:18px}
+  main{max-width:620px;margin:24px auto;background:#fff;border-radius:28px;box-shadow:0 4px 0 #c9d6e4;padding:28px;box-sizing:border-box}
+  h1{margin:0 0 10px;font-size:1.7em;line-height:1.2} h2{font-size:1.15em;margin:1.6em 0 .4em}
+  label{display:block;margin:14px 0;font-weight:800}
+  input[type=text],input[type=password]{display:block;width:100%;box-sizing:border-box;height:56px;margin-top:5px;padding:0 16px;border:3px solid #1f5f99;border-radius:18px;font:800 20px 'Nunito',system-ui,sans-serif;color:#143a5e;background:#fff}
+  .ja{display:flex;gap:12px;align-items:flex-start;font-weight:700} .ja input{flex:none;width:26px;height:26px;margin:1px 0 0;accent-color:#c8323d}
+  button{width:100%;min-height:60px;border:none;border-radius:20px;font:800 21px 'Nunito',system-ui,sans-serif;background:#c8323d;color:#fff;box-shadow:0 5px 0 #8b1d27;cursor:pointer}
+  button:disabled{opacity:.6;cursor:default}
+  :focus-visible{outline:4px solid rgba(31,95,153,.4);outline-offset:2px}
+  #svar{min-height:1.5em;margin:16px 0 0;font-weight:800;color:#a3242f} #svar.klart{color:#1d6b3a}
+  .sprak{float:right;margin:4px 0 8px 14px} a{color:#1f5f99}
+  [data-s]{display:none} html[lang=sv] [data-s=sv],html[lang=en] [data-s=en]{display:revert}
+</style>
+</head>
+<body>
+<main>
+<a class="sprak" data-s="sv" href="?sprak=en" lang="en">English</a><a class="sprak" data-s="en" href="?sprak=sv" lang="sv">Svenska</a>
+
+<h1><span data-s="sv">Ta bort ditt konto i Fiske</span><span data-s="en">Delete your Fiske account</span></h1>
+<p data-s="sv">Här tar du bort ditt konto i spelet Fiske från Molfie. Du behöver inte ha appen kvar.</p>
+<p data-s="en">This is where you delete your account in the game Fiske by Molfie. You don’t need to have the app installed.</p>
+
+<form id="form">
+  <label><span data-s="sv">Namn i spelet</span><span data-s="en">Name in the game</span><input type="text" name="namn" autocomplete="username" autocapitalize="none" maxlength="60" required></label>
+  <label><span data-s="sv">Lösenord</span><span data-s="en">Password</span><input type="password" name="losen" autocomplete="current-password" maxlength="200" required></label>
+  <label class="ja"><input type="checkbox" name="ja" required><span><span data-s="sv">Jag förstår att kontot och det sparade spelet tas bort för alltid och inte går att få tillbaka.</span><span data-s="en">I understand that the account and the saved game are deleted for good and can’t be restored.</span></span></label>
+  <button><span data-s="sv">Ta bort kontot</span><span data-s="en">Delete the account</span></button>
+  <p id="svar" role="status"></p>
+</form>
+
+<h2><span data-s="sv">Det här tas bort direkt</span><span data-s="en">Deleted right away</span></h2>
+<p data-s="sv">Namnet och lösenordet, det sparade spelet på servern med alla kopior, listan över telefoner och datorer du har loggat in på och listan över inloggningar.</p>
+<p data-s="en">The name and password, the saved game on the server with all copies of it, the list of phones and computers you have logged in on, and the list of logins.</p>
+
+<h2><span data-s="sv">Det här försvinner senare</span><span data-s="en">Deleted later</span></h2>
+<p data-s="sv">Uppgifterna om hur långt du har kommit och loggen över vad som har hänt i spelet, med namnet du hade, tas bort av sig själva senast ett halvår efter att du spelade sist. De används för att hitta fel i spelet. Spelet som ligger i telefonen eller webbläsaren tar du bort genom att ta bort appen eller rensa webbplatsens data.</p>
+<p data-s="en">The information about your progress and the log of what has happened in the game, with the name you had, is deleted automatically no later than six months after you last played. It is used to find faults in the game. The copy of the game on your phone or in your browser goes away when you uninstall the app or clear the site’s data.</p>
+
+<h2><span data-s="sv">Du kan också göra det i spelet</span><span data-s="en">You can also do it in the game</span></h2>
+<p data-s="sv">Öppna Index, tryck på din profil, sedan på Konto och Ta bort kontot.</p>
+<p data-s="en">Open Index, tap your profile, then Account and Delete account.</p>
+<p><a data-s="sv" href="integritetspolicy.html">Integritetspolicy</a><a data-s="en" href="integritetspolicy-en.html">Privacy policy</a></p>
+</main>
+<script>
+(() => {
+  const vald = new URLSearchParams(location.search).get('sprak'), en = vald ? vald === 'en' : !/^sv/i.test(navigator.language || 'sv'); document.documentElement.lang = en ? 'en' : 'sv';
+  const T = (sv, eng) => en ? eng : sv, f = document.getElementById('form'), svar = document.getElementById('svar'), knapp = f.querySelector('button');
+  const lokal = /^(localhost|127\.0\.0\.1)$/.test(location.hostname), ADRESS = lokal ? location.origin + '/konto' : 'https://fiske-online.fiskespelet.workers.dev/konto';
+  const fraga = async k => { const r = await fetch(ADRESS, { method: 'POST', body: JSON.stringify(k), credentials: 'omit', cache: 'no-store' }); if (!r.ok) throw new Error(r.status); return r.json(); };
+  const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+  // samma uträkning som nyckeln() i konto.js
+  async function nyckeln(losen, salt, varv) {
+    const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(losen.normalize('NFC')), 'PBKDF2', false, ['deriveBits']);
+    return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: new TextEncoder().encode(salt), iterations: varv }, k, 256));
+  }
+  const FEL = {
+    finnsinte: T('Det finns inget konto med det namnet.', 'There is no account with that name.'), losenordet: T('Fel lösenord. Försök igen.', 'Wrong password. Try again.'),
+    vanta: T('Det blev fel för många gånger. Vänta en stund och försök igen.', 'Too many failed attempts. Wait a while and try again.'), nat: T('Det går inte att nå servern just nu. Försök igen om en stund.', 'The server can’t be reached right now. Try again in a while.'),
+  };
+  const sag = (t, klart) => { svar.textContent = t; svar.className = klart ? 'klart' : ''; };
+  f.onsubmit = async e => {
+    e.preventDefault(); if (knapp.disabled) return; knapp.disabled = true; sag(T('Tar bort …', 'Deleting …'), true);
+    try {
+      const namn = f.namn.value.trim(), s = await fraga({ gor: 'salt', namn }); if (s.fel) return sag(FEL[s.fel] || FEL.nat);
+      const r = await fraga({ gor: 'in', namn, nyckel: await nyckeln(f.losen.value, s.salt, s.varv), enhet: 'Webbsidan', platt: 0 }); if (!r.token) return sag(FEL[r.fel] || FEL.nat);
+      const b = await fraga({ gor: 'bort', token: r.token }); if (!b.ok) return sag(FEL.nat);
+      f.reset(); for (const x of f.querySelectorAll('label,button')) x.style.display = 'none';
+      sag(T(`Kontot ${r.namn} är borttaget.`, `The account ${r.namn} has been deleted.`), true);
+    } catch (x) { sag(FEL.nat); } finally { knapp.disabled = false; }
+  };
+})();
+</script>
+</body>
+</html>

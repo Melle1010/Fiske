@@ -239,7 +239,9 @@ const falt = (typ, text, egen) => `<label><span>${text}</span><input ${egen} max
 const losenfalt = (text, nytt) => `<div class="konto-los">${falt('losen', text, `type="${nytt ? 'text' : 'password'}" autocomplete="${nytt ? 'new' : 'current'}-password"`)}<button type="button" class="konto-visa">${nytt ? TXT('Dölj') : TXT('Visa')}</button></div>`;      // ett nytt lösenord syns medan man skriver, så att det blir rätt
 function visaKnapp(f) { const b = f.querySelector('.konto-visa'), i = f.losen; if (b) b.onclick = () => { const syns = i.type === 'text'; i.type = syns ? 'password' : 'text'; b.textContent = syns ? TXT('Visa') : TXT('Dölj'); }; }
 const FEL = { losenordet: TXT('Fel lösenord. Försök igen.'), vanta: TXT('Det blev fel för många gånger. Vänta en stund och försök igen.'), upptaget: TXT('Namnet är upptaget. Välj ett annat, eller logga in om det är ditt.'), namnet: TXT('Det namnet går inte att ha. Välj ett annat.'), nat: TXT('Det går inte att nå servern just nu. Försök igen om en stund.') };
-const SYNS = nytt => `<p class="konto-not konto-syns">${TXT(nytt ? 'Vi som gör spelet kan se lösenordet. Välj ett som du bara har här.' : 'Vi som gör spelet kan se lösenordet om du glömmer det.')}</p>`;
+// Google Play kräver att policyn går att öppna inne i appen. Android-appen öppnar den i webbläsaren (MainActivity.java)
+const POLICY = `<a class="konto-policy" href="${SPRAK.en ? 'integritetspolicy-en.html' : 'integritetspolicy.html'}" target="_blank" rel="noopener">${TXT('Integritetspolicy')}</a>`;
+const SYNS = nytt => `<p class="konto-not konto-syns">${TXT(nytt ? 'Vi som gör spelet kan se lösenordet. Välj ett som du bara har här.' : 'Vi som gör spelet kan se lösenordet om du glömmer det.')} ${POLICY}</p>`;
 const FULLT = TXT`Det får inte plats på ${HAR}. Ta bort något annat och försök igen.`;
 const feltext = (f, t) => { const p = f.querySelector('.konto-fel'); p.textContent = t || ''; };
 const NATFEL = Symbol('nat');
@@ -346,7 +348,7 @@ async function bytNamn(namn) {
 const KRYSS = `<button type="button" class="rund stang" aria-label="${TXT('Stäng')}"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
 function kontot() {
   const f = oppnaRuta(`${KRYSS}<h3>${TXT('Konto')}</h3><p>${TXT`Du loggar in med namnet ${`<b>${esc(las().namn)}</b>`}.`}</p><p class="konto-fel" role="alert"></p>
-    <button type="button" class="knapp vit-bla" data-a="losen"><span>${TXT('Byt lösenord')}</span></button><button type="button" class="knapp vit-bla konto-bort" data-a="bort"><span>${TXT('Ta bort kontot')}</span></button>`, TXT('Konto'));
+    <button type="button" class="knapp vit-bla" data-a="losen"><span>${TXT('Byt lösenord')}</span></button><button type="button" class="knapp vit-bla konto-bort" data-a="bort"><span>${TXT('Ta bort kontot')}</span></button><p class="konto-not konto-syns konto-sist">${POLICY}</p>`, TXT('Konto'));
   f.querySelector('.stang').onclick = stang;
   f.querySelector('[data-a=losen]').onclick = nyttLosen; f.querySelector('[data-a=bort]').onclick = taBort;
 }

@@ -1,5 +1,5 @@
 """Ritar app-ikonen för Fiske: en abborre som hoppar ur vattnet."""
-import math, random, sys
+import math, os, random, sys
 from PIL import Image, ImageDraw, ImageFilter, ImageChops
 
 FISK = sys.argv[1]
@@ -50,6 +50,11 @@ yta = Image.new('RGBA', (W, H), (0, 0, 0, 0))
 ImageDraw.Draw(yta).rectangle((0, YTA - 3, W, YTA + 4), fill=(235, 248, 255, 200))
 bg = Image.alpha_composite(bg, yta.filter(ImageFilter.GaussianBlur(2)))
 
+# LAGER=<mapp>: spara bakgrunden och det som är framför den var för sig (Android-appens ikon, android/ikon.py)
+LAGER = os.environ.get('LAGER')
+if LAGER:
+    bg.save(LAGER + '/bakgrund.png'); bg = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+
 # Fisken, roterad som i ett hopp
 fisk = Image.open(FISK).convert('RGBA')
 bb = fisk.getbbox(); fisk = fisk.crop(bb)
@@ -89,6 +94,7 @@ r_, g_, b_, a_ = fl.split()
 fl = Image.merge('RGBA', (r_, g_, b_, ImageChops.multiply(a_, m)))
 bg = Image.alpha_composite(bg, fl)
 
+if LAGER: fl.save(LAGER + '/fisk.png')
 # Stänk: en krona av vattenstrålar och droppar under stjärten
 st = Image.new('RGBA', (W, H), (0, 0, 0, 0))
 d = ImageDraw.Draw(st)
@@ -129,4 +135,5 @@ if len(sys.argv) > 8:
     t = t.filter(ImageFilter.GaussianBlur(4)); d = ImageDraw.Draw(t)
     d.text((x, y), sys.argv[8], font=f, fill=(20, 36, 61, 255))
     bg = Image.alpha_composite(bg, t)
-bg.convert('RGB').save(UT)
+if LAGER: bg.save(LAGER + '/framgrund.png')
+else: bg.convert('RGB').save(UT)

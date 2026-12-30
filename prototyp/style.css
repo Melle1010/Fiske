@@ -17,7 +17,7 @@ html{overscroll-behavior:none}
   body{position:fixed;inset:0;overflow-y:auto;overscroll-behavior:none}
 }
 button{font-family:inherit}
-#app{max-width:760px;margin:0 auto;padding:14px 14px 120px;min-height:100vh}
+#app{max-width:760px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 14px 120px;min-height:100vh}
 
 /* topp */
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 4px 14px}

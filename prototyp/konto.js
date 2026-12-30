@@ -64,7 +64,7 @@ async function packaUpp(data) {
 const enhet = (() => {
   const u = navigator.userAgent, i = /iPad/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1);
   const vad = i ? 'iPad' : /iPhone|iPod/.test(u) ? 'iPhone' : /Android/.test(u) ? /Mobile/.test(u) ? 'Android-telefon' : 'Android-platta' : /Windows/.test(u) ? 'Windows-dator' : /CrOS/.test(u) ? 'Chromebook' : /Macintosh/.test(u) ? 'Mac' : /Linux/.test(u) ? 'Linux-dator' : 'okänd enhet';
-  const i_ = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone ? 'appen' : /Edg/.test(u) ? 'Edge' : /SamsungBrowser/.test(u) ? 'Samsung' : /Firefox|FxiOS/.test(u) ? 'Firefox' : /Chrome|CriOS/.test(u) ? 'Chrome' : /Safari/.test(u) ? 'Safari' : '';
+  const i_ = window.FiskeApp || matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone ? 'appen' : /Edg/.test(u) ? 'Edge' : /SamsungBrowser/.test(u) ? 'Samsung' : /Firefox|FxiOS/.test(u) ? 'Firefox' : /Chrome|CriOS/.test(u) ? 'Chrome' : /Safari/.test(u) ? 'Safari' : '';
   return vad + (i_ ? ', ' + i_ : '');
 })();
 const HAR = TXT(/iPhone|telefon/.test(enhet) ? 'den här telefonen' : /iPad|platta/.test(enhet) ? 'den här plattan' : 'den här datorn');      // enhet är alltid på svenska: den syns i dashboarden

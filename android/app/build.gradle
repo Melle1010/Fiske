@@ -1,0 +1,40 @@
+plugins { id 'com.android.application' }
+
+// Nyckeln ligger ALDRIG i repot (det är offentligt). Peka ut den med -Pnyckel=/sökväg/till/nyckel.properties, se LASMIG.md.
+def nyckel = null
+if (project.hasProperty('nyckel')) { nyckel = new Properties(); file(project.property('nyckel')).withInputStream { nyckel.load(it) } }
+
+android {
+    namespace 'com.molfie.fiske'
+    compileSdk 36
+    buildToolsVersion '36.0.0'
+
+    defaultConfig {
+        applicationId 'com.molfie.fiske'   // går aldrig att byta när appen väl har laddats upp i Play Console
+        minSdk 26
+        targetSdk 36                       // Google Play kräver 36 för nya appar sedan 2026-08-31
+        versionCode 1                      // höj med 1 inför varje ny fil som laddas upp
+        versionName '1.0'
+        buildConfigField 'String', 'START', '"https://melle1010.github.io/Fiske/"'
+    }
+    buildFeatures { buildConfig true }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+
+    signingConfigs {
+        if (nyckel) {
+            uppladdning {
+                storeFile file(new File(file(project.property('nyckel')).parentFile, nyckel['fil']))
+                storePassword nyckel['losenord']
+                keyAlias nyckel['alias']
+                keyPassword nyckel['losenord']
+            }
+        }
+    }
+    buildTypes {
+        release { minifyEnabled false; if (nyckel) signingConfig signingConfigs.uppladdning }
+        // provkörning mot en egen server: -Pstart=http://10.0.2.2:8080/
+        debug { if (project.hasProperty('start')) buildConfigField 'String', 'START', "\"${project.property('start')}\"" }
+    }
+    bundle { language { enableSplit = false } }
+    lint { abortOnError true; checkReleaseBuilds true }
+}

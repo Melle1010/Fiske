@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- bara provbygget: får hämta spelet från en egen server utan https -->
+    <application android:usesCleartextTraffic="true" />
+</manifest>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="namn" translatable="false">Fiske</string>
+    <string name="inget_nat">No internet</string>
+    <string name="inget_nat_mer">The game needs internet the first time. Check your connection and try again.</string>
+    <string name="igen">Try again</string>
+</resources>

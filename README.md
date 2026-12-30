@@ -10,6 +10,7 @@ Designen är inte spikad än. Just nu finns en prototyp för att prova fiskarna,
 | --- | --- |
 | `prototyp/` | Den spelbara prototypen (HTML, CSS och JavaScript, inga byggsteg). |
 | `fiskar/` | Ritningarna till alla fiskar i de sex världarna, sagofiskarna och bossarna, och ritmotorn som målar dem med fjäll, gälar och riktigt ljus (`fiskar/verktyg/ljus`). Se `fiskar/LASMIG.md`. |
+| `android/` | Android-appen för Google Play, som visar spelet i helskärm. Se `android/LASMIG.md`. |
 | `server/` | Servern (Cloudflare) som gör att spelare ser varandras båtar och samma guld- och diamantplatser. Se `server/LASMIG.md`. |
 | `kuster/` | Skärmbilder av kustområdena, se nedan. |
 | `dashboard/` | Melvins privata sida för att se och hantera spelare och bottar. Se `dashboard/LASMIG.md`. |

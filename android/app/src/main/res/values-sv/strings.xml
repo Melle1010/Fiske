@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="inget_nat">Inget internet</string>
+    <string name="inget_nat_mer">Spelet behöver internet första gången. Kolla uppkopplingen och försök igen.</string>
+    <string name="igen">Försök igen</string>
+</resources>

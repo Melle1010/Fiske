@@ -6,7 +6,7 @@
   const d = document, el = d.documentElement;
   const fristaende = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone;
   const be = el.requestFullscreen || el.webkitRequestFullscreen;
-  if (fristaende || !be) return;
+  if (fristaende || !be || window.FiskeApp) return;      // Android-appen (appen.js) är redan i helskärm
   let gjort = false;
   const forsok = () => {
     if (gjort || d.querySelector('.konto')) return;      // inte medan man skriver sitt namn och lösenord: då försvinner tangentbordet (konto.js)

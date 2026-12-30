@@ -1,0 +1,52 @@
+# Bygger Android-appen och provkör den i emulatorer när android/ eller spelets del av appen ändras. Ingen nyckel behövs: provbygget är inte det som laddas upp.
+name: Android-appen
+
+on:
+  push:
+    paths: ['android/**', 'prototyp/appen.js', '.github/workflows/android-prov.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  prova:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { api: 36, enkel: '' }
+          - { api: 34, enkel: '' }
+          - { api: 29, enkel: '1' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.14.3' }
+      - name: Bygg
+        working-directory: android
+        run: gradle --console=plain -q :app:assembleDebug :app:lintRelease -Pstart=http://10.0.2.2:8080/
+      - name: Starta emulatorn
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+          export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin
+          (yes || true) | sdkmanager --install platform-tools emulator "system-images;android-${{ matrix.api }};google_apis;x86_64" > /dev/null
+          echo no | avdmanager create avd -n prov -k "system-images;android-${{ matrix.api }};google_apis;x86_64" -d pixel_7
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          nohup $ANDROID_HOME/emulator/emulator -avd prov -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect -memory 4096 -cores 4 > /tmp/emulator.txt 2>&1 &
+          $ANDROID_HOME/platform-tools/adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done'
+      - name: Prova
+        run: |
+          adb shell cmd overlay enable com.android.internal.display.cutout.emulation.hole || true
+          node test/version.js prototyp prov 1
+          adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+          ENKEL=${{ matrix.enkel }} node android/prov/prova.mjs bilder
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'bilder-${{ matrix.api }}', path: bilder, if-no-files-found: ignore }

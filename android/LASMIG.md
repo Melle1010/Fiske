@@ -29,4 +29,5 @@ Behöver JDK 17 eller nyare, Gradle 8.14 och Android SDK (`platforms;android-36`
 2. `cd android && gradle :app:bundleRelease -Pnyckel=/sökväg/till/nyckel.properties`
 3. Filen att ladda upp: `app/build/outputs/bundle/release/app-release.aab`
 
+GitHub bygger och provkör appen i tre Android-versioner varje gång den här mappen ändras (`.github/workflows/android-prov.yml`, `prov/prova.mjs`), med skärmbilder.
 Prova mot spelet på den egna datorn i en emulator: `gradle :app:installDebug -Pstart=http://10.0.2.2:8080/`. Spelets del provas med `node test/appen.js`.

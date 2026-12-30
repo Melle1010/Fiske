@@ -71,7 +71,8 @@ try {
   await js('window.__kvar = 1'); skal('input keyevent 4'); await tills('hemskärmen', () => !framme(), 15000); starta(); await tills('appen igen', framme, 15000); assert.strictEqual(await js('window.__kvar'), 1); console.log('✓ Bakåtknappen');
 
   // liggande
-  skal('settings put system user_rotation 1'); await tills('liggande', () => js('innerWidth > innerHeight'), 20000); await vanta(3000); bild('6-liggande'); assert.strictEqual(await js('window.__kvar'), 1, 'spelet laddades om när telefonen vreds'); skal('settings put system user_rotation 0'); console.log('✓ Liggande läge utan omladdning');
+  const vrid = n => { for (const k of ['cmd window user-rotation lock ' + n, 'cmd window set-user-rotation lock ' + n]) try { skal(k + ' 2>&1 || true'); } catch (e) {} skal('settings put system user_rotation ' + n); };
+  vrid(1); await tills('liggande', () => js('innerWidth > innerHeight'), 20000).catch(e => { console.log(skal('dumpsys window displays | grep -iE "rotation|orientation" | head -40')); throw e; }); await vanta(3000); bild('6-liggande'); assert.strictEqual(await js('window.__kvar'), 1, 'spelet laddades om när telefonen vreds'); vrid(0); console.log('✓ Liggande läge utan omladdning');
 
   // en krasch i webbläsaren startar om spelet i stället för appen
   if (!ENKEL) { const pid = skal('pidof ' + APP); try { await js(`setTimeout(() => location.href = 'chrome://crash', 0)`); } catch (e) {} await vanta(1500); assert.strictEqual(skal('pidof ' + APP), pid); }

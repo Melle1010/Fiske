@@ -45,6 +45,7 @@ const F = window.Film = {
   get pa() { return pa; },
   get tung() { return val === 'krasch'; },
   get latt() { return latt; },
+  get steg() { return steg; },
   satt(v, varfor) {                        // varfor = 'krasch' eller 'grafik' (grafikkortet gav upp). Utan varfor är det bara testerna som byter
     v = !!v && !kanInte; if (v === pa) return; pa = v; val = v ? '1' : varfor ? 'krasch' : ''; skriv(NYCKEL, val === 'krasch' ? val + ' ' + Date.now() : val || null);
     if (v) { steg = 0; provad = false; skriv(STEGET, null); } else lapp(false); if (varfor) logga(0, varfor);

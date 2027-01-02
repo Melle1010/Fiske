@@ -1106,6 +1106,15 @@ for (const [o, h] of [[window, 'resize'], [document, 'visibilitychange']]) o.add
 // I de andra flikarna finns inget att räkna ut här. Då sover slingan (och den i pov3d.js), så att telefonen slipper arbeta i varje bild
 function vackSlinga(f) { let sover = false; new MutationObserver(() => { if (sover && vy.classList.contains('aktiv')) { sover = false; requestAnimationFrame(f); } }).observe(vy, { attributes: true, attributeFilter: ['class'] }); return () => { sover = true; }; }
 const sov = vackSlinga(slinga);
+// Hur fort kartan går på den här telefonen, till loggen i dashboarden: när båten har åkt i tio sekunder, och en gång till efter en minut (då har telefonen blivit varm). Annars märks det
+// aldrig om spelet laggar någonstans, till exempel i appen. Skrivs som bilder i sekunden, den snabbaste och långsammaste tiondelen av bilderna (ms), och hur länge spelet räknar per bild (ms)
+let fartTid = [], fartJs = 0, fartSum = 0, fartNasta = 10e3, fartForra = 0;
+function matFart(n, js) {
+  const ms = n - fartForra; fartForra = n; if (!fartNasta || ms > 400 || bat.v < 8 || !(mal || hall)) return;
+  fartTid.push(ms); fartJs += js; fartSum += ms; if (fartSum < fartNasta) return;
+  const d = fartTid.sort((a, b) => a - b), i = d.length, av = x => Math.round(x * 10) / 10; fartNasta = fartNasta < 2e4 ? 6e4 : 0;
+  dagbok('grafik', 1, 'karta', Math.round(i / fartSum * 1000), av(d[i / 10 | 0]), av(d[i * .9 | 0]), av(fartJs / i), window.FiskeApp ? 1 : 0, window.Film && window.Film.pa ? window.Film.steg : -1); fartTid = []; fartJs = fartSum = 0;
+}
 function slinga(n) {
   const aktiv = vy.classList.contains('aktiv');
   if (aktiv || varAktiv) requestAnimationFrame(slinga); else return sov();       // först, så att spelet rullar vidare även om något går fel i en bild
@@ -1118,7 +1127,7 @@ function slinga(n) {
       if (window.TURBO) window.TURBO.steg(dt, { bat, vmax: VBAS, aker: !!(mal || hall), kvar: mal && vag ? vag.langd - vag.pa : 1e9 });
       minnsPlats(); if (window.Platser && window.Platser.uppdatera) window.Platser.uppdatera(dt, window.__bat); if (window.Kuster) window.Kuster.uppdatera(dt, window.__bat); if (window.Boss) window.Boss.uppdatera(dt); uppdateraFiske(dt, t); if (window.Online) window.Online.uppdatera(dt);
       // 3D-vyn från gubbens ögon (pov3d.js) täcker hela skärmen medan man fiskar: då behöver 2D-vyn inte ritas
-      if (!(window.POV3D && window.POV3D.tacker) && !bakomKort(n, ritadVid)) ritaNu(n); }
+      if (!(window.POV3D && window.POV3D.tacker) && !bakomKort(n, ritadVid)) { const js = performance.now(); ritaNu(n); if (fiske.fas === 'ror') matFart(n, performance.now() - js); } }
   }
 }
 requestAnimationFrame(slinga);

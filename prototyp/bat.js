@@ -1107,13 +1107,16 @@ for (const [o, h] of [[window, 'resize'], [document, 'visibilitychange']]) o.add
 function vackSlinga(f) { let sover = false; new MutationObserver(() => { if (sover && vy.classList.contains('aktiv')) { sover = false; requestAnimationFrame(f); } }).observe(vy, { attributes: true, attributeFilter: ['class'] }); return () => { sover = true; }; }
 const sov = vackSlinga(slinga);
 // Hur fort kartan går på den här telefonen, till loggen i dashboarden: när båten har åkt i tio sekunder, och en gång till efter en minut (då har telefonen blivit varm). Annars märks det
-// aldrig om spelet laggar någonstans, till exempel i appen. Skrivs som bilder i sekunden, den snabbaste och långsammaste tiondelen av bilderna (ms), och hur länge spelet räknar per bild (ms)
-let fartTid = [], fartJs = 0, fartSum = 0, fartNasta = 10e3, fartForra = 0;
+// aldrig om spelet laggar någonstans, till exempel i appen. Skrivs som bilder i sekunden, den snabbaste och långsammaste tiondelen av bilderna (ms), hur länge spelet räknar per bild (ms), och sist hur länge
+// grafikkortet ritar på vattnet och träden (ms). Det sista mäts bara i tre av bilderna, för då måste spelet vänta på grafikkortet
+let fartKort = [], fartTid = [], fartJs = 0, fartSum = 0, fartNasta = 10e3, fartForra = 0;
 function matFart(n, js) {
   const ms = n - fartForra; fartForra = n; if (!fartNasta || ms > 400 || bat.v < 8 || !(mal || hall)) return;
-  fartTid.push(ms); fartJs += js; fartSum += ms; if (fartSum < fartNasta) return;
+  fartTid.push(ms); fartJs += js; fartSum += ms;
+  if (prog && fartKort.length < 3 && fartTid.length % 60 === 59) { const klar = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); klar(); const a = performance.now(); ritaVatten(n / 1000); klar(); fartKort.push(performance.now() - a); fartForra = 0; }
+  if (fartSum < fartNasta) return;
   const d = fartTid.sort((a, b) => a - b), i = d.length, av = x => Math.round(x * 10) / 10; fartNasta = fartNasta < 2e4 ? 6e4 : 0;
-  dagbok('grafik', 1, 'karta', Math.round(i / fartSum * 1000), av(d[i / 10 | 0]), av(d[i * .9 | 0]), av(fartJs / i), window.FiskeApp ? 1 : 0, window.Film && window.Film.pa ? window.Film.steg : -1); fartTid = []; fartJs = fartSum = 0;
+  dagbok('grafik', 1, 'karta', Math.round(i / fartSum * 1000), av(d[i / 10 | 0]), av(d[i * .9 | 0]), av(fartJs / i), window.FiskeApp ? 1 : 0, window.Film && window.Film.pa ? window.Film.steg : -1, av(Math.min(...fartKort, 999))); fartKort = []; fartTid = []; fartJs = fartSum = 0;
 }
 function slinga(n) {
   const aktiv = vy.classList.contains('aktiv');

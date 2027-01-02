@@ -44,20 +44,14 @@ async function oppna(vem, url) {
   if (vem === 'app') { skal('am force-stop ' + APP); await vanta(800); skal(`am start -n ${APP}/.MainActivity`); } else { skal('am force-stop ' + KROM); await vanta(800); skal(`am start -a android.intent.action.VIEW -d '${url}' ${KROM}`); }
   const s = await sidan(vem), k = await koppla(s.webSocketDebuggerUrl); await k.skicka('Page.enable'); if (!s.url.endsWith(url.split('8080')[1])) { await k.skicka('Page.navigate', { url }); await vanta(2500); } return k;
 }
-const U = 'http://10.0.2.2:8080';
-skal(`echo "chrome --disable-fre --no-default-browser-check --no-first-run --disable-notifications" > /data/local/tmp/chrome-command-line; chmod 755 /data/local/tmp/chrome-command-line; am set-debug-app --persistent ${KROM}`);
-console.log(skal('dumpsys package ' + KROM + ' | grep versionName'), skal('dumpsys webviewupdate | grep -i "current webview"'));
-for (const vem of (process.env.VEM || 'app,chrome').split(',')) try {
-  console.log('\n======== ' + vem); let k = await oppna(vem, U + '/?l=2g'), v = await (await fetch('http://127.0.0.1:9333/json/version')).json(); console.log(v.Browser, v['User-Agent']);
-  try { const b = await koppla(v.webSocketDebuggerUrl), i = await b.skicka('SystemInfo.getInfo'); console.log(JSON.stringify(i.gpu.featureStatus), JSON.stringify(i.gpu.devices), JSON.stringify(i.gpu.auxAttributes), i.commandLine); b.stang(); } catch (e) { console.log('SystemInfo:', e.message); }
-  console.log('grafikkort', await js(k, `(()=>{const g=document.createElement('canvas').getContext('webgl'),e=g.getExtension('WEBGL_debug_renderer_info');return [g.getParameter(g.VERSION),e&&g.getParameter(e.UNMASKED_RENDERER_WEBGL),innerWidth,innerHeight,devicePixelRatio,navigator.hardwareConcurrency,navigator.deviceMemory].join(' | ')})()`));
-  for (const l of ['', 'g', '2', '2g']) { if (l) await k.skicka('Page.navigate', { url: U + '/?l=' + l }); else await k.skicka('Page.navigate', { url: U + '/?l=x' }); await vanta(3000); console.log(('enkel sida ' + (l || 'tom')).padEnd(18), JSON.stringify(await js(k, RAKNA(5000)))); }
-  await k.skicka('Page.navigate', { url: U + '/?l=2' }); await vanta(2500); try { console.log(await spar(k, 4000)); } catch (e) { console.log('spår:', e.message); }
-  // spelet
-  await k.skicka('Page.navigate', { url: U + '/' }); for (let i = 0; i < 120 && !(await js(k, '!!(window.__bat&&window.__bat.klar)').catch(() => 0)); i++) await vanta(1000);
-  await js(k, `document.querySelectorAll('#lager > *').forEach(x=>x.remove())`); await vanta(15000);
-  const koll = `({gl:[batGL.width,batGL.height],duk:[batCanvas.width,batCanvas.height]})`; console.log('spelet', JSON.stringify(await js(k, koll)));
-  for (const [n, kod] of [['som det är', '0'], ['liten WebGL', `batGL.width=54;batGL.height=120;0`], ['liten båda', `batCanvas.width=54;batCanvas.height=120;0`], ['bara 2D', `dispatchEvent(new Event('resize'));batGL.style.display='none';batCanvas.style.width='99.9%';0`]]) { await js(k, kod); await vanta(2500); if (n === 'bara 2D') await js(k, `batGL.width=54;batGL.height=120;0`); await vanta(1500); console.log(n.padEnd(14), JSON.stringify(await js(k, RAKNA(8000))), JSON.stringify(await js(k, koll))); }
-  try { console.log(await spar(k, 5000)); } catch (e) { console.log('spår:', e.message); } k.stang();
+const U = 'http://10.0.2.2:8080', NAMN = process.env.NAMN || '';
+if (NAMN === 'start') {
+  skal(`echo "chrome --disable-fre --no-default-browser-check --no-first-run --disable-notifications" > /data/local/tmp/chrome-command-line; chmod 755 /data/local/tmp/chrome-command-line; am set-debug-app --persistent ${KROM}`);
+  console.log(skal('getprop | grep -iE "frame_rate|game|refresh|vsync|build.version.release"'), '\n', skal('dumpsys display | grep -oE "fps=[0-9.]+|renderFrameRate [0-9.]+|refreshRate=[0-9.]+" | sort | uniq -c'));
+}
+for (const vem of (process.env.VEM || 'app').split(',')) try {
+  const k = await oppna(vem, U + '/?l=x'); await vanta(3000); console.log((vem + ' ' + NAMN).padEnd(26), 'tom sida', JSON.stringify(await js(k, RAKNA(4000))), JSON.stringify(await js(k, RAKNA(4000))));
+  console.log('   ', skal('dumpsys SurfaceFlinger | grep -iE "game.*frame|override|activeMode|renderRate|FrameRateOverride" | head -12').replace(/\n/g, '\n    '));
+  if (NAMN === 'start') console.log('    parallella program:', await js(k, `!!document.createElement('canvas').getContext('webgl').getExtension('KHR_parallel_shader_compile')`)); k.stang();
 } catch (e) { console.error(vem, e); }
 process.exit();

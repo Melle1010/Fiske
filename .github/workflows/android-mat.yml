@@ -12,7 +12,7 @@ jobs:
     timeout-minutes: 30
     strategy:
       fail-fast: false
-      matrix: { api: [34, 36] }
+      matrix: { api: [35, 36] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -23,7 +23,9 @@ jobs:
         with: { gradle-version: '8.14.3' }
       - name: Bygg
         working-directory: android
-        run: gradle --console=plain -q :app:assembleDebug -Pstart=http://10.0.2.2:8080/
+        run: |
+          gradle --console=plain -q :app:assembleDebug -Pstart=http://10.0.2.2:8080/; cp app/build/outputs/apk/debug/app-debug.apk /tmp/spel.apk
+          sed -i '/appCategory/d' app/src/main/AndroidManifest.xml; gradle --console=plain -q :app:assembleDebug -Pstart=http://10.0.2.2:8080/; cp app/build/outputs/apk/debug/app-debug.apk /tmp/utan.apk
       - name: Starta emulatorn
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -31,11 +33,16 @@ jobs:
           export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin ANDROID_AVD_HOME=$HOME/.android/avd; mkdir -p "$ANDROID_AVD_HOME"
           (yes || true) | sdkmanager --install platform-tools emulator "system-images;android-${{ matrix.api }};google_apis;x86_64" > /dev/null
           echo no | avdmanager create avd -n prov -k "system-images;android-${{ matrix.api }};google_apis;x86_64" -d pixel_7
+          echo 'hw.lcd.vsync=120' >> "$ANDROID_AVD_HOME/prov.avd/config.ini"
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           nohup $ANDROID_HOME/emulator/emulator -avd prov -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect -memory 4096 -cores 4 > /tmp/emulator.txt 2>&1 &
           timeout 240 $ANDROID_HOME/platform-tools/adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done' || { cat /tmp/emulator.txt; exit 1; }
       - name: Mät
         run: |
-          node test/version.js prototyp prov 1
-          adb install -r android/app/build/outputs/apk/debug/app-debug.apk
-          node android/prov/mat.mjs
+          adb root; sleep 3; adb wait-for-device
+          adb install -r /tmp/spel.apk; NAMN=start VEM=app,chrome node android/prov/mat.mjs
+          adb uninstall com.molfie.fiske; adb install -r /tmp/utan.apk; NAMN='utan märkning' node android/prov/mat.mjs
+          adb shell setprop persist.graphics.game_default_frame_rate.enabled true; adb shell setprop debug.graphics.game_default_frame_rate.disabled false
+          adb shell getprop | grep -i game_default || true
+          adb uninstall com.molfie.fiske; adb install -r /tmp/spel.apk; NAMN='spel, gräns på' VEM=app,chrome node android/prov/mat.mjs
+          adb uninstall com.molfie.fiske; adb install -r /tmp/utan.apk; NAMN='utan märkning, gräns på' node android/prov/mat.mjs

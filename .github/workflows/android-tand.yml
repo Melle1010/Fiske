@@ -26,7 +26,7 @@ jobs:
         run: |
           b() { gradle --console=plain -q :app:assembleDebug -Pstart=http://10.0.2.2:8080/; cp app/build/outputs/apk/debug/app-debug.apk /tmp/$1.apk; }
           J=app/src/main/java/com/molfie/fiske/MainActivity.java; M=app/src/main/AndroidManifest.xml
-          sed -i 's/public void vaken(boolean pa) {/public void vaken(boolean pa) { android.util.Log.v("FISKE", "vaken " + pa);/' $J; b ny
+          sed -i 's/public void vaken(boolean pa) {/public void vaken(boolean pa) { android.util.Log.v("FISKE", "vaken " + pa);/' $J; sed -i 's/super.onWindowFocusChanged(har);/super.onWindowFocusChanged(har); android.util.Log.v("FISKE", "fokus " + har + " " + Integer.toHexString(getWindow().getAttributes().flags \& 128));/; s/            fel = false;$/            fel = false; android.util.Log.v("FISKE", "sidan borjar");/' $J; b ny
           sed -i '/snabbSkarm();/d; /setRequestedFrameRate/d' $J; b utan
           sed -i 's/android:allowBackup="false"/android:allowBackup="false" android:appCategory="game"/' $M; b gammal
       - name: Starta emulatorn

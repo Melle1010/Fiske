@@ -51,7 +51,8 @@ try {
 
   // skärmen hålls tänd
   const tand = () => skal('dumpsys window windows').split('Window #').some(w => w.includes(APP + '/') && /KEEP_SCREEN_ON/.test((w.match(/\bfl=.*/) || [''])[0]));
-  if (tand()) console.log(await js(`JSON.stringify([new Date(), document.body.className, document.documentElement.className, window.LIVE && LIVE.har('autofiske'), window.AkvarieVila && AkvarieVila.lage])`)); assert(!tand(), 'skärmen hålls redan tänd'); await js('FiskeApp.vaken(true)'); await tills('tänd skärm', tand, 8000); await js('FiskeApp.vaken(false)'); await tills('släppt skärm', () => !tand(), 8000); console.log('✓ Skärmen hålls tänd, och släpps');
+  await tills('släckt skärm', () => !tand(), 10000);      // utvecklarverktygen håller skärmen tänd så länge provet pratar med sidan
+  await js('FiskeApp.vaken(true)'); await vanta(2500); await tills('tänd skärm', tand, 8000); await js('FiskeApp.vaken(false)'); await tills('släppt skärm', () => !tand(), 8000); console.log('✓ Skärmen hålls tänd, och släpps');
 
   // tangentbordet täcker inte fältet
   await js(`(() => { const i = document.createElement('input'); i.id = 'prov'; i.style.cssText = 'position:fixed;z-index:999;left:20%;bottom:60px;width:60%;height:44px'; document.body.append(i); })()`); await vanta(800);

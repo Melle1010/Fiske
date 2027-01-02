@@ -55,6 +55,13 @@ void vraket(vec2 p,vec2 n){vrU=vrO=vec4(0.);vrG=vrS=vrK=0.;
  #ifdef VRAK
  if(vrK+vrS>0.){c*=1.-.42*vrS*sol*(1.-vrO.a);float sk=smoothstep(.02,.30,vrK)*(1.-smoothstep(.45,.95,vrK))*(1.-vrO.a);c=mix(c,vec3(.95,.98,.98)*(.72+.28*sol),clamp(sk*smoothstep(.42,.75,noise(p*.05+vec2(uT*.30,-uT*.22))*.6+noise(p*.11-uT*.25)*.4),0.,1.)*.50);c=c*(1.-vrO.a)+vrO.rgb*(.66+.44*sol);}      // skuggan på vattnet, skummet runt det som sticker upp, och själva vraket
  #endif`] || '';
+// Hur vågorna böjs av är likadant hela tiden på varje ställe. Därför räknas det ut en gång för vattnet runt båten och sparas i en liten bild (VARP_F, varpBild), som räcker tills båten har åkt en bit.
+// Kan telefonen inte rita i en sådan bild räknas det ut i varje pixel i stället. Det ser likadant ut
+const VARP = `vec2 varp(vec2 p){return vec2(noise(p*.0016+4.),noise(p*.0016+9.))*260.+vec2(noise(p.yx*.0034+5.),noise(p.yx*.0034+17.))*140.+noise(p*.0071+3.)*vec2(60.,-60.);}`;
+const VARP_F = `precision highp float;uniform highp sampler2D uN;uniform vec4 uM;
+float noise(vec2 p){vec2 i=floor(p),f=fract(p),u=f*f*(3.-2.*f);vec4 h=texture2D(uN,(i+.5)/256.);return mix(mix(h.x,h.y,u.x),mix(h.z,h.w,u.x),u.y);}
+${VARP}
+void main(){gl_FragColor=vec4(varp(uM.xy+gl_FragCoord.xy*uM.z),0.,1.);}`;
 const FS = `#ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #define NOGA highp
@@ -93,16 +100,25 @@ float foam(vec2 p,bool iSpar){float f=0.;
  return f;}
 // slumpbrus och hur det lutar: xy = lutningen, z = värdet. uN: varje pixel har sitt eget slumptal och grannarnas (höger, under, snett under), så att en
 // läsning räcker. Lutningen räknas ut direkt i stället för med två läsningar till
-vec3 brusL(vec2 p){vec2 i=floor(p),f=fract(p),u=f*f*(3.-2.*f),du=6.*f*(1.-f);vec4 h=texture2D(uN,(mod(i,256.)+.5)/256.);
+vec3 brusL(vec2 p){vec2 i=floor(p),f=fract(p),u=f*f*(3.-2.*f),du=6.*f*(1.-f);vec4 h=texture2D(uN,(i+.5)/256.);
  return vec3(du*vec2(mix(h.y-h.x,h.w-h.z,u.y),mix(h.z-h.x,h.w-h.y,u.x)),mix(mix(h.x,h.y,u.x),mix(h.z,h.w,u.x),u.y));}
 float noise(vec2 p){return brusL(p).z;}
 // brus med f rutor per världsenhet, som tonas ut mot sitt medelvärde när rutorna blir mindre än ett par pixlar (annars flimmer)
 float brusLangt(vec2 p,float f,float t){return mix(noise(p*f+t),.5,smoothstep(.25,1.1,f/uS));}
+#ifdef VARP
+uniform NOGA sampler2D uVarp;uniform vec4 uVarpM;
+#else
+${VARP}
+#endif
 // vågorna: hur vattenytan lutar. Dyningar åt tre håll, krusningar och kölvattnet. v = vinden här, i byar och lugna stråk
 vec2 vagor(vec2 p,float v,bool iSpar){
  float t=uT,a=.25+1.35*v,lod=clamp(uS*1.4-.15,0.,1.);      // små vågor tonas bort när man zoomar ut (annars flimmer)
  // en mjuk förvrängning av vågornas riktning, annars blir de ett jämnt rutmönster som syns när man zoomar ut
- vec2 q=p+vec2(noise(p*.0016+4.),noise(p*.0016+9.))*260.+vec2(noise(p.yx*.0034+5.),noise(p.yx*.0034+17.))*140.+noise(p*.0071+3.)*vec2(60.,-60.),g;
+ #ifdef VARP
+ vec2 q=p+texture2D(uVarp,(p-uVarpM.xy)*uVarpM.zw).xy,g;
+ #else
+ vec2 q=p+varp(p),g;
+ #endif
  vec2 A=vec2(.8,.6),B=vec2(-.55,.83),C=vec2(.96,-.28),D=vec2(.2,.98);
  g=A*cos(dot(q,A)*.035+t)*.042*a+B*cos(dot(q,B)*.052+t*1.35)*.0416*a+C*cos(dot(q,C)*.083+t*1.8)*.0415*a;
  float s=(2.2+1.8*v)*.44,f=.018;vec2 x=p*f+vec2(t*.04,t*.025),n=vec2(0.);
@@ -170,12 +186,32 @@ void main(){
  gl_FragColor=vec4(c,1.);
 }`;
 const gl = gl0.getContext('webgl', { antialias: false, alpha: false, depth: true, stencil: false, powerPreference: 'high-performance' });
+// bilden med vågornas böjning: [x, y] per punkt, en punkt per VP världsenheter. Den följer inte med båten utan ligger kvar på kartan, och ritas om när båten närmar sig kanten
+const VP = 20, VP_KANT = 240; let varp = null;
+function startaVarp(sh) {
+  varp = null; const e = gl.getExtension('OES_texture_half_float'); if (!e || !gl.getExtension('OES_texture_half_float_linear') || !(gl.getExtension('EXT_color_buffer_half_float') || gl.getExtension('EXT_color_buffer_float')) || gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS) < 16) return false;
+  const h = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT), pr = gl.createProgram(), t = gl.createTexture(), fb = gl.createFramebuffer(); if (!h || h.precision < 23) return false;
+  gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, VARP_F)); gl.bindAttribLocation(pr, 0, 'a'); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return false;
+  gl.activeTexture(gl.TEXTURE14); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 8, 8, 0, gl.RGBA, e.HALF_FLOAT_OES, null);
+  for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); const gar = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE; gl.bindFramebuffer(gl.FRAMEBUFFER, null); if (!gar) { gl.deleteFramebuffer(fb); gl.deleteTexture(t); return false; }
+  varp = { pr, t, fb, typ: e.HALF_FLOAT_OES, w: 8, h: 8, x: 0, y: 0, tom: true, uM: gl.getUniformLocation(pr, 'uM'), uN: gl.getUniformLocation(pr, 'uN') }; return true;
+}
+function varpBild(v) {
+  const hx = v.w / 2 / v.s, hy = v.h / 2 / v.s, mx = v.cam[0] + (v.w / 2 - v.ctr[0]) / v.s, my = v.cam[1] - (v.h / 2 - v.ctr[1]) / v.s, P = varp;
+  if (P.tom || mx - hx < P.x + VP || my - hy < P.y + VP || mx + hx > P.x + (P.w - 1) * VP || my + hy > P.y + (P.h - 1) * VP) {
+    const w = Math.ceil((hx * 2 + VP_KANT * 2) / VP / 16) * 16, h = Math.ceil((hy * 2 + VP_KANT * 2) / VP / 16) * 16; gl.activeTexture(gl.TEXTURE14); gl.bindTexture(gl.TEXTURE_2D, P.t);
+    if (P.w !== w || P.h !== h) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, P.typ, null); P.w = w; P.h = h; }
+    P.x = Math.floor((mx - w * VP / 2) / VP) * VP; P.y = Math.floor((my - h * VP / 2) / VP) * VP; P.tom = false;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, P.fb); gl.viewport(0, 0, w, h); gl.useProgram(P.pr); gl.uniform1i(P.uN, 0); gl.uniform4f(P.uM, P.x, P.y, VP, 0); gl.bindBuffer(gl.ARRAY_BUFFER, hela.buf); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  }
+}
 let prog = null, U = {}, hela = null;      // hela = triangeln som täcker skärmen: { buf, a }
 const KARTBILD = {};          // bilderna till shadern, sparas så att de kan läggas in igen om telefonen kastar ut grafikminnet
 function startaGL() {
   prog = null;
   const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; };
-  const v = sh(gl.VERTEX_SHADER, VS), fr = sh(gl.FRAGMENT_SHADER, (VRAK && gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS) > 8 ? '#define VRAK\n' : '') + FS), pr = gl.createProgram();
+  const v = sh(gl.VERTEX_SHADER, VS), fr = sh(gl.FRAGMENT_SHADER, (VRAK && gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS) > 8 ? '#define VRAK\n' : '') + (startaVarp(sh) ? '#define VARP\n' : '') + FS), pr = gl.createProgram();
   gl.attachShader(pr, v); gl.attachShader(pr, fr);
   gl.linkProgram(pr);
   if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) { if (!gl.isContextLost()) console.error(gl.getShaderInfoLog(v), gl.getShaderInfoLog(fr), gl.getProgramInfoLog(pr)); return; }
@@ -185,7 +221,7 @@ function startaGL() {
   const a = gl.getAttribLocation(prog, 'a'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0); hela = { buf: b, a };
   if (window.Kuster) window.Kuster.glom();
   if (window.TURBO) window.TURBO.glom();
-  for (const n of ['uRes', 'uCtr', 'uCam', 'uKS', 'uS', 'uT', 'uTr', 'uTrN', 'uTrB', 'uBoat', 'uNatt', 'uTon', 'uLyft', 'uGlans', 'uD', 'uTer', 'uVat', 'uNy', 'uMark', 'uForm', 'uSk', 'uSkM', 'uSkd', 'uSolR', 'uSolF', 'uHimF', 'uMiljo', ...VRAK ? ['uVr', 'uVrA', 'uVrB', 'uVrT'] : []]) U[n] = gl.getUniformLocation(prog, n);
+  for (const n of ['uRes', 'uCtr', 'uCam', 'uKS', 'uS', 'uT', 'uTr', 'uTrN', 'uTrB', 'uBoat', 'uNatt', 'uTon', 'uLyft', 'uGlans', 'uD', 'uTer', 'uVat', 'uNy', 'uMark', 'uForm', 'uSk', 'uSkM', 'uSkd', 'uSolR', 'uSolF', 'uHimF', 'uMiljo', 'uVarp', 'uVarpM', ...VRAK ? ['uVr', 'uVrA', 'uVrB', 'uVrT'] : []]) U[n] = gl.getUniformLocation(prog, n);
   window.KartNatur.starta(gl); gl.useProgram(prog); gl.uniform1i(U.uMark, 7); gl.uniform1i(U.uForm, 8);
   // 256×256 slumptal till bruset (upprepas, interpoleras i shadern för full precision)
   const N = 256, M = N - 1, r = new Uint8Array(N * N);
@@ -194,7 +230,7 @@ function startaGL() {
   const slumpTex = (enhet, uni, w, data) => {
     const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + enhet); gl.bindTexture(gl.TEXTURE_2D, t);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, N, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
-    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, w === N ? gl.REPEAT : gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.REPEAT]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
   };
   // de två slumptexturerna används av kustområdena och guld- och diamantplatserna (kustfarg.js)
   // uN: slumptalet i rutan och i de tre grannrutorna
@@ -335,9 +371,11 @@ function ritaVatten(t) {
   const N = window.DYGN, m = N ? N.morker : 0, r = N ? N.skymning * (1 - m) : 0, X = window.KartNatur;
   const v = { w: gl0.width, h: gl0.height, ctr: [W / 2 * GDPR, (H - CY) * GDPR], cam: [kam.x, kam.y], s: S * GDPR, t, natt: m, ton: N ? N.ton : [1, 1, 1], lyft: N ? N.lyft : [0, 0, 0], bat: [bat.x, bat.y] };
   X.ljus(v);                                                       // solen och alla skuggor (kartnatur.js)
+  if (varp) varpBild(v);
   gl.useProgram(prog); gl.bindBuffer(gl.ARRAY_BUFFER, hela.buf); gl.enableVertexAttribArray(hela.a); gl.vertexAttribPointer(hela.a, 2, gl.FLOAT, false, 0, 0); X.satt(U, v);
   gl.viewport(0, 0, gl0.width, gl0.height);
   gl.uniform2f(U.uRes, v.w, v.h);
+  if (varp) { gl.activeTexture(gl.TEXTURE14); gl.bindTexture(gl.TEXTURE_2D, varp.t); gl.uniform1i(U.uVarp, 14); gl.uniform4f(U.uVarpM, varp.x, varp.y, 1 / (varp.w * VP), 1 / (varp.h * VP)); }
   gl.uniform2fv(U.uCtr, v.ctr);
   gl.uniform2f(U.uCam, kam.x, kam.y);
   gl.uniform1f(U.uS, S * GDPR);
@@ -1106,18 +1144,32 @@ for (const [o, h] of [[window, 'resize'], [document, 'visibilitychange']]) o.add
 // I de andra flikarna finns inget att räkna ut här. Då sover slingan (och den i pov3d.js), så att telefonen slipper arbeta i varje bild
 function vackSlinga(f) { let sover = false; new MutationObserver(() => { if (sover && vy.classList.contains('aktiv')) { sover = false; requestAnimationFrame(f); } }).observe(vy, { attributes: true, attributeFilter: ['class'] }); return () => { sover = true; }; }
 const sov = vackSlinga(slinga);
-// Hur fort kartan går på den här telefonen, till loggen i dashboarden: när båten har åkt i tio sekunder, och en gång till efter en minut (då har telefonen blivit varm). Annars märks det
+// Hur fort kartan går på den här telefonen, till loggen i dashboarden: när båten har åkt i tre sekunder, sedan efter tolv till, och en gång till efter en minut (då har telefonen blivit varm). Annars märks det
 // aldrig om spelet laggar någonstans, till exempel i appen. Skrivs som bilder i sekunden, den snabbaste och långsammaste tiondelen av bilderna (ms), hur länge spelet räknar per bild (ms), och sist hur länge
 // grafikkortet ritar på vattnet och träden (ms). Det sista mäts bara i tre av bilderna, för då måste spelet vänta på grafikkortet
-let fartKort = [], fartTid = [], fartJs = 0, fartSum = 0, fartNasta = 10e3, fartForra = 0;
+let fartKort = [], fartTid = [], fartJs = 0, fartSum = 0, fartForra = 0; const fartGanger = [3e3, 12e3, 6e4];
 function matFart(n, js) {
-  const ms = n - fartForra; fartForra = n; if (!fartNasta || ms > 400 || bat.v < 8 || !(mal || hall)) return;
+  const ms = n - fartForra; fartForra = n; if (!fartGanger.length || ms > 400 || bat.v < 8 || !(mal || hall)) return;
   fartTid.push(ms); fartJs += js; fartSum += ms;
-  if (prog && fartKort.length < 3 && fartTid.length % 60 === 59) { const klar = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); klar(); const a = performance.now(); ritaVatten(n / 1000); klar(); fartKort.push(performance.now() - a); fartForra = 0; }
-  if (fartSum < fartNasta) return;
-  const d = fartTid.sort((a, b) => a - b), i = d.length, av = x => Math.round(x * 10) / 10; fartNasta = fartNasta < 2e4 ? 6e4 : 0;
+  if (prog && fartKort.length < 3 && fartTid.length % 30 === 29) { const klar = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); klar(); const a = performance.now(); ritaVatten(n / 1000); klar(); fartKort.push(performance.now() - a); fartForra = 0; }
+  if (fartSum < fartGanger[0]) return;
+  const d = fartTid.sort((a, b) => a - b), i = d.length, av = x => Math.round(x * 10) / 10; fartGanger.shift();
   dagbok('grafik', 1, 'karta', Math.round(i / fartSum * 1000), av(d[i / 10 | 0]), av(d[i * .9 | 0]), av(fartJs / i), window.FiskeApp ? 1 : 0, window.Film && window.Film.pa ? window.Film.steg : -1, av(Math.min(...fartKort, 999))); fartKort = []; fartTid = []; fartJs = fartSum = 0;
 }
+// Och hur de första 45 sekunderna på kartan gick, en gång varje gång spelet öppnas. Då görs 3D-vyn i ordning bakom kartan (forbered i pov3d.js), och det får inte märkas. Tre listor med ett tal för varje
+// sekund: antal bilder, den längsta bilden (ms), och vad som hände (1 = båten åkte, + 2 gånger hur långt 3D-vyn har kommit, 0 till 3, + 8 = filmgrafiken är på, + 16 = med de skarpa träden).
+// Sist appens version, grafikkortet, skärmen, och vad telefonen klarar
+let borjan = { n: [], langst: [], lage: [], fran: 0, forra: 0 };
+function matBorjan(n) {
+  const B = borjan; if (!B) return; const ms = n - B.forra, paus = !B.forra || ms > 5000; if (paus) B.fran = n - B.n.length * 1000; B.forra = n; const i = Math.floor((n - B.fran) / 1000); if (i >= 45) return skrivBorjan();
+  while (B.n.length <= i) { B.n.push(0); B.langst.push(0); B.lage.push(0); }
+  B.n[i]++; if (!paus) B.langst[i] = Math.max(B.langst[i], Math.round(ms)); const P = window.POV3D && window.POV3D.lage ? window.POV3D.lage() : {}; B.lage[i] = (bat.v > 8 ? 1 : 0) + 2 * (P.varm || 0) + (P.film ? 8 : 0) + (P.skarpa ? 16 : 0);
+}
+function skrivBorjan() {
+  const B = borjan; if (!B || B.n.length < 4 || !prog || gl.isContextLost()) return; borjan = null; const k = gl.getExtension('WEBGL_debug_renderer_info'), u = navigator.userAgent, v = r => (u.match(r) || [0, ''])[1];
+  dagbok('grafik', 1, 'start', B.n, B.langst, B.lage, v(/FiskeApp\/([\d.]+)/), String(k ? gl.getParameter(k.UNMASKED_RENDERER_WEBGL) : ''), `${W}x${H} x${Math.round((devicePixelRatio || 1) * 100) / 100}, Chrome ${v(/Chrome\/(\d+)/)}, ${navigator.deviceMemory || 0} GB, ${navigator.hardwareConcurrency || 0} kärnor, ${gl.getExtension('KHR_parallel_shader_compile') ? 'bygger vid sidan av' : 'bygger i tur och ordning'}`);
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) skrivBorjan(); }, true);
 function slinga(n) {
   const aktiv = vy.classList.contains('aktiv');
   if (aktiv || varAktiv) requestAnimationFrame(slinga); else return sov();       // först, så att spelet rullar vidare även om något går fel i en bild
@@ -1130,7 +1182,7 @@ function slinga(n) {
       if (window.TURBO) window.TURBO.steg(dt, { bat, vmax: VBAS, aker: !!(mal || hall), kvar: mal && vag ? vag.langd - vag.pa : 1e9 });
       minnsPlats(); if (window.Platser && window.Platser.uppdatera) window.Platser.uppdatera(dt, window.__bat); if (window.Kuster) window.Kuster.uppdatera(dt, window.__bat); if (window.Boss) window.Boss.uppdatera(dt); uppdateraFiske(dt, t); if (window.Online) window.Online.uppdatera(dt);
       // 3D-vyn från gubbens ögon (pov3d.js) täcker hela skärmen medan man fiskar: då behöver 2D-vyn inte ritas
-      if (!(window.POV3D && window.POV3D.tacker) && !bakomKort(n, ritadVid)) { const js = performance.now(); ritaNu(n); if (fiske.fas === 'ror') matFart(n, performance.now() - js); } }
+      if (!(window.POV3D && window.POV3D.tacker) && !bakomKort(n, ritadVid)) { const js = performance.now(); ritaNu(n); matBorjan(n); if (fiske.fas === 'ror') matFart(n, performance.now() - js); } else if (borjan) borjan.forra = 0; }
   }
 }
 requestAnimationFrame(slinga);

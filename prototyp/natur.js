@@ -320,9 +320,21 @@ window.Natur = { bygg3D(THREE, h) {
   const hamtaFil = namn => packar ? fetch(vag(namn)).then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); })
     .then(b => () => createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }).then(im => { const t = rak(new THREE.Texture(im)); t.flipY = false; t.needsUpdate = true; return t; }).catch(() => laddaVanligt(namn)))
     .catch(() => () => laddaVanligt(namn)) : Promise.resolve(() => laddaVanligt(namn));
+  // Stora bilder läggs in en remsa i taget. En bild på 4096 x 4096 är 67 MB, och på en gång stannar både spelet och grafikkortet medan den kopieras
+  const REMSA = 1.1e6;                         // så många punkter åt gången
   async function laggIn(R, packaUpp) {         // in i grafikminnet, och bort ur telefonens
-    const t = await packaUpp(); t.userData = { w: t.image.width, h: t.image.height }; await andas(); R.initTexture(t); if (t.image.close) t.image.close(); return t;
+    const t = await packaUpp(), im = t.image, w = im.width, h = im.height, gl = R.getContext(), v = varv; await andas();
+    if (w * h <= REMSA || APPLE || !gl.texStorage2D || !im.close) { t.userData = { w, h }; R.initTexture(t); if (im.close) im.close(); return t; }
+    const yta = new THREE.WebGLRenderTarget(w, h, { type: THREE.UnsignedByteType, depthBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }), ut = yta.texture, bit = Math.max(16, Math.floor(REMSA / w)); R.initRenderTarget(yta);
+    for (let y = 0; y < h; y += bit) {
+      if (y) await andas(); if (v !== varv || gl.isContextLost()) { im.close(); throw new Error('grafikkortet började om'); }
+      R.state.activeTexture(gl.TEXTURE0); R.state.bindTexture(gl.TEXTURE_2D, R.properties.get(ut).__webglTexture);
+      for (const [k, x] of [[gl.UNPACK_FLIP_Y_WEBGL, false], [gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false], [gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE], [gl.UNPACK_ALIGNMENT, 4], [gl.UNPACK_SKIP_ROWS, y]]) R.state.pixelStorei(k, x);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, w, Math.min(bit, h - y), gl.RGBA, gl.UNSIGNED_BYTE, im); R.state.pixelStorei(gl.UNPACK_SKIP_ROWS, 0); R.state.unbindTexture();
+    }
+    im.close(); ut.userData = { w, h, yta }; return ut;
   }
+  const slang = t => (t.userData.yta || t).dispose();             // ytan måste med, annars ligger bilden kvar i grafikminnet
   const hopKam = new THREE.PerspectiveCamera(), hopGeo = new THREE.PlaneGeometry(2, 2), hopMat = kod => new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { a: { value: null }, b: { value: null }, vand: { value: 0 } }, vertexShader: 'varying vec2 v;uniform float vand;void main(){v=vec2(uv.x,mix(uv.y,1.-uv.y,vand));gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: `varying vec2 v;uniform sampler2D a,b;void main(){${kod}}` });
   const HOP = { farg: hopMat('gl_FragColor=vec4(texture2D(a,v).rgb,texture2D(b,v).r);'), ljus: hopMat('gl_FragColor=vec4(texture2D(a,v).rgb,texture2D(b,v).b);'), moln: hopMat('gl_FragColor=vec4(texture2D(b,v).r,texture2D(a,v).rgb);'), rak: hopMat('gl_FragColor=vec4(texture2D(a,v).rgb,1.);') };
   const hopScen = new THREE.Scene(), hopYta = new THREE.Mesh(hopGeo, HOP.farg); hopYta.frustumCulled = false; hopScen.add(hopYta);
@@ -333,7 +345,7 @@ window.Natur = { bygg3D(THREE, h) {
     const f = R.getRenderTarget(); R.setRenderTarget(rt); R.render(hopScen, hopKam); R.setRenderTarget(f);
     rt.texture.userData.yta = rt; return rt.texture;
   }
-  N.slapp = t => (t.userData.yta || t).dispose();             // ytan måste med, annars ligger bilden kvar i grafikminnet
+  N.slapp = slang;
   N.upprepad = t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 2; t.needsUpdate = true; return t; };
 
   // ---------- material ----------
@@ -516,11 +528,11 @@ window.Natur = { bygg3D(THREE, h) {
     for (const [i, [ut, sort, bilder, upprepa]] of HOPA.entries()) {
       for (const x of bilder) if (!inne[x]) { inne[x] = await laggIn(R, filer[LISTA.indexOf(x)]); kvar(); }
       await andas(); kvar(); s[ut] = slaIhop(R, sort, inne[bilder[0]], inne[bilder[1]], upprepa);
-      for (const x in inne) if (!HOPA.slice(i + 1).some(h => h[2].includes(x))) { inne[x].dispose(); delete inne[x]; }
+      for (const x in inne) if (!HOPA.slice(i + 1).some(h => h[2].includes(x))) { slang(inne[x]); delete inne[x]; }
     }
     return s;
   }
-  async function hamtaMark(R, namn) { const v = varv, t = await laggIn(R, await hamtaFil(namn)); await andas(); if (v !== varv) throw new Error('grafikkortet började om'); const m = slaIhop(R, 'rak', t, null, 2); t.dispose(); return m; }
+  async function hamtaMark(R, namn) { const v = varv, t = await laggIn(R, await hamtaFil(namn)); await andas(); if (v !== varv) throw new Error('grafikkortet började om'); const m = slaIhop(R, 'rak', t, null, 2); slang(t); return m; }
   let laddar = null;
   N.ladda = R => laddar || (laddar = (v => Promise.all([hamta(R, 'vanlig'), hamtaMark(R, 'mark')]).then(([s, m]) => { if (v !== varv) return; N.vanlig = s; s.mark = m; satt(s); N.klar = true; })
     .catch(e => { console.warn('naturens bilder kunde inte hämtas, provar igen', e.message); setTimeout(() => { if (v === varv) laddar = null; }, 15e3); }))(varv));

@@ -250,12 +250,15 @@ function solen() {
 function satt(p, v) {                              // det som marken, vattnet och träden har gemensamt
   gl.uniform1i(p.uSk, 9); gl.uniform4fv(p.uSkM, yta.M); gl.uniform2fv(p.uSkd, LJ.skd); gl.uniform2fv(p.uSolR, LJ.sol); gl.uniform3fv(p.uSolF, LJ.solF); gl.uniform3fv(p.uHimF, LJ.himF);
 }
-let syns = [];
+let syns = []; const KVAR = 50;
 function ljus(v) {
   solen(); if (!TERR && window.__bat.terrBild) lasTerrang(window.__bat.terrBild); if (!atlas && laddade() && window.Vaxter.redo) atlas = slaIhop();
-  // ljuskartan täcker skärmen, och lite till åt det håll skuggorna faller, för träden läser den där deras solstråle når marken
-  const hx = v.w / 2 / v.s, hy = v.h / 2 / v.s, mx = v.cam[0] + (v.w / 2 - v.ctr[0]) / v.s, my = v.cam[1] - (v.h / 2 - v.ctr[1]) / v.s, sx = LJ.skd[0] * LMAX, sy = LJ.skd[1] * LMAX, ax = hx + Math.abs(sx) / 2 + 40, ay = hy + Math.abs(sy) / 2 + 40, jamn = (c, a, n) => Math.round(c * n / 2 / a) * 2 * a / n;
+  // ljuskartan täcker skärmen, och lite till åt det håll skuggorna faller, för träden läser den där deras solstråle når marken. Den ritas inte om i varje bild: träden står still och solen och
+  // molnen rör sig mycket långsamt, så den får ligga kvar på marken tills båten har åkt KVAR enheter (eller en femtedels sekund har gått). Runt om finns så mycket extra
+  const hx = v.w / 2 / v.s, hy = v.h / 2 / v.s, mx = v.cam[0] + (v.w / 2 - v.ctr[0]) / v.s, my = v.cam[1] - (v.h / 2 - v.ctr[1]) / v.s, sx = LJ.skd[0] * LMAX, sy = LJ.skd[1] * LMAX, ax = hx + Math.abs(sx) / 2 + 40 + KVAR, ay = hy + Math.abs(sy) / 2 + 40 + KVAR, jamn = (c, a, n) => Math.round(c * n / 2 / a) * 2 * a / n;
   const w = Math.min(1024, Math.round(v.w * .5 * Math.min(ax / hx, 1.7))), h = Math.min(1536, Math.round(v.h * .5 * Math.min(ay / hy, 1.7)));
+  const M = 260; syns = atlas && TERR && window.Vaxter && ATLAS ? synliga(Math.min(mx - hx, mx - hx - sx) - M, Math.min(my - hy, my - hy - sy) - M, Math.max(mx + hx, mx + hx - sx) + M, Math.max(my + hy, my + hy - sy) + M) : [];
+  const q = yta && yta.vid; if (q && q.n === syns.length && q.s === v.s && q.w === v.w && q.h === v.h && v.t >= q.t && v.t - q.t < .2 && Math.abs(LJ.skd[0] - q.a) + Math.abs(LJ.skd[1] - q.b) < .6 && Math.abs(LJ.styrka - q.c) < .01 && Math.abs(q.x - v.cam[0]) < KVAR && Math.abs(q.y - v.cam[1]) < KVAR) { yta.M[0] = q.cx - v.cam[0]; yta.M[1] = q.cy - v.cam[1]; return; }
   // mitten flyttas en hel bildpunkt i taget, annars darrar skuggornas kanter när båten åker
   const cx = jamn(mx + sx / 2, ax, yta && Math.abs(yta.w - w) <= 24 ? yta.w : w), cy = jamn(my + sy / 2, ay, yta && Math.abs(yta.h - h) <= 24 ? yta.h : h);
   if (!yta || Math.abs(yta.w - w) > 24 || Math.abs(yta.h - h) > 24) {
@@ -265,7 +268,7 @@ function ljus(v) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); yta = { fb, t, w, h };
   }
   yta.M = [cx - v.cam[0], cy - v.cam[1], .5 / ax, .5 / ay];      // räknas från kameran, så att talen blir små
-  const M = 260; syns = atlas && TERR && window.Vaxter && ATLAS ? synliga(Math.min(mx - hx, mx - hx - sx) - M, Math.min(my - hy, my - hy - sy) - M, Math.max(mx + hx, mx + hx - sx) + M, Math.max(my + hy, my + hy - sy) + M) : [];
+  yta.vid = { n: syns.length, s: v.s, w: v.w, h: v.h, t: v.t, x: v.cam[0], y: v.cam[1], cx, cy, a: LJ.skd[0], b: LJ.skd[1], c: LJ.styrka };
   gl.bindFramebuffer(gl.FRAMEBUFFER, yta.fb); gl.viewport(0, 0, yta.w, yta.h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enableVertexAttribArray(0);
   if (P.moln && laddad('karta-form') && LJ.styrka > .1) {
     const p = P.moln, q = 1 / 15000, x = (cx - ax) * q, y = (cy - ay) * q, tx = v.t * .0011, ty = v.t * .0006; gl.useProgram(p.pr); gl.uniform1i(p.u.uForm, 8); gl.uniform4f(p.u.uM, (x + tx) % 1, (y + ty) % 1, (x * 2.3 - tx * .6) % 1, (y * 2.3 - ty * .6) % 1); gl.uniform3f(p.u.uV, 2 * ax * q, 2 * ay * q, .30 * LJ.styrka);

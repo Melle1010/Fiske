@@ -159,7 +159,7 @@ async function hamta(svar, undan, { maste = false, bas = null } = {}) {
   location.reload(); return true;
 }
 // inte mitt i ett kast, och inget annat kort på skärmen än inloggningens egna. snart = vänta högst två minuter, och inte alls om spelet inte syns
-const stilla = () => { const B = window.__bat; return !(window.Fiske && window.Fiske.upptagen) && !(window.BATSTIL && window.BATSTIL.oppen) && !document.querySelector('#lager > :not(.konto-skym), .omr-kort, .omr-fest, #resaTacke') && (!B || !B.redo || (!B.kortOppet && ['sitter', 'ror'].includes(B.fiske.fas))); };
+const stilla = () => { const B = window.__bat; if (window.BARA_APPEN && window.BARA_APPEN.sparar) return true; return !(window.Fiske && window.Fiske.upptagen) && !(window.BATSTIL && window.BATSTIL.oppen) && !document.querySelector('#lager > :not(.konto-skym), .omr-kort, .omr-fest, #resaTacke') && (!B || !B.redo || (!B.kortOppet && ['sitter', 'ror'].includes(B.fiske.fas))); };
 async function lugn(snart) { const t = nuS(); while (!stilla() && !(snart && document.hidden)) { await vanta(300); if (snart && nuS() - t > 120) return; } }
 
 // ---------------- två enheter, eller två fönster, samtidigt ----------------
@@ -382,5 +382,5 @@ async function loggaUt() {
 function borja() { if (!FINNS) return; if (las().token) nyss(); else dorren(); }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', borja); else borja();
 
-window.KONTO = { hant, bytNamn, kontot, loggaUt: loggaUtRuta, skicka, dorren, get vantar() { return vantar || (FINNS && !las().token && !!window.SPEL && dorrPagar && (!!las().namn || (navigator.onLine !== false && tomt()))); }, get inloggad() { return FINNS && !!las().token; }, get namn() { return las().namn || ''; }, get klar() { return klar; }, get pausad() { return pausad; }, get lank() { return !!lank && lank.readyState === 1; } };
+window.KONTO = { hant, bytNamn, kontot, nyttLosen, loggaUt: loggaUtRuta, skicka, dorren, get vantar() { return vantar || (FINNS && !las().token && !!window.SPEL && dorrPagar && (!!las().namn || (navigator.onLine !== false && tomt()))); }, get inloggad() { return FINNS && !!las().token; }, get namn() { return las().namn || ''; }, get klar() { return klar; }, get pausad() { return pausad; }, get lank() { return !!lank && lank.readyState === 1; } };
 })();

@@ -70,7 +70,7 @@ const SPRAK = window.SPRAK = {
   en1: namn => en ? (/^the /i.test(namn) ? '' : /^(?:[aio]|e(?!u)|u(?!ni|ta)|hour)/i.test(namn) ? 'an ' : 'a ') + namn : BESTAMT.test(namn) && !OBESTAMT.test(namn) ? namn : (ETT.test(namn) ? 'ett ' : 'en ') + namn,
   // texten som står direkt i index.html
   sidan(rot) {
-    if (!en) return;
+    if (!en || !rot) return;      // telefon.html har ingen app
     const w = document.createTreeWalker(rot, NodeFilter.SHOW_TEXT), byt = [];
     while (w.nextNode()) byt.push(w.currentNode);
     for (const x of byt) { const t = x.data.trim(); if (t) x.data = x.data.replace(t, () => TXT(t)); }

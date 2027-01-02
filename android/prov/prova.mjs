@@ -49,6 +49,9 @@ try {
   const m = await js(`({ b: innerWidth, h: innerHeight, sb: screen.width, sh: screen.height, app: /FiskeApp/.test(navigator.userAgent), vib: typeof navigator.vibrate })`);
   assert(m.app); if (Math.abs(m.h - m.sh) >= 2) console.log(skal('dumpsys activity ' + APP + ' | grep -A25 "View Hierarchy"'), skal('dumpsys window windows | grep -iE "molfie|inset|sysui|vis=" | head -40')); assert(Math.abs(m.b - m.sb) < 2 && Math.abs(m.h - m.sh) < 2, 'inte helskärm: ' + JSON.stringify(m)); assert.strictEqual(m.vib, 'function'); console.log('✓ Helskärm', m.b + 'x' + m.h);
 
+  // träden på kartan: webbvyn är strängare än Chrome med hur grafikprogrammen är skrivna, och säger den nej saknas de
+  if (!ENKEL) { const k = await tills('träden på kartan', () => js('window.KartNatur.klar && window.KartNatur.antal > 0 && window.KartNatur.antal'), 40000); console.log('✓ Kartans träd: ' + k + ' trianglar, ' + await js(`(() => { const g = document.createElement('canvas').getContext('webgl'), i = g.getExtension('WEBGL_debug_renderer_info'); return g.getParameter(i ? i.UNMASKED_RENDERER_WEBGL : g.RENDERER); })()`)); }
+
   // skärmen hålls tänd
   const tand = () => skal('dumpsys window windows').split('Window #').some(w => w.includes(APP + '/') && /KEEP_SCREEN_ON/.test((w.match(/\bfl=.*/) || [''])[0]));
   await tills('släckt skärm', () => !tand(), 10000);      // utvecklarverktygen håller skärmen tänd så länge provet pratar med sidan

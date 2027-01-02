@@ -78,7 +78,7 @@ void main(){
 }`;
 
 // ---------------- vad som växer i en bit ----------------
-let gl = null, P = null, bitar = new Map(), yta = null, atlas = null, MAXI = 0, helt = null;
+let gl = null, P = null, bitar = new Map(), yta = null, atlas = null, gavUpp = false, MAXI = 0, helt = null;      // gavUpp = bilderna gick inte att slå ihop: försök inte igen i varje bild
 let TERR = null;                                   // terrang.png som tal, till var träden står
 // de andra världarna har egna växter (varldar/<id>/natur.js och naturatlas.js), men samma mark och moln
 const VN = window.Vaxter.natur, ATLAS = VN ? window.VARLD.data.naturatlas.karta : window.KARTATLAS;
@@ -210,11 +210,13 @@ function textur(enhet, im, upprepa) {
   return t;
 }
 // Täckningen ligger i en egen fil, för webp med genomskinlighet blir fel på vissa telefoner. Grafikkortet slår ihop filerna: färg + täckning, solen från
-// fyra håll i en bild, och rakt över + himlen + höjden i en
+// fyra håll i en bild, och rakt över + himlen + höjden i en.
+// OBS: ett attribut och en uniform får aldrig ha samma namn, inte ens i var sin shader. Chrome bryr sig inte, men webbvyn i Android-appen säger nej. Här hette båda a, och därför saknade
+// kartan alla träd i appen, och bilderna lades in på nytt i varje bild: 14 bilder i sekunden i stället för 60 (2027-01-02). Testerna säger till (test/utan-slump.js)
 function slaIhop() {
   const V = 'attribute vec2 a;varying vec2 v;void main(){v=a*.5+.5;gl_Position=vec4(a,0.,1.);}', las = [textur(10, BILD['karta-farg']), textur(11, BILD['karta-ljus1']), textur(12, BILD['karta-ljus2']), textur(13, BILD['karta-tack'])], S = BILD['karta-farg'].naturalWidth;
-  const p = program(V, HUVUD + 'varying vec2 v;uniform sampler2D f,a,b,t;uniform float n;void main(){vec4 F=texture2D(f,v),A=texture2D(a,v),B=texture2D(b,v),T=texture2D(t,v);gl_FragColor=n<.5?vec4(F.rgb,T.r):n<1.5?vec4(A.rgb,B.r):vec4(B.gb,T.g,1.);}', ['a']), ut = [], fb = gl.createFramebuffer(); if (!p) return null;
-  gl.useProgram(p.pr); [10, 11, 12, 13].forEach((e, i) => gl.uniform1i(p.u['fabt'[i]], e)); gl.bindBuffer(gl.ARRAY_BUFFER, helt); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.viewport(0, 0, S, S); gl.disable(gl.BLEND);
+  const p = program(V, HUVUD + 'varying vec2 v;uniform sampler2D uF,uA,uB,uT;uniform float n;void main(){vec4 F=texture2D(uF,v),A=texture2D(uA,v),B=texture2D(uB,v),T=texture2D(uT,v);gl_FragColor=n<.5?vec4(F.rgb,T.r):n<1.5?vec4(A.rgb,B.r):vec4(B.gb,T.g,1.);}', ['a']), ut = [], fb = gl.createFramebuffer(); if (!p) { las.forEach(t => gl.deleteTexture(t)); gl.deleteFramebuffer(fb); return null; }
+  gl.useProgram(p.pr); [10, 11, 12, 13].forEach((e, i) => gl.uniform1i(p.u['u' + 'FABT'[i]], e)); gl.bindBuffer(gl.ARRAY_BUFFER, helt); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.viewport(0, 0, S, S); gl.disable(gl.BLEND);
   for (let n = 0; n < 3; n++) {
     const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE14); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, S, S, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
     gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); gl.uniform1f(p.u.n, n); gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -227,7 +229,7 @@ function slaIhop() {
 }
 // startar om allt på grafikkortet (första gången, och när telefonen har kastat ut grafikminnet)
 function starta(nyGl) {
-  gl = nyGl; bitar = new Map(); yta = null; atlas = null; P = null; hamta();
+  gl = nyGl; bitar = new Map(); yta = null; atlas = null; gavUpp = false; P = null; hamta();
   helt = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, helt); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   const mm = gl.getExtension('EXT_blend_minmax'); MAXI = mm ? mm.MAX_EXT : 0;
   P = { skugg: program(SKUGG_V, SKUGG_F, ['aP', 'aQ']), moln: program(MOLN_V, MOLN_F, ['a']), vaxt: program(VAXT_V, VAXT_F, ['aP', 'aUv', 'aR', 'aT']) };
@@ -252,7 +254,7 @@ function satt(p, v) {                              // det som marken, vattnet oc
 }
 let syns = []; const KVAR = 50;
 function ljus(v) {
-  solen(); if (!TERR && window.__bat.terrBild) lasTerrang(window.__bat.terrBild); if (!atlas && laddade() && window.Vaxter.redo) atlas = slaIhop();
+  solen(); if (!TERR && window.__bat.terrBild) lasTerrang(window.__bat.terrBild); if (!atlas && !gavUpp && laddade() && window.Vaxter.redo) gavUpp = !(atlas = slaIhop()) && !gl.isContextLost();
   // ljuskartan täcker skärmen, och lite till åt det håll skuggorna faller, för träden läser den där deras solstråle når marken. Den ritas inte om i varje bild: träden står still och solen och
   // molnen rör sig mycket långsamt, så den får ligga kvar på marken tills båten har åkt KVAR enheter (eller en femtedels sekund har gått). Runt om finns så mycket extra
   const hx = v.w / 2 / v.s, hy = v.h / 2 / v.s, mx = v.cam[0] + (v.w / 2 - v.ctr[0]) / v.s, my = v.cam[1] - (v.h / 2 - v.ctr[1]) / v.s, sx = LJ.skd[0] * LMAX, sy = LJ.skd[1] * LMAX, ax = hx + Math.abs(sx) / 2 + 40 + KVAR, ay = hy + Math.abs(sy) / 2 + 40 + KVAR, jamn = (c, a, n) => Math.round(c * n / 2 / a) * 2 * a / n;

@@ -13,6 +13,9 @@ när det läggs ut, så en ny fil behöver bara laddas upp i Play Console när n
 - Appens id är `com.molfie.fiske`. Det går aldrig att byta när appen har laddats upp.
 - Fungerar på Android 8 och nyare. `targetSdk` är 36, som Google Play kräver för nya appar sedan 2026-08-31.
 - Spelet i appen har ett eget lager, skilt från Chrome. Den som har spelat i Chrome loggar in på sitt konto i appen och fortsätter.
+- Appen är med flit inte märkt som spel (`android:appCategory="game"`): då kan Android 15 och nyare sänka den till 60 bilder i sekunden, och en del märken drar ner
+  processorn för spel. Den ber också om skärmens högsta hastighet (`snabbSkarm`). Kategorin i butiken väljs i Play Console och påverkas inte.
+- Hur fort kartan går på riktiga telefoner, i appen och i webbläsaren, skriver spelet i loggen (`matFart` i `prototyp/bat.js`, sorten `grafik`).
 - `allowBackup` är av, eftersom kontot på servern sköter det sparade spelet.
 
 ## Nyckeln

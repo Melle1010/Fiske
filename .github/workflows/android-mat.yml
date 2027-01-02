@@ -43,7 +43,7 @@ jobs:
       - name: Mät
         run: |
           adb root; sleep 3; adb wait-for-device
-          adb shell settings put system peak_refresh_rate 120; adb shell settings put system min_refresh_rate 0
+          adb shell settings put system peak_refresh_rate 120; adb shell settings put system min_refresh_rate 120; adb shell settings put system user_refresh_rate 120
           adb shell setprop persist.graphics.game_default_frame_rate.enabled true
           p() { adb uninstall com.molfie.fiske > /dev/null 2>&1 || true; adb install -r /tmp/$1.apk > /dev/null; NAMN="$2" VEM=${3:-app} node android/prov/mat.mjs; }
           p gammal start app,chrome

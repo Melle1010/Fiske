@@ -51,7 +51,7 @@ if (NAMN === 'start') {
 }
 for (const vem of (process.env.VEM || 'app').split(',')) try {
   const k = await oppna(vem, U + '/?l=x'); await vanta(3000); console.log((vem + ' ' + NAMN).padEnd(26), 'tom sida', JSON.stringify(await js(k, RAKNA(4000))), JSON.stringify(await js(k, RAKNA(4000))));
-  console.log('   ', skal('dumpsys SurfaceFlinger | grep -iE "game.*frame|override|activeMode|renderRate|FrameRateOverride" | head -12').replace(/\n/g, '\n    '));
+  console.log('   ', skal('dumpsys SurfaceFlinger | grep -iE "gameDefaultOverride|FrameRateOverrides=|activeMode=|renderRate=" | head -6; dumpsys display | grep -oE "renderFrameRate [0-9.]+" | sort | uniq -c').replace(/\n/g, '\n    '));
   if (NAMN === 'start') console.log('    parallella program:', await js(k, `!!document.createElement('canvas').getContext('webgl').getExtension('KHR_parallel_shader_compile')`)); k.stang();
 } catch (e) { console.error(vem, e); }
 process.exit();

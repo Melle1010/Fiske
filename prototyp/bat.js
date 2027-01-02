@@ -366,14 +366,14 @@ function utOm(x, y, m) {
   return { x, y };
 }
 const trData = new Float32Array(SPAR_N * 4);
-function ritaVatten(t) {
+function ritaVatten(t, del) {      // del = bara en del av kartan, för att mäta den (delprov)
   if (!prog) return;
   const N = window.DYGN, m = N ? N.morker : 0, r = N ? N.skymning * (1 - m) : 0, X = window.KartNatur;
   const v = { w: gl0.width, h: gl0.height, ctr: [W / 2 * GDPR, (H - CY) * GDPR], cam: [kam.x, kam.y], s: S * GDPR, t, natt: m, ton: N ? N.ton : [1, 1, 1], lyft: N ? N.lyft : [0, 0, 0], bat: [bat.x, bat.y] };
   X.ljus(v);                                                       // solen och alla skuggor (kartnatur.js)
   if (varp) varpBild(v);
   gl.useProgram(prog); gl.bindBuffer(gl.ARRAY_BUFFER, hela.buf); gl.enableVertexAttribArray(hela.a); gl.vertexAttribPointer(hela.a, 2, gl.FLOAT, false, 0, 0); X.satt(U, v);
-  gl.viewport(0, 0, gl0.width, gl0.height);
+  const q = del && del.halv ? .5 : 1; gl.viewport(0, 0, gl0.width * q, gl0.height * q);
   gl.uniform2f(U.uRes, v.w, v.h);
   if (varp) { gl.activeTexture(gl.TEXTURE14); gl.bindTexture(gl.TEXTURE_2D, varp.t); gl.uniform1i(U.uVarp, 14); gl.uniform4f(U.uVarpM, varp.x, varp.y, 1 / (varp.w * VP), 1 / (varp.h * VP)); }
   gl.uniform2fv(U.uCtr, v.ctr);
@@ -393,12 +393,14 @@ function ritaVatten(t) {
   if (i) { gl.uniform4fv(U.uTr, trData); gl.uniform4f(U.uTrB, x0 - 250, y0 - 250, x1 + 250, y1 + 250); }
   gl.uniform4f(U.uBoat, bat.x, bat.y, bat.h, Math.min(1, bat.v / VBAS));
   if (U.uVr) for (const m of window.MARKEN || []) if (m.vatten) m.vatten(gl, U, v);      // vraken
-  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  if (!del || del.vatten) gl.drawArrays(gl.TRIANGLES, 0, 3);
+  if (del && !del.trad) return;
+  if (del && del.trad !== 2) return X.rita(v, del.utan);
   // kustområdena och guld- och diamantplatserna läggs ovanpå vattnet med egna små program (kuster.js, kustfarg.js), och vassen och träden ovanpå dem
   if (window.Kuster && D) window.Kuster.ritaVatten(gl, { ...v, res: [v.w, v.h], varld: [KW * VE, KH * VE] });
   if (D) for (const m of window.MARKEN || []) if (m.mark) m.mark(gl, v, [KW * VE, KH * VE]);      // det i MARKEN som ligger på marken under träden (vulkanen, varldar/vrak.js)
   if (D && window.TURBO) window.TURBO.ritaVatten(gl, v);      // skummet när båten har turbo (turbo.js)
-  X.rita(v);
+  if (!del) X.rita(v);
 }
 
 // ---------------- båten: färdigrenderad bild, träekan (se bat/rita_varianter.py A) ----------------
@@ -1127,7 +1129,22 @@ const vy = document.getElementById('vy-bat');
 let fore = performance.now(), varAktiv = false;
 let ritadVid = -1, kortSedan = 0;
 const lager = document.getElementById('lager');
-function ritaNu(n) { ritadVid = n; const t = n / 1000; ritaVatten(t); ritaOverlay(t); }
+function ritaNu(n) { ritadVid = n; const t = n / 1000; if (prov) return delprov(n, t); ritaVatten(t); ritaOverlay(t); }
+// Var tiden går när kartan laggar i appen, en gång per start och bara om det går långsammare än 45 bilder i sekunden (matFart). En del av kartan mäts per bild, tre gånger var, och bilden ritas sedan som
+// vanligt ovanpå. Skrivs i loggen som [hur länge spelet räknar, tills grafikkortet är klart] i ms för varje del i DELAR, och sist hur lång en bild är när bara vattnet eller bara det ovanpå ritas om
+let prov = null; const DELAR = [['tom'], ['latt'], ['vatten', { vatten: 1 }], ['vatten, en fjärdedel', { vatten: 1, halv: 1 }], ['träd', { trad: 1 }], ['träd, en fjärdedel', { trad: 1, halv: 1 }], ['träd utan djup', { trad: 1, utan: 1 }], ['skuggor'], ['resten', { trad: 2 }], ['allt'], ['ovanpå']];
+function delprov(n, t) {
+  const P = prov, i = P.nr++, px = new Uint8Array(4), klar = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px), nu = () => performance.now();
+  if (i < DELAR.length * 3) {
+    const k = i % DELAR.length, [namn, del] = DELAR[k], m = P.ms[k] ||= [999, 999]; klar(); const a = nu();
+    if (del) ritaVatten(t, del); else if (namn === 'allt') ritaVatten(t); else if (namn === 'ovanpå') ritaOverlay(t); else if (namn === 'skuggor') { window.KartNatur.glom(); ritaVatten(t, {}); }
+    else if (namn === 'latt' && varp) { gl.viewport(0, 0, gl0.width, gl0.height); gl.useProgram(varp.pr); gl.uniform1i(varp.uN, 0); gl.uniform4f(varp.uM, varp.x, varp.y, 1, 0); gl.bindBuffer(gl.ARRAY_BUFFER, hela.buf); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+    const b = nu(); klar(); const c = nu(), av = x => Math.round(x * 10) / 10; m[0] = Math.min(m[0], av(b - a)); m[1] = Math.min(m[1], av(c - a)); ritaVatten(t); ritaOverlay(t); return;
+  }
+  const j = i - DELAR.length * 3, sist = P.forra; P.forra = n;      // tio bilder med bara vattnet och träden, tio med bara det ovanpå, och tio med inget alls
+  if (j % 10 > 1) P.bild[j / 10 | 0] = (P.bild[j / 10 | 0] || 0) + (n - sist) / 8;
+  if (j < 10) ritaVatten(t); else if (j < 20) ritaOverlay(t); else if (j === 29) { prov = null; dagbok('grafik', 1, 'delar', P.ms, P.bild.map(Math.round), [gl0.width, gl0.height, cv.width, cv.height, window.KartNatur.antal, varp ? 1 : 0, gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS)], String(gl.getParameter(gl.VERSION))); ritaVatten(t); ritaOverlay(t); }
+}
 // Medan ett kort är öppet är allt bakom det kraftigt suddigt. Då står bakgrunden still (det syns inte), så att telefonen kan lägga kraften
 // på kortets animationer: en enda bild av 3D-vyn kan ta längre tid än två bildrutor. Används även av 3D-vyn (pov3d.js).
 // Är världen bakom inte suddig (sagofiskarna, saga.css) ritas den ungefär 20 gånger per sekund, men inte medan mynt faller (varde.js),
@@ -1153,7 +1170,8 @@ function matFart(n, js) {
   fartTid.push(ms); fartJs += js; fartSum += ms;
   if (prog && fartKort.length < 3 && fartTid.length % 30 === 29) { const klar = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); klar(); const a = performance.now(); ritaVatten(n / 1000); klar(); fartKort.push(performance.now() - a); fartForra = 0; }
   if (fartSum < fartGanger[0]) return;
-  const d = fartTid.sort((a, b) => a - b), i = d.length, av = x => Math.round(x * 10) / 10; fartGanger.shift();
+  const d = fartTid.sort((a, b) => a - b), i = d.length, av = x => Math.round(x * 10) / 10; if (window.FiskeApp && !delprov.gjort && i / fartSum < .045 && prog && !gl.isContextLost()) { delprov.gjort = true; prov = { nr: 0, ms: [], bild: [], forra: 0 }; }
+  fartGanger.shift();
   dagbok('grafik', 1, 'karta', Math.round(i / fartSum * 1000), av(d[i / 10 | 0]), av(d[i * .9 | 0]), av(fartJs / i), window.FiskeApp ? 1 : 0, window.Film && window.Film.pa ? window.Film.steg : -1, av(Math.min(...fartKort, 999))); fartKort = []; fartTid = []; fartJs = fartSum = 0;
 }
 // Och hur de första 45 sekunderna på kartan gick, en gång varje gång spelet öppnas. Då görs 3D-vyn i ordning bakom kartan (forbered i pov3d.js), och det får inte märkas. Tre listor med ett tal för varje

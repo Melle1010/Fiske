@@ -285,11 +285,11 @@ function ljus(v) {
   }
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 }
-function rita(v) {
+function rita(v, utanDjup) {
   const p = P.vaxt; if (!p || !syns.length) return;
   gl.useProgram(p.pr); satt(p.u, v); gl.uniform1i(p.u.uFarg, 10); gl.uniform1i(p.u.uLjusA, 11); gl.uniform1i(p.u.uLjusB, 12);
   gl.uniform2f(p.u.uRes, v.w, v.h); gl.uniform2fv(p.u.uCtr, v.ctr); gl.uniform1f(p.u.uS, v.s); gl.uniform1f(p.u.uT, v.t % 1000); gl.uniform1f(p.u.uHog, LJ.hog); gl.uniform1f(p.u.uNatt, v.natt); gl.uniform3fv(p.u.uTon, v.ton); gl.uniform3fv(p.u.uLyft, v.lyft); gl.uniform2f(p.u.uBat, v.bat[0] - v.cam[0], v.bat[1] - v.cam[1]);
-  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.clearDepth(1); gl.clear(gl.DEPTH_BUFFER_BIT); for (let i = 0; i < 4; i++) gl.enableVertexAttribArray(i);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); if (!utanDjup) gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.clearDepth(1); gl.clear(gl.DEPTH_BUFFER_BIT); for (let i = 0; i < 4; i++) gl.enableVertexAttribArray(i);
   for (const q of syns) {
     gl.uniform2f(p.u.uOrg, q.x - v.cam[0], q.y - v.cam[1]);
     gl.bindBuffer(gl.ARRAY_BUFFER, q.v); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 32, 0); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 32, 16); gl.vertexAttribPointer(2, 2, gl.FLOAT, false, 32, 24);
@@ -297,5 +297,5 @@ function rita(v) {
   }
   for (let i = 1; i < 4; i++) gl.disableVertexAttribArray(i); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
 }
-window.KartNatur = { LJUSKOD, LJ, starta, ljus, rita, satt, get klar() { return !!atlas && !!TERR; }, get bilder() { return Object.values(BILD); }, get antal() { return syns.reduce((s, q) => s + q.n / 3, 0); } };
+window.KartNatur = { glom() { if (yta) yta.vid = null; }, LJUSKOD, LJ, starta, ljus, rita, satt, get klar() { return !!atlas && !!TERR; }, get bilder() { return Object.values(BILD); }, get antal() { return syns.reduce((s, q) => s + q.n / 3, 0); } };
 })();

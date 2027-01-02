@@ -35,7 +35,8 @@ function visaSaknas(pa) {
 if (knapp) knapp.addEventListener('click', () => { if (window.GYRO) window.GYRO.fraga(); });   // första Kasta: be om lov att använda rörelsesensorn (iPhone)
 
 let R;
-try { R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: false, powerPreference: 'high-performance' }); }
+// filmgrafiken (film.js) har egen kantutjämning. Då behöver inte canvasen ha en till, för den tar 100 MB av grafikminnet på en skarp skärm
+try { R = new THREE.WebGLRenderer({ canvas: cv, antialias: !(window.Film && window.Film.pa), alpha: false, powerPreference: 'high-performance' }); }
 catch (e) { console.warn('3D-vyn kunde inte starta', e); cv.remove(); sluta.remove(); saknas.remove(); return; }
 R.outputColorSpace = THREE.LinearSRGBColorSpace;
 R.setClearColor(0x9fc4e4);
@@ -449,6 +450,15 @@ async function byggSaker(info, st) {
   batGrupp.add(s.g); batSaker = s; batNr++; if (varm === 3) varm = 2;
 }
 const CMfront = () => B().CM * U * 100;
+// en bild som packas upp vid sidan av spelet. TextureLoader packar upp den först när den ska in i grafikminnet, och då stannar kartan i en kvarts sekund på en telefon
+function hamtaBild(src, klart) {
+  const t = new THREE.Texture(), vanlig = new Image(), vanligt = () => { vanlig.onload = () => { t.image = vanlig; t.needsUpdate = true; klart(t); }; vanlig.src = src; };
+  if (!window.createImageBitmap || (window.Film && window.Film.APPLE > 0)) { vanligt(); return t; }
+  fetch(src).then(r => r.ok ? r.blob() : Promise.reject(new Error(r.status))).then(b => createImageBitmap(b, { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' })).then(im => {
+    t.image = im; t.flipY = false; t.needsUpdate = true; klart(t); im.close(); t.image = vanlig; t.flipY = true; vanlig.src = src;      // den vanliga bilden används om grafikkortet börjar om
+  }).catch(() => vanligt());
+  return t;
+}
 const allaSakerna = s => s.flagga !== 'ingen' || s.prylar.length || s.trofeer.some(Boolean);
 function byggBat(info) {
   // Båten byggs av en högupplöst bild (img/bat3d/, 6 px/cm, ritad av bat/rita_varianter.py med HOG=1) och
@@ -464,7 +474,7 @@ function byggBat(info) {
     let kvar = aror ? 2 : 1;
     const klart = t => { R.initTexture(t); if (!--kvar) { batKlar = batId === nyckel; batNr++; } };
     const las = src => {
-      const t = new THREE.TextureLoader().load(src + '.webp', klart);
+      const t = hamtaBild(src + '.webp', klart);
       t.anisotropy = R.capabilities.getMaxAnisotropy(); t.minFilter = THREE.LinearMipmapLinearFilter; return t;
     };
     let tex; if (st && st.skrov) { tex = bildTex(st.skrov); tex.anisotropy = R.capabilities.getMaxAnisotropy(); klart(tex); } else tex = las(info.bygg ? skrov + '-skrov' : skrov);
@@ -834,8 +844,8 @@ function delForm(typ, stil) {
   const k = typ.id + '|' + stil.farg; let p = andraDelar.get(k); if (p) return p;
   andraDelar.set(k, p = Promise.all([window.BAT3D.delar(typ.id, { fin: .4, stil: BS.FARGER.find(f => f.id === stil.farg) }), import('./varldar/batdelar.js' + new URL(import.meta.url).search)]).then(([d, V]) => { const g = V.enkel(d), sk = B().CM * U * 100; g.scale(sk, 1, sk); return g; })); return p;
 }
-const tl = new THREE.TextureLoader(), andraTyp = new Map(), andraBild = new Map(), andraMod = new Map();
-const batTex = src => { let t = andraBild.get(src); if (!t) { t = tl.load(src, x => R.initTexture(x)); t.anisotropy = 4; andraBild.set(src, t); } return t; };
+const andraTyp = new Map(), andraBild = new Map(), andraMod = new Map();
+const batTex = src => { let t = andraBild.get(src); if (!t) { t = hamtaBild(src, x => R.initTexture(x)); t.anisotropy = 4; andraBild.set(src, t); } return t; };
 function batTyp(typ) {                      // båtens form, delas av alla som har samma båt
   let d = andraTyp.get(typ.bild);
   if (!d) {
@@ -1148,11 +1158,7 @@ function forbered(b) {
   if (varm === 0 && window.Boss && !bossen) { byggBoss(); return; }      // även utan event: en sagofisk kan nappa när som helst (saga.js)
   if (varm !== 1 && window.Boss && window.Boss.nu && (!bossen || bossen.nytt())) { byggBoss(); varm = 0; return; }   // eventet kan ha börjat efter det andra
   if (varm === 0) {                         // grafikkortets program byggs i förväg (annars hackar det vid första kastet)
-    varm = 1; stallGubbe('sitter');
-    for (const o of speglas) o.material = o.userData.spegel;
-    const a = R.compileAsync(scene, kamera);
-    for (const o of speglas) o.material = o.userData.vanlig;
-    Promise.all([a, R.compileAsync(scene, kamera)]).catch(() => {}).then(() => { varm = 2; });
+    varm = 1; stallGubbe('sitter'); byggProgram();
   } else if (varm === 2 && batKlar) {       // en osynlig bild, så att allt ligger klart i grafikminnet
     varm = 3;
     for (const k of ['siktar', 'kastar', 'sitter']) { const g = gubbTextur(k); if (g) R.initTexture(g); }
@@ -1160,6 +1166,33 @@ function forbered(b) {
     osynligBild(x, y, -.4, 0);
     R.setScissorTest(false);
   } else if (varm === 3 && film) film.prova(() => osynligBild(x, y, -.15, natur.tatast()));      // orkar telefonen filmgrafiken? Mäts med en vanlig vy mot skogen
+}
+// Ett program i taget, med en paus efter varje. Förr skickades alla (omkring 60) på en gång, och då stod kartan och hackade i flera sekunder på många telefoner. Chrome sparar färdiga program till nästa
+// gång, men det gör inte webbläsaren inuti Android-appen, så där hände det varje gång. Kan telefonen bygga dem vid sidan av (KHR_parallel_shader_compile) går det även medan båten åker, annars väntar de.
+let byggNr = 0;
+async function byggProgram() {
+  const nr = ++byggNr, gl = R.getContext(), vidSidan = !!gl.getExtension('KHR_parallel_shader_compile'), paus = ms => new Promise(ok => setTimeout(ok, ms)), jobb = [[], []], program = m => { const p = R.properties.get(m).currentProgram; return p && p.isReady ? p : null; };
+  scene.traverse(o => { if (o.isMesh || o.isPoints || o.isLine || o.isSprite) { jobb[0].push([o, null]); if (speglas.has(o)) jobb[1].push([o, o.userData.spegel]); } });
+  let t0 = performance.now();
+  for (const [o, spegel] of jobb.flat()) {
+    if (performance.now() - t0 > 4) { await paus(20); t0 = performance.now(); }
+    while (nr === byggNr && lage === 'av' && !vidSidan && B().bat.v > 8) await paus(200);
+    if (nr !== byggNr || gl.isContextLost()) return;
+    let rot = o; while (rot.parent) rot = rot.parent; if (rot !== scene) continue;      // borttagen medan jobbet höll på
+    const antal = R.info.programs.length, v = o.material; if (spegel) o.material = spegel;
+    try { R.compile({ traverse: f => f(o), traverseVisible() {} }, kamera, scene); } catch (e) { console.warn(e); }
+    const nya = [o.material].flat().map(program).filter(Boolean); if (spegel) o.material = v;
+    if (R.info.programs.length === antal) continue;
+    const klart = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush();      // grafikkortet säger till när programmet är byggt, så att spelet aldrig står och väntar på det
+    for (let i = 0; i < 400 && nr === byggNr && !gl.isContextLost() && !(nya.every(p => p.isReady()) && (vidSidan || gl.clientWaitSync(klart, 0, 0) !== gl.TIMEOUT_EXPIRED)); i++) await paus(8);
+    gl.deleteSync(klart); if (nr !== byggNr || gl.isContextLost()) return;
+    t0 = performance.now(); for (const p of nya) p.getUniforms(); await paus(24); t0 = performance.now();
+  }
+  // och bilderna på materialen in i grafikminnet, en åt gången
+  const bilder = new Set(), lagg = t => { if (t && t.isTexture && t.version > 0 && t.image && !t.isRenderTargetTexture && !R.properties.get(t).__webglTexture) bilder.add(t); };
+  scene.traverse(o => { for (const m of [o.material, o.userData.spegel].flat()) if (m && m.isMaterial) { for (const k in m) lagg(m[k]); for (const k in m.uniforms) lagg(m.uniforms[k].value); } });
+  for (const t of bilder) { R.initTexture(t); await paus(24); if (nr !== byggNr || gl.isContextLost()) return; }
+  if (nr === byggNr && varm === 1) varm = 2;
 }
 function osynligBild(x, y, upp, at) {
   uppdateraLjus(); kamera.position.set(x, OGA, y); kamera.rotation.set(upp, at, 0);

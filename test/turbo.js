@@ -37,8 +37,9 @@ const server = http.createServer((q, s) => {
     assert.strictEqual(r.id, id); assert(!r.fore.syns && r.fore.mer === 1 && r.fore.mest <= r.fart + .01, 'ingen turbo före 10 sekunder: ' + JSON.stringify(r));
     assert(r.pa && r.mest > r.fart * 1.47 && r.mest <= r.fart * 1.5 + .01, '50 % fortare: ' + JSON.stringify(r)); assert(r.minst > 50, 'båten är på vatten: ' + JSON.stringify(r));
   }
-  { // hur fort kartan går skrivs i loggen, en gång efter tio sekunder på sjön och en gång till efter en minut, aldrig oftare
-    const f = await s.evaluate(() => Dagbok.ko.filter(r => r[1] === 'grafik' && r[2][1] === 'karta').map(r => r[2])); assert.strictEqual(f.length, 2, JSON.stringify(f)); for (const r of f) { assert.deepStrictEqual(r.slice(0, 7), [1, 'karta', 60, 16.7, 16.7, 0, 0], JSON.stringify(r)); assert(r[8] >= 0 && r[8] < 999, 'grafikkortets tid'); }
+  { // hur fort kartan går skrivs i loggen, efter tre sekunder på sjön, tolv till och en minut till, aldrig oftare. Hur de första 45 sekunderna gick skrivs en gång
+    const f = await s.evaluate(() => Dagbok.ko.filter(r => r[1] === 'grafik' && r[2][1] === 'karta').map(r => r[2])); assert.strictEqual(f.length, 3, JSON.stringify(f));
+    const b = await s.evaluate(() => Dagbok.ko.filter(r => r[1] === 'grafik' && r[2][1] === 'start').map(r => r[2])); assert.strictEqual(b.length, 1, JSON.stringify(b)); assert.deepStrictEqual([b[0][2].length, b[0][3].length, b[0][4].length, b[0][5]], [45, 45, 45, ''], JSON.stringify(b)); assert(b[0][2].filter(n => n >= 59 && n <= 61).length > 35 && /x1, Chrome \d+/.test(b[0][7]), JSON.stringify(b)); for (const r of f) { assert.deepStrictEqual(r.slice(0, 7), [1, 'karta', 60, 16.7, 16.7, 0, 0], JSON.stringify(r)); assert(r[8] >= 0 && r[8] < 999, 'grafikkortets tid'); }
   }
   { // ett nytt mål i farten: turbon är kvar. Framme: den tar slut, allt på vattnet försvinner och kameran är tillbaka
     const r = await s.evaluate(() => { const b = __bat; b.akTill(b.bat.x, b.bat.y - 9000); const nytt = TURBO.pa; __kor(4); const efter = TURBO.pa; b.akTill(b.bat.x, b.bat.y - 2500); let n = 0; while (b.mal && n++ < 40) __kor(.5); __kor(.5); const stopp = [TURBO.pa, TURBO.mer, TURBO.tid, b.bat.v]; __kor(8); return { nytt, efter, stopp, syns: TURBO.syns, vy: TURBO.vy, fas: b.fiske.fas, mal: b.mal }; });

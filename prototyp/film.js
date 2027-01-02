@@ -1,8 +1,8 @@
 // ================= FILMGRAFIK: det höga grafikläget i 3D-vyn =================
 // Så ser 3D-vyn ut för alla, och det finns inget att välja på. Spelet byter aldrig till vanlig grafik för att telefonen är långsam, utan anpassar
 // filmgrafiken:
-//   1. Första gången ritas några osynliga bilder medan båten ligger still, och telefonen tar tid på dem (U.prova). Är de för långsamma blir de mindre
-//      skarpa i steg, innan spelaren har sett något.
+//   1. Första gången ritas några osynliga bilder medan båten ligger still, och telefonen tar tid på dem (U.prova). Den börjar i ett mellansteg (START) och går uppåt
+//      så länge det går fort nog, annars neråt. Förr började den högst upp, och då hackade kartan på långsamma telefoner medan de provades.
 //   2. Medan man fiskar mäts varje bild (U.matt), för en telefon kan bli varm och långsam. Då sänks skärpan också. Speglingarna är alltid kvar.
 //   3. Telefoner med lite minne har samma bilder på träden som den vanliga grafiken (latt nedan). Så ser det också ut medan de skarpa bilderna hämtas.
 //   4. Medan filmgrafiken används ligger en lapp i localStorage. Kraschar sidan ligger lappen kvar, och nästa gång används de lättare bilderna. Kraschar
@@ -17,7 +17,7 @@ const las = k => { try { return localStorage.getItem(k); } catch (e) { return nu
 const skriv = (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} };
 
 // upplösningen i de olika stegen: [skärmens punkter per punkt (högst), kantutjämning, spegelbildens storlek, skuggornas storlek, miljoner punkter (högst)]
-const STEG = [[2.5, 4, .8, 3072, 3.2], [2, 4, .7, 3072, 2.4], [1.5, 4, .65, 2048, 1.5], [1.15, 2, .7, 2048, .9], [.9, 2, .75, 1024, .55]], SISTA = STEG.length - 1;
+const STEG = [[2.5, 4, .8, 3072, 3.2], [2, 4, .7, 3072, 2.4], [1.5, 4, .65, 2048, 1.5], [1.15, 2, .7, 2048, .9], [.9, 2, .75, 1024, .55]], SISTA = STEG.length - 1, START = 2;
 const MJUKT = 1000 / 34, SEG = 1000 / 27;  // ms per bild: långsammare än MJUKT ger mindre skärpa. Är det snabbare än SEG och hjälper det inte att sänka får skärpan vara kvar
 const PROV_BRA = 24;                       // så många ms får en osynlig bild ta. De ritas utan att vänta på skärmen
 const DAGAR = 7 * 864e5;                   // så länge gäller en sänkt skärpa. Sedan prövas steget över igen, för telefonen var kanske bara varm
@@ -34,9 +34,10 @@ let latt = navigator.deviceMemory < 3 || (APPLE > 0 && APPLE < 17) || !!(navigat
 let [val, kraschTid] = (las(NYCKEL) || '').split(' '); const nyChans = val === 'krasch' && !(Date.now() - kraschTid < VILA);
 if (val && val !== '1' && (val !== 'krasch' || nyChans)) { skriv(NYCKEL, null); val = ''; } let pa = val !== 'krasch';
 // STEGET: 'steg tid', finns när telefonen är provad
-let [steg, stegTid] = (las(STEGET) || '0 0').split(' ').map(Number), provad = stegTid > 0;
-if (!(steg >= 0 && steg <= SISTA)) { steg = 0; provad = false; }
-if (nyChans) { steg = SISTA; provad = false; } else if (provad && steg > 0 && Date.now() - stegTid > DAGAR) { steg--; provad = false; }
+let [steg, stegTid] = (las(STEGET) || START + ' 0').split(' ').map(Number), provad = stegTid > 0;
+let golv = 0;                              // så skarpt får det bli: steget under har visat sig vara för långsamt
+if (!(steg >= 0 && steg <= SISTA)) { steg = START; provad = false; }
+if (nyChans) { steg = golv = SISTA; provad = false; } else if (provad && steg > 0 && Date.now() - stegTid > DAGAR) { golv = --steg; provad = false; }
 const spara = n => { steg = n; provad = true; skriv(STEGET, n + ' ' + Date.now()); };
 
 const logga = (...x) => { const f = () => { if (window.Dagbok) window.Dagbok.skriv('grafik', ...x); }; if (document.readyState === 'complete') f(); else addEventListener('load', f); };
@@ -48,7 +49,7 @@ const F = window.Film = {
   get steg() { return steg; },
   satt(v, varfor) {                        // varfor = 'krasch' eller 'grafik' (grafikkortet gav upp). Utan varfor är det bara testerna som byter
     v = !!v && !kanInte; if (v === pa) return; pa = v; val = v ? '1' : varfor ? 'krasch' : ''; skriv(NYCKEL, val === 'krasch' ? val + ' ' + Date.now() : val || null);
-    if (v) { steg = 0; provad = false; skriv(STEGET, null); } else lapp(false); if (varfor) logga(0, varfor);
+    if (v) { steg = START; golv = 0; provad = false; skriv(STEGET, null); } else lapp(false); if (varfor) logga(0, varfor);
   },
 };
 // telefonen klarade det inte: lättare bilder, och har den redan dem blir det vanlig grafik
@@ -183,7 +184,8 @@ F.bygg = (THREE, h) => {
   // ---------- provet ----------
   // rita = ritar en osynlig bild. En bild i taget, och grafikkortet säger till när den är klar, så spelet stannar inte. Den första i varje steg räknas inte (då
   // laddas allt in), och sedan räknas den snabbaste (ett grafikkort som vilar är långsamt i början). Anropas varje bild medan båten ligger still, och slutar själv.
-  let prov = null;
+  let prov = null, klarat = -1;              // klarat = det skarpaste steget som har gått fort nog
+  const klar_ = () => { klarat = -1; spara(niva); logga(1, 'klarar', niva); };
   U.prova = rita => {
     if (provad || !igang || !pa || (prov && prov.vantar)) return;
     const p = prov || (prov = { n: 0, bast: Infinity }), fran = F.tid(); p.vantar = true; rita(); const klar = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush();
@@ -191,9 +193,11 @@ F.bygg = (THREE, h) => {
       const ms = F.tid() - fran, vantar = p === prov && !document.hidden && gl.clientWaitSync(klar, 0, 0) === gl.TIMEOUT_EXPIRED; if (vantar && ms < 2500) { setTimeout(kolla, 2); return; }
       gl.deleteSync(klar); if (p !== prov) return; if (document.hidden || gl.isContextLost()) { prov = null; return; }
       p.vantar = false; if (p.n++) p.bast = Math.min(p.bast, ms); if (p.n < (p.bast > PROV_BRA * 2 ? 3 : 5) && !vantar) return;
-      const bra = p.bast <= PROV_BRA; if (!bra && niva < SISTA) { nyNiva(p.bast > 300 ? SISTA : Math.min(SISTA, niva + (p.bast > PROV_BRA * 2 ? 2 : 1))); steg = niva; }
-      if (bra || niva === SISTA) { spara(niva); logga(1, 'klarar', niva); }
-      prov = null;
+      const bra = p.bast <= PROV_BRA; prov = null;
+      if (bra && niva > golv) { klarat = niva; nyNiva(steg = niva - 1); }
+      else if (!bra && klarat >= 0) { nyNiva(steg = klarat); klar_(); }
+      else if (!bra && niva < SISTA) { golv = niva + 1; nyNiva(steg = p.bast > 300 ? SISTA : Math.min(SISTA, niva + (p.bast > PROV_BRA * 2 ? 2 : 1))); }
+      else klar_();
     };
     setTimeout(kolla, 2);
   };

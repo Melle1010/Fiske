@@ -10,11 +10,12 @@
     <uses-feature android:name="android.hardware.sensor.gyroscope" android:required="false" />
     <uses-feature android:name="android.hardware.sensor.accelerometer" android:required="false" />
 
-    <!-- allowBackup=false: det sparade spelet ligger på kontot på servern (konto.js), så man loggar in på en ny telefon -->
+    <!-- Ingen android:appCategory="game": då sänker Android 15 och nyare farten till 60 bilder i sekunden, och flera märken (Samsung med flera) drar ner
+         processorn. Kategorin i butiken väljs i Play Console och har inget med det här att göra.
+         allowBackup=false: det sparade spelet ligger på kontot på servern (konto.js), så man loggar in på en ny telefon -->
     <application
         android:allowBackup="false"
         android:dataExtractionRules="@xml/ingen_kopia"
-        android:appCategory="game"
         android:enableOnBackInvokedCallback="true"
         android:hardwareAccelerated="true"
         android:icon="@mipmap/ikon"

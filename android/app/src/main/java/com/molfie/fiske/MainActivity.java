@@ -15,6 +15,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.util.TypedValue;
+import android.view.Display;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -62,6 +63,7 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
         if (Build.VERSION.SDK_INT >= 33) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::bakat);
         helskarm();
+        snabbSkarm();
         startbild = byggStartbild();
         rot.addView(startbild, helaYtan());
         nyttSpel();
@@ -89,6 +91,7 @@ public class MainActivity extends Activity {
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         web.setVerticalScrollBarEnabled(false);
         web.setHorizontalScrollBarEnabled(false);
+        if (Build.VERSION.SDK_INT >= 35) web.setRequestedFrameRate(View.REQUESTED_FRAME_RATE_CATEGORY_HIGH);      // se snabbSkarm
         web.addJavascriptInterface(new Bro(), "FiskeApp");  // bara spelets egen adress får öppnas här, se shouldOverrideUrlLoading
         web.setWebChromeClient(new WebChromeClient());
         web.setWebViewClient(new Klient());
@@ -208,6 +211,19 @@ public class MainActivity extends Activity {
             getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
                     | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
         }
+    }
+
+    // Så många bilder i sekunden som skärmen klarar. Annars visar många telefoner en app i 60 fast Chrome får 90 eller 120, och då ser kartan ryckig ut när båten åker
+    private void snabbSkarm() {
+        @SuppressWarnings("deprecation") Display d = Build.VERSION.SDK_INT >= 30 ? getDisplay() : getWindowManager().getDefaultDisplay();
+        if (d == null) return;
+        Display.Mode nu = d.getMode(), bast = nu;
+        for (Display.Mode m : d.getSupportedModes())
+            if (m.getPhysicalWidth() == nu.getPhysicalWidth() && m.getPhysicalHeight() == nu.getPhysicalHeight() && m.getRefreshRate() > bast.getRefreshRate() + .5f) bast = m;
+        WindowManager.LayoutParams p = getWindow().getAttributes();
+        p.preferredDisplayModeId = bast.getModeId();
+        getWindow().setAttributes(p);
+        if (Build.VERSION.SDK_INT >= 35) getWindow().setFrameRatePowerSavingsBalanced(false);
     }
 
     // tangentbordet (namn och lösenord) får inte täcka fältet man skriver i: spelet blir lägre så länge det är uppe

@@ -24,8 +24,11 @@ jobs:
       - name: Bygg
         working-directory: android
         run: |
-          gradle --console=plain -q :app:assembleDebug -Pstart=http://10.0.2.2:8080/; cp app/build/outputs/apk/debug/app-debug.apk /tmp/spel.apk
-          sed -i '/appCategory/d' app/src/main/AndroidManifest.xml; gradle --console=plain -q :app:assembleDebug -Pstart=http://10.0.2.2:8080/; cp app/build/outputs/apk/debug/app-debug.apk /tmp/utan.apk
+          b() { gradle --console=plain -q :app:assembleDebug -Pstart=http://10.0.2.2:8080/; cp app/build/outputs/apk/debug/app-debug.apk /tmp/$1.apk; }
+          b ny; M=app/src/main/AndroidManifest.xml
+          sed -i 's/android:allowBackup="false"/android:allowBackup="false" android:appCategory="game"/' $M; b nyspel
+          sed -i '/snabbSkarm();/d; /setRequestedFrameRate/d' app/src/main/java/com/molfie/fiske/MainActivity.java; b gammal
+          sed -i 's/ android:appCategory="game"//' $M; b utan
       - name: Starta emulatorn
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -40,9 +43,10 @@ jobs:
       - name: Mät
         run: |
           adb root; sleep 3; adb wait-for-device
-          adb install -r /tmp/spel.apk; NAMN=start VEM=app,chrome node android/prov/mat.mjs
-          adb uninstall com.molfie.fiske; adb install -r /tmp/utan.apk; NAMN='utan märkning' node android/prov/mat.mjs
-          adb shell setprop persist.graphics.game_default_frame_rate.enabled true; adb shell setprop debug.graphics.game_default_frame_rate.disabled false
-          adb shell getprop | grep -i game_default || true
-          adb uninstall com.molfie.fiske; adb install -r /tmp/spel.apk; NAMN='spel, gräns på' VEM=app,chrome node android/prov/mat.mjs
-          adb uninstall com.molfie.fiske; adb install -r /tmp/utan.apk; NAMN='utan märkning, gräns på' node android/prov/mat.mjs
+          adb shell settings put system peak_refresh_rate 120; adb shell settings put system min_refresh_rate 0
+          adb shell setprop persist.graphics.game_default_frame_rate.enabled true
+          p() { adb uninstall com.molfie.fiske > /dev/null 2>&1 || true; adb install -r /tmp/$1.apk > /dev/null; NAMN="$2" VEM=${3:-app} node android/prov/mat.mjs; }
+          p gammal start app,chrome
+          p utan 'bara utan märkningen'
+          p nyspel 'bara snabb skärm'
+          p ny 'ny app' app,chrome
